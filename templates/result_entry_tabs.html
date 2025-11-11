@@ -3077,6 +3077,8 @@
                 const pariksha = 0;  // Not used in current table structure
                 const sankalit_total1 = parseInt(row.cells[14].textContent) || 0;  // Cell 14 is total1 (strong tag)
                 const sankalit_total2 = parseInt(row.cells[15].textContent) || 0;  // Cell 15 is total2 (strong tag)
+                const grade = row.cells[16].querySelector('input')?.value || '';  // Cell 16 is श्रेणी (grade input)
+                const rank = parseInt(row.cells[17].querySelector('input')?.value) || 0;  // Cell 17 is क्रमांक (rank input)
                 
                 // फक्त ज्या students ना actual marks आहेत तेच save करा (सर्व 0 नाही)
                 // Check if at least one field has marks
@@ -3088,7 +3090,8 @@
                         class: studentClass,
                         term: 'first',
                         nirikshan, tondi_kam, pratyaksh_prayog, upkram_kruti, prakalp, chachani, swadhyay, itar, akarik_total,
-                        tondi, pratyakshik, pariksha, lekhi, sankalit_total1, sankalit_total2
+                        tondi, pratyakshik, pariksha, lekhi, sankalit_total1, sankalit_total2,
+                        grade, rank  // Include column 16 & 17
                     });
                 }
             });
@@ -3270,6 +3273,8 @@
                 const pariksha = 0;  // Not used in current table structure
                 const sankalit_total1 = tondi + pratyakshik + lekhi;
                 const sankalit_total2 = akarik_total + sankalit_total1;
+                const grade = row.cells[16].querySelector('input')?.value || '';  // Cell 16 is श्रेणी (grade input)
+                const rank = parseInt(row.cells[17].querySelector('input')?.value) || 0;  // Cell 17 is क्रमांक (rank input)
                 
                 // फक्त ज्या students ना actual marks आहेत तेच save करा (सर्व 0 नाही)
                 if (sankalit_total2 > 0 || akarik_total > 0 || tondi > 0 || pratyakshik > 0 || lekhi > 0) {
@@ -3280,7 +3285,8 @@
                         class: studentClass,
                         term: 'second',
                         nirikshan, tondi_kam, pratyaksh_prayog, upkram_kruti, prakalp, chachani, swadhyay, itar, akarik_total,
-                        tondi, pratyakshik, pariksha, lekhi, sankalit_total1, sankalit_total2
+                        tondi, pratyakshik, pariksha, lekhi, sankalit_total1, sankalit_total2,
+                        grade, rank  // Include column 16 & 17
                     });
                 }
             });
