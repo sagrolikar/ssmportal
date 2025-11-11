@@ -5160,6 +5160,11 @@ def progress_report_card(roll_no):
         if subject_list:
             # Use Subject Management data ONLY
             print(f"✅ Using Subject Management subjects ({len(subject_list)} subjects)")
+            
+            # Track इतिहास and भूगोल for combining
+            itihas_data = None
+            bhugol_data = None
+            
             for subject_obj in subject_list:
                 subject_name = subject_obj.name
                 subject_max_marks = subject_obj.max_marks  # Use actual max marks from Subject Management
@@ -5178,11 +5183,60 @@ def progress_report_card(roll_no):
                     mark = 0
                     grade = get_grade(0, subject_max_marks)
                 
+                # Store इतिहास and भूगोल data separately for combining
+                if subject_name == 'इतिहास':
+                    itihas_data = {
+                        'marks': mark if mark != -1 else 0,
+                        'max_marks': subject_max_marks,
+                        'grade': grade
+                    }
+                    continue  # Skip adding separately
+                elif subject_name == 'भूगोल':
+                    bhugol_data = {
+                        'marks': mark if mark != -1 else 0,
+                        'max_marks': subject_max_marks,
+                        'grade': grade
+                    }
+                    continue  # Skip adding separately
+                else:
+                    # Add other subjects normally
+                    subjects.append({
+                        'name': subject_name,
+                        'marks': mark if mark != -1 else 'A',
+                        'max_marks': subject_max_marks,  # Use Subject Management max marks
+                        'grade': grade  # Use grade from column 15 for अकारिक, calculated for others
+                    })
+            
+            # Combine इतिहास + भूगोल = सा. शास्त्र
+            if itihas_data and bhugol_data:
+                combined_marks = itihas_data['marks'] + bhugol_data['marks']
+                combined_max = itihas_data['max_marks'] + bhugol_data['max_marks']
+                
+                # Calculate grade for combined marks
+                combined_grade = get_grade(combined_marks, combined_max)
+                
                 subjects.append({
-                    'name': subject_name,
-                    'marks': mark if mark != -1 else 'A',
-                    'max_marks': subject_max_marks,  # Use Subject Management max marks
-                    'grade': grade  # Use grade from column 15 for अकारिक, calculated for others
+                    'name': 'सा. शास्त्र',
+                    'marks': combined_marks,
+                    'max_marks': combined_max,
+                    'grade': combined_grade
+                })
+                print(f"✅ Combined इतिहास ({itihas_data['marks']}) + भूगोल ({bhugol_data['marks']}) = सा. शास्त्र ({combined_marks}/{combined_max}, {combined_grade})")
+            elif itihas_data:
+                # Only इतिहास exists
+                subjects.append({
+                    'name': 'सा. शास्त्र',
+                    'marks': itihas_data['marks'],
+                    'max_marks': itihas_data['max_marks'],
+                    'grade': itihas_data['grade']
+                })
+            elif bhugol_data:
+                # Only भूगोल exists
+                subjects.append({
+                    'name': 'सा. शास्त्र',
+                    'marks': bhugol_data['marks'],
+                    'max_marks': bhugol_data['max_marks'],
+                    'grade': bhugol_data['grade']
                 })
         else:
             # No Subject Management data - empty subjects list
