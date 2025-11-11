@@ -4279,9 +4279,9 @@ def load_first_term_marks(roll_no, class_standard):
         # Extract numeric standard (5th -> 5, 10th -> 10)
         standard_num = int(standard.replace('th', '').replace('st', '').replace('nd', '').replace('rd', ''))
         
-        # 5th to 8th: Use AkarikSankalitMarks (लेखी column)
+        # 5th to 8th: Use AkarikSankalitMarks (एकूण column 14 & श्रेणी column 15)
         if 5 <= standard_num <= 8:
-            print(f"🔍 Loading first term लेखी marks from AkarikSankalitMarks for {standard} {division}")
+            print(f"🔍 Loading first term एकूण marks from AkarikSankalitMarks for {standard} {division}")
             
             marks_entries = AkarikSankalitMarks.query.filter_by(
                 roll_no=str(roll_no),
@@ -4297,10 +4297,13 @@ def load_first_term_marks(roll_no, class_standard):
             marks = {}
             for mark_entry in marks_entries:
                 subject = mark_entry.subject
-                marks[subject] = mark_entry.lekhi if mark_entry.lekhi is not None else 0
-                print(f"📊 Roll {roll_no} - {subject}: लेखी={marks[subject]}")
+                # Use column 14 (एकूण) instead of लेखी, and store grade from column 15
+                total_marks = mark_entry.sankalit_total2 if mark_entry.sankalit_total2 is not None else 0
+                grade = mark_entry.grade if mark_entry.grade else None
+                marks[subject] = {'marks': total_marks, 'grade': grade}
+                print(f"📊 Roll {roll_no} - {subject}: एकूण={total_marks}, श्रेणी={grade}")
             
-            print(f"📋 FINAL FIRST TERM लेखी MARKS for Roll {roll_no}: {marks}")
+            print(f"📋 FINAL FIRST TERM एकूण MARKS for Roll {roll_no}: {marks}")
             
         # 9th to 12th: Use FirstTermMarks table
         else:
@@ -4342,9 +4345,9 @@ def load_second_term_marks(roll_no, class_standard):
         # Extract numeric standard (5th -> 5, 10th -> 10)
         standard_num = int(standard.replace('th', '').replace('st', '').replace('nd', '').replace('rd', ''))
         
-        # 5th to 8th: Use AkarikSankalitMarks (लेखी column)
+        # 5th to 8th: Use AkarikSankalitMarks (एकूण column 14 & श्रेणी column 15)
         if 5 <= standard_num <= 8:
-            print(f"🔍 Loading second term लेखी marks from AkarikSankalitMarks for {standard} {division}")
+            print(f"🔍 Loading second term एकूण marks from AkarikSankalitMarks for {standard} {division}")
             
             marks_entries = AkarikSankalitMarks.query.filter_by(
                 roll_no=str(roll_no),
@@ -4360,10 +4363,13 @@ def load_second_term_marks(roll_no, class_standard):
             marks = {}
             for mark_entry in marks_entries:
                 subject = mark_entry.subject
-                marks[subject] = mark_entry.lekhi if mark_entry.lekhi is not None else 0
-                print(f"📊 Roll {roll_no} - {subject}: लेखी={marks[subject]}")
+                # Use column 14 (एकूण) instead of लेखी, and store grade from column 15
+                total_marks = mark_entry.sankalit_total2 if mark_entry.sankalit_total2 is not None else 0
+                grade = mark_entry.grade if mark_entry.grade else None
+                marks[subject] = {'marks': total_marks, 'grade': grade}
+                print(f"📊 Roll {roll_no} - {subject}: एकूण={total_marks}, श्रेणी={grade}")
             
-            print(f"📋 FINAL SECOND TERM लेखी MARKS for Roll {roll_no}: {marks}")
+            print(f"📋 FINAL SECOND TERM एकूण MARKS for Roll {roll_no}: {marks}")
             
         # 9th to 12th: Use SecondTermMarks table
         else:
@@ -5157,13 +5163,26 @@ def progress_report_card(roll_no):
             for subject_obj in subject_list:
                 subject_name = subject_obj.name
                 subject_max_marks = subject_obj.max_marks  # Use actual max marks from Subject Management
-                # Get marks from database if available, otherwise 0
-                mark = marks_data.get(subject_name, 0) if marks_data else 0
+                
+                # Get marks from database - for 5th-8th अकारिक, marks_data contains {marks, grade}
+                if marks_data and subject_name in marks_data:
+                    if uses_akarik and isinstance(marks_data[subject_name], dict):
+                        # अकारिक format: {marks: X, grade: Y} - use column 14 & 15
+                        mark = marks_data[subject_name]['marks']
+                        grade = marks_data[subject_name]['grade'] or get_grade(mark, subject_max_marks)
+                    else:
+                        # Traditional format: simple number
+                        mark = marks_data[subject_name]
+                        grade = get_grade(mark, subject_max_marks) if mark != -1 else 'A'
+                else:
+                    mark = 0
+                    grade = get_grade(0, subject_max_marks)
+                
                 subjects.append({
                     'name': subject_name,
                     'marks': mark if mark != -1 else 'A',
                     'max_marks': subject_max_marks,  # Use Subject Management max marks
-                    'grade': get_grade(mark, subject_max_marks) if mark != -1 else 'A'  # Calculate grade with actual max marks
+                    'grade': grade  # Use grade from column 15 for अकारिक, calculated for others
                 })
         else:
             # No Subject Management data - empty subjects list
