@@ -4847,8 +4847,8 @@ def get_class_marks_intelligent():
         class_number = int(match.group(1))
         print(f"📊 INTELLIGENT API: Class {class_number}{standard[len(match.group(1)):]} {division}, Term: {term}")
         
-        # Decision: ALL classes (1st-12th) use Progress Card for "पूर्ण वर्गाचा अहवाल"
-        if class_number <= 12:
+        # Decision: 1st-8th use Progress Card, 9th-12th use गुण भरा
+        if class_number <= 8:
             # Use AkarikSankalitMarks (Progress Card)
             print(f"✅ Using Progress Card (AkarikSankalitMarks) for {standard} {division}")
             
