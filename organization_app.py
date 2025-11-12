@@ -4888,7 +4888,7 @@ def get_class_marks_intelligent():
             return jsonify({'marks_data': marks_data, 'subjects': subjects_list, 'source': 'progress_card'})
             
         else:
-            # Use FirstTermMarks/SecondTermMarks (गुण भरा)
+            # Use FirstTermMarks/SecondTermMarks (गुण भरा) with automatic subject combination
             print(f"✅ Using गुण भरा (FirstTermMarks/SecondTermMarks) for {standard} {division}")
             
             if term == 'first':
@@ -4906,28 +4906,64 @@ def get_class_marks_intelligent():
                 print(f"❌ No गुण भरा marks found for {standard} {division} {term}")
                 return jsonify({'marks_data': [], 'subjects': []}), 200
             
-            # Group marks by roll_no and collect subjects
+            # Group marks by roll_no with automatic subject combination
             marks_by_student = {}
-            all_subjects = set()
             
             for mark_entry in marks_entries:
                 roll_no = str(mark_entry.roll_no)
                 if roll_no not in marks_by_student:
                     marks_by_student[roll_no] = {
                         'roll_no': roll_no,
-                        'name': mark_entry.name
+                        'name': mark_entry.name,
+                        'raw_marks': {}  # Store raw marks for combination
                     }
-                marks_by_student[roll_no][mark_entry.subject] = mark_entry.marks
+                # Store raw marks
+                marks_by_student[roll_no]['raw_marks'][mark_entry.subject] = mark_entry.marks
+            
+            # Combine subjects for each student
+            for roll_no, student_data in marks_by_student.items():
+                raw = student_data['raw_marks']
                 
-                # Collect unique subjects
-                all_subjects.add(mark_entry.subject)
+                # Combine गणित भाग १ + गणित भाग २ = गणित
+                ganit_1 = raw.get('गणित भाग १', 0) or 0
+                ganit_2 = raw.get('गणित भाग २', 0) or 0
+                if ganit_1 > 0 or ganit_2 > 0:
+                    student_data['गणित'] = ganit_1 + ganit_2
+                
+                # Combine विज्ञान भाग १ + विज्ञान भाग २ = विज्ञान
+                vigyan_1 = raw.get('विज्ञान भाग १', 0) or 0
+                vigyan_2 = raw.get('विज्ञान भाग २', 0) or 0
+                if vigyan_1 > 0 or vigyan_2 > 0:
+                    student_data['विज्ञान'] = vigyan_1 + vigyan_2
+                
+                # Combine इतिहास + भूगोल = समाज शास्त्र
+                itihas = raw.get('इतिहास', 0) or 0
+                bhugol = raw.get('भूगोल', 0) or 0
+                if itihas > 0 or bhugol > 0:
+                    student_data['समाज शास्त्र'] = itihas + bhugol
+                
+                # Add non-combined subjects (मराठी, हिंदी, इंग्रजी, etc.)
+                for subject, marks in raw.items():
+                    if subject not in ['गणित भाग १', 'गणित भाग २', 'विज्ञान भाग १', 'विज्ञान भाग २', 'इतिहास', 'भूगोल']:
+                        student_data[subject] = marks
+                
+                # Remove raw_marks from final output
+                del student_data['raw_marks']
             
             marks_data = list(marks_by_student.values())
-            subjects_list = sorted(list(all_subjects))
+            
+            # Detect combined subjects
+            combined_subjects = set()
+            for student_data in marks_data:
+                for key in student_data.keys():
+                    if key not in ['roll_no', 'name']:
+                        combined_subjects.add(key)
+            
+            subjects_list = sorted(list(combined_subjects))
             
             print(f"✅ Found {len(marks_data)} students from गुण भरा")
-            print(f"📚 Auto-detected subjects: {subjects_list}")
-            return jsonify({'marks_data': marks_data, 'subjects': subjects_list, 'source': 'gun_bhara'})
+            print(f"📚 Combined subjects: {subjects_list}")
+            return jsonify({'marks_data': marks_data, 'subjects': subjects_list, 'source': 'gun_bhara_combined'})
         
     except Exception as e:
         print(f"❌ Error in intelligent marks API: {e}")
