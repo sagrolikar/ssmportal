@@ -3542,6 +3542,8 @@
                 
                 // Try to load first term marks using intelligent API (Progress Card for 1-8, गुण भरा for 9-12)
                 let savedMarks = {};
+                let subjects = [];
+                
                 try {
                     const marksResponse = await fetch(`/api/get-class-marks-intelligent?standard=${standard}&division=${division}&term=first`);
                     if (marksResponse.ok) {
@@ -3554,15 +3556,22 @@
                                 savedMarks[studentData.roll_no] = studentData;
                             });
                         }
+                        
+                        // Get subjects from intelligent API (for Progress Card) or Subject Management (for गुण भरा)
+                        if (marksData.subjects && marksData.subjects.length > 0) {
+                            subjects = marksData.subjects;
+                            console.log('✅ Auto-detected subjects from data:', subjects);
+                        } else {
+                            // Fallback to Subject Management API
+                            const subjectsResponse = await fetch(`/api/get-subjects?exam_type=first&standard=${standard}&division=${division}`);
+                            const subjectsData = await subjectsResponse.json();
+                            subjects = subjectsData.subjects || [];
+                            console.log('✅ Loaded subjects from Subject Management:', subjects);
+                        }
                     }
                 } catch (marksError) {
                     console.log('⚠️ No saved marks found');
                 }
-                
-                // Get subjects list
-                const subjectsResponse = await fetch(`/api/get-subjects?exam_type=first&standard=${standard}&division=${division}`);
-                const subjectsData = await subjectsResponse.json();
-                const subjects = subjectsData.subjects || [];
                 
                 // Hide default, show content with full class report
                 document.getElementById('firstTermDefault').style.display = 'none';
@@ -3924,6 +3933,8 @@
                 
                 // Try to load second term marks using intelligent API (Progress Card for 1-8, गुण भरा for 9-12)
                 let savedMarks = {};
+                let subjects = [];
+                
                 try {
                     const marksResponse = await fetch(`/api/get-class-marks-intelligent?standard=${standard}&division=${division}&term=second`);
                     if (marksResponse.ok) {
@@ -3936,15 +3947,22 @@
                                 savedMarks[studentData.roll_no] = studentData;
                             });
                         }
+                        
+                        // Get subjects from intelligent API (for Progress Card) or Subject Management (for गुण भरा)
+                        if (marksData.subjects && marksData.subjects.length > 0) {
+                            subjects = marksData.subjects;
+                            console.log('✅ Auto-detected subjects from data:', subjects);
+                        } else {
+                            // Fallback to Subject Management API
+                            const subjectsResponse = await fetch(`/api/get-subjects?exam_type=second&standard=${standard}&division=${division}`);
+                            const subjectsData = await subjectsResponse.json();
+                            subjects = subjectsData.subjects || [];
+                            console.log('✅ Loaded subjects from Subject Management:', subjects);
+                        }
                     }
                 } catch (marksError) {
                     console.log('⚠️ No saved marks found');
                 }
-                
-                // Get subjects list
-                const subjectsResponse = await fetch(`/api/get-subjects?exam_type=second&standard=${standard}&division=${division}`);
-                const subjectsData = await subjectsResponse.json();
-                const subjects = subjectsData.subjects || [];
                 
                 // Hide default, show content with full class report
                 document.getElementById('secondTermDefault').style.display = 'none';

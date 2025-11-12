@@ -4860,10 +4860,12 @@ def get_class_marks_intelligent():
             
             if not marks_entries:
                 print(f"❌ No progress card marks found for {standard} {division} {term}")
-                return jsonify({'marks_data': []}), 200
+                return jsonify({'marks_data': [], 'subjects': []}), 200
             
-            # Group marks by roll_no
+            # Group marks by roll_no and collect subjects
             marks_by_student = {}
+            all_subjects = set()
+            
             for mark_entry in marks_entries:
                 roll_no = str(mark_entry.roll_no)
                 if roll_no not in marks_by_student:
@@ -4874,10 +4876,16 @@ def get_class_marks_intelligent():
                 # Use akarik_total + sankalit_total1 as subject marks
                 total_marks = (mark_entry.akarik_total or 0) + (mark_entry.sankalit_total1 or 0)
                 marks_by_student[roll_no][mark_entry.subject] = total_marks
+                
+                # Collect unique subjects
+                all_subjects.add(mark_entry.subject)
             
             marks_data = list(marks_by_student.values())
+            subjects_list = sorted(list(all_subjects))
+            
             print(f"✅ Found {len(marks_data)} students from Progress Card")
-            return jsonify({'marks_data': marks_data, 'source': 'progress_card'})
+            print(f"📚 Auto-detected subjects: {subjects_list}")
+            return jsonify({'marks_data': marks_data, 'subjects': subjects_list, 'source': 'progress_card'})
             
         else:
             # Use FirstTermMarks/SecondTermMarks (गुण भरा)
@@ -4896,10 +4904,12 @@ def get_class_marks_intelligent():
             
             if not marks_entries:
                 print(f"❌ No गुण भरा marks found for {standard} {division} {term}")
-                return jsonify({'marks_data': []}), 200
+                return jsonify({'marks_data': [], 'subjects': []}), 200
             
-            # Group marks by roll_no
+            # Group marks by roll_no and collect subjects
             marks_by_student = {}
+            all_subjects = set()
+            
             for mark_entry in marks_entries:
                 roll_no = str(mark_entry.roll_no)
                 if roll_no not in marks_by_student:
@@ -4908,10 +4918,16 @@ def get_class_marks_intelligent():
                         'name': mark_entry.name
                     }
                 marks_by_student[roll_no][mark_entry.subject] = mark_entry.marks
+                
+                # Collect unique subjects
+                all_subjects.add(mark_entry.subject)
             
             marks_data = list(marks_by_student.values())
+            subjects_list = sorted(list(all_subjects))
+            
             print(f"✅ Found {len(marks_data)} students from गुण भरा")
-            return jsonify({'marks_data': marks_data, 'source': 'gun_bhara'})
+            print(f"📚 Auto-detected subjects: {subjects_list}")
+            return jsonify({'marks_data': marks_data, 'subjects': subjects_list, 'source': 'gun_bhara'})
         
     except Exception as e:
         print(f"❌ Error in intelligent marks API: {e}")
