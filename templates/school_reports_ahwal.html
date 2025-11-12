@@ -3574,6 +3574,122 @@
                                 </button>
                             </div>
                         </div>
+                `;
+                
+                // Add Best 3 Students Table
+                // Collect all students with marks and sort by percentage
+                const studentsWithMarks = [];
+                students.forEach(student => {
+                    const studentMarks = savedMarks[student.roll] || {};
+                    let totalMarks = 0;
+                    let totalMaxMarks = 0;
+                    
+                    subjects.forEach(subject => {
+                        const mark = studentMarks[subject];
+                        if (mark !== undefined && mark !== null && mark !== '-') {
+                            totalMarks += parseInt(mark) || 0;
+                        }
+                        totalMaxMarks += 100;
+                    });
+                    
+                    const percentage = totalMaxMarks > 0 ? ((totalMarks / totalMaxMarks) * 100) : 0;
+                    const grade = getGradeFromPercentage(percentage);
+                    
+                    studentsWithMarks.push({
+                        name: student.name,
+                        rollNo: student.roll,
+                        totalMarks: totalMarks,
+                        percentage: percentage,
+                        grade: grade,
+                        subjectMarks: studentMarks
+                    });
+                });
+                
+                // Sort by percentage descending and get top 3
+                studentsWithMarks.sort((a, b) => b.percentage - a.percentage);
+                const top3 = studentsWithMarks.slice(0, 3);
+                
+                if (top3.length > 0) {
+                    reportHTML += `
+                        <div class="mt-4">
+                            <h5 class="text-center mb-3" style="color: #4CAF50; font-weight: bold;">🏆 वर्गातील उत्तम ३ विद्यार्थी</h5>
+                            <table class="table table-bordered" style="font-size: 0.9rem;">
+                                <thead class="table-success">
+                                    <tr>
+                                        <th style="width: 8%;">क्र.</th>
+                                        <th style="width: 30%;">विद्यार्थ्याचे नाव</th>
+                    `;
+                    
+                    subjects.forEach(subject => {
+                        reportHTML += `<th style="min-width: 50px; max-width: 70px; font-size: 0.75rem;">${subject}</th>`;
+                    });
+                    
+                    reportHTML += `
+                                        <th style="width: 10%;">एकूण</th>
+                                        <th style="width: 10%;">टक्के</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                    `;
+                    
+                    const ranks = ['प्रथम', 'द्वितीय', 'तृतीय'];
+                    top3.forEach((student, index) => {
+                        reportHTML += `
+                            <tr>
+                                <td class="text-center"><strong>${index + 1}</strong></td>
+                                <td><strong>${student.name}</strong></td>
+                        `;
+                        
+                        subjects.forEach(subject => {
+                            const marks = student.subjectMarks[subject];
+                            const display = (marks === undefined || marks === null || marks === '-') ? '-' : marks;
+                            reportHTML += `<td class="text-center">${display}</td>`;
+                        });
+                        
+                        reportHTML += `
+                                <td class="text-center"><strong>${student.totalMarks}</strong></td>
+                                <td class="text-center"><strong>${student.percentage.toFixed(2)}%</strong></td>
+                            </tr>
+                        `;
+                    });
+                    
+                    reportHTML += `
+                                </tbody>
+                            </table>
+                        </div>
+                    `;
+                }
+                
+                // Add Signature Section
+                reportHTML += `
+                        <div class="mt-5 mb-4" style="page-break-inside: avoid;">
+                            <div class="row text-center">
+                                <div class="col-md-4">
+                                    <div style="margin-top: 50px; border-top: 2px solid #000; padding-top: 5px; display: inline-block; min-width: 200px;">
+                                        <strong>वर्ग शिक्षक</strong>
+                                    </div>
+                                    <div style="font-size: 0.85rem; color: #666; margin-top: 5px;">
+                                        {{ teacher_name or 'श्री/श्रीमती _______' }}
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <div style="margin-top: 50px; border-top: 2px solid #000; padding-top: 5px; display: inline-block; min-width: 200px;">
+                                        <strong>पर्यवेक्षक</strong>
+                                    </div>
+                                    <div style="font-size: 0.85rem; color: #666; margin-top: 5px;">
+                                        {{ supervisor_name or 'श्री. विकास देसाई' }}
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <div style="margin-top: 50px; border-top: 2px solid #000; padding-top: 5px; display: inline-block; min-width: 200px;">
+                                        <strong>मुख्याध्यापक</strong>
+                                    </div>
+                                    <div style="font-size: 0.85rem; color: #666; margin-top: 5px;">
+                                        श्री गायकवाड संभाजी
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
                     </div>
                 `;
                 
@@ -3716,6 +3832,122 @@
                                 <button class="btn btn-primary" onclick="window.print()">
                                     <i class="fas fa-print me-2"></i>Print Report
                                 </button>
+                            </div>
+                        </div>
+                `;
+                
+                // Add Best 3 Students Table
+                // Collect all students with marks and sort by percentage
+                const studentsWithMarks = [];
+                students.forEach(student => {
+                    const studentMarks = savedMarks[student.roll] || {};
+                    let totalMarks = 0;
+                    let totalMaxMarks = 0;
+                    
+                    subjects.forEach(subject => {
+                        const mark = studentMarks[subject];
+                        if (mark !== undefined && mark !== null && mark !== '-') {
+                            totalMarks += parseInt(mark) || 0;
+                        }
+                        totalMaxMarks += 100;
+                    });
+                    
+                    const percentage = totalMaxMarks > 0 ? ((totalMarks / totalMaxMarks) * 100) : 0;
+                    const grade = getGradeFromPercentage(percentage);
+                    
+                    studentsWithMarks.push({
+                        name: student.name,
+                        rollNo: student.roll,
+                        totalMarks: totalMarks,
+                        percentage: percentage,
+                        grade: grade,
+                        subjectMarks: studentMarks
+                    });
+                });
+                
+                // Sort by percentage descending and get top 3
+                studentsWithMarks.sort((a, b) => b.percentage - a.percentage);
+                const top3 = studentsWithMarks.slice(0, 3);
+                
+                if (top3.length > 0) {
+                    reportHTML += `
+                        <div class="mt-4">
+                            <h5 class="text-center mb-3" style="color: #2196F3; font-weight: bold;">🏆 वर्गातील उत्तम ३ विद्यार्थी</h5>
+                            <table class="table table-bordered" style="font-size: 0.9rem;">
+                                <thead class="table-info">
+                                    <tr>
+                                        <th style="width: 8%;">क्र.</th>
+                                        <th style="width: 30%;">विद्यार्थ्याचे नाव</th>
+                    `;
+                    
+                    subjects.forEach(subject => {
+                        reportHTML += `<th style="min-width: 50px; max-width: 70px; font-size: 0.75rem;">${subject}</th>`;
+                    });
+                    
+                    reportHTML += `
+                                        <th style="width: 10%;">एकूण</th>
+                                        <th style="width: 10%;">टक्के</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                    `;
+                    
+                    const ranks = ['प्रथम', 'द्वितीय', 'तृतीय'];
+                    top3.forEach((student, index) => {
+                        reportHTML += `
+                            <tr>
+                                <td class="text-center"><strong>${index + 1}</strong></td>
+                                <td><strong>${student.name}</strong></td>
+                        `;
+                        
+                        subjects.forEach(subject => {
+                            const marks = student.subjectMarks[subject];
+                            const display = (marks === undefined || marks === null || marks === '-') ? '-' : marks;
+                            reportHTML += `<td class="text-center">${display}</td>`;
+                        });
+                        
+                        reportHTML += `
+                                <td class="text-center"><strong>${student.totalMarks}</strong></td>
+                                <td class="text-center"><strong>${student.percentage.toFixed(2)}%</strong></td>
+                            </tr>
+                        `;
+                    });
+                    
+                    reportHTML += `
+                                </tbody>
+                            </table>
+                        </div>
+                    `;
+                }
+                
+                // Add Signature Section
+                reportHTML += `
+                        <div class="mt-5 mb-4" style="page-break-inside: avoid;">
+                            <div class="row text-center">
+                                <div class="col-md-4">
+                                    <div style="margin-top: 50px; border-top: 2px solid #000; padding-top: 5px; display: inline-block; min-width: 200px;">
+                                        <strong>वर्ग शिक्षक</strong>
+                                    </div>
+                                    <div style="font-size: 0.85rem; color: #666; margin-top: 5px;">
+                                        {{ teacher_name or 'श्री/श्रीमती _______' }}
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <div style="margin-top: 50px; border-top: 2px solid #000; padding-top: 5px; display: inline-block; min-width: 200px;">
+                                        <strong>पर्यवेक्षक</strong>
+                                    </div>
+                                    <div style="font-size: 0.85rem; color: #666; margin-top: 5px;">
+                                        {{ supervisor_name or 'श्री. विकास देसाई' }}
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <div style="margin-top: 50px; border-top: 2px solid #000; padding-top: 5px; display: inline-block; min-width: 200px;">
+                                        <strong>मुख्याध्यापक</strong>
+                                    </div>
+                                    <div style="font-size: 0.85rem; color: #666; margin-top: 5px;">
+                                        श्री गायकवाड संभाजी
+                                    </div>
+                                </div>
                             </div>
                         </div>
                     </div>
