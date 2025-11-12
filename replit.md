@@ -1,7 +1,7 @@
 ## Recent Changes
 **November 12, 2025:**
 - **🏆 Best 3 Students Table**: Added "वर्गातील उत्तम ३ विद्यार्थी" table to प्रथम सत्र and द्वितीय सत्र full class reports. Automatically calculates and displays top 3 students (प्रथम, द्वितीय, तृतीय) with subject-wise marks, total marks, and percentage.
-- **📊 पूर्ण वर्गाचा गोषवारा (Comprehensive Statistics)**: Added detailed statistics report with subject-wise breakdown (Total Students, Appeared, Pass, Fail, Percentage, Absent), overall class statistics, and colorful bar chart visualization. School name appears only once in main report header, not repeated in गोषवारा section. **All subjects visible in bar chart** - even 0% subjects show minimum 40px height bar for complete visibility and balanced appearance.
+- **📊 पूर्ण वर्गाचा गोषवारा (Comprehensive Statistics)**: Added detailed statistics report with subject-wise breakdown (Total Students, Appeared, Pass, Fail, Percentage, Absent), overall class statistics, and colorful bar chart visualization. School name appears only once in main report header, not repeated in गोषवारा section. **All subjects visible in bar chart** - uniform bar height (150px) for all subjects regardless of percentage for balanced, professional appearance.
 - **✍️ Signature Section Repositioning**: Signature section now appears AFTER गोषवारा for better report flow. Includes designated spaces for वर्ग शिक्षक, पर्यवेक्षक, and मुख्याध्यापक.
 - **📊 Report Structure**: Final order is Main marks table → Statistics section → Best 3 Students table → पूर्ण वर्गाचा गोषवारा (Statistics Report with Bar Chart) → Signature section. Works universally for all 9th-12th classes and divisions (A-F).
 
