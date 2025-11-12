@@ -4972,25 +4972,35 @@ def get_class_marks_intelligent():
         return jsonify({'error': str(e)}), 500
 
 def convert_marathi_grade_to_english(marathi_grade):
-    """Convert Marathi grade (अ 1, अ 2, ब 1, etc.) to English grade (A, B, C, D)"""
+    """Convert Marathi grade (अ 1, अ 2, ब 1, etc.) to English grade (A+, A, B+, B, C+, C, D)"""
     if not marathi_grade or marathi_grade == 'N/A':
         return 'N/A'
     
-    # Remove whitespace and convert to string
+    # Remove extra whitespace and convert to string
     grade_str = str(marathi_grade).strip()
     
-    # Mapping: अ → A, ब → B, क → C, ड/नापास → D
-    if grade_str.startswith('अ'):
-        return 'A'
-    elif grade_str.startswith('ब'):
-        return 'B'
-    elif grade_str.startswith('क'):
-        return 'C'
-    elif grade_str.startswith('ड') or 'नापास' in grade_str:
-        return 'D'
-    else:
-        # Already in English or unknown format
+    # Exact mapping for Marathi grades
+    grade_mapping = {
+        'अ 1': 'A+',
+        'अ 2': 'A',
+        'ब 1': 'B+',
+        'ब 2': 'B',
+        'क 1': 'C+',
+        'क 2': 'C',
+        'ड': 'D',
+        'नापास': 'D'
+    }
+    
+    # Check exact match first
+    if grade_str in grade_mapping:
+        return grade_mapping[grade_str]
+    
+    # If already in English format (A+, B+, etc.), return as is
+    if grade_str in ['A+', 'A', 'B+', 'B', 'C+', 'C', 'D']:
         return grade_str
+    
+    # Fallback for unknown format
+    return grade_str
 
 def get_grade(marks, max_marks):
     """Calculate grade based on percentage - 1st-10th classes new grade scale"""
