@@ -4830,6 +4830,95 @@ def get_second_term_marks():
         print(f"❌ Error loading second term marks: {e}")
         return jsonify({'error': str(e)}), 500
 
+@app.route('/api/get-class-marks-intelligent')
+def get_class_marks_intelligent():
+    """Intelligent API: Returns marks from AkarikSankalitMarks (1st-8th) or FirstTermMarks/SecondTermMarks (9th-12th)"""
+    try:
+        standard = request.args.get('standard', '9th')
+        division = request.args.get('division', 'A')
+        term = request.args.get('term', 'first')  # 'first' or 'second'
+        
+        # Extract numeric part from standard (e.g., "9th" -> 9)
+        import re
+        match = re.match(r'(\d+)', standard)
+        if not match:
+            return jsonify({'error': 'Invalid standard format'}), 400
+        
+        class_number = int(match.group(1))
+        print(f"📊 INTELLIGENT API: Class {class_number}{standard[len(match.group(1)):]} {division}, Term: {term}")
+        
+        # Decision: 1st-8th use Progress Card, 9th-12th use गुण भरा
+        if class_number <= 8:
+            # Use AkarikSankalitMarks (Progress Card)
+            print(f"✅ Using Progress Card (AkarikSankalitMarks) for {standard} {division}")
+            
+            marks_entries = AkarikSankalitMarks.query.filter_by(
+                standard=standard,
+                division=division,
+                term=term
+            ).all()
+            
+            if not marks_entries:
+                print(f"❌ No progress card marks found for {standard} {division} {term}")
+                return jsonify({'marks_data': []}), 200
+            
+            # Group marks by roll_no
+            marks_by_student = {}
+            for mark_entry in marks_entries:
+                roll_no = str(mark_entry.roll_no)
+                if roll_no not in marks_by_student:
+                    marks_by_student[roll_no] = {
+                        'roll_no': roll_no,
+                        'name': mark_entry.name
+                    }
+                # Use akarik_total + sankalit_total1 as subject marks
+                total_marks = (mark_entry.akarik_total or 0) + (mark_entry.sankalit_total1 or 0)
+                marks_by_student[roll_no][mark_entry.subject] = total_marks
+            
+            marks_data = list(marks_by_student.values())
+            print(f"✅ Found {len(marks_data)} students from Progress Card")
+            return jsonify({'marks_data': marks_data, 'source': 'progress_card'})
+            
+        else:
+            # Use FirstTermMarks/SecondTermMarks (गुण भरा)
+            print(f"✅ Using गुण भरा (FirstTermMarks/SecondTermMarks) for {standard} {division}")
+            
+            if term == 'first':
+                marks_entries = FirstTermMarks.query.filter_by(
+                    standard=standard,
+                    division=division
+                ).all()
+            else:
+                marks_entries = SecondTermMarks.query.filter_by(
+                    standard=standard,
+                    division=division
+                ).all()
+            
+            if not marks_entries:
+                print(f"❌ No गुण भरा marks found for {standard} {division} {term}")
+                return jsonify({'marks_data': []}), 200
+            
+            # Group marks by roll_no
+            marks_by_student = {}
+            for mark_entry in marks_entries:
+                roll_no = str(mark_entry.roll_no)
+                if roll_no not in marks_by_student:
+                    marks_by_student[roll_no] = {
+                        'roll_no': roll_no,
+                        'name': mark_entry.name
+                    }
+                marks_by_student[roll_no][mark_entry.subject] = mark_entry.marks
+            
+            marks_data = list(marks_by_student.values())
+            print(f"✅ Found {len(marks_data)} students from गुण भरा")
+            return jsonify({'marks_data': marks_data, 'source': 'gun_bhara'})
+        
+    except Exception as e:
+        print(f"❌ Error in intelligent marks API: {e}")
+        import traceback
+        traceback.print_exc()
+        return jsonify({'error': str(e)}), 500
+
 def convert_marathi_grade_to_english(marathi_grade):
     """Convert Marathi grade (अ 1, अ 2, ब 1, etc.) to English grade (A, B, C, D)"""
     if not marathi_grade or marathi_grade == 'N/A':

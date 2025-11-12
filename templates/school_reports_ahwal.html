@@ -3540,13 +3540,14 @@
                     return;
                 }
                 
-                // Try to load first term marks
+                // Try to load first term marks using intelligent API (Progress Card for 1-8, गुण भरा for 9-12)
                 let savedMarks = {};
                 try {
-                    const marksResponse = await fetch(`/api/get-first-term-marks?standard=${standard}&division=${division}`);
+                    const marksResponse = await fetch(`/api/get-class-marks-intelligent?standard=${standard}&division=${division}&term=first`);
                     if (marksResponse.ok) {
                         const marksData = await marksResponse.json();
                         console.log('📊 Loaded first term marks:', marksData);
+                        console.log('📌 Data source:', marksData.source || 'unknown');
                         
                         if (marksData && marksData.marks_data) {
                             marksData.marks_data.forEach(studentData => {
@@ -3921,13 +3922,14 @@
                     return;
                 }
                 
-                // Try to load second term marks
+                // Try to load second term marks using intelligent API (Progress Card for 1-8, गुण भरा for 9-12)
                 let savedMarks = {};
                 try {
-                    const marksResponse = await fetch(`/api/get-second-term-marks?standard=${standard}&division=${division}`);
+                    const marksResponse = await fetch(`/api/get-class-marks-intelligent?standard=${standard}&division=${division}&term=second`);
                     if (marksResponse.ok) {
                         const marksData = await marksResponse.json();
                         console.log('📊 Loaded second term marks:', marksData);
+                        console.log('📌 Data source:', marksData.source || 'unknown');
                         
                         if (marksData && marksData.marks_data) {
                             marksData.marks_data.forEach(studentData => {
