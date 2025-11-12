@@ -3756,7 +3756,7 @@
                     const percentage = subjectStats[subject].appeared > 0 
                         ? ((subjectStats[subject].pass / subjectStats[subject].appeared) * 100) 
                         : 0;
-                    const barHeight = Math.max((percentage / 100) * 250, 20); // Minimum 20px height for visibility
+                    const barHeight = Math.max((percentage / 100) * 250, 40); // Minimum 40px height for better visibility
                     const colors = ['#FF6B6B', '#4ECDC4', '#45B7D1', '#FFA07A', '#98D8C8', '#F7DC6F', '#BB8FCE', '#85C1E2', '#F08080'];
                     const color = colors[index % colors.length];
                     
@@ -4137,7 +4137,7 @@
                     const percentage = subjectStats[subject].appeared > 0 
                         ? ((subjectStats[subject].pass / subjectStats[subject].appeared) * 100) 
                         : 0;
-                    const barHeight = Math.max((percentage / 100) * 250, 20); // Minimum 20px height for visibility
+                    const barHeight = Math.max((percentage / 100) * 250, 40); // Minimum 40px height for better visibility
                     const colors = ['#FF6B6B', '#4ECDC4', '#45B7D1', '#FFA07A', '#98D8C8', '#F7DC6F', '#BB8FCE', '#85C1E2', '#F08080'];
                     const color = colors[index % colors.length];
                     
