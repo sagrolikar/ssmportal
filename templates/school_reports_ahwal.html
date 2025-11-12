@@ -3660,38 +3660,6 @@
                     `;
                 }
                 
-                // Add Signature Section
-                reportHTML += `
-                        <div class="mt-5 mb-4" style="page-break-inside: avoid;">
-                            <div class="row text-center">
-                                <div class="col-md-4">
-                                    <div style="margin-top: 50px; border-top: 2px solid #000; padding-top: 5px; display: inline-block; min-width: 200px;">
-                                        <strong>वर्ग शिक्षक</strong>
-                                    </div>
-                                    <div style="font-size: 0.85rem; color: #666; margin-top: 5px;">
-                                        {{ teacher_name or 'श्री/श्रीमती _______' }}
-                                    </div>
-                                </div>
-                                <div class="col-md-4">
-                                    <div style="margin-top: 50px; border-top: 2px solid #000; padding-top: 5px; display: inline-block; min-width: 200px;">
-                                        <strong>पर्यवेक्षक</strong>
-                                    </div>
-                                    <div style="font-size: 0.85rem; color: #666; margin-top: 5px;">
-                                        {{ supervisor_name or 'श्री. विकास देसाई' }}
-                                    </div>
-                                </div>
-                                <div class="col-md-4">
-                                    <div style="margin-top: 50px; border-top: 2px solid #000; padding-top: 5px; display: inline-block; min-width: 200px;">
-                                        <strong>मुख्याध्यापक</strong>
-                                    </div>
-                                    <div style="font-size: 0.85rem; color: #666; margin-top: 5px;">
-                                        श्री गायकवाड संभाजी
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                `;
-                
                 // Add Statistics Report (गोषवारा)
                 const totalStudents = students.length;
                 const appeared = passedStudents + failedStudents;
@@ -3700,7 +3668,6 @@
                 reportHTML += `
                         <div class="mt-5" style="page-break-before: always;">
                             <div class="text-center mb-4">
-                                <h3 style="color: #4CAF50; font-weight: bold;">श्री छत्रपती शिवाजी हायस्कूल आणि ज्युनियर कॉलेज सागरोळ</h3>
                                 <h5 class="mt-3" style="color: #FF9800; font-weight: bold;">प्रथम सत्र परीक्षा - पूर्ण वर्गाचा गोषवारा</h5>
                                 <div class="row mt-3">
                                     <div class="col-md-12"><strong>वर्ग:</strong> ${teacherClass} | <strong>दिनांक:</strong> ${new Date().toLocaleDateString('mr-IN')}</div>
@@ -3811,6 +3778,38 @@
                             <div class="text-center mt-3" style="font-size: 0.8rem; color: #666;">
                                 <strong>विद्यार्थ्यांचा Pass Percentage (विषयनिहाय)</strong>
                             </div>
+                `;
+                
+                // Add Signature Section after गोषवारा
+                reportHTML += `
+                        <div class="mt-5 mb-4" style="page-break-inside: avoid;">
+                            <div class="row text-center">
+                                <div class="col-md-4">
+                                    <div style="margin-top: 50px; border-top: 2px solid #000; padding-top: 5px; display: inline-block; min-width: 200px;">
+                                        <strong>वर्ग शिक्षक</strong>
+                                    </div>
+                                    <div style="font-size: 0.85rem; color: #666; margin-top: 5px;">
+                                        {{ teacher_name or 'श्री/श्रीमती _______' }}
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <div style="margin-top: 50px; border-top: 2px solid #000; padding-top: 5px; display: inline-block; min-width: 200px;">
+                                        <strong>पर्यवेक्षक</strong>
+                                    </div>
+                                    <div style="font-size: 0.85rem; color: #666; margin-top: 5px;">
+                                        {{ supervisor_name or 'श्री. विकास देसाई' }}
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <div style="margin-top: 50px; border-top: 2px solid #000; padding-top: 5px; display: inline-block; min-width: 200px;">
+                                        <strong>मुख्याध्यापक</strong>
+                                    </div>
+                                    <div style="font-size: 0.85rem; color: #666; margin-top: 5px;">
+                                        श्री गायकवाड संभाजी
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
                         </div>
                     </div>
                 `;
@@ -4042,38 +4041,6 @@
                     `;
                 }
                 
-                // Add Signature Section
-                reportHTML += `
-                        <div class="mt-5 mb-4" style="page-break-inside: avoid;">
-                            <div class="row text-center">
-                                <div class="col-md-4">
-                                    <div style="margin-top: 50px; border-top: 2px solid #000; padding-top: 5px; display: inline-block; min-width: 200px;">
-                                        <strong>वर्ग शिक्षक</strong>
-                                    </div>
-                                    <div style="font-size: 0.85rem; color: #666; margin-top: 5px;">
-                                        {{ teacher_name or 'श्री/श्रीमती _______' }}
-                                    </div>
-                                </div>
-                                <div class="col-md-4">
-                                    <div style="margin-top: 50px; border-top: 2px solid #000; padding-top: 5px; display: inline-block; min-width: 200px;">
-                                        <strong>पर्यवेक्षक</strong>
-                                    </div>
-                                    <div style="font-size: 0.85rem; color: #666; margin-top: 5px;">
-                                        {{ supervisor_name or 'श्री. विकास देसाई' }}
-                                    </div>
-                                </div>
-                                <div class="col-md-4">
-                                    <div style="margin-top: 50px; border-top: 2px solid #000; padding-top: 5px; display: inline-block; min-width: 200px;">
-                                        <strong>मुख्याध्यापक</strong>
-                                    </div>
-                                    <div style="font-size: 0.85rem; color: #666; margin-top: 5px;">
-                                        श्री गायकवाड संभाजी
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                `;
-                
                 // Add Statistics Report (गोषवारा) for Second Term
                 const totalStudents = students.length;
                 const appeared = passedStudents + failedStudents;
@@ -4082,7 +4049,6 @@
                 reportHTML += `
                         <div class="mt-5" style="page-break-before: always;">
                             <div class="text-center mb-4">
-                                <h3 style="color: #2196F3; font-weight: bold;">श्री छत्रपती शिवाजी हायस्कूल आणि ज्युनियर कॉलेज सागरोळ</h3>
                                 <h5 class="mt-3" style="color: #FF9800; font-weight: bold;">द्वितीय सत्र परीक्षा - पूर्ण वर्गाचा गोषवारा</h5>
                                 <div class="row mt-3">
                                     <div class="col-md-12"><strong>वर्ग:</strong> ${teacherClass} | <strong>दिनांक:</strong> ${new Date().toLocaleDateString('mr-IN')}</div>
@@ -4193,6 +4159,38 @@
                             <div class="text-center mt-3" style="font-size: 0.8rem; color: #666;">
                                 <strong>विद्यार्थ्यांचा Pass Percentage (विषयनिहाय)</strong>
                             </div>
+                `;
+                
+                // Add Signature Section after गोषवारा
+                reportHTML += `
+                        <div class="mt-5 mb-4" style="page-break-inside: avoid;">
+                            <div class="row text-center">
+                                <div class="col-md-4">
+                                    <div style="margin-top: 50px; border-top: 2px solid #000; padding-top: 5px; display: inline-block; min-width: 200px;">
+                                        <strong>वर्ग शिक्षक</strong>
+                                    </div>
+                                    <div style="font-size: 0.85rem; color: #666; margin-top: 5px;">
+                                        {{ teacher_name or 'श्री/श्रीमती _______' }}
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <div style="margin-top: 50px; border-top: 2px solid #000; padding-top: 5px; display: inline-block; min-width: 200px;">
+                                        <strong>पर्यवेक्षक</strong>
+                                    </div>
+                                    <div style="font-size: 0.85rem; color: #666; margin-top: 5px;">
+                                        {{ supervisor_name or 'श्री. विकास देसाई' }}
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <div style="margin-top: 50px; border-top: 2px solid #000; padding-top: 5px; display: inline-block; min-width: 200px;">
+                                        <strong>मुख्याध्यापक</strong>
+                                    </div>
+                                    <div style="font-size: 0.85rem; color: #666; margin-top: 5px;">
+                                        श्री गायकवाड संभाजी
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
                         </div>
                     </div>
                 `;
