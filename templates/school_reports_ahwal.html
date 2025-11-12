@@ -225,15 +225,12 @@
                             <i class="fas fa-clipboard-list fa-3x text-success mb-3"></i>
                             <h4>प्रथम सत्र परीक्षा आहवाल</h4>
                             <p class="text-muted">आहवाल पाहण्यासाठी खालील button वर click करा</p>
-                            <div class="d-flex gap-3 justify-content-center flex-wrap">
+                            <div class="d-flex gap-3 justify-content-center">
                                 <button class="btn btn-success btn-lg" onclick="loadFirstTermData()">
                                     <i class="fas fa-eye me-2"></i>प्रथम सत्र आहवाल लोड करा
                                 </button>
                                 <button class="btn btn-warning btn-lg" onclick="loadFirstTermClassReport()">
                                     <i class="fas fa-file-alt me-2"></i>पूर्ण वर्गाचा अहवाल
-                                </button>
-                                <button class="btn btn-danger btn-lg" onclick="loadFirstTermStatisticsReport()">
-                                    <i class="fas fa-chart-bar me-2"></i>पूर्ण वर्गाचा गोषवारा
                                 </button>
                                 <button class="btn btn-info btn-lg" onclick="openSankalitAhwal('first')">
                                     <i class="fas fa-file-pdf me-2"></i>संकलित अहवाल प्रथम सत्र
@@ -3693,6 +3690,128 @@
                                 </div>
                             </div>
                         </div>
+                `;
+                
+                // Add Statistics Report (गोषवारा)
+                const totalStudents = students.length;
+                const appeared = passedStudents + failedStudents;
+                const absent = totalStudents - appeared;
+                
+                reportHTML += `
+                        <div class="mt-5" style="page-break-before: always;">
+                            <div class="text-center mb-4">
+                                <h3 style="color: #4CAF50; font-weight: bold;">श्री छत्रपती शिवाजी हायस्कूल आणि ज्युनियर कॉलेज सागरोळ</h3>
+                                <h5 class="mt-3" style="color: #FF9800; font-weight: bold;">प्रथम सत्र परीक्षा - पूर्ण वर्गाचा गोषवारा</h5>
+                                <div class="row mt-3">
+                                    <div class="col-md-12"><strong>वर्ग:</strong> ${teacherClass} | <strong>दिनांक:</strong> ${new Date().toLocaleDateString('mr-IN')}</div>
+                                </div>
+                            </div>
+                            
+                            <h4 class="mb-3">वर्ग माहिती</h4>
+                            <table class="table table-bordered" style="font-size: 0.9rem;">
+                                <thead class="table-success">
+                                    <tr>
+                                        <th>तपशील</th>
+                `;
+                
+                // Add subject headers
+                subjects.forEach(subject => {
+                    reportHTML += `<th style="font-size: 0.8rem;">${subject}</th>`;
+                });
+                reportHTML += `<th>एकूण</th></tr></thead><tbody>`;
+                
+                // Calculate subject-wise statistics
+                const subjectStats = {};
+                subjects.forEach(subject => {
+                    let appeared = 0, pass = 0, fail = 0, absent = 0;
+                    
+                    students.forEach(student => {
+                        const studentMarks = savedMarks[student.roll] || {};
+                        const mark = studentMarks[subject];
+                        
+                        if (mark !== undefined && mark !== null && mark !== '-') {
+                            appeared++;
+                            if (parseInt(mark) >= 35) pass++;
+                            else fail++;
+                        } else {
+                            absent++;
+                        }
+                    });
+                    
+                    subjectStats[subject] = { appeared, pass, fail, absent };
+                });
+                
+                // Total Students Row
+                reportHTML += `<tr><td><strong>TOTAL STUDENTS</strong></td>`;
+                subjects.forEach(() => reportHTML += `<td>${totalStudents}</td>`);
+                reportHTML += `<td><strong>${totalStudents}</strong></td></tr>`;
+                
+                // Appeared Row
+                reportHTML += `<tr class="table-light"><td><strong>APPEARED</strong></td>`;
+                subjects.forEach(subject => reportHTML += `<td>${subjectStats[subject].appeared}</td>`);
+                reportHTML += `<td><strong>${appeared}</strong></td></tr>`;
+                
+                // Pass Row
+                reportHTML += `<tr class="table-success"><td><strong>PASS</strong></td>`;
+                subjects.forEach(subject => reportHTML += `<td>${subjectStats[subject].pass}</td>`);
+                reportHTML += `<td><strong>${passedStudents}</strong></td></tr>`;
+                
+                // Fail Row
+                reportHTML += `<tr class="table-danger"><td><strong>FAIL</strong></td>`;
+                subjects.forEach(subject => reportHTML += `<td>${subjectStats[subject].fail}</td>`);
+                reportHTML += `<td><strong>${failedStudents}</strong></td></tr>`;
+                
+                // Percentage Row
+                reportHTML += `<tr class="table-warning"><td><strong>PERCENTAGE</strong></td>`;
+                subjects.forEach(subject => {
+                    const percentage = subjectStats[subject].appeared > 0 
+                        ? ((subjectStats[subject].pass / subjectStats[subject].appeared) * 100).toFixed(2) 
+                        : '0.00';
+                    reportHTML += `<td>${percentage}%</td>`;
+                });
+                const overallPercentage = appeared > 0 ? ((passedStudents / appeared) * 100).toFixed(2) : '0.00';
+                reportHTML += `<td><strong>${overallPercentage}%</strong></td></tr>`;
+                
+                // Absent Row
+                reportHTML += `<tr class="table-secondary"><td><strong>ABSENT</strong></td>`;
+                subjects.forEach(subject => reportHTML += `<td>${subjectStats[subject].absent}</td>`);
+                reportHTML += `<td><strong>${absent}</strong></td></tr>`;
+                
+                reportHTML += `</tbody></table>`;
+                
+                // Add Bar Chart Visualization
+                reportHTML += `
+                            <h4 class="mt-5 mb-3 text-center">वार्षिक सक्षमता चार्ट</h4>
+                            <div style="display: flex; justify-content: space-around; align-items: flex-end; height: 300px; border-bottom: 2px solid #000; padding: 20px;">
+                `;
+                
+                subjects.forEach((subject, index) => {
+                    const percentage = subjectStats[subject].appeared > 0 
+                        ? ((subjectStats[subject].pass / subjectStats[subject].appeared) * 100) 
+                        : 0;
+                    const barHeight = (percentage / 100) * 250; // Max 250px height
+                    const colors = ['#FF6B6B', '#4ECDC4', '#45B7D1', '#FFA07A', '#98D8C8', '#F7DC6F', '#BB8FCE', '#85C1E2'];
+                    const color = colors[index % colors.length];
+                    
+                    reportHTML += `
+                        <div style="text-align: center; flex: 1; display: flex; flex-direction: column; justify-content: flex-end; align-items: center;">
+                            <div style="font-size: 0.8rem; font-weight: bold; margin-bottom: 5px;">${percentage.toFixed(1)}%</div>
+                            <div style="width: 60px; height: ${barHeight}px; background-color: ${color}; border: 1px solid #333; display: flex; align-items: center; justify-content: center; color: white; font-weight: bold;">
+                            </div>
+                            <div style="margin-top: 10px; font-size: 0.75rem; font-weight: bold; word-wrap: break-word; max-width: 80px;">
+                                ${subject}
+                            </div>
+                            <div style="font-size: 0.7rem; color: #666;">PASS</div>
+                        </div>
+                    `;
+                });
+                
+                reportHTML += `
+                            </div>
+                            <div class="text-center mt-3" style="font-size: 0.8rem; color: #666;">
+                                <strong>विद्यार्थ्यांचा Pass Percentage (विषयनिहाय)</strong>
+                            </div>
+                        </div>
                     </div>
                 `;
                 
@@ -3951,6 +4070,128 @@
                                         श्री गायकवाड संभाजी
                                     </div>
                                 </div>
+                            </div>
+                        </div>
+                `;
+                
+                // Add Statistics Report (गोषवारा) for Second Term
+                const totalStudents = students.length;
+                const appeared = passedStudents + failedStudents;
+                const absent = totalStudents - appeared;
+                
+                reportHTML += `
+                        <div class="mt-5" style="page-break-before: always;">
+                            <div class="text-center mb-4">
+                                <h3 style="color: #2196F3; font-weight: bold;">श्री छत्रपती शिवाजी हायस्कूल आणि ज्युनियर कॉलेज सागरोळ</h3>
+                                <h5 class="mt-3" style="color: #FF9800; font-weight: bold;">द्वितीय सत्र परीक्षा - पूर्ण वर्गाचा गोषवारा</h5>
+                                <div class="row mt-3">
+                                    <div class="col-md-12"><strong>वर्ग:</strong> ${teacherClass} | <strong>दिनांक:</strong> ${new Date().toLocaleDateString('mr-IN')}</div>
+                                </div>
+                            </div>
+                            
+                            <h4 class="mb-3">वर्ग माहिती</h4>
+                            <table class="table table-bordered" style="font-size: 0.9rem;">
+                                <thead class="table-info">
+                                    <tr>
+                                        <th>तपशील</th>
+                `;
+                
+                // Add subject headers
+                subjects.forEach(subject => {
+                    reportHTML += `<th style="font-size: 0.8rem;">${subject}</th>`;
+                });
+                reportHTML += `<th>एकूण</th></tr></thead><tbody>`;
+                
+                // Calculate subject-wise statistics
+                const subjectStats = {};
+                subjects.forEach(subject => {
+                    let appeared = 0, pass = 0, fail = 0, absent = 0;
+                    
+                    students.forEach(student => {
+                        const studentMarks = savedMarks[student.roll] || {};
+                        const mark = studentMarks[subject];
+                        
+                        if (mark !== undefined && mark !== null && mark !== '-') {
+                            appeared++;
+                            if (parseInt(mark) >= 35) pass++;
+                            else fail++;
+                        } else {
+                            absent++;
+                        }
+                    });
+                    
+                    subjectStats[subject] = { appeared, pass, fail, absent };
+                });
+                
+                // Total Students Row
+                reportHTML += `<tr><td><strong>TOTAL STUDENTS</strong></td>`;
+                subjects.forEach(() => reportHTML += `<td>${totalStudents}</td>`);
+                reportHTML += `<td><strong>${totalStudents}</strong></td></tr>`;
+                
+                // Appeared Row
+                reportHTML += `<tr class="table-light"><td><strong>APPEARED</strong></td>`;
+                subjects.forEach(subject => reportHTML += `<td>${subjectStats[subject].appeared}</td>`);
+                reportHTML += `<td><strong>${appeared}</strong></td></tr>`;
+                
+                // Pass Row
+                reportHTML += `<tr class="table-success"><td><strong>PASS</strong></td>`;
+                subjects.forEach(subject => reportHTML += `<td>${subjectStats[subject].pass}</td>`);
+                reportHTML += `<td><strong>${passedStudents}</strong></td></tr>`;
+                
+                // Fail Row
+                reportHTML += `<tr class="table-danger"><td><strong>FAIL</strong></td>`;
+                subjects.forEach(subject => reportHTML += `<td>${subjectStats[subject].fail}</td>`);
+                reportHTML += `<td><strong>${failedStudents}</strong></td></tr>`;
+                
+                // Percentage Row
+                reportHTML += `<tr class="table-warning"><td><strong>PERCENTAGE</strong></td>`;
+                subjects.forEach(subject => {
+                    const percentage = subjectStats[subject].appeared > 0 
+                        ? ((subjectStats[subject].pass / subjectStats[subject].appeared) * 100).toFixed(2) 
+                        : '0.00';
+                    reportHTML += `<td>${percentage}%</td>`;
+                });
+                const overallPercentage = appeared > 0 ? ((passedStudents / appeared) * 100).toFixed(2) : '0.00';
+                reportHTML += `<td><strong>${overallPercentage}%</strong></td></tr>`;
+                
+                // Absent Row
+                reportHTML += `<tr class="table-secondary"><td><strong>ABSENT</strong></td>`;
+                subjects.forEach(subject => reportHTML += `<td>${subjectStats[subject].absent}</td>`);
+                reportHTML += `<td><strong>${absent}</strong></td></tr>`;
+                
+                reportHTML += `</tbody></table>`;
+                
+                // Add Bar Chart Visualization
+                reportHTML += `
+                            <h4 class="mt-5 mb-3 text-center">वार्षिक सक्षमता चार्ट</h4>
+                            <div style="display: flex; justify-content: space-around; align-items: flex-end; height: 300px; border-bottom: 2px solid #000; padding: 20px;">
+                `;
+                
+                subjects.forEach((subject, index) => {
+                    const percentage = subjectStats[subject].appeared > 0 
+                        ? ((subjectStats[subject].pass / subjectStats[subject].appeared) * 100) 
+                        : 0;
+                    const barHeight = (percentage / 100) * 250; // Max 250px height
+                    const colors = ['#FF6B6B', '#4ECDC4', '#45B7D1', '#FFA07A', '#98D8C8', '#F7DC6F', '#BB8FCE', '#85C1E2'];
+                    const color = colors[index % colors.length];
+                    
+                    reportHTML += `
+                        <div style="text-align: center; flex: 1; display: flex; flex-direction: column; justify-content: flex-end; align-items: center;">
+                            <div style="font-size: 0.8rem; font-weight: bold; margin-bottom: 5px;">${percentage.toFixed(1)}%</div>
+                            <div style="width: 60px; height: ${barHeight}px; background-color: ${color}; border: 1px solid #333; display: flex; align-items: center; justify-content: center; color: white; font-weight: bold;">
+                            </div>
+                            <div style="margin-top: 10px; font-size: 0.75rem; font-weight: bold; word-wrap: break-word; max-width: 80px;">
+                                ${subject}
+                            </div>
+                            <div style="font-size: 0.7rem; color: #666;">PASS</div>
+                        </div>
+                    `;
+                });
+                
+                reportHTML += `
+                            </div>
+                            <div class="text-center mt-3" style="font-size: 0.8rem; color: #666;">
+                                <strong>विद्यार्थ्यांचा Pass Percentage (विषयनिहाय)</strong>
                             </div>
                         </div>
                     </div>
