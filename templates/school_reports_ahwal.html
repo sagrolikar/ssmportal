@@ -3749,7 +3749,7 @@
                 // Add Bar Chart Visualization
                 reportHTML += `
                             <h4 class="mt-5 mb-3 text-center">वार्षिक सक्षमता चार्ट</h4>
-                            <div style="display: flex; justify-content: space-around; align-items: flex-end; height: 300px; border-bottom: 2px solid #000; padding: 20px;">
+                            <div style="display: flex; justify-content: space-evenly; align-items: flex-end; height: 300px; border-bottom: 2px solid #000; padding: 10px; overflow-x: auto;">
                 `;
                 
                 subjects.forEach((subject, index) => {
@@ -3757,18 +3757,18 @@
                         ? ((subjectStats[subject].pass / subjectStats[subject].appeared) * 100) 
                         : 0;
                     const barHeight = (percentage / 100) * 250; // Max 250px height
-                    const colors = ['#FF6B6B', '#4ECDC4', '#45B7D1', '#FFA07A', '#98D8C8', '#F7DC6F', '#BB8FCE', '#85C1E2'];
+                    const colors = ['#FF6B6B', '#4ECDC4', '#45B7D1', '#FFA07A', '#98D8C8', '#F7DC6F', '#BB8FCE', '#85C1E2', '#F08080'];
                     const color = colors[index % colors.length];
                     
                     reportHTML += `
-                        <div style="text-align: center; flex: 1; display: flex; flex-direction: column; justify-content: flex-end; align-items: center;">
-                            <div style="font-size: 0.8rem; font-weight: bold; margin-bottom: 5px;">${percentage.toFixed(1)}%</div>
-                            <div style="width: 60px; height: ${barHeight}px; background-color: ${color}; border: 1px solid #333; display: flex; align-items: center; justify-content: center; color: white; font-weight: bold;">
+                        <div style="text-align: center; min-width: 80px; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; margin: 0 5px;">
+                            <div style="font-size: 0.75rem; font-weight: bold; margin-bottom: 3px;">${percentage.toFixed(1)}%</div>
+                            <div style="width: 45px; height: ${barHeight}px; background-color: ${color}; border: 1px solid #333; display: flex; align-items: center; justify-content: center; color: white; font-weight: bold;">
                             </div>
-                            <div style="margin-top: 10px; font-size: 0.75rem; font-weight: bold; word-wrap: break-word; max-width: 80px;">
+                            <div style="margin-top: 8px; font-size: 0.65rem; font-weight: bold; word-wrap: break-word; max-width: 75px; line-height: 1.1;">
                                 ${subject}
                             </div>
-                            <div style="font-size: 0.7rem; color: #666;">PASS</div>
+                            <div style="font-size: 0.6rem; color: #666;">PASS</div>
                         </div>
                     `;
                 });
@@ -4130,7 +4130,7 @@
                 // Add Bar Chart Visualization
                 reportHTML += `
                             <h4 class="mt-5 mb-3 text-center">वार्षिक सक्षमता चार्ट</h4>
-                            <div style="display: flex; justify-content: space-around; align-items: flex-end; height: 300px; border-bottom: 2px solid #000; padding: 20px;">
+                            <div style="display: flex; justify-content: space-evenly; align-items: flex-end; height: 300px; border-bottom: 2px solid #000; padding: 10px; overflow-x: auto;">
                 `;
                 
                 subjects.forEach((subject, index) => {
@@ -4138,18 +4138,18 @@
                         ? ((subjectStats[subject].pass / subjectStats[subject].appeared) * 100) 
                         : 0;
                     const barHeight = (percentage / 100) * 250; // Max 250px height
-                    const colors = ['#FF6B6B', '#4ECDC4', '#45B7D1', '#FFA07A', '#98D8C8', '#F7DC6F', '#BB8FCE', '#85C1E2'];
+                    const colors = ['#FF6B6B', '#4ECDC4', '#45B7D1', '#FFA07A', '#98D8C8', '#F7DC6F', '#BB8FCE', '#85C1E2', '#F08080'];
                     const color = colors[index % colors.length];
                     
                     reportHTML += `
-                        <div style="text-align: center; flex: 1; display: flex; flex-direction: column; justify-content: flex-end; align-items: center;">
-                            <div style="font-size: 0.8rem; font-weight: bold; margin-bottom: 5px;">${percentage.toFixed(1)}%</div>
-                            <div style="width: 60px; height: ${barHeight}px; background-color: ${color}; border: 1px solid #333; display: flex; align-items: center; justify-content: center; color: white; font-weight: bold;">
+                        <div style="text-align: center; min-width: 80px; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; margin: 0 5px;">
+                            <div style="font-size: 0.75rem; font-weight: bold; margin-bottom: 3px;">${percentage.toFixed(1)}%</div>
+                            <div style="width: 45px; height: ${barHeight}px; background-color: ${color}; border: 1px solid #333; display: flex; align-items: center; justify-content: center; color: white; font-weight: bold;">
                             </div>
-                            <div style="margin-top: 10px; font-size: 0.75rem; font-weight: bold; word-wrap: break-word; max-width: 80px;">
+                            <div style="margin-top: 8px; font-size: 0.65rem; font-weight: bold; word-wrap: break-word; max-width: 75px; line-height: 1.1;">
                                 ${subject}
                             </div>
-                            <div style="font-size: 0.7rem; color: #666;">PASS</div>
+                            <div style="font-size: 0.6rem; color: #666;">PASS</div>
                         </div>
                     `;
                 });
