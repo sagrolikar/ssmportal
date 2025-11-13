@@ -3783,16 +3783,16 @@
                 
                 // Calculate subject-wise statistics
                 const subjectStats = {};
-                console.log('🔍 DEBUG: savedMarks keys:', Object.keys(savedMarks));
+                console.log('🔍 DEBUG: savedMarks keys:', Object.keys(savedMarks).slice(0, 5));
                 console.log('🔍 DEBUG: First student roll:', students[0]?.roll, students[0]?.roll_no);
-                console.log('🔍 DEBUG: savedMarks sample:', savedMarks[students[0]?.roll] || savedMarks[students[0]?.roll_no]);
                 
                 subjects.forEach(subject => {
                     let appeared = 0, pass = 0, fail = 0, absent = 0;
                     
                     students.forEach(student => {
-                        // Try both roll and roll_no for lookup
-                        const studentMarks = savedMarks[student.roll] || savedMarks[student.roll_no] || {};
+                        // Normalize roll number (remove leading zeros for lookup)
+                        const rollKey = String(student.roll_no || student.roll || '').replace(/^0+/, '') || student.roll_no || student.roll;
+                        const studentMarks = savedMarks[rollKey] || {};
                         const mark = studentMarks[subject];
                         
                         if (mark !== undefined && mark !== null && mark !== '-' && mark !== 'A') {
@@ -4181,16 +4181,16 @@
                 
                 // Calculate subject-wise statistics
                 const subjectStats = {};
-                console.log('🔍 DEBUG: savedMarks keys:', Object.keys(savedMarks));
+                console.log('🔍 DEBUG: savedMarks keys:', Object.keys(savedMarks).slice(0, 5));
                 console.log('🔍 DEBUG: First student roll:', students[0]?.roll, students[0]?.roll_no);
-                console.log('🔍 DEBUG: savedMarks sample:', savedMarks[students[0]?.roll] || savedMarks[students[0]?.roll_no]);
                 
                 subjects.forEach(subject => {
                     let appeared = 0, pass = 0, fail = 0, absent = 0;
                     
                     students.forEach(student => {
-                        // Try both roll and roll_no for lookup
-                        const studentMarks = savedMarks[student.roll] || savedMarks[student.roll_no] || {};
+                        // Normalize roll number (remove leading zeros for lookup)
+                        const rollKey = String(student.roll_no || student.roll || '').replace(/^0+/, '') || student.roll_no || student.roll;
+                        const studentMarks = savedMarks[rollKey] || {};
                         const mark = studentMarks[subject];
                         
                         if (mark !== undefined && mark !== null && mark !== '-' && mark !== 'A') {
