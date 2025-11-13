@@ -4888,12 +4888,12 @@ def get_class_marks_intelligent():
                     if parisar_1 > 0 or parisar_2 > 0:
                         student_data['सा. शास्त्र'] = parisar_1 + parisar_2
                 
-                # For 6th-8th: Combine इतिहास + भूगोल = समाज शास्त्र
+                # For 6th-8th: Combine इतिहास + भूगोल = सा. शास्त्र
                 if class_number >= 6 and class_number <= 8:
                     itihas = raw.get('इतिहास', 0) or 0
                     bhugol = raw.get('भूगोल', 0) or 0
                     if itihas > 0 or bhugol > 0:
-                        student_data['समाज शास्त्र'] = itihas + bhugol
+                        student_data['सा. शास्त्र'] = itihas + bhugol
                 
                 # Add non-combined subjects
                 for subject, marks in raw.items():
@@ -4974,11 +4974,11 @@ def get_class_marks_intelligent():
                 if vigyan_1 > 0 or vigyan_2 > 0:
                     student_data['विज्ञान'] = vigyan_1 + vigyan_2
                 
-                # Combine इतिहास + भूगोल = समाज शास्त्र
+                # Combine इतिहास + भूगोल = सा. शास्त्र (9th-12th)
                 itihas = raw.get('इतिहास', 0) or 0
                 bhugol = raw.get('भूगोल', 0) or 0
                 if itihas > 0 or bhugol > 0:
-                    student_data['समाज शास्त्र'] = itihas + bhugol
+                    student_data['सा. शास्त्र'] = itihas + bhugol
                 
                 # Add non-combined subjects (मराठी, हिंदी, इंग्रजी, etc.)
                 for subject, marks in raw.items():
