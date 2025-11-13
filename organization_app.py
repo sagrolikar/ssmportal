@@ -4906,6 +4906,9 @@ def get_class_marks_intelligent():
                         # Skip combined subjects like 'हिंदी/संस्कृत' (keep only plain 'हिंदी')
                         if '/' in subject and 'संस्कृत' in subject:
                             should_skip = True
+                        # Skip 'चित्रकला' subject
+                        if 'चित्रकला' in subject:
+                            should_skip = True
                     elif class_number >= 6 and class_number <= 8:
                         # Skip exact matches for इतिहास and भूगोल
                         if subject in ['इतिहास', 'भूगोल']:
