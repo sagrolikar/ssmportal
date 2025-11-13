@@ -4897,14 +4897,18 @@ def get_class_marks_intelligent():
                 
                 # Add non-combined subjects
                 for subject, marks in raw.items():
-                    # Skip subjects that were combined
-                    skip_subjects = []
+                    # Skip subjects that were combined (including subjects containing परिसर keywords)
+                    should_skip = False
                     if class_number == 5:
-                        skip_subjects = ['परिसर अ.१', 'परिसर अ.२']
+                        # Skip any subject containing 'परिसर अ.१' or 'परिसर अ.२'
+                        if 'परिसर अ.१' in subject or 'परिसर अ.२' in subject:
+                            should_skip = True
                     elif class_number >= 6 and class_number <= 8:
-                        skip_subjects = ['इतिहास', 'भूगोल']
+                        # Skip exact matches for इतिहास and भूगोल
+                        if subject in ['इतिहास', 'भूगोल']:
+                            should_skip = True
                     
-                    if subject not in skip_subjects:
+                    if not should_skip:
                         student_data[subject] = marks
                 
                 # Remove raw_marks from final output
