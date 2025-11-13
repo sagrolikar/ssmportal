@@ -4862,30 +4862,68 @@ def get_class_marks_intelligent():
                 print(f"❌ No progress card marks found for {standard} {division} {term}")
                 return jsonify({'marks_data': [], 'subjects': []}), 200
             
-            # Group marks by roll_no and collect subjects
+            # Group marks by roll_no with subject combination logic
             marks_by_student = {}
-            all_subjects = set()
             
             for mark_entry in marks_entries:
                 roll_no = str(mark_entry.roll_no)
                 if roll_no not in marks_by_student:
                     marks_by_student[roll_no] = {
                         'roll_no': roll_no,
-                        'name': mark_entry.name
+                        'name': mark_entry.name,
+                        'raw_marks': {}  # Store raw marks for combination
                     }
                 # Use akarik_total + sankalit_total1 as subject marks
                 total_marks = (mark_entry.akarik_total or 0) + (mark_entry.sankalit_total1 or 0)
-                marks_by_student[roll_no][mark_entry.subject] = total_marks
+                marks_by_student[roll_no]['raw_marks'][mark_entry.subject] = total_marks
+            
+            # Combine subjects for each student (5th-8th specific combinations)
+            for roll_no, student_data in marks_by_student.items():
+                raw = student_data['raw_marks']
                 
-                # Collect unique subjects
-                all_subjects.add(mark_entry.subject)
+                # For 5th class: Combine परिसर अ.१ + परिसर अ.२ = सा. शास्त्र
+                if class_number == 5:
+                    parisar_1 = raw.get('परिसर अ.१', 0) or 0
+                    parisar_2 = raw.get('परिसर अ.२', 0) or 0
+                    if parisar_1 > 0 or parisar_2 > 0:
+                        student_data['सा. शास्त्र'] = parisar_1 + parisar_2
+                
+                # For 6th-8th: Combine इतिहास + भूगोल = समाज शास्त्र
+                if class_number >= 6 and class_number <= 8:
+                    itihas = raw.get('इतिहास', 0) or 0
+                    bhugol = raw.get('भूगोल', 0) or 0
+                    if itihas > 0 or bhugol > 0:
+                        student_data['समाज शास्त्र'] = itihas + bhugol
+                
+                # Add non-combined subjects
+                for subject, marks in raw.items():
+                    # Skip subjects that were combined
+                    skip_subjects = []
+                    if class_number == 5:
+                        skip_subjects = ['परिसर अ.१', 'परिसर अ.२']
+                    elif class_number >= 6 and class_number <= 8:
+                        skip_subjects = ['इतिहास', 'भूगोल']
+                    
+                    if subject not in skip_subjects:
+                        student_data[subject] = marks
+                
+                # Remove raw_marks from final output
+                del student_data['raw_marks']
             
             marks_data = list(marks_by_student.values())
-            subjects_list = sorted(list(all_subjects))
+            
+            # Detect all subjects from combined data
+            combined_subjects = set()
+            for student_data in marks_data:
+                for key in student_data.keys():
+                    if key not in ['roll_no', 'name']:
+                        combined_subjects.add(key)
+            
+            subjects_list = sorted(list(combined_subjects))
             
             print(f"✅ Found {len(marks_data)} students from Progress Card")
-            print(f"📚 Auto-detected subjects: {subjects_list}")
-            return jsonify({'marks_data': marks_data, 'subjects': subjects_list, 'source': 'progress_card'})
+            print(f"📚 Combined subjects (5th-8th): {subjects_list}")
+            return jsonify({'marks_data': marks_data, 'subjects': subjects_list, 'source': 'progress_card_combined'})
             
         else:
             # Use FirstTermMarks/SecondTermMarks (गुण भरा) with automatic subject combination
