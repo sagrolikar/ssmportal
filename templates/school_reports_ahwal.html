@@ -3783,16 +3783,22 @@
                 
                 // Calculate subject-wise statistics
                 const subjectStats = {};
+                console.log('🔍 DEBUG: savedMarks keys:', Object.keys(savedMarks));
+                console.log('🔍 DEBUG: First student roll:', students[0]?.roll, students[0]?.roll_no);
+                console.log('🔍 DEBUG: savedMarks sample:', savedMarks[students[0]?.roll] || savedMarks[students[0]?.roll_no]);
+                
                 subjects.forEach(subject => {
                     let appeared = 0, pass = 0, fail = 0, absent = 0;
                     
                     students.forEach(student => {
-                        const studentMarks = savedMarks[student.roll] || {};
+                        // Try both roll and roll_no for lookup
+                        const studentMarks = savedMarks[student.roll] || savedMarks[student.roll_no] || {};
                         const mark = studentMarks[subject];
                         
-                        if (mark !== undefined && mark !== null && mark !== '-') {
+                        if (mark !== undefined && mark !== null && mark !== '-' && mark !== 'A') {
                             appeared++;
-                            if (parseInt(mark) >= 35) pass++;
+                            const numMark = parseInt(mark);
+                            if (!isNaN(numMark) && numMark >= 35) pass++;
                             else fail++;
                         } else {
                             absent++;
@@ -3800,6 +3806,7 @@
                     });
                     
                     subjectStats[subject] = { appeared, pass, fail, absent };
+                    console.log(`📊 ${subject}: appeared=${appeared}, pass=${pass}, fail=${fail}, absent=${absent}`);
                 });
                 
                 // Total Students Row
@@ -4174,16 +4181,22 @@
                 
                 // Calculate subject-wise statistics
                 const subjectStats = {};
+                console.log('🔍 DEBUG: savedMarks keys:', Object.keys(savedMarks));
+                console.log('🔍 DEBUG: First student roll:', students[0]?.roll, students[0]?.roll_no);
+                console.log('🔍 DEBUG: savedMarks sample:', savedMarks[students[0]?.roll] || savedMarks[students[0]?.roll_no]);
+                
                 subjects.forEach(subject => {
                     let appeared = 0, pass = 0, fail = 0, absent = 0;
                     
                     students.forEach(student => {
-                        const studentMarks = savedMarks[student.roll] || {};
+                        // Try both roll and roll_no for lookup
+                        const studentMarks = savedMarks[student.roll] || savedMarks[student.roll_no] || {};
                         const mark = studentMarks[subject];
                         
-                        if (mark !== undefined && mark !== null && mark !== '-') {
+                        if (mark !== undefined && mark !== null && mark !== '-' && mark !== 'A') {
                             appeared++;
-                            if (parseInt(mark) >= 35) pass++;
+                            const numMark = parseInt(mark);
+                            if (!isNaN(numMark) && numMark >= 35) pass++;
                             else fail++;
                         } else {
                             absent++;
@@ -4191,6 +4204,7 @@
                     });
                     
                     subjectStats[subject] = { appeared, pass, fail, absent };
+                    console.log(`📊 ${subject}: appeared=${appeared}, pass=${pass}, fail=${fail}, absent=${absent}`);
                 });
                 
                 // Total Students Row
