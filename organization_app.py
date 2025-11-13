@@ -4899,8 +4899,8 @@ def get_class_marks_intelligent():
                 for subject, marks in raw.items():
                     # Skip subjects that were combined (including subjects containing परिसर keywords)
                     should_skip = False
-                    if class_number == 5:
-                        # Skip any subject containing 'परिसर अ.१' or 'परिसर अ.२'
+                    if class_number <= 5:
+                        # For 1st-5th: Skip any subject containing 'परिसर अ.१' or 'परिसर अ.२'
                         if 'परिसर अ.१' in subject or 'परिसर अ.२' in subject:
                             should_skip = True
                         # Skip combined subjects like 'हिंदी/संस्कृत' (keep only plain 'हिंदी')
