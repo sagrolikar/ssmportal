@@ -109,9 +109,6 @@
                     <p class="text-muted mb-0">फिल्टर करून पालकांच्या संपर्क माहितीसह गुण पाठवण्यासाठी Excel शीट डाउनलोड करा</p>
                 </div>
                 <div class="col-md-4 text-end">
-                    <a href="/school-report-dashboard" class="btn btn-success me-2">
-                        <i class="fas fa-file-alt"></i> Progress Card
-                    </a>
                     <button onclick="downloadFilteredSheet()" class="btn btn-gradient me-2">
                         <i class="fas fa-download"></i> फिल्टर केलेली शीट
                     </button>
@@ -129,7 +126,7 @@
                 <div class="row">
                     <div class="col-md-3 mb-3">
                         <label class="form-label fw-bold">वर्ग निवडा</label>
-                        <select class="form-select" id="classFilter" onchange="updateDivisions()">
+                        <select class="form-select" id="classFilter" onchange="updateDivisions(); checkAutoDownload();">
                             <option value="">सर्व वर्ग</option>
                             <option value="1st">1ला वर्ग</option>
                             <option value="2nd">2रा वर्ग</option>
@@ -148,7 +145,7 @@
                     
                     <div class="col-md-3 mb-3">
                         <label class="form-label fw-bold">तुकडी निवडा</label>
-                        <select class="form-select" id="divisionFilter">
+                        <select class="form-select" id="divisionFilter" onchange="checkAutoDownload();">
                             <option value="">सर्व तुकडी</option>
                             <option value="A">A तुकडी</option>
                             <option value="B">B तुकडी</option>
@@ -163,7 +160,7 @@
                     
                     <div class="col-md-3 mb-3">
                         <label class="form-label fw-bold">परीक्षा प्रकार</label>
-                        <select class="form-select" id="examTypeFilter">
+                        <select class="form-select" id="examTypeFilter" onchange="checkAutoDownload();">
                             <option value="">सर्व परीक्षा</option>
                             <option value="प्रथम सत्र">प्रथम सत्र</option>
                             <option value="द्वितीय सत्र">द्वितीय सत्र</option>
@@ -352,6 +349,21 @@
                     btn.disabled = false;
                 });
             }, 3000);
+        }
+        
+        // Auto-download when all required filters are selected
+        function checkAutoDownload() {
+            const classValue = document.getElementById('classFilter').value;
+            const divisionValue = document.getElementById('divisionFilter').value;
+            const examType = document.getElementById('examTypeFilter').value;
+            
+            // Auto-download only if class, division AND exam type are selected
+            if (classValue && divisionValue && examType) {
+                console.log('Auto-downloading: Class=' + classValue + ', Division=' + divisionValue + ', Exam=' + examType);
+                setTimeout(() => {
+                    downloadFilteredSheet();
+                }, 500); // Small delay for smooth UX
+            }
         }
         
         // Initialize page
