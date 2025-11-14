@@ -10039,42 +10039,135 @@ def download_filtered_sms_sheet():
                             subject_order = ['मराठी', 'इंग्रजी', 'गणित', 'विज्ञान/परिसर अ.१', 'सा. शास्त्र/परिसर अ.२/v1/v3', 'हिंदी']
                         print(f"📚 Using fallback subject order for {table_standard}: {subject_order}")
                     
-                    # Query database for marks based on exam type
+                    # Query database for marks based on exam type (PROGRESS CARD LOGIC)
                     try:
                         marks_records = []
+                        raw_marks = {}  # Store raw marks for intelligent combination
                         
-                        # 🔥 SELECT CORRECT TABLE BASED ON EXAM TYPE
+                        # 🔥 SELECT CORRECT TABLE AND USE PROGRESS CARD LOGIC
                         if exam_type == 'प्रथम सत्र':
-                            # प्रथम सत्र: Use AkarikSankalitMarks (1st-8th) or FirstTermMarks (9th-12th)
+                            # प्रथम सत्र: Same as Progress Card - AkarikSankalitMarks (1st-8th) or FirstTermMarks (9th-12th)
                             class_num = int(table_standard.replace('th', '').replace('st', '').replace('nd', '').replace('rd', ''))
                             if class_num <= 8:
-                                # 1st-8th: AkarikSankalitMarks
+                                # 1st-8th: AkarikSankalitMarks with combination
                                 marks_records = AkarikSankalitMarks.query.filter_by(
                                     standard=table_standard,
                                     division=table_division,
                                     roll_no=roll_no
                                 ).all()
                                 print(f"🔍 Querying AkarikSankalitMarks for {table_standard} {table_division} Roll {roll_no}")
+                                
+                                # Store raw marks from Progress Card
+                                for record in marks_records:
+                                    total_marks_for_subject = (record.akarik_total or 0) + (record.sankalit_total1 or 0)
+                                    raw_marks[record.subject] = total_marks_for_subject
+                                
+                                # Apply Progress Card combination logic for 5th-8th
+                                if class_num == 5:
+                                    # 5th: Combine परिसर अ.१ + परिसर अ.२ = सा. शास्त्र
+                                    parisar_1 = raw_marks.get('परिसर अ.१', 0) or 0
+                                    parisar_2 = raw_marks.get('परिसर अ.२', 0) or 0
+                                    if parisar_1 > 0 or parisar_2 > 0:
+                                        student_marks['सा. शास्त्र'] = parisar_1 + parisar_2
+                                elif class_num >= 6 and class_num <= 8:
+                                    # 6th-8th: Combine इतिहास + भूगोल = सा. शास्त्र
+                                    itihas = raw_marks.get('इतिहास', 0) or 0
+                                    bhugol = raw_marks.get('भूगोल', 0) or 0
+                                    if itihas > 0 or bhugol > 0:
+                                        student_marks['सा. शास्त्र'] = itihas + bhugol
+                                
+                                # Add non-combined subjects
+                                for subject, marks in raw_marks.items():
+                                    should_skip = False
+                                    if class_num == 5:
+                                        if 'परिसर अ.१' in subject or 'परिसर अ.२' in subject:
+                                            should_skip = True
+                                        if '/' in subject and 'संस्कृत' in subject:
+                                            should_skip = True
+                                    elif class_num >= 6 and class_num <= 8:
+                                        if subject in ['इतिहास', 'भूगोल']:
+                                            should_skip = True
+                                    
+                                    if not should_skip:
+                                        student_marks[subject] = marks
+                                
+                                marks_found = len(student_marks) > 0
+                                
                             else:
-                                # 9th-12th: FirstTermMarks
+                                # 9th-12th: FirstTermMarks with automatic combination
                                 marks_records = FirstTermMarks.query.filter_by(
                                     standard=table_standard,
                                     division=table_division,
                                     roll_no=roll_no
                                 ).all()
                                 print(f"🔍 Querying FirstTermMarks for {table_standard} {table_division} Roll {roll_no}")
+                                
+                                # Store raw marks
+                                for record in marks_records:
+                                    raw_marks[record.subject] = record.marks
+                                
+                                # Combine इतिहास + भूगोल = सा. शास्त्र
+                                itihas = raw_marks.get('इतिहास', 0) or 0
+                                bhugol = raw_marks.get('भूगोल', 0) or 0
+                                if itihas > 0 or bhugol > 0:
+                                    student_marks['सा. शास्त्र'] = itihas + bhugol
+                                
+                                # Add subjects except filtered ones
+                                for subject, marks in raw_marks.items():
+                                    should_skip = False
+                                    # Skip combined subjects
+                                    if subject in ['इतिहास', 'भूगोल', 'गणित', 'विज्ञान']:
+                                        should_skip = True
+                                    # Skip हिंदी/संस्कृत
+                                    elif 'हिंदी/संस्कृत' in subject or subject == 'हिंदी/संस्कृत':
+                                        should_skip = True
+                                    # Skip vocational complex subjects
+                                    elif subject.count('/') >= 2:
+                                        should_skip = True
+                                    elif any(marker in subject.lower() for marker in ['v 3', 'v.एड', 'v.ed', 'संगणक']):
+                                        should_skip = True
+                                    elif 'परिसर' in subject:
+                                        should_skip = True
+                                    
+                                    if not should_skip:
+                                        student_marks[subject] = marks
+                                
+                                marks_found = len(student_marks) > 0
                         
                         elif exam_type == 'द्वितीय सत्र':
-                            # द्वितीय सत्र: Use SecondTermMarks
+                            # द्वितीय सत्र: Same combination logic
                             marks_records = SecondTermMarks.query.filter_by(
                                 standard=table_standard,
                                 division=table_division,
                                 roll_no=roll_no
                             ).all()
                             print(f"🔍 Querying SecondTermMarks for {table_standard} {table_division} Roll {roll_no}")
+                            
+                            for record in marks_records:
+                                raw_marks[record.subject] = record.marks
+                            
+                            # Apply same filtering as प्रथम सत्र
+                            itihas = raw_marks.get('इतिहास', 0) or 0
+                            bhugol = raw_marks.get('भूगोल', 0) or 0
+                            if itihas > 0 or bhugol > 0:
+                                student_marks['सा. शास्त्र'] = itihas + bhugol
+                            
+                            for subject, marks in raw_marks.items():
+                                should_skip = False
+                                if subject in ['इतिहास', 'भूगोल', 'गणित', 'विज्ञान']:
+                                    should_skip = True
+                                elif 'हिंदी/संस्कृत' in subject:
+                                    should_skip = True
+                                elif subject.count('/') >= 2:
+                                    should_skip = True
+                                
+                                if not should_skip:
+                                    student_marks[subject] = marks
+                            
+                            marks_found = len(student_marks) > 0
                         
                         elif exam_type == 'घटक चाचणी':
-                            # घटक चाचणी: Use GhatakMarks with test_no
+                            # घटक चाचणी: NO CHANGES - Keep as is
                             marks_records = GhatakMarks.query.filter_by(
                                 standard=table_standard,
                                 division=table_division,
@@ -10082,31 +10175,15 @@ def download_filtered_sms_sheet():
                                 test_no=test_number
                             ).all()
                             print(f"🔍 Querying GhatakMarks for {table_standard} {table_division} Roll {roll_no} Test {test_number}")
-                        
-                        if marks_records:
-                            marks_found = True
-                            # Create a deduplicated marks dict (handle sankrut/संस्कृत duplicates)
-                            subject_aliases = {
-                                'sankrut': 'संस्कृत',
-                                'sanskrit': 'संस्कृत',
-                                'history': 'इतिहास',
-                                'हिस्ट्री': 'इतिहास'
-                            }
                             
                             for record in marks_records:
-                                subject = record.subject
-                                marks = record.marks if record.marks is not None else 0
-                                
-                                # Normalize subject name to avoid duplicates
-                                normalized_subject = subject_aliases.get(subject, subject)
-                                
-                                # Only store if not already present (prefer Marathi name)
-                                if normalized_subject not in student_marks:
-                                    student_marks[normalized_subject] = marks
+                                student_marks[record.subject] = record.marks if record.marks is not None else 0
                             
-                            # Calculate total from deduplicated marks
+                            marks_found = len(marks_records) > 0
+                        
+                        if marks_found:
+                            # Calculate total from marks
                             total_marks = sum(student_marks.values())
-                            
                             print(f"✅ Found marks for {student_name} Roll {roll_no}: {student_marks}")
                         else:
                             print(f"⚠️ No marks found for {student_name} Roll {roll_no} in {exam_type}")
