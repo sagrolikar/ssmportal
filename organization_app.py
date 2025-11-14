@@ -10092,11 +10092,29 @@ def download_filtered_sms_sheet():
                                 if itihas > 0 or bhugol > 0:
                                     student_marks['सा. शास्त्र'] = itihas + bhugol
                                 
+                                # 🔥 Combine गणित भाग १ + २ = गणित (support both Marathi and English numerals)
+                                ganit_bhag_1 = raw_marks.get('गणित भाग १', 0) or raw_marks.get('गणित भाग 1', 0) or 0
+                                ganit_bhag_2 = raw_marks.get('गणित भाग २', 0) or raw_marks.get('गणित भाग 2', 0) or 0
+                                if ganit_bhag_1 > 0 or ganit_bhag_2 > 0:
+                                    student_marks['गणित'] = ganit_bhag_1 + ganit_bhag_2
+                                
+                                # 🔥 Combine विज्ञान भाग १ + २ = विज्ञान (support both Marathi and English numerals)
+                                vigyan_bhag_1 = raw_marks.get('विज्ञान भाग १', 0) or raw_marks.get('विज्ञान भाग 1', 0) or 0
+                                vigyan_bhag_2 = raw_marks.get('विज्ञान भाग २', 0) or raw_marks.get('विज्ञान भाग 2', 0) or 0
+                                if vigyan_bhag_1 > 0 or vigyan_bhag_2 > 0:
+                                    student_marks['विज्ञान'] = vigyan_bhag_1 + vigyan_bhag_2
+                                
                                 # Add subjects except filtered ones
                                 for subject, marks in raw_marks.items():
                                     should_skip = False
-                                    # Skip combined subjects
-                                    if subject in ['इतिहास', 'भूगोल', 'गणित', 'विज्ञान']:
+                                    # Skip combined subjects (parts)
+                                    if subject in ['इतिहास', 'भूगोल']:
+                                        should_skip = True
+                                    # Skip गणित भाग १, २
+                                    elif 'गणित भाग' in subject or 'गणित भाग' in subject:
+                                        should_skip = True
+                                    # Skip विज्ञान भाग १, २
+                                    elif 'विज्ञान भाग' in subject or 'विज्ञान भाग' in subject:
                                         should_skip = True
                                     # Skip हिंदी/संस्कृत
                                     elif 'हिंदी/संस्कृत' in subject or subject == 'हिंदी/संस्कृत':
@@ -10126,15 +10144,31 @@ def download_filtered_sms_sheet():
                             for record in marks_records:
                                 raw_marks[record.subject] = record.marks
                             
-                            # Apply same filtering as प्रथम सत्र
+                            # Apply same combination logic as प्रथम सत्र
                             itihas = raw_marks.get('इतिहास', 0) or 0
                             bhugol = raw_marks.get('भूगोल', 0) or 0
                             if itihas > 0 or bhugol > 0:
                                 student_marks['सा. शास्त्र'] = itihas + bhugol
                             
+                            # 🔥 Combine गणित भाग १ + २ = गणित
+                            ganit_bhag_1 = raw_marks.get('गणित भाग १', 0) or raw_marks.get('गणित भाग 1', 0) or 0
+                            ganit_bhag_2 = raw_marks.get('गणित भाग २', 0) or raw_marks.get('गणित भाग 2', 0) or 0
+                            if ganit_bhag_1 > 0 or ganit_bhag_2 > 0:
+                                student_marks['गणित'] = ganit_bhag_1 + ganit_bhag_2
+                            
+                            # 🔥 Combine विज्ञान भाग १ + २ = विज्ञान
+                            vigyan_bhag_1 = raw_marks.get('विज्ञान भाग १', 0) or raw_marks.get('विज्ञान भाग 1', 0) or 0
+                            vigyan_bhag_2 = raw_marks.get('विज्ञान भाग २', 0) or raw_marks.get('विज्ञान भाग 2', 0) or 0
+                            if vigyan_bhag_1 > 0 or vigyan_bhag_2 > 0:
+                                student_marks['विज्ञान'] = vigyan_bhag_1 + vigyan_bhag_2
+                            
                             for subject, marks in raw_marks.items():
                                 should_skip = False
-                                if subject in ['इतिहास', 'भूगोल', 'गणित', 'विज्ञान']:
+                                if subject in ['इतिहास', 'भूगोल']:
+                                    should_skip = True
+                                elif 'गणित भाग' in subject:
+                                    should_skip = True
+                                elif 'विज्ञान भाग' in subject:
                                     should_skip = True
                                 elif 'हिंदी/संस्कृत' in subject:
                                     should_skip = True
