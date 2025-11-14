@@ -10104,6 +10104,22 @@ def download_filtered_sms_sheet():
                                 if vigyan_bhag_1 > 0 or vigyan_bhag_2 > 0:
                                     student_marks['विज्ञान'] = vigyan_bhag_1 + vigyan_bhag_2
                                 
+                                # 🔥 Combine V 3 लेखी + प्रात्याक्षिक = V 3 (combined subject)
+                                # Find V3 subjects by pattern matching
+                                v3_combined = {}
+                                for subject, marks in raw_marks.items():
+                                    if 'V 3' in subject or 'v 3' in subject.lower():
+                                        # Extract base subject name (without लेखी/प्रात्याक्षिक)
+                                        base_name = subject.replace(' लेखी', '').replace(' प्रात्याक्षिक', '').strip()
+                                        if base_name not in v3_combined:
+                                            v3_combined[base_name] = 0
+                                        v3_combined[base_name] += marks
+                                
+                                # Add combined V3 subjects
+                                for v3_subject, total_marks in v3_combined.items():
+                                    if total_marks > 0:
+                                        student_marks[v3_subject] = total_marks
+                                
                                 # Add subjects except filtered ones
                                 for subject, marks in raw_marks.items():
                                     should_skip = False
@@ -10119,10 +10135,11 @@ def download_filtered_sms_sheet():
                                     # Skip हिंदी/संस्कृत
                                     elif 'हिंदी/संस्कृत' in subject or subject == 'हिंदी/संस्कृत':
                                         should_skip = True
-                                    # Skip vocational complex subjects
-                                    elif subject.count('/') >= 2:
+                                    # Skip V 3 parts (लेखी/प्रात्याक्षिक) - already combined
+                                    elif ('V 3' in subject or 'v 3' in subject.lower()) and ('लेखी' in subject or 'प्रात्याक्षिक' in subject):
                                         should_skip = True
-                                    elif any(marker in subject.lower() for marker in ['v 3', 'v.एड', 'v.ed', 'संगणक']):
+                                    # Skip vocational complex subjects (but NOT V 3)
+                                    elif subject.count('/') >= 2:
                                         should_skip = True
                                     elif 'परिसर' in subject:
                                         should_skip = True
@@ -10162,6 +10179,19 @@ def download_filtered_sms_sheet():
                             if vigyan_bhag_1 > 0 or vigyan_bhag_2 > 0:
                                 student_marks['विज्ञान'] = vigyan_bhag_1 + vigyan_bhag_2
                             
+                            # 🔥 Combine V 3 लेखी + प्रात्याक्षिक = V 3
+                            v3_combined = {}
+                            for subject, marks in raw_marks.items():
+                                if 'V 3' in subject or 'v 3' in subject.lower():
+                                    base_name = subject.replace(' लेखी', '').replace(' प्रात्याक्षिक', '').strip()
+                                    if base_name not in v3_combined:
+                                        v3_combined[base_name] = 0
+                                    v3_combined[base_name] += marks
+                            
+                            for v3_subject, total_marks in v3_combined.items():
+                                if total_marks > 0:
+                                    student_marks[v3_subject] = total_marks
+                            
                             for subject, marks in raw_marks.items():
                                 should_skip = False
                                 if subject in ['इतिहास', 'भूगोल']:
@@ -10169,6 +10199,8 @@ def download_filtered_sms_sheet():
                                 elif 'गणित भाग' in subject:
                                     should_skip = True
                                 elif 'विज्ञान भाग' in subject:
+                                    should_skip = True
+                                elif ('V 3' in subject or 'v 3' in subject.lower()) and ('लेखी' in subject or 'प्रात्याक्षिक' in subject):
                                     should_skip = True
                                 elif 'हिंदी/संस्कृत' in subject:
                                     should_skip = True
