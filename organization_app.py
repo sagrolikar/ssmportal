@@ -10251,11 +10251,12 @@ def download_filtered_sms_sheet():
                     
                     # Count ONLY non-zero and non-absent subjects (excluding 0 or -1)
                     subject_count = len([m for m in student_marks.values() if m > 0])
-                    max_marks = subject_count * 20 if subject_count > 0 else 120
+                    # 🔥 Progress Card marks are out of 100 per subject (not 20!)
+                    max_marks = subject_count * 100 if subject_count > 0 else 100
                     
                     # Calculate percentage only from marks > 0
                     valid_total = sum([m for m in student_marks.values() if m > 0])
-                    percentage = round((valid_total / max_marks * 100), 1) if max_marks > 0 else 0
+                    percentage = round((valid_total / max_marks * 100), 2) if max_marks > 0 else 0
                     
                     # Determine result in English
                     if not marks_found:
