@@ -10039,14 +10039,49 @@ def download_filtered_sms_sheet():
                             subject_order = ['मराठी', 'इंग्रजी', 'गणित', 'विज्ञान/परिसर अ.१', 'सा. शास्त्र/परिसर अ.२/v1/v3', 'हिंदी']
                         print(f"📚 Using fallback subject order for {table_standard}: {subject_order}")
                     
-                    # Query database for marks
+                    # Query database for marks based on exam type
                     try:
-                        marks_records = GhatakMarks.query.filter_by(
-                            standard=table_standard,
-                            division=table_division,
-                            roll_no=roll_no,
-                            test_no=test_number
-                        ).all()
+                        marks_records = []
+                        
+                        # 🔥 SELECT CORRECT TABLE BASED ON EXAM TYPE
+                        if exam_type == 'प्रथम सत्र':
+                            # प्रथम सत्र: Use AkarikSankalitMarks (1st-8th) or FirstTermMarks (9th-12th)
+                            class_num = int(table_standard.replace('th', '').replace('st', '').replace('nd', '').replace('rd', ''))
+                            if class_num <= 8:
+                                # 1st-8th: AkarikSankalitMarks
+                                marks_records = AkarikSankalitMarks.query.filter_by(
+                                    standard=table_standard,
+                                    division=table_division,
+                                    roll_no=roll_no
+                                ).all()
+                                print(f"🔍 Querying AkarikSankalitMarks for {table_standard} {table_division} Roll {roll_no}")
+                            else:
+                                # 9th-12th: FirstTermMarks
+                                marks_records = FirstTermMarks.query.filter_by(
+                                    standard=table_standard,
+                                    division=table_division,
+                                    roll_no=roll_no
+                                ).all()
+                                print(f"🔍 Querying FirstTermMarks for {table_standard} {table_division} Roll {roll_no}")
+                        
+                        elif exam_type == 'द्वितीय सत्र':
+                            # द्वितीय सत्र: Use SecondTermMarks
+                            marks_records = SecondTermMarks.query.filter_by(
+                                standard=table_standard,
+                                division=table_division,
+                                roll_no=roll_no
+                            ).all()
+                            print(f"🔍 Querying SecondTermMarks for {table_standard} {table_division} Roll {roll_no}")
+                        
+                        elif exam_type == 'घटक चाचणी':
+                            # घटक चाचणी: Use GhatakMarks with test_no
+                            marks_records = GhatakMarks.query.filter_by(
+                                standard=table_standard,
+                                division=table_division,
+                                roll_no=roll_no,
+                                test_no=test_number
+                            ).all()
+                            print(f"🔍 Querying GhatakMarks for {table_standard} {table_division} Roll {roll_no} Test {test_number}")
                         
                         if marks_records:
                             marks_found = True
@@ -10073,6 +10108,8 @@ def download_filtered_sms_sheet():
                             total_marks = sum(student_marks.values())
                             
                             print(f"✅ Found marks for {student_name} Roll {roll_no}: {student_marks}")
+                        else:
+                            print(f"⚠️ No marks found for {student_name} Roll {roll_no} in {exam_type}")
                     except Exception as e:
                         print(f"❌ Error fetching marks: {e}")
                     
