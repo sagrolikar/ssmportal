@@ -4186,8 +4186,8 @@ def get_supervisor_name_by_class(standard, class_name=None):
     else:
         std_num = str(standard)
     
-    # Classes 5 and 7 (all divisions) → श्री. प्रल्हाद नरडेवाड
-    if std_num in ['5', '7']:
+    # Classes 5 to 8 (all divisions) → श्री. प्रल्हाद नरडेवाड
+    if std_num in ['5', '6', '7', '8']:
         fallback = 'श्री. प्रल्हाद नरडेवाड'
     else:
         fallback = 'श्री. विकास देसाई'
