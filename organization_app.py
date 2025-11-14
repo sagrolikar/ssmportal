@@ -5001,7 +5001,24 @@ def get_class_marks_intelligent():
                 
                 # Add non-combined subjects (मराठी, हिंदी, इंग्रजी, etc.)
                 for subject, marks in raw.items():
-                    if subject not in ['गणित भाग १', 'गणित भाग २', 'विज्ञान भाग १', 'विज्ञान भाग २', 'इतिहास', 'भूगोल']:
+                    # Skip combined subjects
+                    skip_subjects = ['गणित भाग १', 'गणित भाग २', 'विज्ञान भाग १', 'विज्ञान भाग २', 'इतिहास', 'भूगोल']
+                    
+                    # Skip vocational/complex subjects for 9th-12th
+                    should_skip = False
+                    if subject in skip_subjects:
+                        should_skip = True
+                    # Skip subjects with multiple components (complex vocational subjects)
+                    elif subject.count('/') >= 2:  # e.g., "V 3 संगणक/परिसर अ.३/स.शा/v.एड"
+                        should_skip = True
+                    # Skip subjects containing vocational markers
+                    elif any(marker in subject.lower() for marker in ['v 3', 'v.एड', 'v.ed', 'संगणक']):
+                        should_skip = True
+                    # Skip subjects containing 'परिसर' (shouldn't be in 9th-12th)
+                    elif 'परिसर' in subject:
+                        should_skip = True
+                    
+                    if not should_skip:
                         student_data[subject] = marks
                 
                 # Remove raw_marks from final output
