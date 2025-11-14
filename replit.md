@@ -1,4 +1,18 @@
 ## Recent Changes
+**November 14, 2025:**
+- **📱 SMS Sheet Complete Overhaul**: SMS Sheet system now matches Progress Card data exactly for all classes (1st-12th). Removed Subject Management dependency - subjects auto-detected from actual marks data.
+- **🔥 Intelligent Subject Combination (9th-12th)**: SMS sheets automatically combine subjects matching Progress Card logic:
+  - गणित भाग १ + गणित भाग २ = गणित (supports both Marathi देवनागरी १,२ and English 1,2 numerals)
+  - विज्ञान भाग १ + विज्ञान भाग २ = विज्ञान  
+  - इतिहास + भूगोल = सा. शास्त्र
+  - V 3 (subject) लेखी + प्रात्याक्षिक = V 3 (subject) - vocational subjects combined
+- **📊 Exam Type Support**: All exam types supported with correct tables and logic:
+  - प्रथम सत्र: AkarikSankalitMarks (1st-8th) or FirstTermMarks (9th-12th) with subject combination
+  - द्वितीय सत्र: SecondTermMarks (9th-12th) with same combination logic
+  - घटक चाचणी: GhatakMarks (unchanged, as-is marks)
+- **✅ Percentage Calculation Fix**: Fixed percentage calculation to use 100 marks per subject (was incorrectly using 20). Now shows accurate percentages in SMS sheets.
+- **🎯 Universal Coverage**: Works for all classes 1st-12th (A-F divisions), HSC_VOCATIONAL, and all exam types. Pass/fail criteria: 35% minimum (consistent across 5th-10th).
+
 **November 12, 2025:**
 - **🏆 Best 3 Students Table**: Added "वर्गातील उत्तम ३ विद्यार्थी" table to प्रथम सत्र and द्वितीय सत्र full class reports. Automatically calculates and displays top 3 students (प्रथम, द्वितीय, तृतीय) with subject-wise marks, total marks, and percentage.
 - **📊 पूर्ण वर्गाचा गोषवारा (Comprehensive Statistics)**: Added detailed statistics report with subject-wise breakdown (Total Students, Appeared, Pass, Fail, Percentage, Absent), overall class statistics, and colorful bar chart visualization. School name appears only once in main report header, not repeated in गोषवारा section. **All subjects visible in bar chart** - bar heights proportional to percentage (max 250px) with minimum 40px for 0% subjects to ensure all 9 subjects are visible.
