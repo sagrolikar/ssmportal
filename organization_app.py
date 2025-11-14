@@ -4989,8 +4989,8 @@ def get_class_marks_intelligent():
                 
                 # Add all subjects except unwanted ones
                 for subject, marks in raw.items():
-                    # Skip only combined subjects (इतिहास, भूगोल)
-                    skip_subjects = ['इतिहास', 'भूगोल']
+                    # Skip combined subjects
+                    skip_subjects = ['इतिहास', 'भूगोल', 'गणित', 'विज्ञान']  # Skip combined गणित and विज्ञान too
                     
                     # Skip vocational/complex subjects for 9th-12th
                     should_skip = False
