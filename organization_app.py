@@ -5481,6 +5481,11 @@ def progress_report_card(roll_no):
             vidnyan_bhag_1_data = None
             vidnyan_bhag_2_data = None
             
+            # Track V 3 लेखी and प्रात्याक्षिक for combining (9th-12th vocational)
+            v3_lekhi_data = None
+            v3_pratyakshik_data = None
+            v3_subject_base_name = None  # Store base name like "V 3 (इलेक्ट्रीकल टेक्नोलॉजि)"
+            
             for subject_obj in subject_list:
                 subject_name = subject_obj.name
                 subject_max_marks = subject_obj.max_marks  # Use actual max marks from Subject Management
@@ -5556,6 +5561,26 @@ def progress_report_card(roll_no):
                     continue  # Skip adding separately
                 elif (standard == '9th' or standard == '10th') and 'विज्ञान भाग २' in subject_name:
                     vidnyan_bhag_2_data = {
+                        'marks': mark if mark != -1 else 0,
+                        'max_marks': subject_max_marks,
+                        'grade': grade
+                    }
+                    continue  # Skip adding separately
+                # For 9th-12th vocational: Store V 3 लेखी and प्रात्याक्षिक separately for combining
+                elif 'V 3' in subject_name and 'लेखी' in subject_name:
+                    # Extract base name (e.g., "V 3 (इलेक्ट्रीकल टेक्नोलॉजि)")
+                    v3_subject_base_name = subject_name.replace(' लेखी', '').strip()
+                    v3_lekhi_data = {
+                        'marks': mark if mark != -1 else 0,
+                        'max_marks': subject_max_marks,
+                        'grade': grade
+                    }
+                    continue  # Skip adding separately
+                elif 'V 3' in subject_name and 'प्रात्याक्षिक' in subject_name:
+                    # Extract base name (e.g., "V 3 (इलेक्ट्रीकल टेक्नोलॉजि)")
+                    if not v3_subject_base_name:
+                        v3_subject_base_name = subject_name.replace(' प्रात्याक्षिक', '').strip()
+                    v3_pratyakshik_data = {
                         'marks': mark if mark != -1 else 0,
                         'max_marks': subject_max_marks,
                         'grade': grade
@@ -5692,6 +5717,36 @@ def progress_report_card(roll_no):
                     'marks': vidnyan_bhag_2_data['marks'],
                     'max_marks': vidnyan_bhag_2_data['max_marks'],
                     'grade': vidnyan_bhag_2_data['grade']
+                })
+            
+            # For 9th-12th vocational: Combine V 3 लेखी + V 3 प्रात्याक्षिक = V 3 (subject name)
+            if v3_lekhi_data and v3_pratyakshik_data and v3_subject_base_name:
+                combined_marks = v3_lekhi_data['marks'] + v3_pratyakshik_data['marks']
+                combined_max = v3_lekhi_data['max_marks'] + v3_pratyakshik_data['max_marks']
+                combined_grade = get_grade(combined_marks, combined_max)
+                
+                subjects.append({
+                    'name': v3_subject_base_name,
+                    'marks': combined_marks,
+                    'max_marks': combined_max,
+                    'grade': combined_grade
+                })
+                print(f"✅ [V3] Combined {v3_subject_base_name} लेखी ({v3_lekhi_data['marks']}) + प्रात्याक्षिक ({v3_pratyakshik_data['marks']}) = {v3_subject_base_name} ({combined_marks}/{combined_max}, {combined_grade})")
+            elif v3_lekhi_data and v3_subject_base_name:
+                # Only लेखी exists
+                subjects.append({
+                    'name': v3_subject_base_name,
+                    'marks': v3_lekhi_data['marks'],
+                    'max_marks': v3_lekhi_data['max_marks'],
+                    'grade': v3_lekhi_data['grade']
+                })
+            elif v3_pratyakshik_data and v3_subject_base_name:
+                # Only प्रात्याक्षिक exists
+                subjects.append({
+                    'name': v3_subject_base_name,
+                    'marks': v3_pratyakshik_data['marks'],
+                    'max_marks': v3_pratyakshik_data['max_marks'],
+                    'grade': v3_pratyakshik_data['grade']
                 })
         else:
             # No Subject Management data - empty subjects list
