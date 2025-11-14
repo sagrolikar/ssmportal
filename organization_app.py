@@ -5536,30 +5536,30 @@ def progress_report_card(roll_no):
                         'grade': grade  # Already converted to English
                     }
                     continue  # Skip adding separately
-                # For 9th-10th: Store गणित भाग १ and गणित भाग २ separately for combining
-                elif (standard == '9th' or standard == '10th') and 'गणित भाग १' in subject_name:
+                # For 9th-10th: Store गणित भाग १/1 and गणित भाग २/2 separately for combining
+                elif (standard == '9th' or standard == '10th') and ('गणित भाग १' in subject_name or 'गणित भाग 1' in subject_name):
                     ganit_bhag_1_data = {
                         'marks': mark if mark != -1 else 0,
                         'max_marks': subject_max_marks,
                         'grade': grade
                     }
                     continue  # Skip adding separately
-                elif (standard == '9th' or standard == '10th') and 'गणित भाग २' in subject_name:
+                elif (standard == '9th' or standard == '10th') and ('गणित भाग २' in subject_name or 'गणित भाग 2' in subject_name):
                     ganit_bhag_2_data = {
                         'marks': mark if mark != -1 else 0,
                         'max_marks': subject_max_marks,
                         'grade': grade
                     }
                     continue  # Skip adding separately
-                # For 9th-10th: Store विज्ञान भाग १ and विज्ञान भाग २ separately for combining
-                elif (standard == '9th' or standard == '10th') and 'विज्ञान भाग १' in subject_name:
+                # For 9th-10th: Store विज्ञान भाग १/1 and विज्ञान भाग २/2 separately for combining
+                elif (standard == '9th' or standard == '10th') and ('विज्ञान भाग १' in subject_name or 'विज्ञान भाग 1' in subject_name):
                     vidnyan_bhag_1_data = {
                         'marks': mark if mark != -1 else 0,
                         'max_marks': subject_max_marks,
                         'grade': grade
                     }
                     continue  # Skip adding separately
-                elif (standard == '9th' or standard == '10th') and 'विज्ञान भाग २' in subject_name:
+                elif (standard == '9th' or standard == '10th') and ('विज्ञान भाग २' in subject_name or 'विज्ञान भाग 2' in subject_name):
                     vidnyan_bhag_2_data = {
                         'marks': mark if mark != -1 else 0,
                         'max_marks': subject_max_marks,
