@@ -3636,20 +3636,29 @@
                     // Add marks for each subject
                     let totalMarks = 0;
                     let totalMaxMarks = 0;
+                    let hasFailed = false; // Track if any subject has marks < 35
                     
                     subjects.forEach(subject => {
                         const mark = studentMarks[subject] || '-';
                         reportHTML += `<td>${mark}</td>`;
                         
                         if (mark !== '-' && mark !== 'A') {
-                            totalMarks += parseInt(mark) || 0;
+                            const markValue = parseInt(mark) || 0;
+                            totalMarks += markValue;
+                            
+                            // For 9th-10th: Check if any subject has marks < 35 (fail criteria)
+                            if (is9thOr10th && markValue < 35) {
+                                hasFailed = true;
+                            }
                         }
                         totalMaxMarks += 100; // Assuming 100 per subject
                     });
                     
                     const percentage = totalMaxMarks > 0 ? ((totalMarks / totalMaxMarks) * 100).toFixed(2) : 0;
                     const grade = studentMarks.grade || getGradeFromPercentage(percentage);
-                    const result = percentage >= 35 ? 'उत्तीर्ण' : 'अनुत्तीर्ण';
+                    
+                    // For 9th-10th: Fail if any subject < 35, otherwise check overall percentage >= 35
+                    const result = (is9thOr10th && hasFailed) ? 'अनुत्तीर्ण' : (percentage >= 35 ? 'उत्तीर्ण' : 'अनुत्तीर्ण');
                     
                     if (result === 'उत्तीर्ण') passedStudents++;
                     else failedStudents++;
@@ -4061,20 +4070,29 @@
                     // Add marks for each subject
                     let totalMarks = 0;
                     let totalMaxMarks = 0;
+                    let hasFailed = false; // Track if any subject has marks < 35
                     
                     subjects.forEach(subject => {
                         const mark = studentMarks[subject] || '-';
                         reportHTML += `<td>${mark}</td>`;
                         
                         if (mark !== '-' && mark !== 'A') {
-                            totalMarks += parseInt(mark) || 0;
+                            const markValue = parseInt(mark) || 0;
+                            totalMarks += markValue;
+                            
+                            // For 9th-10th: Check if any subject has marks < 35 (fail criteria)
+                            if (is9thOr10th && markValue < 35) {
+                                hasFailed = true;
+                            }
                         }
                         totalMaxMarks += 100; // Assuming 100 per subject
                     });
                     
                     const percentage = totalMaxMarks > 0 ? ((totalMarks / totalMaxMarks) * 100).toFixed(2) : 0;
                     const grade = studentMarks.grade || getGradeFromPercentage(percentage);
-                    const result = percentage >= 35 ? 'उत्तीर्ण' : 'अनुत्तीर्ण';
+                    
+                    // For 9th-10th: Fail if any subject < 35, otherwise check overall percentage >= 35
+                    const result = (is9thOr10th && hasFailed) ? 'अनुत्तीर्ण' : (percentage >= 35 ? 'उत्तीर्ण' : 'अनुत्तीर्ण');
                     
                     if (result === 'उत्तीर्ण') passedStudents++;
                     else failedStudents++;

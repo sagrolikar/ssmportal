@@ -5871,6 +5871,29 @@ def progress_report_card(roll_no):
         max_total = sum(s['max_marks'] for s in subjects if not s.get('is_grade_only', False))
         percentage = round((total_marks / max_total) * 100, 2) if max_total > 0 else 0
         
+        # Determine pass/fail result
+        # For 9th-10th: Check if any subject has marks < 35 (fail criteria)
+        is_9th_or_10th = (standard == '9th' or standard == '10th')
+        has_failed_subject = False
+        
+        if is_9th_or_10th:
+            for subject in subjects:
+                # Skip grade-only subjects like कला, कार्यानुभव, शा. शिक्षण
+                if subject.get('is_grade_only', False) or subject['marks'] == 'A':
+                    continue
+                # Check if any subject has marks < 35
+                if isinstance(subject['marks'], (int, float)) and subject['marks'] < 35:
+                    has_failed_subject = True
+                    break
+        
+        # Final pass/fail determination
+        if is_9th_or_10th and has_failed_subject:
+            pass_fail_result = 'FAIL'
+        elif percentage >= 35:
+            pass_fail_result = 'PASS'
+        else:
+            pass_fail_result = 'FAIL'
+        
         # Determine division result
         if percentage >= 60:
             division_result = 'First'
@@ -5895,6 +5918,7 @@ def progress_report_card(roll_no):
             'total_marks': total_marks,
             'max_total': max_total,
             'percentage': percentage,
+            'pass_fail_result': pass_fail_result,  # Add pass/fail result
             'division_result': division_result,
             'school_name': 'संस्कृति संवर्धन मंडळ',
             'school_address': 'Shri Chhatrapati Shivaji Highschool & Jr. College Shardanager Sagroli Tq.Biloli Dist.Nanded. 431731',
