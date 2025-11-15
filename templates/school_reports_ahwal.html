@@ -3982,6 +3982,14 @@
                     console.log('⚠️ No saved marks found');
                 }
                 
+                // 🔥 Filter out grade-only subjects for 9th-10th (completely hide them from report)
+                const gradeOnlySubjects = ['कला', 'कार्यानुभव', 'शा. शिक्षण'];
+                const is9thOr10th = teacherClass.startsWith('9th') || teacherClass.startsWith('10th');
+                if (is9thOr10th) {
+                    subjects = subjects.filter(subject => !gradeOnlySubjects.includes(subject));
+                    console.log('🔥 Filtered subjects for 9th-10th (removed कला, कार्यानुभव, शा. शिक्षण):', subjects);
+                }
+                
                 // Hide default, show content with full class report
                 document.getElementById('secondTermDefault').style.display = 'none';
                 document.getElementById('secondTermContent').style.display = 'block';
