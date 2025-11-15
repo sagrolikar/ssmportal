@@ -4999,11 +4999,12 @@ def get_class_marks_intelligent():
                 if vigyan_bhag_1 > 0 or vigyan_bhag_2 > 0:
                     student_data['विज्ञान'] = vigyan_bhag_1 + vigyan_bhag_2
                 
-                # 🔥 Combine V 1 लेखी + प्रात्याक्षिक = V 1 (मल्टीस्किल टेक्नीशियन)
+                # 🔥 Combine V 1 लेखी + प्रात्याक्षिक/प्रत्याक्षिक = V 1 (मल्टीस्किल टेक्नीशियन)
                 v1_combined = {}
                 for subject, marks in raw.items():
                     if 'V 1' in subject or 'v 1' in subject.lower():
-                        base_name = subject.replace(' लेखी', '').replace(' प्रात्याक्षिक', '').strip()
+                        # Support both spellings: प्रात्याक्षिक and प्रत्याक्षिक
+                        base_name = subject.replace(' लेखी', '').replace(' प्रात्याक्षिक', '').replace(' प्रत्याक्षिक', '').strip()
                         if base_name not in v1_combined:
                             v1_combined[base_name] = 0
                         v1_combined[base_name] += marks
@@ -5012,11 +5013,12 @@ def get_class_marks_intelligent():
                     if total_marks > 0:
                         student_data[v1_subject] = total_marks
                 
-                # 🔥 Combine V 3 लेखी + प्रात्याक्षिक = V 3 (vocational subjects)
+                # 🔥 Combine V 3 लेखी + प्रात्याक्षिक/प्रत्याक्षिक = V 3 (vocational subjects)
                 v3_combined = {}
                 for subject, marks in raw.items():
                     if 'V 3' in subject or 'v 3' in subject.lower():
-                        base_name = subject.replace(' लेखी', '').replace(' प्रात्याक्षिक', '').strip()
+                        # Support both spellings: प्रात्याक्षिक and प्रत्याक्षिक
+                        base_name = subject.replace(' लेखी', '').replace(' प्रात्याक्षिक', '').replace(' प्रत्याक्षिक', '').strip()
                         if base_name not in v3_combined:
                             v3_combined[base_name] = 0
                         v3_combined[base_name] += marks
@@ -5038,11 +5040,11 @@ def get_class_marks_intelligent():
                     # Skip विज्ञान भाग १, २
                     elif 'विज्ञान भाग' in subject:
                         should_skip = True
-                    # Skip V 1 parts (लेखी/प्रात्याक्षिक) - already combined
-                    elif ('V 1' in subject or 'v 1' in subject.lower()) and ('लेखी' in subject or 'प्रात्याक्षिक' in subject):
+                    # Skip V 1 parts (लेखी/प्रात्याक्षिक/प्रत्याक्षिक) - already combined
+                    elif ('V 1' in subject or 'v 1' in subject.lower()) and ('लेखी' in subject or 'प्रात्याक्षिक' in subject or 'प्रत्याक्षिक' in subject):
                         should_skip = True
-                    # Skip V 3 parts (लेखी/प्रात्याक्षिक) - already combined
-                    elif ('V 3' in subject or 'v 3' in subject.lower()) and ('लेखी' in subject or 'प्रात्याक्षिक' in subject):
+                    # Skip V 3 parts (लेखी/प्रात्याक्षिक/प्रत्याक्षिक) - already combined
+                    elif ('V 3' in subject or 'v 3' in subject.lower()) and ('लेखी' in subject or 'प्रात्याक्षिक' in subject or 'प्रत्याक्षिक' in subject):
                         should_skip = True
                     # Skip हिंदी/संस्कृत combined subject
                     elif 'हिंदी/संस्कृत' in subject or subject == 'हिंदी/संस्कृत':
@@ -5616,7 +5618,7 @@ def progress_report_card(roll_no):
                         'grade': grade
                     }
                     continue  # Skip adding separately
-                # For 9th-12th vocational: Store V 1 लेखी and प्रात्याक्षिक separately for combining
+                # For 9th-12th vocational: Store V 1 लेखी and प्रात्याक्षिक/प्रत्याक्षिक separately for combining
                 elif 'V 1' in subject_name and 'लेखी' in subject_name:
                     # Extract base name (e.g., "V 1 (मल्टीस्किल टेक्नीशियन)")
                     v1_subject_base_name = subject_name.replace(' लेखी', '').strip()
@@ -5626,17 +5628,17 @@ def progress_report_card(roll_no):
                         'grade': grade
                     }
                     continue  # Skip adding separately
-                elif 'V 1' in subject_name and 'प्रात्याक्षिक' in subject_name:
-                    # Extract base name (e.g., "V 1 (मल्टीस्किल टेक्नीशियन)")
+                elif 'V 1' in subject_name and ('प्रात्याक्षिक' in subject_name or 'प्रत्याक्षिक' in subject_name):
+                    # Extract base name (e.g., "V 1 (मल्टीस्किल टेक्नीशियन)") - support both spellings
                     if not v1_subject_base_name:
-                        v1_subject_base_name = subject_name.replace(' प्रात्याक्षिक', '').strip()
+                        v1_subject_base_name = subject_name.replace(' प्रात्याक्षिक', '').replace(' प्रत्याक्षिक', '').strip()
                     v1_pratyakshik_data = {
                         'marks': mark if mark != -1 else 0,
                         'max_marks': subject_max_marks,
                         'grade': grade
                     }
                     continue  # Skip adding separately
-                # For 9th-12th vocational: Store V 3 लेखी and प्रात्याक्षिक separately for combining
+                # For 9th-12th vocational: Store V 3 लेखी and प्रात्याक्षिक/प्रत्याक्षिक separately for combining
                 elif 'V 3' in subject_name and 'लेखी' in subject_name:
                     # Extract base name (e.g., "V 3 (इलेक्ट्रीकल टेक्नोलॉजि)")
                     v3_subject_base_name = subject_name.replace(' लेखी', '').strip()
@@ -5646,10 +5648,10 @@ def progress_report_card(roll_no):
                         'grade': grade
                     }
                     continue  # Skip adding separately
-                elif 'V 3' in subject_name and 'प्रात्याक्षिक' in subject_name:
-                    # Extract base name (e.g., "V 3 (इलेक्ट्रीकल टेक्नोलॉजि)")
+                elif 'V 3' in subject_name and ('प्रात्याक्षिक' in subject_name or 'प्रत्याक्षिक' in subject_name):
+                    # Extract base name (e.g., "V 3 (इलेक्ट्रीकल टेक्नोलॉजि)") - support both spellings
                     if not v3_subject_base_name:
-                        v3_subject_base_name = subject_name.replace(' प्रात्याक्षिक', '').strip()
+                        v3_subject_base_name = subject_name.replace(' प्रात्याक्षिक', '').replace(' प्रत्याक्षिक', '').strip()
                     v3_pratyakshik_data = {
                         'marks': mark if mark != -1 else 0,
                         'max_marks': subject_max_marks,
