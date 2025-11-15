@@ -4309,17 +4309,27 @@ def load_first_term_marks(roll_no, class_standard):
         else:
             print(f"🔍 Loading first term marks from FirstTermMarks for {standard} {division}")
             
-            # Format roll_no with leading zeros (e.g., 1 -> 001)
-            formatted_roll_no = str(roll_no).zfill(3)
+            # Try both formats: with leading zeros (001) and without (1)
+            formatted_roll_no_with_zeros = str(roll_no).zfill(3)
+            formatted_roll_no_without_zeros = str(roll_no)
             
+            # First try with leading zeros (e.g., 001)
             marks_entries = FirstTermMarks.query.filter_by(
-                roll_no=formatted_roll_no,
+                roll_no=formatted_roll_no_with_zeros,
                 standard=standard,
                 division=division
             ).all()
             
+            # If not found, try without leading zeros (e.g., 1)
             if not marks_entries:
-                print(f"❌ No first term marks found in FirstTermMarks for {standard} {division}, tried roll_no={formatted_roll_no}")
+                marks_entries = FirstTermMarks.query.filter_by(
+                    roll_no=formatted_roll_no_without_zeros,
+                    standard=standard,
+                    division=division
+                ).all()
+            
+            if not marks_entries:
+                print(f"❌ No first term marks found in FirstTermMarks for {standard} {division}, tried roll_no={formatted_roll_no_with_zeros} and {formatted_roll_no_without_zeros}")
                 return None
                 
             marks = {}
@@ -4378,17 +4388,27 @@ def load_second_term_marks(roll_no, class_standard):
         else:
             print(f"🔍 Loading second term marks from SecondTermMarks for {standard} {division}")
             
-            # Format roll_no with leading zeros (e.g., 1 -> 001)
-            formatted_roll_no = str(roll_no).zfill(3)
+            # Try both formats: with leading zeros (001) and without (1)
+            formatted_roll_no_with_zeros = str(roll_no).zfill(3)
+            formatted_roll_no_without_zeros = str(roll_no)
             
+            # First try with leading zeros (e.g., 001)
             marks_entries = SecondTermMarks.query.filter_by(
-                roll_no=formatted_roll_no,
+                roll_no=formatted_roll_no_with_zeros,
                 standard=standard,
                 division=division
             ).all()
             
+            # If not found, try without leading zeros (e.g., 1)
             if not marks_entries:
-                print(f"❌ No second term marks found in SecondTermMarks for {standard} {division}, tried roll_no={formatted_roll_no}")
+                marks_entries = SecondTermMarks.query.filter_by(
+                    roll_no=formatted_roll_no_without_zeros,
+                    standard=standard,
+                    division=division
+                ).all()
+            
+            if not marks_entries:
+                print(f"❌ No second term marks found in SecondTermMarks for {standard} {division}, tried roll_no={formatted_roll_no_with_zeros} and {formatted_roll_no_without_zeros}")
                 return None
                 
             marks = {}
