@@ -4999,6 +4999,19 @@ def get_class_marks_intelligent():
                 if vigyan_bhag_1 > 0 or vigyan_bhag_2 > 0:
                     student_data['विज्ञान'] = vigyan_bhag_1 + vigyan_bhag_2
                 
+                # 🔥 Combine V 1 लेखी + प्रात्याक्षिक = V 1 (मल्टीस्किल टेक्नीशियन)
+                v1_combined = {}
+                for subject, marks in raw.items():
+                    if 'V 1' in subject or 'v 1' in subject.lower():
+                        base_name = subject.replace(' लेखी', '').replace(' प्रात्याक्षिक', '').strip()
+                        if base_name not in v1_combined:
+                            v1_combined[base_name] = 0
+                        v1_combined[base_name] += marks
+                
+                for v1_subject, total_marks in v1_combined.items():
+                    if total_marks > 0:
+                        student_data[v1_subject] = total_marks
+                
                 # 🔥 Combine V 3 लेखी + प्रात्याक्षिक = V 3 (vocational subjects)
                 v3_combined = {}
                 for subject, marks in raw.items():
@@ -5024,6 +5037,9 @@ def get_class_marks_intelligent():
                         should_skip = True
                     # Skip विज्ञान भाग १, २
                     elif 'विज्ञान भाग' in subject:
+                        should_skip = True
+                    # Skip V 1 parts (लेखी/प्रात्याक्षिक) - already combined
+                    elif ('V 1' in subject or 'v 1' in subject.lower()) and ('लेखी' in subject or 'प्रात्याक्षिक' in subject):
                         should_skip = True
                     # Skip V 3 parts (लेखी/प्रात्याक्षिक) - already combined
                     elif ('V 3' in subject or 'v 3' in subject.lower()) and ('लेखी' in subject or 'प्रात्याक्षिक' in subject):
@@ -5510,6 +5526,11 @@ def progress_report_card(roll_no):
             vidnyan_bhag_1_data = None
             vidnyan_bhag_2_data = None
             
+            # Track V 1 लेखी and प्रात्याक्षिक for combining (10th vocational - मल्टीस्किल टेक्नीशियन)
+            v1_lekhi_data = None
+            v1_pratyakshik_data = None
+            v1_subject_base_name = None  # Store base name like "V 1 (मल्टीस्किल टेक्नीशियन)"
+            
             # Track V 3 लेखी and प्रात्याक्षिक for combining (9th-12th vocational)
             v3_lekhi_data = None
             v3_pratyakshik_data = None
@@ -5590,6 +5611,26 @@ def progress_report_card(roll_no):
                     continue  # Skip adding separately
                 elif (standard == '9th' or standard == '10th') and ('विज्ञान भाग २' in subject_name or 'विज्ञान भाग 2' in subject_name):
                     vidnyan_bhag_2_data = {
+                        'marks': mark if mark != -1 else 0,
+                        'max_marks': subject_max_marks,
+                        'grade': grade
+                    }
+                    continue  # Skip adding separately
+                # For 9th-12th vocational: Store V 1 लेखी and प्रात्याक्षिक separately for combining
+                elif 'V 1' in subject_name and 'लेखी' in subject_name:
+                    # Extract base name (e.g., "V 1 (मल्टीस्किल टेक्नीशियन)")
+                    v1_subject_base_name = subject_name.replace(' लेखी', '').strip()
+                    v1_lekhi_data = {
+                        'marks': mark if mark != -1 else 0,
+                        'max_marks': subject_max_marks,
+                        'grade': grade
+                    }
+                    continue  # Skip adding separately
+                elif 'V 1' in subject_name and 'प्रात्याक्षिक' in subject_name:
+                    # Extract base name (e.g., "V 1 (मल्टीस्किल टेक्नीशियन)")
+                    if not v1_subject_base_name:
+                        v1_subject_base_name = subject_name.replace(' प्रात्याक्षिक', '').strip()
+                    v1_pratyakshik_data = {
                         'marks': mark if mark != -1 else 0,
                         'max_marks': subject_max_marks,
                         'grade': grade
@@ -5746,6 +5787,36 @@ def progress_report_card(roll_no):
                     'marks': vidnyan_bhag_2_data['marks'],
                     'max_marks': vidnyan_bhag_2_data['max_marks'],
                     'grade': vidnyan_bhag_2_data['grade']
+                })
+            
+            # For 9th-12th vocational: Combine V 1 लेखी + V 1 प्रात्याक्षिक = V 1 (मल्टीस्किल टेक्नीशियन)
+            if v1_lekhi_data and v1_pratyakshik_data and v1_subject_base_name:
+                combined_marks = v1_lekhi_data['marks'] + v1_pratyakshik_data['marks']
+                combined_max = v1_lekhi_data['max_marks'] + v1_pratyakshik_data['max_marks']
+                combined_grade = get_grade(combined_marks, combined_max)
+                
+                subjects.append({
+                    'name': v1_subject_base_name,
+                    'marks': combined_marks,
+                    'max_marks': combined_max,
+                    'grade': combined_grade
+                })
+                print(f"✅ [V1] Combined {v1_subject_base_name} लेखी ({v1_lekhi_data['marks']}) + प्रात्याक्षिक ({v1_pratyakshik_data['marks']}) = {v1_subject_base_name} ({combined_marks}/{combined_max}, {combined_grade})")
+            elif v1_lekhi_data and v1_subject_base_name:
+                # Only लेखी exists
+                subjects.append({
+                    'name': v1_subject_base_name,
+                    'marks': v1_lekhi_data['marks'],
+                    'max_marks': v1_lekhi_data['max_marks'],
+                    'grade': v1_lekhi_data['grade']
+                })
+            elif v1_pratyakshik_data and v1_subject_base_name:
+                # Only प्रात्याक्षिक exists
+                subjects.append({
+                    'name': v1_subject_base_name,
+                    'marks': v1_pratyakshik_data['marks'],
+                    'max_marks': v1_pratyakshik_data['max_marks'],
+                    'grade': v1_pratyakshik_data['grade']
                 })
             
             # For 9th-12th vocational: Combine V 3 लेखी + V 3 प्रात्याक्षिक = V 3 (subject name)
