@@ -3630,7 +3630,7 @@
                     
                     // 🔥 Grade-only subjects for 9th-10th (excluded from percentage)
                     const gradeOnlySubjects = ['कला', 'कार्यानुभव', 'शा. शिक्षण'];
-                    const is9thOr10th = classValue.startsWith('9th') || classValue.startsWith('10th');
+                    const is9thOr10th = teacherClass.startsWith('9th') || teacherClass.startsWith('10th');
                     
                     subjects.forEach(subject => {
                         const mark = studentMarks[subject] || '-';
@@ -3692,7 +3692,7 @@
                     
                     // 🔥 Grade-only subjects for 9th-10th (excluded from percentage)
                     const gradeOnlySubjects = ['कला', 'कार्यानुभव', 'शा. शिक्षण'];
-                    const is9thOr10th = classValue.startsWith('9th') || classValue.startsWith('10th');
+                    const is9thOr10th = teacherClass.startsWith('9th') || teacherClass.startsWith('10th');
                     
                     subjects.forEach(subject => {
                         const mark = studentMarks[subject];
@@ -3760,7 +3760,7 @@
                             
                             // 🔥 Show 'A' for grade-only subjects in 9th-10th
                             const gradeOnlySubjects = ['कला', 'कार्यानुभव', 'शा. शिक्षण'];
-                            const is9thOr10th = classValue.startsWith('9th') || classValue.startsWith('10th');
+                            const is9thOr10th = teacherClass.startsWith('9th') || teacherClass.startsWith('10th');
                             const isGradeOnly = is9thOr10th && gradeOnlySubjects.includes(subject);
                             
                             const display = isGradeOnly ? 'A' : ((marks === undefined || marks === null || marks === '-') ? '-' : marks);
@@ -4055,7 +4055,7 @@
                     
                     // 🔥 Grade-only subjects for 9th-10th (excluded from percentage)
                     const gradeOnlySubjects = ['कला', 'कार्यानुभव', 'शा. शिक्षण'];
-                    const is9thOr10th = classValue.startsWith('9th') || classValue.startsWith('10th');
+                    const is9thOr10th = teacherClass.startsWith('9th') || teacherClass.startsWith('10th');
                     
                     subjects.forEach(subject => {
                         const mark = studentMarks[subject] || '-';
@@ -4117,7 +4117,7 @@
                     
                     // 🔥 Grade-only subjects for 9th-10th (excluded from percentage)
                     const gradeOnlySubjects = ['कला', 'कार्यानुभव', 'शा. शिक्षण'];
-                    const is9thOr10th = classValue.startsWith('9th') || classValue.startsWith('10th');
+                    const is9thOr10th = teacherClass.startsWith('9th') || teacherClass.startsWith('10th');
                     
                     subjects.forEach(subject => {
                         const mark = studentMarks[subject];
@@ -4185,7 +4185,7 @@
                             
                             // 🔥 Show 'A' for grade-only subjects in 9th-10th
                             const gradeOnlySubjects = ['कला', 'कार्यानुभव', 'शा. शिक्षण'];
-                            const is9thOr10th = classValue.startsWith('9th') || classValue.startsWith('10th');
+                            const is9thOr10th = teacherClass.startsWith('9th') || teacherClass.startsWith('10th');
                             const isGradeOnly = is9thOr10th && gradeOnlySubjects.includes(subject);
                             
                             const display = isGradeOnly ? 'A' : ((marks === undefined || marks === null || marks === '-') ? '-' : marks);
