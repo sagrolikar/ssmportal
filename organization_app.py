@@ -5659,12 +5659,17 @@ def progress_report_card(roll_no):
                     }
                     continue  # Skip adding separately
                 else:
+                    # 🔥 For 9th-10th: कला, कार्यानुभव, शा. शिक्षण = Grade-only subjects (A grade, no marks, excluded from %)
+                    grade_only_subjects = ['कला', 'कार्यानुभव', 'शा. शिक्षण']
+                    is_grade_only = (standard in ['9th', '10th']) and (subject_name in grade_only_subjects)
+                    
                     # Add other subjects normally (grade already in English)
                     subjects.append({
                         'name': subject_name,
-                        'marks': mark if mark != -1 else 'A',
+                        'marks': 'A' if is_grade_only else (mark if mark != -1 else 'A'),
                         'max_marks': subject_max_marks,  # Use Subject Management max marks
-                        'grade': grade  # English grade (A, B, C, D)
+                        'grade': 'A' if is_grade_only else grade,  # Force 'A' for grade-only subjects
+                        'is_grade_only': is_grade_only  # Flag for template and percentage calculation
                     })
             
             # For 5th class: Combine परिसर अ.१ + परिसर अ.२ = सा. शास्त्र
@@ -5855,9 +5860,9 @@ def progress_report_card(roll_no):
             print(f"⚠️ No Subject Management data found for {standard} {division} {exam_title}")
             subjects = []
         
-        # Calculate totals
-        total_marks = sum(s['marks'] for s in subjects if s['marks'] != 'A')
-        max_total = sum(s['max_marks'] for s in subjects)
+        # Calculate totals (exclude grade-only subjects like कला, कार्यानुभव, शा. शिक्षण)
+        total_marks = sum(s['marks'] for s in subjects if s['marks'] != 'A' and not s.get('is_grade_only', False))
+        max_total = sum(s['max_marks'] for s in subjects if not s.get('is_grade_only', False))
         percentage = round((total_marks / max_total) * 100, 2) if max_total > 0 else 0
         
         # Determine division result
