@@ -3573,6 +3573,14 @@
                     console.log('⚠️ No saved marks found');
                 }
                 
+                // 🔥 Filter out grade-only subjects for 9th-10th (completely hide them from report)
+                const gradeOnlySubjects = ['कला', 'कार्यानुभव', 'शा. शिक्षण'];
+                const is9thOr10th = teacherClass.startsWith('9th') || teacherClass.startsWith('10th');
+                if (is9thOr10th) {
+                    subjects = subjects.filter(subject => !gradeOnlySubjects.includes(subject));
+                    console.log('🔥 Filtered subjects for 9th-10th (removed कला, कार्यानुभव, शा. शिक्षण):', subjects);
+                }
+                
                 // Hide default, show content with full class report
                 document.getElementById('firstTermDefault').style.display = 'none';
                 document.getElementById('firstTermContent').style.display = 'block';
@@ -3628,24 +3636,14 @@
                     let totalMarks = 0;
                     let totalMaxMarks = 0;
                     
-                    // 🔥 Grade-only subjects for 9th-10th (excluded from percentage)
-                    const gradeOnlySubjects = ['कला', 'कार्यानुभव', 'शा. शिक्षण'];
-                    const is9thOr10th = teacherClass.startsWith('9th') || teacherClass.startsWith('10th');
-                    
                     subjects.forEach(subject => {
                         const mark = studentMarks[subject] || '-';
-                        const isGradeOnly = is9thOr10th && gradeOnlySubjects.includes(subject);
+                        reportHTML += `<td>${mark}</td>`;
                         
-                        // Show 'A' for grade-only subjects, otherwise show marks
-                        reportHTML += `<td>${isGradeOnly ? 'A' : mark}</td>`;
-                        
-                        // Exclude grade-only subjects from percentage calculation
-                        if (!isGradeOnly) {
-                            if (mark !== '-' && mark !== 'A') {
-                                totalMarks += parseInt(mark) || 0;
-                            }
-                            totalMaxMarks += 100; // Assuming 100 per subject
+                        if (mark !== '-' && mark !== 'A') {
+                            totalMarks += parseInt(mark) || 0;
                         }
+                        totalMaxMarks += 100; // Assuming 100 per subject
                     });
                     
                     const percentage = totalMaxMarks > 0 ? ((totalMarks / totalMaxMarks) * 100).toFixed(2) : 0;
@@ -3690,21 +3688,13 @@
                     let totalMarks = 0;
                     let totalMaxMarks = 0;
                     
-                    // 🔥 Grade-only subjects for 9th-10th (excluded from percentage)
-                    const gradeOnlySubjects = ['कला', 'कार्यानुभव', 'शा. शिक्षण'];
-                    const is9thOr10th = teacherClass.startsWith('9th') || teacherClass.startsWith('10th');
-                    
                     subjects.forEach(subject => {
                         const mark = studentMarks[subject];
-                        const isGradeOnly = is9thOr10th && gradeOnlySubjects.includes(subject);
                         
-                        // Exclude grade-only subjects from percentage calculation
-                        if (!isGradeOnly) {
-                            if (mark !== undefined && mark !== null && mark !== '-') {
-                                totalMarks += parseInt(mark) || 0;
-                            }
-                            totalMaxMarks += 100;
+                        if (mark !== undefined && mark !== null && mark !== '-') {
+                            totalMarks += parseInt(mark) || 0;
                         }
+                        totalMaxMarks += 100;
                     });
                     
                     const percentage = totalMaxMarks > 0 ? ((totalMarks / totalMaxMarks) * 100) : 0;
@@ -3757,13 +3747,7 @@
                         
                         subjects.forEach(subject => {
                             const marks = student.subjectMarks[subject];
-                            
-                            // 🔥 Show 'A' for grade-only subjects in 9th-10th
-                            const gradeOnlySubjects = ['कला', 'कार्यानुभव', 'शा. शिक्षण'];
-                            const is9thOr10th = teacherClass.startsWith('9th') || teacherClass.startsWith('10th');
-                            const isGradeOnly = is9thOr10th && gradeOnlySubjects.includes(subject);
-                            
-                            const display = isGradeOnly ? 'A' : ((marks === undefined || marks === null || marks === '-') ? '-' : marks);
+                            const display = (marks === undefined || marks === null || marks === '-') ? '-' : marks;
                             reportHTML += `<td class="text-center">${display}</td>`;
                         });
                         
@@ -4053,24 +4037,14 @@
                     let totalMarks = 0;
                     let totalMaxMarks = 0;
                     
-                    // 🔥 Grade-only subjects for 9th-10th (excluded from percentage)
-                    const gradeOnlySubjects = ['कला', 'कार्यानुभव', 'शा. शिक्षण'];
-                    const is9thOr10th = teacherClass.startsWith('9th') || teacherClass.startsWith('10th');
-                    
                     subjects.forEach(subject => {
                         const mark = studentMarks[subject] || '-';
-                        const isGradeOnly = is9thOr10th && gradeOnlySubjects.includes(subject);
+                        reportHTML += `<td>${mark}</td>`;
                         
-                        // Show 'A' for grade-only subjects, otherwise show marks
-                        reportHTML += `<td>${isGradeOnly ? 'A' : mark}</td>`;
-                        
-                        // Exclude grade-only subjects from percentage calculation
-                        if (!isGradeOnly) {
-                            if (mark !== '-' && mark !== 'A') {
-                                totalMarks += parseInt(mark) || 0;
-                            }
-                            totalMaxMarks += 100; // Assuming 100 per subject
+                        if (mark !== '-' && mark !== 'A') {
+                            totalMarks += parseInt(mark) || 0;
                         }
+                        totalMaxMarks += 100; // Assuming 100 per subject
                     });
                     
                     const percentage = totalMaxMarks > 0 ? ((totalMarks / totalMaxMarks) * 100).toFixed(2) : 0;
@@ -4115,21 +4089,13 @@
                     let totalMarks = 0;
                     let totalMaxMarks = 0;
                     
-                    // 🔥 Grade-only subjects for 9th-10th (excluded from percentage)
-                    const gradeOnlySubjects = ['कला', 'कार्यानुभव', 'शा. शिक्षण'];
-                    const is9thOr10th = teacherClass.startsWith('9th') || teacherClass.startsWith('10th');
-                    
                     subjects.forEach(subject => {
                         const mark = studentMarks[subject];
-                        const isGradeOnly = is9thOr10th && gradeOnlySubjects.includes(subject);
                         
-                        // Exclude grade-only subjects from percentage calculation
-                        if (!isGradeOnly) {
-                            if (mark !== undefined && mark !== null && mark !== '-') {
-                                totalMarks += parseInt(mark) || 0;
-                            }
-                            totalMaxMarks += 100;
+                        if (mark !== undefined && mark !== null && mark !== '-') {
+                            totalMarks += parseInt(mark) || 0;
                         }
+                        totalMaxMarks += 100;
                     });
                     
                     const percentage = totalMaxMarks > 0 ? ((totalMarks / totalMaxMarks) * 100) : 0;
@@ -4182,13 +4148,7 @@
                         
                         subjects.forEach(subject => {
                             const marks = student.subjectMarks[subject];
-                            
-                            // 🔥 Show 'A' for grade-only subjects in 9th-10th
-                            const gradeOnlySubjects = ['कला', 'कार्यानुभव', 'शा. शिक्षण'];
-                            const is9thOr10th = teacherClass.startsWith('9th') || teacherClass.startsWith('10th');
-                            const isGradeOnly = is9thOr10th && gradeOnlySubjects.includes(subject);
-                            
-                            const display = isGradeOnly ? 'A' : ((marks === undefined || marks === null || marks === '-') ? '-' : marks);
+                            const display = (marks === undefined || marks === null || marks === '-') ? '-' : marks;
                             reportHTML += `<td class="text-center">${display}</td>`;
                         });
                         
