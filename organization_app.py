@@ -4977,7 +4977,7 @@ def get_class_marks_intelligent():
                 # Store raw marks
                 marks_by_student[roll_no]['raw_marks'][mark_entry.subject] = mark_entry.marks
             
-            # Process subjects for each student
+            # 🔥 Process subjects for each student with Progress Card combination logic
             for roll_no, student_data in marks_by_student.items():
                 raw = student_data['raw_marks']
                 
@@ -4987,23 +4987,52 @@ def get_class_marks_intelligent():
                 if itihas > 0 or bhugol > 0:
                     student_data['सा. शास्त्र'] = itihas + bhugol
                 
-                # Add all subjects except unwanted ones
+                # 🔥 Combine गणित भाग १ + २ = गणित (support both Marathi and English numerals)
+                ganit_bhag_1 = raw.get('गणित भाग १', 0) or raw.get('गणित भाग 1', 0) or 0
+                ganit_bhag_2 = raw.get('गणित भाग २', 0) or raw.get('गणित भाग 2', 0) or 0
+                if ganit_bhag_1 > 0 or ganit_bhag_2 > 0:
+                    student_data['गणित'] = ganit_bhag_1 + ganit_bhag_2
+                
+                # 🔥 Combine विज्ञान भाग १ + २ = विज्ञान (support both Marathi and English numerals)
+                vigyan_bhag_1 = raw.get('विज्ञान भाग १', 0) or raw.get('विज्ञान भाग 1', 0) or 0
+                vigyan_bhag_2 = raw.get('विज्ञान भाग २', 0) or raw.get('विज्ञान भाग 2', 0) or 0
+                if vigyan_bhag_1 > 0 or vigyan_bhag_2 > 0:
+                    student_data['विज्ञान'] = vigyan_bhag_1 + vigyan_bhag_2
+                
+                # 🔥 Combine V 3 लेखी + प्रात्याक्षिक = V 3 (vocational subjects)
+                v3_combined = {}
                 for subject, marks in raw.items():
-                    # Skip combined subjects
-                    skip_subjects = ['इतिहास', 'भूगोल', 'गणित', 'विज्ञान']  # Skip combined गणित and विज्ञान too
-                    
-                    # Skip vocational/complex subjects for 9th-12th
+                    if 'V 3' in subject or 'v 3' in subject.lower():
+                        base_name = subject.replace(' लेखी', '').replace(' प्रात्याक्षिक', '').strip()
+                        if base_name not in v3_combined:
+                            v3_combined[base_name] = 0
+                        v3_combined[base_name] += marks
+                
+                for v3_subject, total_marks in v3_combined.items():
+                    if total_marks > 0:
+                        student_data[v3_subject] = total_marks
+                
+                # Add all subjects except combined parts
+                for subject, marks in raw.items():
                     should_skip = False
-                    if subject in skip_subjects:
+                    
+                    # Skip parts that were combined
+                    if subject in ['इतिहास', 'भूगोल']:
+                        should_skip = True
+                    # Skip गणित भाग १, २
+                    elif 'गणित भाग' in subject:
+                        should_skip = True
+                    # Skip विज्ञान भाग १, २
+                    elif 'विज्ञान भाग' in subject:
+                        should_skip = True
+                    # Skip V 3 parts (लेखी/प्रात्याक्षिक) - already combined
+                    elif ('V 3' in subject or 'v 3' in subject.lower()) and ('लेखी' in subject or 'प्रात्याक्षिक' in subject):
                         should_skip = True
                     # Skip हिंदी/संस्कृत combined subject
                     elif 'हिंदी/संस्कृत' in subject or subject == 'हिंदी/संस्कृत':
                         should_skip = True
-                    # Skip subjects with multiple components (complex vocational subjects)
-                    elif subject.count('/') >= 2:  # e.g., "V 3 संगणक/परिसर अ.३/स.शा/v.एड"
-                        should_skip = True
-                    # Skip subjects containing vocational markers
-                    elif any(marker in subject.lower() for marker in ['v 3', 'v.एड', 'v.ed', 'संगणक']):
+                    # Skip complex vocational subjects (but NOT V 3)
+                    elif subject.count('/') >= 2:
                         should_skip = True
                     # Skip subjects containing 'परिसर' (shouldn't be in 9th-12th)
                     elif 'परिसर' in subject:
