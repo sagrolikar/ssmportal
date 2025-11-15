@@ -10037,10 +10037,21 @@ def download_filtered_sms_sheet():
                                 ).all()
                                 print(f"🔍 Querying AkarikSankalitMarks for {table_standard} {table_division} Roll {roll_no}")
                                 
+                                # 🔥 Subject name normalization (database → Progress Card standard names)
+                                def normalize_subject_name(subject):
+                                    """Normalize subject names to match Progress Card display"""
+                                    subject_map = {
+                                        'चैत्रकला': 'कला',
+                                        'चित्रकला': 'कला',
+                                        'चैत्र कला': 'कला'
+                                    }
+                                    return subject_map.get(subject, subject)
+                                
                                 # Store raw marks from Progress Card
                                 for record in marks_records:
                                     total_marks_for_subject = (record.akarik_total or 0) + (record.sankalit_total1 or 0)
-                                    raw_marks[record.subject] = total_marks_for_subject
+                                    normalized_subject = normalize_subject_name(record.subject)
+                                    raw_marks[normalized_subject] = total_marks_for_subject
                                 
                                 # Apply Progress Card combination logic for 5th-8th
                                 if class_num == 5:
