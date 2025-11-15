@@ -4309,14 +4309,17 @@ def load_first_term_marks(roll_no, class_standard):
         else:
             print(f"🔍 Loading first term marks from FirstTermMarks for {standard} {division}")
             
+            # Format roll_no with leading zeros (e.g., 1 -> 001)
+            formatted_roll_no = str(roll_no).zfill(3)
+            
             marks_entries = FirstTermMarks.query.filter_by(
-                roll_no=str(roll_no),
+                roll_no=formatted_roll_no,
                 standard=standard,
                 division=division
             ).all()
             
             if not marks_entries:
-                print(f"❌ No first term marks found in FirstTermMarks for {standard} {division}")
+                print(f"❌ No first term marks found in FirstTermMarks for {standard} {division}, tried roll_no={formatted_roll_no}")
                 return None
                 
             marks = {}
@@ -4375,14 +4378,17 @@ def load_second_term_marks(roll_no, class_standard):
         else:
             print(f"🔍 Loading second term marks from SecondTermMarks for {standard} {division}")
             
+            # Format roll_no with leading zeros (e.g., 1 -> 001)
+            formatted_roll_no = str(roll_no).zfill(3)
+            
             marks_entries = SecondTermMarks.query.filter_by(
-                roll_no=str(roll_no),
+                roll_no=formatted_roll_no,
                 standard=standard,
                 division=division
             ).all()
             
             if not marks_entries:
-                print(f"❌ No second term marks found in SecondTermMarks for {standard} {division}")
+                print(f"❌ No second term marks found in SecondTermMarks for {standard} {division}, tried roll_no={formatted_roll_no}")
                 return None
                 
             marks = {}
