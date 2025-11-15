@@ -3614,6 +3614,7 @@
                                     <th style="width: 8%;">टक्केवारी</th>
                                     <th style="width: 8%;">श्रेणी</th>
                                     <th style="width: 8%;">निकाल</th>
+                                    <th style="width: 12%;">विवरण</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -3658,6 +3659,18 @@
                             <td><strong>${percentage}%</strong></td>
                             <td><span class="badge bg-${grade === 'A+' || grade === 'A' ? 'success' : grade === 'B+' || grade === 'B' ? 'info' : grade === 'C+' || grade === 'C' ? 'warning' : 'danger'}">${grade}</span></td>
                             <td><span class="badge bg-${result === 'उत्तीर्ण' ? 'success' : 'danger'}">${result}</span></td>
+                            <td>
+                                <div class="btn-group btn-group-sm" role="group">
+                                    <a href="/school-reports/progress-report/${student.roll}?exam_type=first" 
+                                       target="_blank" class="btn btn-outline-success btn-sm" title="Progress Card Print">
+                                        <i class="fas fa-print"></i>
+                                    </a>
+                                    <a href="/school-reports/progress-report/${student.roll}?exam_type=first&download=pdf" 
+                                       target="_blank" class="btn btn-outline-danger btn-sm" title="Progress Card PDF">
+                                        <i class="fas fa-file-pdf"></i>
+                                    </a>
+                                </div>
+                            </td>
                         </tr>
                     `;
                 });
@@ -3990,6 +4003,9 @@
                     console.log('🔥 Filtered subjects for 9th-10th (removed कला, कार्यानुभव, शा. शिक्षण):', subjects);
                 }
                 
+                // Store term type for Progress Card buttons
+                const termTypeSecond = 'second';
+                
                 // Hide default, show content with full class report
                 document.getElementById('secondTermDefault').style.display = 'none';
                 document.getElementById('secondTermContent').style.display = 'block';
@@ -4023,6 +4039,7 @@
                                     <th style="width: 8%;">टक्केवारी</th>
                                     <th style="width: 8%;">श्रेणी</th>
                                     <th style="width: 8%;">निकाल</th>
+                                    <th style="width: 12%;">विवरण</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -4067,6 +4084,18 @@
                             <td><strong>${percentage}%</strong></td>
                             <td><span class="badge bg-${grade === 'A+' || grade === 'A' ? 'success' : grade === 'B+' || grade === 'B' ? 'info' : grade === 'C+' || grade === 'C' ? 'warning' : 'danger'}">${grade}</span></td>
                             <td><span class="badge bg-${result === 'उत्तीर्ण' ? 'success' : 'danger'}">${result}</span></td>
+                            <td>
+                                <div class="btn-group btn-group-sm" role="group">
+                                    <a href="/school-reports/progress-report/${student.roll}?exam_type=${termTypeSecond}" 
+                                       target="_blank" class="btn btn-outline-success btn-sm" title="Progress Card Print">
+                                        <i class="fas fa-print"></i>
+                                    </a>
+                                    <a href="/school-reports/progress-report/${student.roll}?exam_type=${termTypeSecond}&download=pdf" 
+                                       target="_blank" class="btn btn-outline-danger btn-sm" title="Progress Card PDF">
+                                        <i class="fas fa-file-pdf"></i>
+                                    </a>
+                                </div>
+                            </td>
                         </tr>
                     `;
                 });
