@@ -5025,16 +5025,16 @@ def get_class_marks_intelligent():
                 if vigyan_bhag_1 > 0 or vigyan_bhag_2 > 0:
                     student_data['विज्ञान'] = vigyan_bhag_1 + vigyan_bhag_2
                 
-                # 🔥 Combine हिंदी + संस्कृत = हिंदी (9th-12th classes)
+                # 🔥 Combine हिंदी + संस्कृत = हिंदी/संस्कृत (9th-12th classes)
                 # Priority: Use हिंदी/संस्कृत if exists, else combine हिंदी + संस्कृत
                 hindi_sanskrit_combined = raw.get('हिंदी/संस्कृत', 0) or 0
                 if hindi_sanskrit_combined > 0:
-                    student_data['हिंदी'] = hindi_sanskrit_combined
+                    student_data['हिंदी/संस्कृत'] = hindi_sanskrit_combined
                 else:
                     hindi_marks = raw.get('हिंदी', 0) or 0
                     sanskrit_marks = raw.get('संस्कृत', 0) or 0
                     if hindi_marks > 0 or sanskrit_marks > 0:
-                        student_data['हिंदी'] = hindi_marks + sanskrit_marks
+                        student_data['हिंदी/संस्कृत'] = hindi_marks + sanskrit_marks
                 
                 # 🔥 Combine V 1 लेखी + प्रात्याक्षिक/प्रत्याक्षिक = V 1 (मल्टीस्किल टेक्नीशियन)
                 v1_combined = {}
