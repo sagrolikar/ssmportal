@@ -5072,9 +5072,10 @@ def get_class_marks_intelligent():
                     # Skip V 3 parts (लेखी/प्रात्याक्षिक/प्रत्याक्षिक) - already combined
                     elif ('V 3' in subject or 'v 3' in subject.lower()) and ('लेखी' in subject or 'प्रात्याक्षिक' in subject or 'प्रत्याक्षिक' in subject):
                         should_skip = True
-                    # Skip हिंदी/संस्कृत combined subject
+                    # Convert हिंदी/संस्कृत to हिंदी (for vocational classes like 10th E)
                     elif 'हिंदी/संस्कृत' in subject or subject == 'हिंदी/संस्कृत':
-                        should_skip = True
+                        student_data['हिंदी'] = marks
+                        should_skip = True  # Skip adding original name
                     # Skip complex vocational subjects (but NOT V 3)
                     elif subject.count('/') >= 2:
                         should_skip = True
