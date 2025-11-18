@@ -4929,9 +4929,7 @@ def get_class_marks_intelligent():
                         # For 5th class ONLY: Skip any subject containing 'परिसर अ.१' or 'परिसर अ.२'
                         if 'परिसर अ.१' in subject or 'परिसर अ.२' in subject:
                             should_skip = True
-                        # Skip combined subjects like 'हिंदी/संस्कृत' (keep only plain 'हिंदी')
-                        if '/' in subject and 'संस्कृत' in subject:
-                            should_skip = True
+                        # KEEP हिंदी/संस्कृत for 5th class (it's a valid subject name in database)
                         # Skip 'चित्रकला' (because 'कला' subject exists)
                         if 'चित्रकला' in subject:
                             should_skip = True
