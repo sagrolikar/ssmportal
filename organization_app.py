@@ -5025,6 +5025,17 @@ def get_class_marks_intelligent():
                 if vigyan_bhag_1 > 0 or vigyan_bhag_2 > 0:
                     student_data['विज्ञान'] = vigyan_bhag_1 + vigyan_bhag_2
                 
+                # 🔥 Combine हिंदी + संस्कृत = हिंदी (9th-12th classes)
+                # Priority: Use हिंदी/संस्कृत if exists, else combine हिंदी + संस्कृत
+                hindi_sanskrit_combined = raw.get('हिंदी/संस्कृत', 0) or 0
+                if hindi_sanskrit_combined > 0:
+                    student_data['हिंदी'] = hindi_sanskrit_combined
+                else:
+                    hindi_marks = raw.get('हिंदी', 0) or 0
+                    sanskrit_marks = raw.get('संस्कृत', 0) or 0
+                    if hindi_marks > 0 or sanskrit_marks > 0:
+                        student_data['हिंदी'] = hindi_marks + sanskrit_marks
+                
                 # 🔥 Combine V 1 लेखी + प्रात्याक्षिक/प्रत्याक्षिक = V 1 (मल्टीस्किल टेक्नीशियन)
                 v1_combined = {}
                 for subject, marks in raw.items():
@@ -5066,16 +5077,15 @@ def get_class_marks_intelligent():
                     # Skip विज्ञान भाग १, २
                     elif 'विज्ञान भाग' in subject:
                         should_skip = True
+                    # Skip हिंदी, संस्कृत, हिंदी/संस्कृत (already combined above)
+                    elif subject in ['हिंदी', 'संस्कृत', 'हिंदी/संस्कृत']:
+                        should_skip = True
                     # Skip V 1 parts (लेखी/प्रात्याक्षिक/प्रत्याक्षिक) - already combined
                     elif ('V 1' in subject or 'v 1' in subject.lower()) and ('लेखी' in subject or 'प्रात्याक्षिक' in subject or 'प्रत्याक्षिक' in subject):
                         should_skip = True
                     # Skip V 3 parts (लेखी/प्रात्याक्षिक/प्रत्याक्षिक) - already combined
                     elif ('V 3' in subject or 'v 3' in subject.lower()) and ('लेखी' in subject or 'प्रात्याक्षिक' in subject or 'प्रत्याक्षिक' in subject):
                         should_skip = True
-                    # Convert हिंदी/संस्कृत to हिंदी (for vocational classes like 10th E)
-                    elif 'हिंदी/संस्कृत' in subject or subject == 'हिंदी/संस्कृत':
-                        student_data['हिंदी'] = marks
-                        should_skip = True  # Skip adding original name
                     # Skip complex vocational subjects (but NOT V 3)
                     elif subject.count('/') >= 2:
                         should_skip = True
