@@ -5077,8 +5077,9 @@ def get_class_marks_intelligent():
                     # Skip विज्ञान भाग १, २
                     elif 'विज्ञान भाग' in subject:
                         should_skip = True
-                    # Skip हिंदी, संस्कृत, हिंदी/संस्कृत (already combined above)
-                    elif subject in ['हिंदी', 'संस्कृत', 'हिंदी/संस्कृत']:
+                    # Skip individual हिंदी and संस्कृत (already combined above into हिंदी/संस्कृत)
+                    # BUT keep हिंदी/संस्कृत if it exists in database
+                    elif subject in ['हिंदी', 'संस्कृत']:
                         should_skip = True
                     # Skip V 1 parts (लेखी/प्रात्याक्षिक/प्रत्याक्षिक) - already combined
                     elif ('V 1' in subject or 'v 1' in subject.lower()) and ('लेखी' in subject or 'प्रात्याक्षिक' in subject or 'प्रत्याक्षिक' in subject):
