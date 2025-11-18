@@ -9682,11 +9682,11 @@ def download_sms_sheet(class_name, division=None):
                         
                         # 🔥 FALLBACK: If no subject order from Subject Management, use standard order
                         if not subject_order:
-                            # Default subject order (हिंदी/संस्कृत removed)
+                            # Default subject order with हिंदी/संस्कृत included
                             if std_for_query in ['9th', '10th']:
-                                subject_order = ['इंग्रजी', 'गणित', 'मराठी', 'विज्ञान/परिसर अ.१', 'सा. शास्त्र/परिसर अ.२/v1/v3']
+                                subject_order = ['इंग्रजी', 'गणित', 'मराठी', 'हिंदी/संस्कृत', 'विज्ञान/परिसर अ.१', 'सा. शास्त्र/परिसर अ.२/v1/v3']
                             else:
-                                subject_order = ['मराठी', 'इंग्रजी', 'गणित', 'विज्ञान/परिसर अ.१', 'सा. शास्त्र/परिसर अ.२/v1/v3']
+                                subject_order = ['मराठी', 'हिंदी/संस्कृत', 'इंग्रजी', 'गणित', 'विज्ञान/परिसर अ.१', 'सा. शास्त्र/परिसर अ.२/v1/v3']
                             print(f"📚 Using fallback subject order for {std_for_query}: {subject_order}")
                         
                         try:
