@@ -10334,6 +10334,21 @@ def download_filtered_sms_sheet():
                                     if hindi_marks > 0 or sanskrit_marks > 0:
                                         student_marks['हिंदी/संस्कृत'] = hindi_marks + sanskrit_marks
                                 
+                                # 🔥 Combine V 1 लेखी + प्रात्याक्षिक/प्रत्याक्षिक = V 1 (मल्टीस्किल टेक्नीशियन)
+                                v1_combined = {}
+                                for subject, marks in raw_marks.items():
+                                    if 'V 1' in subject or 'v 1' in subject.lower():
+                                        # Support both spellings: प्रात्याक्षिक and प्रत्याक्षिक
+                                        base_name = subject.replace(' लेखी', '').replace(' प्रात्याक्षिक', '').replace(' प्रत्याक्षिक', '').strip()
+                                        if base_name not in v1_combined:
+                                            v1_combined[base_name] = 0
+                                        v1_combined[base_name] += marks
+                                
+                                # Add combined V1 subjects
+                                for v1_subject, total_marks in v1_combined.items():
+                                    if total_marks > 0:
+                                        student_marks[v1_subject] = total_marks
+                                
                                 # 🔥 Combine V 3 लेखी + प्रात्याक्षिक = V 3 (combined subject)
                                 # Find V3 subjects by pattern matching
                                 v3_combined = {}
@@ -10365,6 +10380,9 @@ def download_filtered_sms_sheet():
                                     # Skip individual हिंदी and संस्कृत (already combined above)
                                     # BUT keep हिंदी/संस्कृत if it exists in database
                                     elif subject in ['हिंदी', 'संस्कृत']:
+                                        should_skip = True
+                                    # Skip V 1 parts (लेखी/प्रात्याक्षिक/प्रत्याक्षिक) - already combined
+                                    elif ('V 1' in subject or 'v 1' in subject.lower()) and ('लेखी' in subject or 'प्रात्याक्षिक' in subject or 'प्रत्याक्षिक' in subject):
                                         should_skip = True
                                     # Skip V 3 parts (लेखी/प्रात्याक्षिक) - already combined
                                     elif ('V 3' in subject or 'v 3' in subject.lower()) and ('लेखी' in subject or 'प्रात्याक्षिक' in subject):
@@ -10410,6 +10428,19 @@ def download_filtered_sms_sheet():
                             if vigyan_bhag_1 > 0 or vigyan_bhag_2 > 0:
                                 student_marks['विज्ञान'] = vigyan_bhag_1 + vigyan_bhag_2
                             
+                            # 🔥 Combine V 1 लेखी + प्रात्याक्षिक/प्रत्याक्षिक = V 1 (द्वितीय सत्र)
+                            v1_combined = {}
+                            for subject, marks in raw_marks.items():
+                                if 'V 1' in subject or 'v 1' in subject.lower():
+                                    base_name = subject.replace(' लेखी', '').replace(' प्रात्याक्षिक', '').replace(' प्रत्याक्षिक', '').strip()
+                                    if base_name not in v1_combined:
+                                        v1_combined[base_name] = 0
+                                    v1_combined[base_name] += marks
+                            
+                            for v1_subject, total_marks in v1_combined.items():
+                                if total_marks > 0:
+                                    student_marks[v1_subject] = total_marks
+                            
                             # 🔥 Combine V 3 लेखी + प्रात्याक्षिक = V 3
                             v3_combined = {}
                             for subject, marks in raw_marks.items():
@@ -10440,6 +10471,9 @@ def download_filtered_sms_sheet():
                                 elif 'गणित भाग' in subject:
                                     should_skip = True
                                 elif 'विज्ञान भाग' in subject:
+                                    should_skip = True
+                                # Skip V 1 parts (लेखी/प्रात्याक्षिक/प्रत्याक्षिक) - already combined
+                                elif ('V 1' in subject or 'v 1' in subject.lower()) and ('लेखी' in subject or 'प्रात्याक्षिक' in subject or 'प्रत्याक्षिक' in subject):
                                     should_skip = True
                                 elif ('V 3' in subject or 'v 3' in subject.lower()) and ('लेखी' in subject or 'प्रात्याक्षिक' in subject):
                                     should_skip = True
