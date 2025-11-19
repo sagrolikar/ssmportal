@@ -9617,7 +9617,40 @@ def download_sms_sheet(class_name, division=None):
         if not teacher_files:
             teacher_files = glob.glob(os.path.join(temp_dir, 'students_*.json'))
         
-        if teacher_files:
+        # 🔥 PRIORITY: Try to fetch students from DATABASE first (more reliable than uploaded files)
+        clean_class_name = class_name.replace('th', '') if class_name else ''
+        std_for_db = clean_class_name + 'th'
+        
+        try:
+            # Fetch unique students from GhatakMarks database
+            from sqlalchemy import distinct
+            db_students = db.session.query(
+                GhatakMarks.roll_no,
+                GhatakMarks.name,
+                GhatakMarks.standard,
+                GhatakMarks.division
+            ).filter(
+                GhatakMarks.standard == std_for_db
+            ).filter(
+                GhatakMarks.division == division if division else True
+            ).distinct().all()
+            
+            if db_students:
+                print(f"✅ Found {len(db_students)} students in database for {std_for_db} {division or 'all divisions'}")
+                # Convert to uploaded_students format
+                for db_student in db_students:
+                    uploaded_students.append({
+                        'roll_no': db_student.roll_no,
+                        'marathi_name': db_student.name,
+                        'english_name': db_student.name,
+                        'name': db_student.name,
+                        'standard': f"{clean_class_name}th {db_student.division}",
+                        'mobile': ''  # Will be empty, but marks will still work
+                    })
+        except Exception as e:
+            print(f"⚠️ Database student fetch failed: {e}, falling back to uploaded files")
+        
+        if not uploaded_students and teacher_files:
             # Load from all available student files
             for teacher_file in teacher_files:
                 try:
