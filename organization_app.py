@@ -9714,6 +9714,9 @@ def download_sms_sheet(class_name, division=None):
                                     student_marks[subject] = marks if marks >= 0 else 0
                                     if marks > 0:
                                         total_marks += marks
+                                    # Debug हिंदी/संस्कृत specifically
+                                    if 'हिंदी' in subject or 'संस्कृत' in subject:
+                                        print(f"🎯 DATABASE HINDI/SANSKRIT: subject='{subject}', marks={marks}")
                                 
                                 print(f"✅ Marks for {student.get('marathi_name', 'N/A')[:20]} Roll {roll_no} ({test_found}): {student_marks}")
                         except Exception as e:
@@ -9746,14 +9749,20 @@ def download_sms_sheet(class_name, division=None):
                         
                         # 🔥 Add marks IN PROPER ORDER (from Subject Management, not alphabetically!)
                         print(f"🔍 DEBUG: subject_order = {subject_order}, length = {len(subject_order)}")
+                        print(f"🔍 DEBUG: student_marks = {student_marks}")
+                        print(f"🔍 DEBUG: student_marks keys = {list(student_marks.keys())}")
                         if subject_order:
                             print(f"✅ Using subject order: {subject_order}")
                             # Use configured subject order
                             for subject in subject_order:
                                 if subject in student_marks:
                                     sms_row[subject] = student_marks[subject]
+                                    if 'हिंदी' in subject or 'संस्कृत' in subject:
+                                        print(f"🎯 HINDI/SANSKRIT FOUND: '{subject}' = {student_marks[subject]}")
                                 else:
                                     sms_row[subject] = 0  # Show 0 for missing subjects
+                                    if 'हिंदी' in subject or 'संस्कृत' in subject:
+                                        print(f"⚠️ HINDI/SANSKRIT MISSING: '{subject}' set to 0")
                         else:
                             print(f"⚠️ NO subject order! Using database order (WILL BE WRONG!)")
                             # Fallback: Use database order (not sorted!)
