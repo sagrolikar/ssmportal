@@ -3730,7 +3730,7 @@
                         if (mark !== undefined && mark !== null && mark !== '-') {
                             totalMarks += parseInt(mark) || 0;
                         }
-                        totalMaxMarks += 100;
+                        totalMaxMarks += marksPerSubject; // Use dynamic marks (50 for COLLAGE, 100 for others)
                     });
                     
                     const percentage = totalMaxMarks > 0 ? ((totalMarks / totalMaxMarks) * 100) : 0;
@@ -4178,7 +4178,7 @@
                         if (mark !== undefined && mark !== null && mark !== '-') {
                             totalMarks += parseInt(mark) || 0;
                         }
-                        totalMaxMarks += 100;
+                        totalMaxMarks += marksPerSubject; // Use dynamic marks (50 for COLLAGE, 100 for others)
                     });
                     
                     const percentage = totalMaxMarks > 0 ? ((totalMarks / totalMaxMarks) * 100) : 0;
