@@ -3276,9 +3276,9 @@ def school_report_subjects():
             # Normalize HSC VOCATIONAL to HSC_VOCATIONAL (replace space with underscore)
             if 'HSC' in division.upper() and 'VOCATIONAL' in division.upper():
                 division = 'HSC_VOCATIONAL'
-            # Normalize Arts to COLLAGE
-            elif 'ARTS' in division.upper() or division.upper() == 'COLLAGE':
-                division = 'COLLAGE'
+            # Normalize Arts to COLLEGE
+            elif 'ARTS' in division.upper() or division.upper() == 'COLLEGE':
+                division = 'COLLEGE'
             
             # Ensure standard has 'th' suffix
             if not class_name.endswith('th'):
@@ -3961,8 +3961,8 @@ def school_reports_ahwal():
                     student_marks[roll]['subjects'][subject_key] = 'A' if mark.marks == -1 else mark.marks
                 
                 # Convert to display format WITH CALCULATIONS
-                # Determine marks scheme based on class (50 for COLLAGE, 100 for others)
-                is_collage = 'COLLAGE' in teacher_class
+                # Determine marks scheme based on class (50 for COLLEGE, 100 for others)
+                is_collage = 'COLLEGE' in teacher_class
                 marks_per_subject = 50 if is_collage else 100
                 
                 for roll, data in student_marks.items():
@@ -3973,7 +3973,7 @@ def school_reports_ahwal():
                         if marks != 'A' and marks != 0:
                             total += int(marks)
                     
-                    # Calculate percentage using dynamic marks per subject (50 for COLLAGE, 100 for others)
+                    # Calculate percentage using dynamic marks per subject (50 for COLLEGE, 100 for others)
                     num_subjects = len(data['subjects'])
                     max_possible = marks_per_subject * num_subjects if num_subjects > 0 else marks_per_subject
                     percentage = round((total / max_possible) * 100, 2) if total > 0 else 0
@@ -4492,8 +4492,8 @@ def get_unit_test_marks():
             # Build class name for database query
             if division == 'HSC_VOCATIONAL':
                 class_name_to_search = f"{standard} HSC VOCATIONAL"
-            elif division == 'COLLAGE':
-                class_name_to_search = f"{standard} COLLAGE"
+            elif division == 'COLLEGE':
+                class_name_to_search = f"{standard} COLLEGE"
             else:
                 class_name_to_search = f"{standard} {division}"
             
@@ -6748,8 +6748,8 @@ def delete_student_marks(roll_no):
         # Normalize known formats to database format
         if 'HSC' in division.upper() and 'VOCATIONAL' in division.upper():
             division = 'HSC_VOCATIONAL'
-        elif division.upper() in ['COLLAGE', 'ARTS', 'ART']:
-            division = 'COLLAGE'
+        elif division.upper() in ['COLLEGE', 'ARTS', 'ART']:
+            division = 'COLLEGE'
         elif division.upper() == 'BBA':
             division = 'BBA'
         
@@ -7030,8 +7030,8 @@ def delete_student_exam_participation(roll_no):
             # Normalize known formats to database format
             if 'HSC' in teacher_division.upper() and 'VOCATIONAL' in teacher_division.upper():
                 teacher_division = 'HSC_VOCATIONAL'
-            elif teacher_division.upper() in ['COLLAGE', 'ARTS', 'ART']:
-                teacher_division = 'COLLAGE'
+            elif teacher_division.upper() in ['COLLEGE', 'ARTS', 'ART']:
+                teacher_division = 'COLLEGE'
             elif teacher_division.upper() == 'BBA':
                 teacher_division = 'BBA'
             
@@ -7089,8 +7089,8 @@ def delete_student_exam_participation(roll_no):
             # Normalize known formats to database format
             if 'HSC' in teacher_division.upper() and 'VOCATIONAL' in teacher_division.upper():
                 teacher_division = 'HSC_VOCATIONAL'
-            elif teacher_division.upper() in ['COLLAGE', 'ARTS', 'ART']:
-                teacher_division = 'COLLAGE'
+            elif teacher_division.upper() in ['COLLEGE', 'ARTS', 'ART']:
+                teacher_division = 'COLLEGE'
             elif teacher_division.upper() == 'BBA':
                 teacher_division = 'BBA'
             
@@ -7478,9 +7478,9 @@ def result_entry():
             # Normalize HSC VOCATIONAL to HSC_VOCATIONAL (replace space with underscore)
             if 'HSC' in student_division.upper() and 'VOCATIONAL' in student_division.upper():
                 student_division = 'HSC_VOCATIONAL'
-            # Normalize Arts to COLLAGE
-            elif 'ARTS' in student_division.upper() or student_division.upper() == 'COLLAGE':
-                student_division = 'COLLAGE'
+            # Normalize Arts to COLLEGE
+            elif 'ARTS' in student_division.upper() or student_division.upper() == 'COLLEGE':
+                student_division = 'COLLEGE'
             
             # Ensure standard has 'th' suffix
             if not student_standard.endswith('th'):
@@ -7680,12 +7680,12 @@ def get_students_api():
             # Build class name - Handle special case for HSC_VOCATIONAL
             if division == 'HSC_VOCATIONAL':
                 class_name_to_search = f"{standard} HSC VOCATIONAL"  # Space, not underscore!
-            elif division == 'COLLAGE':
-                class_name_to_search = f"{standard} COLLAGE"
+            elif division == 'COLLEGE':
+                class_name_to_search = f"{standard} COLLEGE"
             else:
                 class_name_to_search = f"{standard} {division}"
             
-            # CRITICAL: For HSC_VOCATIONAL/COLLAGE, teacher_username MUST match exactly
+            # CRITICAL: For HSC_VOCATIONAL/COLLEGE, teacher_username MUST match exactly
             print(f"🔍 DATABASE QUERY: teacher={teacher_id}, class={class_name_to_search}, division={division}")
             
             db_record = StudentData.query.filter_by(
@@ -7700,11 +7700,11 @@ def get_students_api():
             else:
                 print(f"❌ DATABASE: No record found for teacher={teacher_id}, class={class_name_to_search}")
             
-            # For HSC_VOCATIONAL and COLLAGE, ONLY use teacher's own data (no fallback to other teachers)
+            # For HSC_VOCATIONAL and COLLEGE, ONLY use teacher's own data (no fallback to other teachers)
             # For regular classes, allow fallback to class_name only if teacher's data not found
             if not db_record or not db_record.student_json_data:
-                # CRITICAL: Only allow class_name fallback for regular classes, NOT for HSC_VOCATIONAL/COLLAGE
-                if division not in ['HSC_VOCATIONAL', 'COLLAGE']:
+                # CRITICAL: Only allow class_name fallback for regular classes, NOT for HSC_VOCATIONAL/COLLEGE
+                if division not in ['HSC_VOCATIONAL', 'COLLEGE']:
                     db_record = StudentData.query.filter_by(
                         class_name=class_name_to_search,
                         department='SCSHS',
@@ -7713,7 +7713,7 @@ def get_students_api():
                     if db_record:
                         print(f"✅ DATABASE: Found students by class_name only (teacher_username mismatch)")
                 else:
-                    print(f"⚠️ HSC_VOCATIONAL/COLLAGE: No data for teacher={teacher_id}")
+                    print(f"⚠️ HSC_VOCATIONAL/COLLEGE: No data for teacher={teacher_id}")
             
             if db_record and db_record.student_json_data:
                 uploaded_data = json.loads(db_record.student_json_data)
@@ -7784,13 +7784,13 @@ def get_students_api():
                         else:
                             std_class, std_div = '6th', 'A'
                         
-                        # Handle HSC_VOCATIONAL and COLLAGE special cases for file loading
+                        # Handle HSC_VOCATIONAL and COLLEGE special cases for file loading
                         division_match = False
                         if division == 'HSC_VOCATIONAL':
                             # For HSC_VOCATIONAL, match if std_div is "A" (since database shows "12th A" for HSC VOCATIONAL)
                             division_match = (std_div == 'A')
-                        elif division == 'COLLAGE':
-                            # For COLLAGE, match if std_div is "A" (since database shows "11th A" or "12th A" for COLLAGE)
+                        elif division == 'COLLEGE':
+                            # For COLLEGE, match if std_div is "A" (since database shows "11th A" or "12th A" for COLLEGE)
                             division_match = (std_div == 'A')
                         else:
                             division_match = (std_div == division)
@@ -7837,9 +7837,9 @@ def get_students_api():
         # Standard matching
         s_std = s['standard'].strip()
         
-        # For HSC_VOCATIONAL and COLLAGE, student's standard is like "11th A" or "12th A"
+        # For HSC_VOCATIONAL and COLLEGE, student's standard is like "11th A" or "12th A"
         # We just need to match the numeric part (11th, 12th)
-        if division == 'HSC_VOCATIONAL' or division == 'COLLAGE':
+        if division == 'HSC_VOCATIONAL' or division == 'COLLEGE':
             # Extract numeric part from student's standard (e.g., "11th A" → "11th")
             std_parts = s_std.split()
             s_std_numeric = std_parts[0] if std_parts else s_std
@@ -7851,10 +7851,10 @@ def get_students_api():
         if not standard_matches:
             continue
         
-        # Division matching - for HSC_VOCATIONAL/COLLAGE, always match when standard matches
+        # Division matching - for HSC_VOCATIONAL/COLLEGE, always match when standard matches
         # (because these classes have only one division each)
         division_matches = False
-        if division == 'HSC_VOCATIONAL' or division == 'COLLAGE':
+        if division == 'HSC_VOCATIONAL' or division == 'COLLEGE':
             # For special classes, if standard matches, division also matches
             division_matches = True
         else:
@@ -8105,9 +8105,9 @@ def save_ghatak_marks():
                 # Normalize HSC VOCATIONAL to HSC_VOCATIONAL
                 if 'HSC' in temp_division and 'VOCATIONAL' in temp_division:
                     division = division or 'HSC_VOCATIONAL'
-                # Normalize Arts to COLLAGE
-                elif 'ARTS' in temp_division.upper() or temp_division.upper() == 'COLLAGE':
-                    division = division or 'COLLAGE'
+                # Normalize Arts to COLLEGE
+                elif 'ARTS' in temp_division.upper() or temp_division.upper() == 'COLLEGE':
+                    division = division or 'COLLEGE'
                 else:
                     division = division or temp_division
             else:
@@ -8560,9 +8560,9 @@ def save_subject():
                 # Normalize HSC VOCATIONAL to HSC_VOCATIONAL
                 if 'HSC' in temp_division.upper() and 'VOCATIONAL' in temp_division.upper():
                     division = division or 'HSC_VOCATIONAL'
-                # Normalize Arts to COLLAGE
-                elif 'ARTS' in temp_division.upper() or temp_division.upper() == 'COLLAGE':
-                    division = division or 'COLLAGE'
+                # Normalize Arts to COLLEGE
+                elif 'ARTS' in temp_division.upper() or temp_division.upper() == 'COLLEGE':
+                    division = division or 'COLLEGE'
                 else:
                     division = division or temp_division
             else:
@@ -8653,9 +8653,9 @@ def get_subjects():
                 # Normalize HSC VOCATIONAL to HSC_VOCATIONAL
                 if 'HSC' in temp_division.upper() and 'VOCATIONAL' in temp_division.upper():
                     division = division or 'HSC_VOCATIONAL'
-                # Normalize Arts to COLLAGE
-                elif 'ARTS' in temp_division.upper() or temp_division.upper() == 'COLLAGE':
-                    division = division or 'COLLAGE'
+                # Normalize Arts to COLLEGE
+                elif 'ARTS' in temp_division.upper() or temp_division.upper() == 'COLLEGE':
+                    division = division or 'COLLEGE'
                 else:
                     division = division or temp_division
             else:

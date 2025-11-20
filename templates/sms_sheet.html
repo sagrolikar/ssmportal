@@ -154,7 +154,7 @@
                             <option value="E">E तुकडी</option>
                             <option value="F">F तुकडी</option>
                             <option value="HSC_VOCATIONAL">HSC VOCATIONAL</option>
-                            <option value="COLLAGE">COLLAGE (Arts)</option>
+                            <option value="COLLEGE">COLLEGE (Arts)</option>
                         </select>
                     </div>
                     
@@ -246,10 +246,10 @@
             let divisions = [];
             
             if (classFilter === '11th' || classFilter === '12th') {
-                // For 11th and 12th, show only HSC_VOCATIONAL and COLLAGE
+                // For 11th and 12th, show only HSC_VOCATIONAL and COLLEGE
                 divisions = [
                     { value: 'HSC_VOCATIONAL', text: 'HSC VOCATIONAL' },
-                    { value: 'COLLAGE', text: 'COLLAGE (Arts)' }
+                    { value: 'COLLEGE', text: 'COLLEGE (Arts)' }
                 ];
             } else {
                 // For 1st to 10th, show A-F divisions

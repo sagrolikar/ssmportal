@@ -2025,7 +2025,7 @@
             }
         }
 
-        // UNIVERSAL CLASS PARSER - Handles all formats (HSC VOCATIONAL, COLLAGE, BBA, etc.)
+        // UNIVERSAL CLASS PARSER - Handles all formats (HSC VOCATIONAL, COLLEGE, BBA, etc.)
         function parseClassInfo(classString) {
             const parts = classString.split(' ');
             const standard = parts[0] || '5';
@@ -2044,8 +2044,8 @@
             // Normalize known formats to database format
             if (division.toUpperCase().includes('HSC') && division.toUpperCase().includes('VOCATIONAL')) {
                 division = 'HSC_VOCATIONAL';
-            } else if (['COLLAGE', 'ARTS', 'ART'].includes(division.toUpperCase())) {
-                division = 'COLLAGE';
+            } else if (['COLLEGE', 'ARTS', 'ART'].includes(division.toUpperCase())) {
+                division = 'COLLEGE';
             } else if (division.toUpperCase() === 'BBA') {
                 division = 'BBA';
             }
@@ -2068,7 +2068,7 @@
                 
                 const targetClass = document.getElementById('firstTermClass').value || getCurrentClass();
                 
-                // Parse class into standard and division (handles HSC VOCATIONAL & COLLAGE)
+                // Parse class into standard and division (handles HSC VOCATIONAL & COLLEGE)
                 const classInfo = parseClassInfo(targetClass);
                 const standard = classInfo.standard;
                 const division = classInfo.division;
@@ -2122,7 +2122,7 @@
                 
                 const targetClass = document.getElementById('firstTermClass').value || getCurrentClass();
                 
-                // Parse class into standard and division (handles HSC VOCATIONAL & COLLAGE)
+                // Parse class into standard and division (handles HSC VOCATIONAL & COLLEGE)
                 const classInfo = parseClassInfo(targetClass);
                 const standard = classInfo.standard;
                 const division = classInfo.division;
@@ -2176,7 +2176,7 @@
                 
                 const targetClass = document.getElementById('secondTermClass').value || getCurrentClass();
                 
-                // Parse class into standard and division (handles HSC VOCATIONAL & COLLAGE)
+                // Parse class into standard and division (handles HSC VOCATIONAL & COLLEGE)
                 const classInfo = parseClassInfo(targetClass);
                 const standard = classInfo.standard;
                 const division = classInfo.division;
@@ -2238,7 +2238,7 @@
                     targetClass = window.teacherClass;
                 }
                 
-                // Parse class into standard and division (handles HSC VOCATIONAL & COLLAGE)
+                // Parse class into standard and division (handles HSC VOCATIONAL & COLLEGE)
                 const classInfo = parseClassInfo(targetClass);
                 const standard = classInfo.standard;
                 const division = classInfo.division;
@@ -2295,7 +2295,7 @@
                 
                 const targetClass = document.getElementById('secondTermClass').value || getCurrentClass();
                 
-                // Parse class into standard and division (handles HSC VOCATIONAL & COLLAGE)
+                // Parse class into standard and division (handles HSC VOCATIONAL & COLLEGE)
                 const classInfo = parseClassInfo(targetClass);
                 const standard = classInfo.standard;
                 const division = classInfo.division;
@@ -3625,7 +3625,7 @@
                 let absentStudents = 0;
                 
                 // Determine marks scheme based on class
-                const isCollege = teacherClass.includes('COLLAGE');
+                const isCollege = teacherClass.includes('COLLEGE');
                 const marksPerSubject = isCollege ? 50 : 100;
                 const passMarks = isCollege ? 18 : 35;
                 
@@ -3729,7 +3729,7 @@
                         if (mark !== undefined && mark !== null && mark !== '-') {
                             totalMarks += parseInt(mark) || 0;
                         }
-                        totalMaxMarks += marksPerSubject; // Use dynamic marks (50 for COLLAGE, 100 for others)
+                        totalMaxMarks += marksPerSubject; // Use dynamic marks (50 for COLLEGE, 100 for others)
                     });
                     
                     const percentage = totalMaxMarks > 0 ? ((totalMarks / totalMaxMarks) * 100) : 0;
@@ -4073,7 +4073,7 @@
                 let absentStudents = 0;
                 
                 // Determine marks scheme based on class
-                const isCollege = teacherClass.includes('COLLAGE');
+                const isCollege = teacherClass.includes('COLLEGE');
                 const marksPerSubject = isCollege ? 50 : 100;
                 const passMarks = isCollege ? 18 : 35;
                 
@@ -4177,7 +4177,7 @@
                         if (mark !== undefined && mark !== null && mark !== '-') {
                             totalMarks += parseInt(mark) || 0;
                         }
-                        totalMaxMarks += marksPerSubject; // Use dynamic marks (50 for COLLAGE, 100 for others)
+                        totalMaxMarks += marksPerSubject; // Use dynamic marks (50 for COLLEGE, 100 for others)
                     });
                     
                     const percentage = totalMaxMarks > 0 ? ((totalMarks / totalMaxMarks) * 100) : 0;
