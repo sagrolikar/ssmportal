@@ -10287,6 +10287,10 @@ def download_filtered_sms_sheet():
                                         if subject in ['इतिहास', 'भूगोल']:
                                             should_skip = True
                                     
+                                    # Skip vocational complex subjects (2+ slashes) - for ALL classes 1st-8th
+                                    if subject.count('/') >= 2:
+                                        should_skip = True
+                                    
                                     if not should_skip:
                                         student_marks[subject] = marks
                                 
