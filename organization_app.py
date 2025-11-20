@@ -5906,11 +5906,12 @@ def progress_report_card(roll_no):
         percentage = round((total_marks / max_total) * 100, 2) if max_total > 0 else 0
         
         # Determine pass/fail result
-        # For 9th-10th: Check if any subject has marks < 35 (fail criteria)
-        is_9th_or_10th = (standard == '9th' or standard == '10th')
+        # For 5th-10th: Check if any subject has marks < 35 (fail criteria)
+        standard_num = int(standard.replace('th', '').replace('st', '').replace('nd', '').replace('rd', ''))
+        is_5th_to_10th = (5 <= standard_num <= 10)
         has_failed_subject = False
         
-        if is_9th_or_10th:
+        if is_5th_to_10th:
             for subject in subjects:
                 # Skip grade-only subjects like कला, कार्यानुभव, शा. शिक्षण
                 if subject.get('is_grade_only', False) or subject['marks'] == 'A':
@@ -5921,7 +5922,7 @@ def progress_report_card(roll_no):
                     break
         
         # Final pass/fail determination
-        if is_9th_or_10th and has_failed_subject:
+        if is_5th_to_10th and has_failed_subject:
             pass_fail_result = 'FAIL'
         elif percentage >= 35:
             pass_fail_result = 'PASS'
