@@ -1813,10 +1813,53 @@
                     const inputProps = `class="form-control marks-input"`;
                     
                     const inputValue = isAlreadySaved ? savedData.marks : '';
-                    const grade = isAlreadySaved ? savedData.grade : '-';
-                    const status = isAlreadySaved ? savedData.status : 'प्रलंबित';
-                    const gradeClass = isAlreadySaved ? 'bg-success' : 'bg-secondary';
-                    const statusClass = isAlreadySaved ? (status === 'A' ? 'bg-warning' : 'bg-success') : 'bg-warning';
+                    
+                    // RECALCULATE status based on current passing criteria (don't trust saved status!)
+                    let grade = '-';
+                    let status = 'प्रलंबित';
+                    let gradeClass = 'bg-secondary';
+                    let statusClass = 'bg-warning';
+                    
+                    if (isAlreadySaved) {
+                        const marks = parseInt(savedData.marks);
+                        const maxMarks = 100; // Default, will be overridden by user input
+                        const percentage = (marks / maxMarks) * 100;
+                        
+                        // Get passing criteria from form
+                        const passingCriteriaInput = document.getElementById('passingCriteriaFirstTerm');
+                        const passingMarks = passingCriteriaInput && passingCriteriaInput.value ? 
+                                            parseInt(passingCriteriaInput.value) : Math.ceil(maxMarks * 0.35);
+                        
+                        // Calculate grade
+                        if (percentage >= 90) {
+                            grade = 'A+';
+                            gradeClass = 'bg-success';
+                        } else if (percentage >= 75) {
+                            grade = 'A';
+                            gradeClass = 'bg-primary';
+                        } else if (percentage >= 60) {
+                            grade = 'B+';
+                            gradeClass = 'bg-info';
+                        } else if (percentage >= 50) {
+                            grade = 'B';
+                            gradeClass = 'bg-warning';
+                        } else if (percentage >= 35) {
+                            grade = 'C';
+                            gradeClass = 'bg-secondary';
+                        } else {
+                            grade = 'F';
+                            gradeClass = 'bg-danger';
+                        }
+                        
+                        // Calculate status based on passing marks (NOT percentage!)
+                        if (marks >= passingMarks) {
+                            status = 'उत्तीर्ण';
+                            statusClass = 'bg-success';
+                        } else {
+                            status = 'अनुत्तीर्ण';
+                            statusClass = 'bg-danger';
+                        }
+                    }
                     
                     const row = `
                         <tr class="student-row ${isAlreadySaved ? 'saved-student' : ''}">
@@ -1978,10 +2021,53 @@
                     const inputProps = `class="form-control marks-input"`;
                     
                     const inputValue = isAlreadySaved ? savedData.marks : '';
-                    const grade = isAlreadySaved ? savedData.grade : '-';
-                    const status = isAlreadySaved ? savedData.status : 'प्रलंबित';
-                    const gradeClass = isAlreadySaved ? 'bg-success' : 'bg-secondary';
-                    const statusClass = isAlreadySaved ? (status === 'A' ? 'bg-warning' : 'bg-success') : 'bg-warning';
+                    
+                    // RECALCULATE status based on current passing criteria (don't trust saved status!)
+                    let grade = '-';
+                    let status = 'प्रलंबित';
+                    let gradeClass = 'bg-secondary';
+                    let statusClass = 'bg-warning';
+                    
+                    if (isAlreadySaved) {
+                        const marks = parseInt(savedData.marks);
+                        const maxMarks = 100; // Default, will be overridden by user input
+                        const percentage = (marks / maxMarks) * 100;
+                        
+                        // Get passing criteria from form
+                        const passingCriteriaInput = document.getElementById('passingCriteriaSecondTerm');
+                        const passingMarks = passingCriteriaInput && passingCriteriaInput.value ? 
+                                            parseInt(passingCriteriaInput.value) : Math.ceil(maxMarks * 0.35);
+                        
+                        // Calculate grade
+                        if (percentage >= 90) {
+                            grade = 'A+';
+                            gradeClass = 'bg-success';
+                        } else if (percentage >= 75) {
+                            grade = 'A';
+                            gradeClass = 'bg-primary';
+                        } else if (percentage >= 60) {
+                            grade = 'B+';
+                            gradeClass = 'bg-info';
+                        } else if (percentage >= 50) {
+                            grade = 'B';
+                            gradeClass = 'bg-warning';
+                        } else if (percentage >= 35) {
+                            grade = 'C';
+                            gradeClass = 'bg-secondary';
+                        } else {
+                            grade = 'F';
+                            gradeClass = 'bg-danger';
+                        }
+                        
+                        // Calculate status based on passing marks (NOT percentage!)
+                        if (marks >= passingMarks) {
+                            status = 'उत्तीर्ण';
+                            statusClass = 'bg-success';
+                        } else {
+                            status = 'अनुत्तीर्ण';
+                            statusClass = 'bg-danger';
+                        }
+                    }
                     
                     const row = `
                         <tr class="student-row ${isAlreadySaved ? 'saved-student' : ''}">
