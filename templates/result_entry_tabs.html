@@ -2185,7 +2185,7 @@
             calculateGrade100(uniqueId, marks, maxMarks);
         }
 
-        // Common Grade Calculation for 100 marks exams
+        // Common Grade Calculation for 100 marks exams (standardized)
         function calculateGrade100(uniqueId, marks, maxMarks) {
             const gradeElement = document.getElementById(`grade-${uniqueId}`);
             const statusElement = document.getElementById(`status-${uniqueId}`);
@@ -2199,23 +2199,20 @@
             if (percentage >= 90) {
                 grade = 'A+';
                 gradeClass = 'bg-success';
-            } else if (percentage >= 80) {
+            } else if (percentage >= 75) {
                 grade = 'A';
-                gradeClass = 'bg-success';
-            } else if (percentage >= 70) {
-                grade = 'B+';
                 gradeClass = 'bg-primary';
             } else if (percentage >= 60) {
-                grade = 'B';
-                gradeClass = 'bg-primary';
+                grade = 'B+';
+                gradeClass = 'bg-info';
             } else if (percentage >= 50) {
-                grade = 'C+';
+                grade = 'B';
                 gradeClass = 'bg-warning';
             } else if (percentage >= 35) {
                 grade = 'C';
-                gradeClass = 'bg-warning';
+                gradeClass = 'bg-secondary';
             } else {
-                grade = 'D';
+                grade = 'F';
                 gradeClass = 'bg-danger';
             }
             

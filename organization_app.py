@@ -3961,6 +3961,10 @@ def school_reports_ahwal():
                     student_marks[roll]['subjects'][subject_key] = 'A' if mark.marks == -1 else mark.marks
                 
                 # Convert to display format WITH CALCULATIONS
+                # Determine marks scheme based on class (50 for COLLAGE, 100 for others)
+                is_collage = 'COLLAGE' in teacher_class
+                marks_per_subject = 50 if is_collage else 100
+                
                 for roll, data in student_marks.items():
                     # Calculate total marks and percentage
                     total = 0
@@ -3969,28 +3973,24 @@ def school_reports_ahwal():
                         if marks != 'A' and marks != 0:
                             total += int(marks)
                     
-                    # Calculate percentage (assuming 100 marks total per subject * number of subjects)
+                    # Calculate percentage using dynamic marks per subject (50 for COLLAGE, 100 for others)
                     num_subjects = len(data['subjects'])
-                    max_possible = 100 * num_subjects if num_subjects > 0 else 100
+                    max_possible = marks_per_subject * num_subjects if num_subjects > 0 else marks_per_subject
                     percentage = round((total / max_possible) * 100, 2) if total > 0 else 0
                     
-                    # Determine grade based on percentage
+                    # Determine grade based on percentage (STANDARDIZED brackets)
                     if percentage >= 90:
                         grade = 'A+'
-                    elif percentage >= 80:
+                    elif percentage >= 75:
                         grade = 'A'
-                    elif percentage >= 70:
-                        grade = 'B+'
                     elif percentage >= 60:
-                        grade = 'B'
+                        grade = 'B+'
                     elif percentage >= 50:
-                        grade = 'C+'
-                    elif percentage >= 40:
-                        grade = 'C'
+                        grade = 'B'
                     elif percentage >= 35:
-                        grade = 'D'
+                        grade = 'C'
                     else:
-                        grade = 'E'
+                        grade = 'F'
                     
                     # Determine result (35% passing)
                     if total == 0:
