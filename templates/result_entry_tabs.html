@@ -1752,8 +1752,15 @@
             gradeElement.textContent = grade;
             gradeElement.className = `grade-badge ${gradeClass} text-white`;
             
-            const passPercentage = maxMarks === 200 ? 35 : 35; // 35% for all ranges
-            if (percentage >= passPercentage) {
+            // Get user-defined passing criteria from form (supports 11th COLLAGE: 50 total, 18 pass)
+            const passingCriteriaInput = document.getElementById('passingCriteriaFirstTerm') || 
+                                        document.getElementById('passingCriteriaSecondTerm') ||
+                                        document.getElementById('passingCriteria');
+            const passingMarks = passingCriteriaInput && passingCriteriaInput.value ? 
+                                parseInt(passingCriteriaInput.value) : Math.ceil(maxMarks * 0.35);
+            
+            // Check if student passed based on user-defined criteria
+            if (marks >= passingMarks) {
                 statusElement.textContent = 'उत्तीर्ण';
                 statusElement.className = 'badge bg-success';
             } else {
@@ -2129,14 +2136,20 @@
             gradeElement.textContent = grade;
             gradeElement.className = `grade-badge ${gradeClass} text-white`;
             
-            const passPercentage = 35; // 35% for passing
+            // Get user-defined passing criteria from form (supports 11th COLLAGE: 50 total, 18 pass)
+            const passingCriteriaInput = document.getElementById('passingCriteriaFirstTerm') || 
+                                        document.getElementById('passingCriteriaSecondTerm') ||
+                                        document.getElementById('passingCriteria');
+            const passingMarks = passingCriteriaInput && passingCriteriaInput.value ? 
+                                parseInt(passingCriteriaInput.value) : Math.ceil(maxMarks * 0.35);
+            
             if (marks === 0) {
                 // Absent student - use "A" for alphabetical sorting
                 statusElement.textContent = 'A';
                 statusElement.className = 'badge bg-warning';
                 gradeElement.textContent = 'A';
                 gradeElement.className = 'grade-badge bg-warning text-white';
-            } else if (percentage >= passPercentage) {
+            } else if (marks >= passingMarks) {
                 statusElement.textContent = 'उत्तीर्ण';
                 statusElement.className = 'badge bg-success';
             } else {

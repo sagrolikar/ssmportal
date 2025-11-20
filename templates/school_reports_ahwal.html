@@ -3625,6 +3625,11 @@
                 let failedStudents = 0;
                 let absentStudents = 0;
                 
+                // Determine marks scheme based on class
+                const isCollege = teacherClass.includes('COLLAGE');
+                const marksPerSubject = isCollege ? 50 : 100;
+                const passMarks = isCollege ? 18 : 35;
+                
                 students.forEach((student, index) => {
                     const studentMarks = savedMarks[student.roll] || {};
                     
@@ -3637,7 +3642,7 @@
                     // Add marks for each subject
                     let totalMarks = 0;
                     let totalMaxMarks = 0;
-                    let hasFailed = false; // Track if any subject has marks < 35
+                    let hasFailed = false; // Track if any subject has marks < passMarks
                     let hasValidMarks = false; // Track if student has at least one valid mark
                     
                     subjects.forEach(subject => {
@@ -3649,12 +3654,12 @@
                             const markValue = parseInt(mark) || 0;
                             totalMarks += markValue;
                             
-                            // For 5th-10th: Check if any subject has marks < 35 (fail criteria)
-                            if (markValue < 35) {
+                            // Check if any subject has marks < passMarks (fail criteria)
+                            if (markValue < passMarks) {
                                 hasFailed = true;
                             }
                         }
-                        totalMaxMarks += 100; // Assuming 100 per subject
+                        totalMaxMarks += marksPerSubject;
                     });
                     
                     const percentage = totalMaxMarks > 0 ? ((totalMarks / totalMaxMarks) * 100).toFixed(2) : 0;
@@ -3666,7 +3671,7 @@
                         result = 'अनुपस्थित';
                         absentStudents++;
                     } else {
-                        // For 5th-10th: Fail if any subject < 35, otherwise check overall percentage >= 35
+                        // Fail if any subject < passMarks, otherwise check overall percentage >= 35
                         result = hasFailed ? 'अनुत्तीर्ण' : (percentage >= 35 ? 'उत्तीर्ण' : 'अनुत्तीर्ण');
                         if (result === 'उत्तीर्ण') passedStudents++;
                         else failedStudents++;
@@ -3840,7 +3845,7 @@
                         if (mark !== undefined && mark !== null && mark !== '-' && mark !== 'A') {
                             appeared++;
                             const numMark = parseInt(mark);
-                            if (!isNaN(numMark) && numMark >= 35) pass++;
+                            if (!isNaN(numMark) && numMark >= passMarks) pass++;
                             else fail++;
                         } else {
                             absent++;
@@ -4068,6 +4073,11 @@
                 let failedStudents = 0;
                 let absentStudents = 0;
                 
+                // Determine marks scheme based on class
+                const isCollege = teacherClass.includes('COLLAGE');
+                const marksPerSubject = isCollege ? 50 : 100;
+                const passMarks = isCollege ? 18 : 35;
+                
                 students.forEach((student, index) => {
                     const studentMarks = savedMarks[student.roll] || {};
                     
@@ -4080,7 +4090,7 @@
                     // Add marks for each subject
                     let totalMarks = 0;
                     let totalMaxMarks = 0;
-                    let hasFailed = false; // Track if any subject has marks < 35
+                    let hasFailed = false; // Track if any subject has marks < passMarks
                     let hasValidMarks = false; // Track if student has at least one valid mark
                     
                     subjects.forEach(subject => {
@@ -4092,12 +4102,12 @@
                             const markValue = parseInt(mark) || 0;
                             totalMarks += markValue;
                             
-                            // For 5th-10th: Check if any subject has marks < 35 (fail criteria)
-                            if (markValue < 35) {
+                            // Check if any subject has marks < passMarks (fail criteria)
+                            if (markValue < passMarks) {
                                 hasFailed = true;
                             }
                         }
-                        totalMaxMarks += 100; // Assuming 100 per subject
+                        totalMaxMarks += marksPerSubject;
                     });
                     
                     const percentage = totalMaxMarks > 0 ? ((totalMarks / totalMaxMarks) * 100).toFixed(2) : 0;
@@ -4109,7 +4119,7 @@
                         result = 'अनुपस्थित';
                         absentStudents++;
                     } else {
-                        // For 5th-10th: Fail if any subject < 35, otherwise check overall percentage >= 35
+                        // Fail if any subject < passMarks, otherwise check overall percentage >= 35
                         result = hasFailed ? 'अनुत्तीर्ण' : (percentage >= 35 ? 'उत्तीर्ण' : 'अनुत्तीर्ण');
                         if (result === 'उत्तीर्ण') passedStudents++;
                         else failedStudents++;
@@ -4283,7 +4293,7 @@
                         if (mark !== undefined && mark !== null && mark !== '-' && mark !== 'A') {
                             appeared++;
                             const numMark = parseInt(mark);
-                            if (!isNaN(numMark) && numMark >= 35) pass++;
+                            if (!isNaN(numMark) && numMark >= passMarks) pass++;
                             else fail++;
                         } else {
                             absent++;
