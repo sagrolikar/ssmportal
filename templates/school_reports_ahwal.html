@@ -3646,8 +3646,8 @@
                             const markValue = parseInt(mark) || 0;
                             totalMarks += markValue;
                             
-                            // For 9th-10th: Check if any subject has marks < 35 (fail criteria)
-                            if (is9thOr10th && markValue < 35) {
+                            // For 5th-10th: Check if any subject has marks < 35 (fail criteria)
+                            if (markValue < 35) {
                                 hasFailed = true;
                             }
                         }
@@ -3657,8 +3657,8 @@
                     const percentage = totalMaxMarks > 0 ? ((totalMarks / totalMaxMarks) * 100).toFixed(2) : 0;
                     const grade = studentMarks.grade || getGradeFromPercentage(percentage);
                     
-                    // For 9th-10th: Fail if any subject < 35, otherwise check overall percentage >= 35
-                    const result = (is9thOr10th && hasFailed) ? 'अनुत्तीर्ण' : (percentage >= 35 ? 'उत्तीर्ण' : 'अनुत्तीर्ण');
+                    // For 5th-10th: Fail if any subject < 35, otherwise check overall percentage >= 35
+                    const result = hasFailed ? 'अनुत्तीर्ण' : (percentage >= 35 ? 'उत्तीर्ण' : 'अनुत्तीर्ण');
                     
                     if (result === 'उत्तीर्ण') passedStudents++;
                     else failedStudents++;
@@ -4080,8 +4080,8 @@
                             const markValue = parseInt(mark) || 0;
                             totalMarks += markValue;
                             
-                            // For 9th-10th: Check if any subject has marks < 35 (fail criteria)
-                            if (is9thOr10th && markValue < 35) {
+                            // For 5th-10th: Check if any subject has marks < 35 (fail criteria)
+                            if (markValue < 35) {
                                 hasFailed = true;
                             }
                         }
@@ -4091,8 +4091,8 @@
                     const percentage = totalMaxMarks > 0 ? ((totalMarks / totalMaxMarks) * 100).toFixed(2) : 0;
                     const grade = studentMarks.grade || getGradeFromPercentage(percentage);
                     
-                    // For 9th-10th: Fail if any subject < 35, otherwise check overall percentage >= 35
-                    const result = (is9thOr10th && hasFailed) ? 'अनुत्तीर्ण' : (percentage >= 35 ? 'उत्तीर्ण' : 'अनुत्तीर्ण');
+                    // For 5th-10th: Fail if any subject < 35, otherwise check overall percentage >= 35
+                    const result = hasFailed ? 'अनुत्तीर्ण' : (percentage >= 35 ? 'उत्तीर्ण' : 'अनुत्तीर्ण');
                     
                     if (result === 'उत्तीर्ण') passedStudents++;
                     else failedStudents++;
