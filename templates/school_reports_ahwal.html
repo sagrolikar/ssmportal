@@ -3623,6 +3623,7 @@
                 // Add student rows
                 let passedStudents = 0;
                 let failedStudents = 0;
+                let absentStudents = 0;
                 
                 students.forEach((student, index) => {
                     const studentMarks = savedMarks[student.roll] || {};
@@ -3637,12 +3638,14 @@
                     let totalMarks = 0;
                     let totalMaxMarks = 0;
                     let hasFailed = false; // Track if any subject has marks < 35
+                    let hasValidMarks = false; // Track if student has at least one valid mark
                     
                     subjects.forEach(subject => {
                         const mark = studentMarks[subject] || '-';
                         reportHTML += `<td>${mark}</td>`;
                         
                         if (mark !== '-' && mark !== 'A') {
+                            hasValidMarks = true; // Student appeared for at least one subject
                             const markValue = parseInt(mark) || 0;
                             totalMarks += markValue;
                             
@@ -3657,11 +3660,17 @@
                     const percentage = totalMaxMarks > 0 ? ((totalMarks / totalMaxMarks) * 100).toFixed(2) : 0;
                     const grade = studentMarks.grade || getGradeFromPercentage(percentage);
                     
-                    // For 5th-10th: Fail if any subject < 35, otherwise check overall percentage >= 35
-                    const result = hasFailed ? 'अनुत्तीर्ण' : (percentage >= 35 ? 'उत्तीर्ण' : 'अनुत्तीर्ण');
-                    
-                    if (result === 'उत्तीर्ण') passedStudents++;
-                    else failedStudents++;
+                    // Determine result: Absent if no valid marks, otherwise Pass/Fail
+                    let result;
+                    if (!hasValidMarks) {
+                        result = 'अनुपस्थित';
+                        absentStudents++;
+                    } else {
+                        // For 5th-10th: Fail if any subject < 35, otherwise check overall percentage >= 35
+                        result = hasFailed ? 'अनुत्तीर्ण' : (percentage >= 35 ? 'उत्तीर्ण' : 'अनुत्तीर्ण');
+                        if (result === 'उत्तीर्ण') passedStudents++;
+                        else failedStudents++;
+                    }
                     
                     reportHTML += `
                             <td><strong>${totalMarks}</strong></td>
@@ -4057,6 +4066,7 @@
                 // Add student rows
                 let passedStudents = 0;
                 let failedStudents = 0;
+                let absentStudents = 0;
                 
                 students.forEach((student, index) => {
                     const studentMarks = savedMarks[student.roll] || {};
@@ -4071,12 +4081,14 @@
                     let totalMarks = 0;
                     let totalMaxMarks = 0;
                     let hasFailed = false; // Track if any subject has marks < 35
+                    let hasValidMarks = false; // Track if student has at least one valid mark
                     
                     subjects.forEach(subject => {
                         const mark = studentMarks[subject] || '-';
                         reportHTML += `<td>${mark}</td>`;
                         
                         if (mark !== '-' && mark !== 'A') {
+                            hasValidMarks = true; // Student appeared for at least one subject
                             const markValue = parseInt(mark) || 0;
                             totalMarks += markValue;
                             
@@ -4091,11 +4103,17 @@
                     const percentage = totalMaxMarks > 0 ? ((totalMarks / totalMaxMarks) * 100).toFixed(2) : 0;
                     const grade = studentMarks.grade || getGradeFromPercentage(percentage);
                     
-                    // For 5th-10th: Fail if any subject < 35, otherwise check overall percentage >= 35
-                    const result = hasFailed ? 'अनुत्तीर्ण' : (percentage >= 35 ? 'उत्तीर्ण' : 'अनुत्तीर्ण');
-                    
-                    if (result === 'उत्तीर्ण') passedStudents++;
-                    else failedStudents++;
+                    // Determine result: Absent if no valid marks, otherwise Pass/Fail
+                    let result;
+                    if (!hasValidMarks) {
+                        result = 'अनुपस्थित';
+                        absentStudents++;
+                    } else {
+                        // For 5th-10th: Fail if any subject < 35, otherwise check overall percentage >= 35
+                        result = hasFailed ? 'अनुत्तीर्ण' : (percentage >= 35 ? 'उत्तीर्ण' : 'अनुत्तीर्ण');
+                        if (result === 'उत्तीर्ण') passedStudents++;
+                        else failedStudents++;
+                    }
                     
                     reportHTML += `
                             <td><strong>${totalMarks}</strong></td>
