@@ -5704,6 +5704,27 @@
                             <h5><i class="fas fa-boxes text-primary me-2"></i>स्टॉक रेकॉर्ड व्यवस्थापन</h5>
                             <p class="text-muted">विभागीय stock records व्यवस्थापन</p>
                             
+                            <!-- Stock Management Sub-tabs -->
+                            <ul class="nav nav-pills mb-3" id="stockSubTabs" role="tablist">
+                                <li class="nav-item" role="presentation">
+                                    <button class="nav-link active" id="view-stock-tab" data-bs-toggle="pill" 
+                                            data-bs-target="#view-stock" type="button" role="tab">
+                                        <i class="fas fa-eye"></i> सध्याचा Stock
+                                    </button>
+                                </li>
+                                <li class="nav-item" role="presentation">
+                                    <button class="nav-link" id="add-stock-tab" data-bs-toggle="pill" 
+                                            data-bs-target="#add-stock" type="button" role="tab">
+                                        <i class="fas fa-plus-circle"></i> नवीन Entry
+                                    </button>
+                                </li>
+                            </ul>
+                            
+                            <!-- Stock Sub-tab Content -->
+                            <div class="tab-content" id="stockSubTabContent">
+                                <!-- View Stock Tab -->
+                                <div class="tab-pane fade show active" id="view-stock" role="tabpanel">
+                            
                             
 
                                     
@@ -5753,6 +5774,110 @@
                                                         </table>
                                                         <div id="stockItemsCount" class="text-muted mt-2">
                                                             <strong>एकूण वस्तू:</strong> <span id="totalStockCount">0</span>
+
+                                </div>
+                                <!-- End View Stock Tab -->
+                                
+                                <!-- Add New Stock Entry Tab -->
+                                <div class="tab-pane fade" id="add-stock" role="tabpanel">
+                                    <div class="card">
+                                        <div class="card-header bg-success text-white">
+                                            <h6 class="mb-0"><i class="fas fa-plus-circle me-2"></i>नवीन Stock Entry</h6>
+                                        </div>
+                                        <div class="card-body">
+                                            <form id="newStockEntryForm">
+                                                <div class="row">
+                                                    <div class="col-md-6 mb-3">
+                                                        <label class="form-label">वस्तूचे नाव <span class="text-danger">*</span></label>
+                                                        <input type="text" class="form-control" id="newItemName" required 
+                                                               placeholder="उदा. कॉम्प्युटर, टेबल, खुर्ची">
+                                                    </div>
+                                                    <div class="col-md-6 mb-3">
+                                                        <label class="form-label">श्रेणी</label>
+                                                        <select class="form-select" id="newItemCategory">
+                                                            <option value="">निवडा</option>
+                                                            <option value="इलेक्ट्रॉनिक्स">इलेक्ट्रॉनिक्स</option>
+                                                            <option value="फर्निचर">फर्निचर</option>
+                                                            <option value="लेखन साहित्य">लेखन साहित्य</option>
+                                                            <option value="प्रयोगशाळा साहित्य">प्रयोगशाळा साहित्य</option>
+                                                            <option value="क्रीडा साहित्य">क्रीडा साहित्य</option>
+                                                            <option value="इतर">इतर</option>
+                                                        </select>
+                                                    </div>
+                                                </div>
+                                                <div class="row">
+                                                    <div class="col-md-4 mb-3">
+                                                        <label class="form-label">संख्या <span class="text-danger">*</span></label>
+                                                        <input type="number" class="form-control" id="newItemQuantity" required 
+                                                               min="1" value="1" placeholder="1">
+                                                    </div>
+                                                    <div class="col-md-4 mb-3">
+                                                        <label class="form-label">एकक <span class="text-danger">*</span></label>
+                                                        <select class="form-select" id="newItemUnit" required>
+                                                            <option value="पीस">पीस</option>
+                                                            <option value="किलो">किलो</option>
+                                                            <option value="लिटर">लिटर</option>
+                                                            <option value="डझन">डझन</option>
+                                                            <option value="बॉक्स">बॉक्स</option>
+                                                            <option value="सेट">सेट</option>
+                                                        </select>
+                                                    </div>
+                                                    <div class="col-md-4 mb-3">
+                                                        <label class="form-label">दर/एकक (₹)</label>
+                                                        <input type="number" class="form-control" id="newItemRate" 
+                                                               min="0" step="0.01" value="0" placeholder="0.00"
+                                                               onchange="calculateTotalValue()">
+                                                    </div>
+                                                </div>
+                                                <div class="row">
+                                                    <div class="col-md-4 mb-3">
+                                                        <label class="form-label">एकूण मूल्य (₹)</label>
+                                                        <input type="number" class="form-control" id="newItemTotalValue" 
+                                                               readonly placeholder="Auto-calculated">
+                                                    </div>
+                                                    <div class="col-md-4 mb-3">
+                                                        <label class="form-label">स्थिती</label>
+                                                        <select class="form-select" id="newItemCondition">
+                                                            <option value="चांगली">चांगली</option>
+                                                            <option value="मध्यम">मध्यम</option>
+                                                            <option value="खराब">खराब</option>
+                                                        </select>
+                                                    </div>
+                                                    <div class="col-md-4 mb-3">
+                                                        <label class="form-label">स्थान</label>
+                                                        <input type="text" class="form-control" id="newItemLocation" 
+                                                               placeholder="उदा. कार्यालय, वर्गखोली">
+                                                    </div>
+                                                </div>
+                                                <div class="row">
+                                                    <div class="col-md-6 mb-3">
+                                                        <label class="form-label">पुरवठादाराचे नाव</label>
+                                                        <input type="text" class="form-control" id="newItemSupplier" 
+                                                               placeholder="उदा. ABC Traders">
+                                                    </div>
+                                                    <div class="col-md-6 mb-3">
+                                                        <label class="form-label">टिप्पणी</label>
+                                                        <textarea class="form-control" id="newItemRemarks" rows="1" 
+                                                                  placeholder="अतिरिक्त माहिती"></textarea>
+                                                    </div>
+                                                </div>
+                                                <div class="row">
+                                                    <div class="col-12 text-center">
+                                                        <button type="submit" class="btn btn-success btn-lg px-5">
+                                                            <i class="fas fa-save me-2"></i>Stock Entry Save करा
+                                                        </button>
+                                                        <button type="reset" class="btn btn-secondary btn-lg px-4 ms-2">
+                                                            <i class="fas fa-undo me-2"></i>Clear
+                                                        </button>
+                                                    </div>
+                                                </div>
+                                            </form>
+                                        </div>
+                                    </div>
+                                </div>
+                                <!-- End Add Stock Tab -->
+                            </div>
+                            <!-- End Stock Sub-tab Content -->
                                                         </div>
                                                     </div>
                                                     
@@ -35333,6 +35458,93 @@ Check browser console for detailed logs.`);
                             text: 'Marks restore करताना error आली: ' + error,
                             confirmButtonColor: '#dc3545'
                         });
+
+        // 📝 New Stock Entry Functions
+        function calculateTotalValue() {
+            const quantity = parseFloat(document.getElementById('newItemQuantity')?.value || 0);
+            const rate = parseFloat(document.getElementById('newItemRate')?.value || 0);
+            const totalValue = quantity * rate;
+            document.getElementById('newItemTotalValue').value = totalValue.toFixed(2);
+        }
+        
+        // Auto-calculate when quantity changes too
+        document.addEventListener('DOMContentLoaded', function() {
+            const qtyInput = document.getElementById('newItemQuantity');
+            if (qtyInput) {
+                qtyInput.addEventListener('change', calculateTotalValue);
+                qtyInput.addEventListener('input', calculateTotalValue);
+            }
+        });
+        
+        // Handle new stock entry form submission
+        document.addEventListener('DOMContentLoaded', function() {
+            const newStockForm = document.getElementById('newStockEntryForm');
+            if (newStockForm) {
+                newStockForm.addEventListener('submit', function(e) {
+                    e.preventDefault();
+                    
+                    // Get form values
+                    const formData = {
+                        item_name: document.getElementById('newItemName').value.trim(),
+                        category: document.getElementById('newItemCategory').value || null,
+                        quantity: parseInt(document.getElementById('newItemQuantity').value),
+                        unit: document.getElementById('newItemUnit').value,
+                        rate_per_unit: parseFloat(document.getElementById('newItemRate').value || 0),
+                        total_value: parseFloat(document.getElementById('newItemTotalValue').value || 0),
+                        condition_status: document.getElementById('newItemCondition').value,
+                        location: document.getElementById('newItemLocation').value.trim() || null,
+                        supplier_name: document.getElementById('newItemSupplier').value.trim() || null,
+                        remarks: document.getElementById('newItemRemarks').value.trim() || null
+                    };
+                    
+                    // Validate required fields
+                    if (!formData.item_name || !formData.quantity || !formData.unit) {
+                        alert('⚠️ कृपया सर्व आवश्यक फील्ड भरा!\n\n* वस्तूचे नाव\n* संख्या\n* एकक');
+                        return;
+                    }
+                    
+                    // Show loading state
+                    const submitBtn = newStockForm.querySelector('button[type="submit"]');
+                    const originalText = submitBtn.innerHTML;
+                    submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Saving...';
+                    submitBtn.disabled = true;
+                    
+                    // Send to server
+                    fetch('/api/add-stock-item', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify(formData)
+                    })
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.success) {
+                            alert('✅ यशस्वी!\n\nStock entry save झाली आहे.');
+                            
+                            // Reset form
+                            newStockForm.reset();
+                            document.getElementById('newItemTotalValue').value = '';
+                            
+                            // Switch to view tab and reload stock
+                            document.getElementById('view-stock-tab').click();
+                            loadStockItems();
+                        } else {
+                            alert('❌ Error: ' + (data.error || 'Save करताना त्रुटी झाली'));
+                        }
+                    })
+                    .catch(error => {
+                        console.error('Save error:', error);
+                        alert('❌ Server error: ' + error);
+                    })
+                    .finally(() => {
+                        // Reset button
+                        submitBtn.innerHTML = originalText;
+                        submitBtn.disabled = false;
+                    });
+                });
+            }
+        });
                     });
                     
                 } catch (error) {
