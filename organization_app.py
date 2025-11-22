@@ -16328,7 +16328,13 @@ def scshs_dashboard():
         with db.engine.connect() as conn:
             from sqlalchemy import text
             result = conn.execute(text("SELECT * FROM stock_items WHERE department = 'SCSHS' ORDER BY uploaded_at DESC"))
-            stock_items = [dict(row._mapping) for row in result]
+            raw_items = [dict(row._mapping) for row in result]
+            
+            # Convert datetime objects to strings for JSON serialization
+            for item in raw_items:
+                if item.get('uploaded_at'):
+                    item['uploaded_at'] = item['uploaded_at'].strftime('%d-%m-%Y') if hasattr(item['uploaded_at'], 'strftime') else str(item['uploaded_at'])
+                stock_items.append(item)
         
         print(f"✅ SCSHS: Loaded {len(stock_items)} stock items")
         if stock_items:
