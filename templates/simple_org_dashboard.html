@@ -9093,7 +9093,7 @@
         }
         
         function viewCurrentStock() {
-            loadStockItems(); // Load and display current stock in table below
+            location.reload(); // Load and display current stock in table below
         }
         
         function viewAllDepartmentStock() {
@@ -35988,7 +35988,7 @@ Check browser console for detailed logs.`);
                 stockTab.addEventListener('shown.bs.tab', function(event) {
                     console.log('📦 Stock tab activated event fired!', event);
                     console.log('🔄 Calling loadStockItems()...');
-                    loadStockItems();
+                    location.reload();
                 });
                 
                 // Also add click listener as backup
@@ -35996,7 +35996,7 @@ Check browser console for detailed logs.`);
                     console.log('👆 Stock tab clicked');
                     setTimeout(function() {
                         console.log('⏰ Delayed loadStockItems() call');
-                        loadStockItems();
+                        location.reload();
                     }, 500);
                 });
             } else {
