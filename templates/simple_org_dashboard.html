@@ -5769,7 +5769,7 @@
                                                                         <td>{{ item['location'] or '-' }}</td>
                                                                         <td><small>{{ item['uploaded_at'] if item.get('uploaded_at') else '-' }}</small></td>
                                                                         <td class="text-center">
-                                                                            <button type="button" class="btn btn-sm btn-outline-secondary" disabled>
+                                                                            <button type="button" class="btn btn-sm btn-outline-primary">
                                                                                 <i class="fas fa-qrcode"></i> QR
                                                                             </button>
                                                                         </td>
@@ -35516,6 +35516,50 @@ Check browser console for detailed logs.`);
 
 
 
+        // Enable QR Code Generate functionality
+        function generateQRCode(itemIndex) {
+            console.log('🎯 Generate QR for item:', itemIndex);
+            
+            if (!stockItemsData || stockItemsData.length === 0) {
+                alert('❌ Stock items not loaded');
+                return false;
+            }
+            
+            const item = stockItemsData[itemIndex];
+            if (!item) {
+                alert('❌ Item not found');
+                return false;
+            }
+            
+            // Create QR data
+            const qrText = `Item: ${item.item_name}\nQty: ${item.quantity}\nPrice: ${item.price}\nDate: ${item.uploaded_at || new Date().toLocaleDateString()}`;
+            
+            // Create new window for QR print
+            const printWindow = window.open('', '', 'height=400,width=600');
+            printWindow.document.write('<html><head><title>QR Code Print</title>');
+            printWindow.document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"><\/script>');
+            printWindow.document.write('</head><body style="text-align:center; padding:20px;">');
+            printWindow.document.write(`<h3>${item.item_name}</h3>`);
+            printWindow.document.write(`<p>Quantity: ${item.quantity} | Price: ₹${item.price}</p>`);
+            printWindow.document.write(`<div id="qrcode" style="display:inline-block;"></div>`);
+            printWindow.document.write(`<br><button onclick="window.print()" style="margin-top:20px; padding:10px 20px; font-size:16px;">🖨️ Print</button>`);
+            printWindow.document.write('</body></html>');
+            printWindow.document.close();
+            
+            // Generate QR after document loads
+            setTimeout(() => {
+                const qr = new QRCode(printWindow.document.getElementById("qrcode"), {
+                    text: qrText,
+                    width: 300,
+                    height: 300,
+                    colorDark: "#000000",
+                    colorLight: "#ffffff",
+                    correctLevel: QRCode.CorrectLevel.H
+                });
+            }, 500);
+            
+            return false;
+        }
 
         // HTML5 QR Scanner instance
         let html5QrCode = null;
