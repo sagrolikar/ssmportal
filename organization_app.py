@@ -14038,7 +14038,12 @@ def upload_stock_excel():
             return jsonify({'success': False, 'error': 'फाइल निवडली नाही'})
         
         file = request.files['file']
-        department = request.form.get('department', '')
+        # Get department from form or session
+        department = request.form.get('department', '') or session.get('logged_in_department', '')
+        
+        # Validate department
+        if not department or department.strip() == '':
+            return jsonify({'success': False, 'error': 'विभाग निवडा - session expired?'})
         
         print(f"📁 File: {file.filename}")
         print(f"🏢 Department: {department}")
