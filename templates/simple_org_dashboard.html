@@ -241,24 +241,45 @@
             <!-- स्टॉक रेकॉर्ड -->
             <div class="tab-pane fade" id="stock" role="tabpanel">
                 <div class="row mt-4">
-                    <div class="col-md-6">
-                        <div class="feature-card text-center">
-                            <div class="feature-icon" style="color: #e83e8c;">
-                                <i class="fas fa-clipboard-check"></i>
+                    <div class="col-12">
+                        <div class="feature-card">
+                            <h4 class="mb-4" style="color: #000080;"><i class="fas fa-boxes me-2"></i>विद्यमान स्टॉक वस्तू</h4>
+                            {% if stock_items %}
+                            <div class="table-responsive">
+                                <table class="table table-striped table-hover">
+                                    <thead class="table-dark">
+                                        <tr>
+                                            <th>वस्तूचे नाव</th>
+                                            <th>परिमाण</th>
+                                            <th>दर (₹)</th>
+                                            <th>स्थान</th>
+                                            <th>अपलोड केले</th>
+                                            <th>क्रिया</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for item in stock_items %}
+                                        <tr>
+                                            <td><strong>{{ item.get('item_name', 'N/A') }}</strong></td>
+                                            <td>{{ item.get('quantity', '0') }}</td>
+                                            <td>₹ {{ item.get('price', '0') }}</td>
+                                            <td>{{ item.get('location', 'N/A') }}</td>
+                                            <td>{{ item.get('uploaded_at', 'N/A') }}</td>
+                                            <td class="text-center">
+                                                <button class="btn btn-sm btn-success" onclick="window.print()" title="प्रिंट करा">
+                                                    <i class="fas fa-print"></i>
+                                                </button>
+                                            </td>
+                                        </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
                             </div>
-                            <h4 style="color: #000080;">मागणी नोंदणी</h4>
-                            <p style="color: #666;">विभागातील आवश्यक वस्तूंची मागणी</p>
-                            <button class="btn btn-dept">नवी मागणी जोडा</button>
-                        </div>
-                    </div>
-                    <div class="col-md-6">
-                        <div class="feature-card text-center">
-                            <div class="feature-icon" style="color: #6c757d;">
-                                <i class="fas fa-warehouse"></i>
+                            {% else %}
+                            <div class="alert alert-info">
+                                <i class="fas fa-info-circle me-2"></i>कोणतीही स्टॉक वस्तू उपलब्ध नाहीत
                             </div>
-                            <h4 style="color: #000080;">विद्यमान स्टॉक</h4>
-                            <p style="color: #666;">विभागातील वस्तूंची यादी पहा</p>
-                            <button class="btn btn-dept">स्टॉक पहा</button>
+                            {% endif %}
                         </div>
                     </div>
                 </div>
