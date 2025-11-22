@@ -5113,6 +5113,33 @@ def get_class_marks_intelligent():
             
             subjects_list = sorted(list(combined_subjects))
             
+            # 🔥 FILTER: Remove Marathi subject names if English equivalents exist (for 11th COLLEGE)
+            # This prevents duplicate columns in reports
+            marathi_to_english_map = {
+                'अर्थशास्त्र': 'Economics',
+                'मराठी': 'Marathi',
+                'इतिहास': 'History',
+                'राज्यशास्त्र': 'Political sci',
+                'समाजशास्त्र': 'Sociology',
+                'सा. शास्त्र': 'Political sci',  # Social science = Political science
+                'इंग्रजी': 'English'
+            }
+            
+            # Check if we have English subjects (indicates 11th COLLEGE with English names in Subject Management)
+            has_english_subjects = any(subj in subjects_list for subj in ['Economics', 'English', 'History', 'Political sci', 'Sociology'])
+            
+            if has_english_subjects:
+                # Remove Marathi subjects that have English equivalents
+                filtered_subjects = []
+                for subject in subjects_list:
+                    if subject in marathi_to_english_map:
+                        # Skip this Marathi subject if its English equivalent exists
+                        if marathi_to_english_map[subject] in subjects_list:
+                            print(f"🔥 FILTERED: Skipping '{subject}' (English '{marathi_to_english_map[subject]}' exists)")
+                            continue
+                    filtered_subjects.append(subject)
+                subjects_list = filtered_subjects
+            
             print(f"✅ Found {len(marks_data)} students from गुण भरा")
             print(f"📚 Combined subjects: {subjects_list}")
             return jsonify({'marks_data': marks_data, 'subjects': subjects_list, 'source': 'gun_bhara_combined'})
