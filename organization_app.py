@@ -14135,6 +14135,7 @@ def export_department_stock(department):
     try:
         import pandas as pd
         from io import BytesIO
+        from models import StockItem
         
         # Get stock items for department
         items = StockItem.query.filter_by(department=department).order_by(StockItem.uploaded_at.desc()).all()
