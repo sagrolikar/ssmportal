@@ -14008,14 +14008,23 @@ def update_demand_status_api(demand_id):
 @app.route('/api/upload-stock-excel', methods=['POST'])
 def upload_stock_excel():
     """Upload department stock items from Excel file"""
+    print("📤 UPLOAD REQUEST RECEIVED!")
+    print(f"🔍 Request files: {request.files}")
+    print(f"🔍 Request form: {request.form}")
+    
     try:
         if 'file' not in request.files:
+            print("❌ No file in request!")
             return jsonify({'success': False, 'error': 'फाइल निवडली नाही'})
         
         file = request.files['file']
         department = request.form.get('department', '')
         
+        print(f"📁 File: {file.filename}")
+        print(f"🏢 Department: {department}")
+        
         if file.filename == '':
+            print("❌ Empty filename!")
             return jsonify({'success': False, 'error': 'फाइल निवडली नाही'})
         
         if not allowed_file(file.filename):

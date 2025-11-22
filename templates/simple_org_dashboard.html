@@ -8977,6 +8977,8 @@
             const fileInput = document.getElementById('stockExcelFile');
             const file = fileInput.files[0];
             
+            console.log('📤 Upload started, file:', file);
+            
             if (!file) {
                 alert('कृपया Excel file निवडा!');
                 return;
@@ -8987,38 +8989,69 @@
                 return;
             }
             
+            console.log('✅ File validation passed:', file.name, file.size, 'bytes');
+            
             const formData = new FormData();
             formData.append('file', file);
             formData.append('department', '{{ department.code }}');
             
+            console.log('📦 FormData prepared, department:', '{{ department.code }}');
+            
             // Show loading
             const uploadBtn = document.querySelector('[onclick="uploadStockFile()"]');
+            if (!uploadBtn) {
+                alert('Upload button not found!');
+                return;
+            }
+            
             const originalText = uploadBtn.innerHTML;
             uploadBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Upload होत आहे...';
             uploadBtn.disabled = true;
             
+            console.log('🚀 Sending request to /api/upload-stock-excel...');
+            
+            // Add timeout of 30 seconds
+            const controller = new AbortController();
+            const timeoutId = setTimeout(() => controller.abort(), 30000);
+            
             fetch('/api/upload-stock-excel', {
                 method: 'POST',
-                body: formData
+                body: formData,
+                signal: controller.signal
             })
-            .then(response => response.json())
+            .then(response => {
+                clearTimeout(timeoutId);
+                console.log('📥 Response received, status:', response.status);
+                if (!response.ok) {
+                    throw new Error('HTTP error! status: ' + response.status);
+                }
+                return response.json();
+            })
             .then(data => {
+                console.log('📊 Response data:', data);
                 if (data.success) {
-                    alert('यशस्वी! ' + data.uploaded_count + ' items upload झाले आहेत.');
+                    alert('✅ यशस्वी! ' + data.uploaded_count + ' items upload झाले आहेत.');
                     fileInput.value = ''; // Clear file input
+                    console.log('🔄 Refreshing stock table...');
                     loadStockItems(); // Refresh stock table
                 } else {
-                    alert('Error: ' + (data.error || 'Upload failed'));
+                    alert('❌ Error: ' + (data.error || 'Upload failed'));
                 }
             })
             .catch(error => {
-                console.error('Upload error:', error);
-                alert('Upload मध्ये त्रुटी झाली. कृपया पुन्हा प्रयत्न करा.');
+                clearTimeout(timeoutId);
+                console.error('❌ Upload error:', error);
+                if (error.name === 'AbortError') {
+                    alert('⏱️ Upload timeout! File खूप मोठी असावी किंवा internet slow आहे.');
+                } else {
+                    alert('❌ Upload मध्ये त्रुटी: ' + error.message);
+                }
             })
             .finally(() => {
                 // Reset button
                 uploadBtn.innerHTML = originalText;
                 uploadBtn.disabled = false;
+                console.log('✅ Upload process completed');
             });
         }
         
