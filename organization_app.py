@@ -14177,55 +14177,6 @@ def get_stock_items():
         print(f"Error getting stock items: {e}")
         return jsonify({'success': False, 'error': str(e)})
 
-@app.route('/api/add-stock-item', methods=['POST'])
-def add_stock_item():
-    """Add a new stock item manually from the form"""
-    try:
-        if not current_user.is_authenticated:
-            return jsonify({'success': False, 'error': 'कृपया प्रथम login करा'})
-        
-        from models import StockItem
-        data = request.get_json()
-        
-        # Validate required fields
-        if not data.get('item_name') or not data.get('quantity') or not data.get('unit'):
-            return jsonify({'success': False, 'error': 'आवश्यक फील्ड मिसिंग आहेत'})
-        
-        # Create new stock item
-        new_item = StockItem(
-            department=current_user.department,
-            item_name=data['item_name'],
-            category=data.get('category'),
-            quantity=int(data['quantity']),
-            unit=data['unit'],
-            rate_per_unit=float(data.get('rate_per_unit', 0)),
-            total_value=float(data.get('total_value', 0)),
-            supplier_name=data.get('supplier_name'),
-            condition_status=data.get('condition_status', 'चांगली'),
-            location=data.get('location'),
-            remarks=data.get('remarks'),
-            uploaded_by=current_user.username,
-            uploaded_at=datetime.now()
-        )
-        
-        db.session.add(new_item)
-        db.session.commit()
-        
-        print(f"✅ New stock item added: {data['item_name']} by {current_user.username}")
-        
-        return jsonify({
-            'success': True, 
-            'message': 'Stock entry यशस्वीरित्या save झाली!',
-            'item_id': new_item.id
-        })
-        
-    except Exception as e:
-        db.session.rollback()
-        print(f"❌ Error adding stock item: {e}")
-        import traceback
-        traceback.print_exc()
-        return jsonify({'success': False, 'error': f'Save error: {str(e)}'}), 500
-
 @app.context_processor
 def inject_cache_buster():
     """Add timestamp for cache busting"""
