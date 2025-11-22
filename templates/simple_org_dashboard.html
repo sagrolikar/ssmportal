@@ -584,7 +584,7 @@
         
     </style>
 </head>
-<body data-department-code="{{ department.code }}">
+<body data-department-code="{{ logged_in_department }}">
     <!-- Navigation -->
     <nav class="navbar navbar-expand-lg navbar-custom mb-4">
         <div class="container">
@@ -9026,9 +9026,9 @@
             
             const formData = new FormData();
             formData.append('file', file);
-            formData.append('department', '{{ department.code }}');
+            formData.append('department', '{{ logged_in_department }}');
             
-            console.log('📦 FormData prepared, department:', '{{ department.code }}');
+            console.log('📦 FormData prepared, department:', '{{ logged_in_department }}');
             
             // Show loading
             const uploadBtn = document.querySelector('[onclick="uploadStockFile()"]');
@@ -9106,7 +9106,7 @@
         
         // Simplified stock loading - no event listeners
         function loadStockOnClick() {
-            if ('{{ department.code }}' === 'SANTHA') {
+            if ('{{ logged_in_department }}' === 'SANTHA') {
                 loadStockCounts();
             }
         }
@@ -10797,7 +10797,7 @@
             };
             
             // Send AJAX request to update department
-            fetch('/update-department/{{ department.code }}', {
+            fetch('/update-department/{{ logged_in_department }}', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
@@ -19831,7 +19831,7 @@ Save करायचा का?`;
                 
                 // Get department info from current login session
                 const departmentName = sessionStorage.getItem('currentDepartmentName') || '{% if department %}{{ department.name }}{% endif %}';
-                const departmentCode = sessionStorage.getItem('currentDepartmentCode') || '{% if department %}{{ department.code }}{% endif %}';
+                const departmentCode = sessionStorage.getItem('currentDepartmentCode') || '{% if department %}{{ logged_in_department }}{% endif %}';
                 
                 console.log('Department context:', {
                     name: departmentName,
@@ -31078,7 +31078,7 @@ Check browser console for detailed logs.`);
                 'MES': 'MES',
                 'TCS': 'TCS'
             };
-            const currentDept = '{{ department.code }}';
+            const currentDept = '{{ logged_in_department }}';
             return departmentNames[currentDept] || currentDept;
         }
 
@@ -31091,7 +31091,7 @@ Check browser console for detailed logs.`);
             
             // Create meeting planning modal if not exists
             if (!document.getElementById('meetingPlannerModal')) {
-                const deptCode = '{{ department.code }}';
+                const deptCode = '{{ logged_in_department }}';
                 const modalHTML = `
                 <div class="modal fade" id="meetingPlannerModal" tabindex="-1" aria-labelledby="meetingPlannerModalLabel" aria-hidden="true">
                     <div class="modal-dialog modal-lg">
@@ -31434,7 +31434,7 @@ Check browser console for detailed logs.`);
                 location: location,
                 members: Array.from(document.getElementById('qcMembers').selectedOptions).map(option => option.value),
                 agenda: document.getElementById('qcAgenda').value,
-                department: '{{ department.code }}',
+                department: '{{ logged_in_department }}',
                 scheduleDate: new Date().toLocaleDateString('hi-IN')
             };
             
@@ -31472,7 +31472,7 @@ Check browser console for detailed logs.`);
                 participants: participants,
                 location: location,
                 agenda: document.getElementById('committeeAgenda').value,
-                department: '{{ department.code }}',
+                department: '{{ logged_in_department }}',
                 scheduleDate: new Date().toLocaleDateString('hi-IN')
             };
             
@@ -31509,7 +31509,7 @@ Check browser console for detailed logs.`);
                 participants: participants,
                 departments: Array.from(document.getElementById('generalMeetingDepartments').selectedOptions).map(option => option.value),
                 notes: document.getElementById('generalMeetingNotes').value,
-                department: '{{ department.code }}',
+                department: '{{ logged_in_department }}',
                 scheduleDate: new Date().toLocaleDateString('hi-IN')
             };
             
@@ -31552,7 +31552,7 @@ Check browser console for detailed logs.`);
                 contact: contact,
                 mobile: mobile,
                 details: document.getElementById('otherMeetingDetails').value,
-                department: '{{ department.code }}',
+                department: '{{ logged_in_department }}',
                 scheduleDate: new Date().toLocaleDateString('hi-IN')
             };
             
@@ -31579,7 +31579,7 @@ Check browser console for detailed logs.`);
                 $('#samanvya-samiti-tab').tab('show');
                 
                 // Pre-fill department field if available
-                const deptCode = '{{ department.code }}';
+                const deptCode = '{{ logged_in_department }}';
                 const deptName = '{{ department.name }}';
                 document.getElementById('meetingTopicDepartment').value = deptCode + ' - ' + deptName;
             }, 300);
@@ -33193,7 +33193,7 @@ Check browser console for detailed logs.`);
         // Function to control tab visibility for logged-in users
         function controlTabVisibility() {
             const loggedInDept = '{{ logged_in_department }}';
-            const currentDept = '{{ department.code }}';
+            const currentDept = '{{ logged_in_department }}';
             
             // Department-specific tab visibility control based on login
             console.log('🔐 Login-based Tab Control v3.0');
@@ -35807,7 +35807,7 @@ Check browser console for detailed logs.`);
                 condition: item.condition_status || '-',
                 location: item.location || '-',
                 uploaded: item.uploaded_at || '-',
-                department: '{{ department.code }}'
+                department: '{{ logged_in_department }}'
             };
             
             // Create text for QR code
