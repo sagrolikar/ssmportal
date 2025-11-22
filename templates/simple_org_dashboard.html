@@ -3440,6 +3440,42 @@
                                     </button>
                                 </div>
                                 
+                                <!-- Department-wise Stock Download -->
+                                <div class="row mb-4">
+                                    <div class="col-md-12">
+                                        <div class="alert alert-info">
+                                            <i class="fas fa-boxes me-2"></i>
+                                            <strong>विभागवार स्टॉक डाउनलोड:</strong> कोणताही विभाग निवडून त्याचा स्टॉक Excel मध्ये डाउनलोड करा
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div class="row mb-4">
+                                    <div class="col-md-6">
+                                        <label class="form-label"><strong>विभाग निवडा:</strong></label>
+                                        <select class="form-control form-control-lg" id="deptStockSelect">
+                                            <option value="">-- विभाग निवडा --</option>
+                                            <option value="SCSHS">श्री छत्रपति शिवाजी हायस्कूल</option>
+                                            <option value="BBA">BBA कॉलेज</option>
+                                            <option value="TCS">TCS डिजिटल कॅम्पस</option>
+                                            <option value="SCSSV">SCSSV विज्ञान महाविद्यालय</option>
+                                            <option value="JBS">JBS ज्ञान केंद्र</option>
+                                            <option value="MES">MES शिक्षा संस्था</option>
+                                            <option value="KVK">कृषी विज्ञान केंद्र</option>
+                                            <option value="UVK">उद्यमिता विकास केंद्र</option>
+                                            <option value="UAC">उत्कर्ष ऍग्रो फूड</option>
+                                            <option value="VSC">वेदायन सायन्स सेंटर</option>
+                                            <option value="GHM">गेस्ट हाऊस मॅनेजमेंट</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-6 d-flex align-items-end">
+                                        <button class="btn btn-success btn-lg w-100" onclick="downloadDepartmentStock()">
+                                            <i class="fas fa-download me-2"></i>स्टॉक डाउनलोड करा
+                                        </button>
+                                    </div>
+                                </div>
+                                <hr>
+                                
                                 <!-- Direct Stock Entry Modal -->
                                 <div class="modal fade" id="stockEntryModal" tabindex="-1">
                                     <div class="modal-dialog modal-lg">
