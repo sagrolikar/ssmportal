@@ -363,7 +363,7 @@ class StockItem(db.Model):
     __tablename__ = 'stock_items'
     
     id = db.Column(db.Integer, primary_key=True)
-    department = db.Column(db.String(100), nullable=False)  # SCSHS, SCSSV, JBS, MES
+    department = db.Column(db.String(100), nullable=False)  # SCSHS, BBA, TCS, SCSSV, JBS, MES, KVK, UVK, UAC, VSC, GHM
     item_name = db.Column(db.String(200), nullable=False)
     category = db.Column(db.String(100), nullable=True)  # Item category
     quantity = db.Column(db.Integer, nullable=False, default=0)
