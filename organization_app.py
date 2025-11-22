@@ -14110,12 +14110,20 @@ def upload_stock_excel():
         
         # Commit to database
         try:
+            print(f"💾 Attempting to commit {uploaded_count} items to database...")
+            db.session.flush()  # Flush before commit to catch errors
+            print(f"✅ Flush successful, committing...")
             db.session.commit()
+            print(f"✅ Commit successful! {uploaded_count} items saved")
             os.remove(filepath)  # Clean up uploaded file
             return jsonify({'success': True, 'uploaded_count': uploaded_count})
         except Exception as e:
+            print(f"❌ Database error: {str(e)}")
+            import traceback
+            traceback.print_exc()
             db.session.rollback()
-            os.remove(filepath)  # Clean up
+            if os.path.exists(filepath):
+                os.remove(filepath)  # Clean up
             return jsonify({'success': False, 'error': f'Database मध्ये save करता आले नाही: {str(e)}'})
             
     except Exception as e:
