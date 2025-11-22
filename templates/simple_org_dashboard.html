@@ -36151,6 +36151,66 @@ Check browser console for detailed logs.`);
             window.location.href = `/api/export-department-stock/${dept}`;
         }
         
+
+        // Load department stock table for khareedi tab
+        function loadDeptStockTable() {
+            const dept = document.getElementById('khareedi-dept-select').value;
+            const tableDiv = document.getElementById('deptStockTable');
+            
+            if (!dept) {
+                tableDiv.innerHTML = '<p class="text-muted text-center">विभाग निवडून स्टॉक table पहा</p>';
+                return;
+            }
+            
+            tableDiv.innerHTML = '<p class="text-center"><i class="fas fa-spinner fa-spin"></i> Loading...</p>';
+            
+            // Fetch stock data
+            fetch(`/api/get-stock-items?department=${dept}`)
+                .then(r => r.json())
+                .then(data => {
+                    if (!data.success) {
+                        tableDiv.innerHTML = `<p class="text-danger text-center">${data.error || 'Data load failed'}</p>`;
+                        return;
+                    }
+                    
+                    let html = '<div class="table-responsive"><table class="table table-sm table-bordered">';
+                    html += '<thead class="table-success"><tr><th>वस्तूचे नाव</th><th>श्रेणी</th><th>संख्या</th><th>एकक</th><th>दर</th><th>एकूण मूल्य</th><th>स्थान</th></tr></thead><tbody>';
+                    
+                    if (data.items && data.items.length > 0) {
+                        data.items.forEach(item => {
+                            html += `<tr>
+                                <td>${item.item_name}</td>
+                                <td>${item.category || ''}</td>
+                                <td>${item.quantity}</td>
+                                <td>${item.unit || ''}</td>
+                                <td>${item.rate_per_unit || 0}</td>
+                                <td>${item.total_value || 0}</td>
+                                <td>${item.location || ''}</td>
+                            </tr>`;
+                        });
+                    } else {
+                        html += '<tr><td colspan="7" class="text-center text-muted">कोणी items नाहीत</td></tr>';
+                    }
+                    
+                    html += '</tbody></table></div>';
+                    tableDiv.innerHTML = html;
+                })
+                .catch(e => {
+                    console.error(e);
+                    tableDiv.innerHTML = '<p class="text-danger">Error loading stock</p>';
+                });
+        }
+        
+        // Download department stock for khareedi tab
+        function downloadKhareediDeptStock() {
+            const dept = document.getElementById('khareedi-dept-select').value;
+            if (!dept) {
+                alert('कृपया विभाग निवडा!');
+                return;
+            }
+            window.location.href = `/api/export-department-stock/${dept}`;
+        }
+        
 </script>
 
 </html>
