@@ -5716,6 +5716,10 @@
                                                             <input type="text" class="form-control" id="stockItemSearch" placeholder="वस्तुचे नाव शोधा" onkeyup="searchStockItemLive()">
                                                         </div>
                                                         <div class="col-md-2">
+                                                            <label class="form-label">QR Code:</label>
+                                                            <button class="btn btn-success w-100" onclick="openQRScanner()">
+                                                                <i class="fas fa-qrcode"></i> Scan करा
+                                                            </button>
                                                             <label class="form-label">&nbsp;</label>
                                                             <button class="btn btn-primary w-100" onclick="loadStockItems()">
                                                                 <i class="fas fa-sync"></i> सध्याचा Stock
@@ -5739,6 +5743,7 @@
                                                                     <th>स्थिती</th>
                                                                     <th>स्थान</th>
                                                                     <th>upload दिनांक</th>
+                                                                    <th>QR Code</th>
                                                                 </tr>
                                                             </thead>
                                                             <tbody id="stockItemsBody">
@@ -5763,11 +5768,16 @@
                                                                         </td>
                                                                         <td>{{ item['location'] or '-' }}</td>
                                                                         <td><small>{{ item['uploaded_at'].strftime('%d-%m-%Y') if item.get('uploaded_at') else '-' }}</small></td>
+                                                                        <td class="text-center">
+                                                                            <button class="btn btn-sm btn-outline-primary" onclick="generateItemQR({{ loop.index0 }})">
+                                                                                <i class="fas fa-qrcode"></i> Generate
+                                                                            </button>
+                                                                        </td>
                                                                     </tr>
                                                                     {% endfor %}
                                                                 {% else %}
                                                                 <tr>
-                                                                    <td colspan="10" class="text-center text-muted">
+                                                                    <td colspan="11" class="text-center text-muted">
                                                                         <i class="fas fa-box-open fa-2x mb-2"></i><br>
                                                                         Stock items येथे दिसतील<br>
                                                                         <small>Excel Upload करा किंवा Refresh करा</small>
@@ -31780,7 +31790,7 @@ Check browser console for detailed logs.`);
                                         </thead>
                                         <tbody id="topicsTableBody">
                                             <tr>
-                                                <td colspan="10" class="text-center">
+                                                <td colspan="11" class="text-center">
                                                     <div class="spinner-border text-primary" role="status">
                                                         <span class="visually-hidden">Loading...</span>
                                                     </div>
@@ -31832,7 +31842,7 @@ Check browser console for detailed logs.`);
                 }
                 
                 // Show loading state
-                tableBody.innerHTML = '<tr><td colspan="10" class="text-center"><div class="spinner-border text-primary" role="status"></div> Loading...</td></tr>';
+                tableBody.innerHTML = '<tr><td colspan="11" class="text-center"><div class="spinner-border text-primary" role="status"></div> Loading...</td></tr>';
                 
                 fetch('/api/get-coordination-topics')
                     .then(response => {
@@ -31847,12 +31857,12 @@ Check browser console for detailed logs.`);
                             displayCoordinationTopics(data.topics);
                         } else {
                             console.error('❌ Failed to load topics:', data.error || 'Unknown error');
-                            tableBody.innerHTML = '<tr><td colspan="10" class="text-center text-danger">डेटा लोड करताना त्रुटी आली: ' + (data.error || 'Unknown') + '</td></tr>';
+                            tableBody.innerHTML = '<tr><td colspan="11" class="text-center text-danger">डेटा लोड करताना त्रुटी आली: ' + (data.error || 'Unknown') + '</td></tr>';
                         }
                     })
                     .catch(error => {
                         console.error('❌ Network error:', error);
-                        tableBody.innerHTML = '<tr><td colspan="10" class="text-center text-danger">नेटवर्क त्रुटी आली: ' + error.message + '</td></tr>';
+                        tableBody.innerHTML = '<tr><td colspan="11" class="text-center text-danger">नेटवर्क त्रुटी आली: ' + error.message + '</td></tr>';
                     });
             }
             
@@ -31861,7 +31871,7 @@ Check browser console for detailed logs.`);
                 const tableBody = document.getElementById('topicsTableBody');
                 
                 if (topics.length === 0) {
-                    tableBody.innerHTML = '<tr><td colspan="10" class="text-center">कोणतेही समन्वय विषय आढळले नाहीत</td></tr>';
+                    tableBody.innerHTML = '<tr><td colspan="11" class="text-center">कोणतेही समन्वय विषय आढळले नाहीत</td></tr>';
                     return;
                 }
                 
@@ -35411,40 +35421,14 @@ Check browser console for detailed logs.`);
         let allStockItems = []; // Store all stock items
         
         function loadStockItems() {
-            console.log('🔄 Loading stock items...');
-            console.log('📍 API URL: /api/get-stock-items');
+            // Stock items already loaded via server-side rendering
+            // stockItemsData is already populated from Flask template
+            console.log("✅ Stock items already loaded:", stockItemsData.length);
             
-            fetch('/api/get-stock-items')
-                .then(response => {
-                    console.log('📥 Response status:', response.status);
-                    return response.json();
-                })
-                .then(data => {
-                    console.log('📊 API Response:', data);
-                    if (data.success) {
-                        allStockItems = data.items;
-                        console.log('📦 Items count:', data.count);
-                        console.log('📦 First item:', allStockItems[0]);
-                        displayStockItems(allStockItems);
-                        const countEl = document.getElementById('totalStockCount');
-                        if (countEl) {
-                            countEl.textContent = data.count;
-                        } else {
-                            console.warn('⚠️ totalStockCount element not found!');
-                        }
-                        console.log(`✅ Loaded ${data.count} stock items`);
-                        alert('✅ Stock loaded: ' + data.count + ' items');
-                    } else {
-                        console.error('❌ Error loading stock:', data.error);
-                        showStockError(data.error);
-                        alert('❌ Stock load error: ' + data.error);
-                    }
-                })
-                .catch(error => {
-                    console.error('❌ Fetch error:', error);
-                    showStockError('Server error: ' + error);
-                    alert('❌ API error: ' + error);
-                });
+            // No API call needed - data already available
+            if (stockItemsData && stockItemsData.length > 0) {
+                console.log("📦 Using pre-loaded stock data for QR generation");
+            }
         }
         
         function displayStockItems(items) {
@@ -35454,7 +35438,7 @@ Check browser console for detailed logs.`);
             if (!items || items.length === 0) {
                 tbody.innerHTML = `
                     <tr>
-                        <td colspan="10" class="text-center text-muted">
+                        <td colspan="11" class="text-center text-muted">
                             <i class="fas fa-box-open fa-2x mb-2"></i><br>
                             कोणतेही stock items नाहीत<br>
                             <small>Excel file upload करा</small>
@@ -35517,7 +35501,7 @@ Check browser console for detailed logs.`);
             if (tbody) {
                 tbody.innerHTML = `
                     <tr>
-                        <td colspan="10" class="text-center text-danger">
+                        <td colspan="11" class="text-center text-danger">
                             <i class="fas fa-exclamation-triangle fa-2x mb-2"></i><br>
                             <strong>त्रुटी:</strong> ${message}
                         </td>
@@ -35528,6 +35512,414 @@ Check browser console for detailed logs.`);
         // Auto-load stock items when stock tab is activated
         document.addEventListener('DOMContentLoaded', function() {
             console.log('🚀 DOMContentLoaded fired');
+
+        // Stock items data for QR generation
+
+        // Initialize stock items data from server
+        {% if stock_items %}
+        stockItemsData = {{ stock_items | tojson | safe }};
+        console.log('📦 Stock items loaded for QR generation:', stockItemsData.length);
+        {% else %}
+        stockItemsData = [];
+        console.log('⚠️ No stock items available');
+        {% endif %}
+
+        let stockItemsData = [];
+
+        // Generate QR Code for item
+
+
+        // HTML5 QR Scanner instance
+        let html5QrCode = null;
+
+        // Open QR Scanner Modal with Camera
+        function openQRScanner() {
+            document.getElementById('qrScanInput').value = '';
+            const modal = new bootstrap.Modal(document.getElementById('qrScannerModal'));
+            modal.show();
+            console.log('📷 QR Scanner modal opened');
+            
+            // Start camera scanner after modal is shown
+            setTimeout(startCameraScanner, 500);
+        }
+
+        // Start Camera Scanner
+        function startCameraScanner() {
+            if (html5QrCode) {
+                console.log('⚠️ Scanner already running');
+                return;
+            }
+            
+            html5QrCode = new Html5Qrcode("qr-reader");
+            
+            Html5Qrcode.getCameras().then(cameras => {
+                if (cameras && cameras.length) {
+                    console.log('📷 Cameras found:', cameras.length);
+                    
+                    const cameraId = cameras[0].id;
+                    html5QrCode.start(
+                        cameraId,
+                        {
+                            fps: 10,
+                            qrbox: { width: 250, height: 250 }
+                        },
+                        (decodedText, decodedResult) => {
+                            // QR Code successfully scanned
+                            console.log('✅ QR scanned:', decodedText);
+                            onScanSuccess(decodedText);
+                        },
+                        (errorMessage) => {
+                            // Ignore scan errors (normal when nothing in view)
+                        }
+                    ).catch((err) => {
+                        console.error('❌ Camera start error:', err);
+                        alert('Camera start नाही झाला. Manual Input tab वापरा.');
+                    });
+                } else {
+                    console.warn('⚠️ No cameras found');
+                    alert('Camera सापडला नाही. Manual Input tab वापरा.');
+                }
+            }).catch(err => {
+                console.error('❌ Camera access error:', err);
+                alert('Camera access मिळाला नाही. Manual Input tab वापरा.');
+            });
+        }
+
+        // Handle successful QR scan
+        function onScanSuccess(decodedText) {
+            console.log('🎯 Scan success!', decodedText);
+            
+            // Stop scanner
+            stopCameraScanner();
+            
+            // Close scanner modal
+            const scannerModal = bootstrap.Modal.getInstance(document.getElementById('qrScannerModal'));
+            if (scannerModal) scannerModal.hide();
+            
+            // Decode and display
+            displayDecodedQR(decodedText);
+        }
+
+        // Stop Camera Scanner
+        function stopCameraScanner() {
+            if (html5QrCode && html5QrCode.isScanning) {
+                html5QrCode.stop().then(() => {
+                    console.log('📷 Camera scanner stopped');
+                    html5QrCode = null;
+                }).catch(err => {
+                    console.error('❌ Stop error:', err);
+                });
+            }
+        }
+
+        // Display decoded QR data
+        function displayDecodedQR(qrText) {
+            if (!qrText || qrText.trim() === '') {
+                alert('⚠️ QR data खाली आहे!');
+                return;
+            }
+            
+            console.log('🔍 Decoding QR data:', qrText);
+            
+            // Parse QR data
+            const lines = qrText.split('\n');
+            const itemData = {};
+            
+            lines.forEach(line => {
+                if (line.includes('STOCK-')) {
+                    itemData.department = line.replace('STOCK-', '').trim();
+                } else if (line.includes('वस्तू:')) {
+                    itemData.name = line.split('वस्तू:')[1].trim();
+                } else if (line.includes('श्रेणी:')) {
+                    itemData.category = line.split('श्रेणी:')[1].trim();
+                } else if (line.includes('संख्या:')) {
+                    itemData.quantity = line.split('संख्या:')[1].trim();
+                } else if (line.includes('दर:')) {
+                    itemData.rate = line.split('दर:')[1].trim();
+                } else if (line.includes('एकूण:')) {
+                    itemData.total = line.split('एकूण:')[1].trim();
+                } else if (line.includes('स्थिती:')) {
+                    itemData.condition = line.split('स्थिती:')[1].trim();
+                } else if (line.includes('ठिकाण:')) {
+                    itemData.location = line.split('ठिकाण:')[1].trim();
+                }
+            });
+            
+            // Display info
+            const infoHTML = `
+                <div class="card border-0">
+                    <div class="card-body">
+                        <div class="text-center mb-4">
+                            <div class="badge bg-primary px-4 py-2 fs-6 mb-3">
+                                <i class="fas fa-building"></i> ${itemData.department || 'N/A'}
+                            </div>
+                            <h4 class="text-primary mb-0">${itemData.name || 'Unknown Item'}</h4>
+                        </div>
+                        
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <div class="border rounded p-3 h-100 bg-light">
+                                    <div class="d-flex align-items-center mb-2">
+                                        <i class="fas fa-tag text-primary me-2"></i>
+                                        <strong>श्रेणी:</strong>
+                                    </div>
+                                    <div class="ms-4">${itemData.category || '-'}</div>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="border rounded p-3 h-100 bg-light">
+                                    <div class="d-flex align-items-center mb-2">
+                                        <i class="fas fa-boxes text-success me-2"></i>
+                                        <strong>संख्या:</strong>
+                                    </div>
+                                    <div class="ms-4 fs-5 text-success fw-bold">${itemData.quantity || '-'}</div>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="border rounded p-3 h-100 bg-light">
+                                    <div class="d-flex align-items-center mb-2">
+                                        <i class="fas fa-rupee-sign text-warning me-2"></i>
+                                        <strong>दर:</strong>
+                                    </div>
+                                    <div class="ms-4 fs-5 text-warning fw-bold">${itemData.rate || '-'}</div>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="border rounded p-3 h-100 bg-light">
+                                    <div class="d-flex align-items-center mb-2">
+                                        <i class="fas fa-calculator text-info me-2"></i>
+                                        <strong>एकूण मूल्य:</strong>
+                                    </div>
+                                    <div class="ms-4 fs-5 text-info fw-bold">${itemData.total || '-'}</div>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="border rounded p-3 h-100 bg-light">
+                                    <div class="d-flex align-items-center mb-2">
+                                        <i class="fas fa-check-circle text-success me-2"></i>
+                                        <strong>स्थिती:</strong>
+                                    </div>
+                                    <div class="ms-4">${itemData.condition || '-'}</div>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="border rounded p-3 h-100 bg-light">
+                                    <div class="d-flex align-items-center mb-2">
+                                        <i class="fas fa-map-marker-alt text-danger me-2"></i>
+                                        <strong>ठिकाण:</strong>
+                                    </div>
+                                    <div class="ms-4">${itemData.location || '-'}</div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="alert alert-success mt-4 mb-0">
+                            <i class="fas fa-check-circle"></i> 
+                            QR Code successfully scanned and decoded!
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            document.getElementById('qrDecodedInfo').innerHTML = infoHTML;
+            const infoModal = new bootstrap.Modal(document.getElementById('qrInfoModal'));
+            infoModal.show();
+            
+            console.log('✅ QR data decoded and displayed');
+        }
+
+        // Update decodeQRData to use displayDecodedQR
+        function decodeQRData() {
+            const qrText = document.getElementById('qrScanInput').value.trim();
+            if (!qrText) {
+                alert('⚠️ कृपया QR data paste करा!');
+                return;
+            }
+            displayDecodedQR(qrText);
+        }
+
+        // Stop scanner when modal is closed
+        document.addEventListener('DOMContentLoaded', function() {
+            const scannerModal = document.getElementById('qrScannerModal');
+            if (scannerModal) {
+                scannerModal.addEventListener('hidden.bs.modal', function() {
+                    console.log('🔴 Scanner modal closed - stopping camera');
+                    stopCameraScanner();
+                });
+            }
+        });
+
+
+        function generateItemQR(itemIndex) {
+            console.log('🔄 Generating QR for item index:', itemIndex);
+            
+            if (!stockItemsData || stockItemsData.length === 0) {
+                alert('❌ Stock items not loaded!');
+                return;
+            }
+            
+            const item = stockItemsData[itemIndex];
+            if (!item) {
+                alert('❌ Item not found!');
+                return;
+            }
+            
+            // Prepare item details for QR code
+            const qrData = {
+                name: item.item_name || 'N/A',
+                category: item.category || '-',
+                quantity: item.quantity || 0,
+                unit: item.unit || 'पीस',
+                rate: item.rate_per_unit || 0,
+                total: item.total_value || 0,
+                condition: item.condition_status || '-',
+                location: item.location || '-',
+                uploaded: item.uploaded_at || '-',
+                department: '{{ department.code }}'
+            };
+            
+            // Create text for QR code
+            const qrText = `STOCK-${qrData.department}\nवस्तू: ${qrData.name}\nश्रेणी: ${qrData.category}\nसंख्या: ${qrData.quantity} ${qrData.unit}\nदर: ₹${qrData.rate}\nएकूण: ₹${qrData.total}\nस्थिती: ${qrData.condition}\nठिकाण: ${qrData.location}`;
+            
+            // Update modal with item details
+            document.getElementById('qrItemName').textContent = qrData.name;
+            document.getElementById('qrItemDetails').innerHTML = `
+                ${qrData.category} | ${qrData.quantity} ${qrData.unit} | ₹${qrData.total}
+            `;
+            
+            // Clear previous QR code
+            const container = document.getElementById('qrCodeContainer');
+            container.innerHTML = '';
+            
+            // Generate QR code
+            const qrDiv = document.createElement('div');
+            qrDiv.id = 'qrcode-display';
+            container.appendChild(qrDiv);
+            
+            new QRCode(qrDiv, {
+                text: qrText,
+                width: 256,
+                height: 256,
+                colorDark: "#000000",
+                colorLight: "#ffffff",
+                correctLevel: QRCode.CorrectLevel.H
+            });
+            
+            // Store current QR data for printing
+            window.currentQRData = {
+                text: qrText,
+                item: qrData
+            };
+            
+            // Show modal
+            const modal = new bootstrap.Modal(document.getElementById('qrCodeModal'));
+            modal.show();
+            
+            console.log('✅ QR Code generated successfully');
+        }
+
+        // Print QR Code
+        function printQRCode() {
+            if (!window.currentQRData) {
+                alert('❌ No QR code generated!');
+                return;
+            }
+            
+            const data = window.currentQRData;
+            const printWindow = window.open('', '_blank', 'width=600,height=800');
+            
+            printWindow.document.write(`
+                <!DOCTYPE html>
+                <html>
+                <head>
+                    <title>Print QR Code - ${data.item.name}</title>
+                    <style>
+                        @page { size: auto; margin: 10mm; }
+                        body { 
+                            font-family: 'Noto Sans Devanagari', Arial, sans-serif;
+                            padding: 20px;
+                            text-align: center;
+                        }
+                        .qr-print-container {
+                            border: 2px solid #333;
+                            padding: 20px;
+                            margin: 20px auto;
+                            max-width: 400px;
+                            background: white;
+                        }
+                        h2 { 
+                            color: #2c3e50;
+                            margin-bottom: 10px;
+                            font-size: 20px;
+                        }
+                        .details {
+                            text-align: left;
+                            margin: 15px 0;
+                            font-size: 14px;
+                            line-height: 1.8;
+                        }
+                        .details strong { color: #2c3e50; }
+                        img { 
+                            margin: 15px 0;
+                            border: 1px solid #ddd;
+                            padding: 10px;
+                        }
+                        .footer {
+                            margin-top: 15px;
+                            font-size: 12px;
+                            color: #7f8c8d;
+                        }
+                        @media print {
+                            .no-print { display: none; }
+                        }
+                    </style>
+                </head>
+                <body>
+                    <div class="qr-print-container">
+                        <h2>🏢 ${data.item.department}</h2>
+                        <h3 style="margin:5px 0; color:#27ae60;">${data.item.name}</h3>
+                        <div class="details">
+                            <div><strong>श्रेणी:</strong> ${data.item.category}</div>
+                            <div><strong>संख्या:</strong> ${data.item.quantity} ${data.item.unit}</div>
+                            <div><strong>दर:</strong> ₹${data.item.rate}</div>
+                            <div><strong>एकूण मूल्य:</strong> ₹${data.item.total}</div>
+                            <div><strong>स्थिती:</strong> ${data.item.condition}</div>
+                            <div><strong>ठिकाण:</strong> ${data.item.location}</div>
+                        </div>
+                        <div id="qr-print"></div>
+                        <div class="footer">
+                            <small>संस्कृति संवर्धन मंडळ - Stock Management</small>
+                        </div>
+                    </div>
+                    <div class="no-print" style="margin-top: 20px;">
+                        <button onclick="window.print()" style="padding: 10px 20px; font-size: 16px; cursor: pointer;">
+                            🖨️ Print करा
+                        </button>
+                        <button onclick="window.close()" style="padding: 10px 20px; font-size: 16px; cursor: pointer; margin-left: 10px;">
+                            ❌ बंद करा
+                        </button>
+                    </div>
+                    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+                    <script>
+                        setTimeout(function() {
+                            new QRCode(document.getElementById('qr-print'), {
+                                text: ${JSON.stringify(data.text)},
+                                width: 256,
+                                height: 256,
+                                colorDark: "#000000",
+                                colorLight: "#ffffff",
+                                correctLevel: QRCode.CorrectLevel.H
+                            });
+                        }, 100);
+                    </script>
+                </body>
+                </html>
+            `);
+            
+            printWindow.document.close();
+            console.log('✅ Print window opened');
+        }
+
             
             // Listen for stock tab activation
             const stockTab = document.getElementById('stock-tab');
@@ -35555,4 +35947,100 @@ Check browser console for detailed logs.`);
         });
     </script>
 </body>
+
+    <!-- QR Code Modal -->
+
+    <!-- QR Scanner Modal with Camera -->
+    <div class="modal fade" id="qrScannerModal" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered modal-lg">
+            <div class="modal-content">
+                <div class="modal-header bg-success text-white">
+                    <h5 class="modal-title"><i class="fas fa-camera"></i> QR Code Scan करा</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <ul class="nav nav-tabs mb-3" role="tablist">
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link active" id="camera-tab" data-bs-toggle="tab" data-bs-target="#camera-scan" type="button" role="tab">
+                                <i class="fas fa-camera"></i> Camera Scan
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="manual-tab" data-bs-toggle="tab" data-bs-target="#manual-scan" type="button" role="tab">
+                                <i class="fas fa-keyboard"></i> Manual Input
+                            </button>
+                        </li>
+                    </ul>
+                    
+                    <div class="tab-content">
+                        <!-- Camera Scanner Tab -->
+                        <div class="tab-pane fade show active" id="camera-scan" role="tabpanel">
+                            <div class="alert alert-info">
+                                <i class="fas fa-info-circle"></i> Camera वापरून QR code scan करा
+                            </div>
+                            <div id="qr-reader" style="width:100%; border: 2px solid #28a745; border-radius: 8px;"></div>
+                            <div id="qr-reader-results" class="mt-3"></div>
+                        </div>
+                        
+                        <!-- Manual Input Tab -->
+                        <div class="tab-pane fade" id="manual-scan" role="tabpanel">
+                            <div class="alert alert-info">
+                                <i class="fas fa-info-circle"></i> QR code scan करून मिळालेली माहिती येथे paste करा
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label fw-bold">Scanned QR Data:</label>
+                                <textarea class="form-control" id="qrScanInput" rows="8" placeholder="QR code scan करा आणि येथे paste करा..."></textarea>
+                            </div>
+                            <button class="btn btn-primary w-100" onclick="decodeQRData()">
+                                <i class="fas fa-search"></i> माहिती दाखवा
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                        <i class="fas fa-times"></i> बंद करा
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="qrCodeModal" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header bg-primary text-white">
+                    <h5 class="modal-title"><i class="fas fa-qrcode"></i> वस्तू QR Code</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body text-center" id="qrModalBody">
+                    <div class="mb-3">
+                        <h6 class="fw-bold" id="qrItemName"></h6>
+                        <small class="text-muted" id="qrItemDetails"></small>
+                    </div>
+                    <div id="qrCodeContainer" class="d-flex justify-content-center mb-3"></div>
+                    <div class="alert alert-info mb-0">
+                        <small><i class="fas fa-info-circle"></i> QR Code scan करून वस्तूची माहिती पहा</small>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                        <i class="fas fa-times"></i> बंद करा
+                    </button>
+                    <button type="button" class="btn btn-primary" onclick="printQRCode()">
+                        <i class="fas fa-print"></i> Print करा
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- QR Code Library -->
+    <!-- HTML5 QR Code Scanner Library -->
+    <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
 </html>
