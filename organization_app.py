@@ -16673,6 +16673,227 @@ def api_get_recent_changes():
     except Exception as e:
         return {'status': 'error', 'message': str(e)}
 
+@app.route('/kvk-dashboard')
+def kvk_dashboard():
+    """Direct dashboard access"""
+    session['logged_in_department'] = 'KVK'
+    
+    department = Department.query.filter_by(code='KVK', is_active=True).first()
+    if not department:
+        class TempDept:
+            def __init__(self):
+                self.code = 'KVK'
+                self.name = 'Agricultural Science Center'
+                self.marathi_name = 'कृषी विज्ञान केंद्र'
+                self.description = 'Agricultural Science Center'
+                self.color = '#8BC34A'
+        department = TempDept()
+    
+    announcements = Announcement.query.filter_by(department_code='KVK', is_active=True).order_by(Announcement.created_at.desc()).limit(5).all()
+    events = Event.query.filter_by(department_code='KVK', is_active=True).filter(Event.event_date >= datetime.utcnow()).order_by(Event.event_date.asc()).limit(5).all()
+    
+    # Load stock items
+    stock_items = load_stock_items('KVK')
+    
+    class TempUser:
+        def __init__(self):
+            self.username = 'KVK User'
+            self.department = 'KVK'
+            self.role = 'user'
+            self.is_authenticated = True
+    
+    temp_user = TempUser()
+    stats = {'total_students': 0, 'total_teachers': 0, 'total_classes': 0, 'total_announcements': len(announcements)}
+    today = datetime.now()
+    
+    return render_template('simple_org_dashboard.html',
+                         user=temp_user,
+                         department=department,
+                         announcements=announcements,
+                         events=events,
+                         stats=stats,
+                         today=today,
+                         logged_in_department='KVK',
+                         stock_items=stock_items)
+
+
+@app.route('/uvk-dashboard')
+def uvk_dashboard():
+    """Direct dashboard access"""
+    session['logged_in_department'] = 'UVK'
+    
+    department = Department.query.filter_by(code='UVK', is_active=True).first()
+    if not department:
+        class TempDept:
+            def __init__(self):
+                self.code = 'UVK'
+                self.name = 'Entrepreneurship Development Center'
+                self.marathi_name = 'उद्यमिता विकास केंद्र'
+                self.description = 'Entrepreneurship Development Center'
+                self.color = '#FF9800'
+        department = TempDept()
+    
+    announcements = Announcement.query.filter_by(department_code='UVK', is_active=True).order_by(Announcement.created_at.desc()).limit(5).all()
+    events = Event.query.filter_by(department_code='UVK', is_active=True).filter(Event.event_date >= datetime.utcnow()).order_by(Event.event_date.asc()).limit(5).all()
+    
+    # Load stock items
+    stock_items = load_stock_items('UVK')
+    
+    class TempUser:
+        def __init__(self):
+            self.username = 'UVK User'
+            self.department = 'UVK'
+            self.role = 'user'
+            self.is_authenticated = True
+    
+    temp_user = TempUser()
+    stats = {'total_students': 0, 'total_teachers': 0, 'total_classes': 0, 'total_announcements': len(announcements)}
+    today = datetime.now()
+    
+    return render_template('simple_org_dashboard.html',
+                         user=temp_user,
+                         department=department,
+                         announcements=announcements,
+                         events=events,
+                         stats=stats,
+                         today=today,
+                         logged_in_department='UVK',
+                         stock_items=stock_items)
+
+
+@app.route('/uac-dashboard')
+def uac_dashboard():
+    """Direct dashboard access"""
+    session['logged_in_department'] = 'UAC'
+    
+    department = Department.query.filter_by(code='UAC', is_active=True).first()
+    if not department:
+        class TempDept:
+            def __init__(self):
+                self.code = 'UAC'
+                self.name = 'Utkarsh Agro Food Processing Unit'
+                self.marathi_name = 'उत्कर्ष ऍग्रो कंपनी फूड प्रोसेसिंग'
+                self.description = 'Utkarsh Agro Food Processing Unit'
+                self.color = '#4CAF50'
+        department = TempDept()
+    
+    announcements = Announcement.query.filter_by(department_code='UAC', is_active=True).order_by(Announcement.created_at.desc()).limit(5).all()
+    events = Event.query.filter_by(department_code='UAC', is_active=True).filter(Event.event_date >= datetime.utcnow()).order_by(Event.event_date.asc()).limit(5).all()
+    
+    # Load stock items
+    stock_items = load_stock_items('UAC')
+    
+    class TempUser:
+        def __init__(self):
+            self.username = 'UAC User'
+            self.department = 'UAC'
+            self.role = 'user'
+            self.is_authenticated = True
+    
+    temp_user = TempUser()
+    stats = {'total_students': 0, 'total_teachers': 0, 'total_classes': 0, 'total_announcements': len(announcements)}
+    today = datetime.now()
+    
+    return render_template('simple_org_dashboard.html',
+                         user=temp_user,
+                         department=department,
+                         announcements=announcements,
+                         events=events,
+                         stats=stats,
+                         today=today,
+                         logged_in_department='UAC',
+                         stock_items=stock_items)
+
+
+@app.route('/vsc-dashboard')
+def vsc_dashboard():
+    """Direct dashboard access"""
+    session['logged_in_department'] = 'VSC'
+    
+    department = Department.query.filter_by(code='VSC', is_active=True).first()
+    if not department:
+        class TempDept:
+            def __init__(self):
+                self.code = 'VSC'
+                self.name = 'Vedayan Science Center'
+                self.marathi_name = 'वेदायन सायन्स सेंटर'
+                self.description = 'Vedayan Science Center'
+                self.color = '#2196F3'
+        department = TempDept()
+    
+    announcements = Announcement.query.filter_by(department_code='VSC', is_active=True).order_by(Announcement.created_at.desc()).limit(5).all()
+    events = Event.query.filter_by(department_code='VSC', is_active=True).filter(Event.event_date >= datetime.utcnow()).order_by(Event.event_date.asc()).limit(5).all()
+    
+    # Load stock items
+    stock_items = load_stock_items('VSC')
+    
+    class TempUser:
+        def __init__(self):
+            self.username = 'VSC User'
+            self.department = 'VSC'
+            self.role = 'user'
+            self.is_authenticated = True
+    
+    temp_user = TempUser()
+    stats = {'total_students': 0, 'total_teachers': 0, 'total_classes': 0, 'total_announcements': len(announcements)}
+    today = datetime.now()
+    
+    return render_template('simple_org_dashboard.html',
+                         user=temp_user,
+                         department=department,
+                         announcements=announcements,
+                         events=events,
+                         stats=stats,
+                         today=today,
+                         logged_in_department='VSC',
+                         stock_items=stock_items)
+
+
+@app.route('/ghm-dashboard')
+def ghm_dashboard():
+    """Direct dashboard access"""
+    session['logged_in_department'] = 'GHM'
+    
+    department = Department.query.filter_by(code='GHM', is_active=True).first()
+    if not department:
+        class TempDept:
+            def __init__(self):
+                self.code = 'GHM'
+                self.name = 'Guest House Management'
+                self.marathi_name = 'गेस्ट हाऊस मॅनेजमेंट'
+                self.description = 'Guest House Management'
+                self.color = '#E91E63'
+        department = TempDept()
+    
+    announcements = Announcement.query.filter_by(department_code='GHM', is_active=True).order_by(Announcement.created_at.desc()).limit(5).all()
+    events = Event.query.filter_by(department_code='GHM', is_active=True).filter(Event.event_date >= datetime.utcnow()).order_by(Event.event_date.asc()).limit(5).all()
+    
+    # Load stock items
+    stock_items = load_stock_items('GHM')
+    
+    class TempUser:
+        def __init__(self):
+            self.username = 'GHM User'
+            self.department = 'GHM'
+            self.role = 'user'
+            self.is_authenticated = True
+    
+    temp_user = TempUser()
+    stats = {'total_students': 0, 'total_teachers': 0, 'total_classes': 0, 'total_announcements': len(announcements)}
+    today = datetime.now()
+    
+    return render_template('simple_org_dashboard.html',
+                         user=temp_user,
+                         department=department,
+                         announcements=announcements,
+                         events=events,
+                         stats=stats,
+                         today=today,
+                         logged_in_department='GHM',
+                         stock_items=stock_items)
+
+
+
 @app.route('/api/mark-changes-read', methods=['POST'])
 def api_mark_changes_read():
     """API to mark all change notifications as read"""
