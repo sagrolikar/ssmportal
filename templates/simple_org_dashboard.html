@@ -35502,13 +35502,30 @@ Check browser console for detailed logs.`);
         
         // Auto-load stock items when stock tab is activated
         document.addEventListener('DOMContentLoaded', function() {
+            console.log('🚀 DOMContentLoaded fired');
+            
             // Listen for stock tab activation
             const stockTab = document.getElementById('stock-tab');
+            console.log('📌 Stock tab element:', stockTab);
+            
             if (stockTab) {
-                stockTab.addEventListener('shown.bs.tab', function() {
-                    console.log('📦 Stock tab activated - loading items');
+                console.log('✅ Stock tab found, adding event listener');
+                stockTab.addEventListener('shown.bs.tab', function(event) {
+                    console.log('📦 Stock tab activated event fired!', event);
+                    console.log('🔄 Calling loadStockItems()...');
                     loadStockItems();
                 });
+                
+                // Also add click listener as backup
+                stockTab.addEventListener('click', function() {
+                    console.log('👆 Stock tab clicked');
+                    setTimeout(function() {
+                        console.log('⏰ Delayed loadStockItems() call');
+                        loadStockItems();
+                    }, 500);
+                });
+            } else {
+                console.error('❌ Stock tab NOT found!');
             }
         });
     </script>
