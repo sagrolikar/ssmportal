@@ -5769,7 +5769,7 @@
                                                                         <td>{{ item['location'] or '-' }}</td>
                                                                         <td><small>{{ item['uploaded_at'] if item.get('uploaded_at') else '-' }}</small></td>
                                                                         <td class="text-center">
-                                                                            <button type="button" class="btn btn-sm btn-outline-primary qr-btn" data-item-index="{{ loop.index0 }}"><i class="fas fa-qrcode"></i> QR</button>
+                                                                            <button type="button" class="btn btn-sm btn-outline-primary" data-qr-item="{{ loop.index0 }}"><i class="fas fa-qrcode"></i> QR</button>
                                                                         </td>
                                                                     </tr>
                                                                     {% endfor %}
@@ -35933,16 +35933,6 @@ Check browser console for detailed logs.`);
                     </div>
                     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js">
         
-        // QR Button Click Handler - Event Delegation
-        document.addEventListener('click', function(e) {
-            if (e.target.closest('.qr-btn')) {
-                const btn = e.target.closest('.qr-btn');
-                const itemIndex = parseInt(btn.getAttribute('data-item-index'));
-                console.log('🎯 QR clicked for item:', itemIndex);
-                generateQRCode(itemIndex);
-            }
-        });
-        console.log('✅ QR button event listener registered');
 
         </script>
                     <script>
@@ -36088,4 +36078,21 @@ Check browser console for detailed logs.`);
     <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 
-</html>
+
+    <script>
+        // Very simple QR button handler
+        document.querySelectorAll('[data-qr-item]').forEach(btn => {
+            btn.addEventListener('click', function(e) {
+                e.preventDefault();
+                const itemIndex = parseInt(this.getAttribute('data-qr-item'));
+                console.log('QR clicked:', itemIndex);
+                
+                if (typeof generateQRCode === 'function') {
+                    generateQRCode(itemIndex);
+                } else {
+                    alert('QR function not ready. Please refresh the page.');
+                }
+            });
+        });
+    </script>
+    </html>
