@@ -35354,22 +35354,38 @@ Check browser console for detailed logs.`);
         
         function loadStockItems() {
             console.log('🔄 Loading stock items...');
+            console.log('📍 API URL: /api/get-stock-items');
+            
             fetch('/api/get-stock-items')
-                .then(response => response.json())
+                .then(response => {
+                    console.log('📥 Response status:', response.status);
+                    return response.json();
+                })
                 .then(data => {
+                    console.log('📊 API Response:', data);
                     if (data.success) {
                         allStockItems = data.items;
+                        console.log('📦 Items count:', data.count);
+                        console.log('📦 First item:', allStockItems[0]);
                         displayStockItems(allStockItems);
-                        document.getElementById('totalStockCount').textContent = data.count;
+                        const countEl = document.getElementById('totalStockCount');
+                        if (countEl) {
+                            countEl.textContent = data.count;
+                        } else {
+                            console.warn('⚠️ totalStockCount element not found!');
+                        }
                         console.log(`✅ Loaded ${data.count} stock items`);
+                        alert('✅ Stock loaded: ' + data.count + ' items');
                     } else {
                         console.error('❌ Error loading stock:', data.error);
                         showStockError(data.error);
+                        alert('❌ Stock load error: ' + data.error);
                     }
                 })
                 .catch(error => {
                     console.error('❌ Fetch error:', error);
                     showStockError('Server error: ' + error);
+                    alert('❌ API error: ' + error);
                 });
         }
         
