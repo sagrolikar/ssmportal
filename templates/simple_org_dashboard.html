@@ -5769,7 +5769,7 @@
                                                                         <td>{{ item['location'] or '-' }}</td>
                                                                         <td><small>{{ item['uploaded_at'] if item.get('uploaded_at') else '-' }}</small></td>
                                                                         <td class="text-center">
-                                                                            <button type="button" class="btn btn-sm btn-outline-primary qr-generate-btn" data-item-index="{{ loop.index0 }}">
+                                                                            <button type="button" class="btn btn-sm btn-outline-primary" onclick="showQRForItem({{ loop.index0 }})">
                                                                                 <i class="fas fa-qrcode"></i> Generate
                                                                             </button>
                                                                         </td>
@@ -35755,21 +35755,26 @@ Check browser console for detailed logs.`);
         });
 
 
-        // Event delegation for QR Generate buttons - prevents tab switching
-        document.addEventListener('click', function(e) {
-            const btn = e.target.closest('.qr-generate-btn');
-            if (btn) {
-                e.preventDefault();
-                e.stopPropagation();
-                e.stopImmediatePropagation();
-                
-                const itemIndex = btn.getAttribute('data-item-index');
-                console.log('🎯 QR Generate clicked for item:', itemIndex);
-                generateItemQR(parseInt(itemIndex));
+        // Prepare QR Modal before showing it
+        // Simple QR generation function
+        function showQRForItem(itemIndex) {
+            console.log('🎯 Show QR for item:', itemIndex);
+            
+            if (!stockItemsData || stockItemsData.length === 0) {
+                alert('❌ No stock items loaded');
                 return false;
             }
-        }, true);
-        console.log('✅ QR button event delegation ready');
+            
+            const item = stockItemsData[itemIndex];
+            if (!item) {
+                alert('❌ Item not found at index: ' + itemIndex);
+                return false;
+            }
+            
+            alert('QR for: ' + item.item_name + '\\nQuantity: ' + item.quantity + '\\n\\n(QR Modal coming soon)');
+            return false;
+        }
+
 
         function generateItemQR(itemIndex) {
             console.log('🔄 Generating QR for item index:', itemIndex);

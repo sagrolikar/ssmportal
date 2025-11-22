@@ -66,11 +66,11 @@ localPort = 44001
 externalPort = 5000
 
 [[ports]]
-localPort = 44983
-externalPort = 4200
+localPort = 44027
+externalPort = 8000
 
 [[ports]]
-localPort = 45959
-externalPort = 8000
+localPort = 44983
+externalPort = 4200
 
 [agent]
