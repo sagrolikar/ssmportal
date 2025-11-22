@@ -5769,8 +5769,8 @@
                                                                         <td>{{ item['location'] or '-' }}</td>
                                                                         <td><small>{{ item['uploaded_at'] if item.get('uploaded_at') else '-' }}</small></td>
                                                                         <td class="text-center">
-                                                                            <button type="button" class="btn btn-sm btn-outline-primary" onclick="showQRForItem({{ loop.index0 }})">
-                                                                                <i class="fas fa-qrcode"></i> Generate
+                                                                            <button type="button" class="btn btn-sm btn-outline-secondary" disabled>
+                                                                                <i class="fas fa-qrcode"></i> QR
                                                                             </button>
                                                                         </td>
                                                                     </tr>
@@ -35515,23 +35515,6 @@ Check browser console for detailed logs.`);
 
 
 
-        // Stock items data for QR generation
-        let stockItemsData = [];
-        
-        // Initialize stock items data from server
-        try {
-            {% if stock_items %}
-            stockItemsData = {{ stock_items | tojson | safe }};
-            console.log('📦 Stock items loaded for QR generation:', stockItemsData.length);
-            {% else %}
-            console.log('⚠️ No stock items available');
-            {% endif %}
-        } catch (e) {
-            console.error('❌ Failed to load stock items:', e);
-            stockItemsData = [];
-        }
-
-        // Generate QR Code for item
 
 
         // HTML5 QR Scanner instance
@@ -35757,25 +35740,6 @@ Check browser console for detailed logs.`);
 
         // Prepare QR Modal before showing it
         // Simple QR generation function
-        function showQRForItem(itemIndex) {
-            console.log('🎯 Show QR for item:', itemIndex);
-            
-            if (!stockItemsData || stockItemsData.length === 0) {
-                alert('❌ No stock items loaded');
-                return false;
-            }
-            
-            const item = stockItemsData[itemIndex];
-            if (!item) {
-                alert('❌ Item not found at index: ' + itemIndex);
-                return false;
-            }
-            
-            alert('QR for: ' + item.item_name + '\\nQuantity: ' + item.quantity + '\\n\\n(QR Modal coming soon)');
-            return false;
-        }
-
-
         function generateItemQR(itemIndex) {
             console.log('🔄 Generating QR for item index:', itemIndex);
             
