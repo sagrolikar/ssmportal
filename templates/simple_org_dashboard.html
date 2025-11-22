@@ -36099,6 +36099,22 @@ Check browser console for detailed logs.`);
     <!-- QR Code Library -->
     <!-- HTML5 QR Code Scanner Library -->
     <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js">
+        // Department-wise Stock Download for SANTHA
+        function downloadDepartmentStock() {
+            const dept = document.getElementById('deptStockSelect').value;
+            
+            if (!dept) {
+                alert('कृपया विभाग निवडा!');
+                return;
+            }
+            
+            console.log(`📥 Downloading stock for department: ${dept}`);
+            
+            // Download the file
+            window.location.href = `/api/export-department-stock/${dept}`;
+        }
+        
+</script>
 
 </html>

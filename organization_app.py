@@ -14129,6 +14129,57 @@ def upload_stock_excel():
     except Exception as e:
         return jsonify({'success': False, 'error': f'Upload error: {str(e)}'})
 
+@app.route('/api/export-department-stock/<department>')
+def export_department_stock(department):
+    """Export stock items for a specific department to Excel"""
+    try:
+        import pandas as pd
+        from io import BytesIO
+        
+        # Get stock items for department
+        items = StockItem.query.filter_by(department=department).order_by(StockItem.uploaded_at.desc()).all()
+        
+        if not items:
+            return jsonify({'success': False, 'error': f'{department} साठी कोणी स्टॉक items नाहीत'})
+        
+        # Convert to dataframe
+        data = []
+        for item in items:
+            data.append({
+                'वस्तूचे नाव': item.item_name,
+                'श्रेणी': item.category or '',
+                'संख्या': item.quantity,
+                'एकक': item.unit or '',
+                'दराची प्रति एकक': item.rate_per_unit or 0,
+                'एकूण मूल्य': item.total_value or 0,
+                'पुरवठादाराचे नाव': item.supplier_name or '',
+                'स्थिती': item.condition_status or '',
+                'स्थान': item.location or '',
+                'अपलोड दिनांक': item.uploaded_at.strftime('%d-%m-%Y %H:%M') if item.uploaded_at else ''
+            })
+        
+        df = pd.DataFrame(data)
+        
+        # Create Excel file
+        output = BytesIO()
+        with pd.ExcelWriter(output, engine='openpyxl') as writer:
+            df.to_excel(writer, sheet_name='Stock', index=False)
+        
+        output.seek(0)
+        
+        filename = f'{department}_Stock_{datetime.now().strftime("%Y%m%d_%H%M%S")}.xlsx'
+        
+        return send_file(
+            output,
+            mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            as_attachment=True,
+            download_name=filename
+        )
+        
+    except Exception as e:
+        print(f"❌ Export error: {str(e)}")
+        return jsonify({'success': False, 'error': f'Export failed: {str(e)}'})
+
 @app.route('/api/download-stock-template')
 def download_stock_template():
     """Download Excel template for stock upload"""
