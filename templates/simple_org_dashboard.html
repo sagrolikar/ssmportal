@@ -2272,9 +2272,9 @@
                                                     </div>
                                                     <div class="col-md-6">
                                                         <div class="list-group">
-                                                            <a href="#" class="list-group-item list-group-item-action">
+                                                            <button class="list-group-item list-group-item-action text-start" data-bs-toggle="pill" data-bs-target="#dept-wise-stock-tab" type="button">
                                                                 <i class="fas fa-chart-pie text-info"></i> Department-wise Stock
-                                                            </a>
+                                                            </button>
                                                             <a href="#" class="list-group-item list-group-item-action">
                                                                 <i class="fas fa-exclamation-triangle text-danger"></i> Low Stock Alert
                                                             </a>
@@ -2287,6 +2287,42 @@
                                                 {% endif %}
                                             </div>
                                         </div>
+                                    
+                                    <!-- Department-wise Stock Tab -->
+                                    <div class="tab-pane fade" id="dept-wise-stock-tab" role="tabpanel">
+                                        <div class="card mt-4">
+                                            <div class="card-body">
+                                                <h5 class="card-title mb-4"><i class="fas fa-boxes me-2"></i>विभागवार स्टॉक</h5>
+                                                <div class="row mb-4">
+                                                    <div class="col-md-8">
+                                                        <label class="form-label"><strong>विभाग:</strong></label>
+                                                        <select class="form-control form-control-lg" id="khareedi-dept-stock" onchange="loadKhareediStock()">
+                                                            <option>-- विभाग निवडा --</option>
+                                                            <option value="SCSHS">श्री छत्रपति</option>
+                                                            <option value="BBA">BBA</option>
+                                                            <option value="TCS">TCS</option>
+                                                            <option value="SCSSV">SCSSV</option>
+                                                            <option value="JBS">JBS</option>
+                                                            <option value="MES">MES</option>
+                                                            <option value="KVK">KVK</option>
+                                                            <option value="UVK">UVK</option>
+                                                            <option value="UAC">UAC</option>
+                                                            <option value="VSC">VSC</option>
+                                                            <option value="GHM">GHM</option>
+                                                        </select>
+                                                    </div>
+                                                    <div class="col-md-4 d-flex align-items-end">
+                                                        <button class="btn btn-success btn-lg w-100" onclick="downloadKhareediDeptStock()">
+                                                            <i class="fas fa-download me-1"></i>डाउनलोड
+                                                        </button>
+                                                    </div>
+                                                </div>
+                                                <div id="khareedi-stock-table" class="mt-3">
+                                                    <p class="text-muted">विभाग निवडा</p>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
                                     </div>
                                 </div>
                             </div>
@@ -36211,6 +36247,29 @@ Check browser console for detailed logs.`);
             window.location.href = `/api/export-department-stock/${dept}`;
         }
         
+
+        function loadKhareediStock() {
+            const dept = document.getElementById('khareedi-dept-stock').value;
+            const div = document.getElementById('khareedi-stock-table');
+            if (!dept) { div.innerHTML = '<p>विभाग निवडा</p>'; return; }
+            div.innerHTML = '<p><i class="fas fa-spinner fa-spin"></i></p>';
+            fetch(`/api/get-stock-items?department=${dept}`)
+                .then(r => r.json())
+                .then(d => {
+                    if (!d.success) { div.innerHTML = `<p class="text-danger">${d.error}</p>`; return; }
+                    let h = '<table class="table table-sm"><thead><tr><th>वस्तू</th><th>श्रेणी</th><th>संख्या</th><th>दर</th><th>एकूण</th></tr></thead><tbody>';
+                    if (d.items && d.items.length) {
+                        d.items.forEach(i => h += `<tr><td>${i.item_name}</td><td>${i.category||''}</td><td>${i.quantity}</td><td>₹${i.rate_per_unit||0}</td><td>₹${i.total_value||0}</td></tr>`);
+                    } else h += '<tr><td colspan="5" class="text-center text-muted">कोणी items नाहीत</td></tr>';
+                    h += '</tbody></table>';
+                    div.innerHTML = h;
+                }).catch(e => div.innerHTML = `<p class="text-danger">Error</p>`);
+        }
+        function downloadKhareediDeptStock() {
+            const dept = document.getElementById('khareedi-dept-stock').value;
+            if (!dept || dept === '-- विभाग निवडा --') { alert('विभाग निवडा'); return; }
+            window.location.href = `/api/export-department-stock/${dept}`;
+        }
 </script>
 
 </html>
