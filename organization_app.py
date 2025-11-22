@@ -14153,15 +14153,19 @@ def get_stock_counts():
 @app.route('/api/get-stock-items')
 def get_stock_items():
     """Get all stock items for the logged-in user's department"""
+    print("📊 GET-STOCK-ITEMS REQUEST RECEIVED!")
     try:
         if not current_user.is_authenticated:
+            print("❌ User not authenticated!")
             return jsonify({'success': False, 'error': 'कृपया प्रथम login करा'})
         
         from models import StockItem
         department = current_user.department
+        print(f"🏢 Department: {department}")
         
         # Get all stock items for this department
         stock_items = StockItem.query.filter_by(department=department).order_by(StockItem.uploaded_at.desc()).all()
+        print(f"📦 Found {len(stock_items)} items for {department}")
         
         items_list = []
         for item in stock_items:
