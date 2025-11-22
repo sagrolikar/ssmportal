@@ -14078,8 +14078,13 @@ def upload_stock_excel():
             try:
                 # Create new stock item
                 from models import StockItem
+                # Ensure department is not empty
+                if not department or department.strip() == '':
+                    print(f"⚠️ Empty department, using session fallback")
+                    department = session.get('logged_in_department', 'UNKNOWN')
+                
                 stock_item = StockItem(
-                    department=department,
+                    department=department.upper() if department else 'UNKNOWN',
                     item_name=str(row.get('वस्तूचे नाव', '')).strip(),
                     category=str(row.get('श्रेणी', '')).strip() if pd.notna(row.get('श्रेणी')) else None,
                     quantity=int(row.get('संख्या', 0)) if pd.notna(row.get('संख्या')) else 0,
