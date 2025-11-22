@@ -5769,7 +5769,7 @@
                                                                         <td>{{ item['location'] or '-' }}</td>
                                                                         <td><small>{{ item['uploaded_at'].strftime('%d-%m-%Y') if item.get('uploaded_at') else '-' }}</small></td>
                                                                         <td class="text-center">
-                                                                            <button class="btn btn-sm btn-outline-primary" onclick="generateItemQR({{ loop.index0 }})">
+                                                                            <button type="button" class="btn btn-sm btn-outline-primary" onclick="generateItemQR({{ loop.index0 }})">
                                                                                 <i class="fas fa-qrcode"></i> Generate
                                                                             </button>
                                                                         </td>
@@ -35524,7 +35524,6 @@ Check browser console for detailed logs.`);
         console.log('⚠️ No stock items available');
         {% endif %}
 
-        let stockItemsData = [];
 
         // Generate QR Code for item
 
