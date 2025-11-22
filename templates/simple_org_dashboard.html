@@ -35944,7 +35944,20 @@ Check browser console for detailed logs.`);
         });
         console.log('✅ QR button event listener registered');
 
-        </script>
+        
+        // QR Generate Button Click Handler
+        document.addEventListener('click', function(e) {
+            const qrBtn = e.target.closest('.qr-generate-btn');
+            if (qrBtn) {
+                const itemIndex = parseInt(qrBtn.getAttribute('data-item-index'));
+                console.log('🎯 QR clicked for item:', itemIndex);
+                if (typeof generateQRCode === 'function') {
+                    generateQRCode(itemIndex);
+                }
+            }
+        });
+        console.log('✅ QR button listener ready');
+</script>
                     <script>
                         setTimeout(function() {
                             new QRCode(document.getElementById('qr-print'), {

@@ -954,6 +954,26 @@ def relink_marks_after_upload(uploaded_students, teacher_class):
         }
 
 # STUDENT MANAGEMENT API ROUTES
+def load_stock_items(department_code):
+    """Load stock items for a department"""
+    stock_items = []
+    try:
+        with db.engine.connect() as conn:
+            from sqlalchemy import text
+            result = conn.execute(text(f"SELECT * FROM stock_items WHERE department = '{department_code}' ORDER BY uploaded_at DESC"))
+            raw_items = [dict(row._mapping) for row in result]
+            
+            for item in raw_items:
+                if item.get('uploaded_at'):
+                    item['uploaded_at'] = item['uploaded_at'].strftime('%d-%m-%Y') if hasattr(item['uploaded_at'], 'strftime') else str(item['uploaded_at'])
+                stock_items.append(item)
+        
+        print(f"✅ {department_code}: Loaded {len(stock_items)} stock items")
+    except Exception as e:
+        print(f"❌ Stock error for {department_code}: {e}")
+    
+    return stock_items
+
 @app.route('/school-reports/delete-student-main/<int:student_id>', methods=['DELETE'])
 def delete_student_from_main_data(student_id):
     """Delete a student from main uploaded data - NEW UNIFIED ROUTE"""
@@ -16397,6 +16417,10 @@ def bba_dashboard():
     stats = {'total_students': 180, 'total_teachers': 15, 'total_classes': 6, 'total_announcements': len(announcements)}
     today = datetime.now()
     
+    
+    
+    # Load stock items
+    stock_items = load_stock_items('BBA')
     return render_template('simple_org_dashboard.html',
                          user=temp_user,
                          department=department,
@@ -16404,7 +16428,8 @@ def bba_dashboard():
                          events=events,
                          stats=stats,
                          today=today,
-                         logged_in_department='BBA')
+                         logged_in_department='BBA',
+                         stock_items=stock_items)
 
 @app.route('/tcs-dashboard')
 def tcs_dashboard():
@@ -16436,6 +16461,10 @@ def tcs_dashboard():
     stats = {'total_students': 320, 'total_teachers': 22, 'total_classes': 10, 'total_announcements': len(announcements)}
     today = datetime.now()
     
+    
+    
+    # Load stock items
+    stock_items = load_stock_items('TCS')
     return render_template('simple_org_dashboard.html',
                          user=temp_user,
                          department=department,
@@ -16443,7 +16472,8 @@ def tcs_dashboard():
                          events=events,
                          stats=stats,
                          today=today,
-                         logged_in_department='TCS')
+                         logged_in_department='TCS',
+                         stock_items=stock_items)
 
 # Additional Educational Department Routes
 @app.route('/scssv-dashboard')
@@ -16476,6 +16506,10 @@ def scssv_dashboard():
     stats = {'total_students': 280, 'total_teachers': 20, 'total_classes': 8, 'total_announcements': len(announcements)}
     today = datetime.now()
     
+    
+    
+    # Load stock items
+    stock_items = load_stock_items('SCSSV')
     return render_template('simple_org_dashboard.html',
                          user=temp_user,
                          department=department,
@@ -16483,7 +16517,8 @@ def scssv_dashboard():
                          events=events,
                          stats=stats,
                          today=today,
-                         logged_in_department='SCSSV')
+                         logged_in_department='SCSSV',
+                         stock_items=stock_items)
 
 @app.route('/jbs-dashboard')
 def jbs_dashboard():
@@ -16515,6 +16550,10 @@ def jbs_dashboard():
     stats = {'total_students': 150, 'total_teachers': 12, 'total_classes': 6, 'total_announcements': len(announcements)}
     today = datetime.now()
     
+    
+    
+    # Load stock items
+    stock_items = load_stock_items('JBS')
     return render_template('simple_org_dashboard.html',
                          user=temp_user,
                          department=department,
@@ -16522,7 +16561,8 @@ def jbs_dashboard():
                          events=events,
                          stats=stats,
                          today=today,
-                         logged_in_department='JBS')
+                         logged_in_department='JBS',
+                         stock_items=stock_items)
 
 @app.route('/mes-dashboard')
 def mes_dashboard():
@@ -16554,6 +16594,10 @@ def mes_dashboard():
     stats = {'total_students': 200, 'total_teachers': 16, 'total_classes': 8, 'total_announcements': len(announcements)}
     today = datetime.now()
     
+    
+    
+    # Load stock items
+    stock_items = load_stock_items('MES')
     return render_template('simple_org_dashboard.html',
                          user=temp_user,
                          department=department,
@@ -16561,7 +16605,8 @@ def mes_dashboard():
                          events=events,
                          stats=stats,
                          today=today,
-                         logged_in_department='MES')
+                         logged_in_department='MES',
+                         stock_items=stock_items)
 
 # Change tracking utility functions
 def log_department_change(dept_code, dept_name, change_type, description, tab_section=None, changed_by='system', is_critical=False):
