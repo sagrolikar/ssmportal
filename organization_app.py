@@ -16321,15 +16321,24 @@ def scshs_dashboard():
     announcements = Announcement.query.filter_by(department_code='SCSHS', is_active=True).order_by(Announcement.created_at.desc()).limit(5).all()
     events = Event.query.filter_by(department_code='SCSHS', is_active=True).filter(Event.event_date >= datetime.utcnow()).order_by(Event.event_date.asc()).limit(5).all()
     
-    # Get stock items for this department (using text query to avoid context issues)
+    # Get stock items for this department
+    stock_items = []
     try:
-        from sqlalchemy import text
-        stock_query = text("SELECT * FROM stock_items WHERE department = :dept ORDER BY uploaded_at DESC")
-        result = db.session.execute(stock_query, {'dept': 'SCSHS'})
-        stock_items = [dict(row._mapping) for row in result]
+        # Use raw SQL to fetch stock items as dictionaries
+        with db.engine.connect() as conn:
+            from sqlalchemy import text
+            result = conn.execute(text("SELECT * FROM stock_items WHERE department = 'SCSHS' ORDER BY uploaded_at DESC"))
+            stock_items = [dict(row._mapping) for row in result]
+        
+        print(f"✅ SCSHS: Loaded {len(stock_items)} stock items")
+        if stock_items:
+            print(f"📦 Sample: {stock_items[0].get('item_name', 'N/A')}")
     except Exception as e:
-        print(f"Stock items fetch error: {e}")
-        stock_items = []
+        print(f"❌ Stock error: {e}")
+        import traceback
+        traceback.print_exc()
+    
+    print(f"🔍 Template will receive: {len(stock_items)} stock items")
     
     class TempUser:
         def __init__(self):
