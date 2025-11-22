@@ -16323,6 +16323,7 @@ def scshs_dashboard():
     
     # Get stock items for this department (using text query to avoid context issues)
     try:
+        from sqlalchemy import text
         stock_query = text("SELECT * FROM stock_items WHERE department = :dept ORDER BY uploaded_at DESC")
         result = db.session.execute(stock_query, {'dept': 'SCSHS'})
         stock_items = [dict(row._mapping) for row in result]
