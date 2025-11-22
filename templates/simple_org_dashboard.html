@@ -36193,7 +36193,7 @@ Check browser console for detailed logs.`);
 
         // Load department stock table for khareedi tab
         function loadDeptStockTable() {
-            const dept = document.getElementById('khareedi-dept-select').value;
+            const dept = document.getElementById('khareedi-dept-stock').value;
             const tableDiv = document.getElementById('deptStockTable');
             
             if (!dept) {
@@ -36242,16 +36242,20 @@ Check browser console for detailed logs.`);
         
         // Download department stock for khareedi tab
         function downloadKhareediDeptStock() {
-            const dept = document.getElementById('khareedi-dept-select').value;
-            if (!dept) {
+            const dept = document.getElementById('khareedi-dept-stock').value;
+            if (!dept || dept === '') {
                 alert('कृपया विभाग निवडा!');
                 return;
             }
+            console.log('Downloading for dept:', dept);
             window.location.href = `/api/export-department-stock/${dept}`;
         }
         
 
         function loadKhareediStock() {
+            // Make tab active
+            document.getElementById('dept-stock-subtab').classList.add('active');
+            document.getElementById('dept-wise-stock-tab').classList.add('show', 'active');
             const dept = document.getElementById('khareedi-dept-stock').value;
             if (!dept) return;
             
