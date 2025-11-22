@@ -16321,6 +16321,10 @@ def scshs_dashboard():
     announcements = Announcement.query.filter_by(department_code='SCSHS', is_active=True).order_by(Announcement.created_at.desc()).limit(5).all()
     events = Event.query.filter_by(department_code='SCSHS', is_active=True).filter(Event.event_date >= datetime.utcnow()).order_by(Event.event_date.asc()).limit(5).all()
     
+    # Get stock items for this department
+    from models import StockItem
+    stock_items = StockItem.query.filter_by(department='SCSHS').order_by(StockItem.uploaded_at.desc()).all()
+    
     class TempUser:
         def __init__(self):
             self.username = 'SCSHS User'
@@ -16339,7 +16343,8 @@ def scshs_dashboard():
                          events=events,
                          stats=stats,
                          today=today,
-                         logged_in_department='SCSHS')
+                         logged_in_department='SCSHS',
+                         stock_items=stock_items)
 
 @app.route('/bba-dashboard')
 def bba_dashboard():
