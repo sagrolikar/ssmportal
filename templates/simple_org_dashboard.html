@@ -5712,51 +5712,52 @@
                                                     <!-- Student Search -->
                                                     <div class="row mb-3">
                                                         <div class="col-md-4">
-                                                            <label class="form-label">विद्यार्थी शोधा:</label>
-                                                            <input type="text" class="form-control" id="studentSearch" placeholder="नाव किंवा ID टाका" onkeyup="searchStudentLive()">
-                                                        </div>
-                                                        <div class="col-md-3">
-                                                            <label class="form-label">वर्ग निवडा:</label>
-                                                            <select class="form-select" id="classFilter" onchange="filterByClass()">
-                                                                <option value="">सर्व वर्ग</option>
-                                                                <option value="8th">8वी</option>
-                                                                <option value="9th">9वी</option>
-                                                                <option value="10th">10वी</option>
-                                                                <option value="11th">11वी</option>
-                                                                <option value="12th">12वी</option>
-                                                            </select>
-                                                        </div>
-                                                        <div class="col-md-3">
-                                                            <label class="form-label">खोली:</label>
-                                                            <select class="form-select" id="roomFilter" onchange="filterByRoom()">
-                                                                <option value="">सर्व खोल्या</option>
-                                                                <option value="Room-1">खोली-1</option>
-                                                                <option value="Room-2">खोली-2</option>
-                                                                <option value="Room-3">खोली-3</option>
-                                                                <option value="Room-4">खोली-4</option>
-                                                            </select>
+                                                            <label class="form-label">वस्तु शोधा:</label>
+                                                            <input type="text" class="form-control" id="stockItemSearch" placeholder="वस्तुचे नाव शोधा" onkeyup="searchStockItemLive()">
                                                         </div>
                                                         <div class="col-md-2">
                                                             <label class="form-label">&nbsp;</label>
-                                                            <button class="btn btn-primary w-100" onclick="refreshStudentList()">
-                                                                <i class="fas fa-sync"></i> Refresh
+                                                            <button class="btn btn-primary w-100" onclick="loadStockItems()">
+                                                                <i class="fas fa-sync"></i> सध्याचा Stock
                                                             </button>
                                                         </div>
                                                     </div>
                                                     
-                                                    <!-- Student List -->
-                                                    <div class="row">
-                                                        <div class="col-md-6">
-                                                            <h6>विद्यार्थी यादी:</h6>
-                                                            <div class="list-group" id="studentList" style="max-height: 300px; overflow-y: auto;">
-                                                                <div class="list-group-item text-center text-muted">
-                                                                    <i class="fas fa-search"></i><br>
-                                                                    विद्यार्थी शोधा...
-                                                                </div>
-                                                            </div>
+                                                    
+                                                    <!-- Stock Items Table -->
+                                                    <div class="table-responsive">
+                                                        <table class="table table-bordered table-hover" id="stockItemsTable">
+                                                            <thead class="table-light">
+                                                                <tr>
+                                                                    <th>अ.क्र.</th>
+                                                                    <th>वस्तूचे नाव</th>
+                                                                    <th>श्रेणी</th>
+                                                                    <th>संख्या</th>
+                                                                    <th>एकक</th>
+                                                                    <th>दर/एकक</th>
+                                                                    <th>एकूण मूल्य</th>
+                                                                    <th>स्थिती</th>
+                                                                    <th>स्थान</th>
+                                                                    <th>upload दिनांक</th>
+                                                                </tr>
+                                                            </thead>
+                                                            <tbody id="stockItemsBody">
+                                                                <tr>
+                                                                    <td colspan="10" class="text-center text-muted">
+                                                                        <i class="fas fa-box-open fa-2x mb-2"></i><br>
+                                                                        Stock items येथे दिसतील<br>
+                                                                        <small>Excel Upload करा किंवा Refresh करा</small>
+                                                                    </td>
+                                                                </tr>
+                                                            </tbody>
+                                                        </table>
+                                                        <div id="stockItemsCount" class="text-muted mt-2">
+                                                            <strong>एकूण वस्तू:</strong> <span id="totalStockCount">0</span>
                                                         </div>
+                                                    </div>
+                                                    
                                                         <div class="col-md-6">
-                                                            <h6>निवडलेला विद्यार्थी:</h6>
+                                                            <h6>निवडलेली वस्तु:</h6>
                                                             <div class="card" id="selectedStudentCard" style="display: none;">
                                                                 <div class="card-body">
                                                                     <h6 id="selectedStudentName">-</h6>
@@ -9005,7 +9006,7 @@
                 if (data.success) {
                     alert('यशस्वी! ' + data.uploaded_count + ' items upload झाले आहेत.');
                     fileInput.value = ''; // Clear file input
-                    viewCurrentStock(); // Refresh stock view
+                    loadStockItems(); // Refresh stock table
                 } else {
                     alert('Error: ' + (data.error || 'Upload failed'));
                 }
@@ -9026,7 +9027,7 @@
         }
         
         function viewCurrentStock() {
-            window.open('/api/view-department-stock?dept={{ department.code }}', '_blank');
+            loadStockItems(); // Load and display current stock in table below
         }
         
         function viewAllDepartmentStock() {
@@ -11651,7 +11652,7 @@
                             <button class="btn btn-success me-2" onclick="exportStudentData()">
                                 <i class="fas fa-file-excel me-2"></i>Excel Export
                             </button>
-                            <button class="btn btn-primary" onclick="refreshStudentList()">
+                            <button class="btn btn-primary" onclick="loadStockItems()">
                                 <i class="fas fa-sync me-2"></i>Refresh
                             </button>
                         </div>
@@ -35347,6 +35348,120 @@ Check browser console for detailed logs.`);
             reader.readAsText(file);
         }
         
+        
+        // 📦 Stock Management Functions
+        let allStockItems = []; // Store all stock items
+        
+        function loadStockItems() {
+            console.log('🔄 Loading stock items...');
+            fetch('/api/get-stock-items')
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        allStockItems = data.items;
+                        displayStockItems(allStockItems);
+                        document.getElementById('totalStockCount').textContent = data.count;
+                        console.log(`✅ Loaded ${data.count} stock items`);
+                    } else {
+                        console.error('❌ Error loading stock:', data.error);
+                        showStockError(data.error);
+                    }
+                })
+                .catch(error => {
+                    console.error('❌ Fetch error:', error);
+                    showStockError('Server error: ' + error);
+                });
+        }
+        
+        function displayStockItems(items) {
+            const tbody = document.getElementById('stockItemsBody');
+            if (!tbody) return;
+            
+            if (!items || items.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="10" class="text-center text-muted">
+                            <i class="fas fa-box-open fa-2x mb-2"></i><br>
+                            कोणतेही stock items नाहीत<br>
+                            <small>Excel file upload करा</small>
+                        </td>
+                    </tr>`;
+                return;
+            }
+            
+            let html = '';
+            items.forEach((item, index) => {
+                html += `
+                    <tr>
+                        <td>${index + 1}</td>
+                        <td><strong>${item.item_name}</strong></td>
+                        <td>${item.category}</td>
+                        <td class="text-center"><span class="badge bg-primary">${item.quantity}</span></td>
+                        <td>${item.unit}</td>
+                        <td class="text-end">₹${item.rate_per_unit.toFixed(2)}</td>
+                        <td class="text-end"><strong>₹${item.total_value.toFixed(2)}</strong></td>
+                        <td><span class="badge ${getStatusBadgeClass(item.condition_status)}">${item.condition_status}</span></td>
+                        <td>${item.location}</td>
+                        <td><small>${item.uploaded_at}</small></td>
+                    </tr>`;
+            });
+            tbody.innerHTML = html;
+        }
+        
+        function getStatusBadgeClass(status) {
+            if (status === 'चांगली') return 'bg-success';
+            if (status === 'मध्यम') return 'bg-warning';
+            if (status === 'खराब') return 'bg-danger';
+            return 'bg-secondary';
+        }
+        
+        function searchStockItemLive() {
+            const searchText = document.getElementById('stockItemSearch')?.value?.toLowerCase() || '';
+            
+            if (!searchText) {
+                // Show all items if search is empty
+                displayStockItems(allStockItems);
+                return;
+            }
+            
+            // Filter items by name, category, or location
+            const filteredItems = allStockItems.filter(item => {
+                return (
+                    item.item_name.toLowerCase().includes(searchText) ||
+                    item.category.toLowerCase().includes(searchText) ||
+                    item.location.toLowerCase().includes(searchText)
+                );
+            });
+            
+            displayStockItems(filteredItems);
+            document.getElementById('totalStockCount').textContent = 
+                `${filteredItems.length} / ${allStockItems.length}`;
+        }
+        
+        function showStockError(message) {
+            const tbody = document.getElementById('stockItemsBody');
+            if (tbody) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="10" class="text-center text-danger">
+                            <i class="fas fa-exclamation-triangle fa-2x mb-2"></i><br>
+                            <strong>त्रुटी:</strong> ${message}
+                        </td>
+                    </tr>`;
+            }
+        }
+        
+        // Auto-load stock items when stock tab is activated
+        document.addEventListener('DOMContentLoaded', function() {
+            // Listen for stock tab activation
+            const stockTab = document.getElementById('stock-tab');
+            if (stockTab) {
+                stockTab.addEventListener('shown.bs.tab', function() {
+                    console.log('📦 Stock tab activated - loading items');
+                    loadStockItems();
+                });
+            }
+        });
     </script>
 </body>
 </html>

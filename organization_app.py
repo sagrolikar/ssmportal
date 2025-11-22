@@ -14141,6 +14141,42 @@ def get_stock_counts():
     except Exception as e:
         return jsonify({'success': False, 'error': str(e)})
 
+@app.route('/api/get-stock-items')
+def get_stock_items():
+    """Get all stock items for the logged-in user's department"""
+    try:
+        if not current_user.is_authenticated:
+            return jsonify({'success': False, 'error': 'कृपया प्रथम login करा'})
+        
+        from models import StockItem
+        department = current_user.department
+        
+        # Get all stock items for this department
+        stock_items = StockItem.query.filter_by(department=department).order_by(StockItem.uploaded_at.desc()).all()
+        
+        items_list = []
+        for item in stock_items:
+            items_list.append({
+                'id': item.id,
+                'item_name': item.item_name,
+                'category': item.category or '-',
+                'quantity': item.quantity,
+                'unit': item.unit or 'पीस',
+                'rate_per_unit': item.rate_per_unit or 0,
+                'total_value': item.total_value or 0,
+                'supplier_name': item.supplier_name or '-',
+                'condition_status': item.condition_status or 'चांगली',
+                'location': item.location or '-',
+                'remarks': item.remarks or '-',
+                'uploaded_at': item.uploaded_at.strftime('%d-%m-%Y') if item.uploaded_at else '-'
+            })
+        
+        return jsonify({'success': True, 'items': items_list, 'count': len(items_list)})
+        
+    except Exception as e:
+        print(f"Error getting stock items: {e}")
+        return jsonify({'success': False, 'error': str(e)})
+
 @app.context_processor
 def inject_cache_buster():
     """Add timestamp for cache busting"""
