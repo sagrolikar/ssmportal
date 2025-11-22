@@ -36251,19 +36251,38 @@ Check browser console for detailed logs.`);
         function loadKhareediStock() {
             const dept = document.getElementById('khareedi-dept-stock').value;
             const div = document.getElementById('khareedi-stock-table');
-            if (!dept) { div.innerHTML = '<p>विभाग निवडा</p>'; return; }
-            div.innerHTML = '<p><i class="fas fa-spinner fa-spin"></i></p>';
+            if (!dept) { 
+                div.innerHTML = '<p class="text-muted">विभाग निवडा</p>'; 
+                return; 
+            }
+            
+            // Activate the tab
+            const tabBtn = document.querySelector('[data-bs-target="#dept-wise-stock-tab"]');
+            if (tabBtn) {
+                const tab = new bootstrap.Tab(tabBtn);
+                tab.show();
+            }
+            
+            div.innerHTML = '<p class="text-center"><i class="fas fa-spinner fa-spin me-2"></i>Loading...</p>';
+            
             fetch(`/api/get-stock-items?department=${dept}`)
                 .then(r => r.json())
                 .then(d => {
-                    if (!d.success) { div.innerHTML = `<p class="text-danger">${d.error}</p>`; return; }
-                    let h = '<table class="table table-sm"><thead><tr><th>वस्तू</th><th>श्रेणी</th><th>संख्या</th><th>दर</th><th>एकूण</th></tr></thead><tbody>';
+                    if (!d.success) { 
+                        div.innerHTML = `<p class="text-danger"><i class="fas fa-exclamation-circle me-2"></i>${d.error}</p>`; 
+                        return; 
+                    }
+                    let h = '<table class="table table-sm table-bordered"><thead class="table-success"><tr><th>वस्तू</th><th>श्रेणी</th><th>संख्या</th><th>दर</th><th>एकूण</th></tr></thead><tbody>';
                     if (d.items && d.items.length) {
                         d.items.forEach(i => h += `<tr><td>${i.item_name}</td><td>${i.category||''}</td><td>${i.quantity}</td><td>₹${i.rate_per_unit||0}</td><td>₹${i.total_value||0}</td></tr>`);
                     } else h += '<tr><td colspan="5" class="text-center text-muted">कोणी items नाहीत</td></tr>';
                     h += '</tbody></table>';
                     div.innerHTML = h;
-                }).catch(e => div.innerHTML = `<p class="text-danger">Error</p>`);
+                })
+                .catch(e => {
+                    console.error(e);
+                    div.innerHTML = `<p class="text-danger"><i class="fas fa-exclamation-triangle me-2"></i>Error loading stock</p>`;
+                });
         }
         function downloadKhareediDeptStock() {
             const dept = document.getElementById('khareedi-dept-stock').value;
