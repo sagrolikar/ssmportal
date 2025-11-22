@@ -5769,7 +5769,7 @@
                                                                         <td>{{ item['location'] or '-' }}</td>
                                                                         <td><small>{{ item['uploaded_at'] if item.get('uploaded_at') else '-' }}</small></td>
                                                                         <td class="text-center">
-                                                                            <button type="button" class="btn btn-sm btn-outline-primary" data-item-index="{{ loop.index0 }}" onclick="event.preventDefault(); event.stopPropagation(); generateItemQR(this.getAttribute('data-item-index'));">
+                                                                            <button type="button" class="btn btn-sm btn-outline-primary qr-generate-btn" data-item-index="{{ loop.index0 }}">
                                                                                 <i class="fas fa-qrcode"></i> Generate
                                                                             </button>
                                                                         </td>
@@ -35513,17 +35513,23 @@ Check browser console for detailed logs.`);
         document.addEventListener('DOMContentLoaded', function() {
             console.log('🚀 DOMContentLoaded fired');
 
+
+
         // Stock items data for QR generation
-
+        let stockItemsData = [];
+        
         // Initialize stock items data from server
-        {% if stock_items %}
-        stockItemsData = {{ stock_items | tojson | safe }};
-        console.log('📦 Stock items loaded for QR generation:', stockItemsData.length);
-        {% else %}
-        stockItemsData = [];
-        console.log('⚠️ No stock items available');
-        {% endif %}
-
+        try {
+            {% if stock_items %}
+            stockItemsData = {{ stock_items | tojson | safe }};
+            console.log('📦 Stock items loaded for QR generation:', stockItemsData.length);
+            {% else %}
+            console.log('⚠️ No stock items available');
+            {% endif %}
+        } catch (e) {
+            console.error('❌ Failed to load stock items:', e);
+            stockItemsData = [];
+        }
 
         // Generate QR Code for item
 
@@ -35748,6 +35754,22 @@ Check browser console for detailed logs.`);
             }
         });
 
+
+        // Event delegation for QR Generate buttons - prevents tab switching
+        document.addEventListener('click', function(e) {
+            const btn = e.target.closest('.qr-generate-btn');
+            if (btn) {
+                e.preventDefault();
+                e.stopPropagation();
+                e.stopImmediatePropagation();
+                
+                const itemIndex = btn.getAttribute('data-item-index');
+                console.log('🎯 QR Generate clicked for item:', itemIndex);
+                generateItemQR(parseInt(itemIndex));
+                return false;
+            }
+        }, true);
+        console.log('✅ QR button event delegation ready');
 
         function generateItemQR(itemIndex) {
             console.log('🔄 Generating QR for item index:', itemIndex);
