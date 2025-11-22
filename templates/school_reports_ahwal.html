@@ -3829,16 +3829,23 @@
                 
                 // Calculate subject-wise statistics
                 const subjectStats = {};
-                console.log('🔍 DEBUG: savedMarks keys:', Object.keys(savedMarks).slice(0, 5));
-                console.log('🔍 DEBUG: First student roll:', students[0]?.roll, students[0]?.roll_no);
+                console.log('🔍 DEBUG: savedMarks keys:', Object.keys(savedMarks).slice(0, 10));
+                console.log('🔍 DEBUG: savedMarks sample:', savedMarks[Object.keys(savedMarks)[0]]);
+                console.log('🔍 DEBUG: First 3 students:', students.slice(0, 3).map(s => ({roll: s.roll, roll_no: s.roll_no, name: s.name})));
+                console.log('🔍 DEBUG: subjects array:', subjects);
                 
                 subjects.forEach(subject => {
                     let appeared = 0, pass = 0, fail = 0, absent = 0;
                     
                     students.forEach(student => {
-                        // Normalize roll number (remove leading zeros for lookup)
-                        const rollKey = String(student.roll_no || student.roll || '').replace(/^0+/, '') || student.roll_no || student.roll;
-                        const studentMarks = savedMarks[rollKey] || {};
+                        // Try multiple roll number formats for lookup
+                        const studentRoll = student.roll || student.roll_no;
+                        const rollKey1 = String(studentRoll);  // As-is
+                        const rollKey2 = String(studentRoll).replace(/^0+/, '');  // Remove leading zeros
+                        const rollKey3 = String(studentRoll).padStart(2, '0');  // Add leading zero if needed
+                        
+                        // Try all possible keys
+                        const studentMarks = savedMarks[rollKey1] || savedMarks[rollKey2] || savedMarks[rollKey3] || {};
                         const mark = studentMarks[subject];
                         
                         if (mark !== undefined && mark !== null && mark !== '-' && mark !== 'A') {
@@ -4277,16 +4284,23 @@
                 
                 // Calculate subject-wise statistics
                 const subjectStats = {};
-                console.log('🔍 DEBUG: savedMarks keys:', Object.keys(savedMarks).slice(0, 5));
-                console.log('🔍 DEBUG: First student roll:', students[0]?.roll, students[0]?.roll_no);
+                console.log('🔍 DEBUG: savedMarks keys:', Object.keys(savedMarks).slice(0, 10));
+                console.log('🔍 DEBUG: savedMarks sample:', savedMarks[Object.keys(savedMarks)[0]]);
+                console.log('🔍 DEBUG: First 3 students:', students.slice(0, 3).map(s => ({roll: s.roll, roll_no: s.roll_no, name: s.name})));
+                console.log('🔍 DEBUG: subjects array:', subjects);
                 
                 subjects.forEach(subject => {
                     let appeared = 0, pass = 0, fail = 0, absent = 0;
                     
                     students.forEach(student => {
-                        // Normalize roll number (remove leading zeros for lookup)
-                        const rollKey = String(student.roll_no || student.roll || '').replace(/^0+/, '') || student.roll_no || student.roll;
-                        const studentMarks = savedMarks[rollKey] || {};
+                        // Try multiple roll number formats for lookup
+                        const studentRoll = student.roll || student.roll_no;
+                        const rollKey1 = String(studentRoll);  // As-is
+                        const rollKey2 = String(studentRoll).replace(/^0+/, '');  // Remove leading zeros
+                        const rollKey3 = String(studentRoll).padStart(2, '0');  // Add leading zero if needed
+                        
+                        // Try all possible keys
+                        const studentMarks = savedMarks[rollKey1] || savedMarks[rollKey2] || savedMarks[rollKey3] || {};
                         const mark = studentMarks[subject];
                         
                         if (mark !== undefined && mark !== null && mark !== '-' && mark !== 'A') {
