@@ -2064,6 +2064,11 @@
                                             <i class="fas fa-boxes"></i> स्टॉक रेकॉर्ड
                                         </button>
                                     </li>
+                                    <li class="nav-item" role="presentation">
+                                        <button class="nav-link" id="dept-stock-subtab" data-bs-toggle="pill" data-bs-target="#dept-wise-stock-tab" type="button" role="tab">
+                                            <i class="fas fa-chart-pie"></i> विभागवार स्टॉक
+                                        </button>
+                                    </li>
                                 </ul>
                                 
                                 <!-- Sub-tab content -->
@@ -2272,9 +2277,7 @@
                                                     </div>
                                                     <div class="col-md-6">
                                                         <div class="list-group">
-                                                            <button class="list-group-item list-group-item-action text-start" type="button" onclick="document.getElementById('dept-wise-stock-tab').scrollIntoView({behavior: 'smooth'})">
-                                                                <i class="fas fa-chart-pie text-info"></i> Department-wise Stock
-                                                            </button>
+                                                            
                                                             <a href="#" class="list-group-item list-group-item-action">
                                                                 <i class="fas fa-exclamation-triangle text-danger"></i> Low Stock Alert
                                                             </a>
