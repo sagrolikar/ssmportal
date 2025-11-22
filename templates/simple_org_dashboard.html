@@ -5629,189 +5629,50 @@
                         </div>
                     </div>
                     {% else %}
-
-                    <!-- 📦 Stock Management Sub-tabs (Moved to Top for Visibility) -->
-                    <div class="row mb-4">
-                        <div class="col-12">
-                            <ul class="nav nav-pills mb-3" id="stockSubTabs" role="tablist" style="background: #f8f9fa; padding: 10px; border-radius: 8px;">
-                                <li class="nav-item" role="presentation">
-                                    <button class="nav-link active" id="view-stock-tab" data-bs-toggle="pill" 
-                                            data-bs-target="#view-stock" type="button" role="tab">
-                                        <i class="fas fa-eye"></i> सध्याचा Stock
-                                    </button>
-                                </li>
-                                <li class="nav-item" role="presentation">
-                                    <button class="nav-link" id="add-stock-tab" data-bs-toggle="pill" 
-                                            data-bs-target="#add-stock" type="button" role="tab">
-                                        <i class="fas fa-plus-circle"></i> नवीन Entry
-                                    </button>
-                                </li>
-                                <li class="nav-item" role="presentation">
-                                    <button class="nav-link" id="upload-stock-tab" data-bs-toggle="pill" 
-                                            data-bs-target="#upload-stock" type="button" role="tab">
-                                        <i class="fas fa-file-excel"></i> Excel Upload
-                                    </button>
-                                </li>
-                            </ul>
-                            
-                            <div class="tab-content" id="stockSubTabContent">
-                                <!-- View Stock Tab -->
-                                <div class="tab-pane fade show active" id="view-stock" role="tabpanel">
-                                    <div class="card">
-                                        <div class="card-header bg-primary text-white">
-                                            <h6 class="mb-0"><i class="fas fa-eye me-2"></i>सध्याचा Stock पहा</h6>
-                                        </div>
-                                        <div class="card-body">
-                                            <div class="row mb-3">
-                                                <div class="col-md-4">
-                                                    <input type="text" class="form-control" id="stockItemSearch" 
-                                                           placeholder="वस्तु शोधा..." onkeyup="searchStockItemLive()">
-                                                </div>
-                                                <div class="col-md-2">
-                                                    <button class="btn btn-primary w-100" onclick="loadStockItems()">
-                                                        <i class="fas fa-sync"></i> Refresh
-                                                    </button>
-                                                </div>
-                                            </div>
-                                            
-                                            <div class="table-responsive">
-                                                <table class="table table-bordered table-hover table-sm" id="stockItemsTable">
-                                                    <thead class="table-light">
-                                                        <tr>
-                                                            <th>अ.क्र.</th>
-                                                            <th>वस्तूचे नाव</th>
-                                                            <th>श्रेणी</th>
-                                                            <th>संख्या</th>
-                                                            <th>एकक</th>
-                                                            <th>दर/एकक</th>
-                                                            <th>एकूण मूल्य</th>
-                                                            <th>स्थिती</th>
-                                                            <th>स्थान</th>
-                                                            <th>दिनांक</th>
-                                                        </tr>
-                                                    </thead>
-                                                    <tbody id="stockItemsBody">
-                                                        <tr>
-                                                            <td colspan="10" class="text-center text-muted py-4">
-                                                                <i class="fas fa-box-open fa-3x mb-3 d-block"></i>
-                                                                <strong>Stock items येथे दिसतील</strong><br>
-                                                                <small>Excel Upload करा किंवा Manual Entry करा</small>
-                                                            </td>
-                                                        </tr>
-                                                    </tbody>
-                                                </table>
-                                                <div id="stockItemsCount" class="text-muted mt-2">
-                                                    <strong>एकूण वस्तू:</strong> <span id="totalStockCount">0</span>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </div>
+                    <!-- Schools: Stock Management with Excel Upload -->
+                    <div class="row">
+                        <div class="col-md-12 mb-4">
+                            <!-- Excel Upload Section -->
+                            <div class="card" style="background: linear-gradient(135deg, #e3f2fd, #bbdefb); border: 2px solid #2196f3;">
+                                <div class="card-header text-center" style="background: linear-gradient(135deg, #2196f3, #1976d2); color: white;">
+                                    <h5 class="mb-0">
+                                        <i class="fas fa-file-excel me-2"></i>विभागीय साहित्य यादी Upload करा
+                                    </h5>
                                 </div>
-                                
-                                <!-- Add New Stock Entry Tab -->
-                                <div class="tab-pane fade" id="add-stock" role="tabpanel">
-                                    <div class="card">
-                                        <div class="card-header bg-success text-white">
-                                            <h6 class="mb-0"><i class="fas fa-plus-circle me-2"></i>नवीन Stock Entry</h6>
-                                        </div>
-                                        <div class="card-body">
-                                            <form id="newStockEntryForm">
-                                                <div class="row">
-                                                    <div class="col-md-6 mb-3">
-                                                        <label class="form-label">वस्तूचे नाव <span class="text-danger">*</span></label>
-                                                        <input type="text" class="form-control" id="newItemName" required>
-                                                    </div>
-                                                    <div class="col-md-6 mb-3">
-                                                        <label class="form-label">श्रेणी</label>
-                                                        <select class="form-select" id="newItemCategory">
-                                                            <option value="">निवडा</option>
-                                                            <option value="इलेक्ट्रॉनिक्स">इलेक्ट्रॉनिक्स</option>
-                                                            <option value="फर्निचर">फर्निचर</option>
-                                                            <option value="लेखन साहित्य">लेखन साहित्य</option>
-                                                            <option value="इतर">इतर</option>
-                                                        </select>
-                                                    </div>
-                                                    <div class="col-md-4 mb-3">
-                                                        <label class="form-label">संख्या <span class="text-danger">*</span></label>
-                                                        <input type="number" class="form-control" id="newItemQuantity" min="1" value="1" required>
-                                                    </div>
-                                                    <div class="col-md-4 mb-3">
-                                                        <label class="form-label">एकक <span class="text-danger">*</span></label>
-                                                        <select class="form-select" id="newItemUnit" required>
-                                                            <option value="पीस">पीस</option>
-                                                            <option value="किलो">किलो</option>
-                                                            <option value="डझन">डझन</option>
-                                                        </select>
-                                                    </div>
-                                                    <div class="col-md-4 mb-3">
-                                                        <label class="form-label">दर/एकक (₹)</label>
-                                                        <input type="number" class="form-control" id="newItemRate" min="0" step="0.01" 
-                                                               onchange="calculateTotalValue()">
-                                                    </div>
-                                                    <div class="col-md-4 mb-3">
-                                                        <label class="form-label">एकूण मूल्य (₹)</label>
-                                                        <input type="number" class="form-control" id="newItemTotalValue" readonly>
-                                                    </div>
-                                                    <div class="col-md-4 mb-3">
-                                                        <label class="form-label">स्थिती</label>
-                                                        <select class="form-select" id="newItemCondition">
-                                                            <option value="चांगली">चांगली</option>
-                                                            <option value="मध्यम">मध्यम</option>
-                                                        </select>
-                                                    </div>
-                                                    <div class="col-md-4 mb-3">
-                                                        <label class="form-label">स्थान</label>
-                                                        <input type="text" class="form-control" id="newItemLocation">
-                                                    </div>
-                                                    <div class="col-12 text-center mt-3">
-                                                        <button type="submit" class="btn btn-success btn-lg px-5">
-                                                            <i class="fas fa-save me-2"></i>Save Entry
-                                                        </button>
-                                                        <button type="reset" class="btn btn-secondary btn-lg px-4 ms-2">
-                                                            <i class="fas fa-undo me-2"></i>Clear
-                                                        </button>
-                                                    </div>
+                                <div class="card-body">
+                                    <form id="stockUploadForm" enctype="multipart/form-data">
+                                        <div class="row align-items-center">
+                                            <div class="col-md-8">
+                                                <div class="input-group">
+                                                    <input type="file" class="form-control" id="stockExcelFile" 
+                                                           accept=".xlsx,.xls" required>
+                                                    <label class="input-group-text" for="stockExcelFile">
+                                                        <i class="fas fa-upload"></i>
+                                                    </label>
                                                 </div>
-                                            </form>
-                                        </div>
-                                    </div>
-                                </div>
-                                
-                                <!-- Excel Upload Tab -->
-                                <div class="tab-pane fade" id="upload-stock" role="tabpanel">
-                                    <div class="card" style="background: linear-gradient(135deg, #e3f2fd, #bbdefb); border: 2px solid #2196f3;">
-                                        <div class="card-header text-center" style="background: linear-gradient(135deg, #2196f3, #1976d2); color: white;">
-                                            <h6 class="mb-0">
-                                                <i class="fas fa-file-excel me-2"></i>विभागीय साहित्य यादी Upload करा
-                                            </h6>
-                                        </div>
-                                        <div class="card-body">
-                                            <form id="stockUploadForm" enctype="multipart/form-data">
-                                                <div class="row align-items-center">
-                                                    <div class="col-md-8">
-                                                        <input type="file" class="form-control" id="stockExcelFile" accept=".xlsx,.xls" required>
-                                                    </div>
-                                                    <div class="col-md-4 text-center">
-                                                        <button type="button" class="btn btn-success btn-lg w-100" onclick="uploadStockFile()">
-                                                            <i class="fas fa-cloud-upload-alt"></i> Upload करा
-                                                        </button>
-                                                    </div>
-                                                </div>
-                                            </form>
-                                            <div class="mt-3 text-center">
-                                                <button class="btn btn-outline-primary me-2" onclick="downloadStockTemplate()">
-                                                    <i class="fas fa-download"></i> Template Download
+                                                <small class="text-muted">
+                                                    * फक्त Excel files (.xlsx, .xls) upload करा
+                                                </small>
+                                            </div>
+                                            <div class="col-md-4 text-center">
+                                                <button type="button" class="btn btn-success btn-lg" onclick="uploadStockFile()">
+                                                    <i class="fas fa-cloud-upload-alt"></i> Upload करा
                                                 </button>
                                             </div>
                                         </div>
+                                    </form>
+                                    <div class="mt-3 text-center">
+                                        <button class="btn btn-outline-primary btn-sm me-2" onclick="downloadStockTemplate()">
+                                            <i class="fas fa-download"></i> Template Download करा
+                                        </button>
+                                        <button class="btn btn-outline-success btn-sm" onclick="viewCurrentStock()">
+                                            <i class="fas fa-eye"></i> सध्याची स्टॉक पहा
+                                        </button>
                                     </div>
                                 </div>
                             </div>
                         </div>
-                    </div>
-                    
-                    <!-- 4 Boxes for quick actions -->
-                    <div class="row mt-4">
+                        
                         <div class="col-md-6">
                             <div class="list-group">
                                 <a href="#" class="list-group-item list-group-item-action">
@@ -5836,11 +5697,257 @@
                             </div>
                         </div>
                     </div>
-                    
-                    <!-- Clean section end -->
+                
+                    <!-- Non-SANTHA Departments: Regular Stock Management -->
+                    <div class="row">
+                        <div class="col-12">
+                            <h5><i class="fas fa-boxes text-primary me-2"></i>स्टॉक रेकॉर्ड व्यवस्थापन</h5>
+                            <p class="text-muted">विभागीय stock records व्यवस्थापन</p>
+                            
+                            <!-- Stock Management Sub-tabs -->
+                            <ul class="nav nav-pills mb-3" id="stockSubTabs" role="tablist">
+                                <li class="nav-item" role="presentation">
+                                    <button class="nav-link active" id="view-stock-tab" data-bs-toggle="pill" 
+                                            data-bs-target="#view-stock" type="button" role="tab">
+                                        <i class="fas fa-eye"></i> सध्याचा Stock
+                                    </button>
+                                </li>
+                                <li class="nav-item" role="presentation">
+                                    <button class="nav-link" id="add-stock-tab" data-bs-toggle="pill" 
+                                            data-bs-target="#add-stock" type="button" role="tab">
+                                        <i class="fas fa-plus-circle"></i> नवीन Entry
+                                    </button>
+                                </li>
+                            </ul>
+                            
+                            <!-- Stock Sub-tab Content -->
+                            <div class="tab-content" id="stockSubTabContent">
+                                <!-- View Stock Tab -->
+                                <div class="tab-pane fade show active" id="view-stock" role="tabpanel">
+                            
+                            
+
+                                    
+                                    <!-- Main SCSSV section is above - this duplicate removed -->
+                                                <div class="card-body">
+                                                    <!-- Student Search -->
+                                                    <div class="row mb-3">
+                                                        <div class="col-md-4">
+                                                            <label class="form-label">वस्तु शोधा:</label>
+                                                            <input type="text" class="form-control" id="stockItemSearch" placeholder="वस्तुचे नाव शोधा" onkeyup="searchStockItemLive()">
+                                                        </div>
+                                                        <div class="col-md-2">
+                                                            <label class="form-label">&nbsp;</label>
+                                                            <button class="btn btn-primary w-100" onclick="loadStockItems()">
+                                                                <i class="fas fa-sync"></i> सध्याचा Stock
+                                                            </button>
+                                                        </div>
+                                                    </div>
+                                                    
+                                                    
+                                                    <!-- Stock Items Table -->
+                                                    <div class="table-responsive">
+                                                        <table class="table table-bordered table-hover" id="stockItemsTable">
+                                                            <thead class="table-light">
+                                                                <tr>
+                                                                    <th>अ.क्र.</th>
+                                                                    <th>वस्तूचे नाव</th>
+                                                                    <th>श्रेणी</th>
+                                                                    <th>संख्या</th>
+                                                                    <th>एकक</th>
+                                                                    <th>दर/एकक</th>
+                                                                    <th>एकूण मूल्य</th>
+                                                                    <th>स्थिती</th>
+                                                                    <th>स्थान</th>
+                                                                    <th>upload दिनांक</th>
+                                                                </tr>
+                                                            </thead>
+                                                            <tbody id="stockItemsBody">
+                                                                <tr>
+                                                                    <td colspan="10" class="text-center text-muted">
+                                                                        <i class="fas fa-box-open fa-2x mb-2"></i><br>
+                                                                        Stock items येथे दिसतील<br>
+                                                                        <small>Excel Upload करा किंवा Refresh करा</small>
+                                                                    </td>
+                                                                </tr>
+                                                            </tbody>
+                                                        </table>
+                                                        <div id="stockItemsCount" class="text-muted mt-2">
+                                                            <strong>एकूण वस्तू:</strong> <span id="totalStockCount">0</span>
+
+                                </div>
+                                <!-- End View Stock Tab -->
+                                
+                                <!-- Add New Stock Entry Tab -->
+                                <div class="tab-pane fade" id="add-stock" role="tabpanel">
+                                    <div class="card">
+                                        <div class="card-header bg-success text-white">
+                                            <h6 class="mb-0"><i class="fas fa-plus-circle me-2"></i>नवीन Stock Entry</h6>
+                                        </div>
+                                        <div class="card-body">
+                                            <form id="newStockEntryForm">
+                                                <div class="row">
+                                                    <div class="col-md-6 mb-3">
+                                                        <label class="form-label">वस्तूचे नाव <span class="text-danger">*</span></label>
+                                                        <input type="text" class="form-control" id="newItemName" required 
+                                                               placeholder="उदा. कॉम्प्युटर, टेबल, खुर्ची">
+                                                    </div>
+                                                    <div class="col-md-6 mb-3">
+                                                        <label class="form-label">श्रेणी</label>
+                                                        <select class="form-select" id="newItemCategory">
+                                                            <option value="">निवडा</option>
+                                                            <option value="इलेक्ट्रॉनिक्स">इलेक्ट्रॉनिक्स</option>
+                                                            <option value="फर्निचर">फर्निचर</option>
+                                                            <option value="लेखन साहित्य">लेखन साहित्य</option>
+                                                            <option value="प्रयोगशाळा साहित्य">प्रयोगशाळा साहित्य</option>
+                                                            <option value="क्रीडा साहित्य">क्रीडा साहित्य</option>
+                                                            <option value="इतर">इतर</option>
+                                                        </select>
+                                                    </div>
+                                                </div>
+                                                <div class="row">
+                                                    <div class="col-md-4 mb-3">
+                                                        <label class="form-label">संख्या <span class="text-danger">*</span></label>
+                                                        <input type="number" class="form-control" id="newItemQuantity" required 
+                                                               min="1" value="1" placeholder="1">
+                                                    </div>
+                                                    <div class="col-md-4 mb-3">
+                                                        <label class="form-label">एकक <span class="text-danger">*</span></label>
+                                                        <select class="form-select" id="newItemUnit" required>
+                                                            <option value="पीस">पीस</option>
+                                                            <option value="किलो">किलो</option>
+                                                            <option value="लिटर">लिटर</option>
+                                                            <option value="डझन">डझन</option>
+                                                            <option value="बॉक्स">बॉक्स</option>
+                                                            <option value="सेट">सेट</option>
+                                                        </select>
+                                                    </div>
+                                                    <div class="col-md-4 mb-3">
+                                                        <label class="form-label">दर/एकक (₹)</label>
+                                                        <input type="number" class="form-control" id="newItemRate" 
+                                                               min="0" step="0.01" value="0" placeholder="0.00"
+                                                               onchange="calculateTotalValue()">
+                                                    </div>
+                                                </div>
+                                                <div class="row">
+                                                    <div class="col-md-4 mb-3">
+                                                        <label class="form-label">एकूण मूल्य (₹)</label>
+                                                        <input type="number" class="form-control" id="newItemTotalValue" 
+                                                               readonly placeholder="Auto-calculated">
+                                                    </div>
+                                                    <div class="col-md-4 mb-3">
+                                                        <label class="form-label">स्थिती</label>
+                                                        <select class="form-select" id="newItemCondition">
+                                                            <option value="चांगली">चांगली</option>
+                                                            <option value="मध्यम">मध्यम</option>
+                                                            <option value="खराब">खराब</option>
+                                                        </select>
+                                                    </div>
+                                                    <div class="col-md-4 mb-3">
+                                                        <label class="form-label">स्थान</label>
+                                                        <input type="text" class="form-control" id="newItemLocation" 
+                                                               placeholder="उदा. कार्यालय, वर्गखोली">
+                                                    </div>
+                                                </div>
+                                                <div class="row">
+                                                    <div class="col-md-6 mb-3">
+                                                        <label class="form-label">पुरवठादाराचे नाव</label>
+                                                        <input type="text" class="form-control" id="newItemSupplier" 
+                                                               placeholder="उदा. ABC Traders">
+                                                    </div>
+                                                    <div class="col-md-6 mb-3">
+                                                        <label class="form-label">टिप्पणी</label>
+                                                        <textarea class="form-control" id="newItemRemarks" rows="1" 
+                                                                  placeholder="अतिरिक्त माहिती"></textarea>
+                                                    </div>
+                                                </div>
+                                                <div class="row">
+                                                    <div class="col-12 text-center">
+                                                        <button type="submit" class="btn btn-success btn-lg px-5">
+                                                            <i class="fas fa-save me-2"></i>Stock Entry Save करा
+                                                        </button>
+                                                        <button type="reset" class="btn btn-secondary btn-lg px-4 ms-2">
+                                                            <i class="fas fa-undo me-2"></i>Clear
+                                                        </button>
+                                                    </div>
+                                                </div>
+                                            </form>
+                                        </div>
+                                    </div>
+                                </div>
+                                <!-- End Add Stock Tab -->
+                            </div>
+                            <!-- End Stock Sub-tab Content -->
+                                                        </div>
+                                                    </div>
+                                                    
+                                                        <div class="col-md-6">
+                                                            <h6>निवडलेली वस्तु:</h6>
+                                                            <div class="card" id="selectedStudentCard" style="display: none;">
+                                                                <div class="card-body">
+                                                                    <h6 id="selectedStudentName">-</h6>
+                                                                    <p class="mb-1"><strong>वर्ग:</strong> <span id="selectedStudentClass">-</span></p>
+                                                                    <p class="mb-1"><strong>खोली:</strong> <span id="selectedStudentRoom">-</span></p>
+                                                                    <p class="mb-0"><strong>ID:</strong> <span id="selectedStudentId">-</span></p>
+                                                                </div>
+                                                            </div>
+                                                            
+                                                            <!-- Item Selection for Distribution -->
+                                                            <div class="mt-3" id="itemSelectionSection" style="display: none;">
+                                                                <h6>वस्तू निवडा:</h6>
+                                                                <div class="row">
+                                                                    <div class="col-12 mb-2">
+                                                                        <select class="form-select" id="itemCategory" onchange="loadItemsByCategory()">
+                                                                            <option value="">वस्तूचा प्रकार निवडा</option>
+                                                                            <option value="clothing">कपडे (टी-शर्ट, पॅन्ट, बेल्ट, शर्ट)</option>
+                                                                            <option value="footwear">पादत्राणे (शूज, चप्पल, मोजे)</option>
+                                                                            <option value="stationery">लेखन साहित्य (पेन, वही, पेन्सिल)</option>
+                                                                            <option value="toiletries">स्वच्छता (साबण पावडर, टूथपेस्ट, शॅम्पू)</option>
+                                                                            <option value="bedding">बिछाना (बेडशीट, उशी, ब्लँकेट)</option>
+                                                                        </select>
+                                                                    </div>
+                                                                    <div class="col-12 mb-2">
+                                                                        <select class="form-select" id="specificItem" onchange="loadSizes()">
+                                                                            <option value="">पहिले प्रकार निवडा</option>
+                                                                        </select>
+                                                                    </div>
+                                                                    <div class="col-12 mb-2" id="sizeSection" style="display: none;">
+                                                                        <select class="form-select" id="itemSize">
+                                                                            <option value="">साइझ निवडा</option>
+                                                                        </select>
+                                                                    </div>
+                                                                    <div class="col-12 mb-2">
+                                                                        <input type="number" class="form-control" id="itemQuantity" placeholder="संख्या" min="1" value="1">
+                                                                    </div>
+                                                                    <div class="col-12">
+                                                                        <button class="btn btn-success w-100" onclick="distributeItemToStudent()">
+                                                                            <i class="fas fa-check"></i> वस्तू द्या
+                                                                        </button>
+                                                                    </div>
+                                                                </div>
+                                                                
+                                                                <!-- Add New Item if Not Available -->
+                                                                <div class="alert alert-warning mt-3" style="display: none;" id="noStockAlert">
+                                                                    <strong>⚠️ स्टॉक नाही!</strong><br>
+                                                                    <small>या वस्तूचा stock उपलब्ध नाही. नवीन entry करा:</small>
+                                                                    <button class="btn btn-sm btn-warning mt-2" onclick="addNewStockItem()">
+                                                                        <i class="fas fa-plus"></i> नवीन Item Add करा
+                                                                    </button>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            {% endif %}
+                            
+                            <!-- Clean section end -->
                         </div>
                     </div>
-                    {% endif %}
                     {% endif %}
                     
                     <!-- TCS Innovation Tab Content -->
