@@ -5746,23 +5746,23 @@
                                                                     {% for item in stock_items %}
                                                                     <tr>
                                                                         <td>{{ loop.index }}</td>
-                                                                        <td>{{ item.item_name }}</td>
-                                                                        <td>{{ item.category or '-' }}</td>
-                                                                        <td>{{ item.quantity }}</td>
-                                                                        <td>{{ item.unit or 'पीस' }}</td>
-                                                                        <td>₹{{ item.rate_per_unit or 0 }}</td>
-                                                                        <td>₹{{ item.total_value or 0 }}</td>
+                                                                        <td>{{ item['item_name'] }}</td>
+                                                                        <td>{{ item['category'] or '-' }}</td>
+                                                                        <td>{{ item['quantity'] }}</td>
+                                                                        <td>{{ item['unit'] or 'पीस' }}</td>
+                                                                        <td>₹{{ item['rate_per_unit'] or 0 }}</td>
+                                                                        <td>₹{{ item['total_value'] or 0 }}</td>
                                                                         <td>
-                                                                            {% if item.condition_status == 'चांगली' %}
-                                                                            <span class="badge bg-success">{{ item.condition_status }}</span>
-                                                                            {% elif item.condition_status == 'मध्यम' %}
-                                                                            <span class="badge bg-warning">{{ item.condition_status }}</span>
+                                                                            {% if item['condition_status'] == 'चांगली' %}
+                                                                            <span class="badge bg-success">{{ item['condition_status'] }}</span>
+                                                                            {% elif item['condition_status'] == 'मध्यम' %}
+                                                                            <span class="badge bg-warning">{{ item['condition_status'] }}</span>
                                                                             {% else %}
-                                                                            <span class="badge bg-secondary">{{ item.condition_status or '-' }}</span>
+                                                                            <span class="badge bg-secondary">{{ item['condition_status'] or '-' }}</span>
                                                                             {% endif %}
                                                                         </td>
-                                                                        <td>{{ item.location or '-' }}</td>
-                                                                        <td><small>{{ item.uploaded_at.strftime('%d-%m-%Y') if item.uploaded_at else '-' }}</small></td>
+                                                                        <td>{{ item['location'] or '-' }}</td>
+                                                                        <td><small>{{ item['uploaded_at'].strftime('%d-%m-%Y') if item.get('uploaded_at') else '-' }}</small></td>
                                                                     </tr>
                                                                     {% endfor %}
                                                                 {% else %}
