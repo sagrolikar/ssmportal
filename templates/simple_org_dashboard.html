@@ -3520,50 +3520,7 @@
                                     </button>
                                 </div>
 
-                                
-                                <!-- Department-wise Stock Download -->
-                                <div class="row mb-3">
-                                    <div class="col-md-12">
-                                        <div class="alert alert-info py-2">
-                                            <i class="fas fa-boxes me-2"></i>
-                                            <strong>विभागवार स्टॉक डाउनलोड:</strong> कोणताही विभाग निवडून त्याचा स्टॉक Excel मध्ये डाउनलोड करा
-                                        </div>
-                                    </div>
-                                </div>
-                                
-                                <div class="row mb-4">
-                                    <div class="col-md-6">
-                                        <label class="form-label"><strong>विभाग निवडा:</strong></label>
-                                        <select class="form-control form-control-lg" id="deptStockSelect">
-                                            <option value="">-- विभाग निवडा --</option>
-                                            <option value="SCSHS">श्री छत्रपति शिवाजी हायस्कूल</option>
-                                            <option value="BBA">BBA कॉलेज</option>
-                                            <option value="TCS">TCS डिजिटल कॅम्पस</option>
-                                            <option value="SCSSV">SCSSV विज्ञान महाविद्यालय</option>
-                                            <option value="JBS">JBS ज्ञान केंद्र</option>
-                                            <option value="MES">MES शिक्षा संस्था</option>
-                                            <option value="KVK">कृषी विज्ञान केंद्र</option>
-                                            <option value="UVK">उद्यमिता विकास केंद्र</option>
-                                            <option value="UAC">उत्कर्ष ऍग्रो फूड</option>
-                                            <option value="VSC">वेदायन सायन्स सेंटर</option>
-                                            <option value="GHM">गेस्ट हाऊस मॅनेजमेंट</option>
-                                        </select>
-                                    </div>
-                                    <div class="col-md-6 d-flex align-items-end">
-                                        <button class="btn btn-success btn-lg w-100" onclick="
-                                            var deptSelect = document.getElementById('deptStockSelect');
-                                            var dept = deptSelect ? deptSelect.value : '';
-                                            if (!dept || dept === '') {
-                                                alert('⚠️ कृपया विभाग निवडा!');
-                                                return false;
-                                            }
-                                            window.location.href = '/api/export-department-stock/' + dept;
-                                        ">
-                                            <i class="fas fa-download me-2"></i>स्टॉक डाउनलोड करा
-                                        </button>
-                                    </div>
-                                </div>
-                                <hr>
+
                                 
                                 <hr class="my-4">
                                 
@@ -3620,6 +3577,7 @@
                                                                 
                                                                 document.getElementById('mgmtSummaryText').textContent = dept + ': एकूण ' + data.items.length + ' वस्तू';
                                                                 document.getElementById('mgmtStockSummary').style.display = 'block';
+                                                                document.getElementById('mgmtExportButtons').style.display = 'flex';
                                                                 document.getElementById('mgmtNoData').style.display = 'none';
                                                                 document.getElementById('mgmtStockTableContainer').style.display = 'block';
                                                             } else {
@@ -3627,6 +3585,7 @@
                                                                 document.getElementById('mgmtNoData').style.display = 'block';
                                                                 document.getElementById('mgmtStockTableContainer').style.display = 'none';
                                                                 document.getElementById('mgmtStockSummary').style.display = 'none';
+                                                                document.getElementById('mgmtExportButtons').style.display = 'none';
                                                             }
                                                         })
                                                         .catch(error => {
@@ -3648,10 +3607,18 @@
                                                     <option value="GHM">गेस्ट हाऊस मॅनेजमेंट</option>
                                                 </select>
                                             </div>
-                                            <div class="col-md-8 d-flex align-items-end">
+                                            <div class="col-md-6 d-flex align-items-end">
                                                 <div id="mgmtStockSummary" class="alert alert-info mb-0 w-100" style="display: none;">
                                                     <i class="fas fa-info-circle me-2"></i><span id="mgmtSummaryText"></span>
                                                 </div>
+                                            </div>
+                                            <div class="col-md-6 d-flex align-items-end justify-content-end" id="mgmtExportButtons" style="display: none;">
+                                                <button class="btn btn-success me-2" onclick="exportMgmtStockToExcel()">
+                                                    <i class="fas fa-file-excel me-1"></i>Excel Export
+                                                </button>
+                                                <button class="btn btn-danger" onclick="exportMgmtStockToPDF()">
+                                                    <i class="fas fa-file-pdf me-1"></i>PDF Export
+                                                </button>
                                             </div>
                                         </div>
                                         
@@ -36498,6 +36465,26 @@ Check browser console for detailed logs.`);
         }
         
 // Delete stock item
+        // Export management stock to Excel
+        function exportMgmtStockToExcel() {
+            const dept = document.getElementById('mgmtDeptSelect').value;
+            if (!dept) {
+                alert('⚠️ कृपया विभाग निवडा!');
+                return;
+            }
+            window.location.href = '/api/export-department-stock/' + dept;
+        }
+        
+        // Export management stock to PDF
+        function exportMgmtStockToPDF() {
+            const dept = document.getElementById('mgmtDeptSelect').value;
+            if (!dept) {
+                alert('⚠️ कृपया विभाग निवडा!');
+                return;
+            }
+            alert('📄 PDF export feature येत आहे लवकरच!');
+        }
+        
         function deleteStockItem(itemId, dept, itemName) {
             fetch('/api/delete-stock-item/' + itemId, {
                 method: 'POST',
