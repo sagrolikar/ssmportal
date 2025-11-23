@@ -3601,7 +3601,7 @@
                                                                 data.items.forEach((item, index) => {
                                                                     const row = document.createElement('tr');
                                                                     row.innerHTML = '<td>' + (index + 1) + '</td>' +
-                                                                        '<td>' + item.item_name + '</td>' +
+                                                                        '<td>' + (item.item_name || '') + '</td>' +
                                                                         '<td>' + (item.category || '-') + '</td>' +
                                                                         '<td>' + item.quantity + '</td>' +
                                                                         '<td>' + (item.unit || '-') + '</td>' +
@@ -3612,8 +3612,8 @@
                                                                         '<td>' + (item.location || '-') + '</td>' +
                                                                         '<td>' + (item.uploaded_at || '-') + '</td>' +
                                                                         '<td class=&quot;text-nowrap&quot;>' +
-                                                                            '<button class=&quot;btn btn-sm btn-warning me-1&quot; onclick=&quot;window.editStockItem(' + item.id + ', \'' + dept + '\')&quot;><i class=&quot;fas fa-edit&quot;></i></button>' +
-                                                                            '<button class=&quot;btn btn-sm btn-danger&quot; onclick=&quot;window.deleteStockItem(' + item.id + ', \'' + dept + '\', \'' + (item.item_name || '').replace(/'/g, '&apos;') + '\')&quot;><i class=&quot;fas fa-trash&quot;></i></button>' +
+                                                                            '<button type=&quot;button&quot; class=&quot;btn btn-sm btn-warning me-1 edit-btn&quot; data-id=&quot;' + item.id + '&quot; data-dept=&quot;' + dept + '&quot;><i class=&quot;fas fa-edit&quot;></i></button>' +
+                                                                            '<button type=&quot;button&quot; class=&quot;btn btn-sm btn-danger delete-btn&quot; data-id=&quot;' + item.id + '&quot; data-dept=&quot;' + dept + '&quot; data-name=&quot;' + (item.item_name || '') + '&quot;><i class=&quot;fas fa-trash&quot;></i></button>' +
                                                                         '</td>';
                                                                     tbody.appendChild(row);
                                                                 });
@@ -36498,58 +36498,6 @@ Check browser console for detailed logs.`);
         }
         
 // Delete stock item
-        // Event delegation for dynamically generated edit/delete buttons
-        document.addEventListener('click', function(e) {
-            // Check if edit button or its child was clicked
-            const editBtn = e.target.closest('.edit-stock-btn');
-            if (editBtn) {
-                const itemId = editBtn.getAttribute('data-id');
-                const dept = editBtn.getAttribute('data-dept');
-                console.log('Edit clicked:', itemId, dept);
-                editStockItem(itemId, dept);
-                return;
-            }
-            
-            // Check if delete button or its child was clicked  
-            const deleteBtn = e.target.closest('.delete-stock-btn');
-            if (deleteBtn) {
-                const itemId = deleteBtn.getAttribute('data-id');
-                const dept = deleteBtn.getAttribute('data-dept');
-                const itemName = deleteBtn.getAttribute('data-name');
-                console.log('Delete clicked:', itemId, dept, itemName);
-                deleteStockItem(itemId, dept, itemName);
-                return;
-            }
-        });
-        
-        window.deleteStockItem = function(itemId, dept, itemName) {
-            if (!confirm('खात्री आहे की तुम्ही "' + itemName + '" delete करू इच्छिता?\n\nहे ' + dept + ' मधून permanently delete होईल!')) {
-                return;
-            }
-            
-            fetch('/api/delete-stock-item/' + itemId, {
-                method: 'POST',
-                headers: {'Content-Type': 'application/json'},
-                body: JSON.stringify({department: dept})
-            })
-            .then(response => response.json())
-            .then(data => {
-                if (data.success) {
-                    alert('✅ वस्तू delete झाली!');
-                    // Reload the same department's data
-                    const deptSelect = document.getElementById('mgmtDeptSelect');
-                    if (deptSelect && deptSelect.value === dept) {
-                        deptSelect.dispatchEvent(new Event('change'));
-                    }
-                } else {
-                    alert('❌ Error: ' + (data.error || 'Delete failed'));
-                }
-            })
-            .catch(error => {
-                alert('❌ Error: ' + error.message);
-            });
-        }
-        
         function downloadDepartmentStock() {
             const deptElement = document.getElementById('deptStockSelect');
             if (!deptElement) {
