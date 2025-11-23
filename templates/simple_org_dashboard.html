@@ -1116,6 +1116,86 @@
                             </div>
                         </div>
                     </div>
+                </div>                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Edit Stock Item Modal -->
+                <div class="modal fade" id="editStockModal" tabindex="-1">
+                    <div class="modal-dialog modal-lg">
+                        <div class="modal-content">
+                            <div class="modal-header bg-warning text-dark">
+                                <h5 class="modal-title"><i class="fas fa-edit me-2"></i>स्टॉक वस्तू Edit करा</h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                            </div>
+                            <div class="modal-body">
+                                <form id="editStockForm">
+                                    <input type="hidden" id="editItemId">
+                                    <input type="hidden" id="editDepartment">
+                                    
+                                    <div class="row">
+                                        <div class="col-md-6 mb-3">
+                                            <label class="form-label"><strong>वस्तूचे नाव</strong> <span class="text-danger">*</span></label>
+                                            <input type="text" class="form-control" id="editItemName" required>
+                                        </div>
+                                        <div class="col-md-6 mb-3">
+                                            <label class="form-label"><strong>श्रेणी</strong></label>
+                                            <input type="text" class="form-control" id="editCategory">
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="row">
+                                        <div class="col-md-4 mb-3">
+                                            <label class="form-label"><strong>संख्या</strong> <span class="text-danger">*</span></label>
+                                            <input type="number" class="form-control" id="editQuantity" required>
+                                        </div>
+                                        <div class="col-md-4 mb-3">
+                                            <label class="form-label"><strong>एकक</strong></label>
+                                            <input type="text" class="form-control" id="editUnit">
+                                        </div>
+                                        <div class="col-md-4 mb-3">
+                                            <label class="form-label"><strong>दर प्रति एकक</strong></label>
+                                            <input type="number" class="form-control" id="editRatePerUnit" step="0.01">
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="row">
+                                        <div class="col-md-4 mb-3">
+                                            <label class="form-label"><strong>एकूण मूल्य</strong></label>
+                                            <input type="number" class="form-control" id="editTotalValue" step="0.01">
+                                        </div>
+                                        <div class="col-md-4 mb-3">
+                                            <label class="form-label"><strong>स्थिती</strong></label>
+                                            <select class="form-control" id="editCondition">
+                                                <option value="">निवडा</option>
+                                                <option value="उत्तम">उत्तम</option>
+                                                <option value="चांगली">चांगली</option>
+                                                <option value="मध्यम">मध्यम</option>
+                                            </select>
+                                        </div>
+                                        <div class="col-md-4 mb-3">
+                                            <label class="form-label"><strong>स्थान</strong></label>
+                                            <input type="text" class="form-control" id="editLocation">
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="mb-3">
+                                        <label class="form-label"><strong>पुरवठादाराचे नाव</strong></label>
+                                        <input type="text" class="form-control" id="editSupplier">
+                                    </div>
+                                </form>
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">रद्द करा</button>
+                                <button type="button" class="btn btn-warning" onclick="saveStockEdit()">
+                                    <i class="fas fa-save me-1"></i>बदल Save करा
+                                </button>
+                            </div>
+                        </div>
+                    </div>
                 </div>
                 
                 <!-- Trainer Department Tab for UDYAMITA -->
@@ -36290,10 +36370,75 @@ Check browser console for detailed logs.`);
             document.getElementById('mgmtStockTableContainer').style.display = 'block';
         }
         
-        // Edit stock item
+        // Edit stock item - fetch data and show modal
         function editStockItem(itemId, dept) {
-            alert('Edit functionality - Item ID: ' + itemId + ', Dept: ' + dept);
-            // Will implement edit modal next
+            fetch('/api/get-stock-item/' + itemId)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        const item = data.item;
+                        
+                        // Populate modal fields
+                        document.getElementById('editItemId').value = item.id;
+                        document.getElementById('editDepartment').value = dept;
+                        document.getElementById('editItemName').value = item.item_name || '';
+                        document.getElementById('editCategory').value = item.category || '';
+                        document.getElementById('editQuantity').value = item.quantity || '';
+                        document.getElementById('editUnit').value = item.unit || '';
+                        document.getElementById('editRatePerUnit').value = item.rate_per_unit || '';
+                        document.getElementById('editTotalValue').value = item.total_value || '';
+                        document.getElementById('editCondition').value = item.condition_status || '';
+                        document.getElementById('editLocation').value = item.location || '';
+                        document.getElementById('editSupplier').value = item.supplier_name || '';
+                        
+                        // Show modal
+                        const modal = new bootstrap.Modal(document.getElementById('editStockModal'));
+                        modal.show();
+                    } else {
+                        alert('Error fetching item data');
+                    }
+                })
+                .catch(error => {
+                    alert('Error: ' + error.message);
+                });
+        }
+        
+        // Save edited stock item
+        function saveStockEdit() {
+            const itemId = document.getElementById('editItemId').value;
+            const dept = document.getElementById('editDepartment').value;
+            
+            const data = {
+                item_name: document.getElementById('editItemName').value,
+                category: document.getElementById('editCategory').value,
+                quantity: document.getElementById('editQuantity').value,
+                unit: document.getElementById('editUnit').value,
+                rate_per_unit: document.getElementById('editRatePerUnit').value,
+                total_value: document.getElementById('editTotalValue').value,
+                condition_status: document.getElementById('editCondition').value,
+                location: document.getElementById('editLocation').value,
+                supplier_name: document.getElementById('editSupplier').value,
+                department: dept
+            };
+            
+            fetch('/api/update-stock-item/' + itemId, {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify(data)
+            })
+            .then(response => response.json())
+            .then(result => {
+                if (result.success) {
+                    alert('✅ वस्तू update झाली!');
+                    bootstrap.Modal.getInstance(document.getElementById('editStockModal')).hide();
+                    loadDepartmentStockForManagement(); // Reload table
+                } else {
+                    alert('❌ Error: ' + (result.error || 'Update failed'));
+                }
+            })
+            .catch(error => {
+                alert('❌ Error: ' + error.message);
+            });
         }
         
         // Delete stock item

@@ -14260,6 +14260,87 @@ def get_department_stock(department):
         return jsonify({'success': False, 'error': str(e)})
 
 
+@app.route('/api/get-stock-item/<int:item_id>')
+def get_stock_item(item_id):
+    """Get single stock item details for editing"""
+    try:
+        from sqlalchemy import text
+        query = text("""
+            SELECT id, item_name, category, quantity, unit, rate_per_unit,
+                   total_value, supplier_name, condition_status, location
+            FROM stock_items
+            WHERE id = :id
+        """)
+        result = db.session.execute(query, {'id': item_id})
+        item = result.fetchone()
+        
+        if not item:
+            return jsonify({'success': False, 'error': 'Item not found'})
+        
+        item_data = {
+            'id': item[0],
+            'item_name': item[1],
+            'category': item[2],
+            'quantity': item[3],
+            'unit': item[4],
+            'rate_per_unit': item[5],
+            'total_value': item[6],
+            'supplier_name': item[7],
+            'condition_status': item[8],
+            'location': item[9]
+        }
+        
+        return jsonify({'success': True, 'item': item_data})
+        
+    except Exception as e:
+        print(f"❌ Error fetching item: {str(e)}")
+        return jsonify({'success': False, 'error': str(e)})
+
+
+@app.route('/api/update-stock-item/<int:item_id>', methods=['POST'])
+def update_stock_item(item_id):
+    """Update stock item (warehouse only)"""
+    try:
+        from sqlalchemy import text
+        data = request.get_json()
+        
+        update_query = text("""
+            UPDATE stock_items
+            SET item_name = :item_name,
+                category = :category,
+                quantity = :quantity,
+                unit = :unit,
+                rate_per_unit = :rate_per_unit,
+                total_value = :total_value,
+                condition_status = :condition_status,
+                location = :location,
+                supplier_name = :supplier_name
+            WHERE id = :id
+        """)
+        
+        db.session.execute(update_query, {
+            'id': item_id,
+            'item_name': data.get('item_name'),
+            'category': data.get('category'),
+            'quantity': data.get('quantity'),
+            'unit': data.get('unit'),
+            'rate_per_unit': data.get('rate_per_unit'),
+            'total_value': data.get('total_value'),
+            'condition_status': data.get('condition_status'),
+            'location': data.get('location'),
+            'supplier_name': data.get('supplier_name')
+        })
+        db.session.commit()
+        
+        print(f"✅ Updated stock item ID: {item_id} - {data.get('item_name')}")
+        return jsonify({'success': True, 'message': 'Item updated successfully'})
+        
+    except Exception as e:
+        db.session.rollback()
+        print(f"❌ Update error: {str(e)}")
+        return jsonify({'success': False, 'error': str(e)})
+
+
 @app.route('/api/delete-stock-item/<int:item_id>', methods=['POST'])
 def delete_stock_item(item_id):
     """Delete a stock item (warehouse only)"""
