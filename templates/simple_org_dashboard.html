@@ -3600,21 +3600,21 @@
                                                                 
                                                                 data.items.forEach((item, index) => {
                                                                     const row = document.createElement('tr');
-                                                                    row.innerHTML = '<td>' + (index + 1) + '</td>' +
-                                                                        '<td>' + item.item_name + '</td>' +
-                                                                        '<td>' + (item.category || '-') + '</td>' +
-                                                                        '<td>' + item.quantity + '</td>' +
-                                                                        '<td>' + (item.unit || '-') + '</td>' +
-                                                                        '<td>₹' + (item.rate_per_unit || 0) + '</td>' +
-                                                                        '<td>₹' + (item.total_value || 0) + '</td>' +
-                                                                        '<td>' + (item.supplier_name || '-') + '</td>' +
-                                                                        '<td>' + (item.condition_status || '-') + '</td>' +
-                                                                        '<td>' + (item.location || '-') + '</td>' +
-                                                                        '<td>' + (item.uploaded_at || '-') + '</td>' +
-                                                                        '<td class=&quot;text-nowrap&quot;>' +
-                                                                            '<button class=&quot;btn btn-sm btn-warning me-1&quot; data-action=&quot;edit&quot; data-id=&quot;' + item.id + '&quot; data-dept=&quot;' + dept + '&quot;><i class=&quot;fas fa-edit&quot;></i></button>' +
-                                                                            '<button class=&quot;btn btn-sm btn-danger&quot; data-action=&quot;delete&quot; data-id=&quot;' + item.id + '&quot; data-dept=&quot;' + dept + '&quot; data-name=&quot;' + item.item_name + '&quot;><i class=&quot;fas fa-trash&quot;></i></button>' +
-                                                                        '</td>';
+                                                                    row.innerHTML = \`<td>\${index + 1}</td>
+                                                                        <td>\${item.item_name}</td>
+                                                                        <td>\${item.category || '-'}</td>
+                                                                        <td>\${item.quantity}</td>
+                                                                        <td>\${item.unit || '-'}</td>
+                                                                        <td>₹\${item.rate_per_unit || 0}</td>
+                                                                        <td>₹\${item.total_value || 0}</td>
+                                                                        <td>\${item.supplier_name || '-'}</td>
+                                                                        <td>\${item.condition_status || '-'}</td>
+                                                                        <td>\${item.location || '-'}</td>
+                                                                        <td>\${item.uploaded_at || '-'}</td>\` +
+                                                                        \`<td class="text-nowrap">
+                                                                            <button class="btn btn-sm btn-warning me-1" onclick="editStockItem(\${item.id}, '\${dept}')"><i class="fas fa-edit"></i></button>
+                                                                            <button class="btn btn-sm btn-danger" onclick="if(confirm('खात्री आहे की तुम्ही \\'\${item.item_name}\\' delete करू इच्छिता?')) deleteStockItem(\${item.id}, '\${dept}', '\${item.item_name}')"><i class="fas fa-trash"></i></button>
+                                                                        </td>\`;
                                                                     tbody.appendChild(row);
                                                                 });
                                                                 
@@ -3649,9 +3649,6 @@
                                                 </select>
                                             </div>
                                             <div class="col-md-8 d-flex align-items-end">
-                                                <button class="btn btn-sm btn-danger me-2" onclick="alert('Test delete'); deleteStockItem(1, 'SCSSV', 'test');">
-                                                    🧪 Test Delete Function
-                                                </button>
                                                 <div id="mgmtStockSummary" class="alert alert-info mb-0 w-100" style="display: none;">
                                                     <i class="fas fa-info-circle me-2"></i><span id="mgmtSummaryText"></span>
                                                 </div>
@@ -36500,24 +36497,7 @@ Check browser console for detailed logs.`);
             });
         }
         
-        // Event delegation for Edit/Delete buttons
-        document.addEventListener('click', function(e) {
-            const editBtn = e.target.closest('[data-action="edit"]');
-            const deleteBtn = e.target.closest('[data-action="delete"]');
-            
-            if (editBtn) {
-                const itemId = editBtn.getAttribute('data-id');
-                const dept = editBtn.getAttribute('data-dept');
-                editStockItem(itemId, dept);
-            } else if (deleteBtn) {
-                const itemId = deleteBtn.getAttribute('data-id');
-                const dept = deleteBtn.getAttribute('data-dept');
-                const itemName = deleteBtn.getAttribute('data-name');
-                deleteStockItem(itemId, dept, itemName);
-            }
-        });
-        
-        // Delete stock item
+// Delete stock item
         function deleteStockItem(itemId, dept, itemName) {
             if (confirm('खात्री आहे की तुम्ही "' + itemName + '" delete करू इच्छिता?\n\nहे ' + dept + ' मधून permanently delete होईल!')) {
                 fetch('/api/delete-stock-item/' + itemId, {
