@@ -36287,24 +36287,26 @@ Check browser console for detailed logs.`);
         }
 
         function activateDeptTab() {
-            // Fallback: manually activate the tab
+            // Show dept-wise-stock-tab
             const target = document.getElementById('dept-wise-stock-tab');
             const btn = document.getElementById('dept-stock-subtab');
-            if (target && btn) {
-                // Show the target tab
-                document.querySelectorAll('[id*="content"], [id*="overview"], [id$="-tab"]').forEach(el => {
-                    if (el.classList && el.classList.contains('tab-pane')) {
-                        el.classList.remove('show', 'active');
-                    }
+            
+            if (target) {
+                // Hide all tab panes
+                document.querySelectorAll('.tab-pane').forEach(pane => {
+                    pane.classList.remove('show', 'active');
                 });
+                // Show target
                 target.classList.add('show', 'active');
-                
-                // Highlight the button
-                document.querySelectorAll('[role="tab"]').forEach(b => {
-                    b.classList.remove('active');
+            }
+            
+            if (btn) {
+                // Remove active from all tabs
+                document.querySelectorAll('.nav-link').forEach(link => {
+                    link.classList.remove('active');
                 });
+                // Add active to this button
                 btn.classList.add('active');
-                console.log('Dept tab activated');
             }
         }
 </script>
