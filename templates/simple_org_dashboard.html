@@ -36143,25 +36143,23 @@ Check browser console for detailed logs.`);
     <script>
         // Department-wise Stock Download for SANTHA
         function downloadDepartmentStock() {
-            try {
-                const deptElement = document.getElementById('deptStockSelect');
-                if (!deptElement) {
-                    alert('ERROR: Dropdown not found!');
-                    return;
-                }
-                
-                const dept = deptElement.value;
-                
-                if (!dept || dept === '' || dept === '-- विभाग निवडा --') {
-                    alert('कृपया विभाग निवडा!');
-                    return;
-                }
-                
-                alert('Downloading: ' + dept);
-                window.location.href = '/api/export-department-stock/' + dept;
-            } catch (error) {
-                alert('ERROR: ' + error.message);
+            const deptElement = document.getElementById('deptStockSelect');
+            if (!deptElement) {
+                alert('❌ ERROR: Dropdown not found!');
+                return;
             }
+            
+            const dept = deptElement.value;
+            alert('📦 Selected Value: "' + dept + '"');
+            
+            if (!dept || dept === '' || dept === '-- विभाग निवडा --') {
+                alert('⚠️ कृपया विभाग निवडा!');
+                return;
+            }
+            
+            const url = '/api/export-department-stock/' + dept;
+            alert('✅ Downloading from: ' + url);
+            window.location.href = url;
         }
         
 
