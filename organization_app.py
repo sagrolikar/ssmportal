@@ -14242,20 +14242,15 @@ def get_stock_counts():
 
 @app.route('/api/get-stock-items')
 def get_stock_items():
-    """Get all stock items for a department (from query param or logged-in user)"""
+    """Get all stock items for the logged-in user's department"""
     print("📊 GET-STOCK-ITEMS REQUEST RECEIVED!")
     try:
+        if not current_user.is_authenticated:
+            print("❌ User not authenticated!")
+            return jsonify({'success': False, 'error': 'कृपया प्रथम login करा'})
+        
         from models import StockItem
-        from flask import request
-        
-        # Get department from query param (for खरेदी tab) or from logged-in user
-        department = request.args.get('department')
-        if not department and current_user.is_authenticated:
-            department = current_user.department
-        
-        if not department:
-            print("❌ No department specified!")
-            return jsonify({'success': False, 'error': 'विभाग निवडा'})
+        department = current_user.department
         print(f"🏢 Department: {department}")
         
         # Get all stock items for this department

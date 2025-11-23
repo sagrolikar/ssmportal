@@ -2064,11 +2064,6 @@
                                             <i class="fas fa-boxes"></i> स्टॉक रेकॉर्ड
                                         </button>
                                     </li>
-                                    <li class="nav-item" role="presentation">
-                                        <button class="nav-link" id="dept-stock-subtab" data-bs-toggle="pill" data-bs-target="#dept-wise-stock-tab" type="button" role="tab" onclick="activateDeptTab()">
-                                            <i class="fas fa-chart-pie"></i> विभागवार स्टॉक
-                                        </button>
-                                    </li>
                                 </ul>
                                 
                                 <!-- Sub-tab content -->
@@ -2277,7 +2272,9 @@
                                                     </div>
                                                     <div class="col-md-6">
                                                         <div class="list-group">
-                                                            
+                                                            <button class="list-group-item list-group-item-action text-start" data-bs-toggle="pill" data-bs-target="#dept-wise-stock-tab" type="button">
+                                                                <i class="fas fa-chart-pie text-info"></i> Department-wise Stock
+                                                            </button>
                                                             <a href="#" class="list-group-item list-group-item-action">
                                                                 <i class="fas fa-exclamation-triangle text-danger"></i> Low Stock Alert
                                                             </a>
@@ -2292,8 +2289,6 @@
                                         </div>
                                     
                                     <!-- Department-wise Stock Tab -->
-                                    </div>
-
                                     <div class="tab-pane fade" id="dept-wise-stock-tab" role="tabpanel">
                                         <div class="card mt-4">
                                             <div class="card-body">
@@ -2328,6 +2323,12 @@
                                             </div>
                                         </div>
                                     </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
                 
                 <!-- Housing Department Tab for SANTHA -->
                 <div class="tab-pane fade" id="housing-dept" role="tabpanel">
@@ -36189,7 +36190,7 @@ Check browser console for detailed logs.`);
 
         // Load department stock table for khareedi tab
         function loadDeptStockTable() {
-            const dept = document.getElementById('khareedi-dept-stock').value;
+            const dept = document.getElementById('khareedi-dept-select').value;
             const tableDiv = document.getElementById('deptStockTable');
             
             if (!dept) {
@@ -36238,31 +36239,37 @@ Check browser console for detailed logs.`);
         
         // Download department stock for khareedi tab
         function downloadKhareediDeptStock() {
-            const dept = document.getElementById('khareedi-dept-stock').value;
-            if (!dept || dept === '') {
+            const dept = document.getElementById('khareedi-dept-select').value;
+            if (!dept) {
                 alert('कृपया विभाग निवडा!');
                 return;
             }
-            console.log('Downloading for dept:', dept);
             window.location.href = `/api/export-department-stock/${dept}`;
         }
         
 
         function loadKhareediStock() {
-            // Make tab active
-            document.getElementById('dept-stock-subtab').classList.add('active');
-            document.getElementById('dept-wise-stock-tab').classList.add('show', 'active');
             const dept = document.getElementById('khareedi-dept-stock').value;
-            if (!dept) return;
-            
             const div = document.getElementById('khareedi-stock-table');
+            if (!dept) { 
+                div.innerHTML = '<p class="text-muted">विभाग निवडा</p>'; 
+                return; 
+            }
+            
+            // Activate the tab
+            const tabBtn = document.querySelector('[data-bs-target="#dept-wise-stock-tab"]');
+            if (tabBtn) {
+                const tab = new bootstrap.Tab(tabBtn);
+                tab.show();
+            }
+            
             div.innerHTML = '<p class="text-center"><i class="fas fa-spinner fa-spin me-2"></i>Loading...</p>';
             
             fetch(`/api/get-stock-items?department=${dept}`)
                 .then(r => r.json())
                 .then(d => {
                     if (!d.success) { 
-                        div.innerHTML = `<p class="text-danger">${d.error}</p>`; 
+                        div.innerHTML = `<p class="text-danger"><i class="fas fa-exclamation-circle me-2"></i>${d.error}</p>`; 
                         return; 
                     }
                     let h = '<table class="table table-sm table-bordered"><thead class="table-success"><tr><th>वस्तू</th><th>श्रेणी</th><th>संख्या</th><th>दर</th><th>एकूण</th></tr></thead><tbody>';
@@ -36273,42 +36280,14 @@ Check browser console for detailed logs.`);
                     div.innerHTML = h;
                 })
                 .catch(e => {
-                    div.innerHTML = `<p class="text-danger">Error loading stock</p>`;
+                    console.error(e);
+                    div.innerHTML = `<p class="text-danger"><i class="fas fa-exclamation-triangle me-2"></i>Error loading stock</p>`;
                 });
         }
         function downloadKhareediDeptStock() {
             const dept = document.getElementById('khareedi-dept-stock').value;
             if (!dept || dept === '-- विभाग निवडा --') { alert('विभाग निवडा'); return; }
             window.location.href = `/api/export-department-stock/${dept}`;
-        }
-
-        function showDeptStockTab() {
-            // Let Bootstrap handle it, just ensure the tab is there
-            console.log('Showing dept stock tab');
-        }
-
-        function activateDeptTab() {
-            // Show dept-wise-stock-tab
-            const target = document.getElementById('dept-wise-stock-tab');
-            const btn = document.getElementById('dept-stock-subtab');
-            
-            if (target) {
-                // Hide all tab panes
-                document.querySelectorAll('.tab-pane').forEach(pane => {
-                    pane.classList.remove('show', 'active');
-                });
-                // Show target
-                target.classList.add('show', 'active');
-            }
-            
-            if (btn) {
-                // Remove active from all tabs
-                document.querySelectorAll('.nav-link').forEach(link => {
-                    link.classList.remove('active');
-                });
-                // Add active to this button
-                btn.classList.add('active');
-            }
         }
 </script>
 
