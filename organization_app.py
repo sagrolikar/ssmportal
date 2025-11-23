@@ -14135,10 +14135,12 @@ def export_department_stock(department):
     try:
         import pandas as pd
         from io import BytesIO
-        from models import StockItem
         
-        # Get stock items for department
-        items = StockItem.query.filter_by(department=department).order_by(StockItem.uploaded_at.desc()).all()
+        # Direct SQL query using organization_app's db
+        from sqlalchemy import text
+        query = text("SELECT item_name, category, quantity, unit, rate_per_unit, total_value, supplier_name, condition_status, location, to_char(uploaded_at, 'DD-MM-YYYY HH24:MI') as upload_date FROM stock_items WHERE department = :dept ORDER BY uploaded_at DESC")
+        result = db.session.execute(query, {'dept': department})
+        items = result.fetchall()
         
         if not items:
             return jsonify({'success': False, 'error': f'{department} साठी कोणी स्टॉक items नाहीत'})
@@ -14147,16 +14149,16 @@ def export_department_stock(department):
         data = []
         for item in items:
             data.append({
-                'वस्तूचे नाव': item.item_name,
-                'श्रेणी': item.category or '',
-                'संख्या': item.quantity,
-                'एकक': item.unit or '',
-                'दराची प्रति एकक': item.rate_per_unit or 0,
-                'एकूण मूल्य': item.total_value or 0,
-                'पुरवठादाराचे नाव': item.supplier_name or '',
-                'स्थिती': item.condition_status or '',
-                'स्थान': item.location or '',
-                'अपलोड दिनांक': item.uploaded_at.strftime('%d-%m-%Y %H:%M') if item.uploaded_at else ''
+                'वस्तूचे नाव': item[0],
+                'श्रेणी': item[1] or '',
+                'संख्या': item[2],
+                'एकक': item[3] or '',
+                'दराची प्रति एकक': item[4] or 0,
+                'एकूण मूल्य': item[5] or 0,
+                'पुरवठादाराचे नाव': item[6] or '',
+                'स्थिती': item[7] or '',
+                'स्थान': item[8] or '',
+                'अपलोड दिनांक': item[9] or ''
             })
         
         df = pd.DataFrame(data)
@@ -14179,7 +14181,10 @@ def export_department_stock(department):
         
     except Exception as e:
         print(f"❌ Export error: {str(e)}")
+        import traceback
+        traceback.print_exc()
         return jsonify({'success': False, 'error': f'Export failed: {str(e)}'})
+
 
 @app.route('/api/download-stock-template')
 def download_stock_template():
