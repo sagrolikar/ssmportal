@@ -3473,7 +3473,15 @@
                                         </select>
                                     </div>
                                     <div class="col-md-6 d-flex align-items-end">
-                                        <button class="btn btn-success btn-lg w-100" onclick="downloadDepartmentStock()">
+                                        <button class="btn btn-success btn-lg w-100" onclick="
+                                            var deptSelect = document.getElementById('deptStockSelect');
+                                            var dept = deptSelect ? deptSelect.value : '';
+                                            if (!dept || dept === '') {
+                                                alert('⚠️ कृपया विभाग निवडा!');
+                                                return false;
+                                            }
+                                            window.location.href = '/api/export-department-stock/' + dept;
+                                        ">
                                             <i class="fas fa-download me-2"></i>स्टॉक डाउनलोड करा
                                         </button>
                                     </div>
