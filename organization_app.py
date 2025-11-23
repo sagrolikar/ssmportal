@@ -14137,8 +14137,8 @@ def export_department_stock(department):
         from io import BytesIO
         from models import StockItem
         
-        # Get stock items for department
-        items = StockItem.query.filter_by(department=department).order_by(StockItem.uploaded_at.desc()).all()
+        # Get stock items for department using db.session
+        items = db.session.query(StockItem).filter_by(department=department).order_by(StockItem.uploaded_at.desc()).all()
         
         if not items:
             return jsonify({'success': False, 'error': f'{department} साठी कोणी स्टॉक items नाहीत'})
