@@ -3570,7 +3570,7 @@
                                                                         '<td>' + (item.uploaded_at || '-') + '</td>' +
                                                                         '<td class=&quot;text-nowrap&quot;>' +
                                                                             '<button class=&quot;btn btn-sm btn-warning me-1&quot; onclick=&quot;editStockItem(' + item.id + ',\'' + dept + '\')&quot;><i class=&quot;fas fa-edit&quot;></i></button>' +
-                                                                            '<button class=&quot;btn btn-sm btn-danger&quot; onclick=&quot;if(confirm(\'खात्री आहे की तुम्ही \\\'' + item.item_name + '\\\' delete करू इच्छिता?\')) deleteStockItem(' + item.id + ',\'' + dept + '\',\'' + (item.item_name || '') + '\')&quot;><i class=&quot;fas fa-trash&quot;></i></button>' +
+                                                                            '<button class=&quot;btn btn-sm btn-danger&quot; onclick=&quot;deleteStockItem(' + item.id + ',\'' + dept + '\',\'' + (item.item_name || '') + '\')&quot;><i class=&quot;fas fa-trash&quot;></i></button>' +
                                                                         '</td>';
                                                                     tbody.appendChild(row);
                                                                 });
