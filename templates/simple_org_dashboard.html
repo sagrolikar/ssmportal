@@ -3600,53 +3600,20 @@
                                                                 
                                                                 data.items.forEach((item, index) => {
                                                                     const row = document.createElement('tr');
-                                                                    
-                                                                    // Create cells
-                                                                    const cells = [
-                                                                        index + 1,
-                                                                        item.item_name || '',
-                                                                        item.category || '-',
-                                                                        item.quantity,
-                                                                        item.unit || '-',
-                                                                        '₹' + (item.rate_per_unit || 0),
-                                                                        '₹' + (item.total_value || 0),
-                                                                        item.supplier_name || '-',
-                                                                        item.condition_status || '-',
-                                                                        item.location || '-',
-                                                                        item.uploaded_at || '-'
-                                                                    ];
-                                                                    
-                                                                    cells.forEach(cellText => {
-                                                                        const td = document.createElement('td');
-                                                                        td.textContent = cellText;
-                                                                        row.appendChild(td);
-                                                                    });
-                                                                    
-                                                                    // Create button cell using createElement (NO innerHTML)
-                                                                    const btnCell = document.createElement('td');
-                                                                    btnCell.className = 'text-nowrap';
-                                                                    
-                                                                    // Edit button
-                                                                    const editBtn = document.createElement('button');
-                                                                    editBtn.type = 'button';
-                                                                    editBtn.className = 'btn btn-sm btn-warning me-1';
-                                                                    editBtn.innerHTML = '<i class="fas fa-edit"></i>';
-                                                                    editBtn.onclick = function() {
-                                                                        window.editStockItem(item.id, dept);
-                                                                    };
-                                                                    btnCell.appendChild(editBtn);
-                                                                    
-                                                                    // Delete button
-                                                                    const delBtn = document.createElement('button');
-                                                                    delBtn.type = 'button';
-                                                                    delBtn.className = 'btn btn-sm btn-danger';
-                                                                    delBtn.innerHTML = '<i class="fas fa-trash"></i>';
-                                                                    delBtn.onclick = function() {
-                                                                        window.deleteStockItem(item.id, dept, item.item_name || '');
-                                                                    };
-                                                                    btnCell.appendChild(delBtn);
-                                                                    
-                                                                    row.appendChild(btnCell);
+                                                                    const btnHtml = '<button type="button" class="btn btn-sm btn-warning me-1" onclick="window.editStockItem(' + item.id + ',\'' + dept + '\')"><i class="fas fa-edit"></i></button>' +
+                                                                                    '<button type="button" class="btn btn-sm btn-danger" onclick="window.deleteStockItem(' + item.id + ',\'' + dept + '\',\'' + String(item.item_name || '').replace(/'/g, "\\'") + '\')"><i class="fas fa-trash"></i></button>';
+                                                                    row.innerHTML = '<td>' + (index + 1) + '</td>' +
+                                                                        '<td>' + (item.item_name || '') + '</td>' +
+                                                                        '<td>' + (item.category || '-') + '</td>' +
+                                                                        '<td>' + item.quantity + '</td>' +
+                                                                        '<td>' + (item.unit || '-') + '</td>' +
+                                                                        '<td>₹' + (item.rate_per_unit || 0) + '</td>' +
+                                                                        '<td>₹' + (item.total_value || 0) + '</td>' +
+                                                                        '<td>' + (item.supplier_name || '-') + '</td>' +
+                                                                        '<td>' + (item.condition_status || '-') + '</td>' +
+                                                                        '<td>' + (item.location || '-') + '</td>' +
+                                                                        '<td>' + (item.uploaded_at || '-') + '</td>' +
+                                                                        '<td class="text-nowrap">' + btnHtml + '</td>';
                                                                     tbody.appendChild(row);
                                                                 });
                                                                 
@@ -36444,10 +36411,10 @@ Check browser console for detailed logs.`);
                     <td>${item.location || '-'}</td>
                     <td>${item.uploaded_at || '-'}</td>
                     <td class="text-nowrap">
-                        <button class="btn btn-sm btn-warning me-1" onclick="editStockItem(${item.id}, '${dept}')">
+                        <button class="btn btn-sm btn-warning me-1" onclick="window.editStockItem(${item.id}, '${dept}')">
                             <i class="fas fa-edit"></i>
                         </button>
-                        <button class="btn btn-sm btn-danger" onclick="deleteStockItem(${item.id}, '${dept}', '${item.item_name}')">
+                        <button class="btn btn-sm btn-danger" onclick="window.deleteStockItem(${item.id}, '${dept}', '${item.item_name}')">
                             <i class="fas fa-trash"></i>
                         </button>
                     </td>
