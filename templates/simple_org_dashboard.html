@@ -3612,11 +3612,11 @@
                                                     <i class="fas fa-info-circle me-2"></i><span id="mgmtSummaryText"></span>
                                                 </div>
                                             </div>
-                                            <div class="col-md-6 d-flex align-items-end justify-content-end" id="mgmtExportButtons" style="display: none;">
-                                                <button class="btn btn-success me-2" onclick="exportMgmtStockToExcel()">
+                                            <div class="col-md-6 d-flex align-items-end justify-content-end" id="mgmtExportButtons" style="display: none; z-index: 100;">
+                                                <button class="btn btn-success me-2" onclick="exportMgmtStockToExcel()" style="cursor: pointer;">
                                                     <i class="fas fa-file-excel me-1"></i>Excel Export
                                                 </button>
-                                                <button class="btn btn-danger" onclick="exportMgmtStockToPDF()">
+                                                <button class="btn btn-danger" onclick="exportMgmtStockToPDF()" style="cursor: pointer;">
                                                     <i class="fas fa-file-pdf me-1"></i>PDF Export
                                                 </button>
                                             </div>
@@ -36467,11 +36467,14 @@ Check browser console for detailed logs.`);
 // Delete stock item
         // Export management stock to Excel
         function exportMgmtStockToExcel() {
+            console.log('✅ Excel Export button clicked!');
             const dept = document.getElementById('mgmtDeptSelect').value;
+            console.log('📦 Selected department:', dept);
             if (!dept) {
                 alert('⚠️ कृपया विभाग निवडा!');
                 return;
             }
+            console.log('🚀 Downloading from:', '/api/export-department-stock/' + dept);
             window.location.href = '/api/export-department-stock/' + dept;
         }
         
