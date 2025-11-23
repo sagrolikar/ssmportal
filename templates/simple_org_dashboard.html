@@ -3595,32 +3595,10 @@
                                                         .then(response => response.json())
                                                         .then(data => {
                                                             if (data.success && data.items.length > 0) {
-                                                                const tbody = document.getElementById('mgmtStockTableBody');
-                                                                tbody.innerHTML = '';
-                                                                
-                                                                data.items.forEach((item, index) => {
-                                                                    const row = document.createElement('tr');
-                                                                    const btnHtml = '<button type="button" class="btn btn-sm btn-warning me-1" onclick="window.editStockItem(' + item.id + ',\'' + dept + '\')"><i class="fas fa-edit"></i></button>' +
-                                                                                    '<button type="button" class="btn btn-sm btn-danger" onclick="window.deleteStockItem(' + item.id + ',\'' + dept + '\',\'' + String(item.item_name || '').replace(/'/g, "\\'") + '\')"><i class="fas fa-trash"></i></button>';
-                                                                    row.innerHTML = '<td>' + (index + 1) + '</td>' +
-                                                                        '<td>' + (item.item_name || '') + '</td>' +
-                                                                        '<td>' + (item.category || '-') + '</td>' +
-                                                                        '<td>' + item.quantity + '</td>' +
-                                                                        '<td>' + (item.unit || '-') + '</td>' +
-                                                                        '<td>₹' + (item.rate_per_unit || 0) + '</td>' +
-                                                                        '<td>₹' + (item.total_value || 0) + '</td>' +
-                                                                        '<td>' + (item.supplier_name || '-') + '</td>' +
-                                                                        '<td>' + (item.condition_status || '-') + '</td>' +
-                                                                        '<td>' + (item.location || '-') + '</td>' +
-                                                                        '<td>' + (item.uploaded_at || '-') + '</td>' +
-                                                                        '<td class="text-nowrap">' + btnHtml + '</td>';
-                                                                    tbody.appendChild(row);
-                                                                });
-                                                                
+                                                                displayManagementStockTable(data.items, dept);
                                                                 document.getElementById('mgmtSummaryText').textContent = dept + ': एकूण ' + data.items.length + ' वस्तू';
                                                                 document.getElementById('mgmtStockSummary').style.display = 'block';
                                                                 document.getElementById('mgmtNoData').style.display = 'none';
-                                                                document.getElementById('mgmtStockTableContainer').style.display = 'block';
                                                             } else {
                                                                 document.getElementById('mgmtNoData').innerHTML = '<i class=&quot;fas fa-exclamation-circle&quot;></i> ' + dept + ' साठी कोणतीही वस्तू नाही';
                                                                 document.getElementById('mgmtNoData').style.display = 'block';
@@ -3629,8 +3607,10 @@
                                                             }
                                                         })
                                                         .catch(error => {
+                                                            console.error('Stock fetch error:', error);
                                                             document.getElementById('mgmtNoData').innerHTML = '<i class=&quot;fas fa-times-circle&quot;></i> Error: ' + error.message;
                                                             document.getElementById('mgmtNoData').style.display = 'block';
+                                                            document.getElementById('mgmtStockTableContainer').style.display = 'none';
                                                         });
                                                 ">
                                                     <option value="">-- विभाग निवडा --</option>
