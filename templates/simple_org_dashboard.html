@@ -3557,11 +3557,10 @@
                                                                 
                                                                 data.items.forEach((item, index) => {
                                                                     const row = document.createElement('tr');
-                                                                    row.innerHTML = 
-                                                                        '<td>' + (index + 1) + '</td>' +
-                                                                        '<td>' + (item.item_name || '') + '</td>' +
+                                                                    row.innerHTML = '<td>' + (index + 1) + '</td>' +
+                                                                        '<td>' + item.item_name + '</td>' +
                                                                         '<td>' + (item.category || '-') + '</td>' +
-                                                                        '<td>' + (item.quantity || '') + '</td>' +
+                                                                        '<td>' + item.quantity + '</td>' +
                                                                         '<td>' + (item.unit || '-') + '</td>' +
                                                                         '<td>₹' + (item.rate_per_unit || 0) + '</td>' +
                                                                         '<td>₹' + (item.total_value || 0) + '</td>' +
@@ -3569,9 +3568,9 @@
                                                                         '<td>' + (item.condition_status || '-') + '</td>' +
                                                                         '<td>' + (item.location || '-') + '</td>' +
                                                                         '<td>' + (item.uploaded_at || '-') + '</td>' +
-                                                                        '<td class="text-nowrap">' +
-                                                                            '<button class="btn btn-sm btn-warning me-1" data-item-id="' + item.id + '" data-dept="' + dept + '" data-action="edit"><i class="fas fa-edit"></i></button>' +
-                                                                            '<button class="btn btn-sm btn-danger" data-item-id="' + item.id + '" data-dept="' + dept + '" data-item-name="' + (item.item_name || '') + '" data-action="delete"><i class="fas fa-trash"></i></button>' +
+                                                                        '<td class=&quot;text-nowrap&quot;>' +
+                                                                            '<button class=&quot;btn btn-sm btn-warning me-1&quot; onclick=&quot;editStockItem(' + item.id + ',\'' + dept + '\')&quot;><i class=&quot;fas fa-edit&quot;></i></button>' +
+                                                                            '<button class=&quot;btn btn-sm btn-danger&quot; onclick=&quot;deleteStockItem(' + item.id + ',\'' + dept + '\',\'' + (item.item_name || '') + '\')&quot;><i class=&quot;fas fa-trash&quot;></i></button>' +
                                                                         '</td>';
                                                                     tbody.appendChild(row);
                                                                 });
@@ -36466,23 +36465,6 @@ Check browser console for detailed logs.`);
         }
         
 // Delete stock item
-        // Event delegation for stock management Edit/Delete buttons
-        document.addEventListener('click', function(e) {
-            const target = e.target.closest('[data-action]');
-            if (!target) return;
-            
-            const action = target.getAttribute('data-action');
-            const itemId = target.getAttribute('data-item-id');
-            const dept = target.getAttribute('data-dept');
-            
-            if (action === 'edit') {
-                editStockItem(itemId, dept);
-            } else if (action === 'delete') {
-                const itemName = target.getAttribute('data-item-name');
-                deleteStockItem(itemId, dept, itemName);
-            }
-        });
-        
         // Export management stock to Excel
         function exportMgmtStockToExcel() {
             console.log('✅ Excel Export button clicked!');
