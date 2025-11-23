@@ -3612,8 +3612,8 @@
                                                                         '<td>' + (item.location || '-') + '</td>' +
                                                                         '<td>' + (item.uploaded_at || '-') + '</td>' +
                                                                         '<td class=&quot;text-nowrap&quot;>' +
-                                                                            '<button class=&quot;btn btn-sm btn-warning me-1 edit-stock-btn&quot; data-id=&quot;' + item.id + '&quot; data-dept=&quot;' + dept + '&quot;><i class=&quot;fas fa-edit&quot;></i></button>' +
-                                                                            '<button class=&quot;btn btn-sm btn-danger delete-stock-btn&quot; data-id=&quot;' + item.id + '&quot; data-dept=&quot;' + dept + '&quot; data-name=&quot;' + (item.item_name || '') + '&quot;><i class=&quot;fas fa-trash&quot;></i></button>' +
+                                                                            '<button class=&quot;btn btn-sm btn-warning me-1&quot; onclick=&quot;window.editStockItem(' + item.id + ', \'' + dept + '\')&quot;><i class=&quot;fas fa-edit&quot;></i></button>' +
+                                                                            '<button class=&quot;btn btn-sm btn-danger&quot; onclick=&quot;window.deleteStockItem(' + item.id + ', \'' + dept + '\', \'' + (item.item_name || '').replace(/'/g, '&apos;') + '\')&quot;><i class=&quot;fas fa-trash&quot;></i></button>' +
                                                                         '</td>';
                                                                     tbody.appendChild(row);
                                                                 });
@@ -36427,7 +36427,7 @@ Check browser console for detailed logs.`);
         }
         
         // Edit stock item - fetch data and show modal
-        function editStockItem(itemId, dept) {
+        window.editStockItem = function(itemId, dept) {
             fetch('/api/get-stock-item/' + itemId)
                 .then(response => response.json())
                 .then(data => {
@@ -36522,7 +36522,7 @@ Check browser console for detailed logs.`);
             }
         });
         
-        function deleteStockItem(itemId, dept, itemName) {
+        window.deleteStockItem = function(itemId, dept, itemName) {
             if (!confirm('खात्री आहे की तुम्ही "' + itemName + '" delete करू इच्छिता?\n\nहे ' + dept + ' मधून permanently delete होईल!')) {
                 return;
             }
