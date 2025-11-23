@@ -14134,6 +14134,8 @@ def export_department_stock(department):
     """Export stock items for a specific department to Excel"""
     try:
         import pandas as pd
+        import openpyxl
+        import openpyxl.styles
         from io import BytesIO
         
         # Direct SQL query using organization_app's db
@@ -14163,10 +14165,44 @@ def export_department_stock(department):
         
         df = pd.DataFrame(data)
         
-        # Create Excel file
+        # Create Excel file with header information
         output = BytesIO()
         with pd.ExcelWriter(output, engine='openpyxl') as writer:
-            df.to_excel(writer, sheet_name='Stock', index=False)
+            df.to_excel(writer, sheet_name='Stock', index=False, startrow=5)
+            
+            # Get worksheet to add header
+            worksheet = writer.sheets['Stock']
+            
+            # Department name mapping
+            dept_names = {
+                'SCSHS': 'श्री छत्रपति शिवाजी हायस्कूल',
+                'BBA': 'BBA कॉलेज',
+                'TCS': 'TCS डिजिटल कॅम्पस',
+                'SCSSV': 'SCSSV विज्ञान महाविद्यालय',
+                'JBS': 'JBS ज्ञान केंद्र',
+                'MES': 'MES शिक्षा संस्था',
+                'KVK': 'कृषी विज्ञान केंद्र',
+                'UVK': 'उद्यमिता विकास केंद्र',
+                'UAC': 'उत्कर्ष ऍग्रो फूड',
+                'VSC': 'वेदायन सायन्स सेंटर',
+                'GHM': 'गेस्ट हाऊस मॅनेजमेंट'
+            }
+            
+            dept_full_name = dept_names.get(department, department)
+            current_datetime = datetime.now().strftime('%d-%m-%Y %H:%M:%S')
+            
+            # Add header rows
+            worksheet['A1'] = 'संस्कृती संवर्धन मंडळ - वेअरहाऊस साठा व्यवस्थापन'
+            worksheet['A1'].font = openpyxl.styles.Font(size=14, bold=True)
+            
+            worksheet['A2'] = f'विभाग: {dept_full_name}'
+            worksheet['A2'].font = openpyxl.styles.Font(size=12, bold=True)
+            
+            worksheet['A3'] = f'डाउनलोड दिनांक व वेळ: {current_datetime}'
+            worksheet['A3'].font = openpyxl.styles.Font(size=10)
+            
+            worksheet['A4'] = f'एकूण वस्तू: {len(df)}'
+            worksheet['A4'].font = openpyxl.styles.Font(size=10, bold=True)
         
         output.seek(0)
         
