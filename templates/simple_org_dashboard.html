@@ -36140,6 +36140,7 @@ Check browser console for detailed logs.`);
         // Department-wise Stock Download for SANTHA
         function downloadDepartmentStock() {
             const dept = document.getElementById('deptStockSelect').value;
+            const btn = event.target;
             
             if (!dept) {
                 alert('कृपया विभाग निवडा!');
@@ -36148,8 +36149,31 @@ Check browser console for detailed logs.`);
             
             console.log(`📥 Downloading stock for department: ${dept}`);
             
+            // Show loading state
+            const originalText = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>डाउनलोड करत आहे...';
+            
             // Download the file
             window.location.href = `/api/export-department-stock/${dept}`;
+            
+            // Reset button after delay
+            setTimeout(() => {
+                btn.disabled = false;
+                btn.innerHTML = originalText;
+                
+                // Show success message
+                const msgDiv = document.createElement('div');
+                msgDiv.className = 'alert alert-success alert-dismissible fade show mt-3';
+                msgDiv.innerHTML = `
+                    <i class="fas fa-check-circle me-2"></i>
+                    <strong>यशस्वी!</strong> ${dept} साठी स्टॉक Excel डाउनलोड झाला!
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                `;
+                btn.parentElement.parentElement.appendChild(msgDiv);
+                
+                setTimeout(() => msgDiv.remove(), 5000);
+            }, 2000);
         }
         
 
