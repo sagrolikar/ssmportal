@@ -3612,8 +3612,8 @@
                                                                         '<td>' + (item.location || '-') + '</td>' +
                                                                         '<td>' + (item.uploaded_at || '-') + '</td>' +
                                                                         '<td class=&quot;text-nowrap&quot;>' +
-                                                                            '<button class=&quot;btn btn-sm btn-warning me-1&quot; onclick=&quot;editStockItem(' + item.id + ',\'' + dept + '\')&quot;><i class=&quot;fas fa-edit&quot;></i></button>' +
-                                                                            '<button class=&quot;btn btn-sm btn-danger&quot; onclick=&quot;deleteStockItem(' + item.id + ',\'' + dept + '\',\'' + (item.item_name || '') + '\')&quot;><i class=&quot;fas fa-trash&quot;></i></button>' +
+                                                                            '<button class=&quot;btn btn-sm btn-warning me-1 edit-stock-btn&quot; data-id=&quot;' + item.id + '&quot; data-dept=&quot;' + dept + '&quot;><i class=&quot;fas fa-edit&quot;></i></button>' +
+                                                                            '<button class=&quot;btn btn-sm btn-danger delete-stock-btn&quot; data-id=&quot;' + item.id + '&quot; data-dept=&quot;' + dept + '&quot; data-name=&quot;' + (item.item_name || '') + '&quot;><i class=&quot;fas fa-trash&quot;></i></button>' +
                                                                         '</td>';
                                                                     tbody.appendChild(row);
                                                                 });
