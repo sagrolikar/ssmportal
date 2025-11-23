@@ -36139,14 +36139,18 @@ Check browser console for detailed logs.`);
     <script>
         // Department-wise Stock Download for SANTHA
         function downloadDepartmentStock() {
+            console.log('✅ downloadDepartmentStock() called');
             const dept = document.getElementById('deptStockSelect').value;
+            console.log('📦 Selected department:', dept);
             
-            if (!dept) {
+            if (!dept || dept === '-- विभाग निवडा --') {
                 alert('कृपया विभाग निवडा!');
+                console.log('⚠️ No department selected');
                 return;
             }
             
             console.log(`📥 Downloading stock for department: ${dept}`);
+            console.log(`🌐 URL: /api/export-department-stock/${dept}`);
             
             // Download the file
             window.location.href = `/api/export-department-stock/${dept}`;
