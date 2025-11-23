@@ -36465,6 +36465,23 @@ Check browser console for detailed logs.`);
         }
         
 // Delete stock item
+        // Event delegation for stock management Edit/Delete buttons
+        document.addEventListener('click', function(e) {
+            const target = e.target.closest('[data-action]');
+            if (!target) return;
+            
+            const action = target.getAttribute('data-action');
+            const itemId = target.getAttribute('data-item-id');
+            const dept = target.getAttribute('data-dept');
+            
+            if (action === 'edit') {
+                editStockItem(itemId, dept);
+            } else if (action === 'delete') {
+                const itemName = target.getAttribute('data-item-name');
+                deleteStockItem(itemId, dept, itemName);
+            }
+        });
+        
         // Export management stock to Excel
         function exportMgmtStockToExcel() {
             console.log('✅ Excel Export button clicked!');
