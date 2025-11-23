@@ -2065,7 +2065,7 @@
                                         </button>
                                     </li>
                                     <li class="nav-item" role="presentation">
-                                        <button class="nav-link" id="dept-stock-subtab" data-bs-toggle="pill" data-bs-target="#dept-wise-stock-tab" type="button" role="tab">
+                                        <button class="nav-link" id="dept-stock-subtab" data-bs-toggle="pill" data-bs-target="#dept-wise-stock-tab" type="button" role="tab" onclick="activateDeptTab()">
                                             <i class="fas fa-chart-pie"></i> विभागवार स्टॉक
                                         </button>
                                     </li>
@@ -36284,6 +36284,28 @@ Check browser console for detailed logs.`);
         function showDeptStockTab() {
             // Let Bootstrap handle it, just ensure the tab is there
             console.log('Showing dept stock tab');
+        }
+
+        function activateDeptTab() {
+            // Fallback: manually activate the tab
+            const target = document.getElementById('dept-wise-stock-tab');
+            const btn = document.getElementById('dept-stock-subtab');
+            if (target && btn) {
+                // Show the target tab
+                document.querySelectorAll('[id*="content"], [id*="overview"], [id$="-tab"]').forEach(el => {
+                    if (el.classList && el.classList.contains('tab-pane')) {
+                        el.classList.remove('show', 'active');
+                    }
+                });
+                target.classList.add('show', 'active');
+                
+                // Highlight the button
+                document.querySelectorAll('[role="tab"]').forEach(b => {
+                    b.classList.remove('active');
+                });
+                btn.classList.add('active');
+                console.log('Dept tab activated');
+            }
         }
 </script>
 
