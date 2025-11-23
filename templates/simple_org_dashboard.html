@@ -36498,6 +36498,30 @@ Check browser console for detailed logs.`);
         }
         
 // Delete stock item
+        // Event delegation for dynamically generated edit/delete buttons
+        document.addEventListener('click', function(e) {
+            // Check if edit button or its child was clicked
+            const editBtn = e.target.closest('.edit-stock-btn');
+            if (editBtn) {
+                const itemId = editBtn.getAttribute('data-id');
+                const dept = editBtn.getAttribute('data-dept');
+                console.log('Edit clicked:', itemId, dept);
+                editStockItem(itemId, dept);
+                return;
+            }
+            
+            // Check if delete button or its child was clicked  
+            const deleteBtn = e.target.closest('.delete-stock-btn');
+            if (deleteBtn) {
+                const itemId = deleteBtn.getAttribute('data-id');
+                const dept = deleteBtn.getAttribute('data-dept');
+                const itemName = deleteBtn.getAttribute('data-name');
+                console.log('Delete clicked:', itemId, dept, itemName);
+                deleteStockItem(itemId, dept, itemName);
+                return;
+            }
+        });
+        
         function deleteStockItem(itemId, dept, itemName) {
             if (!confirm('खात्री आहे की तुम्ही "' + itemName + '" delete करू इच्छिता?\n\nहे ' + dept + ' मधून permanently delete होईल!')) {
                 return;
