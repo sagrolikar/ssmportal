@@ -36499,25 +36499,27 @@ Check browser console for detailed logs.`);
         
 // Delete stock item
         function deleteStockItem(itemId, dept, itemName) {
-            if (confirm('खात्री आहे की तुम्ही "' + itemName + '" delete करू इच्छिता?\n\nहे ' + dept + ' मधून permanently delete होईल!')) {
-                fetch('/api/delete-stock-item/' + itemId, {
-                    method: 'POST',
-                    headers: {'Content-Type': 'application/json'},
-                    body: JSON.stringify({department: dept})
-                })
-                .then(response => response.json())
-                .then(data => {
-                    if (data.success) {
-                        alert('✅ वस्तू delete झाली!');
-                        loadDepartmentStockForManagement(); // Reload table
-                    } else {
-                        alert('❌ Error: ' + (data.error || 'Delete failed'));
+            fetch('/api/delete-stock-item/' + itemId, {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({department: dept})
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    alert('✅ वस्तू delete झाली!');
+                    // Reload the same department's data
+                    const deptSelect = document.getElementById('mgmtDeptSelect');
+                    if (deptSelect && deptSelect.value === dept) {
+                        deptSelect.dispatchEvent(new Event('change'));
                     }
-                })
-                .catch(error => {
-                    alert('❌ Error: ' + error.message);
-                });
-            }
+                } else {
+                    alert('❌ Error: ' + (data.error || 'Delete failed'));
+                }
+            })
+            .catch(error => {
+                alert('❌ Error: ' + error.message);
+            });
         }
         
         function downloadDepartmentStock() {
