@@ -3593,8 +3593,17 @@
                                                 </select>
                                             </div>
                                             <div class="col-md-8 d-flex align-items-end">
-                                                <button class="btn btn-primary me-2" onclick="document.getElementById('mgmtDeptSelect').value='KVK'; loadDepartmentStockForManagement();">
-                                                    🧪 Test KVK Load
+                                                <button class="btn btn-primary me-2" onclick="
+                                                    alert('Button clicked!');
+                                                    const dept = 'KVK';
+                                                    document.getElementById('mgmtNoData').innerHTML = '<i class=&quot;fas fa-spinner fa-spin&quot;></i> Loading ' + dept;
+                                                    document.getElementById('mgmtNoData').style.display = 'block';
+                                                    fetch('/api/get-department-stock/' + dept)
+                                                        .then(r => r.json())
+                                                        .then(d => alert('Got data: ' + JSON.stringify(d).substring(0,100)))
+                                                        .catch(e => alert('Error: ' + e.message));
+                                                ">
+                                                    🧪 Direct API Test
                                                 </button>
                                                 <div id="mgmtStockSummary" class="alert alert-info mb-0 w-100" style="display: none;">
                                                     <i class="fas fa-info-circle me-2"></i><span id="mgmtSummaryText"></span>
