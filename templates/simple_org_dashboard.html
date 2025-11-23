@@ -3440,8 +3440,8 @@
                                     </button>
                                 </div>
                                 <div class="alert alert-warning mt-2">
-                                    <button onclick="console.log('TEST BUTTON CLICKED'); alert('Function accessible!');" class="btn btn-sm btn-info">🧪 Test Function</button>
-                                    <button onclick="downloadDepartmentStock();" class="btn btn-sm btn-primary ms-2">🧪 Direct Download Call</button>
+                                    <button onclick="alert('Test 1: Button works!');" class="btn btn-sm btn-info">🧪 Test 1</button>
+                                    <button onclick="alert('Test 2: Dept=' + document.getElementById('deptStockSelect').value); window.location.href='/api/export-department-stock/SCSHS';" class="btn btn-sm btn-success ms-2">🧪 Hardcoded SCSHS Download</button>
                                 </div>
                                 
                                 <!-- Department-wise Stock Download -->
@@ -36143,21 +36143,25 @@ Check browser console for detailed logs.`);
     <script>
         // Department-wise Stock Download for SANTHA
         function downloadDepartmentStock() {
-            console.log('✅ downloadDepartmentStock() called');
-            const dept = document.getElementById('deptStockSelect').value;
-            console.log('📦 Selected department:', dept);
-            
-            if (!dept || dept === '-- विभाग निवडा --') {
-                alert('कृपया विभाग निवडा!');
-                console.log('⚠️ No department selected');
-                return;
+            try {
+                const deptElement = document.getElementById('deptStockSelect');
+                if (!deptElement) {
+                    alert('ERROR: Dropdown not found!');
+                    return;
+                }
+                
+                const dept = deptElement.value;
+                
+                if (!dept || dept === '' || dept === '-- विभाग निवडा --') {
+                    alert('कृपया विभाग निवडा!');
+                    return;
+                }
+                
+                alert('Downloading: ' + dept);
+                window.location.href = '/api/export-department-stock/' + dept;
+            } catch (error) {
+                alert('ERROR: ' + error.message);
             }
-            
-            console.log(`📥 Downloading stock for department: ${dept}`);
-            console.log(`🌐 URL: /api/export-department-stock/${dept}`);
-            
-            // Download the file
-            window.location.href = `/api/export-department-stock/${dept}`;
         }
         
 
