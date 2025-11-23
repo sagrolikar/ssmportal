@@ -14222,6 +14222,75 @@ def export_department_stock(department):
         return jsonify({'success': False, 'error': f'Export failed: {str(e)}'})
 
 
+@app.route('/api/get-department-stock/<department>')
+def get_department_stock(department):
+    """Get all stock items for a specific department (for management view)"""
+    try:
+        from sqlalchemy import text
+        query = text("""
+            SELECT id, item_name, category, quantity, unit, rate_per_unit, 
+                   total_value, supplier_name, condition_status, location, 
+                   to_char(uploaded_at, 'DD-MM-YYYY HH24:MI') as uploaded_at
+            FROM stock_items 
+            WHERE department = :dept 
+            ORDER BY uploaded_at DESC
+        """)
+        result = db.session.execute(query, {'dept': department})
+        items = result.fetchall()
+        
+        items_list = []
+        for item in items:
+            items_list.append({
+                'id': item[0],
+                'item_name': item[1],
+                'category': item[2],
+                'quantity': item[3],
+                'unit': item[4],
+                'rate_per_unit': item[5],
+                'total_value': item[6],
+                'supplier_name': item[7],
+                'condition_status': item[8],
+                'location': item[9],
+                'uploaded_at': item[10]
+            })
+        
+        return jsonify({'success': True, 'items': items_list})
+    except Exception as e:
+        print(f"❌ Error fetching stock: {str(e)}")
+        return jsonify({'success': False, 'error': str(e)})
+
+
+@app.route('/api/delete-stock-item/<int:item_id>', methods=['POST'])
+def delete_stock_item(item_id):
+    """Delete a stock item (warehouse only)"""
+    try:
+        from sqlalchemy import text
+        
+        # First check if item exists
+        check_query = text("SELECT item_name, department FROM stock_items WHERE id = :id")
+        result = db.session.execute(check_query, {'id': item_id})
+        item = result.fetchone()
+        
+        if not item:
+            return jsonify({'success': False, 'error': 'Item not found'})
+        
+        item_name = item[0]
+        dept = item[1]
+        
+        # Delete the item
+        delete_query = text("DELETE FROM stock_items WHERE id = :id")
+        db.session.execute(delete_query, {'id': item_id})
+        db.session.commit()
+        
+        print(f"✅ Deleted stock item: {item_name} (ID: {item_id}) from {dept}")
+        return jsonify({'success': True, 'message': f'{item_name} deleted successfully'})
+        
+    except Exception as e:
+        db.session.rollback()
+        print(f"❌ Delete error: {str(e)}")
+        return jsonify({'success': False, 'error': str(e)})
+
+
 @app.route('/api/download-stock-template')
 def download_stock_template():
     """Download Excel template for stock upload"""
