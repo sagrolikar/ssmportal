@@ -3521,6 +3521,50 @@
                                 </div>
 
                                 
+                                <!-- Department-wise Stock Download -->
+                                <div class="row mb-3">
+                                    <div class="col-md-12">
+                                        <div class="alert alert-info py-2">
+                                            <i class="fas fa-boxes me-2"></i>
+                                            <strong>विभागवार स्टॉक डाउनलोड:</strong> कोणताही विभाग निवडून त्याचा स्टॉक Excel मध्ये डाउनलोड करा
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div class="row mb-4">
+                                    <div class="col-md-6">
+                                        <label class="form-label"><strong>विभाग निवडा:</strong></label>
+                                        <select class="form-control form-control-lg" id="deptStockSelect">
+                                            <option value="">-- विभाग निवडा --</option>
+                                            <option value="SCSHS">श्री छत्रपति शिवाजी हायस्कूल</option>
+                                            <option value="BBA">BBA कॉलेज</option>
+                                            <option value="TCS">TCS डिजिटल कॅम्पस</option>
+                                            <option value="SCSSV">SCSSV विज्ञान महाविद्यालय</option>
+                                            <option value="JBS">JBS ज्ञान केंद्र</option>
+                                            <option value="MES">MES शिक्षा संस्था</option>
+                                            <option value="KVK">कृषी विज्ञान केंद्र</option>
+                                            <option value="UVK">उद्यमिता विकास केंद्र</option>
+                                            <option value="UAC">उत्कर्ष ऍग्रो फूड</option>
+                                            <option value="VSC">वेदायन सायन्स सेंटर</option>
+                                            <option value="GHM">गेस्ट हाऊस मॅनेजमेंट</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-6 d-flex align-items-end">
+                                        <button class="btn btn-success btn-lg w-100" onclick="
+                                            var deptSelect = document.getElementById('deptStockSelect');
+                                            var dept = deptSelect ? deptSelect.value : '';
+                                            if (!dept || dept === '') {
+                                                alert('⚠️ कृपया विभाग निवडा!');
+                                                return false;
+                                            }
+                                            window.location.href = '/api/export-department-stock/' + dept;
+                                        ">
+                                            <i class="fas fa-download me-2"></i>स्टॉक डाउनलोड करा
+                                        </button>
+                                    </div>
+                                </div>
+                                <hr>
+                                
                                 <hr class="my-4">
                                 
                                 <!-- Stock Management Section -->
@@ -3556,9 +3600,8 @@
                                                                 
                                                                 data.items.forEach((item, index) => {
                                                                     const row = document.createElement('tr');
-                                                                    row.innerHTML = 
-                                                                        '<td>' + (index + 1) + '</td>' +
-                                                                        '<td>' + (item.item_name || '') + '</td>' +
+                                                                    row.innerHTML = '<td>' + (index + 1) + '</td>' +
+                                                                        '<td>' + item.item_name + '</td>' +
                                                                         '<td>' + (item.category || '-') + '</td>' +
                                                                         '<td>' + item.quantity + '</td>' +
                                                                         '<td>' + (item.unit || '-') + '</td>' +
@@ -3568,9 +3611,9 @@
                                                                         '<td>' + (item.condition_status || '-') + '</td>' +
                                                                         '<td>' + (item.location || '-') + '</td>' +
                                                                         '<td>' + (item.uploaded_at || '-') + '</td>' +
-                                                                        '<td class="text-nowrap">' +
-                                                                            '<button class="btn btn-sm btn-warning me-1" onclick="window.editStockItem(' + item.id + ',\'' + dept + '\')"><i class="fas fa-edit"></i></button>' +
-                                                                            '<button class="btn btn-sm btn-danger" onclick="window.deleteStockItem(' + item.id + ',\'' + dept + '\',\'' + (item.item_name || '').replace(/'/g, "\\'") + '\')"><i class="fas fa-trash"></i></button>' +
+                                                                        '<td class=&quot;text-nowrap&quot;>' +
+                                                                            '<button class=&quot;btn btn-sm btn-warning me-1&quot; onclick=&quot;editStockItem(' + item.id + ',\'' + dept + '\')&quot;><i class=&quot;fas fa-edit&quot;></i></button>' +
+                                                                            '<button class=&quot;btn btn-sm btn-danger&quot; onclick=&quot;if(confirm(\'खात्री आहे की तुम्ही \\\'' + item.item_name + '\\\' delete करू इच्छिता?\')) deleteStockItem(' + item.id + ',\'' + dept + '\',\'' + (item.item_name || '') + '\')&quot;><i class=&quot;fas fa-trash&quot;></i></button>' +
                                                                         '</td>';
                                                                     tbody.appendChild(row);
                                                                 });
@@ -3587,10 +3630,8 @@
                                                             }
                                                         })
                                                         .catch(error => {
-                                                            console.error('Stock fetch error:', error);
-                                                            document.getElementById('mgmtNoData').innerHTML = '<i class=&quot;fas fa-times-circle&quot;></i> Error लोड करताना समस्या';
+                                                            document.getElementById('mgmtNoData').innerHTML = '<i class=&quot;fas fa-times-circle&quot;></i> Error: ' + error.message;
                                                             document.getElementById('mgmtNoData').style.display = 'block';
-                                                            document.getElementById('mgmtStockTableContainer').style.display = 'none';
                                                         });
                                                 ">
                                                     <option value="">-- विभाग निवडा --</option>
@@ -36371,10 +36412,10 @@ Check browser console for detailed logs.`);
                     <td>${item.location || '-'}</td>
                     <td>${item.uploaded_at || '-'}</td>
                     <td class="text-nowrap">
-                        <button class="btn btn-sm btn-warning me-1" onclick="window.editStockItem(${item.id}, '${dept}')">
+                        <button class="btn btn-sm btn-warning me-1" onclick="editStockItem(${item.id}, '${dept}')">
                             <i class="fas fa-edit"></i>
                         </button>
-                        <button class="btn btn-sm btn-danger" onclick="window.deleteStockItem(${item.id}, '${dept}', '${item.item_name}')">
+                        <button class="btn btn-sm btn-danger" onclick="deleteStockItem(${item.id}, '${dept}', '${item.item_name}')">
                             <i class="fas fa-trash"></i>
                         </button>
                     </td>
@@ -36386,52 +36427,7 @@ Check browser console for detailed logs.`);
         }
         
         // Edit stock item - fetch data and show modal
-        // Load management stock data
-        function loadMgmtStockData(dept) {
-            if (!dept) {
-                document.getElementById('mgmtStockTableContainer').style.display = 'none';
-                document.getElementById('mgmtNoData').style.display = 'block';
-                document.getElementById('mgmtNoData').innerHTML = '<i class="fas fa-exclamation-triangle"></i> कृपया विभाग निवडा';
-                return;
-            }
-            
-            document.getElementById('mgmtNoData').innerHTML = '<i class="fas fa-spinner fa-spin"></i> लोड होत आहे...';
-            document.getElementById('mgmtNoData').style.display = 'block';
-            document.getElementById('mgmtStockTableContainer').style.display = 'none';
-            
-            fetch('/api/get-department-stock/' + dept)
-                .then(r => r.json())
-                .then(data => {
-                    if (data.success && data.items && data.items.length > 0) {
-                        const tbody = document.getElementById('mgmtStockTableBody');
-                        tbody.innerHTML = '';
-                        
-                        data.items.forEach((item, i) => {
-                            const tr = document.createElement('tr');
-                            const editBtn = '<button class="btn btn-sm btn-warning me-1" onclick="window.editStockItem(' + item.id + ',\'' + dept + '\')"><i class="fas fa-edit"></i></button>';
-                            const delBtn = '<button class="btn btn-sm btn-danger" onclick="window.deleteStockItem(' + item.id + ',\'' + dept + '\',\'' + (item.item_name||'').replace(/'/g,"\\'") + '\')"><i class="fas fa-trash"></i></button>';
-                            tr.innerHTML = '<td>' + (i+1) + '</td><td>' + (item.item_name||'') + '</td><td>' + (item.category||'-') + '</td><td>' + item.quantity + '</td><td>' + (item.unit||'-') + '</td><td>₹' + (item.rate_per_unit||0) + '</td><td>₹' + (item.total_value||0) + '</td><td>' + (item.supplier_name||'-') + '</td><td>' + (item.condition_status||'-') + '</td><td>' + (item.location||'-') + '</td><td>' + (item.uploaded_at||'-') + '</td><td class="text-nowrap">' + editBtn + delBtn + '</td>';
-                            tbody.appendChild(tr);
-                        });
-                        
-                        document.getElementById('mgmtSummaryText').textContent = dept + ': एकूण ' + data.items.length + ' वस्तू';
-                        document.getElementById('mgmtStockSummary').style.display = 'block';
-                        document.getElementById('mgmtNoData').style.display = 'none';
-                        document.getElementById('mgmtStockTableContainer').style.display = 'block';
-                    } else {
-                        document.getElementById('mgmtNoData').innerHTML = '<i class="fas fa-exclamation-circle"></i> ' + dept + ' साठी डेटा नाही';
-                        document.getElementById('mgmtNoData').style.display = 'block';
-                        document.getElementById('mgmtStockTableContainer').style.display = 'none';
-                    }
-                })
-                .catch(err => {
-                    console.error('Error:', err);
-                    document.getElementById('mgmtNoData').innerHTML = '<i class="fas fa-times-circle"></i> लोड करताना त्रुटी';
-                    document.getElementById('mgmtNoData').style.display = 'block';
-                });
-        }
-        
-        window.editStockItem = function(itemId, dept) {
+        function editStockItem(itemId, dept) {
             fetch('/api/get-stock-item/' + itemId)
                 .then(response => response.json())
                 .then(data => {
@@ -36502,6 +36498,30 @@ Check browser console for detailed logs.`);
         }
         
 // Delete stock item
+        function deleteStockItem(itemId, dept, itemName) {
+            fetch('/api/delete-stock-item/' + itemId, {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({department: dept})
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    alert('✅ वस्तू delete झाली!');
+                    // Reload the same department's data
+                    const deptSelect = document.getElementById('mgmtDeptSelect');
+                    if (deptSelect && deptSelect.value === dept) {
+                        deptSelect.dispatchEvent(new Event('change'));
+                    }
+                } else {
+                    alert('❌ Error: ' + (data.error || 'Delete failed'));
+                }
+            })
+            .catch(error => {
+                alert('❌ Error: ' + error.message);
+            });
+        }
+        
         function downloadDepartmentStock() {
             const deptElement = document.getElementById('deptStockSelect');
             if (!deptElement) {
