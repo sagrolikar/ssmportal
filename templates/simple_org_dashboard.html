@@ -3429,10 +3429,10 @@
                 </div>
                 
                 <!-- Warehouse Stock Management Tab for SANTHA -->
-                                <div class="tab-pane fade" id="warehouse" role="tabpanel">
+                <div class="tab-pane fade" id="warehouse" role="tabpanel">
                     <div class="row">
                         <div class="col-12">
-                            <div class="system-card p-3">
+                            <div class="system-card p-4">
                                 <div class="d-flex justify-content-between align-items-center mb-3">
                                     <h4><i class="fas fa-warehouse text-primary me-2"></i>वेअर हाऊस साठा विभाग व्यवस्थापन</h4>
                                     <button onclick="santhaTabLogout('warehouse')" class="btn btn-outline-danger btn-sm">
@@ -3441,15 +3441,19 @@
                                 </div>
                                 
                                 <!-- Department-wise Stock Download -->
-                                <div class="alert alert-info mb-3">
-                                    <i class="fas fa-boxes me-2"></i>
-                                    <strong>विभागवार स्टॉक डाउनलोड:</strong> कोणताही विभाग निवडून त्याचा स्टॉक Excel मध्ये डाउनलोड करा
+                                <div class="row mb-4">
+                                    <div class="col-md-12">
+                                        <div class="alert alert-info">
+                                            <i class="fas fa-boxes me-2"></i>
+                                            <strong>विभागवार स्टॉक डाउनलोड:</strong> कोणताही विभाग निवडून त्याचा स्टॉक Excel मध्ये डाउनलोड करा
+                                        </div>
+                                    </div>
                                 </div>
                                 
-                                <div class="row mb-3">
-                                    <div class="col-md-8">
+                                <div class="row mb-4">
+                                    <div class="col-md-6">
                                         <label class="form-label"><strong>विभाग निवडा:</strong></label>
-                                        <select class="form-control" id="deptStockSelect">
+                                        <select class="form-control form-control-lg" id="deptStockSelect">
                                             <option value="">-- विभाग निवडा --</option>
                                             <option value="SCSHS">श्री छत्रपति शिवाजी हायस्कूल</option>
                                             <option value="BBA">BBA कॉलेज</option>
@@ -3464,70 +3468,244 @@
                                             <option value="GHM">गेस्ट हाऊस मॅनेजमेंट</option>
                                         </select>
                                     </div>
-                                    <div class="col-md-4">
-                                        <label class="form-label">&nbsp;</label>
-                                        <button class="btn btn-success w-100" onclick="downloadDepartmentStock()">
+                                    <div class="col-md-6 d-flex align-items-end">
+                                        <button class="btn btn-success btn-lg w-100" onclick="downloadDepartmentStock()">
                                             <i class="fas fa-download me-2"></i>स्टॉक डाउनलोड करा
                                         </button>
                                     </div>
                                 </div>
+                                <hr>
                                 
-                                <!-- Stock Management Table -->
-                                <div class="card mt-3">
-                                    <div class="card-header bg-primary text-white">
-                                        <h6 class="mb-0"><i class="fas fa-boxes me-2"></i>मंजूर वस्तू स्टॉक व्यवस्थापन</h6>
+                                <!-- Direct Stock Entry Modal -->
+                                <div class="modal fade" id="stockEntryModal" tabindex="-1">
+                                    <div class="modal-dialog modal-lg">
+                                        <div class="modal-content">
+                                            <div class="modal-header bg-success text-white">
+                                                <h5 class="modal-title">
+                                                    <i class="fas fa-plus me-2"></i>नवीन स्टॉक Entry
+                                                </h5>
+                                                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                                            </div>
+                                            <div class="modal-body">
+                                                <form id="directStockForm">
+                                                    <div class="row">
+                                                        <div class="col-md-6">
+                                                            <div class="mb-3">
+                                                                <label class="form-label"><strong>वस्तूचे नाव</strong></label>
+                                                                <input type="text" class="form-control" id="directItemName" placeholder="सिमेंट बॅग, A4 कागद" required>
+                                                            </div>
+                                                        </div>
+                                                        <div class="col-md-6">
+                                                            <div class="mb-3">
+                                                                <label class="form-label"><strong>श्रेणी</strong></label>
+                                                                <select class="form-control" id="directCategory" required>
+                                                                    <option value="">श्रेणी निवडा</option>
+                                                                    <option value="बांधकाम साहित्य">बांधकाम साहित्य</option>
+                                                                    <option value="स्टेशनरी">स्टेशनरी</option>
+                                                                    <option value="इलेक्ट्रॉनिक">इलेक्ट्रॉनिक</option>
+                                                                    <option value="खाद्यपदार्थ">खाद्यपदार्थ</option>
+                                                                </select>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                    <div class="row">
+                                                        <div class="col-md-4">
+                                                            <div class="mb-3">
+                                                                <label class="form-label"><strong>संख्या</strong></label>
+                                                                <input type="number" class="form-control" id="directQuantity" placeholder="100" required>
+                                                            </div>
+                                                        </div>
+                                                        <div class="col-md-4">
+                                                            <div class="mb-3">
+                                                                <label class="form-label"><strong>एकक</strong></label>
+                                                                <select class="form-control" id="directUnit" required>
+                                                                    <option value="">एकक निवडा</option>
+                                                                    <option value="संख्या">संख्या</option>
+                                                                    <option value="बॅग">बॅग</option>
+                                                                    <option value="रिम">रिम</option>
+                                                                    <option value="किलो">किलो</option>
+                                                                </select>
+                                                            </div>
+                                                        </div>
+                                                        <div class="col-md-4">
+                                                            <div class="mb-3">
+                                                                <label class="form-label"><strong>दर</strong></label>
+                                                                <input type="number" class="form-control" id="directRate" placeholder="250" step="0.01">
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                    <div class="row">
+                                                        <div class="col-md-6">
+                                                            <div class="mb-3">
+                                                                <label class="form-label"><strong>विभाग</strong></label>
+                                                                <select class="form-control" id="directDepartment" required>
+                                                                    <option value="">विभाग निवडा</option>
+                                                                    <option value="बांधकाम विभाग">बांधकाम विभाग</option>
+                                                                    <option value="शारदा प्रिंटर">शारदा प्रिंटर</option>
+                                                                    <option value="SCSHS">SCSHS शाळा</option>
+                                                                    <option value="SCSSV">SCSSV शाळा</option>
+                                                                    <option value="JBS">JBS शाळा</option>
+                                                                    <option value="भोजन विभाग">भोजन विभाग</option>
+                                                                </select>
+                                                            </div>
+                                                        </div>
+                                                        <div class="col-md-6">
+                                                            <div class="mb-3">
+                                                                <label class="form-label"><strong>दिनांक</strong></label>
+                                                                <input type="date" class="form-control" id="directDate" required>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </form>
+                                            </div>
+                                            <div class="modal-footer">
+                                                <button type="button" class="btn btn-success btn-lg" onclick="saveDirectStock()">
+                                                    <i class="fas fa-save"></i> स्टॉक सेव्ह करा
+                                                </button>
+                                                <button type="button" class="btn btn-warning me-2" onclick="previewStockData()">
+                                                    <i class="fas fa-eye"></i> Preview पहा
+                                                </button>
+                                                <button type="button" class="btn btn-secondary" onclick="closeStockModal()">रद्द करा</button>
+                                            </div>
+                                        </div>
                                     </div>
-                                    <div class="card-body p-2">
+                                </div>
+                                <p class="text-muted mb-4">खरेदी समितीने मंजूर केलेल्या वस्तूंचे स्टॉक व्यवस्थापन आणि विभागवार वितरण</p>
+                                
+                                <!-- Stock Overview Cards -->
+                                <div class="row mb-4">
+                                    <div class="col-md-3">
+                                        <div class="text-center p-3" style="background: #e3f2fd; border-radius: 10px;">
+                                            <h3 class="text-primary mb-1" id="approvedItems">45</h3>
+                                            <small>मंजूर वस्तू</small>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <div class="text-center p-3" style="background: #d4edda; border-radius: 10px;">
+                                            <h3 class="text-success mb-1" id="distributedItems">28</h3>
+                                            <small>वितरित वस्तू</small>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <div class="text-center p-3" style="background: #fff3cd; border-radius: 10px;">
+                                            <h3 class="text-warning mb-1" id="pendingItems">17</h3>
+                                            <small>प्रलंबित वस्तू</small>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <div class="text-center p-3" style="background: #f8d7da; border-radius: 10px;">
+                                            <h3 class="text-danger mb-1" id="lowStockItems">5</h3>
+                                            <small>कमी स्टॉक</small>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <!-- Material Distribution Table -->
+                                <div class="card">
+                                    <div class="card-header bg-primary text-white">
+                                        <h5 class="mb-0"><i class="fas fa-boxes me-2"></i>मंजूर वस्तू स्टॉक व्यवस्थापन</h5>
+                                    </div>
+                                    <div class="card-body">
                                         <div class="table-responsive">
-                                            <table class="table table-sm table-hover mb-0">
+                                            <table class="table table-striped table-hover">
                                                 <thead class="table-dark">
                                                     <tr>
-                                                        <th>वस्तू</th>
+                                                        <th>वस्तूचे नाव</th>
                                                         <th>विभाग</th>
-                                                        <th>मंजूर</th>
+                                                        <th>मंजूर संख्या</th>
                                                         <th>वितरित</th>
                                                         <th>शिल्लक</th>
-                                                        <th>%</th>
+                                                        <th>वितरण टक्केवारी</th>
+                                                        <th>वितरण इतिहास</th>
                                                         <th>कृती</th>
                                                     </tr>
                                                 </thead>
-                                                <tbody>
+                                                <tbody id="warehouseStockTable">
                                                     <tr>
                                                         <td><strong>सिमेंट बॅग (50 KG)</strong></td>
-                                                        <td><span class="badge bg-warning">बांधकाम</span></td>
+                                                        <td><span class="badge bg-warning">बांधकाम विभाग</span></td>
                                                         <td>100</td>
                                                         <td>75</td>
                                                         <td><span class="badge bg-success">25</span></td>
-                                                        <td>75%</td>
                                                         <td>
-                                                            <button class="btn btn-sm btn-primary">
-                                                                <i class="fas fa-share"></i>
+                                                            <div class="progress" style="height: 20px;">
+                                                                <div class="progress-bar" role="progressbar" style="width: 75%;">75%</div>
+                                                            </div>
+                                                        </td>
+                                                        <td>
+                                                            <button class="btn btn-info btn-sm" onclick="showDistributionHistory('cement', 'सिमेंट बॅग', 'बांधकाम विभाग', 100, 75, 25)">
+                                                                <i class="fas fa-history"></i> इतिहास
+                                                            </button>
+                                                        </td>
+                                                        <td>
+                                                            <button class="btn btn-primary btn-sm" onclick="distributeStock('cement', 'बांधकाम विभाग')">
+                                                                <i class="fas fa-share"></i> वितरण
                                                             </button>
                                                         </td>
                                                     </tr>
                                                     <tr>
                                                         <td><strong>A4 कागद (रिम)</strong></td>
-                                                        <td><span class="badge bg-info">प्रिंटर</span></td>
+                                                        <td><span class="badge bg-info">शारदा प्रिंटर</span></td>
                                                         <td>50</td>
                                                         <td>35</td>
                                                         <td><span class="badge bg-warning">15</span></td>
-                                                        <td>70%</td>
                                                         <td>
-                                                            <button class="btn btn-sm btn-primary">
-                                                                <i class="fas fa-share"></i>
+                                                            <div class="progress" style="height: 20px;">
+                                                                <div class="progress-bar" role="progressbar" style="width: 70%;">70%</div>
+                                                            </div>
+                                                        </td>
+                                                        <td>
+                                                            <button class="btn btn-info btn-sm" onclick="showDistributionHistory('paper', 'A4 कागद', 'शारदा प्रिंटर', 50, 35, 15)">
+                                                                <i class="fas fa-history"></i> इतिहास
+                                                            </button>
+                                                        </td>
+                                                        <td>
+                                                            <button class="btn btn-primary btn-sm" onclick="distributeStock('paper', 'शारदा प्रिंटर')">
+                                                                <i class="fas fa-share"></i> वितरण
                                                             </button>
                                                         </td>
                                                     </tr>
                                                     <tr>
-                                                        <td><strong>युनिफॉर्म सेट</strong></td>
-                                                        <td><span class="badge bg-success">SCSHS</span></td>
-                                                        <td>30</td>
-                                                        <td>28</td>
-                                                        <td><span class="badge bg-danger">2</span></td>
-                                                        <td>93%</td>
+                                                        <td><strong>स्टील रॉड (12mm)</strong></td>
+                                                        <td><span class="badge bg-warning">बांधकाम विभाग</span></td>
+                                                        <td>200</td>
+                                                        <td>150</td>
+                                                        <td><span class="badge bg-success">50</span></td>
                                                         <td>
-                                                            <button class="btn btn-sm btn-primary">
-                                                                <i class="fas fa-share"></i>
+                                                            <div class="progress" style="height: 20px;">
+                                                                <div class="progress-bar" role="progressbar" style="width: 75%;">75%</div>
+                                                            </div>
+                                                        </td>
+                                                        <td>
+                                                            <button class="btn btn-info btn-sm" onclick="showDistributionHistory('steel', 'स्टील रॉड', 'बांधकाम विभाग', 200, 150, 50)">
+                                                                <i class="fas fa-history"></i> इतिहास
+                                                            </button>
+                                                        </td>
+                                                        <td>
+                                                            <button class="btn btn-primary btn-sm" onclick="distributeStock('steel', 'बांधकाम विभाग')">
+                                                                <i class="fas fa-share"></i> वितरण
+                                                            </button>
+                                                        </td>
+                                                    </tr>
+                                                    <tr>
+                                                        <td><strong>व्हाईट बोर्ड</strong></td>
+                                                        <td><span class="badge bg-success">SCSHS</span></td>
+                                                        <td>25</td>
+                                                        <td>20</td>
+                                                        <td><span class="badge bg-warning">5</span></td>
+                                                        <td>
+                                                            <div class="progress" style="height: 20px;">
+                                                                <div class="progress-bar" role="progressbar" style="width: 80%;">80%</div>
+                                                            </div>
+                                                        </td>
+                                                        <td>
+                                                            <button class="btn btn-info btn-sm" onclick="showDistributionHistory('whiteboard', 'व्हाईट बोर्ड', 'SCSHS', 25, 20, 5)">
+                                                                <i class="fas fa-history"></i> इतिहास
+                                                            </button>
+                                                        </td>
+                                                        <td>
+                                                            <button class="btn btn-primary btn-sm" onclick="distributeStock('whiteboard', 'SCSHS')">
+                                                                <i class="fas fa-share"></i> वितरण
                                                             </button>
                                                         </td>
                                                     </tr>
@@ -3536,10 +3714,115 @@
                                         </div>
                                     </div>
                                 </div>
+                                
+                                <!-- Department-wise Stock Availability -->
+                                <div class="card mt-4">
+                                    <div class="card-header bg-success text-white">
+                                        <h5 class="mb-0"><i class="fas fa-building me-2"></i>विभागवार स्टॉक उपलब्धता</h5>
+                                    </div>
+                                    <div class="card-body">
+                                        <div class="row">
+                                            <div class="col-md-4">
+                                                <div class="p-3" style="background: #fff3cd; border-radius: 10px; border-left: 5px solid #ffc107;">
+                                                    <h6 class="text-warning mb-3"><i class="fas fa-hard-hat me-2"></i>बांधकाम विभाग</h6>
+                                                    <ul class="list-unstyled">
+                                                        <li>• सिमेंट बॅग: <span class="badge bg-success">25 उपलब्ध</span></li>
+                                                        <li>• स्टील रॉड: <span class="badge bg-success">50 उपलब्ध</span></li>
+                                                        <li>• रेती: <span class="badge bg-warning">10 कमी</span></li>
+                                                        <li>• दगड: <span class="badge bg-success">200 उपलब्ध</span></li>
+                                                    </ul>
+                                                </div>
+                                            </div>
+                                            <div class="col-md-4">
+                                                <div class="p-3" style="background: #e3f2fd; border-radius: 10px; border-left: 5px solid #2196f3;">
+                                                    <h6 class="text-primary mb-3"><i class="fas fa-print me-2"></i>शारदा प्रिंटर</h6>
+                                                    <ul class="list-unstyled">
+                                                        <li>• A4 कागद: <span class="badge bg-warning">15 उपलब्ध</span></li>
+                                                        <li>• टोनर कार्ट्रिज: <span class="badge bg-success">8 उपलब्ध</span></li>
+                                                        <li>• स्टेपल: <span class="badge bg-danger">2 कमी</span></li>
+                                                        <li>• बाइंडिंग कव्हर: <span class="badge bg-success">100 उपलब्ध</span></li>
+                                                    </ul>
+                                                </div>
+                                            </div>
+                                            <div class="col-md-4">
+                                                <div class="p-3" style="background: #d4edda; border-radius: 10px; border-left: 5px solid #28a745;">
+                                                    <h6 class="text-success mb-3"><i class="fas fa-school me-2"></i>SCSHS</h6>
+                                                    <ul class="list-unstyled">
+                                                        <li>• व्हाईट बोर्ड: <span class="badge bg-warning">5 उपलब्ध</span></li>
+                                                        <li>• माकर पेन: <span class="badge bg-success">50 उपलब्ध</span></li>
+                                                        <li>• चॉक: <span class="badge bg-success">20 बॉक्स</span></li>
+                                                        <li>• डस्टर: <span class="badge bg-warning">8 उपलब्ध</span></li>
+                                                    </ul>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="row mt-3">
+                                            <div class="col-md-4">
+                                                <div class="p-3" style="background: #f8d7da; border-radius: 10px; border-left: 5px solid #dc3545;">
+                                                    <h6 class="text-danger mb-3"><i class="fas fa-utensils me-2"></i>भोजन विभाग</h6>
+                                                    <ul class="list-unstyled">
+                                                        <li>• तांदूळ: <span class="badge bg-success">500 किलो</span></li>
+                                                        <li>• डाळ: <span class="badge bg-warning">100 किलो</span></li>
+                                                        <li>• तेल: <span class="badge bg-danger">20 लिटर कमी</span></li>
+                                                        <li>• मसाले: <span class="badge bg-success">50 पॅकेट</span></li>
+                                                    </ul>
+                                                </div>
+                                            </div>
+                                            <div class="col-md-4">
+                                                <div class="p-3" style="background: #e8f5e8; border-radius: 10px; border-left: 5px solid #4caf50;">
+                                                    <h6 class="text-success mb-3"><i class="fas fa-shield-alt me-2"></i>SCSSV</h6>
+                                                    <ul class="list-unstyled">
+                                                        <li>• युनिफॉर्म: <span class="badge bg-success">30 सेट</span></li>
+                                                        <li>• बूट: <span class="badge bg-warning">15 जोड्या</span></li>
+                                                        <li>• बेल्ट: <span class="badge bg-success">25 उपलब्ध</span></li>
+                                                        <li>• कॅप: <span class="badge bg-warning">10 उपलब्ध</span></li>
+                                                    </ul>
+                                                </div>
+                                            </div>
+                                            <div class="col-md-4">
+                                                <div class="p-3" style="background: #fff8e1; border-radius: 10px; border-left: 5px solid #ff9800;">
+                                                    <h6 class="text-warning mb-3"><i class="fas fa-child me-2"></i>JBS</h6>
+                                                    <ul class="list-unstyled">
+                                                        <li>• खेळणी: <span class="badge bg-success">45 सेट</span></li>
+                                                        <li>• रंग: <span class="badge bg-warning">12 बॉक्स</span></li>
+                                                        <li>• कापड: <span class="badge bg-success">20 मीटर</span></li>
+                                                        <li>• कागद: <span class="badge bg-success">100 शीट</span></li>
+                                                    </ul>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <!-- Quick Actions -->
+                                <div class="row mt-4">
+                                    <div class="col-md-3">
+                                        <button class="btn btn-success btn-lg w-100" onclick="openStockEntryModal()">
+                                            <i class="fas fa-plus"></i> नवीन स्टॉक जोडा
+                                        </button>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <button class="btn btn-info btn-lg w-100" onclick="generateStockReport()">
+                                            <i class="fas fa-chart-bar"></i> स्टॉक अहवाल
+                                        </button>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <button class="btn btn-warning btn-lg w-100" onclick="lowStockAlert()">
+                                            <i class="fas fa-exclamation-triangle"></i> कमी स्टॉक अलर्ट
+                                        </button>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <button class="btn btn-primary btn-lg w-100" onclick="exportWarehouseData()">
+                                            <i class="fas fa-file-excel"></i> डेटा Export
+                                        </button>
+                                    </div>
+                                </div>
                             </div>
                         </div>
                     </div>
                 </div>
+
+                <!-- Social Media Tab for SANTHA -->
                 <div class="tab-pane fade" id="social-media" role="tabpanel">
                     <div class="row">
                         <div class="col-12">
@@ -35857,7 +36140,6 @@ Check browser console for detailed logs.`);
         // Department-wise Stock Download for SANTHA
         function downloadDepartmentStock() {
             const dept = document.getElementById('deptStockSelect').value;
-            const btn = event.target;
             
             if (!dept) {
                 alert('कृपया विभाग निवडा!');
@@ -35866,31 +36148,8 @@ Check browser console for detailed logs.`);
             
             console.log(`📥 Downloading stock for department: ${dept}`);
             
-            // Show loading state
-            const originalText = btn.innerHTML;
-            btn.disabled = true;
-            btn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>डाउनलोड करत आहे...';
-            
             // Download the file
             window.location.href = `/api/export-department-stock/${dept}`;
-            
-            // Reset button after delay
-            setTimeout(() => {
-                btn.disabled = false;
-                btn.innerHTML = originalText;
-                
-                // Show success message
-                const msgDiv = document.createElement('div');
-                msgDiv.className = 'alert alert-success alert-dismissible fade show mt-3';
-                msgDiv.innerHTML = `
-                    <i class="fas fa-check-circle me-2"></i>
-                    <strong>यशस्वी!</strong> ${dept} साठी स्टॉक Excel डाउनलोड झाला!
-                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-                `;
-                btn.parentElement.parentElement.appendChild(msgDiv);
-                
-                setTimeout(() => msgDiv.remove(), 5000);
-            }, 2000);
         }
         
 
