@@ -3612,8 +3612,8 @@
                                                                         '<td>' + (item.location || '-') + '</td>' +
                                                                         '<td>' + (item.uploaded_at || '-') + '</td>' +
                                                                         '<td class=&quot;text-nowrap&quot;>' +
-                                                                            '<button class=&quot;btn btn-sm btn-warning me-1&quot; onclick=&quot;editStockItem(' + item.id + ', \'' + dept + '\')&quot;><i class=&quot;fas fa-edit&quot;></i></button>' +
-                                                                            '<button class=&quot;btn btn-sm btn-danger&quot; onclick=&quot;deleteStockItem(' + item.id + ', \'' + dept + '\', \'' + item.item_name + '\')&quot;><i class=&quot;fas fa-trash&quot;></i></button>' +
+                                                                            '<button class=&quot;btn btn-sm btn-warning me-1&quot; data-action=&quot;edit&quot; data-id=&quot;' + item.id + '&quot; data-dept=&quot;' + dept + '&quot;><i class=&quot;fas fa-edit&quot;></i></button>' +
+                                                                            '<button class=&quot;btn btn-sm btn-danger&quot; data-action=&quot;delete&quot; data-id=&quot;' + item.id + '&quot; data-dept=&quot;' + dept + '&quot; data-name=&quot;' + item.item_name + '&quot;><i class=&quot;fas fa-trash&quot;></i></button>' +
                                                                         '</td>';
                                                                     tbody.appendChild(row);
                                                                 });
@@ -36496,6 +36496,23 @@ Check browser console for detailed logs.`);
                 alert('❌ Error: ' + error.message);
             });
         }
+        
+        // Event delegation for Edit/Delete buttons
+        document.addEventListener('click', function(e) {
+            const editBtn = e.target.closest('[data-action="edit"]');
+            const deleteBtn = e.target.closest('[data-action="delete"]');
+            
+            if (editBtn) {
+                const itemId = editBtn.getAttribute('data-id');
+                const dept = editBtn.getAttribute('data-dept');
+                editStockItem(itemId, dept);
+            } else if (deleteBtn) {
+                const itemId = deleteBtn.getAttribute('data-id');
+                const dept = deleteBtn.getAttribute('data-dept');
+                const itemName = deleteBtn.getAttribute('data-name');
+                deleteStockItem(itemId, dept, itemName);
+            }
+        });
         
         // Delete stock item
         function deleteStockItem(itemId, dept, itemName) {
