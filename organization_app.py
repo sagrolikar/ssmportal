@@ -17116,9 +17116,9 @@ def api_get_recent_changes():
                 'is_critical': change.is_critical
             })
             
-        return {'status': 'success', 'changes': changes_data, 'count': len(changes_data)}
+        return jsonify({'status': 'success', 'changes': changes_data, 'count': len(changes_data)})
     except Exception as e:
-        return {'status': 'error', 'message': str(e)}
+        return jsonify({'status': 'error', 'message': str(e)})
 
 @app.route('/kvk-dashboard')
 def kvk_dashboard():
