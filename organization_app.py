@@ -14033,6 +14033,95 @@ def update_demand_status_api(demand_id):
         return jsonify({'success': False, 'message': f'Status update मध्ये त्रुटी: {str(e)}'}), 500
 
 # Stock Management API Routes
+
+# Sub-Department Management APIs
+@app.route('/api/get-sub-departments/<dept_code>', methods=['GET'])
+def get_sub_departments(dept_code):
+    """Get all sub-departments for a department"""
+    try:
+        with db.engine.connect() as conn:
+            from sqlalchemy import text
+            result = conn.execute(
+                text("SELECT * FROM sub_departments WHERE department_code = :dept ORDER BY sub_department_name"),
+                {"dept": dept_code}
+            )
+            sub_depts = [dict(row._mapping) for row in result]
+            
+            # Convert datetime to string
+            for sd in sub_depts:
+                if sd.get('created_at'):
+                    sd['created_at'] = sd['created_at'].strftime('%d-%m-%Y %H:%M') if hasattr(sd['created_at'], 'strftime') else str(sd['created_at'])
+            
+            return jsonify({'success': True, 'sub_departments': sub_depts})
+    except Exception as e:
+        print(f"Error fetching sub-departments: {e}")
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+@app.route('/api/add-sub-department', methods=['POST'])
+def add_sub_department():
+    """Add a new sub-department"""
+    try:
+        data = request.get_json()
+        dept_code = data.get('department_code')
+        sub_dept_name = data.get('sub_department_name', '').strip()
+        
+        if not dept_code or not sub_dept_name:
+            return jsonify({'success': False, 'error': 'Department code and sub-department name required'}), 400
+        
+        with db.engine.connect() as conn:
+            from sqlalchemy import text
+            # Check if already exists
+            existing = conn.execute(
+                text("SELECT id FROM sub_departments WHERE department_code = :dept AND sub_department_name = :name"),
+                {"dept": dept_code, "name": sub_dept_name}
+            ).fetchone()
+            
+            if existing:
+                return jsonify({'success': False, 'error': 'हे उप-विभाग नाव आधीच अस्तित्वात आहे!'}), 409
+            
+            # Insert new sub-department
+            conn.execute(
+                text("INSERT INTO sub_departments (department_code, sub_department_name) VALUES (:dept, :name)"),
+                {"dept": dept_code, "name": sub_dept_name}
+            )
+            conn.commit()
+            
+            print(f"✅ Sub-department '{sub_dept_name}' added to {dept_code}")
+            return jsonify({'success': True, 'message': f'उप-विभाग "{sub_dept_name}" यशस्वीरित्या जोडला गेला!'})
+            
+    except Exception as e:
+        print(f"Error adding sub-department: {e}")
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+@app.route('/api/delete-sub-department/<int:sub_dept_id>', methods=['DELETE'])
+def delete_sub_department(sub_dept_id):
+    """Delete a sub-department"""
+    try:
+        with db.engine.connect() as conn:
+            from sqlalchemy import text
+            # Check if any stock items use this sub-department
+            stock_count = conn.execute(
+                text("SELECT COUNT(*) as cnt FROM stock_items WHERE sub_department = (SELECT sub_department_name FROM sub_departments WHERE id = :id)"),
+                {"id": sub_dept_id}
+            ).fetchone()
+            
+            if stock_count and stock_count[0] > 0:
+                return jsonify({'success': False, 'error': f'हा उप-विभाग delete करता येणार नाही! {stock_count[0]} stock items वापरत आहेत.'}), 409
+            
+            # Delete sub-department
+            conn.execute(
+                text("DELETE FROM sub_departments WHERE id = :id"),
+                {"id": sub_dept_id}
+            )
+            conn.commit()
+            
+            print(f"✅ Sub-department ID {sub_dept_id} deleted")
+            return jsonify({'success': True, 'message': 'उप-विभाग यशस्वीरित्या delete केला!'})
+            
+    except Exception as e:
+        print(f"Error deleting sub-department: {e}")
+        return jsonify({'success': False, 'error': str(e)}), 500
+
 @app.route('/api/upload-stock-excel', methods=['POST'])
 def upload_stock_excel():
     """Upload department stock items from Excel file"""
@@ -14049,12 +14138,16 @@ def upload_stock_excel():
         # Get department from form or session
         department = request.form.get('department', '') or session.get('logged_in_department', '')
         
+        # Get sub-department from form (optional)
+        sub_department = request.form.get('sub_department', 'मुख्य विभाग').strip()
+        
         # Validate department
         if not department or department.strip() == '':
             return jsonify({'success': False, 'error': 'विभाग निवडा - session expired?'})
         
         print(f"📁 File: {file.filename}")
         print(f"🏢 Department: {department}")
+        print(f"📂 Sub-Department: {sub_department}")
         
         if file.filename == '':
             print("❌ Empty filename!")
@@ -14093,6 +14186,7 @@ def upload_stock_excel():
                 
                 stock_item = StockItem(
                     department=department.upper() if department else 'UNKNOWN',
+                    sub_department=sub_department if sub_department else 'मुख्य विभाग',
                     item_name=str(row.get('वस्तूचे नाव', '')).strip(),
                     category=str(row.get('श्रेणी', '')).strip() if pd.notna(row.get('श्रेणी')) else None,
                     quantity=int(row.get('संख्या', 0)) if pd.notna(row.get('संख्या')) else 0,

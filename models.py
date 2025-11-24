@@ -364,6 +364,7 @@ class StockItem(db.Model):
     
     id = db.Column(db.Integer, primary_key=True)
     department = db.Column(db.String(100), nullable=False)  # SCSHS, BBA, TCS, SCSSV, JBS, MES, KVK, UVK, UAC, VSC, GHM
+    sub_department = db.Column(db.String(255), nullable=True, default='मुख्य विभाग')  # Sub-department for organizational hierarchy
     item_name = db.Column(db.String(200), nullable=False)
     category = db.Column(db.String(100), nullable=True)  # Item category
     quantity = db.Column(db.Integer, nullable=False, default=0)
