@@ -35633,6 +35633,16 @@ Check browser console for detailed logs.`);
         // 📦 Stock Management Functions
         let allStockItems = []; // Store all stock items
         
+        // Initialize stock items data from Flask template
+        var stockItemsData = {{ stock_items|tojson|safe if stock_items else '[]' }};
+        var allStockItems = stockItemsData;
+        console.log('📦 Initialized stock items:', stockItemsData.length);
+        
+        // Update total count on page load
+        if (document.getElementById('totalStockCount')) {
+            document.getElementById('totalStockCount').textContent = stockItemsData.length;
+        }
+        
         function loadStockItems() {
             // Stock items already loaded via server-side rendering
             // stockItemsData is already populated from Flask template
