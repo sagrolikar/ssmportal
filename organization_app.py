@@ -14298,39 +14298,17 @@ def upload_stock_excel():
 
 @app.route('/api/export-department-stock/<department>')
 def export_department_stock(department):
-    """Export stock items for a specific department to Excel (supports sub_department filter)"""
+    """Export stock items for a specific department to Excel"""
     try:
         import pandas as pd
         import openpyxl
         import openpyxl.styles
         from io import BytesIO
+        
+        # Direct SQL query using organization_app's db
         from sqlalchemy import text
-        
-        # Get optional sub_department filter
-        sub_dept_filter = request.args.get('sub_department', '')
-        
-        # Build query with optional sub_department filter
-        if sub_dept_filter and sub_dept_filter != '':
-            query = text("""
-                SELECT item_name, category, quantity, unit, rate_per_unit, total_value, 
-                       supplier_name, condition_status, sub_department, 
-                       to_char(uploaded_at, 'DD-MM-YYYY HH24:MI') as upload_date 
-                FROM stock_items 
-                WHERE department = :dept AND sub_department = :sub_dept 
-                ORDER BY uploaded_at DESC
-            """)
-            result = db.session.execute(query, {'dept': department, 'sub_dept': sub_dept_filter})
-        else:
-            query = text("""
-                SELECT item_name, category, quantity, unit, rate_per_unit, total_value, 
-                       supplier_name, condition_status, sub_department, 
-                       to_char(uploaded_at, 'DD-MM-YYYY HH24:MI') as upload_date 
-                FROM stock_items 
-                WHERE department = :dept 
-                ORDER BY uploaded_at DESC
-            """)
-            result = db.session.execute(query, {'dept': department})
-        
+        query = text("SELECT item_name, category, quantity, unit, rate_per_unit, total_value, supplier_name, condition_status, location, to_char(uploaded_at, 'DD-MM-YYYY HH24:MI') as upload_date FROM stock_items WHERE department = :dept ORDER BY uploaded_at DESC")
+        result = db.session.execute(query, {'dept': department})
         items = result.fetchall()
         
         if not items:
@@ -14348,7 +14326,7 @@ def export_department_stock(department):
                 'एकूण मूल्य': item[5] or 0,
                 'पुरवठादाराचे नाव': item[6] or '',
                 'स्थिती': item[7] or '',
-                'उप-विभाग': item[8] or 'मुख्य विभाग',
+                'स्थान': item[8] or '',
                 'अपलोड दिनांक': item[9] or ''
             })
         
@@ -14381,25 +14359,21 @@ def export_department_stock(department):
             current_datetime = datetime.now().strftime('%d-%m-%Y %H:%M:%S')
             
             # Add header rows
-            worksheet['A1'] = 'संस्कृती संवर्धन मंडळ - स्टॉक व्यवस्थापन'
+            worksheet['A1'] = 'संस्कृती संवर्धन मंडळ - वेअरहाऊस साठा व्यवस्थापन'
             worksheet['A1'].font = openpyxl.styles.Font(size=14, bold=True)
             
             worksheet['A2'] = f'विभाग: {dept_full_name}'
             worksheet['A2'].font = openpyxl.styles.Font(size=12, bold=True)
             
-            if sub_dept_filter:
-                worksheet['A3'] = f'उप-विभाग: {sub_dept_filter}'
-                worksheet['A3'].font = openpyxl.styles.Font(size=11)
-                worksheet['A4'] = f'डाउनलोड दिनांक व वेळ: {current_datetime}'
-                worksheet['A5'] = f'एकूण वस्तू: {len(df)}'
-            else:
-                worksheet['A3'] = f'डाउनलोड दिनांक व वेळ: {current_datetime}'
-                worksheet['A4'] = f'एकूण वस्तू: {len(df)}'
+            worksheet['A3'] = f'डाउनलोड दिनांक व वेळ: {current_datetime}'
+            worksheet['A3'].font = openpyxl.styles.Font(size=10)
+            
+            worksheet['A4'] = f'एकूण वस्तू: {len(df)}'
+            worksheet['A4'].font = openpyxl.styles.Font(size=10, bold=True)
         
         output.seek(0)
         
-        filename_suffix = f'_{sub_dept_filter}' if sub_dept_filter else ''
-        filename = f'{department}{filename_suffix}_Stock_{datetime.now().strftime("%Y%m%d_%H%M%S")}.xlsx'
+        filename = f'{department}_Stock_{datetime.now().strftime("%Y%m%d_%H%M%S")}.xlsx'
         
         return send_file(
             output,
@@ -14415,172 +14389,20 @@ def export_department_stock(department):
         return jsonify({'success': False, 'error': f'Export failed: {str(e)}'})
 
 
-@app.route('/api/export-department-stock-pdf/<department>')
-def export_department_stock_pdf(department):
-    """Export stock items for a specific department to PDF (supports sub_department filter)"""
-    try:
-        from weasyprint import HTML
-        from datetime import datetime
-        from sqlalchemy import text
-        
-        # Get optional sub_department filter
-        sub_dept_filter = request.args.get('sub_department', '')
-        
-        # Build query with optional sub_department filter
-        if sub_dept_filter and sub_dept_filter != '':
-            query = text("""
-                SELECT item_name, category, quantity, unit, sub_department
-                FROM stock_items 
-                WHERE department = :dept AND sub_department = :sub_dept
-                ORDER BY uploaded_at DESC
-            """)
-            result = db.session.execute(query, {'dept': department, 'sub_dept': sub_dept_filter})
-        else:
-            query = text("""
-                SELECT item_name, category, quantity, unit, sub_department
-                FROM stock_items 
-                WHERE department = :dept
-                ORDER BY uploaded_at DESC
-            """)
-            result = db.session.execute(query, {'dept': department})
-        
-        items = result.fetchall()
-        
-        if not items:
-            return jsonify({'success': False, 'error': f'{department} साठी कोणताही साठा नाही'})
-        
-        # Department name mapping
-        dept_names = {
-            'SCSHS': 'श्री छत्रपति शिवाजी हायस्कूल',
-            'BBA': 'BBA कॉलेज',
-            'TCS': 'TCS डिजिटल कॅम्पस',
-            'SCSSV': 'SCSSV विज्ञान महाविद्यालय',
-            'JBS': 'JBS ज्ञान केंद्र',
-            'MES': 'MES शिक्षा संस्था',
-            'KVK': 'कृषी विज्ञान केंद्र',
-            'UVK': 'उद्यमिता विकास केंद्र',
-            'UAC': 'उत्कर्ष ऍग्रो फूड',
-            'VSC': 'वेदायन सायन्स सेंटर',
-            'GHM': 'गेस्ट हाऊस मॅनेजमेंट'
-        }
-        
-        dept_full_name = dept_names.get(department, department)
-        current_datetime = datetime.now().strftime('%d-%m-%Y %H:%M:%S')
-        
-        # Create HTML for PDF
-        html_content = f"""
-        <html>
-        <head>
-            <meta charset="utf-8">
-            <style>
-                body {{ font-family: 'Noto Sans Devanagari', Arial, sans-serif; margin: 20px; }}
-                h2 {{ text-align: center; color: #333; margin-bottom: 5px; }}
-                .header-info {{ text-align: center; margin-bottom: 20px; color: #666; }}
-                table {{ width: 100%; border-collapse: collapse; margin-top: 20px; }}
-                th {{ background-color: #28a745; color: white; padding: 10px; text-align: left; border: 1px solid #ddd; }}
-                td {{ padding: 8px; border: 1px solid #ddd; }}
-                tr:nth-child(even) {{ background-color: #f2f2f2; }}
-                .footer {{ margin-top: 30px; text-align: center; font-size: 12px; color: #666; }}
-            </style>
-        </head>
-        <body>
-            <h2>संस्कृती संवर्धन मंडळ - स्टॉक व्यवस्थापन</h2>
-            <div class="header-info">
-                <strong>विभाग:</strong> {dept_full_name}<br>
-                {f'<strong>उप-विभाग:</strong> {sub_dept_filter}<br>' if sub_dept_filter else ''}
-                <strong>तारीख:</strong> {current_datetime}<br>
-                <strong>एकूण वस्तू:</strong> {len(items)}
-            </div>
-            <table>
-                <thead>
-                    <tr>
-                        <th>अ.क्र.</th>
-                        <th>वस्तूचे नाव</th>
-                        <th>श्रेणी</th>
-                        <th>प्रमाण</th>
-                        <th>युनिट</th>
-                        <th>उप-विभाग</th>
-                    </tr>
-                </thead>
-                <tbody>
-        """
-        
-        for idx, item in enumerate(items, 1):
-            html_content += f"""
-                <tr>
-                    <td>{idx}</td>
-                    <td>{item[0]}</td>
-                    <td>{item[1] or '-'}</td>
-                    <td>{item[2]}</td>
-                    <td>{item[3] or '-'}</td>
-                    <td>{item[4] or 'मुख्य विभाग'}</td>
-                </tr>
-            """
-        
-        html_content += """
-                </tbody>
-            </table>
-            <div class="footer">
-                Generated by Stock Management System - संस्कृती संवर्धन मंडळ
-            </div>
-        </body>
-        </html>
-        """
-        
-        # Generate PDF
-        pdf = HTML(string=html_content).write_pdf()
-        
-        filename_suffix = f'_{sub_dept_filter}' if sub_dept_filter else ''
-        filename = f'{department}{filename_suffix}_Stock_{datetime.now().strftime("%Y%m%d_%H%M%S")}.pdf'
-        
-        return Response(
-            pdf,
-            mimetype='application/pdf',
-            headers={'Content-Disposition': f'attachment; filename={filename}'}
-        )
-        
-    except Exception as e:
-        print(f"❌ PDF Export error: {str(e)}")
-        import traceback
-        traceback.print_exc()
-        return jsonify({'success': False, 'error': f'PDF export failed: {str(e)}'})
-
-
-
-
 @app.route('/api/get-department-stock/<department>')
 def get_department_stock(department):
-    """Get all stock items for a specific department (for management view)
-    Accepts optional ?sub_department=<name> query parameter for filtering
-    """
+    """Get all stock items for a specific department (for management view)"""
     try:
         from sqlalchemy import text
-        from flask import request
-        
-        # Get optional sub_department filter from query string
-        sub_dept_filter = request.args.get('sub_department', '')
-        
-        # Build query with optional sub_department filter
-        if sub_dept_filter and sub_dept_filter != '':
-            query = text("""
-                SELECT id, item_name, category, quantity, unit, rate_per_unit, 
-                       total_value, supplier_name, condition_status, sub_department, 
-                       to_char(uploaded_at, 'DD-MM-YYYY HH24:MI') as uploaded_at
-                FROM stock_items 
-                WHERE department = :dept AND sub_department = :sub_dept
-                ORDER BY uploaded_at DESC
-            """)
-            result = db.session.execute(query, {'dept': department, 'sub_dept': sub_dept_filter})
-        else:
-            query = text("""
-                SELECT id, item_name, category, quantity, unit, rate_per_unit, 
-                       total_value, supplier_name, condition_status, sub_department, 
-                       to_char(uploaded_at, 'DD-MM-YYYY HH24:MI') as uploaded_at
-                FROM stock_items 
-                WHERE department = :dept 
-                ORDER BY uploaded_at DESC
-            """)
-            result = db.session.execute(query, {'dept': department})
+        query = text("""
+            SELECT id, item_name, category, quantity, unit, rate_per_unit, 
+                   total_value, supplier_name, condition_status, location, 
+                   to_char(uploaded_at, 'DD-MM-YYYY HH24:MI') as uploaded_at
+            FROM stock_items 
+            WHERE department = :dept 
+            ORDER BY uploaded_at DESC
+        """)
+        result = db.session.execute(query, {'dept': department})
         items = result.fetchall()
         
         items_list = []
@@ -14595,7 +14417,7 @@ def get_department_stock(department):
                 'total_value': item[6],
                 'supplier_name': item[7],
                 'condition_status': item[8],
-                'sub_department': item[9],
+                'location': item[9],
                 'uploaded_at': item[10]
             })
         
@@ -17275,9 +17097,9 @@ def api_get_recent_changes():
                 'is_critical': change.is_critical
             })
             
-        return jsonify({'status': 'success', 'changes': changes_data, 'count': len(changes_data)})
+        return {'status': 'success', 'changes': changes_data, 'count': len(changes_data)}
     except Exception as e:
-        return jsonify({'status': 'error', 'message': str(e)})
+        return {'status': 'error', 'message': str(e)}
 
 @app.route('/kvk-dashboard')
 def kvk_dashboard():
