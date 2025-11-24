@@ -9093,6 +9093,7 @@
             fetch(`/api/get-sub-departments/${dept}`)
                 .then(response => response.json())
                 .then(data => {
+                    console.log('🔍 DEBUG: API response received:', data);
                     if (data.success) {
                         displaySubDepartments(data.sub_departments);
                     } else {
@@ -9120,6 +9121,7 @@
             fetch(`/api/get-sub-departments/${dept}`)
                 .then(response => response.json())
                 .then(data => {
+                    console.log('🔍 DEBUG: API response received:', data);
                     if (data.success) {
                         updateSubDepartmentDropdown(data.sub_departments);
                     }
@@ -9257,6 +9259,7 @@
             fetch(`/api/get-sub-departments/${dept}`)
                 .then(response => response.json())
                 .then(data => {
+                    console.log('🔍 DEBUG: API response received:', data);
                     if (data.success) {
                         updateStockFilterDropdown(data.sub_departments);
                     }
@@ -9502,6 +9505,7 @@
             fetch('/api/get-stock-counts')
                 .then(response => response.json())
                 .then(data => {
+                    console.log('🔍 DEBUG: API response received:', data);
                     if (data.success) {
                         document.getElementById('scshsStockCount').textContent = data.counts.SCSHS || 0;
                         document.getElementById('scssvStockCount').textContent = data.counts.SCSSV || 0;
@@ -9548,6 +9552,7 @@
             fetch('/api/get-stock-counts')
                 .then(response => response.json())
                 .then(data => {
+                    console.log('🔍 DEBUG: API response received:', data);
                     if (data.success) {
                         showStatusModal(data.status);
                     }
@@ -10248,6 +10253,7 @@
                 })
                 .then(response => response.json())
                 .then(data => {
+                    console.log('🔍 DEBUG: API response received:', data);
                     if (data.success) {
                         alert('सर्व reminders pause झाले आहेत!');
                         loadActiveReminders();
@@ -10270,6 +10276,7 @@
                 })
                 .then(response => response.json())
                 .then(data => {
+                    console.log('🔍 DEBUG: API response received:', data);
                     if (data.success) {
                         alert(data.deleted_count + ' expired reminders delete झाले आहेत!');
                         loadActiveReminders();
@@ -17463,18 +17470,27 @@
         
         // ===== NEW: Populate warehouse department dropdown with sub-departments =====
         function populateWarehouseDeptDropdown() {
+            console.log('🔍 DEBUG: populateWarehouseDeptDropdown called!');
             fetch('/api/get-all-departments-with-subs')
                 .then(response => response.json())
                 .then(data => {
+                    console.log('🔍 DEBUG: API response received:', data);
                     if (data.success) {
                         const select = document.getElementById('mgmtDeptSelect');
-                        if (!select) return;
+                        if (!select) {
+                            console.warn('⚠️ mgmtDeptSelect element not found!');
+                            return;
+                        }
+                        
+                        console.log(`🔍 DEBUG: Found ${data.departments.length} departments`);
                         
                         // APPEND sub-departments to existing options (don't clear!)
                         // Add sub-departments for each department
+                        let subDeptsAdded = 0;
                         data.departments.forEach(dept => {
                             // Add sub-departments as simple options (if any)
                             if (dept.sub_departments && dept.sub_departments.length > 0) {
+                                console.log(`🔍 DEBUG: ${dept.code} has ${dept.sub_departments.length} sub-departments:`, dept.sub_departments);
                                 dept.sub_departments.forEach(subDept => {
                                     const subOption = document.createElement('option');
                                     subOption.value = `${dept.code}|${subDept}`;  // Format: SCSHS|Bio Lab
@@ -17482,15 +17498,16 @@
                                     subOption.setAttribute('data-dept-code', dept.code);
                                     subOption.setAttribute('data-sub-dept', subDept);
                                     select.appendChild(subOption);
+                                    subDeptsAdded++;
                                 });
                             }
                         });
                         
-                        console.log('✅ Warehouse dropdown populated with sub-departments');
+                        console.log(`✅ Warehouse dropdown populated! Added ${subDeptsAdded} sub-departments`);
                     }
                 })
                 .catch(error => {
-                    console.error('Error loading warehouse dropdown:', error);
+                    console.error('❌ Error loading warehouse dropdown:', error);
                 });
         }
         
@@ -20648,6 +20665,7 @@ Save करायचा का?`;
                 })
                 .then(response => response.json())
                 .then(data => {
+                    console.log('🔍 DEBUG: API response received:', data);
                     if (data.success) {
                         alert(`समन्वय समिती विषय यशस्वीरीत्या पाठवला गेला!\n\n` +
                               `विषय: ${subject}\n` +
@@ -32772,6 +32790,7 @@ Check browser console for detailed logs.`);
                 })
                 .then(response => response.json())
                 .then(data => {
+                    console.log('🔍 DEBUG: API response received:', data);
                     if (data.success) {
                         console.log('✅ Responsible person updated successfully');
                         showToast('जबाबदार व्यक्ती अपडेट झाली', 'success');
@@ -32801,6 +32820,7 @@ Check browser console for detailed logs.`);
                 })
                 .then(response => response.json())
                 .then(data => {
+                    console.log('🔍 DEBUG: API response received:', data);
                     if (data.success) {
                         console.log('✅ Completion date updated successfully');
                         showToast('पूर्ण होण्याची तारीख अपडेट झाली', 'success');
@@ -32830,6 +32850,7 @@ Check browser console for detailed logs.`);
                 })
                 .then(response => response.json())
                 .then(data => {
+                    console.log('🔍 DEBUG: API response received:', data);
                     if (data.success) {
                         console.log('✅ Action status updated successfully');
                         showToast('कार्य स्थिती अपडेट झाली', 'success');
@@ -32944,6 +32965,7 @@ Check browser console for detailed logs.`);
                 })
                 .then(response => response.json())
                 .then(data => {
+                    console.log('🔍 DEBUG: API response received:', data);
                     if (data.success) {
                         console.log('✅ Topic deleted successfully');
                         showToast('विषय यशस्वीरित्या हटवला गेला', 'success');
@@ -37040,6 +37062,7 @@ Check browser console for detailed logs.`);
             fetch('/api/get-stock-item/' + itemId)
                 .then(response => response.json())
                 .then(data => {
+                    console.log('🔍 DEBUG: API response received:', data);
                     if (data.success) {
                         const item = data.item;
                         
