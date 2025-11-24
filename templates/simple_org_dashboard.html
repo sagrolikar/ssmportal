@@ -3534,20 +3534,77 @@
                                         <div class="row mb-3">
                                             <div class="col-md-4">
                                                 <label class="form-label"><strong>विभाग निवडा:</strong></label>
-                                                <select class="form-control form-control-lg" id="mgmtDeptSelect" onchange="loadWarehouseDeptStock()">
+                                                <select class="form-control form-control-lg" id="mgmtDeptSelect" onchange="
+                                                    const dept = this.value;
+                                                    if (!dept) {
+                                                        document.getElementById('mgmtStockTableContainer').style.display = 'none';
+                                                        document.getElementById('mgmtNoData').style.display = 'block';
+                                                        document.getElementById('mgmtNoData').innerHTML = '<i class=&quot;fas fa-exclamation-triangle&quot;></i> कृपया विभाग निवडा';
+                                                        document.getElementById('mgmtStockSummary').style.display = 'none';
+                                                        return;
+                                                    }
+                                                    
+                                                    document.getElementById('mgmtNoData').innerHTML = '<i class=&quot;fas fa-spinner fa-spin&quot;></i> लोड होत आहे...';
+                                                    document.getElementById('mgmtNoData').style.display = 'block';
+                                                    document.getElementById('mgmtStockTableContainer').style.display = 'none';
+                                                    
+                                                    fetch('/api/get-department-stock/' + dept)
+                                                        .then(response => response.json())
+                                                        .then(data => {
+                                                            if (data.success && data.items.length > 0) {
+                                                                const tbody = document.getElementById('mgmtStockTableBody');
+                                                                tbody.innerHTML = '';
+                                                                
+                                                                data.items.forEach((item, index) => {
+                                                                    const row = document.createElement('tr');
+                                                                    row.innerHTML = '<td>' + (index + 1) + '</td>' +
+                                                                        '<td>' + item.item_name + '</td>' +
+                                                                        '<td>' + (item.category || '-') + '</td>' +
+                                                                        '<td>' + item.quantity + '</td>' +
+                                                                        '<td>' + (item.unit || '-') + '</td>' +
+                                                                        '<td>₹' + (item.rate_per_unit || 0) + '</td>' +
+                                                                        '<td>₹' + (item.total_value || 0) + '</td>' +
+                                                                        '<td>' + (item.supplier_name || '-') + '</td>' +
+                                                                        '<td>' + (item.condition_status || '-') + '</td>' +
+                                                                        '<td>' + (item.location || '-') + '</td>' +
+                                                                        '<td>' + (item.uploaded_at || '-') + '</td>' +
+                                                                        '<td class=&quot;text-nowrap&quot;>' +
+                                                                            '<button class=&quot;btn btn-sm btn-warning me-1&quot; onclick=&quot;editStockItem(' + item.id + ',\'' + dept + '\')&quot;><i class=&quot;fas fa-edit&quot;></i></button>' +
+                                                                            '<button class=&quot;btn btn-sm btn-danger&quot; onclick=&quot;deleteStockItem(' + item.id + ',\'' + dept + '\',\'' + (item.item_name || '') + '\')&quot;><i class=&quot;fas fa-trash&quot;></i></button>' +
+                                                                        '</td>';
+                                                                    tbody.appendChild(row);
+                                                                });
+                                                                
+                                                                document.getElementById('mgmtSummaryText').textContent = dept + ': एकूण ' + data.items.length + ' वस्तू';
+                                                                document.getElementById('mgmtStockSummary').style.display = 'block';
+                                                                document.getElementById('mgmtExportButtons').style.display = 'flex';
+                                                                document.getElementById('mgmtNoData').style.display = 'none';
+                                                                document.getElementById('mgmtStockTableContainer').style.display = 'block';
+                                                            } else {
+                                                                document.getElementById('mgmtNoData').innerHTML = '<i class=&quot;fas fa-exclamation-circle&quot;></i> ' + dept + ' साठी कोणतीही वस्तू नाही';
+                                                                document.getElementById('mgmtNoData').style.display = 'block';
+                                                                document.getElementById('mgmtStockTableContainer').style.display = 'none';
+                                                                document.getElementById('mgmtStockSummary').style.display = 'none';
+                                                                document.getElementById('mgmtExportButtons').style.display = 'none';
+                                                            }
+                                                        })
+                                                        .catch(error => {
+                                                            document.getElementById('mgmtNoData').innerHTML = '<i class=&quot;fas fa-times-circle&quot;></i> Error: ' + error.message;
+                                                            document.getElementById('mgmtNoData').style.display = 'block';
+                                                        });
+                                                ">
                                                     <option value="">-- विभाग निवडा --</option>
-                                                    <option value="SCSHS">श्री छत्रपती शिवाजी हायस्कूल</option>
-                                                    <option value="BBA">BBA महाविद्यालय</option>
-                                                    <option value="TCS">TCS शिक्षण संस्था</option>
-                                                    <option value="SCSSV">SCSSV विद्यार्थी सदनिका</option>
-                                                    <option value="JBS">JBS जनसेवा संस्था</option>
+                                                    <option value="SCSHS">श्री छत्रपति शिवाजी हायस्कूल</option>
+                                                    <option value="BBA">BBA कॉलेज</option>
+                                                    <option value="TCS">TCS डिजिटल कॅम्पस</option>
+                                                    <option value="SCSSV">SCSSV विज्ञान महाविद्यालय</option>
+                                                    <option value="JBS">JBS ज्ञान केंद्र</option>
                                                     <option value="MES">MES शिक्षा संस्था</option>
                                                     <option value="KVK">कृषी विज्ञान केंद्र</option>
                                                     <option value="UVK">उद्यमिता विकास केंद्र</option>
                                                     <option value="UAC">उत्कर्ष ऍग्रो फूड</option>
                                                     <option value="VSC">वेदायन सायन्स सेंटर</option>
                                                     <option value="GHM">गेस्ट हाऊस मॅनेजमेंट</option>
-                                                    <!-- Sub-departments will be added dynamically below -->
                                                 </select>
                                             </div>
                                             <div class="col-md-6 d-flex align-items-end">
@@ -9093,7 +9150,6 @@
             fetch(`/api/get-sub-departments/${dept}`)
                 .then(response => response.json())
                 .then(data => {
-                    console.log('🔍 DEBUG: API response received:', data);
                     if (data.success) {
                         displaySubDepartments(data.sub_departments);
                     } else {
@@ -9121,7 +9177,6 @@
             fetch(`/api/get-sub-departments/${dept}`)
                 .then(response => response.json())
                 .then(data => {
-                    console.log('🔍 DEBUG: API response received:', data);
                     if (data.success) {
                         updateSubDepartmentDropdown(data.sub_departments);
                     }
@@ -9259,7 +9314,6 @@
             fetch(`/api/get-sub-departments/${dept}`)
                 .then(response => response.json())
                 .then(data => {
-                    console.log('🔍 DEBUG: API response received:', data);
                     if (data.success) {
                         updateStockFilterDropdown(data.sub_departments);
                     }
@@ -9505,7 +9559,6 @@
             fetch('/api/get-stock-counts')
                 .then(response => response.json())
                 .then(data => {
-                    console.log('🔍 DEBUG: API response received:', data);
                     if (data.success) {
                         document.getElementById('scshsStockCount').textContent = data.counts.SCSHS || 0;
                         document.getElementById('scssvStockCount').textContent = data.counts.SCSSV || 0;
@@ -9552,7 +9605,6 @@
             fetch('/api/get-stock-counts')
                 .then(response => response.json())
                 .then(data => {
-                    console.log('🔍 DEBUG: API response received:', data);
                     if (data.success) {
                         showStatusModal(data.status);
                     }
@@ -10253,7 +10305,6 @@
                 })
                 .then(response => response.json())
                 .then(data => {
-                    console.log('🔍 DEBUG: API response received:', data);
                     if (data.success) {
                         alert('सर्व reminders pause झाले आहेत!');
                         loadActiveReminders();
@@ -10276,7 +10327,6 @@
                 })
                 .then(response => response.json())
                 .then(data => {
-                    console.log('🔍 DEBUG: API response received:', data);
                     if (data.success) {
                         alert(data.deleted_count + ' expired reminders delete झाले आहेत!');
                         loadActiveReminders();
@@ -17467,163 +17517,6 @@
         }
         
         // Warehouse Stock Management Functions
-        
-        // ===== NEW: Populate warehouse department dropdown with sub-departments =====
-        function populateWarehouseDeptDropdown() {
-            console.log('🔍 DEBUG: populateWarehouseDeptDropdown called!');
-            fetch('/api/get-all-departments-with-subs')
-                .then(response => response.json())
-                .then(data => {
-                    console.log('🔍 DEBUG: API response received:', data);
-                    if (data.success) {
-                        const select = document.getElementById('mgmtDeptSelect');
-                        if (!select) {
-                            console.warn('⚠️ mgmtDeptSelect element not found!');
-                            return;
-                        }
-                        
-                        console.log(`🔍 DEBUG: Found ${data.departments.length} departments`);
-                        
-                        // APPEND sub-departments to existing options (don't clear!)
-                        // Add sub-departments for each department
-                        let subDeptsAdded = 0;
-                        data.departments.forEach(dept => {
-                            // Add sub-departments as simple options (if any)
-                            if (dept.sub_departments && dept.sub_departments.length > 0) {
-                                console.log(`🔍 DEBUG: ${dept.code} has ${dept.sub_departments.length} sub-departments:`, dept.sub_departments);
-                                dept.sub_departments.forEach(subDept => {
-                                    const subOption = document.createElement('option');
-                                    subOption.value = `${dept.code}|${subDept}`;  // Format: SCSHS|Bio Lab
-                                    subOption.textContent = `${dept.code} - ${subDept}`;
-                                    subOption.setAttribute('data-dept-code', dept.code);
-                                    subOption.setAttribute('data-sub-dept', subDept);
-                                    select.appendChild(subOption);
-                                    subDeptsAdded++;
-                                });
-                            }
-                        });
-                        
-                        console.log(`✅ Warehouse dropdown populated! Added ${subDeptsAdded} sub-departments`);
-                    }
-                })
-                .catch(error => {
-                    console.error('❌ Error loading warehouse dropdown:', error);
-                });
-        }
-        
-        // Load stock when department or sub-department is selected
-        function loadWarehouseDeptStock() {
-            console.log('🔍 DEBUG: loadWarehouseDeptStock called!');
-            const select = document.getElementById('mgmtDeptSelect');
-            const value = select.value;
-            console.log('🔍 DEBUG: Selected value:', value);
-            
-            if (!value) {
-                document.getElementById('mgmtStockTableContainer').style.display = 'none';
-                document.getElementById('mgmtNoData').style.display = 'block';
-                document.getElementById('mgmtNoData').innerHTML = '<i class="fas fa-exclamation-triangle"></i> कृपया विभाग निवडा';
-                document.getElementById('mgmtStockSummary').style.display = 'none';
-                document.getElementById('mgmtExportButtons').style.display = 'none';
-                return;
-            }
-            
-            document.getElementById('mgmtNoData').innerHTML = '<i class="fas fa-spinner fa-spin"></i> लोड होत आहे...';
-            document.getElementById('mgmtNoData').style.display = 'block';
-            document.getElementById('mgmtStockTableContainer').style.display = 'none';
-            document.getElementById('mgmtExportButtons').style.display = 'none';
-            
-            // Parse selection - format could be "SCSHS" or "SCSHS|Bio Lab"
-            let deptCode, subDept = null;
-            if (value.includes('|')) {
-                [deptCode, subDept] = value.split('|');
-                console.log(`🔍 DEBUG: Sub-department selected - Dept: ${deptCode}, Sub: ${subDept}`);
-            } else {
-                deptCode = value;
-                console.log(`🔍 DEBUG: Main department selected - Dept: ${deptCode}`);
-            }
-            
-            // Fetch department stock
-            console.log(`🔍 DEBUG: Fetching stock from: /api/get-department-stock/${deptCode}`);
-            fetch(`/api/get-department-stock/${deptCode}`)
-                .then(response => response.json())
-                .then(data => {
-                    console.log('🔍 DEBUG: Stock API response:', data);
-                    if (data.success && data.items.length > 0) {
-                        console.log(`🔍 DEBUG: Received ${data.items.length} items from API`);
-                        let items = data.items;
-                        
-                        // Filter by sub-department if selected
-                        if (subDept) {
-                            items = items.filter(item => item.sub_department === subDept);
-                        }
-                        
-                        if (items.length > 0) {
-                            const tbody = document.getElementById('mgmtStockTableBody');
-                            tbody.innerHTML = '';
-                            
-                            items.forEach((item, index) => {
-                                const row = document.createElement('tr');
-                                row.innerHTML = `
-                                    <td>${index + 1}</td>
-                                    <td><strong>${item.item_name}</strong></td>
-                                    <td>${item.category || '-'}</td>
-                                    <td class="text-center"><span class="badge bg-primary">${item.quantity}</span></td>
-                                    <td>${item.unit || '-'}</td>
-                                    <td class="text-end">₹${(item.rate_per_unit || 0).toFixed(2)}</td>
-                                    <td class="text-end"><strong>₹${(item.total_value || 0).toFixed(2)}</strong></td>
-                                    <td>${item.supplier_name || '-'}</td>
-                                    <td><span class="badge ${getStatusBadgeClass(item.condition_status)}">${item.condition_status || '-'}</span></td>
-                                    <td>${item.sub_department || 'मुख्य विभाग'}</td>
-                                    <td><small>${item.uploaded_at || '-'}</small></td>
-                                    <td class="text-nowrap">
-                                        <button class="btn btn-sm btn-primary" onclick="editWarehouseItem(${item.id})">
-                                            <i class="fas fa-edit"></i>
-                                        </button>
-                                        <button class="btn btn-sm btn-danger" onclick="deleteWarehouseItem(${item.id})">
-                                            <i class="fas fa-trash"></i>
-                                        </button>
-                                    </td>
-                                `;
-                                tbody.appendChild(row);
-                            });
-                            
-                            document.getElementById('mgmtStockTableContainer').style.display = 'block';
-                            document.getElementById('mgmtNoData').style.display = 'none';
-                            document.getElementById('mgmtExportButtons').style.display = 'flex';
-                            
-                            // Update summary
-                            const selectedOption = select.options[select.selectedIndex];
-                            const displayName = selectedOption.textContent;
-                            document.getElementById('mgmtSummaryText').textContent = `${displayName}: ${items.length} वस्तू मिळाल्या`;
-                            document.getElementById('mgmtStockSummary').style.display = 'block';
-                        } else {
-                            document.getElementById('mgmtNoData').innerHTML = `<i class="fas fa-inbox"></i> ${subDept ? subDept : deptCode} मध्ये stock items नाहीत`;
-                            document.getElementById('mgmtNoData').style.display = 'block';
-                            document.getElementById('mgmtStockSummary').style.display = 'none';
-                        }
-                    } else {
-                        document.getElementById('mgmtNoData').innerHTML = `<i class="fas fa-inbox"></i> ${deptCode} मध्ये stock items नाहीत`;
-                        document.getElementById('mgmtNoData').style.display = 'block';
-                        document.getElementById('mgmtStockSummary').style.display = 'none';
-                    }
-                })
-                .catch(error => {
-                    console.error('Error loading stock:', error);
-                    document.getElementById('mgmtNoData').innerHTML = '<i class="fas fa-exclamation-circle"></i> Error loading stock';
-                    document.getElementById('mgmtNoData').style.display = 'block';
-                });
-        }
-        
-        // Call on page load for SANTHA warehouse
-        document.addEventListener('DOMContentLoaded', function() {
-            // Check if we're on SANTHA warehouse tab
-            if (document.getElementById('mgmtDeptSelect')) {
-                setTimeout(populateWarehouseDeptDropdown, 500);
-            }
-        });
-        
-        // ===== END NEW FUNCTIONS =====
-
         function showDistributionHistory(itemType, itemName, department, approved, distributed, remaining) {
             try {
                 const modalHTML = `
@@ -20672,7 +20565,6 @@ Save करायचा का?`;
                 })
                 .then(response => response.json())
                 .then(data => {
-                    console.log('🔍 DEBUG: API response received:', data);
                     if (data.success) {
                         alert(`समन्वय समिती विषय यशस्वीरीत्या पाठवला गेला!\n\n` +
                               `विषय: ${subject}\n` +
@@ -32797,7 +32689,6 @@ Check browser console for detailed logs.`);
                 })
                 .then(response => response.json())
                 .then(data => {
-                    console.log('🔍 DEBUG: API response received:', data);
                     if (data.success) {
                         console.log('✅ Responsible person updated successfully');
                         showToast('जबाबदार व्यक्ती अपडेट झाली', 'success');
@@ -32827,7 +32718,6 @@ Check browser console for detailed logs.`);
                 })
                 .then(response => response.json())
                 .then(data => {
-                    console.log('🔍 DEBUG: API response received:', data);
                     if (data.success) {
                         console.log('✅ Completion date updated successfully');
                         showToast('पूर्ण होण्याची तारीख अपडेट झाली', 'success');
@@ -32857,7 +32747,6 @@ Check browser console for detailed logs.`);
                 })
                 .then(response => response.json())
                 .then(data => {
-                    console.log('🔍 DEBUG: API response received:', data);
                     if (data.success) {
                         console.log('✅ Action status updated successfully');
                         showToast('कार्य स्थिती अपडेट झाली', 'success');
@@ -32972,7 +32861,6 @@ Check browser console for detailed logs.`);
                 })
                 .then(response => response.json())
                 .then(data => {
-                    console.log('🔍 DEBUG: API response received:', data);
                     if (data.success) {
                         console.log('✅ Topic deleted successfully');
                         showToast('विषय यशस्वीरित्या हटवला गेला', 'success');
@@ -37005,12 +36893,10 @@ Check browser console for detailed logs.`);
             document.getElementById('mgmtStockTableContainer').style.display = 'none';
             
             // Fetch data from backend
-            REPLACED */ fetch('/api/get-department-stock/' + dept)
+            fetch('/api/get-department-stock/' + dept)
                 .then(response => response.json())
                 .then(data => {
-                    console.log('🔍 DEBUG: Stock API response:', data);
                     if (data.success && data.items.length > 0) {
-                        console.log(`🔍 DEBUG: Received ${data.items.length} items from API`);
                         displayManagementStockTable(data.items, dept);
                         document.getElementById('mgmtSummaryText').textContent = 
                             dept + ': एकूण ' + data.items.length + ' वस्तू';
@@ -37071,7 +36957,6 @@ Check browser console for detailed logs.`);
             fetch('/api/get-stock-item/' + itemId)
                 .then(response => response.json())
                 .then(data => {
-                    console.log('🔍 DEBUG: API response received:', data);
                     if (data.success) {
                         const item = data.item;
                         
@@ -37141,169 +37026,25 @@ Check browser console for detailed logs.`);
 // Delete stock item
         // Export management stock to Excel
         function exportMgmtStockToExcel() {
-            const tbody = document.getElementById('mgmtStockTableBody');
-            const selectEl = document.getElementById('mgmtDeptSelect');
-            
-            if (!tbody || !selectEl.value) {
+            console.log('✅ Excel Export button clicked!');
+            const dept = document.getElementById('mgmtDeptSelect').value;
+            console.log('📦 Selected department:', dept);
+            if (!dept) {
                 alert('⚠️ कृपया विभाग निवडा!');
                 return;
             }
-            
-            // Get all visible rows from table
-            const rows = tbody.getElementsByTagName('tr');
-            const data = [];
-            
-            for (let i = 0; i < rows.length; i++) {
-                const cells = rows[i].getElementsByTagName('td');
-                if (cells.length > 0) {
-                    data.push({
-                        'अ.क्र.': cells[0].textContent.trim(),
-                        'वस्तूचे नाव': cells[1].textContent.trim(),
-                        'श्रेणी': cells[2].textContent.trim(),
-                        'संख्या': cells[3].textContent.trim(),
-                        'एकक': cells[4].textContent.trim(),
-                        'दर/एकक': cells[5].textContent.trim(),
-                        'एकूण मूल्य': cells[6].textContent.trim(),
-                        'पुरवठादार': cells[7].textContent.trim(),
-                        'स्थिती': cells[8].textContent.trim(),
-                        'स्थान': cells[9].textContent.trim(),
-                        'अपलोड दिनांक': cells[10].textContent.trim()
-                    });
-                }
-            }
-            
-            if (data.length === 0) {
-                alert('Export करण्यासाठी डेटा नाही!');
-                return;
-            }
-            
-            // Create Excel file
-            const ws = XLSX.utils.json_to_sheet(data);
-            const wb = XLSX.utils.book_new();
-            XLSX.utils.book_append_sheet(wb, ws, "Stock");
-            
-            // Generate filename
-            const selectedOption = selectEl.options[selectEl.selectedIndex];
-            const displayName = selectedOption.textContent.replace(/[^a-zA-Z0-9ऀ-ॿ]/g, '_');
-            const filename = `Warehouse_Stock_${displayName}_${new Date().toISOString().split('T')[0]}.xlsx`;
-            
-            XLSX.writeFile(wb, filename);
-            console.log(`✅ Excel exported: ${data.length} items`);
+            console.log('🚀 Downloading from:', '/api/export-department-stock/' + dept);
+            window.location.href = '/api/export-department-stock/' + dept;
         }
         
         // Export management stock to PDF
         function exportMgmtStockToPDF() {
-            const tbody = document.getElementById('mgmtStockTableBody');
-            const selectEl = document.getElementById('mgmtDeptSelect');
-            
-            if (!tbody || !selectEl.value) {
+            const dept = document.getElementById('mgmtDeptSelect').value;
+            if (!dept) {
                 alert('⚠️ कृपया विभाग निवडा!');
                 return;
             }
-            
-            // Get all visible rows from table
-            const rows = tbody.getElementsByTagName('tr');
-            const items = [];
-            
-            for (let i = 0; i < rows.length; i++) {
-                const cells = rows[i].getElementsByTagName('td');
-                if (cells.length > 0) {
-                    items.push({
-                        sr: cells[0].textContent.trim(),
-                        name: cells[1].textContent.trim(),
-                        category: cells[2].textContent.trim(),
-                        qty: cells[3].textContent.trim(),
-                        unit: cells[4].textContent.trim(),
-                        rate: cells[5].textContent.trim(),
-                        total: cells[6].textContent.trim(),
-                        supplier: cells[7].textContent.trim(),
-                        status: cells[8].textContent.trim(),
-                        location: cells[9].textContent.trim(),
-                        date: cells[10].textContent.trim()
-                    });
-                }
-            }
-            
-            if (items.length === 0) {
-                alert('Export करण्यासाठी डेटा नाही!');
-                return;
-            }
-            
-            // Build table rows
-            let tableRows = '';
-            items.forEach(item => {
-                tableRows += `
-                    <tr>
-                        <td>${item.sr}</td>
-                        <td>${item.name}</td>
-                        <td>${item.category}</td>
-                        <td>${item.qty}</td>
-                        <td>${item.unit}</td>
-                        <td>${item.rate}</td>
-                        <td>${item.total}</td>
-                        <td>${item.supplier}</td>
-                        <td>${item.status}</td>
-                        <td>${item.location}</td>
-                        <td>${item.date}</td>
-                    </tr>
-                `;
-            });
-            
-            // Get selection name
-            const selectedOption = selectEl.options[selectEl.selectedIndex];
-            const displayName = selectedOption.textContent;
-            
-            const pdfContent = `
-                <!DOCTYPE html>
-                <html>
-                <head>
-                    <meta charset="UTF-8">
-                    <style>
-                        @page { size: A4 landscape; margin: 15mm; }
-                        body { font-family: Arial, sans-serif; font-size: 9pt; }
-                        h2 { text-align: center; color: #2c3e50; margin-bottom: 5px; }
-                        h4 { text-align: center; color: #7f8c8d; margin-top: 0; }
-                        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
-                        th, td { border: 1px solid #ddd; padding: 5px; text-align: left; font-size: 8pt; }
-                        th { background-color: #3498db; color: white; font-weight: bold; }
-                        tr:nth-child(even) { background-color: #f9f9f9; }
-                    </style>
-                </head>
-                <body>
-                    <h2>🏢 SANTHA Warehouse Stock Report</h2>
-                    <h4>${displayName} | तारीख: ${new Date().toLocaleDateString('hi-IN')}</h4>
-                    <table>
-                        <thead>
-                            <tr>
-                                <th>अ.क्र.</th>
-                                <th>वस्तूचे नाव</th>
-                                <th>श्रेणी</th>
-                                <th>संख्या</th>
-                                <th>एकक</th>
-                                <th>दर/एकक</th>
-                                <th>एकूण मूल्य</th>
-                                <th>पुरवठादार</th>
-                                <th>स्थिती</th>
-                                <th>स्थान</th>
-                                <th>तारीख</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            ${tableRows}
-                        </tbody>
-                    </table>
-                </body>
-                </html>
-            `;
-            
-            // Open print dialog
-            const printWindow = window.open('', '_blank');
-            printWindow.document.write(pdfContent);
-            printWindow.document.close();
-            printWindow.focus();
-            printWindow.print();
-            
-            console.log(`✅ PDF generated: ${items.length} items`);
+            alert('📄 PDF export feature येत आहे लवकरच!');
         }
         
         function deleteStockItem(itemId, dept, itemName) {

@@ -14056,42 +14056,6 @@ def get_sub_departments(dept_code):
     except Exception as e:
         print(f"Error fetching sub-departments: {e}")
         return jsonify({'success': False, 'error': str(e)}), 500
-@app.route('/api/get-all-departments-with-subs', methods=['GET'])
-def get_all_departments_with_subs():
-    """Get all departments with their sub-departments for warehouse dropdown"""
-    try:
-        # Department mapping
-        departments = [
-            {'code': 'SCSHS', 'name': 'श्री छत्रपती शिवाजी हायस्कूल', 'sub_departments': []},
-            {'code': 'BBA', 'name': 'BBA महाविद्यालय', 'sub_departments': []},
-            {'code': 'TCS', 'name': 'TCS शिक्षण संस्था', 'sub_departments': []},
-            {'code': 'SCSSV', 'name': 'SCSSV विद्यार्थी सदनिका', 'sub_departments': []},
-            {'code': 'JBS', 'name': 'JBS जनसेवा संस्था', 'sub_departments': []},
-            {'code': 'MES', 'name': 'MES शिक्षा संस्था', 'sub_departments': []},
-            {'code': 'KVK', 'name': 'कृषी विज्ञान केंद्र', 'sub_departments': []},
-            {'code': 'UVK', 'name': 'उद्यमिता विकास केंद्र', 'sub_departments': []},
-            {'code': 'UAC', 'name': 'उत्कर्ष ऍग्रो फूड', 'sub_departments': []},
-            {'code': 'VSC', 'name': 'वेदायन सायन्स सेंटर', 'sub_departments': []},
-            {'code': 'GHM', 'name': 'गेस्ट हाऊस मॅनेजमेंट', 'sub_departments': []}
-        ]
-        
-        # Fetch sub-departments for each department
-        with db.engine.connect() as conn:
-            from sqlalchemy import text
-            for dept in departments:
-                result = conn.execute(
-                    text("SELECT sub_department_name FROM sub_departments WHERE department_code = :dept ORDER BY sub_department_name"),
-                    {"dept": dept['code']}
-                )
-                sub_depts = [row[0] for row in result]
-                dept['sub_departments'] = sub_depts
-        
-        return jsonify({'success': True, 'departments': departments})
-    except Exception as e:
-        print(f"Error fetching all departments with subs: {e}")
-        return jsonify({'success': False, 'error': str(e)}), 500
-
-
 
 @app.route('/api/add-sub-department', methods=['POST'])
 def add_sub_department():
