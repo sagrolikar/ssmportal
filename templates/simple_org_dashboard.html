@@ -5939,18 +5939,37 @@
                                                 <div class="card-body">
                                                     <!-- Student Search -->
                                                     <div class="row mb-3">
-                                                        <div class="col-md-4">
+                                                        <div class="col-md-3">
                                                             <label class="form-label">वस्तु शोधा:</label>
                                                             <input type="text" class="form-control" id="stockItemSearch" placeholder="वस्तुचे नाव शोधा" onkeyup="searchStockItemLive()">
+                                                        </div>
+                                                        <div class="col-md-3">
+                                                            <label class="form-label">उप-विभाग निवडा:</label>
+                                                            <select class="form-select" id="stockSubDeptFilter" onchange="filterStockBySubDept()">
+                                                                <option value="">सर्व उप-विभाग</option>
+                                                                <option value="मुख्य विभाग">मुख्य विभाग</option>
+                                                                <!-- Sub-departments will be loaded dynamically -->
+                                                            </select>
                                                         </div>
                                                         <div class="col-md-2">
                                                             <label class="form-label">QR Code:</label>
                                                             <button class="btn btn-success w-100" onclick="openQRScanner()">
                                                                 <i class="fas fa-qrcode"></i> Scan करा
                                                             </button>
+                                                        </div>
+                                                        <div class="col-md-2">
                                                             <label class="form-label">&nbsp;</label>
                                                             <button class="btn btn-primary w-100" onclick="event.preventDefault(); loadStockItems(); return false;">
                                                                 <i class="fas fa-sync"></i> सध्याचा Stock
+                                                            </button>
+                                                        </div>
+                                                        <div class="col-md-2">
+                                                            <label class="form-label">Export:</label>
+                                                            <button class="btn btn-info w-100 mb-1" onclick="exportFilteredToExcel()">
+                                                                <i class="fas fa-file-excel"></i> Excel
+                                                            </button>
+                                                            <button class="btn btn-warning w-100" onclick="exportFilteredToPDF()">
+                                                                <i class="fas fa-file-pdf"></i> PDF
                                                             </button>
                                                         </div>
                                                     </div>
@@ -5994,7 +6013,7 @@
                                                                             <span class="badge bg-secondary">{{ item['condition_status'] or '-' }}</span>
                                                                             {% endif %}
                                                                         </td>
-                                                                        <td>{{ item['location'] or '-' }}</td>
+                                                                        <td>{{ item['sub_department'] or 'मुख्य विभाग' }}</td>
                                                                         <td><small>{{ item['uploaded_at'] if item.get('uploaded_at') else '-' }}</small></td>
                                                                         <td class="text-center">
                                                                             <button type="button" class="btn btn-sm btn-outline-primary qr-btn" data-item-index="{{ loop.index0 }}"><i class="fas fa-qrcode"></i> QR</button>
@@ -9089,6 +9108,8 @@
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <!-- SheetJS library for Excel export -->
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
     <script>
         document.addEventListener('DOMContentLoaded', function() {
             console.log('Page loaded with cache buster');
@@ -9276,6 +9297,263 @@
         }
 
         // ======= End Sub-Department Management Functions =======
+
+        // ======= Stock Table Filtering & Export Functions =======
+        
+        // Load sub-departments into stock table filter dropdown
+        function loadSubDepartmentsForStockFilter() {
+            const dept = '{{ logged_in_department }}';
+            
+            console.log('🔽 Loading sub-departments for stock filter, dept:', dept);
+            
+            if (!dept || dept === '' || dept === 'SANTHA') {
+                console.log('⏭️ Skipping filter dropdown load for SANTHA');
+                return;
+            }
+            
+            fetch(`/api/get-sub-departments/${dept}`)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        updateStockFilterDropdown(data.sub_departments);
+                    }
+                })
+                .catch(error => {
+                    console.error('Error loading sub-departments for stock filter:', error);
+                });
+        }
+        
+        function updateStockFilterDropdown(subDepts) {
+            const select = document.getElementById('stockSubDeptFilter');
+            if (!select) return;
+            
+            // Keep existing "सर्व उप-विभाग" and "मुख्य विभाग" options
+            select.innerHTML = '<option value="">सर्व उप-विभाग</option>' +
+                               '<option value="मुख्य विभाग">मुख्य विभाग</option>';
+            
+            // Add sub-departments
+            subDepts.forEach(sd => {
+                const option = document.createElement('option');
+                option.value = sd.sub_department_name;
+                option.textContent = sd.sub_department_name;
+                select.appendChild(option);
+            });
+            
+            console.log(`✅ Stock filter dropdown updated with ${subDepts.length} sub-departments`);
+        }
+        
+        // Filter stock table by selected sub-department
+        function filterStockBySubDept() {
+            const filterValue = document.getElementById('stockSubDeptFilter').value;
+            const table = document.getElementById('stockItemsTable');
+            const tbody = document.getElementById('stockItemsBody');
+            
+            if (!tbody) return;
+            
+            const rows = tbody.getElementsByTagName('tr');
+            let visibleCount = 0;
+            
+            for (let i = 0; i < rows.length; i++) {
+                const row = rows[i];
+                // स्थान column is the 9th column (index 8)
+                const locationCell = row.getElementsByTagName('td')[8];
+                
+                if (locationCell) {
+                    const location = locationCell.textContent.trim();
+                    
+                    // Show row if:
+                    // - "सर्व उप-विभाग" selected (empty value)
+                    // - Location matches selected sub-department
+                    if (filterValue === '' || location === filterValue) {
+                        row.style.display = '';
+                        visibleCount++;
+                        // Update serial number
+                        row.getElementsByTagName('td')[0].textContent = visibleCount;
+                    } else {
+                        row.style.display = 'none';
+                    }
+                }
+            }
+            
+            console.log(`🔍 Filtered stock table: ${visibleCount} items visible`);
+        }
+        
+        // Export filtered stock items to Excel
+        function exportFilteredToExcel() {
+            const table = document.getElementById('stockItemsTable');
+            const tbody = document.getElementById('stockItemsBody');
+            
+            if (!tbody) {
+                alert('स्टॉक डेटा उपलब्ध नाही!');
+                return;
+            }
+            
+            // Get visible rows only
+            const rows = tbody.getElementsByTagName('tr');
+            const visibleData = [];
+            
+            for (let i = 0; i < rows.length; i++) {
+                const row = rows[i];
+                if (row.style.display !== 'none') {
+                    const cells = row.getElementsByTagName('td');
+                    const rowData = {
+                        'अ.क्र.': cells[0].textContent.trim(),
+                        'वस्तूचे नाव': cells[1].textContent.trim(),
+                        'श्रेणी': cells[2].textContent.trim(),
+                        'संख्या': cells[3].textContent.trim(),
+                        'एकक': cells[4].textContent.trim(),
+                        'दर/एकक': cells[5].textContent.trim(),
+                        'एकूण मूल्य': cells[6].textContent.trim(),
+                        'स्थिती': cells[7].textContent.trim(),
+                        'स्थान': cells[8].textContent.trim(),
+                        'upload दिनांक': cells[9].textContent.trim()
+                    };
+                    visibleData.push(rowData);
+                }
+            }
+            
+            if (visibleData.length === 0) {
+                alert('प्रदर्शित करण्यासाठी कोणताही डेटा नाही!');
+                return;
+            }
+            
+            // Create worksheet
+            const ws = XLSX.utils.json_to_sheet(visibleData);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, "Stock Items");
+            
+            // Generate filename with filter info
+            const filterValue = document.getElementById('stockSubDeptFilter').value;
+            const filterText = filterValue ? `_${filterValue}` : '_सर्व';
+            const dept = '{{ logged_in_department }}';
+            const filename = `Stock_${dept}${filterText}_${new Date().toISOString().split('T')[0]}.xlsx`;
+            
+            // Download
+            XLSX.writeFile(wb, filename);
+            
+            console.log(`✅ Excel exported: ${visibleData.length} items, filename: ${filename}`);
+        }
+        
+        // Export filtered stock items to PDF
+        function exportFilteredToPDF() {
+            const tbody = document.getElementById('stockItemsBody');
+            
+            if (!tbody) {
+                alert('स्टॉक डेटा उपलब्ध नाही!');
+                return;
+            }
+            
+            // Get visible rows only
+            const rows = tbody.getElementsByTagName('tr');
+            const visibleItems = [];
+            
+            for (let i = 0; i < rows.length; i++) {
+                const row = rows[i];
+                if (row.style.display !== 'none') {
+                    const cells = row.getElementsByTagName('td');
+                    visibleItems.push({
+                        sr: cells[0].textContent.trim(),
+                        name: cells[1].textContent.trim(),
+                        category: cells[2].textContent.trim(),
+                        quantity: cells[3].textContent.trim(),
+                        unit: cells[4].textContent.trim(),
+                        rate: cells[5].textContent.trim(),
+                        total: cells[6].textContent.trim(),
+                        status: cells[7].textContent.trim(),
+                        location: cells[8].textContent.trim(),
+                        date: cells[9].textContent.trim()
+                    });
+                }
+            }
+            
+            if (visibleItems.length === 0) {
+                alert('प्रदर्शित करण्यासाठी कोणताही डेटा नाही!');
+                return;
+            }
+            
+            // Create PDF HTML
+            const filterValue = document.getElementById('stockSubDeptFilter').value;
+            const filterText = filterValue ? filterValue : 'सर्व उप-विभाग';
+            const dept = '{{ logged_in_department }}';
+            
+            let tableRows = '';
+            visibleItems.forEach(item => {
+                tableRows += `
+                    <tr>
+                        <td>${item.sr}</td>
+                        <td>${item.name}</td>
+                        <td>${item.category}</td>
+                        <td>${item.quantity}</td>
+                        <td>${item.unit}</td>
+                        <td>₹${item.rate}</td>
+                        <td>₹${item.total}</td>
+                        <td>${item.status}</td>
+                        <td>${item.sub_department || "मुख्य विभाग"}</td>
+                        <td>${item.date}</td>
+                    </tr>
+                `;
+            });
+            
+            const pdfContent = `
+                <!DOCTYPE html>
+                <html>
+                <head>
+                    <meta charset="UTF-8">
+                    <style>
+                        @page { size: A4 landscape; margin: 15mm; }
+                        body { font-family: Arial, sans-serif; font-size: 10pt; }
+                        h2 { text-align: center; color: #2c3e50; margin-bottom: 5px; }
+                        h4 { text-align: center; color: #7f8c8d; margin-top: 0; }
+                        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+                        th, td { border: 1px solid #ddd; padding: 6px; text-align: left; }
+                        th { background-color: #3498db; color: white; font-weight: bold; }
+                        tr:nth-child(even) { background-color: #f9f9f9; }
+                    </style>
+                </head>
+                <body>
+                    <h2>स्टॉक रेकॉर्ड - ${dept}</h2>
+                    <h4>उप-विभाग: ${filterText} | तारीख: ${new Date().toLocaleDateString('hi-IN')}</h4>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>अ.क्र.</th>
+                                <th>वस्तूचे नाव</th>
+                                <th>श्रेणी</th>
+                                <th>संख्या</th>
+                                <th>एकक</th>
+                                <th>दर/एकक</th>
+                                <th>एकूण मूल्य</th>
+                                <th>स्थिती</th>
+                                <th>स्थान</th>
+                                <th>तारीख</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${tableRows}
+                        </tbody>
+                    </table>
+                </body>
+                </html>
+            `;
+            
+            // Open print dialog
+            const printWindow = window.open('', '_blank');
+            printWindow.document.write(pdfContent);
+            printWindow.document.close();
+            printWindow.focus();
+            printWindow.print();
+            
+            console.log(`✅ PDF generated: ${visibleItems.length} items`);
+        }
+        
+        // Call on page load to populate stock filter dropdown
+        document.addEventListener('DOMContentLoaded', function() {
+            // Wait a bit for stock items to load, then populate dropdown
+            setTimeout(loadSubDepartmentsForStockFilter, 1000);
+        });
+        
+        // ======= End Stock Filtering & Export Functions =======
+
 
         function loadStockCounts() {
             fetch('/api/get-stock-counts')
@@ -35864,6 +36142,11 @@ Check browser console for detailed logs.`);
             }
             
             console.log("✅ Stock display refreshed!");
+            
+            // Preserve filter selection after refresh
+            if (typeof filterStockBySubDept === 'function') {
+                filterStockBySubDept();
+            }
         }
         
         function displayStockItems(items) {
@@ -35894,7 +36177,7 @@ Check browser console for detailed logs.`);
                         <td class="text-end">₹${item.rate_per_unit.toFixed(2)}</td>
                         <td class="text-end"><strong>₹${item.total_value.toFixed(2)}</strong></td>
                         <td><span class="badge ${getStatusBadgeClass(item.condition_status)}">${item.condition_status}</span></td>
-                        <td>${item.location}</td>
+                        <td>${item.sub_department || "मुख्य विभाग"}</td>
                         <td><small>${item.uploaded_at}</small></td>
                     </tr>`;
             });
