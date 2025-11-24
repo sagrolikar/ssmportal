@@ -35634,13 +35634,19 @@ Check browser console for detailed logs.`);
         let allStockItems = []; // Store all stock items
         
         // Initialize stock items data from Flask template
+        console.log('🔍 Before init - checking stock_items from Flask...');
         var stockItemsData = {{ stock_items|tojson|safe if stock_items else '[]' }};
         var allStockItems = stockItemsData;
-        console.log('📦 Initialized stock items:', stockItemsData.length);
+        console.log('📦 Stock items initialized:', stockItemsData.length);
+        console.log('📋 Stock items data:', stockItemsData);
+        console.log('🏢 Current department:', '{{ logged_in_department }}');
         
         // Update total count on page load
         if (document.getElementById('totalStockCount')) {
             document.getElementById('totalStockCount').textContent = stockItemsData.length;
+            console.log('✅ Updated totalStockCount element to:', stockItemsData.length);
+        } else {
+            console.log('⚠️ totalStockCount element not found');
         }
         
         function loadStockItems() {
