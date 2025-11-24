@@ -5936,7 +5936,7 @@
                                                                 <i class="fas fa-qrcode"></i> Scan करा
                                                             </button>
                                                             <label class="form-label">&nbsp;</label>
-                                                            <button class="btn btn-primary w-100" onclick="loadStockItems()">
+                                                            <button class="btn btn-primary w-100" onclick="event.preventDefault(); loadStockItems(); return false;">
                                                                 <i class="fas fa-sync"></i> सध्याचा Stock
                                                             </button>
                                                         </div>
@@ -35650,14 +35650,18 @@ Check browser console for detailed logs.`);
         }
         
         function loadStockItems() {
-            // Stock items already loaded via server-side rendering
-            // stockItemsData is already populated from Flask template
-            console.log("✅ Stock items already loaded:", stockItemsData.length);
+            console.log("🔄 Refreshing stock display...");
+            console.log("✅ Stock items loaded:", stockItemsData.length);
             
-            // No API call needed - data already available
-            if (stockItemsData && stockItemsData.length > 0) {
-                console.log("📦 Using pre-loaded stock data for QR generation");
+            // Refresh the stock table display
+            displayStockItems(stockItemsData);
+            
+            // Update count
+            if (document.getElementById('totalStockCount')) {
+                document.getElementById('totalStockCount').textContent = stockItemsData.length;
             }
+            
+            console.log("✅ Stock display refreshed!");
         }
         
         function displayStockItems(items) {
