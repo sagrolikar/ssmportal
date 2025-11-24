@@ -17684,7 +17684,6 @@
         
         function loadStockMgmtTable() {
             const dept = document.getElementById('stockMgmtDeptSelect').value;
-            const subDept = document.getElementById('stockMgmtSubDeptSelect').value;
             
             if (!dept) {
                 document.getElementById('stockMgmtTableContainer').style.display = 'none';
@@ -17693,13 +17692,10 @@
                 return;
             }
             
-            console.log(`📊 Loading stock table for dept: ${dept}, sub-dept: ${subDept || 'ALL'}`);
+            console.log(`📊 Loading stock table for dept: ${dept}`);
             
             // Build API URL with filters
             let apiUrl = `/api/get-department-stock/${dept}`;
-            if (subDept && subDept !== '') {
-                apiUrl += `?sub_department=${encodeURIComponent(subDept)}`;
-            }
             
             fetch(apiUrl)
                 .then(response => response.json())
