@@ -16955,6 +16955,7 @@ def kvk_dashboard():
     
     # Load stock items
     stock_items = load_stock_items('KVK')
+    print(f'🔍 DEBUG: KVK stock_items loaded: {len(stock_items) if stock_items else 0} items')
     
     class TempUser:
         def __init__(self):
