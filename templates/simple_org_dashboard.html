@@ -17683,9 +17683,9 @@
             console.log(`📊 Loading stock table for dept: ${dept}, sub-dept: ${subDept || 'ALL'}`);
             
             // Build API URL with filters
-            let apiUrl = `/api/get-department-stock?department=${encodeURIComponent(dept)}`;
+            let apiUrl = `/api/get-department-stock/${dept}`;
             if (subDept && subDept !== '') {
-                apiUrl += `&sub_department=${encodeURIComponent(subDept)}`;
+                apiUrl += `?sub_department=${encodeURIComponent(subDept)}`;
             }
             
             fetch(apiUrl)
@@ -17694,8 +17694,8 @@
                     const tbody = document.getElementById('stockMgmtTableBody');
                     tbody.innerHTML = '';
                     
-                    if (data.success && data.stock_items && data.stock_items.length > 0) {
-                        data.stock_items.forEach((item, index) => {
+                    if (data.success && data.items && data.items.length > 0) {
+                        data.items.forEach((item, index) => {
                             const row = `
                                 <tr>
                                     <td>${index + 1}</td>
@@ -17720,7 +17720,7 @@
                         
                         document.getElementById('stockMgmtTableContainer').style.display = 'block';
                         document.getElementById('stockMgmtNoData').style.display = 'none';
-                        console.log(`✅ Loaded ${data.stock_items.length} stock items`);
+                        console.log(`✅ Loaded ${data.items.length} stock items`);
                     } else {
                         document.getElementById('stockMgmtTableContainer').style.display = 'none';
                         document.getElementById('stockMgmtNoData').style.display = 'block';
@@ -17742,9 +17742,9 @@
                 return;
             }
             
-            let url = `/api/export-stock-excel?department=${encodeURIComponent(dept)}`;
+            let url = `/api/export-department-stock/${dept}`;
             if (subDept && subDept !== '') {
-                url += `&sub_department=${encodeURIComponent(subDept)}`;
+                url += `?sub_department=${encodeURIComponent(subDept)}`;
             }
             
             window.location.href = url;
@@ -17759,9 +17759,9 @@
                 return;
             }
             
-            let url = `/api/export-stock-pdf?department=${encodeURIComponent(dept)}`;
+            let url = `/api/export-department-stock-pdf/${dept}`;
             if (subDept && subDept !== '') {
-                url += `&sub_department=${encodeURIComponent(subDept)}`;
+                url += `?sub_department=${encodeURIComponent(subDept)}`;
             }
             
             window.open(url, '_blank');
