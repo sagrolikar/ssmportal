@@ -17513,8 +17513,10 @@
         
         // Load stock when department or sub-department is selected
         function loadWarehouseDeptStock() {
+            console.log('🔍 DEBUG: loadWarehouseDeptStock called!');
             const select = document.getElementById('mgmtDeptSelect');
             const value = select.value;
+            console.log('🔍 DEBUG: Selected value:', value);
             
             if (!value) {
                 document.getElementById('mgmtStockTableContainer').style.display = 'none';
@@ -17534,15 +17536,20 @@
             let deptCode, subDept = null;
             if (value.includes('|')) {
                 [deptCode, subDept] = value.split('|');
+                console.log(`🔍 DEBUG: Sub-department selected - Dept: ${deptCode}, Sub: ${subDept}`);
             } else {
                 deptCode = value;
+                console.log(`🔍 DEBUG: Main department selected - Dept: ${deptCode}`);
             }
             
             // Fetch department stock
+            console.log(`🔍 DEBUG: Fetching stock from: /api/get-department-stock/${deptCode}`);
             fetch(`/api/get-department-stock/${deptCode}`)
                 .then(response => response.json())
                 .then(data => {
+                    console.log('🔍 DEBUG: Stock API response:', data);
                     if (data.success && data.items.length > 0) {
+                        console.log(`🔍 DEBUG: Received ${data.items.length} items from API`);
                         let items = data.items;
                         
                         // Filter by sub-department if selected
@@ -37001,7 +37008,9 @@ Check browser console for detailed logs.`);
             REPLACED */ fetch('/api/get-department-stock/' + dept)
                 .then(response => response.json())
                 .then(data => {
+                    console.log('🔍 DEBUG: Stock API response:', data);
                     if (data.success && data.items.length > 0) {
+                        console.log(`🔍 DEBUG: Received ${data.items.length} items from API`);
                         displayManagementStockTable(data.items, dept);
                         document.getElementById('mgmtSummaryText').textContent = 
                             dept + ': एकूण ' + data.items.length + ' वस्तू';
