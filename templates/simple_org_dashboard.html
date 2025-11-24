@@ -5857,7 +5857,7 @@
                                 <div class="card-body">
                                     <form id="stockUploadForm" enctype="multipart/form-data">
                                         <div class="row align-items-center">
-                                            <div class="col-md-8">
+                                            <div class="col-md-5">
                                                 <div class="input-group">
                                                     <input type="file" class="form-control" id="stockExcelFile" 
                                                            accept=".xlsx,.xls" required>
@@ -5867,6 +5867,19 @@
                                                 </div>
                                                 <small class="text-muted">
                                                     * फक्त Excel files (.xlsx, .xls) upload करा
+                                                </small>
+                                            </div>
+                                            <div class="col-md-3">
+                                                <label class="form-label mb-1" style="font-size: 0.9rem;">
+                                                    <i class="fas fa-sitemap me-1"></i>उप-विभाग निवडा:
+                                                </label>
+                                                <select class="form-select" id="subDepartmentSelect" required>
+                                                    <option value="मुख्य विभाग">मुख्य विभाग</option>
+                                                </select>
+                                                <small class="text-muted">
+                                                    <a href="#" data-bs-toggle="modal" data-bs-target="#subDeptModal" class="text-primary">
+                                                        <i class="fas fa-cog"></i> व्यवस्थापन
+                                                    </a>
                                                 </small>
                                             </div>
                                             <div class="col-md-4 text-center">
@@ -9244,6 +9257,12 @@
             formData.append('department', '{{ logged_in_department }}');
             
             console.log('📦 FormData prepared, department:', '{{ logged_in_department }}');
+            
+            // Add sub-department to form data
+            const subDeptSelect = document.getElementById('subDepartmentSelect');
+            const selectedSubDept = subDeptSelect ? subDeptSelect.value : 'मुख्य विभाग';
+            formData.append('sub_department', selectedSubDept);
+            console.log('📂 Sub-department:', selectedSubDept);
             
             // Show loading
             const uploadBtn = document.querySelector('[onclick="uploadStockFile()"]');
@@ -36239,6 +36258,60 @@ Check browser console for detailed logs.`);
             }
         });
     </script>
+
+<!-- Sub-Department Management Modal -->
+<div class="modal fade" id="subDeptModal" tabindex="-1" aria-labelledby="subDeptModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header" style="background: linear-gradient(135deg, #2196f3, #1976d2); color: white;">
+                <h5 class="modal-title" id="subDeptModalLabel">
+                    <i class="fas fa-sitemap me-2"></i>उप-विभाग व्यवस्थापन
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <!-- Add New Sub-Department -->
+                <div class="card mb-3">
+                    <div class="card-header bg-success text-white">
+                        <h6 class="mb-0"><i class="fas fa-plus-circle me-2"></i>नवीन उप-विभाग जोडा</h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-8">
+                                <input type="text" class="form-control" id="newSubDeptName" 
+                                       placeholder="उप-विभागाचे नाव" required>
+                            </div>
+                            <div class="col-md-4">
+                                <button class="btn btn-success w-100" onclick="addSubDepartment()">
+                                    <i class="fas fa-plus"></i> जोडा
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Existing Sub-Departments List -->
+                <div class="card">
+                    <div class="card-header bg-info text-white">
+                        <h6 class="mb-0"><i class="fas fa-list me-2"></i>सध्याचे उप-विभाग</h6>
+                    </div>
+                    <div class="card-body">
+                        <div id="subDeptList" class="list-group">
+                            <div class="text-center text-muted py-3">
+                                <i class="fas fa-spinner fa-spin"></i> Loading...
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                    <i class="fas fa-times"></i> बंद करा
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
 </body>
 
     <!-- QR Code Modal -->
@@ -36613,6 +36686,169 @@ Check browser console for detailed logs.`);
         }
             window.location.href = `/api/export-department-stock/${dept}`;
         }
+
+        // ======= Sub-Department Management Functions =======
+        
+        // Load sub-departments when modal opens
+        document.addEventListener('DOMContentLoaded', function() {
+            // Event listener for modal shown
+            const subDeptModal = document.getElementById('subDeptModal');
+            if (subDeptModal) {
+                subDeptModal.addEventListener('shown.bs.modal', function() {
+                    loadSubDepartments();
+                });
+            }
+            
+            // Load sub-departments for dropdown on page load
+            loadSubDepartmentsForDropdown();
+        });
+        
+        function loadSubDepartments() {
+            const dept = '{{ logged_in_department }}';
+            if (!dept || dept === '') {
+                console.error('No department found');
+                return;
+            }
+            
+            fetch(`/api/get-sub-departments/${dept}`)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        displaySubDepartments(data.sub_departments);
+                    } else {
+                        alert('Error loading sub-departments: ' + data.error);
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    alert('Error loading sub-departments');
+                });
+        }
+        
+        function loadSubDepartmentsForDropdown() {
+            const dept = '{{ logged_in_department }}';
+            if (!dept || dept === '' || dept === 'SANTHA') {
+                return; // Skip for SANTHA or invalid department
+            }
+            
+            fetch(`/api/get-sub-departments/${dept}`)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        updateSubDepartmentDropdown(data.sub_departments);
+                    }
+                })
+                .catch(error => {
+                    console.error('Error loading sub-departments for dropdown:', error);
+                });
+        }
+        
+        function updateSubDepartmentDropdown(subDepts) {
+            const select = document.getElementById('subDepartmentSelect');
+            if (!select) return;
+            
+            // Clear existing options except "मुख्य विभाग"
+            select.innerHTML = '<option value="मुख्य विभाग">मुख्य विभाग</option>';
+            
+            // Add sub-departments
+            subDepts.forEach(sd => {
+                const option = document.createElement('option');
+                option.value = sd.sub_department_name;
+                option.textContent = sd.sub_department_name;
+                select.appendChild(option);
+            });
+        }
+        
+        function displaySubDepartments(subDepts) {
+            const listDiv = document.getElementById('subDeptList');
+            if (!listDiv) return;
+            
+            if (subDepts.length === 0) {
+                listDiv.innerHTML = '<div class="text-center text-muted py-3">' +
+                    '<i class="fas fa-inbox"></i> अद्याप कोणतेही उप-विभाग नाहीत' +
+                    '</div>';
+                return;
+            }
+            
+            let html = '';
+            subDepts.forEach(sd => {
+                html += '<div class="list-group-item d-flex justify-content-between align-items-center">' +
+                    '<div>' +
+                    '<i class="fas fa-folder text-primary me-2"></i>' +
+                    '<strong>' + sd.sub_department_name + '</strong>' +
+                    '<br><small class="text-muted">तयार केले: ' + sd.created_at + '</small>' +
+                    '</div>' +
+                    '<button class="btn btn-danger btn-sm" onclick="deleteSubDepartment(' + sd.id + ', '' + sd.sub_department_name + '')">' +
+                    '<i class="fas fa-trash"></i> Delete' +
+                    '</button>' +
+                    '</div>';
+            });
+            
+            listDiv.innerHTML = html;
+        }
+        
+        function addSubDepartment() {
+            const nameInput = document.getElementById('newSubDeptName');
+            const name = nameInput.value.trim();
+            
+            if (!name) {
+                alert('कृपया उप-विभागाचे नाव प्रविष्ट करा!');
+                return;
+            }
+            
+            const dept = '{{ logged_in_department }}';
+            
+            fetch('/api/add-sub-department', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    department_code: dept,
+                    sub_department_name: name
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    alert(data.message);
+                    nameInput.value = ''; // Clear input
+                    loadSubDepartments(); // Reload list
+                    loadSubDepartmentsForDropdown(); // Update dropdown
+                } else {
+                    alert('Error: ' + data.error);
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('Error adding sub-department');
+            });
+        }
+        
+        function deleteSubDepartment(id, name) {
+            if (!confirm(`'${name}' हा उप-विभाग delete करायचा आहे का?`)) {
+                return;
+            }
+            
+            fetch(`/api/delete-sub-department/${id}`, {
+                method: 'DELETE'
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    alert(data.message);
+                    loadSubDepartments(); // Reload list
+                    loadSubDepartmentsForDropdown(); // Update dropdown
+                } else {
+                    alert('Error: ' + data.error);
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('Error deleting sub-department');
+            });
+        }
+        
 </script>
 
 </html>
