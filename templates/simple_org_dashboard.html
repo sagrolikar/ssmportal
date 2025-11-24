@@ -4031,9 +4031,9 @@
 
                                 <!-- Filters Section -->
                                 <div class="row mb-4">
-                                    <div class="col-md-4">
+                                    <div class="col-md-6">
                                         <label class="form-label"><strong>विभाग निवडा:</strong></label>
-                                        <select class="form-select form-select-lg" id="stockMgmtDeptSelect" onchange="loadStockMgmtSubDepartments(this.value)">
+                                        <select class="form-select form-select-lg" id="stockMgmtDeptSelect" onchange="loadStockMgmtTable()">
                                             <option value="">-- विभाग निवडा --</option>
                                             <option value="SCSHS">श्री छत्रपति शिवाजी हायस्कूल</option>
                                             <option value="BBA">BBA कॉलेज</option>
@@ -4048,14 +4048,7 @@
                                             <option value="GHM">घरगुती मदत सेवा</option>
                                         </select>
                                     </div>
-                                    <div class="col-md-4">
-                                        <label class="form-label"><strong>उप-विभाग निवडा:</strong></label>
-                                        <select class="form-select form-select-lg" id="stockMgmtSubDeptSelect" onchange="loadStockMgmtTable()">
-                                            <option value="">सर्व उप-विभाग</option>
-                                            <option value="मुख्य विभाग">मुख्य विभाग</option>
-                                        </select>
-                                    </div>
-                                    <div class="col-md-4 d-flex align-items-end gap-2">
+                                    <div class="col-md-6 d-flex align-items-end gap-2">
                                         <button class="btn btn-success flex-fill" onclick="exportStockMgmtToExcel()">
                                             <i class="fas fa-file-excel me-1"></i>Excel
                                         </button>
