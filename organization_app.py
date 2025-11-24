@@ -14391,18 +14391,37 @@ def export_department_stock(department):
 
 @app.route('/api/get-department-stock/<department>')
 def get_department_stock(department):
-    """Get all stock items for a specific department (for management view)"""
+    """Get all stock items for a specific department (for management view)
+    Accepts optional ?sub_department=<name> query parameter for filtering
+    """
     try:
         from sqlalchemy import text
-        query = text("""
-            SELECT id, item_name, category, quantity, unit, rate_per_unit, 
-                   total_value, supplier_name, condition_status, location, 
-                   to_char(uploaded_at, 'DD-MM-YYYY HH24:MI') as uploaded_at
-            FROM stock_items 
-            WHERE department = :dept 
-            ORDER BY uploaded_at DESC
-        """)
-        result = db.session.execute(query, {'dept': department})
+        from flask import request
+        
+        # Get optional sub_department filter from query string
+        sub_dept_filter = request.args.get('sub_department', '')
+        
+        # Build query with optional sub_department filter
+        if sub_dept_filter and sub_dept_filter != '':
+            query = text("""
+                SELECT id, item_name, category, quantity, unit, rate_per_unit, 
+                       total_value, supplier_name, condition_status, sub_department, 
+                       to_char(uploaded_at, 'DD-MM-YYYY HH24:MI') as uploaded_at
+                FROM stock_items 
+                WHERE department = :dept AND sub_department = :sub_dept
+                ORDER BY uploaded_at DESC
+            """)
+            result = db.session.execute(query, {'dept': department, 'sub_dept': sub_dept_filter})
+        else:
+            query = text("""
+                SELECT id, item_name, category, quantity, unit, rate_per_unit, 
+                       total_value, supplier_name, condition_status, sub_department, 
+                       to_char(uploaded_at, 'DD-MM-YYYY HH24:MI') as uploaded_at
+                FROM stock_items 
+                WHERE department = :dept 
+                ORDER BY uploaded_at DESC
+            """)
+            result = db.session.execute(query, {'dept': department})
         items = result.fetchall()
         
         items_list = []
@@ -14417,7 +14436,7 @@ def get_department_stock(department):
                 'total_value': item[6],
                 'supplier_name': item[7],
                 'condition_status': item[8],
-                'location': item[9],
+                'sub_department': item[9],
                 'uploaded_at': item[10]
             })
         
