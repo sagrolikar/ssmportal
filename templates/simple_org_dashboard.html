@@ -9178,9 +9178,9 @@
             
             console.log('🔽 Loading sub-departments for dropdown, dept:', dept);
             
-            if (!dept || dept === '' || dept === 'SANTHA') {
-                console.log('⏭️ Skipping dropdown load for SANTHA or empty dept');
-                return; // Skip for SANTHA or invalid department
+            if (!dept || dept === '') {
+                console.log('⏭️ Skipping dropdown load for empty dept');
+                return; // Skip for empty department
             }
             
             fetch(`/api/get-sub-departments/${dept}`)
