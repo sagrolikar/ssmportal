@@ -1731,6 +1731,13 @@ def dashboard():
     from datetime import date
     today = date.today().strftime('%Y-%m-%d')
     
+    # Load stock items for current department
+    stock_items = []
+    current_dept = session.get('logged_in_department')
+    if current_dept:
+        stock_items = load_stock_items(current_dept)
+        print(f"🔍 DEBUG: Dashboard loading stock_items for {current_dept}: {len(stock_items)} items")
+    
     response = make_response(render_template('simple_org_dashboard.html',
                          user=current_user_for_template,
                          department=department,
@@ -1738,7 +1745,8 @@ def dashboard():
                          events=events,
                          stats=stats,
                          today=today,
-                         logged_in_department=session.get('logged_in_department')))
+                         logged_in_department=session.get('logged_in_department'),
+                         stock_items=stock_items))
     
     # Disable caching for template changes
     response.headers['Cache-Control'] = 'no-cache, no-store, must-revalidate'
