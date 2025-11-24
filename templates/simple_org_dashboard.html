@@ -17627,8 +17627,28 @@
         }
 
         
-        function loadWarehouseSubDepartments(dept) {
-
+        
+        // Simple function to load ALL sub-departments (all departments)
+        function loadAllStockSubDepts() {
+            console.log('📦 Loading ALL sub-departments');
+            const subDeptDropdown = document.getElementById('stockMgmtSubDeptSelect');
+            if (!subDeptDropdown) return;
+            
+            fetch('/api/get-all-sub-departments')
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success && data.sub_departments.length > 0) {
+                        data.sub_departments.forEach(sd => {
+                            const option = document.createElement('option');
+                            option.value = sd;
+                            option.textContent = sd;
+                            subDeptDropdown.appendChild(option);
+                        });
+                        console.log(`✅ Loaded ${data.sub_departments.length} total sub-departments`);
+                    }
+                })
+                .catch(error => console.error('Error:', error));
+        }
         // ========== STOCK MANAGEMENT TAB FUNCTIONS (Fresh Clean Implementation) ==========
         
         function loadStockMgmtSubDepartments(dept) {
@@ -37050,6 +37070,28 @@ Check browser console for detailed logs.`);
                 });
             } else {
                 console.error('❌ Stock tab NOT found!');
+            }
+            
+            // Listen for stock-mgmt tab activation to load ALL sub-departments
+            const stockMgmtTab = document.getElementById('stock-mgmt-tab');
+            console.log('📌 Stock Management tab element:', stockMgmtTab);
+            
+            if (stockMgmtTab) {
+                console.log('✅ Stock Management tab found, adding event listener');
+                stockMgmtTab.addEventListener('shown.bs.tab', function(event) {
+                    console.log('📦 Stock Management tab activated event fired!', event);
+                    console.log('🔄 Calling loadAllStockSubDepts()...');
+                    loadAllStockSubDepts();
+                });
+                
+                // Also add click listener as backup
+                stockMgmtTab.addEventListener('click', function() {
+                    console.log('👆 Stock Management tab clicked');
+                    setTimeout(function() {
+                        console.log('⏰ Delayed loadAllStockSubDepts() call');
+                        loadAllStockSubDepts();
+                    }, 500);
+                });
             }
         });
     </script>
