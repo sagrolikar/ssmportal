@@ -3536,7 +3536,18 @@
                                                 <label class="form-label"><strong>विभाग निवडा:</strong></label>
                                                 <select class="form-control form-control-lg" id="mgmtDeptSelect" onchange="loadWarehouseDeptStock()">
                                                     <option value="">-- विभाग निवडा --</option>
-                                                    <!-- Departments and sub-departments loaded dynamically -->
+                                                    <option value="SCSHS">श्री छत्रपती शिवाजी हायस्कूल</option>
+                                                    <option value="BBA">BBA महाविद्यालय</option>
+                                                    <option value="TCS">TCS शिक्षण संस्था</option>
+                                                    <option value="SCSSV">SCSSV विद्यार्थी सदनिका</option>
+                                                    <option value="JBS">JBS जनसेवा संस्था</option>
+                                                    <option value="MES">MES शिक्षा संस्था</option>
+                                                    <option value="KVK">कृषी विज्ञान केंद्र</option>
+                                                    <option value="UVK">उद्यमिता विकास केंद्र</option>
+                                                    <option value="UAC">उत्कर्ष ऍग्रो फूड</option>
+                                                    <option value="VSC">वेदायन सायन्स सेंटर</option>
+                                                    <option value="GHM">गेस्ट हाऊस मॅनेजमेंट</option>
+                                                    <!-- Sub-departments will be added dynamically below -->
                                                 </select>
                                             </div>
                                             <div class="col-md-6 d-flex align-items-end">
@@ -17459,36 +17470,20 @@
                         const select = document.getElementById('mgmtDeptSelect');
                         if (!select) return;
                         
-                        // Clear existing options except first
-                        select.innerHTML = '<option value="">-- विभाग निवडा --</option>';
-                        
-                        // Add departments and sub-departments
+                        // APPEND sub-departments to existing options (don't clear!)
+                        // Add sub-departments for each department
                         data.departments.forEach(dept => {
-                            // Add main department as optgroup
-                            const optgroup = document.createElement('optgroup');
-                            optgroup.label = dept.name;
-                            
-                            // Add main department option
-                            const mainOption = document.createElement('option');
-                            mainOption.value = dept.code;  // SCSHS, BBA, etc.
-                            mainOption.textContent = `📁 ${dept.name} (सर्व)`;
-                            mainOption.setAttribute('data-dept-code', dept.code);
-                            mainOption.setAttribute('data-is-main', 'true');
-                            optgroup.appendChild(mainOption);
-                            
-                            // Add sub-departments
+                            // Add sub-departments as simple options (if any)
                             if (dept.sub_departments && dept.sub_departments.length > 0) {
                                 dept.sub_departments.forEach(subDept => {
                                     const subOption = document.createElement('option');
                                     subOption.value = `${dept.code}|${subDept}`;  // Format: SCSHS|Bio Lab
-                                    subOption.textContent = `  └─ ${subDept}`;
+                                    subOption.textContent = `${dept.code} - ${subDept}`;
                                     subOption.setAttribute('data-dept-code', dept.code);
                                     subOption.setAttribute('data-sub-dept', subDept);
-                                    optgroup.appendChild(subOption);
+                                    select.appendChild(subOption);
                                 });
                             }
-                            
-                            select.appendChild(optgroup);
                         });
                         
                         console.log('✅ Warehouse dropdown populated with sub-departments');
