@@ -14122,6 +14122,71 @@ def delete_sub_department(sub_dept_id):
         print(f"Error deleting sub-department: {e}")
         return jsonify({'success': False, 'error': str(e)}), 500
 
+
+# SANTHA Warehouse - View All Stock with Sub-Department Filtering
+@app.route('/api/view-all-stock')
+def view_all_stock():
+    """SANTHA warehouse view - all departments' stock with sub-department filter"""
+    try:
+        # Get filter parameters
+        dept_filter = request.args.get('department', '')
+        sub_dept_filter = request.args.get('sub_department', '')
+        
+        # Build query
+        query = "SELECT * FROM stock_items WHERE 1=1"
+        params = {}
+        
+        if dept_filter:
+            query += " AND department = :dept"
+            params['dept'] = dept_filter
+            
+        if sub_dept_filter and sub_dept_filter != 'सर्व':
+            query += " AND sub_department = :subdept"
+            params['subdept'] = sub_dept_filter
+        
+        query += " ORDER BY department, sub_department, item_name"
+        
+        with db.engine.connect() as conn:
+            from sqlalchemy import text
+            result = conn.execute(text(query), params)
+            stock_items = [dict(row._mapping) for row in result]
+        
+        # Get all unique sub-departments for filter dropdown
+        sub_depts_query = "SELECT DISTINCT sub_department FROM stock_items WHERE sub_department IS NOT NULL ORDER BY sub_department"
+        with db.engine.connect() as conn:
+            from sqlalchemy import text
+            result = conn.execute(text(sub_depts_query))
+            sub_departments = [row[0] for row in result]
+        
+        # Render template with stock items
+        return render_template('warehouse_stock_view.html', 
+                             stock_items=stock_items,
+                             sub_departments=sub_departments,
+                             dept_filter=dept_filter,
+                             sub_dept_filter=sub_dept_filter)
+                             
+    except Exception as e:
+        print(f"Error viewing all stock: {e}")
+        return f"Error: {str(e)}", 500
+
+# API to get all sub-departments across all departments (for SANTHA filtering)
+@app.route('/api/get-all-sub-departments', methods=['GET'])
+def get_all_sub_departments():
+    """Get all sub-departments across all departments for SANTHA filtering"""
+    try:
+        with db.engine.connect() as conn:
+            from sqlalchemy import text
+            # Get unique sub-departments from stock_items
+            result = conn.execute(
+                text("SELECT DISTINCT sub_department FROM stock_items WHERE sub_department IS NOT NULL ORDER BY sub_department")
+            )
+            sub_depts = [row[0] for row in result]
+            
+            return jsonify({'success': True, 'sub_departments': sub_depts})
+    except Exception as e:
+        print(f"Error fetching all sub-departments: {e}")
+        return jsonify({'success': False, 'error': str(e)}), 500
+
 @app.route('/api/upload-stock-excel', methods=['POST'])
 def upload_stock_excel():
     """Upload department stock items from Excel file"""
