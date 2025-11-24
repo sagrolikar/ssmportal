@@ -9096,6 +9096,187 @@
     </script>
     <script>
         // Stock Management Functions
+
+        // ======= Sub-Department Management Functions =======
+        
+        // Load sub-departments when modal opens
+        document.addEventListener('DOMContentLoaded', function() {
+            // Event listener for modal shown
+            const subDeptModal = document.getElementById('subDeptModal');
+            if (subDeptModal) {
+                subDeptModal.addEventListener('shown.bs.modal', function() {
+                    loadSubDepartments();
+                });
+            }
+            
+            // Load sub-departments for dropdown on page load
+            loadSubDepartmentsForDropdown();
+        });
+        
+        function loadSubDepartments() {
+            // Get department from modal's data attribute or fallback to session
+            const modal = document.getElementById('subDeptModal');
+            const dept = modal ? modal.getAttribute('data-department') : '{{ logged_in_department }}';
+            
+            console.log('📂 Loading sub-departments for:', dept);
+            
+            if (!dept || dept === '') {
+                console.error('No department found');
+                document.getElementById('subDeptList').innerHTML = '<div class="alert alert-danger">विभाग निवडला गेला नाही!</div>';
+                return;
+            }
+            
+            fetch(`/api/get-sub-departments/${dept}`)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        displaySubDepartments(data.sub_departments);
+                    } else {
+                        alert('Error loading sub-departments: ' + data.error);
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    alert('Error loading sub-departments');
+                });
+        }
+        
+        function loadSubDepartmentsForDropdown() {
+            // Get department from modal's data attribute or fallback to session
+            const modal = document.getElementById('subDeptModal');
+            const dept = modal ? modal.getAttribute('data-department') : '{{ logged_in_department }}';
+            
+            console.log('🔽 Loading sub-departments for dropdown, dept:', dept);
+            
+            if (!dept || dept === '' || dept === 'SANTHA') {
+                console.log('⏭️ Skipping dropdown load for SANTHA or empty dept');
+                return; // Skip for SANTHA or invalid department
+            }
+            
+            fetch(`/api/get-sub-departments/${dept}`)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        updateSubDepartmentDropdown(data.sub_departments);
+                    }
+                })
+                .catch(error => {
+                    console.error('Error loading sub-departments for dropdown:', error);
+                });
+        }
+        
+        function updateSubDepartmentDropdown(subDepts) {
+            const select = document.getElementById('subDepartmentSelect');
+            if (!select) return;
+            
+            // Clear existing options except "मुख्य विभाग"
+            select.innerHTML = '<option value="मुख्य विभाग">मुख्य विभाग</option>';
+            
+            // Add sub-departments
+            subDepts.forEach(sd => {
+                const option = document.createElement('option');
+                option.value = sd.sub_department_name;
+                option.textContent = sd.sub_department_name;
+                select.appendChild(option);
+            });
+        }
+        
+        function displaySubDepartments(subDepts) {
+            const listDiv = document.getElementById('subDeptList');
+            if (!listDiv) return;
+            
+            if (subDepts.length === 0) {
+                listDiv.innerHTML = '<div class="text-center text-muted py-3">' +
+                    '<i class="fas fa-inbox"></i> अद्याप कोणतेही उप-विभाग नाहीत' +
+                    '</div>';
+                return;
+            }
+            
+            let html = '';
+            subDepts.forEach(sd => {
+                html += '<div class="list-group-item d-flex justify-content-between align-items-center">' +
+                    '<div>' +
+                    '<i class="fas fa-folder text-primary me-2"></i>' +
+                    '<strong>' + sd.sub_department_name + '</strong>' +
+                    '<br><small class="text-muted">तयार केले: ' + sd.created_at + '</small>' +
+                    '</div>' +
+                    '<button class="btn btn-danger btn-sm" onclick="deleteSubDepartment(' + sd.id + ', \'' + sd.sub_department_name + '\')">' +
+                    '<i class="fas fa-trash"></i> Delete' +
+                    '</button>' +
+                    '</div>';
+            });
+            
+            listDiv.innerHTML = html;
+        }
+        
+        function addSubDepartment() {
+            const nameInput = document.getElementById('newSubDeptName');
+            const name = nameInput.value.trim();
+            
+            if (!name) {
+                alert('कृपया उप-विभागाचे नाव प्रविष्ट करा!');
+                return;
+            }
+            
+            // Get department from modal's data attribute
+            const modal = document.getElementById('subDeptModal');
+            const dept = modal ? modal.getAttribute('data-department') : '{{ logged_in_department }}';
+            
+            console.log('➕ Adding sub-department to dept:', dept);
+            
+            fetch('/api/add-sub-department', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    department_code: dept,
+                    sub_department_name: name
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    alert(data.message);
+                    nameInput.value = ''; // Clear input
+                    loadSubDepartments(); // Reload list
+                    loadSubDepartmentsForDropdown(); // Update dropdown
+                } else {
+                    alert('Error: ' + data.error);
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('Error adding sub-department');
+            });
+        }
+        
+        function deleteSubDepartment(id, name) {
+            if (!confirm(`'${name}' हा उप-विभाग delete करायचा आहे का?`)) {
+                return;
+            }
+            
+            fetch(`/api/delete-sub-department/${id}`, {
+                method: 'DELETE'
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    alert(data.message);
+                    loadSubDepartments(); // Reload list
+                    loadSubDepartmentsForDropdown(); // Update dropdown
+                } else {
+                    alert('Error: ' + data.error);
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('Error deleting sub-department');
+            });
+        }
+
+        // ======= End Sub-Department Management Functions =======
+
         function loadStockCounts() {
             fetch('/api/get-stock-counts')
                 .then(response => response.json())
@@ -15521,6 +15702,8 @@
                             </tbody>
                         </table>
                         <p style="margin-top: 20px;"><strong>एकूण नोंदी: ${todayDistributions.length}</strong></p>
+    </script>
+
                     </body>
                     </html>
                 `;
@@ -36260,7 +36443,7 @@ Check browser console for detailed logs.`);
     </script>
 
 <!-- Sub-Department Management Modal -->
-<div class="modal fade" id="subDeptModal" tabindex="-1" aria-labelledby="subDeptModalLabel" aria-hidden="true">
+<div class="modal fade" id="subDeptModal" tabindex="-1" aria-labelledby="subDeptModalLabel" aria-hidden="true" data-department="{{ stock_items[0].department if stock_items and stock_items|length > 0 else logged_in_department }}">
     <div class="modal-dialog modal-lg">
         <div class="modal-content">
             <div class="modal-header" style="background: linear-gradient(135deg, #2196f3, #1976d2); color: white;">
@@ -36683,153 +36866,6 @@ Check browser console for detailed logs.`);
                 return;
             }
             window.location.href = `/api/export-department-stock/${dept}`;
-        }
-            window.location.href = `/api/export-department-stock/${dept}`;
-        }
-
-        // ======= Sub-Department Management Functions =======
-        
-        // Load sub-departments when modal opens
-        document.addEventListener('DOMContentLoaded', function() {
-            // Event listener for modal shown
-            const subDeptModal = document.getElementById('subDeptModal');
-            if (subDeptModal) {
-                subDeptModal.addEventListener('shown.bs.modal', function() {
-                    loadSubDepartments();
-                });
-            }
-            
-            // Load sub-departments for dropdown on page load
-            loadSubDepartmentsForDropdown();
-        });
-        
-        function loadSubDepartments() {
-            const dept = '{{ logged_in_department }}';
-            if (!dept || dept === '') {
-                console.error('No department found');
-                return;
-            }
-            
-            fetch(`/api/get-sub-departments/${dept}`)
-                .then(response => response.json())
-                .then(data => {
-                    if (data.success) {
-                        displaySubDepartments(data.sub_departments);
-                    } else {
-                        alert('Error loading sub-departments: ' + data.error);
-                    }
-                })
-                .catch(error => {
-                    console.error('Error:', error);
-                    alert('Error loading sub-departments');
-                });
-        }
-        
-        function loadSubDepartmentsForDropdown() {
-            const dept = '{{ logged_in_department }}';
-            if (!dept || dept === '' || dept === 'SANTHA') {
-                return; // Skip for SANTHA or invalid department
-            }
-            
-            fetch(`/api/get-sub-departments/${dept}`)
-                .then(response => response.json())
-                .then(data => {
-                    if (data.success) {
-                        updateSubDepartmentDropdown(data.sub_departments);
-                    }
-                })
-                .catch(error => {
-                    console.error('Error loading sub-departments for dropdown:', error);
-                });
-        }
-        
-        function updateSubDepartmentDropdown(subDepts) {
-            const select = document.getElementById('subDepartmentSelect');
-            if (!select) return;
-            
-            // Clear existing options except "मुख्य विभाग"
-            select.innerHTML = '<option value="मुख्य विभाग">मुख्य विभाग</option>';
-            
-            // Add sub-departments
-            subDepts.forEach(sd => {
-                const option = document.createElement('option');
-                option.value = sd.sub_department_name;
-                option.textContent = sd.sub_department_name;
-                select.appendChild(option);
-            });
-        }
-        
-        function displaySubDepartments(subDepts) {
-            const listDiv = document.getElementById('subDeptList');
-            if (!listDiv) return;
-            
-            if (subDepts.length === 0) {
-                listDiv.innerHTML = '<div class="text-center text-muted py-3">' +
-                    '<i class="fas fa-inbox"></i> अद्याप कोणतेही उप-विभाग नाहीत' +
-                    '</div>';
-                return;
-            }
-            
-            let html = '';
-            subDepts.forEach(sd => {
-                html += '<div class="list-group-item d-flex justify-content-between align-items-center">' +
-                    '<div>' +
-                    '<i class="fas fa-folder text-primary me-2"></i>' +
-                    '<strong>' + sd.sub_department_name + '</strong>' +
-                    '<br><small class="text-muted">तयार केले: ' + sd.created_at + '</small>' +
-                    '</div>' +
-                    '<button class="btn btn-danger btn-sm" onclick="deleteSubDepartment(' + sd.id + ', '' + sd.sub_department_name + '')">' +
-                    '<i class="fas fa-trash"></i> Delete' +
-                    '</button>' +
-                    '</div>';
-            });
-            
-            listDiv.innerHTML = html;
-        }
-        
-        function addSubDepartment() {
-            const nameInput = document.getElementById('newSubDeptName');
-            const name = nameInput.value.trim();
-            
-            if (!name) {
-                alert('कृपया उप-विभागाचे नाव प्रविष्ट करा!');
-                return;
-            }
-            
-            const dept = '{{ logged_in_department }}';
-            
-            fetch('/api/add-sub-department', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json'
-                },
-                body: JSON.stringify({
-                    department_code: dept,
-                    sub_department_name: name
-                })
-            })
-            .then(response => response.json())
-            .then(data => {
-                if (data.success) {
-                    alert(data.message);
-                    nameInput.value = ''; // Clear input
-                    loadSubDepartments(); // Reload list
-                    loadSubDepartmentsForDropdown(); // Update dropdown
-                } else {
-                    alert('Error: ' + data.error);
-                }
-            })
-            .catch(error => {
-                console.error('Error:', error);
-                alert('Error adding sub-department');
-            });
-        }
-        
-        function deleteSubDepartment(id, name) {
-            if (!confirm(`'${name}' हा उप-विभाग delete करायचा आहे का?`)) {
-                return;
-            }
-            
             fetch(`/api/delete-sub-department/${id}`, {
                 method: 'DELETE'
             })
