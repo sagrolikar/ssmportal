@@ -3038,10 +3038,13 @@ def school_report_students():
         teacher_class_original = session.get('teacher_class', 'unknown')  # 5th B, 6th A, etc.
         
         # Try with teacher_username first
+        # Use dynamic department - supports SCSHS, JBS, and other departments
+        current_dept = teacher_dept or session.get('logged_in_department', 'SCSHS')
+        
         db_record = StudentData.query.filter_by(
             teacher_username=teacher_id,
             class_name=teacher_class_original,
-            department='SCSHS',
+            department=current_dept,
             is_active=True
         ).first()
         
@@ -3049,7 +3052,7 @@ def school_report_students():
         if not db_record or not db_record.student_json_data:
             db_record = StudentData.query.filter_by(
                 class_name=teacher_class_original,
-                department='SCSHS',
+                department=current_dept,
                 is_active=True
             ).first()
             if db_record:
@@ -7340,10 +7343,13 @@ def result_entry():
         teacher_class_original = session.get('teacher_class', 'unknown')  # 5th B, 6th A, etc.
         
         # Try with teacher_username first
+        # Use dynamic department - supports SCSHS, JBS, and other departments
+        current_dept = teacher_dept or session.get('logged_in_department', 'SCSHS')
+        
         db_record = StudentData.query.filter_by(
             teacher_username=teacher_id,
             class_name=teacher_class_original,
-            department='SCSHS',
+            department=current_dept,
             is_active=True
         ).first()
         
@@ -7351,7 +7357,7 @@ def result_entry():
         if not db_record or not db_record.student_json_data:
             db_record = StudentData.query.filter_by(
                 class_name=teacher_class_original,
-                department='SCSHS',
+                department=current_dept,
                 is_active=True
             ).first()
             if db_record:
@@ -7653,6 +7659,7 @@ def result_entry():
         'akarik_second_subjects': akarik_second_subjects,  # अकारिक व संकलित - द्वितीय सत्र
         'teacher_class': teacher_class,
         'teacher_name': teacher_name,
+        'teacher_department': teacher_dept or session.get('logged_in_department', 'SCSHS'),  # For JBS/SCSHS आकारिक tab visibility
         'class_filter_active': bool(teacher_class),
         'total_students': len(filtered_students)
     }

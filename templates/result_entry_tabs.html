@@ -206,7 +206,13 @@
                                 </button>
                             </li>
                             {% set standard_num = teacher_class.split()[0].replace('th', '').replace('st', '').replace('nd', '').replace('rd', '') | int if teacher_class else 5 %}
-                            {% if standard_num >= 5 and standard_num <= 8 %}
+                            {% set show_akarik = false %}
+                            {% if teacher_department == 'SCSHS' and standard_num >= 5 and standard_num <= 8 %}
+                                {% set show_akarik = true %}
+                            {% elif teacher_department == 'JBS' and standard_num >= 1 and standard_num <= 7 %}
+                                {% set show_akarik = true %}
+                            {% endif %}
+                            {% if show_akarik %}
                             <li class="nav-item" role="presentation">
                                 <button class="nav-link" id="first-term-akarik-tab" data-bs-toggle="pill" data-bs-target="#first-term-akarik" type="button" role="tab">
                                     अकारिक व संकलित
@@ -316,7 +322,7 @@
                         </div>
                         <!-- End of प्रथम सत्र परीक्षा Sub-tab -->
 
-                        {% if standard_num >= 5 and standard_num <= 8 %}
+                        {% if show_akarik %}
                         <!-- अकारिक व संकलित Sub-tab -->
                         <div class="tab-pane fade" id="first-term-akarik" role="tabpanel">
                             <h5 class="mb-4">
@@ -467,7 +473,7 @@
                                     द्वितीय सत्र परीक्षा
                                 </button>
                             </li>
-                            {% if standard_num >= 5 and standard_num <= 8 %}
+                            {% if show_akarik %}
                             <li class="nav-item" role="presentation">
                                 <button class="nav-link" id="second-term-akarik-tab" data-bs-toggle="pill" data-bs-target="#second-term-akarik" type="button" role="tab">
                                     अकारिक व संकलित
@@ -577,7 +583,7 @@
                         </div>
                         <!-- End of द्वितीय सत्र परीक्षा Sub-tab -->
 
-                        {% if standard_num >= 5 and standard_num <= 8 %}
+                        {% if show_akarik %}
                         <!-- अकारिक व संकलित Sub-tab for द्वितीय सत्र -->
                         <div class="tab-pane fade" id="second-term-akarik" role="tabpanel">
                             <h5 class="mb-4">
