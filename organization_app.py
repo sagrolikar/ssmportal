@@ -5998,6 +5998,15 @@ def progress_report_card(roll_no):
             division_result = 'Fail'
         
         # Create student object for template
+        # Dynamic school name based on department
+        dept_code = session.get('teacher_department') or session.get('logged_in_department', 'SCSHS')
+        if dept_code == 'JBS':
+            school_name = 'संस्कृति संवर्धन मंडळ'
+            school_address = 'Shri Chhatrapati Shivaji Junior Basic School Sagroli Tq.Biloli Dist.Nanded. 431731'
+        else:
+            school_name = 'संस्कृति संवर्धन मंडळ'
+            school_address = 'Shri Chhatrapati Shivaji Highschool & Jr. College Shardanager Sagroli Tq.Biloli Dist.Nanded. 431731'
+        
         student = {
             'roll_no': roll_no,
             'name': student_data.get('marathi_name', student_data.get('english_name', f'Student {roll_no}')),
@@ -6013,8 +6022,8 @@ def progress_report_card(roll_no):
             'percentage': percentage,
             'pass_fail_result': pass_fail_result,  # Add pass/fail result
             'division_result': division_result,
-            'school_name': 'संस्कृति संवर्धन मंडळ',
-            'school_address': 'Shri Chhatrapati Shivaji Highschool & Jr. College Shardanager Sagroli Tq.Biloli Dist.Nanded. 431731',
+            'school_name': school_name,
+            'school_address': school_address,
             'profile_logo': get_profile_name('logo_path', '', teacher_class),
             'teacher_name': get_profile_name('teacher_name', session.get('teacher_name', 'शिक्षक'), teacher_class),
             'principal_name': get_profile_name('principal_name', 'प्राचार्य', teacher_class),
@@ -6053,8 +6062,8 @@ def progress_report_card(roll_no):
             'max_total': 600,
             'percentage': 81.33,
             'division_result': 'First',
-            'school_name': 'संस्कृति संवर्धन मंडळ',
-            'school_address': 'Shri Chhatrapati Shivaji Highschool & Jr. College Shardanager Sagroli Tq.Biloli Dist.Nanded. 431731',
+            'school_name': school_name,
+            'school_address': school_address,
             'profile_logo': get_profile_name('logo_path', '', teacher_class),
             'teacher_name': get_profile_name('teacher_name', session.get('teacher_name', 'शिक्षक'), teacher_class),
             'principal_name': get_profile_name('principal_name', 'प्राचार्य', teacher_class),
