@@ -1,4 +1,9 @@
 ## Recent Changes
+**November 25, 2025:**
+- **🏨 Guest House Dashboard Redesign**: Converted large card-based layout to SCSHS-style horizontal tabs. New tabs: पाहुणे नोंदणी, खोली व्यवस्थापन, ऑनलाइन बुकिंग, भोजन व्यवस्था, वेळापत्रक, अहवाल, साठा.
+- **📦 GHM Stock Management**: Added stock tab with Excel upload/download functionality. Uses generic `/api/stock/GHM` and `/api/stock/GHM/upload` API routes with direct SQL queries for cross-db compatibility.
+- **🔧 Stock API Fix**: Fixed SQLAlchemy session conflict by using direct SQL queries instead of model imports. Corrected table name from `stock_item` to `stock_items`.
+
 **November 14, 2025:**
 - **📱 SMS Sheet Complete Overhaul**: SMS Sheet system now matches Progress Card data exactly for all classes (1st-12th). Removed Subject Management dependency - subjects auto-detected from actual marks data.
 - **🔥 Intelligent Subject Combination (9th-12th)**: SMS sheets automatically combine subjects matching Progress Card logic:
