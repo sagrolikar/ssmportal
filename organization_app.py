@@ -14634,38 +14634,49 @@ def get_stock_counts():
         return jsonify({'success': False, 'error': str(e)})
 
 # Generic Stock API for all departments (including GHM - Guest House)
+# Uses direct SQL query to avoid cross-db session issues
 @app.route('/api/stock/<department>')
 def get_stock_by_department(department):
     """Get stock items for any department by code"""
     try:
-        from models import StockItem
-        
-        items = StockItem.query.filter_by(department=department).order_by(StockItem.uploaded_at.desc()).all()
+        # Use direct SQL query to avoid model import issues
+        result = db.session.execute(
+            db.text("""
+                SELECT id, item_name, category, location, quantity, unit, 
+                       rate_per_unit, total_value, uploaded_at 
+                FROM stock_items 
+                WHERE department = :dept 
+                ORDER BY uploaded_at DESC
+            """),
+            {'dept': department}
+        )
         
         items_list = []
-        for item in items:
+        for row in result:
             items_list.append({
-                'id': item.id,
-                'item_name': item.item_name,
-                'sub_department': item.category or item.location or '',
-                'quantity': item.quantity,
-                'unit': item.unit or 'नग',
-                'rate': item.rate_per_unit or 0,
-                'total_amount': item.total_value or 0,
-                'uploaded_at': item.uploaded_at.strftime('%d-%m-%Y') if item.uploaded_at else ''
+                'id': row[0],
+                'item_name': row[1] or '',
+                'sub_department': row[2] or row[3] or '',
+                'quantity': row[4] or 0,
+                'unit': row[5] or 'नग',
+                'rate': float(row[6]) if row[6] else 0,
+                'total_amount': float(row[7]) if row[7] else 0,
+                'uploaded_at': row[8].strftime('%d-%m-%Y') if row[8] else ''
             })
         
+        print(f"✅ GHM Stock API: Found {len(items_list)} items for {department}")
         return jsonify({'success': True, 'items': items_list, 'count': len(items_list)})
         
     except Exception as e:
         print(f"Error fetching {department} stock: {e}")
+        import traceback
+        traceback.print_exc()
         return jsonify({'success': False, 'error': str(e), 'items': []})
 
 @app.route('/api/stock/<department>/upload', methods=['POST'])
 def upload_stock_by_department(department):
     """Upload stock items for any department by code"""
     try:
-        from models import StockItem
         data = request.get_json()
         
         if not data or 'items' not in data:
@@ -14679,20 +14690,26 @@ def upload_stock_by_department(department):
             if not item_data.get('item_name'):
                 continue
                 
-            # Create new stock item
-            new_item = StockItem(
-                department=department,
-                item_name=item_data.get('item_name', ''),
-                category=item_data.get('sub_department', sub_dept) or '',
-                quantity=item_data.get('quantity', 0),
-                unit=item_data.get('unit', 'नग'),
-                rate_per_unit=item_data.get('rate', 0),
-                total_value=item_data.get('total_amount', 0),
-                location=item_data.get('sub_department', sub_dept) or '',
-                condition_status='चांगली',
-                uploaded_at=datetime.utcnow()
+            # Use direct SQL insert to avoid model import issues
+            db.session.execute(
+                db.text("""
+                    INSERT INTO stock_items 
+                    (department, item_name, category, quantity, unit, rate_per_unit, total_value, location, condition_status, uploaded_at)
+                    VALUES (:dept, :item_name, :category, :quantity, :unit, :rate, :total, :location, :condition, :uploaded_at)
+                """),
+                {
+                    'dept': department,
+                    'item_name': item_data.get('item_name', ''),
+                    'category': item_data.get('sub_department', sub_dept) or '',
+                    'quantity': item_data.get('quantity', 0),
+                    'unit': item_data.get('unit', 'नग'),
+                    'rate': item_data.get('rate', 0),
+                    'total': item_data.get('total_amount', 0),
+                    'location': item_data.get('sub_department', sub_dept) or '',
+                    'condition': 'चांगली',
+                    'uploaded_at': datetime.utcnow()
+                }
             )
-            db.session.add(new_item)
             count += 1
         
         db.session.commit()
@@ -14702,6 +14719,8 @@ def upload_stock_by_department(department):
     except Exception as e:
         db.session.rollback()
         print(f"Error uploading {department} stock: {e}")
+        import traceback
+        traceback.print_exc()
         return jsonify({'success': False, 'message': str(e)})
 
 @app.route('/api/get-stock-items')
