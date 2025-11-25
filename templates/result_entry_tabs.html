@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- DEBUG INFO: teacher_department={{ teacher_department }}, teacher_class={{ teacher_class }} -->
 <html lang="mr">
 <head>
     <meta charset="UTF-8">
@@ -206,10 +207,11 @@
                                 </button>
                             </li>
                             {% set standard_num = teacher_class.split()[0].replace('th', '').replace('st', '').replace('nd', '').replace('rd', '') | int if teacher_class else 5 %}
+                            {% set dept = teacher_department | default('SCSHS') %}
                             {% set show_akarik = false %}
-                            {% if teacher_department == 'SCSHS' and standard_num >= 5 and standard_num <= 8 %}
+                            {% if dept == 'SCSHS' and standard_num >= 5 and standard_num <= 8 %}
                                 {% set show_akarik = true %}
-                            {% elif teacher_department == 'JBS' and standard_num >= 1 and standard_num <= 7 %}
+                            {% elif dept == 'JBS' and standard_num >= 1 and standard_num <= 7 %}
                                 {% set show_akarik = true %}
                             {% endif %}
                             {% if show_akarik %}

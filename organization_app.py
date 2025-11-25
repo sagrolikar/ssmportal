@@ -7650,6 +7650,25 @@ def result_entry():
             print(f"Warning: Could not load ghatak subjects from marks: {e}")
     
     # Pass teacher info and filtered data to template
+    # DEBUG: Print all session values for आकारिक tab visibility
+    # Smart department detection - check session first, then referrer URL
+    final_teacher_dept = teacher_dept or session.get('logged_in_department')
+    
+    # Fallback: Check referrer URL if department not in session
+    if not final_teacher_dept:
+        referrer = request.referrer or ''
+        if '/jbs-dashboard' in referrer or '/jbs' in referrer.lower():
+            final_teacher_dept = 'JBS'
+        elif '/scssv-dashboard' in referrer or '/scssv' in referrer.lower():
+            final_teacher_dept = 'SCSSV'
+        else:
+            final_teacher_dept = 'SCSHS'  # Default fallback
+    print(f"🔍 AKARIK TAB DEBUG:")
+    print(f"   - teacher_dept (session): {teacher_dept}")
+    print(f"   - logged_in_department (session): {session.get('logged_in_department')}")
+    print(f"   - FINAL teacher_department: {final_teacher_dept}")
+    print(f"   - teacher_class: {teacher_class}")
+    
     context = {
         'students': filtered_students,
         'first_term_subjects': first_term_subjects,
@@ -7659,7 +7678,7 @@ def result_entry():
         'akarik_second_subjects': akarik_second_subjects,  # अकारिक व संकलित - द्वितीय सत्र
         'teacher_class': teacher_class,
         'teacher_name': teacher_name,
-        'teacher_department': teacher_dept or session.get('logged_in_department', 'SCSHS'),  # For JBS/SCSHS आकारिक tab visibility
+        'teacher_department': final_teacher_dept,  # For JBS/SCSHS आकारिक tab visibility
         'class_filter_active': bool(teacher_class),
         'total_students': len(filtered_students)
     }
