@@ -14622,7 +14622,7 @@ def get_stock_counts():
         from models import StockItem
         
         counts = {}
-        departments = ['SCSHS', 'SCSSV', 'JBS', 'MES']
+        departments = ['SCSHS', 'SCSSV', 'JBS', 'MES', 'GHM', 'KVK', 'UVK', 'UAC', 'VSC', 'TCS', 'BBA']
         
         for dept in departments:
             count = StockItem.query.filter_by(department=dept).count()
@@ -14632,6 +14632,77 @@ def get_stock_counts():
         
     except Exception as e:
         return jsonify({'success': False, 'error': str(e)})
+
+# Generic Stock API for all departments (including GHM - Guest House)
+@app.route('/api/stock/<department>')
+def get_stock_by_department(department):
+    """Get stock items for any department by code"""
+    try:
+        from models import StockItem
+        
+        items = StockItem.query.filter_by(department=department).order_by(StockItem.uploaded_at.desc()).all()
+        
+        items_list = []
+        for item in items:
+            items_list.append({
+                'id': item.id,
+                'item_name': item.item_name,
+                'sub_department': item.category or item.location or '',
+                'quantity': item.quantity,
+                'unit': item.unit or 'नग',
+                'rate': item.rate_per_unit or 0,
+                'total_amount': item.total_value or 0,
+                'uploaded_at': item.uploaded_at.strftime('%d-%m-%Y') if item.uploaded_at else ''
+            })
+        
+        return jsonify({'success': True, 'items': items_list, 'count': len(items_list)})
+        
+    except Exception as e:
+        print(f"Error fetching {department} stock: {e}")
+        return jsonify({'success': False, 'error': str(e), 'items': []})
+
+@app.route('/api/stock/<department>/upload', methods=['POST'])
+def upload_stock_by_department(department):
+    """Upload stock items for any department by code"""
+    try:
+        from models import StockItem
+        data = request.get_json()
+        
+        if not data or 'items' not in data:
+            return jsonify({'success': False, 'message': 'No items provided'})
+        
+        items = data['items']
+        sub_dept = data.get('sub_department', '')
+        count = 0
+        
+        for item_data in items:
+            if not item_data.get('item_name'):
+                continue
+                
+            # Create new stock item
+            new_item = StockItem(
+                department=department,
+                item_name=item_data.get('item_name', ''),
+                category=item_data.get('sub_department', sub_dept) or '',
+                quantity=item_data.get('quantity', 0),
+                unit=item_data.get('unit', 'नग'),
+                rate_per_unit=item_data.get('rate', 0),
+                total_value=item_data.get('total_amount', 0),
+                location=item_data.get('sub_department', sub_dept) or '',
+                condition_status='चांगली',
+                uploaded_at=datetime.utcnow()
+            )
+            db.session.add(new_item)
+            count += 1
+        
+        db.session.commit()
+        print(f"✅ Uploaded {count} items for {department}")
+        return jsonify({'success': True, 'count': count, 'message': f'{count} वस्तू अपलोड झाल्या'})
+        
+    except Exception as e:
+        db.session.rollback()
+        print(f"Error uploading {department} stock: {e}")
+        return jsonify({'success': False, 'message': str(e)})
 
 @app.route('/api/get-stock-items')
 def get_stock_items():
