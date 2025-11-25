@@ -234,6 +234,19 @@
                     </button>
                 </div>
             </div>
+
+            <!-- Stock Management -->
+            <div class="col-md-6 col-lg-4">
+                <div class="guest-card">
+                    <div class="module-title">
+                        <i class="fas fa-boxes me-2"></i>साठा व्यवस्थापन
+                    </div>
+                    <p>गेस्ट हाऊस साठ्याची माहिती आणि Excel अपलोड</p>
+                    <button class="btn btn-guest w-100" onclick="openStockManagement()">
+                        साठा पहा
+                    </button>
+                </div>
+            </div>
         </div>
     </div>
 
@@ -338,7 +351,82 @@
         </div>
     </div>
 
+    <!-- Stock Management Modal -->
+    <div class="modal fade" id="stockManagementModal" tabindex="-1">
+        <div class="modal-dialog modal-xl">
+            <div class="modal-content">
+                <div class="modal-header" style="background: linear-gradient(135deg, #8B4513, #D2B48C); color: white;">
+                    <h5 class="modal-title"><i class="fas fa-boxes me-2"></i>साठा व्यवस्थापन - गेस्ट हाऊस</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <!-- Upload Section -->
+                    <div class="card mb-4">
+                        <div class="card-header bg-success text-white">
+                            <i class="fas fa-upload me-2"></i>Excel फाईल अपलोड करा
+                        </div>
+                        <div class="card-body">
+                            <form id="stockUploadForm" enctype="multipart/form-data">
+                                <div class="row align-items-end">
+                                    <div class="col-md-6">
+                                        <label class="form-label">Excel फाईल निवडा (.xlsx)</label>
+                                        <input type="file" class="form-control" id="stockExcelFile" accept=".xlsx,.xls" required>
+                                        <small class="text-muted">Columns: अ.क्र, वस्तूचे नाव, उपविभाग, प्रमाण, एकक, किंमत, एकूण किंमत</small>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <label class="form-label">उपविभाग (Optional)</label>
+                                        <input type="text" class="form-control" id="stockSubDept" placeholder="उपविभाग">
+                                    </div>
+                                    <div class="col-md-3">
+                                        <button type="submit" class="btn btn-success w-100">
+                                            <i class="fas fa-upload me-2"></i>अपलोड करा
+                                        </button>
+                                    </div>
+                                </div>
+                            </form>
+                            <div id="uploadStatus" class="mt-3"></div>
+                        </div>
+                    </div>
+
+                    <!-- Stock Display Section -->
+                    <div class="card">
+                        <div class="card-header d-flex justify-content-between align-items-center" style="background: linear-gradient(135deg, #8B4513, #D2B48C); color: white;">
+                            <span><i class="fas fa-list me-2"></i>साठा यादी</span>
+                            <div>
+                                <button class="btn btn-sm btn-light me-2" onclick="exportGHMStock('excel')">
+                                    <i class="fas fa-file-excel me-1"></i>Excel
+                                </button>
+                                <button class="btn btn-sm btn-light" onclick="refreshGHMStock()">
+                                    <i class="fas fa-sync me-1"></i>Refresh
+                                </button>
+                            </div>
+                        </div>
+                        <div class="card-body" style="max-height: 400px; overflow-y: auto;">
+                            <table class="table table-striped table-hover" id="ghmStockTable">
+                                <thead class="table-dark sticky-top">
+                                    <tr>
+                                        <th>अ.क्र</th>
+                                        <th>वस्तूचे नाव</th>
+                                        <th>उपविभाग</th>
+                                        <th>प्रमाण</th>
+                                        <th>एकक</th>
+                                        <th>किंमत</th>
+                                        <th>एकूण किंमत</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="ghmStockTableBody">
+                                    <tr><td colspan="7" class="text-center text-muted">साठा माहिती लोड होत आहे...</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
     
     <script>
         // Initialize page
@@ -535,6 +623,144 @@
             document.body.removeChild(link);
             
             alert(`${guests.length} पाहुण्यांचा अहवाल डाउनलोड केला गेला!`);
+        }
+
+        // Stock Management Functions
+        function openStockManagement() {
+            new bootstrap.Modal(document.getElementById('stockManagementModal')).show();
+            refreshGHMStock();
+        }
+
+        function refreshGHMStock() {
+            const tbody = document.getElementById('ghmStockTableBody');
+            tbody.innerHTML = '<tr><td colspan="7" class="text-center"><i class="fas fa-spinner fa-spin"></i> लोड होत आहे...</td></tr>';
+            
+            fetch('/api/stock/GHM')
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success && data.items && data.items.length > 0) {
+                        tbody.innerHTML = '';
+                        data.items.forEach((item, index) => {
+                            const row = `<tr>
+                                <td>${index + 1}</td>
+                                <td>${item.item_name || '-'}</td>
+                                <td>${item.sub_department || '-'}</td>
+                                <td>${item.quantity || 0}</td>
+                                <td>${item.unit || '-'}</td>
+                                <td>₹${parseFloat(item.rate || 0).toFixed(2)}</td>
+                                <td>₹${parseFloat(item.total_amount || 0).toFixed(2)}</td>
+                            </tr>`;
+                            tbody.innerHTML += row;
+                        });
+                    } else {
+                        tbody.innerHTML = '<tr><td colspan="7" class="text-center text-muted">कोणताही साठा आढळला नाही</td></tr>';
+                    }
+                })
+                .catch(error => {
+                    console.error('Stock load error:', error);
+                    tbody.innerHTML = '<tr><td colspan="7" class="text-center text-danger">साठा लोड करताना त्रुटी</td></tr>';
+                });
+        }
+
+        // Stock Excel Upload Handler
+        document.getElementById('stockUploadForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const fileInput = document.getElementById('stockExcelFile');
+            const subDept = document.getElementById('stockSubDept').value;
+            const statusDiv = document.getElementById('uploadStatus');
+            
+            if (!fileInput.files[0]) {
+                statusDiv.innerHTML = '<div class="alert alert-warning">कृपया Excel फाईल निवडा</div>';
+                return;
+            }
+            
+            statusDiv.innerHTML = '<div class="alert alert-info"><i class="fas fa-spinner fa-spin"></i> फाईल प्रोसेस होत आहे...</div>';
+            
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const data = new Uint8Array(e.target.result);
+                    const workbook = XLSX.read(data, {type: 'array'});
+                    const sheetName = workbook.SheetNames[0];
+                    const worksheet = workbook.Sheets[sheetName];
+                    const jsonData = XLSX.utils.sheet_to_json(worksheet, {defval: ''});
+                    
+                    if (jsonData.length === 0) {
+                        statusDiv.innerHTML = '<div class="alert alert-warning">Excel फाईल मध्ये डेटा नाही</div>';
+                        return;
+                    }
+                    
+                    // Map Excel columns to stock item format
+                    const stockItems = jsonData.map((row, index) => ({
+                        sr_no: row['अ.क्र'] || row['Sr.No'] || row['sr_no'] || (index + 1),
+                        item_name: row['वस्तूचे नाव'] || row['Item Name'] || row['item_name'] || '',
+                        sub_department: row['उपविभाग'] || row['Sub Department'] || subDept || '',
+                        quantity: parseFloat(row['प्रमाण'] || row['Quantity'] || row['quantity'] || 0),
+                        unit: row['एकक'] || row['Unit'] || row['unit'] || 'नग',
+                        rate: parseFloat(row['किंमत'] || row['Rate'] || row['rate'] || 0),
+                        total_amount: parseFloat(row['एकूण किंमत'] || row['Total'] || row['total_amount'] || 0)
+                    })).filter(item => item.item_name);
+                    
+                    if (stockItems.length === 0) {
+                        statusDiv.innerHTML = '<div class="alert alert-warning">वैध डेटा आढळला नाही</div>';
+                        return;
+                    }
+                    
+                    // Send to server
+                    fetch('/api/stock/GHM/upload', {
+                        method: 'POST',
+                        headers: {'Content-Type': 'application/json'},
+                        body: JSON.stringify({items: stockItems, sub_department: subDept})
+                    })
+                    .then(response => response.json())
+                    .then(result => {
+                        if (result.success) {
+                            statusDiv.innerHTML = `<div class="alert alert-success"><i class="fas fa-check-circle"></i> ${result.count || stockItems.length} वस्तू यशस्वीपणे अपलोड झाल्या!</div>`;
+                            refreshGHMStock();
+                            fileInput.value = '';
+                        } else {
+                            statusDiv.innerHTML = `<div class="alert alert-danger">त्रुटी: ${result.message || 'अपलोड अयशस्वी'}</div>`;
+                        }
+                    })
+                    .catch(error => {
+                        statusDiv.innerHTML = `<div class="alert alert-danger">सर्व्हर त्रुटी: ${error.message}</div>`;
+                    });
+                    
+                } catch (error) {
+                    statusDiv.innerHTML = `<div class="alert alert-danger">Excel वाचताना त्रुटी: ${error.message}</div>`;
+                }
+            };
+            reader.readAsArrayBuffer(fileInput.files[0]);
+        });
+
+        function exportGHMStock(format) {
+            fetch('/api/stock/GHM')
+                .then(response => response.json())
+                .then(data => {
+                    if (!data.success || !data.items || data.items.length === 0) {
+                        alert('निर्यात करण्यासाठी कोणताही डेटा नाही');
+                        return;
+                    }
+                    
+                    const exportData = data.items.map((item, index) => ({
+                        'अ.क्र': index + 1,
+                        'वस्तूचे नाव': item.item_name || '',
+                        'उपविभाग': item.sub_department || '',
+                        'प्रमाण': item.quantity || 0,
+                        'एकक': item.unit || '',
+                        'किंमत': item.rate || 0,
+                        'एकूण किंमत': item.total_amount || 0
+                    }));
+                    
+                    const ws = XLSX.utils.json_to_sheet(exportData);
+                    const wb = XLSX.utils.book_new();
+                    XLSX.utils.book_append_sheet(wb, ws, 'GHM Stock');
+                    XLSX.writeFile(wb, `GHM_Stock_${new Date().toISOString().split('T')[0]}.xlsx`);
+                })
+                .catch(error => {
+                    console.error('Export error:', error);
+                    alert('निर्यात करताना त्रुटी आली');
+                });
         }
 
         // Update Statistics
