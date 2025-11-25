@@ -6,52 +6,106 @@
     <title>गेस्ट हाऊस मॅनेजमेंट - SSM Portal</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
-    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.0/package/dist/xlsx.full.min.js"></script>
     <style>
         body {
             font-family: 'Noto Sans Devanagari', sans-serif;
-            background: linear-gradient(135deg, #8B4513 0%, #D2B48C 100%);
+            background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
             min-height: 100vh;
         }
         
-        .main-header {
-            background: linear-gradient(135deg, #5D2F0F, #8B4513);
-            color: white;
-            padding: 20px 0;
-            text-align: center;
-            margin-bottom: 30px;
+        .navbar-custom {
+            background: linear-gradient(135deg, #8B4513, #D2B48C);
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            padding: 0.8rem 0;
         }
         
-        .guest-card {
+        .dashboard-header {
+            background: linear-gradient(135deg, #8B4513, #D2B48C);
+            color: white;
+            border-radius: 15px;
+            margin-bottom: 1.5rem;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.1);
+            padding: 15px;
+        }
+        
+        .sub-tabs-container {
             background: white;
             border-radius: 15px;
-            padding: 25px;
-            margin-bottom: 20px;
-            box-shadow: 0 8px 25px rgba(0,0,0,0.1);
-            transition: transform 0.3s ease;
-            border-left: 5px solid #8B4513;
+            padding: 0.8rem;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.08);
+            margin-bottom: 1.5rem;
         }
         
-        .guest-card:hover {
-            transform: translateY(-5px);
-            box-shadow: 0 12px 35px rgba(0,0,0,0.15);
+        .sub-tab {
+            background: linear-gradient(145deg, #f8f9fa, #e9ecef);
+            border: none !important;
+            border-radius: 10px !important;
+            margin: 0 3px;
+            padding: 10px 15px;
+            font-weight: 600;
+            font-size: 0.85rem;
+            color: #495057;
+            transition: all 0.3s ease;
+            box-shadow: inset 2px 2px 5px #d0d0d0, inset -2px -2px 5px #ffffff;
         }
         
-        .module-title {
+        .sub-tab:hover {
+            transform: translateY(-2px);
+            box-shadow: inset 1px 1px 4px #c8c8c8, inset -1px -1px 4px #ffffff, 0 4px 10px rgba(0,0,0,0.1);
             color: #5D2F0F;
-            font-weight: bold;
-            margin-bottom: 15px;
-            font-size: 1.4rem;
+        }
+        
+        .sub-tab.active {
+            background: linear-gradient(135deg, #8B4513, #D2B48C);
+            color: white !important;
+            box-shadow: 0 6px 15px rgba(139, 69, 19, 0.3);
+            transform: translateY(-2px);
+        }
+        
+        .tab-pane {
+            display: none;
+            animation: fadeIn 0.3s ease-in-out;
+        }
+        
+        .tab-pane.active {
+            display: block;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .content-section {
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.08);
+            padding: 1.5rem;
+        }
+        
+        .stats-card {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+            transition: all 0.3s ease;
+            border: none;
+        }
+        
+        .stats-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px rgba(0,0,0,0.12);
         }
         
         .btn-guest {
             background: linear-gradient(135deg, #8B4513, #D2B48C);
             border: none;
             color: white;
-            padding: 12px 25px;
+            padding: 10px 20px;
             border-radius: 8px;
-            font-weight: bold;
+            font-weight: 600;
             transition: all 0.3s ease;
         }
         
@@ -61,325 +115,388 @@
             color: white;
         }
         
-        .stats-box {
-            background: linear-gradient(135deg, #FFF8DC, #F5DEB3);
+        .room-card {
             border-radius: 10px;
             padding: 15px;
-            text-align: center;
-            margin-bottom: 15px;
+            margin-bottom: 10px;
+            border-left: 4px solid;
         }
         
-        .room-status {
-            padding: 5px 10px;
-            border-radius: 15px;
-            font-size: 0.85rem;
-            font-weight: bold;
-        }
-        
-        .room-available { background: #d4edda; color: #155724; }
-        .room-occupied { background: #f8d7da; color: #721c24; }
-        .room-maintenance { background: #fff3cd; color: #856404; }
-        
-        .qr-display {
-            text-align: center;
-            padding: 20px;
-            background: white;
-            border-radius: 10px;
-            margin: 20px 0;
-        }
+        .room-available { background: #d4edda; border-color: #28a745; }
+        .room-occupied { background: #f8d7da; border-color: #dc3545; }
+        .room-maintenance { background: #fff3cd; border-color: #ffc107; }
         
         .manager-info {
             background: linear-gradient(135deg, #e8f4f8, #f0f8ff);
             border-radius: 10px;
-            padding: 20px;
-            margin-bottom: 20px;
+            padding: 15px;
             border-left: 4px solid #17a2b8;
+        }
+        
+        .stock-table th {
+            background: linear-gradient(135deg, #8B4513, #D2B48C);
+            color: white;
         }
     </style>
 </head>
 <body>
-    <div class="main-header">
-        <div class="container">
-            <h1><i class="fas fa-bed me-3"></i>गेस्ट हाऊस मॅनेजमेंट</h1>
-            <p class="mb-0">संस्कृती संवर्धन मंडळ - पाहुण्यांची सेवा</p>
-            <a href="/" class="btn btn-outline-light mt-2"><i class="fas fa-home me-2"></i>मुख्य पान</a>
+    <!-- Navigation -->
+    <nav class="navbar navbar-expand-lg navbar-custom mb-3">
+        <div class="container-fluid">
+            <a class="navbar-brand fw-bold text-white" href="/">
+                <i class="fas fa-university"></i> संस्कृती संवर्धन मंडळ
+            </a>
+            
+            <div class="navbar-nav flex-grow-1 justify-content-center">
+                <div class="text-center">
+                    <h4 class="mb-0 fw-bold text-white">
+                        <i class="fas fa-bed me-2"></i>गेस्ट हाऊस मॅनेजमेंट
+                    </h4>
+                    <small class="text-white opacity-75">Guest House Management System</small>
+                </div>
+            </div>
+            
+            <div class="navbar-nav">
+                <a href="/" class="btn btn-outline-light btn-sm">
+                    <i class="fas fa-home"></i> मुख्य पान
+                </a>
+            </div>
         </div>
-    </div>
+    </nav>
 
-    <div class="container-fluid">
-        <!-- Manager Information -->
-        <div class="row mb-4">
-            <div class="col-12">
-                <div class="manager-info">
-                    <h5><i class="fas fa-user-tie me-2"></i>मॅनेजर संपर्क माहिती</h5>
+    <div class="container-fluid px-4">
+        <!-- Manager Info & Quick Stats Header -->
+        <div class="dashboard-header">
+            <div class="row align-items-center">
+                <div class="col-md-4">
+                    <div class="d-flex align-items-center">
+                        <i class="fas fa-user-tie fa-2x me-3"></i>
+                        <div>
+                            <strong>मॅनेजर:</strong> संतोष वाघोलीकर<br>
+                            <small><i class="fas fa-envelope"></i> admin@ssmandal.net | <i class="fas fa-phone"></i> 9405245997</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-8">
+                    <div class="row text-center">
+                        <div class="col-3">
+                            <h4 class="mb-0" id="availableRooms">20</h4>
+                            <small>उपलब्ध खोल्या</small>
+                        </div>
+                        <div class="col-3">
+                            <h4 class="mb-0" id="occupiedRooms">0</h4>
+                            <small>भरलेल्या खोल्या</small>
+                        </div>
+                        <div class="col-3">
+                            <h4 class="mb-0" id="totalGuests">0</h4>
+                            <small>एकूण पाहुणे</small>
+                        </div>
+                        <div class="col-3">
+                            <h4 class="mb-0" id="todayBookings">0</h4>
+                            <small>आजचे बुकिंग</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Sub-tabs Navigation (SCSHS Style) -->
+        <div class="sub-tabs-container">
+            <nav class="nav nav-pills justify-content-center flex-wrap">
+                <a class="nav-link sub-tab active" onclick="showSubTab(event, 'guests')" href="#">
+                    <i class="fas fa-user-plus"></i> पाहुणे नोंदणी
+                </a>
+                <a class="nav-link sub-tab" onclick="showSubTab(event, 'rooms')" href="#">
+                    <i class="fas fa-bed"></i> खोली व्यवस्थापन
+                </a>
+                <a class="nav-link sub-tab" onclick="showSubTab(event, 'booking')" href="#">
+                    <i class="fas fa-qrcode"></i> ऑनलाइन बुकिंग
+                </a>
+                <a class="nav-link sub-tab" onclick="showSubTab(event, 'meals')" href="#">
+                    <i class="fas fa-utensils"></i> भोजन व्यवस्था
+                </a>
+                <a class="nav-link sub-tab" onclick="showSubTab(event, 'schedule')" href="#">
+                    <i class="fas fa-calendar-alt"></i> वेळापत्रक
+                </a>
+                <a class="nav-link sub-tab" onclick="showSubTab(event, 'reports')" href="#">
+                    <i class="fas fa-chart-bar"></i> अहवाल
+                </a>
+                <a class="nav-link sub-tab" onclick="showSubTab(event, 'stock')" href="#">
+                    <i class="fas fa-boxes"></i> साठा
+                </a>
+            </nav>
+        </div>
+
+        <!-- Tab Content -->
+        <div class="tab-content">
+            <!-- पाहुणे नोंदणी Tab -->
+            <div id="guests" class="tab-pane active">
+                <div class="content-section">
+                    <h5 class="mb-4 text-primary"><i class="fas fa-user-plus"></i> पाहुणे नोंदणी</h5>
+                    
+                    <div class="row mb-4">
+                        <div class="col-md-6">
+                            <div class="card stats-card">
+                                <div class="card-body">
+                                    <h6><i class="fas fa-plus-circle text-success"></i> नवीन पाहुणे नोंदणी</h6>
+                                    <form id="guestForm">
+                                        <div class="row g-3">
+                                            <div class="col-md-6">
+                                                <label class="form-label">नाव</label>
+                                                <input type="text" class="form-control" id="guestName" required>
+                                            </div>
+                                            <div class="col-md-6">
+                                                <label class="form-label">मोबाईल</label>
+                                                <input type="tel" class="form-control" id="guestMobile" required>
+                                            </div>
+                                            <div class="col-12">
+                                                <label class="form-label">पत्ता</label>
+                                                <textarea class="form-control" id="guestAddress" rows="2"></textarea>
+                                            </div>
+                                            <div class="col-md-4">
+                                                <label class="form-label">चेक इन</label>
+                                                <input type="date" class="form-control" id="checkIn">
+                                            </div>
+                                            <div class="col-md-4">
+                                                <label class="form-label">चेक आऊट</label>
+                                                <input type="date" class="form-control" id="checkOut">
+                                            </div>
+                                            <div class="col-md-4">
+                                                <label class="form-label">खोली क्रमांक</label>
+                                                <select class="form-select" id="roomNumber">
+                                                    <option value="">निवडा</option>
+                                                    <option value="101">101</option>
+                                                    <option value="102">102</option>
+                                                    <option value="103">103</option>
+                                                    <option value="104">104</option>
+                                                    <option value="105">105</option>
+                                                </select>
+                                            </div>
+                                            <div class="col-12">
+                                                <button type="submit" class="btn btn-guest">
+                                                    <i class="fas fa-save"></i> पाहुणे जोडा
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="card stats-card">
+                                <div class="card-body">
+                                    <h6><i class="fas fa-list text-info"></i> आजचे पाहुणे</h6>
+                                    <div class="table-responsive" style="max-height: 300px; overflow-y: auto;">
+                                        <table class="table table-sm">
+                                            <thead>
+                                                <tr><th>नाव</th><th>खोली</th><th>मोबाईल</th></tr>
+                                            </thead>
+                                            <tbody id="todayGuestsList">
+                                                <tr><td colspan="3" class="text-muted text-center">कोणतेही पाहुणे नाहीत</td></tr>
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- खोली व्यवस्थापन Tab -->
+            <div id="rooms" class="tab-pane">
+                <div class="content-section">
+                    <h5 class="mb-4 text-primary"><i class="fas fa-bed"></i> खोली व्यवस्थापन</h5>
+                    
+                    <div class="row" id="roomsGrid">
+                        <div class="col-md-3"><div class="room-card room-available"><strong>खोली 101</strong><br><small>उपलब्ध</small></div></div>
+                        <div class="col-md-3"><div class="room-card room-available"><strong>खोली 102</strong><br><small>उपलब्ध</small></div></div>
+                        <div class="col-md-3"><div class="room-card room-available"><strong>खोली 103</strong><br><small>उपलब्ध</small></div></div>
+                        <div class="col-md-3"><div class="room-card room-available"><strong>खोली 104</strong><br><small>उपलब्ध</small></div></div>
+                        <div class="col-md-3"><div class="room-card room-available"><strong>खोली 105</strong><br><small>उपलब्ध</small></div></div>
+                        <div class="col-md-3"><div class="room-card room-available"><strong>खोली 106</strong><br><small>उपलब्ध</small></div></div>
+                        <div class="col-md-3"><div class="room-card room-available"><strong>खोली 107</strong><br><small>उपलब्ध</small></div></div>
+                        <div class="col-md-3"><div class="room-card room-available"><strong>खोली 108</strong><br><small>उपलब्ध</small></div></div>
+                    </div>
+                    
+                    <div class="mt-3">
+                        <span class="badge bg-success me-2">🟢 उपलब्ध</span>
+                        <span class="badge bg-danger me-2">🔴 भरलेली</span>
+                        <span class="badge bg-warning">🟡 मेंटेनन्स</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ऑनलाइन बुकिंग Tab -->
+            <div id="booking" class="tab-pane">
+                <div class="content-section">
+                    <h5 class="mb-4 text-primary"><i class="fas fa-qrcode"></i> ऑनलाइन बुकिंग सिस्टम</h5>
+                    
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="card stats-card">
+                                <div class="card-body text-center">
+                                    <h6>बुकिंग QR कोड</h6>
+                                    <div id="bookingQRCode" class="my-3"></div>
+                                    <button class="btn btn-guest" onclick="generateBookingQR()">
+                                        <i class="fas fa-sync"></i> QR जनरेट करा
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="card stats-card">
+                                <div class="card-body">
+                                    <h6>बुकिंग लिंक शेअर करा</h6>
+                                    <div class="input-group my-3">
+                                        <input type="text" class="form-control" id="bookingLink" value="https://ssmportal.net/guesthouse-booking" readonly>
+                                        <button class="btn btn-outline-secondary" onclick="copyBookingLink()">
+                                            <i class="fas fa-copy"></i>
+                                        </button>
+                                    </div>
+                                    <button class="btn btn-success" onclick="shareWhatsApp()">
+                                        <i class="fab fa-whatsapp"></i> WhatsApp वर शेअर
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- भोजन व्यवस्था Tab -->
+            <div id="meals" class="tab-pane">
+                <div class="content-section">
+                    <h5 class="mb-4 text-primary"><i class="fas fa-utensils"></i> भोजन व्यवस्था</h5>
+                    
                     <div class="row">
                         <div class="col-md-4">
-                            <strong>नाव:</strong> संतोष वाघोलीकर
+                            <div class="card stats-card">
+                                <div class="card-body text-center">
+                                    <i class="fas fa-coffee fa-2x text-warning mb-2"></i>
+                                    <h6>न्याहारी</h6>
+                                    <p class="text-muted">सकाळी 8:00 - 10:00</p>
+                                    <span class="badge bg-success">चालू</span>
+                                </div>
+                            </div>
                         </div>
                         <div class="col-md-4">
-                            <strong>ईमेल:</strong> admin@ssmandal.net
+                            <div class="card stats-card">
+                                <div class="card-body text-center">
+                                    <i class="fas fa-sun fa-2x text-primary mb-2"></i>
+                                    <h6>दुपारचे जेवण</h6>
+                                    <p class="text-muted">दुपारी 12:30 - 2:30</p>
+                                    <span class="badge bg-success">चालू</span>
+                                </div>
+                            </div>
                         </div>
                         <div class="col-md-4">
-                            <strong>मोबाईल:</strong> 9405245997
+                            <div class="card stats-card">
+                                <div class="card-body text-center">
+                                    <i class="fas fa-moon fa-2x text-dark mb-2"></i>
+                                    <h6>रात्रीचे जेवण</h6>
+                                    <p class="text-muted">रात्री 8:00 - 10:00</p>
+                                    <span class="badge bg-success">चालू</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- वेळापत्रक Tab -->
+            <div id="schedule" class="tab-pane">
+                <div class="content-section">
+                    <h5 class="mb-4 text-primary"><i class="fas fa-calendar-alt"></i> कार्यक्रम वेळापत्रक</h5>
+                    
+                    <div class="card stats-card">
+                        <div class="card-body">
+                            <div class="table-responsive">
+                                <table class="table">
+                                    <thead class="table-light">
+                                        <tr><th>तारीख</th><th>कार्यक्रम</th><th>वेळ</th><th>ठिकाण</th></tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr><td colspan="4" class="text-muted text-center">कोणतेही कार्यक्रम नाहीत</td></tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                            <button class="btn btn-guest">
+                                <i class="fas fa-plus"></i> नवीन कार्यक्रम जोडा
+                            </button>
                         </div>
                     </div>
                 </div>
             </div>
-        </div>
 
-        <!-- Quick Stats -->
-        <div class="row mb-4">
-            <div class="col-md-3">
-                <div class="stats-box">
-                    <h4 class="text-success"><i class="fas fa-door-open"></i> <span id="availableRooms">12</span></h4>
-                    <small>उपलब्ध खोल्या</small>
-                </div>
-            </div>
-            <div class="col-md-3">
-                <div class="stats-box">
-                    <h4 class="text-danger"><i class="fas fa-door-closed"></i> <span id="occupiedRooms">8</span></h4>
-                    <small>भरलेल्या खोल्या</small>
-                </div>
-            </div>
-            <div class="col-md-3">
-                <div class="stats-box">
-                    <h4 class="text-primary"><i class="fas fa-users"></i> <span id="totalGuests">25</span></h4>
-                    <small>एकूण पाहुणे</small>
-                </div>
-            </div>
-            <div class="col-md-3">
-                <div class="stats-box">
-                    <h4 class="text-info"><i class="fas fa-calendar-check"></i> <span id="todayBookings">3</span></h4>
-                    <small>आजचे बुकिंग</small>
-                </div>
-            </div>
-        </div>
-
-        <!-- Main Management Modules -->
-        <div class="row">
-            <!-- Guest Registration -->
-            <div class="col-md-6 col-lg-4">
-                <div class="guest-card">
-                    <div class="module-title">
-                        <i class="fas fa-user-plus me-2"></i>पाहुणे नोंदणी
-                    </div>
-                    <p>नवीन पाहुण्यांची नोंदणी आणि माहिती व्यवस्थापन</p>
-                    <button class="btn btn-guest w-100" onclick="openGuestRegistration()">
-                        पाहुणे जोडा
-                    </button>
-                </div>
-            </div>
-
-            <!-- Room Management -->
-            <div class="col-md-6 col-lg-4">
-                <div class="guest-card">
-                    <div class="module-title">
-                        <i class="fas fa-bed me-2"></i>खोली व्यवस्थापन
-                    </div>
-                    <p>खोल्यांची उपलब्धता आणि स्थिती पाहा</p>
-                    <button class="btn btn-guest w-100" onclick="openRoomManagement()">
-                        खोल्या पहा
-                    </button>
-                </div>
-            </div>
-
-            <!-- Online Booking System -->
-            <div class="col-md-6 col-lg-4">
-                <div class="guest-card">
-                    <div class="module-title">
-                        <i class="fas fa-qrcode me-2"></i>ऑनलाइन बुकिंग
-                    </div>
-                    <p>QR कोड आणि लिंक द्वारे बुकिंग सिस्टम</p>
-                    <button class="btn btn-guest w-100" onclick="generateBookingQR()">
-                        बुकिंग लिंक
-                    </button>
-                </div>
-            </div>
-
-            <!-- Meal Arrangements -->
-            <div class="col-md-6 col-lg-4">
-                <div class="guest-card">
-                    <div class="module-title">
-                        <i class="fas fa-utensils me-2"></i>भोजन व्यवस्था
-                    </div>
-                    <p>पाहुण्यांच्या जेवणाची व्यवस्था आणि मेनू</p>
-                    <button class="btn btn-guest w-100" onclick="openMealManagement()">
-                        भोजन व्यवस्था
-                    </button>
-                </div>
-            </div>
-
-            <!-- Program Schedule -->
-            <div class="col-md-6 col-lg-4">
-                <div class="guest-card">
-                    <div class="module-title">
-                        <i class="fas fa-calendar-alt me-2"></i>कार्यक्रम वेळापत्रक
-                    </div>
-                    <p>पाहुण्यांच्या कार्यक्रमाचे नियोजन</p>
-                    <button class="btn btn-guest w-100" onclick="openProgramSchedule()">
-                        वेळापत्रक
-                    </button>
-                </div>
-            </div>
-
-            <!-- Reports & Export -->
-            <div class="col-md-6 col-lg-4">
-                <div class="guest-card">
-                    <div class="module-title">
-                        <i class="fas fa-file-excel me-2"></i>अहवाल आणि डाउनलोड
-                    </div>
-                    <p>एक्सेल शीट डाउनलोड आणि अहवाल</p>
-                    <button class="btn btn-guest w-100" onclick="openReportsSection()">
-                        अहवाल पहा
-                    </button>
-                </div>
-            </div>
-
-            <!-- Stock Management -->
-            <div class="col-md-6 col-lg-4">
-                <div class="guest-card">
-                    <div class="module-title">
-                        <i class="fas fa-boxes me-2"></i>साठा व्यवस्थापन
-                    </div>
-                    <p>गेस्ट हाऊस साठ्याची माहिती आणि Excel अपलोड</p>
-                    <button class="btn btn-guest w-100" onclick="openStockManagement()">
-                        साठा पहा
-                    </button>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- Guest Registration Modal -->
-    <div class="modal fade" id="guestRegistrationModal" tabindex="-1">
-        <div class="modal-dialog modal-lg">
-            <div class="modal-content">
-                <div class="modal-header bg-primary text-white">
-                    <h5 class="modal-title">नवीन पाहुणे नोंदणी</h5>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
-                </div>
-                <div class="modal-body">
-                    <form id="guestRegistrationForm">
-                        <div class="row">
-                            <div class="col-md-6 mb-3">
-                                <label class="form-label">पाहुण्याचे नाव <span class="text-danger">*</span></label>
-                                <input type="text" class="form-control" id="guestName" required>
-                            </div>
-                            <div class="col-md-6 mb-3">
-                                <label class="form-label">मोबाईल नंबर <span class="text-danger">*</span></label>
-                                <input type="tel" class="form-control" id="guestMobile" required>
-                            </div>
-                            <div class="col-md-12 mb-3">
-                                <label class="form-label">पत्ता</label>
-                                <textarea class="form-control" id="guestAddress" rows="2"></textarea>
-                            </div>
-                            <div class="col-md-6 mb-3">
-                                <label class="form-label">येण्याची तारीख <span class="text-danger">*</span></label>
-                                <input type="date" class="form-control" id="checkInDate" required>
-                            </div>
-                            <div class="col-md-6 mb-3">
-                                <label class="form-label">जाण्याची तारीख <span class="text-danger">*</span></label>
-                                <input type="date" class="form-control" id="checkOutDate" required>
-                            </div>
-                            <div class="col-md-6 mb-3">
-                                <label class="form-label">खोली क्रमांक</label>
-                                <select class="form-control" id="roomNumber">
-                                    <option value="">खोली निवडा</option>
-                                </select>
-                            </div>
-                            <div class="col-md-6 mb-3">
-                                <label class="form-label">विभाग</label>
-                                <select class="form-control" id="guestDepartment">
-                                    <option value="">विभाग निवडा</option>
-                                    <option value="SCSHS">श्री छत्रपति शिवाजी हायस्कूल</option>
-                                    <option value="SCSSV">श्री छत्रपति शाहू सैनिक विद्यालय</option>
-                                    <option value="JBS">जुनियर बेसिक स्कूल</option>
-                                    <option value="ADMIN">प्रशासन विभाग</option>
-                                    <option value="OTHER">इतर</option>
-                                </select>
+            <!-- अहवाल Tab -->
+            <div id="reports" class="tab-pane">
+                <div class="content-section">
+                    <h5 class="mb-4 text-primary"><i class="fas fa-chart-bar"></i> अहवाल आणि डाउनलोड</h5>
+                    
+                    <div class="row">
+                        <div class="col-md-4">
+                            <div class="card stats-card">
+                                <div class="card-body text-center">
+                                    <i class="fas fa-file-excel fa-2x text-success mb-2"></i>
+                                    <h6>पाहुणे यादी</h6>
+                                    <button class="btn btn-success btn-sm" onclick="exportGuestList()">
+                                        <i class="fas fa-download"></i> Excel
+                                    </button>
+                                </div>
                             </div>
                         </div>
-                    </form>
-                </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">रद्द करा</button>
-                    <button type="button" class="btn btn-primary" onclick="saveGuestRegistration()">नोंदणी करा</button>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- Room Management Modal -->
-    <div class="modal fade" id="roomManagementModal" tabindex="-1">
-        <div class="modal-dialog modal-xl">
-            <div class="modal-content">
-                <div class="modal-header bg-success text-white">
-                    <h5 class="modal-title">खोली व्यवस्थापन</h5>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
-                </div>
-                <div class="modal-body">
-                    <div class="row" id="roomsDisplay">
-                        <!-- Room cards will be populated here -->
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- QR Code Modal -->
-    <div class="modal fade" id="qrCodeModal" tabindex="-1">
-        <div class="modal-dialog">
-            <div class="modal-content">
-                <div class="modal-header bg-info text-white">
-                    <h5 class="modal-title">ऑनलाइन बुकिंग लिंक</h5>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
-                </div>
-                <div class="modal-body">
-                    <div class="qr-display">
-                        <div id="qrCodeDisplay"></div>
-                        <div class="mt-3">
-                            <strong>बुकिंग लिंक:</strong><br>
-                            <a href="#" id="bookingLink" target="_blank">ऑनलाइन बुकिंग करा</a>
+                        <div class="col-md-4">
+                            <div class="card stats-card">
+                                <div class="card-body text-center">
+                                    <i class="fas fa-file-pdf fa-2x text-danger mb-2"></i>
+                                    <h6>मासिक अहवाल</h6>
+                                    <button class="btn btn-danger btn-sm">
+                                        <i class="fas fa-download"></i> PDF
+                                    </button>
+                                </div>
+                            </div>
                         </div>
-                        <div class="mt-3">
-                            <button class="btn btn-primary me-2" onclick="downloadQR()">QR डाउनलोड करा</button>
-                            <button class="btn btn-success" onclick="shareBookingLink()">शेअर करा</button>
+                        <div class="col-md-4">
+                            <div class="card stats-card">
+                                <div class="card-body text-center">
+                                    <i class="fas fa-chart-pie fa-2x text-info mb-2"></i>
+                                    <h6>आकडेवारी</h6>
+                                    <button class="btn btn-info btn-sm text-white">
+                                        <i class="fas fa-eye"></i> पहा
+                                    </button>
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </div>
             </div>
-        </div>
-    </div>
 
-    <!-- Stock Management Modal -->
-    <div class="modal fade" id="stockManagementModal" tabindex="-1">
-        <div class="modal-dialog modal-xl">
-            <div class="modal-content">
-                <div class="modal-header" style="background: linear-gradient(135deg, #8B4513, #D2B48C); color: white;">
-                    <h5 class="modal-title"><i class="fas fa-boxes me-2"></i>साठा व्यवस्थापन - गेस्ट हाऊस</h5>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
-                </div>
-                <div class="modal-body">
-                    <!-- Upload Section -->
-                    <div class="card mb-4">
+            <!-- साठा Tab -->
+            <div id="stock" class="tab-pane">
+                <div class="content-section">
+                    <h5 class="mb-4 text-primary"><i class="fas fa-boxes"></i> साठा व्यवस्थापन</h5>
+                    
+                    <!-- Excel Upload Section -->
+                    <div class="card stats-card mb-4">
                         <div class="card-header bg-success text-white">
-                            <i class="fas fa-upload me-2"></i>Excel फाईल अपलोड करा
+                            <i class="fas fa-file-excel"></i> Excel फाईल अपलोड करा
                         </div>
                         <div class="card-body">
-                            <form id="stockUploadForm" enctype="multipart/form-data">
-                                <div class="row align-items-end">
-                                    <div class="col-md-6">
+                            <form id="stockUploadForm">
+                                <div class="row g-3 align-items-end">
+                                    <div class="col-md-5">
                                         <label class="form-label">Excel फाईल निवडा (.xlsx)</label>
-                                        <input type="file" class="form-control" id="stockExcelFile" accept=".xlsx,.xls" required>
+                                        <input type="file" class="form-control" id="stockExcelFile" accept=".xlsx,.xls">
                                         <small class="text-muted">Columns: अ.क्र, वस्तूचे नाव, उपविभाग, प्रमाण, एकक, किंमत, एकूण किंमत</small>
                                     </div>
                                     <div class="col-md-3">
                                         <label class="form-label">उपविभाग (Optional)</label>
                                         <input type="text" class="form-control" id="stockSubDept" placeholder="उपविभाग">
                                     </div>
-                                    <div class="col-md-3">
+                                    <div class="col-md-4">
                                         <button type="submit" class="btn btn-success w-100">
-                                            <i class="fas fa-upload me-2"></i>अपलोड करा
+                                            <i class="fas fa-upload"></i> अपलोड करा
                                         </button>
                                     </div>
                                 </div>
@@ -388,36 +505,38 @@
                         </div>
                     </div>
 
-                    <!-- Stock Display Section -->
-                    <div class="card">
-                        <div class="card-header d-flex justify-content-between align-items-center" style="background: linear-gradient(135deg, #8B4513, #D2B48C); color: white;">
-                            <span><i class="fas fa-list me-2"></i>साठा यादी</span>
+                    <!-- Stock List -->
+                    <div class="card stats-card">
+                        <div class="card-header d-flex justify-content-between align-items-center">
+                            <span><i class="fas fa-list"></i> साठा यादी</span>
                             <div>
-                                <button class="btn btn-sm btn-light me-2" onclick="exportGHMStock('excel')">
-                                    <i class="fas fa-file-excel me-1"></i>Excel
+                                <button class="btn btn-success btn-sm" onclick="exportGHMStock('excel')">
+                                    <i class="fas fa-file-excel"></i> Excel
                                 </button>
-                                <button class="btn btn-sm btn-light" onclick="refreshGHMStock()">
-                                    <i class="fas fa-sync me-1"></i>Refresh
+                                <button class="btn btn-outline-primary btn-sm" onclick="refreshGHMStock()">
+                                    <i class="fas fa-sync"></i> Refresh
                                 </button>
                             </div>
                         </div>
-                        <div class="card-body" style="max-height: 400px; overflow-y: auto;">
-                            <table class="table table-striped table-hover" id="ghmStockTable">
-                                <thead class="table-dark sticky-top">
-                                    <tr>
-                                        <th>अ.क्र</th>
-                                        <th>वस्तूचे नाव</th>
-                                        <th>उपविभाग</th>
-                                        <th>प्रमाण</th>
-                                        <th>एकक</th>
-                                        <th>किंमत</th>
-                                        <th>एकूण किंमत</th>
-                                    </tr>
-                                </thead>
-                                <tbody id="ghmStockTableBody">
-                                    <tr><td colspan="7" class="text-center text-muted">साठा माहिती लोड होत आहे...</td></tr>
-                                </tbody>
-                            </table>
+                        <div class="card-body">
+                            <div class="table-responsive">
+                                <table class="table table-striped stock-table">
+                                    <thead>
+                                        <tr>
+                                            <th>अ.क्र</th>
+                                            <th>वस्तूचे नाव</th>
+                                            <th>उपविभाग</th>
+                                            <th>प्रमाण</th>
+                                            <th>एकक</th>
+                                            <th>किंमत</th>
+                                            <th>एकूण किंमत</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="ghmStockTableBody">
+                                        <tr><td colspan="7" class="text-center text-muted">लोड होत आहे...</td></tr>
+                                    </tbody>
+                                </table>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -426,211 +545,82 @@
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-    
     <script>
-        // Initialize page
-        document.addEventListener('DOMContentLoaded', function() {
-            updateStats();
-            loadAvailableRooms();
-        });
-
-        // Guest Registration Functions
-        function openGuestRegistration() {
-            new bootstrap.Modal(document.getElementById('guestRegistrationModal')).show();
+        // Tab switching function
+        function showSubTab(event, tabId) {
+            event.preventDefault();
+            
+            // Hide all tab panes
+            document.querySelectorAll('.tab-pane').forEach(pane => {
+                pane.classList.remove('active');
+            });
+            
+            // Remove active class from all tabs
+            document.querySelectorAll('.sub-tab').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            
+            // Show selected tab pane
+            document.getElementById(tabId).classList.add('active');
+            
+            // Add active class to clicked tab
+            event.currentTarget.classList.add('active');
+            
+            // Load stock data if stock tab
+            if (tabId === 'stock') {
+                refreshGHMStock();
+            }
         }
 
-        function saveGuestRegistration() {
-            const guestData = {
+        // Guest Registration Form
+        document.getElementById('guestForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const guest = {
                 name: document.getElementById('guestName').value,
                 mobile: document.getElementById('guestMobile').value,
                 address: document.getElementById('guestAddress').value,
-                checkIn: document.getElementById('checkInDate').value,
-                checkOut: document.getElementById('checkOutDate').value,
+                checkIn: document.getElementById('checkIn').value,
+                checkOut: document.getElementById('checkOut').value,
                 room: document.getElementById('roomNumber').value,
-                department: document.getElementById('guestDepartment').value
+                registeredDate: new Date().toISOString()
             };
-
-            if (!guestData.name || !guestData.mobile || !guestData.checkIn || !guestData.checkOut) {
-                alert('कृपया आवश्यक माहिती भरा!');
-                return;
-            }
-
-            // Save to localStorage for demo
+            
             let guests = JSON.parse(localStorage.getItem('guests') || '[]');
-            guestData.id = Date.now();
-            guestData.registeredDate = new Date().toLocaleDateString('mr-IN');
-            guests.push(guestData);
+            guests.push(guest);
             localStorage.setItem('guests', JSON.stringify(guests));
-
-            alert('पाहुणे यशस्वीरित्या नोंदविले गेले!');
-            bootstrap.Modal.getInstance(document.getElementById('guestRegistrationModal')).hide();
-            document.getElementById('guestRegistrationForm').reset();
+            
+            alert('पाहुणे यशस्वीपणे नोंदणी केली!');
+            this.reset();
             updateStats();
-        }
+        });
 
-        // Room Management Functions
-        function openRoomManagement() {
-            displayRooms();
-            new bootstrap.Modal(document.getElementById('roomManagementModal')).show();
-        }
-
-        function displayRooms() {
-            const roomsDisplay = document.getElementById('roomsDisplay');
-            roomsDisplay.innerHTML = '';
-            
-            // Demo room data
-            const rooms = [
-                {number: 101, status: 'available', guest: null, type: 'Single'},
-                {number: 102, status: 'occupied', guest: 'राहुल शर्मा', type: 'Double'},
-                {number: 103, status: 'available', guest: null, type: 'Single'},
-                {number: 104, status: 'maintenance', guest: null, type: 'Double'},
-                {number: 201, status: 'occupied', guest: 'प्रिया पाटील', type: 'Deluxe'},
-                {number: 202, status: 'available', guest: null, type: 'Suite'},
-                {number: 203, status: 'occupied', guest: 'अमित जोशी', type: 'Double'},
-                {number: 204, status: 'available', guest: null, type: 'Single'}
-            ];
-
-            rooms.forEach(room => {
-                const roomCard = `
-                    <div class="col-md-3 mb-3">
-                        <div class="card">
-                            <div class="card-body text-center">
-                                <h5>खोली ${room.number}</h5>
-                                <p class="mb-2">${room.type}</p>
-                                <span class="room-status ${getRoomStatusClass(room.status)}">
-                                    ${getRoomStatusText(room.status)}
-                                </span>
-                                ${room.guest ? `<p class="mt-2 mb-0"><small>पाहुणे: ${room.guest}</small></p>` : ''}
-                            </div>
-                        </div>
-                    </div>
-                `;
-                roomsDisplay.innerHTML += roomCard;
-            });
-        }
-
-        function getRoomStatusClass(status) {
-            switch(status) {
-                case 'available': return 'room-available';
-                case 'occupied': return 'room-occupied';
-                case 'maintenance': return 'room-maintenance';
-                default: return 'room-available';
-            }
-        }
-
-        function getRoomStatusText(status) {
-            switch(status) {
-                case 'available': return 'उपलब्ध';
-                case 'occupied': return 'भरलेली';
-                case 'maintenance': return 'दुरुस्ती';
-                default: return 'उपलब्ध';
-            }
-        }
-
-        // Load available rooms for dropdown
-        function loadAvailableRooms() {
-            const roomSelect = document.getElementById('roomNumber');
-            const availableRooms = [101, 103, 202, 204, 301, 302, 303, 401, 402, 403];
-            
-            roomSelect.innerHTML = '<option value="">खोली निवडा</option>';
-            availableRooms.forEach(room => {
-                roomSelect.innerHTML += `<option value="${room}">खोली ${room}</option>`;
-            });
-        }
-
-        // Online Booking Functions
+        // Generate Booking QR
         function generateBookingQR() {
-            const bookingUrl = window.location.origin + '/guest-booking';
-            
-            // Generate QR Code
-            const qrContainer = document.getElementById('qrCodeDisplay');
-            qrContainer.innerHTML = '';
-            
-            QRCode.toCanvas(qrContainer, bookingUrl, {
-                width: 200,
-                height: 200,
-                colorDark: '#8B4513',
-                colorLight: '#ffffff'
-            }, function (error) {
+            const qrDiv = document.getElementById('bookingQRCode');
+            qrDiv.innerHTML = '';
+            QRCode.toCanvas(document.createElement('canvas'), 'https://ssmportal.net/guesthouse-booking', {
+                width: 150
+            }, function (error, canvas) {
                 if (error) console.error(error);
+                qrDiv.appendChild(canvas);
             });
-
-            document.getElementById('bookingLink').href = bookingUrl;
-            document.getElementById('bookingLink').textContent = bookingUrl;
-            
-            new bootstrap.Modal(document.getElementById('qrCodeModal')).show();
         }
 
-        function downloadQR() {
-            const canvas = document.querySelector('#qrCodeDisplay canvas');
-            const link = document.createElement('a');
-            link.download = 'guest-house-booking-qr.png';
-            link.href = canvas.toDataURL();
-            link.click();
+        // Copy booking link
+        function copyBookingLink() {
+            const link = document.getElementById('bookingLink');
+            link.select();
+            document.execCommand('copy');
+            alert('लिंक कॉपी झाली!');
         }
 
-        function shareBookingLink() {
-            const bookingUrl = window.location.origin + '/guest-booking';
-            
-            if (navigator.share) {
-                navigator.share({
-                    title: 'गेस्ट हाऊस बुकिंग',
-                    text: 'संस्कृती संवर्धन मंडळ गेस्ट हाऊस ऑनलाइन बुकिंग',
-                    url: bookingUrl
-                });
-            } else {
-                navigator.clipboard.writeText(bookingUrl);
-                alert('बुकिंग लिंक कॉपी केली गेली!');
-            }
-        }
-
-        // Meal Management
-        function openMealManagement() {
-            alert('भोजन व्यवस्थापन सिस्टम लवकरच येणार आहे!');
-        }
-
-        // Program Schedule
-        function openProgramSchedule() {
-            alert('कार्यक्रम वेळापत्रक सिस्टम लवकरच येणार आहे!');
-        }
-
-        // Reports Section
-        function openReportsSection() {
-            const guests = JSON.parse(localStorage.getItem('guests') || '[]');
-            
-            if (guests.length === 0) {
-                alert('सध्या कोणताही डेटा उपलब्ध नाही!');
-                return;
-            }
-
-            // Generate Excel data
-            let csvContent = "नाव,मोबाईल,पत्ता,चेक इन,चेक आऊट,खोली,विभाग,नोंदणीची तारीख\n";
-            
-            guests.forEach(guest => {
-                csvContent += `"${guest.name}","${guest.mobile}","${guest.address}","${guest.checkIn}","${guest.checkOut}","${guest.room}","${guest.department}","${guest.registeredDate}"\n`;
-            });
-
-            // Download CSV
-            const blob = new Blob(['\ufeff' + csvContent], { type: 'text/csv;charset=utf-8;' });
-            const link = document.createElement('a');
-            const url = URL.createObjectURL(blob);
-            link.setAttribute('href', url);
-            link.setAttribute('download', `गेस्ट_हाऊस_अहवाल_${new Date().toLocaleDateString('en-CA')}.csv`);
-            link.style.visibility = 'hidden';
-            document.body.appendChild(link);
-            link.click();
-            document.body.removeChild(link);
-            
-            alert(`${guests.length} पाहुण्यांचा अहवाल डाउनलोड केला गेला!`);
+        // WhatsApp share
+        function shareWhatsApp() {
+            const text = 'गेस्ट हाऊस बुकिंग लिंक: https://ssmportal.net/guesthouse-booking';
+            window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
         }
 
         // Stock Management Functions
-        function openStockManagement() {
-            new bootstrap.Modal(document.getElementById('stockManagementModal')).show();
-            refreshGHMStock();
-        }
-
         function refreshGHMStock() {
             const tbody = document.getElementById('ghmStockTableBody');
             tbody.innerHTML = '<tr><td colspan="7" class="text-center"><i class="fas fa-spinner fa-spin"></i> लोड होत आहे...</td></tr>';
@@ -690,7 +680,6 @@
                         return;
                     }
                     
-                    // Map Excel columns to stock item format
                     const stockItems = jsonData.map((row, index) => ({
                         sr_no: row['अ.क्र'] || row['Sr.No'] || row['sr_no'] || (index + 1),
                         item_name: row['वस्तूचे नाव'] || row['Item Name'] || row['item_name'] || '',
@@ -706,7 +695,6 @@
                         return;
                     }
                     
-                    // Send to server
                     fetch('/api/stock/GHM/upload', {
                         method: 'POST',
                         headers: {'Content-Type': 'application/json'},
@@ -763,21 +751,40 @@
                 });
         }
 
+        function exportGuestList() {
+            const guests = JSON.parse(localStorage.getItem('guests') || '[]');
+            if (guests.length === 0) {
+                alert('निर्यात करण्यासाठी कोणताही डेटा नाही');
+                return;
+            }
+            
+            const exportData = guests.map((guest, index) => ({
+                'अ.क्र': index + 1,
+                'नाव': guest.name,
+                'मोबाईल': guest.mobile,
+                'पत्ता': guest.address,
+                'चेक इन': guest.checkIn,
+                'चेक आऊट': guest.checkOut,
+                'खोली': guest.room
+            }));
+            
+            const ws = XLSX.utils.json_to_sheet(exportData);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, 'Guests');
+            XLSX.writeFile(wb, `GuestHouse_Guests_${new Date().toISOString().split('T')[0]}.xlsx`);
+        }
+
         // Update Statistics
         function updateStats() {
             const guests = JSON.parse(localStorage.getItem('guests') || '[]');
-            const today = new Date().toDateString();
-            const todayGuests = guests.filter(g => new Date(g.checkIn).toDateString() === today);
-            
             document.getElementById('totalGuests').textContent = guests.length;
-            document.getElementById('todayBookings').textContent = todayGuests.length;
-            document.getElementById('occupiedRooms').textContent = guests.filter(g => 
-                new Date(g.checkIn) <= new Date() && new Date(g.checkOut) >= new Date()
-            ).length;
-            document.getElementById('availableRooms').textContent = 20 - guests.filter(g => 
-                new Date(g.checkIn) <= new Date() && new Date(g.checkOut) >= new Date()
-            ).length;
         }
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function() {
+            updateStats();
+            generateBookingQR();
+        });
     </script>
 </body>
 </html>
