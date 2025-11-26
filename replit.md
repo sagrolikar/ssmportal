@@ -1,4 +1,7 @@
 ## Recent Changes
+**November 26, 2025:**
+- **🎓 11th/12th College Progress Card Fix**: Fixed Internal Server Error for college classes. Added COLLEGE/COLLAGE spelling variation handling in StudentData queries. Fixed `school_name` undefined error in demo student fallback.
+
 **November 25, 2025:**
 - **🏨 Guest House Dashboard Redesign**: Converted large card-based layout to SCSHS-style horizontal tabs. New tabs: पाहुणे नोंदणी, खोली व्यवस्थापन, ऑनलाइन बुकिंग, भोजन व्यवस्था, वेळापत्रक, अहवाल, साठा.
 - **📦 GHM Stock Management**: Added stock tab with Excel upload/download functionality. Uses generic `/api/stock/GHM` and `/api/stock/GHM/upload` API routes with direct SQL queries for cross-db compatibility.
