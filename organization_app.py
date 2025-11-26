@@ -5525,6 +5525,15 @@ def progress_report_card(roll_no):
     standard = class_parts[0] if class_parts else '5th'
     division = class_parts[1] if len(class_parts) > 1 else 'A'
     
+    # Define school_name and school_address early (for both student_data and demo case)
+    dept_code = session.get('teacher_department') or session.get('logged_in_department', 'SCSHS')
+    if dept_code == 'JBS':
+        school_name = 'संस्कृति संवर्धन मंडळ'
+        school_address = 'Shri Chhatrapati Shivaji Junior Basic School Sagroli Tq.Biloli Dist.Nanded. 431731'
+    else:
+        school_name = 'संस्कृति संवर्धन मंडळ'
+        school_address = 'Shri Chhatrapati Shivaji Highschool & Jr. College Shardanager Sagroli Tq.Biloli Dist.Nanded. 431731'
+    
     # Try to load student data from StudentData table (database) first
     try:
         from sqlalchemy import and_
@@ -5998,15 +6007,6 @@ def progress_report_card(roll_no):
             division_result = 'Fail'
         
         # Create student object for template
-        # Dynamic school name based on department
-        dept_code = session.get('teacher_department') or session.get('logged_in_department', 'SCSHS')
-        if dept_code == 'JBS':
-            school_name = 'संस्कृति संवर्धन मंडळ'
-            school_address = 'Shri Chhatrapati Shivaji Junior Basic School Sagroli Tq.Biloli Dist.Nanded. 431731'
-        else:
-            school_name = 'संस्कृति संवर्धन मंडळ'
-            school_address = 'Shri Chhatrapati Shivaji Highschool & Jr. College Shardanager Sagroli Tq.Biloli Dist.Nanded. 431731'
-        
         student = {
             'roll_no': roll_no,
             'name': student_data.get('marathi_name', student_data.get('english_name', f'Student {roll_no}')),
