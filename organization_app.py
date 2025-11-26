@@ -5536,13 +5536,20 @@ def progress_report_card(roll_no):
     
     # Try to load student data from StudentData table (database) first
     try:
-        from sqlalchemy import and_
+        from sqlalchemy import and_, or_
         # StudentData stores JSON array of students - find class record
         # Note: Database stores full standard like "10th", not just "10"
+        # Handle COLLEGE/COLLAGE spelling variations
+        division_variants = [division]
+        if division.upper() == 'COLLEGE':
+            division_variants = ['COLLEGE', 'COLLAGE', 'college', 'collage']
+        elif division.upper() == 'COLLAGE':
+            division_variants = ['COLLAGE', 'COLLEGE', 'collage', 'college']
+        
         student_class_record = StudentData.query.filter(
             and_(
-                StudentData.standard == standard,  # Match directly: "10th" not "10"
-                StudentData.division == division,
+                StudentData.standard == standard,
+                StudentData.division.in_(division_variants),
                 StudentData.is_active == True
             )
         ).first()
