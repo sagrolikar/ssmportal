@@ -4982,7 +4982,6 @@
                                                                 <th>स्थिती</th>
                                                                 <th>स्थान</th>
                                                                 <th>Upload दिनांक</th>
-                                                                <th>हटवा</th>
                                                             </tr>
                                                         </thead>
                                                         <tbody id="healthStockTableBody">
@@ -34828,15 +34827,10 @@ Check browser console for detailed logs.`);
                             <td><span class="badge ${statusClass}">${statusText}</span></td>
                             <td>${item.location || item.sub_department || '-'}</td>
                             <td>${item.purchase_date || item.upload_date || '-'}</td>
-                            <td>
-                                <button class="btn btn-sm btn-outline-danger" onclick="deleteHealthStockItem(${item.id})">
-                                    <i class="fas fa-trash"></i>
-                                </button>
-                            </td>
                         </tr>
                     `}).join('');
                 } else {
-                    tbody.innerHTML = '<tr><td colspan="11" class="text-center text-muted">अद्याप स्टॉक नाही. Excel upload करा.</td></tr>';
+                    tbody.innerHTML = '<tr><td colspan="10" class="text-center text-muted">अद्याप स्टॉक नाही. Excel upload करा.</td></tr>';
                 }
             })
             .catch(err => {
@@ -34878,25 +34872,7 @@ Check browser console for detailed logs.`);
             window.location.href = url;
         }
         
-        function deleteHealthStockItem(itemId) {
-            if (!confirm('हे आयटम खरोखर हटवायचे आहे?')) return;
-            fetch('/api/delete-stock-item/' + itemId, {
-                method: 'POST'
-            })
-            .then(response => response.json())
-            .then(data => {
-                if (data.success) {
-                    alert('आयटम यशस्वीरित्या हटवले!');
-                    viewHealthStock();
-                } else {
-                    alert('Error: ' + (data.message || 'हटवता आले नाही'));
-                }
-            })
-            .catch(err => {
-                console.error('Delete error:', err);
-                alert('Error: ' + err.message);
-            });
-        }
+        // Delete function removed - only warehouse admin can delete
 
         // Construction Tab Switch Function
         function switchConstructionTab(tabId, button) {
