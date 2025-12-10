@@ -10185,8 +10185,8 @@
                 if (data.success) {
                     alert('✅ यशस्वी! ' + data.uploaded_count + ' items upload झाले आहेत.');
                     fileInput.value = ''; // Clear file input
-                    console.log('🔄 Reloading page to show new items...');
-                    setTimeout(() => location.reload(), 1000); // Reload page to show new items
+                    console.log('🔄 Loading stock table to show new items...');
+                    viewCurrentStock(); // Refresh stock table to show new items
                 } else {
                     alert('❌ Error: ' + (data.error || 'Upload failed'));
                 }
