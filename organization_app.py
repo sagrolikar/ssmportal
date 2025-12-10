@@ -14663,11 +14663,12 @@ def get_stock_counts():
 def get_stock_by_department(department):
     """Get stock items for any department by code"""
     try:
-        # Use direct SQL query to avoid model import issues
+        # Use direct SQL query to return ALL columns matching template
         result = db.session.execute(
             db.text("""
-                SELECT id, item_name, category, location, quantity, unit, 
-                       rate_per_unit, total_value, uploaded_at 
+                SELECT id, item_name, category, quantity, unit, 
+                       rate_per_unit, total_value, condition_status, 
+                       sub_department, location, uploaded_at, supplier_name, remarks
                 FROM stock_items 
                 WHERE department = :dept 
                 ORDER BY uploaded_at DESC
@@ -14680,15 +14681,20 @@ def get_stock_by_department(department):
             items_list.append({
                 'id': row[0],
                 'item_name': row[1] or '',
-                'sub_department': row[2] or row[3] or '',
-                'quantity': row[4] or 0,
-                'unit': row[5] or 'नग',
-                'rate': float(row[6]) if row[6] else 0,
-                'total_amount': float(row[7]) if row[7] else 0,
-                'uploaded_at': row[8].strftime('%d-%m-%Y') if row[8] else ''
+                'category': row[2] or '',
+                'quantity': row[3] or 0,
+                'unit': row[4] or 'पीस',
+                'rate_per_unit': float(row[5]) if row[5] else 0,
+                'total_value': float(row[6]) if row[6] else 0,
+                'condition_status': row[7] or '',
+                'sub_department': row[8] or '',
+                'location': row[9] or '',
+                'uploaded_at': row[10].strftime('%d-%m-%Y') if row[10] else '',
+                'supplier_name': row[11] or '',
+                'remarks': row[12] or ''
             })
         
-        print(f"✅ GHM Stock API: Found {len(items_list)} items for {department}")
+        print(f"✅ Stock API: Found {len(items_list)} items for {department}")
         return jsonify({'success': True, 'items': items_list, 'count': len(items_list)})
         
     except Exception as e:
