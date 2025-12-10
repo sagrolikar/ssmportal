@@ -38302,16 +38302,13 @@ Check browser console for detailed logs.`);
             let filteredItems = allItems;
             let summaryText = dept + ': एकूण ' + allItems.length + ' वस्तू';
             
-            // If sub-department selected, filter with case-insensitive partial match
+            // If sub-department selected, filter by sub_department field EXACTLY
             if (subDept) {
-                const search = subDept.toLowerCase();
                 filteredItems = allItems.filter(item => {
-                    const loc = (item.location || '').toLowerCase();
-                    const subD = (item.sub_department || '').toLowerCase();
-                    // Match if location or sub_department contains the search term or vice versa
-                    return loc.includes(search) || search.includes(loc) || 
-                           subD.includes(search) || search.includes(subD) ||
-                           loc === search || subD === search;
+                    // Match ONLY on sub_department field (exact match, case-insensitive)
+                    const subD = (item.sub_department || '').trim().toLowerCase();
+                    const selected = subDept.trim().toLowerCase();
+                    return subD === selected;
                 });
                 summaryText = dept + ' > ' + subDept + ': एकूण ' + filteredItems.length + ' वस्तू';
             }
