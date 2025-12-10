@@ -38299,6 +38299,11 @@ Check browser console for detailed logs.`);
             const allItems = window.mgmtAllStockItems || [];
             const dept = window.mgmtCurrentDept || '';
             
+            console.log('🔍 Filter called - subDept:', subDept, 'allItems:', allItems.length);
+            if (allItems.length > 0) {
+                console.log('Sample item:', allItems[0]);
+            }
+            
             let filteredItems = allItems;
             let summaryText = dept + ': एकूण ' + allItems.length + ' वस्तू';
             
@@ -38307,6 +38312,7 @@ Check browser console for detailed logs.`);
                 filteredItems = allItems.filter(item => {
                     const loc = (item.location || '').trim();
                     const subD = (item.sub_department || '').trim();
+                    console.log('Checking item:', item.item_name, '| loc:', loc, '| subD:', subD, '| selected:', subDept, '| match:', loc === subDept || subD === subDept);
                     return loc === subDept || subD === subDept;
                 });
                 summaryText = dept + ' > ' + subDept + ': एकूण ' + filteredItems.length + ' वस्तू';
