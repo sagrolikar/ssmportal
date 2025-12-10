@@ -683,11 +683,11 @@
                     const stockItems = jsonData.map((row, index) => ({
                         sr_no: row['अ.क्र'] || row['Sr.No'] || row['sr_no'] || (index + 1),
                         item_name: row['वस्तूचे नाव'] || row['Item Name'] || row['item_name'] || '',
-                        sub_department: row['उपविभाग'] || row['Sub Department'] || subDept || '',
-                        quantity: parseFloat(row['प्रमाण'] || row['Quantity'] || row['quantity'] || 0),
+                        sub_department: row['उपविभाग'] || row['Sub Department'] || row['स्थान'] || subDept || '',
+                        quantity: parseFloat(row['प्रमाण'] || row['संख्या'] || row['Quantity'] || row['quantity'] || 0),
                         unit: row['एकक'] || row['Unit'] || row['unit'] || 'नग',
-                        rate: parseFloat(row['किंमत'] || row['Rate'] || row['rate'] || 0),
-                        total_amount: parseFloat(row['एकूण किंमत'] || row['Total'] || row['total_amount'] || 0)
+                        rate: parseFloat(row['किंमत'] || row['दराची प्रति एकक'] || row['Rate'] || row['rate'] || row['rate_per_unit'] || 0),
+                        total_amount: parseFloat(row['एकूण किंमत'] || row['एकूण मूल्य'] || row['Total'] || row['total_amount'] || row['total_value'] || 0)
                     })).filter(item => item.item_name);
                     
                     if (stockItems.length === 0) {

@@ -14755,17 +14755,18 @@ def upload_stock_by_department(department):
             db.session.execute(
                 db.text("""
                     INSERT INTO stock_items 
-                    (department, item_name, category, quantity, unit, rate_per_unit, total_value, location, condition_status, uploaded_at)
-                    VALUES (:dept, :item_name, :category, :quantity, :unit, :rate, :total, :location, :condition, :uploaded_at)
+                    (department, item_name, category, quantity, unit, rate_per_unit, total_value, sub_department, location, condition_status, uploaded_at)
+                    VALUES (:dept, :item_name, :category, :quantity, :unit, :rate, :total, :sub_dept, :location, :condition, :uploaded_at)
                 """),
                 {
                     'dept': department,
                     'item_name': item_data.get('item_name', ''),
-                    'category': item_data.get('sub_department', sub_dept) or '',
+                    'category': item_data.get('category', '') or '',
                     'quantity': item_data.get('quantity', 0),
                     'unit': item_data.get('unit', 'नग'),
                     'rate': item_data.get('rate', 0),
                     'total': item_data.get('total_amount', 0),
+                    'sub_dept': item_data.get('sub_department', sub_dept) or 'मुख्य विभाग',
                     'location': item_data.get('sub_department', sub_dept) or '',
                     'condition': 'चांगली',
                     'uploaded_at': datetime.utcnow()
