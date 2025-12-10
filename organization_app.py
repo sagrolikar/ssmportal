@@ -12646,8 +12646,25 @@ def create_teacher_login():
     try:
         data = request.json
         
-        # Get current user's department from session
-        current_department = session.get('user_department', 'SCSHS')
+        # Get current user's department from multiple sources (FIXED for JBS/MES/SCSSV)
+        referrer = request.headers.get('Referer', '')
+        if '/jbs-dashboard' in referrer:
+            current_department = 'JBS'
+        elif '/scssv-dashboard' in referrer:
+            current_department = 'SCSSV'
+        elif '/mes-dashboard' in referrer:
+            current_department = 'MES'
+        elif '/tcs-dashboard' in referrer:
+            current_department = 'TCS'
+        elif '/bba-dashboard' in referrer:
+            current_department = 'BBA'
+        elif '/scshs-dashboard' in referrer:
+            current_department = 'SCSHS'
+        else:
+            current_department = (session.get('logged_in_department') or 
+                                session.get('user_department') or 'SCSHS')
+        
+        print(f"📝 TEACHER CREATE: Department = {current_department} (from referrer: {referrer})")
         
         # Check if username already exists
         existing_teacher = TeacherLogin.query.filter_by(username=data['username']).first()
