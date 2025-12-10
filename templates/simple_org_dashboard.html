@@ -38296,29 +38296,47 @@ Check browser console for detailed logs.`);
         // Filter stock by sub-department
         function filterMgmtStockBySubDept() {
             const subDept = document.getElementById('mgmtSubDeptSelect').value;
-            const allItems = window.mgmtAllStockItems || [];
             const dept = window.mgmtCurrentDept || '';
             
-            let filteredItems = allItems;
-            let summaryText = dept + ': एकूण ' + allItems.length + ' वस्तू';
-            
-            // If sub-department selected, filter by sub_department field EXACTLY
-            if (subDept) {
-                filteredItems = allItems.filter(item => {
-                    // Match ONLY on sub_department field (exact match, case-insensitive)
-                    const subD = (item.sub_department || '').trim().toLowerCase();
-                    const selected = subDept.trim().toLowerCase();
-                    return subD === selected;
-                });
-                summaryText = dept + ' > ' + subDept + ': एकूण ' + filteredItems.length + ' वस्तू';
+            // If no sub-department selected, show all items from cache
+            if (!subDept) {
+                const allItems = window.mgmtAllStockItems || [];
+                renderMgmtStockItems(allItems, dept + ': एकूण ' + allItems.length + ' वस्तू');
+                return;
             }
+            
+            // Call API with location filter for server-side filtering
+            let url = '/api/stock/' + dept + '?location=' + encodeURIComponent(subDept);
+            fetch(url)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success && data.items) {
+                        window.mgmtFilteredItems = data.items;
+                        const summaryText = dept + ' > ' + subDept + ': एकूण ' + data.items.length + ' वस्तू';
+                        renderMgmtStockItems(data.items, summaryText);
+                    } else {
+                        renderMgmtStockItems([], dept + ' > ' + subDept + ': एकूण 0 वस्तू');
+                    }
+                })
+                .catch(error => {
+                    console.error('Filter error:', error);
+                    renderMgmtStockItems([], 'Error loading filtered data');
+                });
+        }
+        
+        function renderMgmtStockItems(items, summaryText) {
+            const dept = window.mgmtCurrentDept || '';
+            
+            // Update summary
+            document.getElementById('mgmtSummaryText').textContent = summaryText;
+            document.getElementById('mgmtStockSummary').style.display = 'block';
             
             // Render items
             const tbody = document.getElementById('mgmtStockTableBody');
             tbody.innerHTML = '';
             
-            if (filteredItems.length > 0) {
-                filteredItems.forEach((item, index) => {
+            if (items.length > 0) {
+                items.forEach((item, index) => {
                     const row = document.createElement('tr');
                     row.innerHTML = '<td>' + (index + 1) + '</td>' +
                         '<td>' + item.item_name + '</td>' +
