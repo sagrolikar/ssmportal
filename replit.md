@@ -1,4 +1,14 @@
 ## Recent Changes
+**December 10, 2025:**
+- **🏭 Warehouse Sub-Department Filtering**: Complete overhaul of warehouse stock management section with sub-department filtering.
+  - Server-side filtering via API `/api/stock/<dept>?location=<sub_dept>` for accurate data retrieval
+  - Sub-department dropdown populated from `sub_departments` table via `/api/get-sub-departments/<dept>` API
+  - "सर्व उप-विभाग" option shows all department items; specific sub-department shows filtered items only
+  - Filter matches on `sub_department` field (exact match, case-insensitive)
+- **📊 Filtered Excel Export**: Export function now respects sub-department filter - exports only filtered items, not entire department data
+  - API endpoint `/api/export-department-stock/<dept>?location=<sub_dept>` supports filtered exports
+- **🔧 JavaScript Function Fixes**: Fixed inline onchange handlers replaced with named functions defined before use to prevent undefined function errors
+
 **November 26, 2025:**
 - **🎓 11th/12th College Progress Card Fix**: Fixed Internal Server Error for college classes. Added COLLEGE/COLLAGE spelling variation handling in StudentData queries. Fixed `school_name` undefined error in demo student fallback.
 
