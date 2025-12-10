@@ -14425,7 +14425,8 @@ def export_department_stock(department):
                 'UVK': 'उद्यमिता विकास केंद्र',
                 'UAC': 'उत्कर्ष ऍग्रो फूड',
                 'VSC': 'वेदायन सायन्स सेंटर',
-                'GHM': 'गेस्ट हाऊस मॅनेजमेंट'
+                'GHM': 'गेस्ट हाऊस मॅनेजमेंट',
+                'HEALTH': 'आरोग्य विभाग'
             }
             
             dept_full_name = dept_names.get(department, department)
