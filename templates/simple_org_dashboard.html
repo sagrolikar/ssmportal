@@ -2385,9 +2385,34 @@
                                         <i class="fas fa-sign-out-alt me-1"></i>Logout
                                     </button>
                                 </div>
-                                <p class="text-muted mb-4">संस्थेच्या सर्व वसतीगृह सुविधा आणि निवासी व्यवस्थापन</p>
                                 
-                                <div class="row">
+                                <!-- Sub-tabs for वसतीगृह Management -->
+                                <div class="row mb-4">
+                                    <div class="col-12">
+                                        <ul class="nav nav-tabs" id="santhaHostelSubTabs" role="tablist" style="border-bottom: 2px solid #dee2e6;">
+                                            <li class="nav-item" role="presentation">
+                                                <button class="nav-link active" id="santha-hostel-main-tab" type="button" onclick="switchSanthaHostelTab('santha-hostel-main', this)"
+                                                        style="font-weight: 600; color: #495057; border: 1px solid #dee2e6; border-bottom: none; background: #f8f9fa;">
+                                                    <i class="fas fa-home me-1"></i>वसतीगृह व्यवस्थापन
+                                                </button>
+                                            </li>
+                                            <li class="nav-item" role="presentation">
+                                                <button class="nav-link" id="santha-hostel-stock-tab" type="button" onclick="switchSanthaHostelTab('santha-hostel-stock', this)"
+                                                        style="font-weight: 600; color: #495057; border: 1px solid #dee2e6; border-bottom: none;">
+                                                    <i class="fas fa-warehouse me-1"></i>साठा व्यवस्थापन
+                                                </button>
+                                            </li>
+                                        </ul>
+                                    </div>
+                                </div>
+                                
+                                <!-- Sub-tab Content -->
+                                <div class="tab-content" id="santhaHostelSubTabContent">
+                                    <!-- Main Hostel Management Tab -->
+                                    <div class="tab-pane fade show active" id="santha-hostel-main" role="tabpanel" style="display: block; min-height: 300px;">
+                                        <p class="text-muted mb-4">संस्थेच्या सर्व वसतीगृह सुविधा आणि निवासी व्यवस्थापन</p>
+                                
+                                        <div class="row">
                                     <div class="col-md-6">
                                         <div class="list-group">
                                             <a href="#" class="list-group-item list-group-item-action" data-bs-toggle="modal" data-bs-target="#newHostelModal">
@@ -2465,6 +2490,58 @@
                                         <li><i class="fas fa-check text-success me-2"></i>देखभाल आणि साफसफाई ट्रॅकिंग</li>
                                     </ul>
                                 </div>
+                                    </div>
+                                    <!-- End of Main Hostel Tab -->
+                                    
+                                    <!-- Stock Management Tab for SANTHA Hostel -->
+                                    <div class="tab-pane fade" id="santha-hostel-stock" role="tabpanel" style="display: none; min-height: 300px;">
+                                        <h5 class="mb-4"><i class="fas fa-warehouse text-primary me-2"></i>वसतीगृह साठा व्यवस्थापन</h5>
+                                        
+                                        <!-- Location Filter -->
+                                        <div class="row mb-4">
+                                            <div class="col-md-4">
+                                                <label class="form-label"><i class="fas fa-map-marker-alt me-1"></i>स्थान निवडा:</label>
+                                                <select class="form-select" id="santhaHostelStockLocation" onchange="viewSanthaHostelStock()">
+                                                    <option value="">सर्व स्थाने</option>
+                                                    <option value="मुख्य वस्तिगृह">मुख्य वस्तिगृह</option>
+                                                    <option value="बालक वस्तिगृह">बालक वस्तिगृह</option>
+                                                    <option value="बालिका वस्तिगृह">बालिका वस्तिगृह</option>
+                                                    <option value="सैनिकी वस्तिगृह">सैनिकी वस्तिगृह</option>
+                                                </select>
+                                            </div>
+                                        </div>
+                                        
+                                        <!-- Stock Actions -->
+                                        <div class="row mb-4">
+                                            <div class="col-12">
+                                                <div class="d-flex gap-2 flex-wrap">
+                                                    <a href="/download-stock-template" class="btn btn-outline-secondary">
+                                                        <i class="fas fa-download me-1"></i>नमुना Excel डाउनलोड
+                                                    </a>
+                                                    <button class="btn btn-success" onclick="document.getElementById('santhaHostelStockFile').click()">
+                                                        <i class="fas fa-upload me-1"></i>साठा Excel Upload
+                                                    </button>
+                                                    <input type="file" id="santhaHostelStockFile" accept=".xlsx,.xls" style="display:none" onchange="uploadSanthaHostelStock()">
+                                                    <button class="btn btn-primary" onclick="viewSanthaHostelStock()">
+                                                        <i class="fas fa-eye me-1"></i>साठा पहा
+                                                    </button>
+                                                    <a href="/api/export-department-stock/SANTHA_HOSTEL" class="btn btn-info">
+                                                        <i class="fas fa-file-excel me-1"></i>साठा Export
+                                                    </a>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        
+                                        <!-- Stock Table -->
+                                        <div id="santhaHostelStockTable">
+                                            <div class="alert alert-info">
+                                                <i class="fas fa-info-circle me-2"></i>स्थान निवडा आणि "साठा पहा" बटण क्लिक करा.
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <!-- End of Stock Tab -->
+                                </div>
+                                <!-- End of Tab Content -->
                             </div>
                         </div>
                     </div>
@@ -34786,6 +34863,106 @@ Check browser console for detailed logs.`);
         }
         
         // Construction Stock Management Functions
+        // SANTHA Hostel Tab Switching Function
+        function switchSanthaHostelTab(tabId, button) {
+            // Hide all tab panes
+            document.querySelectorAll('#santhaHostelSubTabContent .tab-pane').forEach(pane => {
+                pane.classList.remove('show', 'active');
+                pane.style.display = 'none';
+            });
+            
+            // Remove active from all buttons
+            document.querySelectorAll('#santhaHostelSubTabs .nav-link').forEach(btn => {
+                btn.classList.remove('active');
+                btn.style.background = '';
+            });
+            
+            // Show selected tab
+            const selectedPane = document.getElementById(tabId);
+            if (selectedPane) {
+                selectedPane.classList.add('show', 'active');
+                selectedPane.style.display = 'block';
+            }
+            
+            // Make button active
+            if (button) {
+                button.classList.add('active');
+                button.style.background = '#f8f9fa';
+            }
+        }
+        
+        // Upload SANTHA Hostel Stock
+        function uploadSanthaHostelStock() {
+            const fileInput = document.getElementById('santhaHostelStockFile');
+            const file = fileInput.files[0];
+            if (!file) return;
+            
+            const formData = new FormData();
+            formData.append('file', file);
+            formData.append('department', 'SANTHA_HOSTEL');
+            
+            fetch('/api/upload-stock-excel', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    alert('साठा यशस्वीरित्या upload झाला! ' + data.message);
+                    viewSanthaHostelStock();
+                } else {
+                    alert('Error: ' + data.message);
+                }
+            })
+            .catch(error => {
+                alert('Upload error: ' + error);
+            });
+            
+            fileInput.value = '';
+        }
+        
+        // View SANTHA Hostel Stock
+        function viewSanthaHostelStock() {
+            const location = document.getElementById('santhaHostelStockLocation')?.value || '';
+            const tableDiv = document.getElementById('santhaHostelStockTable');
+            
+            tableDiv.innerHTML = '<div class="text-center"><i class="fas fa-spinner fa-spin me-2"></i>लोड होत आहे...</div>';
+            
+            let url = '/api/stock/SANTHA_HOSTEL';
+            if (location) {
+                url += '?location=' + encodeURIComponent(location);
+            }
+            
+            fetch(url)
+            .then(response => response.json())
+            .then(data => {
+                if (data.success && data.items && data.items.length > 0) {
+                    let html = '<div class="table-responsive"><table class="table table-striped table-bordered">';
+                    html += '<thead class="table-primary"><tr>';
+                    html += '<th>अ.क्र.</th><th>वस्तूचे नाव</th><th>वर्णन</th><th>प्रमाण</th><th>एकक</th><th>स्थान</th></tr></thead><tbody>';
+                    
+                    data.items.forEach((item, idx) => {
+                        html += '<tr>';
+                        html += '<td>' + (idx + 1) + '</td>';
+                        html += '<td>' + (item.item_name || '-') + '</td>';
+                        html += '<td>' + (item.description || '-') + '</td>';
+                        html += '<td>' + (item.quantity || 0) + '</td>';
+                        html += '<td>' + (item.unit || '-') + '</td>';
+                        html += '<td>' + (item.location || '-') + '</td>';
+                        html += '</tr>';
+                    });
+                    
+                    html += '</tbody></table></div>';
+                    tableDiv.innerHTML = html;
+                } else {
+                    tableDiv.innerHTML = '<div class="alert alert-warning"><i class="fas fa-exclamation-triangle me-2"></i>कोणताही साठा आढळला नाही.</div>';
+                }
+            })
+            .catch(error => {
+                tableDiv.innerHTML = '<div class="alert alert-danger"><i class="fas fa-times-circle me-2"></i>Error: ' + error + '</div>';
+            });
+        }
+
         function uploadConstructionStock() {
             const fileInput = document.getElementById('constructionStockExcelFile');
             const location = document.getElementById('constructionSubDeptSelect').value;
