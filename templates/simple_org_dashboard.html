@@ -34935,7 +34935,7 @@ Check browser console for detailed logs.`);
         }
         
         function exportHealthStock() {
-            window.location.href = '/api/export-department-stock/HEALTH';
+            exportUniversalStock('HEALTH', 'healthStockFilterDept');
         }
 
         // Construction Tab Switch Function
@@ -35334,7 +35334,7 @@ Check browser console for detailed logs.`);
         }
         
         function exportConstructionStock() {
-            window.location.href = '/api/export-department-stock/CONSTRUCTION';
+            exportUniversalStock('CONSTRUCTION', 'constructionStockFilterDept');
         }
 
         // Hostel Stock Management Functions
@@ -35414,7 +35414,7 @@ Check browser console for detailed logs.`);
         }
         
         function exportHostelStock() {
-            window.location.href = '/api/export-department-stock/SCSSV';
+            exportUniversalStock('SCSSV', 'scSSVStockFilterDept');
         }
 
         // SCSSV वस्तिगृह Tab Switch - NO FLASH Solution
@@ -38321,7 +38321,7 @@ Check browser console for detailed logs.`);
                 alert('कृपया विभाग निवडा!');
                 return;
             }
-            window.location.href = `/api/export-department-stock/${dept}`;
+            exportUniversalStock(dept, 'khareedi-subdept-filter');
             fetch(`/api/delete-sub-department/${id}`, {
                 method: 'DELETE'
             })
