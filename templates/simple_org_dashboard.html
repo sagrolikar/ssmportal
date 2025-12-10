@@ -38299,21 +38299,19 @@ Check browser console for detailed logs.`);
             const allItems = window.mgmtAllStockItems || [];
             const dept = window.mgmtCurrentDept || '';
             
-            console.log('🔍 Filter called - subDept:', subDept, 'allItems:', allItems.length);
-            if (allItems.length > 0) {
-                console.log('Sample item:', allItems[0]);
-            }
-            
             let filteredItems = allItems;
             let summaryText = dept + ': एकूण ' + allItems.length + ' वस्तू';
             
-            // If sub-department selected, filter items with EXACT match
+            // If sub-department selected, filter with case-insensitive partial match
             if (subDept) {
+                const search = subDept.toLowerCase();
                 filteredItems = allItems.filter(item => {
-                    const loc = (item.location || '').trim();
-                    const subD = (item.sub_department || '').trim();
-                    console.log('Checking item:', item.item_name, '| loc:', loc, '| subD:', subD, '| selected:', subDept, '| match:', loc === subDept || subD === subDept);
-                    return loc === subDept || subD === subDept;
+                    const loc = (item.location || '').toLowerCase();
+                    const subD = (item.sub_department || '').toLowerCase();
+                    // Match if location or sub_department contains the search term or vice versa
+                    return loc.includes(search) || search.includes(loc) || 
+                           subD.includes(search) || search.includes(subD) ||
+                           loc === search || subD === search;
                 });
                 summaryText = dept + ' > ' + subDept + ': एकूण ' + filteredItems.length + ' वस्तू';
             }
