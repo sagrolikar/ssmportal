@@ -2609,9 +2609,9 @@
                                                     <div class="col-md-2">
                                                         <label class="form-label">Export:</label>
                                                         <div class="btn-group w-100">
-                                                            <a href="/api/export-department-stock/SANTHA_HOSTEL" class="btn btn-success btn-sm">
+                                                            <button class="btn btn-success btn-sm" onclick="exportHostelStockExcel()">
                                                                 <i class="fas fa-file-excel"></i> Excel
-                                                            </a>
+                                                            </button>
                                                             <button class="btn btn-danger btn-sm" onclick="exportHostelStockPDF()">
                                                                 <i class="fas fa-file-pdf"></i> PDF
                                                             </button>
@@ -35235,6 +35235,15 @@ Check browser console for detailed logs.`);
         }
         
         // Export Hostel Stock PDF
+        function exportHostelStockExcel() {
+            const filterDept = document.getElementById('hostelStockFilterDept')?.value || '';
+            let url = '/api/export-department-stock/SANTHA_HOSTEL';
+            if (filterDept) {
+                url += '?location=' + encodeURIComponent(filterDept);
+            }
+            window.location.href = url;
+        }
+        
         function exportHostelStockPDF() {
             alert('PDF Export येथे उपलब्ध होईल');
         }

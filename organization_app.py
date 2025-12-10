@@ -14364,10 +14364,17 @@ def export_department_stock(department):
         import openpyxl.styles
         from io import BytesIO
         
+        # Get optional filter for sub_department/location
+        filter_location = request.args.get('location', '').strip()
+        
         # Direct SQL query using organization_app's db
         from sqlalchemy import text
-        query = text("SELECT item_name, category, quantity, unit, rate_per_unit, total_value, supplier_name, condition_status, location, to_char(uploaded_at, 'DD-MM-YYYY HH24:MI') as upload_date FROM stock_items WHERE department = :dept ORDER BY uploaded_at DESC")
-        result = db.session.execute(query, {'dept': department})
+        if filter_location:
+            query = text("SELECT item_name, category, quantity, unit, rate_per_unit, total_value, supplier_name, condition_status, sub_department, location, to_char(uploaded_at, 'DD-MM-YYYY HH24:MI') as upload_date FROM stock_items WHERE department = :dept AND (sub_department = :loc OR location = :loc) ORDER BY uploaded_at DESC")
+            result = db.session.execute(query, {'dept': department, 'loc': filter_location})
+        else:
+            query = text("SELECT item_name, category, quantity, unit, rate_per_unit, total_value, supplier_name, condition_status, sub_department, location, to_char(uploaded_at, 'DD-MM-YYYY HH24:MI') as upload_date FROM stock_items WHERE department = :dept ORDER BY uploaded_at DESC")
+            result = db.session.execute(query, {'dept': department})
         items = result.fetchall()
         
         if not items:
