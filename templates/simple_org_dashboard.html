@@ -38371,15 +38371,18 @@ Check browser console for detailed logs.`);
         
         // Export management stock to Excel
         function exportMgmtStockToExcel() {
-            console.log('✅ Excel Export button clicked!');
             const dept = document.getElementById('mgmtDeptSelect').value;
-            console.log('📦 Selected department:', dept);
+            const subDept = document.getElementById('mgmtSubDeptSelect').value;
             if (!dept) {
                 alert('⚠️ कृपया विभाग निवडा!');
                 return;
             }
-            console.log('🚀 Downloading from:', '/api/export-department-stock/' + dept);
-            window.location.href = '/api/export-department-stock/' + dept;
+            // Build URL with optional location filter (API uses 'location' parameter)
+            let url = '/api/export-department-stock/' + dept;
+            if (subDept) {
+                url += '?location=' + encodeURIComponent(subDept);
+            }
+            window.location.href = url;
         }
         
         // Export management stock to PDF
