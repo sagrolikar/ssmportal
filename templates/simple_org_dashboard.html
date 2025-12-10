@@ -35116,7 +35116,7 @@ Check browser console for detailed logs.`);
         
         // Load Hostel Sub-Departments for Dropdown
         function loadHostelSubDeptsDropdown() {
-            fetch('/api/sub-departments/SANTHA_HOSTEL')
+            fetch('/api/get-sub-departments/SANTHA_HOSTEL')
             .then(response => response.json())
             .then(data => {
                 const select1 = document.getElementById('hostelSubDeptSelect');
@@ -35126,7 +35126,8 @@ Check browser console for detailed logs.`);
                     select1.innerHTML = '<option value="मुख्य वस्तिगृह">मुख्य वस्तिगृह</option>';
                     if (data.sub_departments) {
                         data.sub_departments.forEach(sd => {
-                            select1.innerHTML += '<option value="' + sd.name + '">' + sd.name + '</option>';
+                            const name = sd.sub_department_name || sd.name;
+                            select1.innerHTML += '<option value="' + name + '">' + name + '</option>';
                         });
                     }
                 }
@@ -35135,7 +35136,8 @@ Check browser console for detailed logs.`);
                     select2.innerHTML = '<option value="">सर्व वसतीगृह</option>';
                     if (data.sub_departments) {
                         data.sub_departments.forEach(sd => {
-                            select2.innerHTML += '<option value="' + sd.name + '">' + sd.name + '</option>';
+                            const name = sd.sub_department_name || sd.name;
+                            select2.innerHTML += '<option value="' + name + '">' + name + '</option>';
                         });
                     }
                 }
@@ -35150,16 +35152,17 @@ Check browser console for detailed logs.`);
             
             listDiv.innerHTML = '<div class="text-center p-3"><i class="fas fa-spinner fa-spin"></i> लोड होत आहे...</div>';
             
-            fetch('/api/sub-departments/SANTHA_HOSTEL')
+            fetch('/api/get-sub-departments/SANTHA_HOSTEL')
             .then(response => response.json())
             .then(data => {
                 let html = '';
                 if (data.sub_departments && data.sub_departments.length > 0) {
                     data.sub_departments.forEach(sd => {
+                        const name = sd.sub_department_name || sd.name;
                         html += '<div class="list-group-item d-flex justify-content-between align-items-center">';
-                        html += '<div><i class="fas fa-building me-2 text-success"></i>' + sd.name;
+                        html += '<div><i class="fas fa-building me-2 text-success"></i>' + name;
                         html += '<br><small class="text-muted">तयार केले: ' + (sd.created_at || '-') + '</small></div>';
-                        html += '<button class="btn btn-sm btn-danger" onclick="deleteHostel(' + sd.id + ', \'' + sd.name + '\')">';
+                        html += '<button class="btn btn-sm btn-danger" onclick="deleteHostel(' + sd.id + ', \'' + name + '\')">';
                         html += '<i class="fas fa-trash"></i> Delete</button>';
                         html += '</div>';
                     });
@@ -35183,10 +35186,10 @@ Check browser console for detailed logs.`);
                 return;
             }
             
-            fetch('/api/sub-departments/SANTHA_HOSTEL', {
+            fetch('/api/add-sub-department', {
                 method: 'POST',
                 headers: {'Content-Type': 'application/json'},
-                body: JSON.stringify({name: name})
+                body: JSON.stringify({department_code: 'SANTHA_HOSTEL', sub_department_name: name})
             })
             .then(response => response.json())
             .then(data => {
@@ -35206,7 +35209,7 @@ Check browser console for detailed logs.`);
         function deleteHostel(id, name) {
             if (!confirm('खात्री आहे का "' + name + '" हे वसतीगृह हटवायचे?')) return;
             
-            fetch('/api/sub-departments/SANTHA_HOSTEL/' + id, {
+            fetch('/api/delete-sub-department/' + id, {
                 method: 'DELETE'
             })
             .then(response => response.json())
