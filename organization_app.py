@@ -14663,18 +14663,34 @@ def get_stock_counts():
 def get_stock_by_department(department):
     """Get stock items for any department by code"""
     try:
-        # Use direct SQL query to return ALL columns matching template
-        result = db.session.execute(
-            db.text("""
-                SELECT id, item_name, category, quantity, unit, 
-                       rate_per_unit, total_value, condition_status, 
-                       sub_department, location, uploaded_at, supplier_name, remarks
-                FROM stock_items 
-                WHERE department = :dept 
-                ORDER BY uploaded_at DESC
-            """),
-            {'dept': department}
-        )
+        # Get optional filter parameter for sub_department/location
+        filter_location = request.args.get('location', '').strip()
+        
+        # Build query with optional filter
+        if filter_location:
+            result = db.session.execute(
+                db.text("""
+                    SELECT id, item_name, category, quantity, unit, 
+                           rate_per_unit, total_value, condition_status, 
+                           sub_department, location, uploaded_at, supplier_name, remarks
+                    FROM stock_items 
+                    WHERE department = :dept AND (sub_department = :loc OR location = :loc)
+                    ORDER BY uploaded_at DESC
+                """),
+                {'dept': department, 'loc': filter_location}
+            )
+        else:
+            result = db.session.execute(
+                db.text("""
+                    SELECT id, item_name, category, quantity, unit, 
+                           rate_per_unit, total_value, condition_status, 
+                           sub_department, location, uploaded_at, supplier_name, remarks
+                    FROM stock_items 
+                    WHERE department = :dept 
+                    ORDER BY uploaded_at DESC
+                """),
+                {'dept': department}
+            )
         
         items_list = []
         for row in result:
