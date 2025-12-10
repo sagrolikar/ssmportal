@@ -38229,13 +38229,8 @@ Check browser console for detailed logs.`);
                     window.mgmtAllStockItems = data.items || [];
                     window.mgmtCurrentDept = dept;
                     
-                    // Show message to select sub-department
-                    document.getElementById('mgmtSummaryText').textContent = dept + ': कृपया उप-विभाग निवडा';
-                    document.getElementById('mgmtStockSummary').style.display = 'block';
-                    document.getElementById('mgmtNoData').innerHTML = '<i class="fas fa-info-circle"></i> कृपया उप-विभाग निवडा तरच data दिसेल';
-                    document.getElementById('mgmtNoData').style.display = 'block';
-                    document.getElementById('mgmtStockTableContainer').style.display = 'none';
-                    document.getElementById('mgmtExportButtons').style.display = 'none';
+                    // Automatically show all data (no filter)
+                    filterMgmtStockBySubDept();
                 })
                 .catch(error => {
                     console.error('Error loading stock:', error);
