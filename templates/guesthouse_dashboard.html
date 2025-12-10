@@ -634,11 +634,11 @@
                             const row = `<tr>
                                 <td>${index + 1}</td>
                                 <td>${item.item_name || '-'}</td>
-                                <td>${item.sub_department || '-'}</td>
+                                <td>${item.sub_department || item.location || '-'}</td>
                                 <td>${item.quantity || 0}</td>
                                 <td>${item.unit || '-'}</td>
-                                <td>₹${parseFloat(item.rate || 0).toFixed(2)}</td>
-                                <td>₹${parseFloat(item.total_amount || 0).toFixed(2)}</td>
+                                <td>₹${parseFloat(item.rate_per_unit || 0).toFixed(2)}</td>
+                                <td>₹${parseFloat(item.total_value || 0).toFixed(2)}</td>
                             </tr>`;
                             tbody.innerHTML += row;
                         });
@@ -733,11 +733,11 @@
                     const exportData = data.items.map((item, index) => ({
                         'अ.क्र': index + 1,
                         'वस्तूचे नाव': item.item_name || '',
-                        'उपविभाग': item.sub_department || '',
+                        'उपविभाग': item.sub_department || item.location || '',
                         'प्रमाण': item.quantity || 0,
                         'एकक': item.unit || '',
-                        'किंमत': item.rate || 0,
-                        'एकूण किंमत': item.total_amount || 0
+                        'किंमत': item.rate_per_unit || 0,
+                        'एकूण किंमत': item.total_value || 0
                     }));
                     
                     const ws = XLSX.utils.json_to_sheet(exportData);

@@ -34812,7 +34812,8 @@ Check browser console for detailed logs.`);
                 const tbody = document.getElementById('healthStockTableBody');
                 if (data.success && data.items && data.items.length > 0) {
                     tbody.innerHTML = data.items.map((item, idx) => {
-                        const totalValue = (parseFloat(item.price || 0) * parseFloat(item.quantity || 0)).toFixed(2);
+                        const ratePerUnit = parseFloat(item.rate_per_unit || 0);
+                        const totalVal = parseFloat(item.total_value || 0);
                         const statusClass = parseInt(item.quantity) < 10 ? 'bg-danger' : 'bg-success';
                         const statusText = parseInt(item.quantity) < 10 ? 'कमी' : 'पुरेसे';
                         return `
@@ -34822,11 +34823,11 @@ Check browser console for detailed logs.`);
                             <td>${item.category || '-'}</td>
                             <td>${item.quantity || 0}</td>
                             <td>${item.unit || '-'}</td>
-                            <td>₹${item.price || 0}</td>
-                            <td>₹${totalValue}</td>
+                            <td>₹${ratePerUnit.toFixed(2)}</td>
+                            <td>₹${totalVal.toFixed(2)}</td>
                             <td><span class="badge ${statusClass}">${statusText}</span></td>
                             <td>${item.location || item.sub_department || '-'}</td>
-                            <td>${item.purchase_date || item.upload_date || '-'}</td>
+                            <td>${item.uploaded_at || '-'}</td>
                         </tr>
                     `}).join('');
                 } else {
