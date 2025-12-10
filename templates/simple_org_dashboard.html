@@ -2481,7 +2481,32 @@
                                         <i class="fas fa-sign-out-alt me-1"></i>Logout
                                     </button>
                                 </div>
-                                <p class="text-muted mb-4">संस्थेच्या सर्व बांधकाम प्रकल्प आणि देखभाल कामांचे व्यवस्थापन</p>
+                                
+                                <!-- Construction Department Sub-tabs -->
+                                <div class="row mb-3">
+                                    <div class="col-12">
+                                        <ul class="nav nav-tabs" id="constructionSubTabs" role="tablist" style="border-bottom: 2px solid #dee2e6;">
+                                            <li class="nav-item" role="presentation">
+                                                <button class="nav-link active" id="construction-main-tab" type="button" onclick="switchConstructionTab('construction-main', this)"
+                                                        style="font-weight: 600; color: #495057; border: 1px solid #dee2e6; border-bottom: none; background: #f8f9fa;">
+                                                    <i class="fas fa-hard-hat me-1"></i>बांधकाम व्यवस्थापन
+                                                </button>
+                                            </li>
+                                            <li class="nav-item" role="presentation">
+                                                <button class="nav-link" id="construction-stock-tab" type="button" onclick="switchConstructionTab('construction-stock', this)"
+                                                        style="font-weight: 600; color: #495057; border: 1px solid #dee2e6; border-bottom: none;">
+                                                    <i class="fas fa-boxes me-1"></i>साठा व्यवस्थापन
+                                                </button>
+                                            </li>
+                                        </ul>
+                                    </div>
+                                </div>
+                                
+                                <!-- Sub-tab Content -->
+                                <div class="tab-content" id="constructionSubTabContent">
+                                    <!-- Main Construction Tab -->
+                                    <div class="tab-pane fade show active" id="construction-main" role="tabpanel" style="display: block !important;">
+                                        <p class="text-muted mb-4">संस्थेच्या सर्व बांधकाम प्रकल्प आणि देखभाल कामांचे व्यवस्थापन</p>
                                 
                                 <div class="row">
                                     <div class="col-md-6">
@@ -2561,6 +2586,99 @@
                                         <li><i class="fas fa-check text-success me-2"></i>परमिट आणि अनुमोदन ट्रॅकिंग</li>
                                     </ul>
                                 </div>
+                                    </div>
+                                    <!-- End of construction-main tab -->
+                                    
+                                    <!-- Construction Stock Tab -->
+                                    <div class="tab-pane fade" id="construction-stock" role="tabpanel" style="display: none;">
+                                        <h5 class="mb-3"><i class="fas fa-boxes text-warning me-2"></i>बांधकाम साहित्य साठा व्यवस्थापन</h5>
+                                        <p class="text-muted mb-3">बांधकाम साहित्य स्टॉक व्यवस्थापन - Excel upload/download सह</p>
+                                        
+                                        <!-- Stock Upload Section -->
+                                        <div class="card mb-4" style="background: linear-gradient(135deg, #e3f2fd, #bbdefb); border: 2px solid #2196f3;">
+                                            <div class="card-header text-center" style="background: linear-gradient(135deg, #2196f3, #1976d2); color: white;">
+                                                <h5 class="mb-0"><i class="fas fa-file-excel me-2"></i>बांधकाम साहित्य यादी Upload करा</h5>
+                                            </div>
+                                            <div class="card-body">
+                                                <form id="constructionStockUploadForm" enctype="multipart/form-data">
+                                                    <div class="row align-items-center">
+                                                        <div class="col-md-5">
+                                                            <div class="input-group">
+                                                                <input type="file" class="form-control" id="constructionStockExcelFile" accept=".xlsx,.xls" required>
+                                                                <label class="input-group-text" for="constructionStockExcelFile"><i class="fas fa-upload"></i></label>
+                                                            </div>
+                                                            <small class="text-muted">* फक्त Excel files (.xlsx, .xls) upload करा</small>
+                                                        </div>
+                                                        <div class="col-md-3">
+                                                            <label class="form-label mb-1"><i class="fas fa-sitemap me-1"></i>स्थान निवडा:</label>
+                                                            <select class="form-select" id="constructionSubDeptSelect">
+                                                                <option value="मुख्य गोदाम">मुख्य गोदाम</option>
+                                                                <option value="SCSHS बांधकाम">SCSHS बांधकाम</option>
+                                                                <option value="SCSSV बांधकाम">SCSSV बांधकाम</option>
+                                                                <option value="JBS बांधकाम">JBS बांधकाम</option>
+                                                                <option value="अन्य">अन्य</option>
+                                                            </select>
+                                                        </div>
+                                                        <div class="col-md-4 text-center">
+                                                            <button type="button" class="btn btn-success btn-lg" onclick="uploadConstructionStock()">
+                                                                <i class="fas fa-cloud-upload-alt"></i> Upload करा
+                                                            </button>
+                                                        </div>
+                                                    </div>
+                                                </form>
+                                                <div class="mt-3 text-center">
+                                                    <button class="btn btn-outline-primary btn-sm me-2" onclick="downloadConstructionStockTemplate()">
+                                                        <i class="fas fa-download"></i> Template Download करा
+                                                    </button>
+                                                    <button class="btn btn-outline-success btn-sm" onclick="viewConstructionStock()">
+                                                        <i class="fas fa-eye"></i> सध्याची स्टॉक पहा
+                                                    </button>
+                                                    <button class="btn btn-outline-info btn-sm" onclick="exportConstructionStock()">
+                                                        <i class="fas fa-file-excel"></i> Export Excel
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        
+                                        <!-- Stock Table -->
+                                        <div class="card">
+                                            <div class="card-header bg-warning text-dark d-flex justify-content-between">
+                                                <h5 class="mb-0"><i class="fas fa-hard-hat me-2"></i>बांधकाम साहित्य स्टॉक यादी</h5>
+                                                <div>
+                                                    <select class="form-select form-select-sm d-inline-block" style="width: auto;" id="constructionStockFilter" onchange="filterConstructionStock()">
+                                                        <option value="">सर्व स्थाने</option>
+                                                        <option value="मुख्य गोदाम">मुख्य गोदाम</option>
+                                                        <option value="SCSHS बांधकाम">SCSHS बांधकाम</option>
+                                                        <option value="SCSSV बांधकाम">SCSSV बांधकाम</option>
+                                                        <option value="JBS बांधकाम">JBS बांधकाम</option>
+                                                    </select>
+                                                </div>
+                                            </div>
+                                            <div class="card-body">
+                                                <div class="table-responsive">
+                                                    <table class="table table-striped table-sm" id="constructionStockTable">
+                                                        <thead class="table-dark">
+                                                            <tr>
+                                                                <th>#</th>
+                                                                <th>वस्तु नाव</th>
+                                                                <th>स्थान</th>
+                                                                <th>प्रमाण</th>
+                                                                <th>युनिट</th>
+                                                                <th>किंमत</th>
+                                                                <th>स्थिती</th>
+                                                            </tr>
+                                                        </thead>
+                                                        <tbody id="constructionStockTableBody">
+                                                            <tr><td colspan="7" class="text-center text-muted">डेटा लोड होत आहे...</td></tr>
+                                                        </tbody>
+                                                    </table>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <!-- End of construction-stock tab -->
+                                </div>
+                                <!-- End of constructionSubTabContent -->
                             </div>
                         </div>
                     </div>
@@ -4287,7 +4405,32 @@
                                         <i class="fas fa-sign-out-alt me-1"></i>Logout
                                     </button>
                                 </div>
-                                <p class="text-muted mb-4">सर्व विभागांच्या विद्यार्थ्यांचे आरोग्य तपासणी, प्रिस्क्रिप्शन डेटा, वैद्यकीय रेकॉर्ड आणि औषध डेटा व्यवस्थापन</p>
+                                
+                                <!-- Health Department Sub-tabs -->
+                                <div class="row mb-3">
+                                    <div class="col-12">
+                                        <ul class="nav nav-tabs" id="healthSubTabs" role="tablist" style="border-bottom: 2px solid #dee2e6;">
+                                            <li class="nav-item" role="presentation">
+                                                <button class="nav-link active" id="health-main-tab" type="button" onclick="switchHealthTab('health-main', this)"
+                                                        style="font-weight: 600; color: #495057; border: 1px solid #dee2e6; border-bottom: none; background: #f8f9fa;">
+                                                    <i class="fas fa-heartbeat me-1"></i>आरोग्य सेवा
+                                                </button>
+                                            </li>
+                                            <li class="nav-item" role="presentation">
+                                                <button class="nav-link" id="health-stock-tab" type="button" onclick="switchHealthTab('health-stock', this)"
+                                                        style="font-weight: 600; color: #495057; border: 1px solid #dee2e6; border-bottom: none;">
+                                                    <i class="fas fa-boxes me-1"></i>साठा व्यवस्थापन
+                                                </button>
+                                            </li>
+                                        </ul>
+                                    </div>
+                                </div>
+                                
+                                <!-- Sub-tab Content -->
+                                <div class="tab-content" id="healthSubTabContent">
+                                    <!-- Main Health Tab -->
+                                    <div class="tab-pane fade show active" id="health-main" role="tabpanel" style="display: block !important;">
+                                        <p class="text-muted mb-4">सर्व विभागांच्या विद्यार्थ्यांचे आरोग्य तपासणी, प्रिस्क्रिप्शन डेटा, वैद्यकीय रेकॉर्ड आणि औषध डेटा व्यवस्थापन</p>
                                 
                                 <!-- Health Department Statistics -->
                                 <div class="row mb-4">
@@ -4541,6 +4684,101 @@
                                         </div>
                                     </div>
                                 </div>
+                            </div>
+                                    </div>
+                                    <!-- End of health-main tab -->
+                                    
+                                    <!-- Health Stock Tab -->
+                                    <div class="tab-pane fade" id="health-stock" role="tabpanel" style="display: none;">
+                                        <h5 class="mb-3"><i class="fas fa-boxes text-warning me-2"></i>आरोग्य विभाग साठा व्यवस्थापन</h5>
+                                        <p class="text-muted mb-3">औषधे आणि वैद्यकीय साहित्य स्टॉक व्यवस्थापन - Excel upload/download सह</p>
+                                        
+                                        <!-- Stock Upload Section -->
+                                        <div class="card mb-4" style="background: linear-gradient(135deg, #e3f2fd, #bbdefb); border: 2px solid #2196f3;">
+                                            <div class="card-header text-center" style="background: linear-gradient(135deg, #2196f3, #1976d2); color: white;">
+                                                <h5 class="mb-0"><i class="fas fa-file-excel me-2"></i>औषध/साहित्य यादी Upload करा</h5>
+                                            </div>
+                                            <div class="card-body">
+                                                <form id="healthStockUploadForm" enctype="multipart/form-data">
+                                                    <div class="row align-items-center">
+                                                        <div class="col-md-5">
+                                                            <div class="input-group">
+                                                                <input type="file" class="form-control" id="healthStockExcelFile" accept=".xlsx,.xls" required>
+                                                                <label class="input-group-text" for="healthStockExcelFile"><i class="fas fa-upload"></i></label>
+                                                            </div>
+                                                            <small class="text-muted">* फक्त Excel files (.xlsx, .xls) upload करा</small>
+                                                        </div>
+                                                        <div class="col-md-3">
+                                                            <label class="form-label mb-1"><i class="fas fa-sitemap me-1"></i>स्थान निवडा:</label>
+                                                            <select class="form-select" id="healthSubDeptSelect">
+                                                                <option value="मुख्य दवाखाना">मुख्य दवाखाना</option>
+                                                                <option value="SCSHS दवाखाना">SCSHS दवाखाना</option>
+                                                                <option value="SCSSV दवाखाना">SCSSV दवाखाना</option>
+                                                                <option value="JBS दवाखाना">JBS दवाखाना</option>
+                                                                <option value="वस्तिगृह दवाखाना">वस्तिगृह दवाखाना</option>
+                                                            </select>
+                                                        </div>
+                                                        <div class="col-md-4 text-center">
+                                                            <button type="button" class="btn btn-success btn-lg" onclick="uploadHealthStock()">
+                                                                <i class="fas fa-cloud-upload-alt"></i> Upload करा
+                                                            </button>
+                                                        </div>
+                                                    </div>
+                                                </form>
+                                                <div class="mt-3 text-center">
+                                                    <button class="btn btn-outline-primary btn-sm me-2" onclick="downloadHealthStockTemplate()">
+                                                        <i class="fas fa-download"></i> Template Download करा
+                                                    </button>
+                                                    <button class="btn btn-outline-success btn-sm" onclick="viewHealthStock()">
+                                                        <i class="fas fa-eye"></i> सध्याची स्टॉक पहा
+                                                    </button>
+                                                    <button class="btn btn-outline-info btn-sm" onclick="exportHealthStock()">
+                                                        <i class="fas fa-file-excel"></i> Export Excel
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        
+                                        <!-- Stock Table -->
+                                        <div class="card">
+                                            <div class="card-header bg-warning text-dark d-flex justify-content-between">
+                                                <h5 class="mb-0"><i class="fas fa-pills me-2"></i>आरोग्य विभाग स्टॉक यादी</h5>
+                                                <div>
+                                                    <select class="form-select form-select-sm d-inline-block" style="width: auto;" id="healthStockFilter" onchange="filterHealthStock()">
+                                                        <option value="">सर्व स्थाने</option>
+                                                        <option value="मुख्य दवाखाना">मुख्य दवाखाना</option>
+                                                        <option value="SCSHS दवाखाना">SCSHS दवाखाना</option>
+                                                        <option value="SCSSV दवाखाना">SCSSV दवाखाना</option>
+                                                        <option value="JBS दवाखाना">JBS दवाखाना</option>
+                                                        <option value="वस्तिगृह दवाखाना">वस्तिगृह दवाखाना</option>
+                                                    </select>
+                                                </div>
+                                            </div>
+                                            <div class="card-body">
+                                                <div class="table-responsive">
+                                                    <table class="table table-striped table-sm" id="healthStockTable">
+                                                        <thead class="table-dark">
+                                                            <tr>
+                                                                <th>#</th>
+                                                                <th>वस्तु नाव</th>
+                                                                <th>स्थान</th>
+                                                                <th>प्रमाण</th>
+                                                                <th>युनिट</th>
+                                                                <th>किंमत</th>
+                                                                <th>स्थिती</th>
+                                                            </tr>
+                                                        </thead>
+                                                        <tbody id="healthStockTableBody">
+                                                            <tr><td colspan="7" class="text-center text-muted">डेटा लोड होत आहे...</td></tr>
+                                                        </tbody>
+                                                    </table>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <!-- End of health-stock tab -->
+                                </div>
+                                <!-- End of healthSubTabContent -->
                             </div>
                         </div>
                     </div>
@@ -6319,6 +6557,12 @@
                                                     <i class="fas fa-boxes me-1"></i>साहित्य वितरण
                                                 </button>
                                             </li>
+                                            <li class="nav-item" role="presentation">
+                                                <button class="nav-link" id="hostel-stock-tab" type="button" onclick="switchHostelTab('hostel-stock', this)"
+                                                        style="font-weight: 600; color: #495057; border: 1px solid #dee2e6; border-bottom: none;">
+                                                    <i class="fas fa-warehouse me-1"></i>साठा व्यवस्थापन
+                                                </button>
+                                            </li>
                                         </ul>
                                     </div>
                                 </div>
@@ -6852,6 +7096,94 @@
                                         </div>
                                     </div>
                                     <!-- End of Material Distribution Sub-tab -->
+                                    
+                                    <!-- Hostel Stock Tab -->
+                                    <div class="tab-pane fade" id="hostel-stock" role="tabpanel" style="display: none; min-height: 300px;">
+                                        <h5 class="mb-3"><i class="fas fa-warehouse text-warning me-2"></i>वस्तिगृह साठा व्यवस्थापन</h5>
+                                        <p class="text-muted mb-3">वस्तिगृह साहित्य स्टॉक व्यवस्थापन - Excel upload/download सह</p>
+                                        
+                                        <!-- Stock Upload Section -->
+                                        <div class="card mb-4" style="background: linear-gradient(135deg, #e3f2fd, #bbdefb); border: 2px solid #2196f3;">
+                                            <div class="card-header text-center" style="background: linear-gradient(135deg, #2196f3, #1976d2); color: white;">
+                                                <h5 class="mb-0"><i class="fas fa-file-excel me-2"></i>वस्तिगृह साहित्य यादी Upload करा</h5>
+                                            </div>
+                                            <div class="card-body">
+                                                <form id="hostelStockUploadForm" enctype="multipart/form-data">
+                                                    <div class="row align-items-center">
+                                                        <div class="col-md-5">
+                                                            <div class="input-group">
+                                                                <input type="file" class="form-control" id="hostelStockExcelFile" accept=".xlsx,.xls" required>
+                                                                <label class="input-group-text" for="hostelStockExcelFile"><i class="fas fa-upload"></i></label>
+                                                            </div>
+                                                            <small class="text-muted">* फक्त Excel files (.xlsx, .xls) upload करा</small>
+                                                        </div>
+                                                        <div class="col-md-3">
+                                                            <label class="form-label mb-1"><i class="fas fa-sitemap me-1"></i>स्थान निवडा:</label>
+                                                            <select class="form-select" id="hostelSubDeptSelect">
+                                                                <option value="मुख्य वस्तिगृह">मुख्य वस्तिगृह</option>
+                                                                <option value="बालक वस्तिगृह">बालक वस्तिगृह</option>
+                                                                <option value="बालिका वस्तिगृह">बालिका वस्तिगृह</option>
+                                                                <option value="सैनिकी वस्तिगृह">सैनिकी वस्तिगृह</option>
+                                                            </select>
+                                                        </div>
+                                                        <div class="col-md-4 text-center">
+                                                            <button type="button" class="btn btn-success btn-lg" onclick="uploadHostelStock()">
+                                                                <i class="fas fa-cloud-upload-alt"></i> Upload करा
+                                                            </button>
+                                                        </div>
+                                                    </div>
+                                                </form>
+                                                <div class="mt-3 text-center">
+                                                    <button class="btn btn-outline-primary btn-sm me-2" onclick="downloadHostelStockTemplate()">
+                                                        <i class="fas fa-download"></i> Template Download करा
+                                                    </button>
+                                                    <button class="btn btn-outline-success btn-sm" onclick="viewHostelStock()">
+                                                        <i class="fas fa-eye"></i> सध्याची स्टॉक पहा
+                                                    </button>
+                                                    <button class="btn btn-outline-info btn-sm" onclick="exportHostelStock()">
+                                                        <i class="fas fa-file-excel"></i> Export Excel
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        
+                                        <!-- Stock Table -->
+                                        <div class="card">
+                                            <div class="card-header bg-warning text-dark d-flex justify-content-between">
+                                                <h5 class="mb-0"><i class="fas fa-bed me-2"></i>वस्तिगृह स्टॉक यादी</h5>
+                                                <div>
+                                                    <select class="form-select form-select-sm d-inline-block" style="width: auto;" id="hostelStockFilter" onchange="filterHostelStock()">
+                                                        <option value="">सर्व स्थाने</option>
+                                                        <option value="मुख्य वस्तिगृह">मुख्य वस्तिगृह</option>
+                                                        <option value="बालक वस्तिगृह">बालक वस्तिगृह</option>
+                                                        <option value="बालिका वस्तिगृह">बालिका वस्तिगृह</option>
+                                                        <option value="सैनिकी वस्तिगृह">सैनिकी वस्तिगृह</option>
+                                                    </select>
+                                                </div>
+                                            </div>
+                                            <div class="card-body">
+                                                <div class="table-responsive">
+                                                    <table class="table table-striped table-sm" id="hostelStockTable">
+                                                        <thead class="table-dark">
+                                                            <tr>
+                                                                <th>#</th>
+                                                                <th>वस्तु नाव</th>
+                                                                <th>स्थान</th>
+                                                                <th>प्रमाण</th>
+                                                                <th>युनिट</th>
+                                                                <th>किंमत</th>
+                                                                <th>स्थिती</th>
+                                                            </tr>
+                                                        </thead>
+                                                        <tbody id="hostelStockTableBody">
+                                                            <tr><td colspan="7" class="text-center text-muted">डेटा लोड होत आहे...</td></tr>
+                                                        </tbody>
+                                                    </table>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <!-- End of Hostel Stock Tab -->
                                 </div>
                                 <!-- End of Sub-tab Content -->
                             </div>
@@ -34295,9 +34627,332 @@ Check browser console for detailed logs.`);
             }
         }
 
+        // Health Department Tab Switch Function
+        function switchHealthTab(tabId, button) {
+            console.log('Switching Health dept tab to:', tabId);
+            
+            // Hide all tabs immediately
+            const allTabs = document.querySelectorAll('#healthSubTabContent .tab-pane');
+            allTabs.forEach(tab => {
+                tab.style.display = 'none';
+                tab.classList.remove('show', 'active');
+            });
+            
+            // Remove active from all buttons
+            const allButtons = document.querySelectorAll('#healthSubTabs .nav-link');
+            allButtons.forEach(btn => {
+                btn.classList.remove('active');
+                btn.style.background = 'transparent';
+            });
+            
+            // Show target tab
+            const targetTab = document.getElementById(tabId);
+            if (targetTab) {
+                targetTab.style.display = 'block';
+                targetTab.classList.add('show', 'active');
+            }
+            
+            // Activate clicked button
+            if (button) {
+                button.classList.add('active');
+                button.style.background = '#f8f9fa';
+            }
+            
+            // Load stock data when switching to stock tab
+            if (tabId === 'health-stock') {
+                viewHealthStock();
+            }
+            
+            console.log('✅ Health tab switched successfully');
+        }
+        
+        // Health Stock Management Functions
+        function uploadHealthStock() {
+            const fileInput = document.getElementById('healthStockExcelFile');
+            const location = document.getElementById('healthSubDeptSelect').value;
+            
+            if (!fileInput.files[0]) {
+                alert('कृपया Excel फाइल निवडा!');
+                return;
+            }
+            
+            const formData = new FormData();
+            formData.append('file', fileInput.files[0]);
+            formData.append('department', 'HEALTH');
+            formData.append('sub_department', location);
+            
+            fetch('/api/upload-stock-excel', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    alert('स्टॉक यशस्वीरित्या upload झाले!');
+                    viewHealthStock();
+                } else {
+                    alert('Error: ' + (data.message || 'Upload अयशस्वी'));
+                }
+            })
+            .catch(err => {
+                console.error('Upload error:', err);
+                alert('Upload error: ' + err.message);
+            });
+        }
+        
+        function viewHealthStock() {
+            fetch('/api/stock/HEALTH')
+            .then(response => response.json())
+            .then(data => {
+                const tbody = document.getElementById('healthStockTableBody');
+                if (data.success && data.items && data.items.length > 0) {
+                    tbody.innerHTML = data.items.map((item, idx) => `
+                        <tr data-location="${item.location || ''}">
+                            <td>${idx + 1}</td>
+                            <td>${item.item_name || item.name || '-'}</td>
+                            <td>${item.location || '-'}</td>
+                            <td>${item.quantity || 0}</td>
+                            <td>${item.unit || '-'}</td>
+                            <td>${item.price || '-'}</td>
+                            <td><span class="badge ${parseInt(item.quantity) < 10 ? 'bg-danger' : 'bg-success'}">${parseInt(item.quantity) < 10 ? 'कमी' : 'पुरेसे'}</span></td>
+                        </tr>
+                    `).join('');
+                } else {
+                    tbody.innerHTML = '<tr><td colspan="7" class="text-center text-muted">अद्याप स्टॉक नाही. Excel upload करा.</td></tr>';
+                }
+            })
+            .catch(err => {
+                console.error('Error loading health stock:', err);
+            });
+        }
+        
+        function filterHealthStock() {
+            const filter = document.getElementById('healthStockFilter').value;
+            const rows = document.querySelectorAll('#healthStockTableBody tr[data-location]');
+            rows.forEach(row => {
+                if (!filter || row.dataset.location.includes(filter)) {
+                    row.style.display = '';
+                } else {
+                    row.style.display = 'none';
+                }
+            });
+        }
+        
+        function downloadHealthStockTemplate() {
+            window.location.href = '/download-stock-template';
+        }
+        
+        function exportHealthStock() {
+            window.location.href = '/api/export-department-stock/HEALTH';
+        }
+
+        // Construction Tab Switch Function
+        function switchConstructionTab(tabId, button) {
+            console.log('Switching Construction dept tab to:', tabId);
+            
+            // Hide all tabs immediately
+            const allTabs = document.querySelectorAll('#constructionSubTabContent .tab-pane');
+            allTabs.forEach(tab => {
+                tab.style.display = 'none';
+                tab.classList.remove('show', 'active');
+            });
+            
+            // Remove active from all buttons
+            const allButtons = document.querySelectorAll('#constructionSubTabs .nav-link');
+            allButtons.forEach(btn => {
+                btn.classList.remove('active');
+                btn.style.background = 'transparent';
+            });
+            
+            // Show target tab
+            const targetTab = document.getElementById(tabId);
+            if (targetTab) {
+                targetTab.style.display = 'block';
+                targetTab.classList.add('show', 'active');
+            }
+            
+            // Activate clicked button
+            if (button) {
+                button.classList.add('active');
+                button.style.background = '#f8f9fa';
+            }
+            
+            // Load stock data when switching to stock tab
+            if (tabId === 'construction-stock') {
+                viewConstructionStock();
+            }
+            
+            console.log('✅ Construction tab switched successfully');
+        }
+        
+        // Construction Stock Management Functions
+        function uploadConstructionStock() {
+            const fileInput = document.getElementById('constructionStockExcelFile');
+            const location = document.getElementById('constructionSubDeptSelect').value;
+            
+            if (!fileInput.files[0]) {
+                alert('कृपया Excel फाइल निवडा!');
+                return;
+            }
+            
+            const formData = new FormData();
+            formData.append('file', fileInput.files[0]);
+            formData.append('department', 'CONSTRUCTION');
+            formData.append('sub_department', location);
+            
+            fetch('/api/upload-stock-excel', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    alert('स्टॉक यशस्वीरित्या upload झाले!');
+                    viewConstructionStock();
+                } else {
+                    alert('Error: ' + (data.message || 'Upload अयशस्वी'));
+                }
+            })
+            .catch(err => {
+                console.error('Upload error:', err);
+                alert('Upload error: ' + err.message);
+            });
+        }
+        
+        function viewConstructionStock() {
+            fetch('/api/stock/CONSTRUCTION')
+            .then(response => response.json())
+            .then(data => {
+                const tbody = document.getElementById('constructionStockTableBody');
+                if (data.success && data.items && data.items.length > 0) {
+                    tbody.innerHTML = data.items.map((item, idx) => `
+                        <tr data-location="${item.location || ''}">
+                            <td>${idx + 1}</td>
+                            <td>${item.item_name || item.name || '-'}</td>
+                            <td>${item.location || '-'}</td>
+                            <td>${item.quantity || 0}</td>
+                            <td>${item.unit || '-'}</td>
+                            <td>${item.price || '-'}</td>
+                            <td><span class="badge ${parseInt(item.quantity) < 10 ? 'bg-danger' : 'bg-success'}">${parseInt(item.quantity) < 10 ? 'कमी' : 'पुरेसे'}</span></td>
+                        </tr>
+                    `).join('');
+                } else {
+                    tbody.innerHTML = '<tr><td colspan="7" class="text-center text-muted">अद्याप स्टॉक नाही. Excel upload करा.</td></tr>';
+                }
+            })
+            .catch(err => {
+                console.error('Error loading construction stock:', err);
+            });
+        }
+        
+        function filterConstructionStock() {
+            const filter = document.getElementById('constructionStockFilter').value;
+            const rows = document.querySelectorAll('#constructionStockTableBody tr[data-location]');
+            rows.forEach(row => {
+                if (!filter || row.dataset.location.includes(filter)) {
+                    row.style.display = '';
+                } else {
+                    row.style.display = 'none';
+                }
+            });
+        }
+        
+        function downloadConstructionStockTemplate() {
+            window.location.href = '/download-stock-template';
+        }
+        
+        function exportConstructionStock() {
+            window.location.href = '/api/export-department-stock/CONSTRUCTION';
+        }
+
+        // Hostel Stock Management Functions
+        function uploadHostelStock() {
+            const fileInput = document.getElementById('hostelStockExcelFile');
+            const location = document.getElementById('hostelSubDeptSelect').value;
+            
+            if (!fileInput.files[0]) {
+                alert('कृपया Excel फाइल निवडा!');
+                return;
+            }
+            
+            const formData = new FormData();
+            formData.append('file', fileInput.files[0]);
+            formData.append('department', 'SCSSV');
+            formData.append('sub_department', location);
+            
+            fetch('/api/upload-stock-excel', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    alert('स्टॉक यशस्वीरित्या upload झाले!');
+                    viewHostelStock();
+                } else {
+                    alert('Error: ' + (data.message || 'Upload अयशस्वी'));
+                }
+            })
+            .catch(err => {
+                console.error('Upload error:', err);
+                alert('Upload error: ' + err.message);
+            });
+        }
+        
+        function viewHostelStock() {
+            fetch('/api/stock/SCSSV')
+            .then(response => response.json())
+            .then(data => {
+                const tbody = document.getElementById('hostelStockTableBody');
+                if (data.success && data.items && data.items.length > 0) {
+                    tbody.innerHTML = data.items.map((item, idx) => `
+                        <tr data-location="${item.location || ''}">
+                            <td>${idx + 1}</td>
+                            <td>${item.item_name || item.name || '-'}</td>
+                            <td>${item.location || '-'}</td>
+                            <td>${item.quantity || 0}</td>
+                            <td>${item.unit || '-'}</td>
+                            <td>${item.price || '-'}</td>
+                            <td><span class="badge ${parseInt(item.quantity) < 10 ? 'bg-danger' : 'bg-success'}">${parseInt(item.quantity) < 10 ? 'कमी' : 'पुरेसे'}</span></td>
+                        </tr>
+                    `).join('');
+                } else {
+                    tbody.innerHTML = '<tr><td colspan="7" class="text-center text-muted">अद्याप स्टॉक नाही. Excel upload करा.</td></tr>';
+                }
+            })
+            .catch(err => {
+                console.error('Error loading hostel stock:', err);
+            });
+        }
+        
+        function filterHostelStock() {
+            const filter = document.getElementById('hostelStockFilter').value;
+            const rows = document.querySelectorAll('#hostelStockTableBody tr[data-location]');
+            rows.forEach(row => {
+                if (!filter || row.dataset.location.includes(filter)) {
+                    row.style.display = '';
+                } else {
+                    row.style.display = 'none';
+                }
+            });
+        }
+        
+        function downloadHostelStockTemplate() {
+            window.location.href = '/download-stock-template';
+        }
+        
+        function exportHostelStock() {
+            window.location.href = '/api/export-department-stock/SCSSV';
+        }
+
         // SCSSV वस्तिगृह Tab Switch - NO FLASH Solution
         function switchHostelTab(tabId, button) {
             console.log('Switching SCSSV hostel tab to:', tabId);
+            
+            // Load stock data when switching to stock tab
+            if (tabId === 'hostel-stock') {
+                viewHostelStock();
+            }
             
             // Hide all tabs immediately
             const allTabs = document.querySelectorAll('#hostelSubTabContent .tab-pane');
