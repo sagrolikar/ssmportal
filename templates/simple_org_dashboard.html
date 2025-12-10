@@ -2590,7 +2590,7 @@
                                                     </div>
                                                     <div class="col-md-3">
                                                         <label class="form-label">वसतीगृह निवडा:</label>
-                                                        <select class="form-select" id="hostelStockFilterDept" onchange="filterHostelStock()">
+                                                        <select class="form-select" id="hostelStockFilterDept" onchange="filterHostelStock(event)">
                                                             <option value="">सर्व वसतीगृह</option>
                                                         </select>
                                                     </div>
@@ -7344,7 +7344,7 @@
                                             <div class="card-header bg-warning text-dark d-flex justify-content-between">
                                                 <h5 class="mb-0"><i class="fas fa-bed me-2"></i>वस्तिगृह स्टॉक यादी</h5>
                                                 <div>
-                                                    <select class="form-select form-select-sm d-inline-block" style="width: auto;" id="hostelStockFilter" onchange="filterHostelStock()">
+                                                    <select class="form-select form-select-sm d-inline-block" style="width: auto;" id="hostelStockFilter" onchange="filterHostelStock(event)">
                                                         <option value="">सर्व स्थाने</option>
                                                         <option value="मुख्य वस्तिगृह">मुख्य वस्तिगृह</option>
                                                         <option value="बालक वस्तिगृह">बालक वस्तिगृह</option>
@@ -35107,7 +35107,11 @@ Check browser console for detailed logs.`);
         }
         
         // Filter Hostel Stock
-        function filterHostelStock() {
+        function filterHostelStock(event) {
+            if (event) {
+                event.stopPropagation();
+                event.preventDefault();
+            }
             const searchText = document.getElementById('hostelStockSearch')?.value?.toLowerCase() || '';
             const filterDept = document.getElementById('hostelStockFilterDept')?.value || '';
             
@@ -35384,9 +35388,9 @@ Check browser console for detailed logs.`);
             });
         }
         
-        function filterHostelStock() {
+        function filterScSSVHostelStock() {
             const filter = document.getElementById('hostelStockFilter').value;
-            const rows = document.querySelectorAll('#hostelStockTableBody tr[data-location]');
+            const rows = document.querySelectorAll('#hostelStockTableBody2 tr[data-location]');
             rows.forEach(row => {
                 if (!filter || row.dataset.location.includes(filter)) {
                     row.style.display = '';
