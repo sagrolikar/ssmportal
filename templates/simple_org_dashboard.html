@@ -3885,16 +3885,18 @@
                                                                     tbody.appendChild(row);
                                                                 });
                                                                 
-                                                                document.getElementById('mgmtSummaryText').textContent = dept + ': एकूण ' + data.items.length + ' वस्तू';
-                                                                document.getElementById('mgmtStockSummary').style.display = 'block';
-                                                                document.getElementById('mgmtExportButtons').style.display = 'flex';
-                                                                document.getElementById('mgmtNoData').style.display = 'none';
-                                                                document.getElementById('mgmtStockTableContainer').style.display = 'block';
                                                                 // Load sub-departments for filtering
                                                                 loadMgmtSubDepartments(dept, data.items);
                                                                 // Store all items for filtering
                                                                 window.mgmtAllStockItems = data.items;
                                                                 window.mgmtCurrentDept = dept;
+                                                                // Hide table until sub-department selected
+                                                                document.getElementById('mgmtSummaryText').textContent = dept + ': कृपया उप-विभाग निवडा';
+                                                                document.getElementById('mgmtStockSummary').style.display = 'block';
+                                                                document.getElementById('mgmtExportButtons').style.display = 'none';
+                                                                document.getElementById('mgmtNoData').innerHTML = '<i class="fas fa-info-circle"></i> कृपया उप-विभाग निवडा तरच data दिसेल';
+                                                                document.getElementById('mgmtNoData').style.display = 'block';
+                                                                document.getElementById('mgmtStockTableContainer').style.display = 'none';
                                                             } else {
                                                                 document.getElementById('mgmtNoData').innerHTML = '<i class=&quot;fas fa-exclamation-circle&quot;></i> ' + dept + ' साठी कोणतीही वस्तू नाही';
                                                                 document.getElementById('mgmtNoData').style.display = 'block';
@@ -38232,13 +38234,21 @@ Check browser console for detailed logs.`);
             const allItems = window.mgmtAllStockItems || [];
             const dept = window.mgmtCurrentDept || '';
             
-            let filteredItems = allItems;
-            if (subDept) {
-                filteredItems = allItems.filter(item => 
-                    (item.location && item.location === subDept) || 
-                    (item.sub_department && item.sub_department === subDept)
-                );
+            // If no sub-department selected, hide table
+            if (!subDept) {
+                document.getElementById('mgmtNoData').innerHTML = '<i class="fas fa-info-circle"></i> कृपया उप-विभाग निवडा तरच data दिसेल';
+                document.getElementById('mgmtNoData').style.display = 'block';
+                document.getElementById('mgmtStockTableContainer').style.display = 'none';
+                document.getElementById('mgmtExportButtons').style.display = 'none';
+                document.getElementById('mgmtSummaryText').textContent = dept + ': कृपया उप-विभाग निवडा';
+                return;
             }
+            
+            // Filter items by sub-department
+            const filteredItems = allItems.filter(item => 
+                (item.location && item.location === subDept) || 
+                (item.sub_department && item.sub_department === subDept)
+            );
             
             // Render filtered items
             const tbody = document.getElementById('mgmtStockTableBody');
@@ -38265,12 +38275,16 @@ Check browser console for detailed logs.`);
                     tbody.appendChild(row);
                 });
                 
-                const summaryText = subDept ? 
-                    dept + ' > ' + subDept + ': एकूण ' + filteredItems.length + ' वस्तू' :
-                    dept + ': एकूण ' + filteredItems.length + ' वस्तू';
-                document.getElementById('mgmtSummaryText').textContent = summaryText;
+                document.getElementById('mgmtSummaryText').textContent = dept + ' > ' + subDept + ': एकूण ' + filteredItems.length + ' वस्तू';
+                document.getElementById('mgmtStockSummary').style.display = 'block';
+                document.getElementById('mgmtNoData').style.display = 'none';
+                document.getElementById('mgmtStockTableContainer').style.display = 'block';
+                document.getElementById('mgmtExportButtons').style.display = 'flex';
             } else {
-                tbody.innerHTML = '<tr><td colspan="12" class="text-center text-muted">या उप-विभागात कोणतीही वस्तू नाही</td></tr>';
+                document.getElementById('mgmtNoData').innerHTML = '<i class="fas fa-exclamation-circle"></i> या उप-विभागात कोणतीही वस्तू नाही';
+                document.getElementById('mgmtNoData').style.display = 'block';
+                document.getElementById('mgmtStockTableContainer').style.display = 'none';
+                document.getElementById('mgmtExportButtons').style.display = 'none';
             }
         }
         
