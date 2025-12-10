@@ -38203,29 +38203,58 @@ Check browser console for detailed logs.`);
         }
         
 // Delete stock item
-        // Load sub-departments from stock data
+        // Load sub-departments from API (user-created sub-departments)
         function loadMgmtSubDepartments(dept, items) {
             const select = document.getElementById('mgmtSubDeptSelect');
             select.innerHTML = '<option value="">-- सर्व उप-विभाग --</option>';
             
-            // Extract unique locations/sub-departments from items
-            const subDepts = new Set();
-            items.forEach(item => {
-                if (item.location && item.location.trim() !== '') {
-                    subDepts.add(item.location.trim());
-                }
-                if (item.sub_department && item.sub_department.trim() !== '' && item.sub_department !== 'मुख्य विभाग') {
-                    subDepts.add(item.sub_department.trim());
-                }
-            });
-            
-            // Add options
-            subDepts.forEach(sd => {
-                const option = document.createElement('option');
-                option.value = sd;
-                option.textContent = sd;
-                select.appendChild(option);
-            });
+            // Fetch sub-departments from API
+            fetch('/api/get-sub-departments/' + dept)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success && data.sub_departments && data.sub_departments.length > 0) {
+                        data.sub_departments.forEach(sd => {
+                            const option = document.createElement('option');
+                            const name = sd.sub_department_name || sd.name || sd;
+                            option.value = name;
+                            option.textContent = name;
+                            select.appendChild(option);
+                        });
+                    }
+                    
+                    // Also add unique locations from items that are not already in dropdown
+                    const existingOptions = new Set();
+                    for (let i = 0; i < select.options.length; i++) {
+                        existingOptions.add(select.options[i].value);
+                    }
+                    
+                    items.forEach(item => {
+                        const loc = item.location || item.sub_department;
+                        if (loc && loc.trim() !== '' && loc !== 'मुख्य विभाग' && !existingOptions.has(loc.trim())) {
+                            const option = document.createElement('option');
+                            option.value = loc.trim();
+                            option.textContent = loc.trim();
+                            select.appendChild(option);
+                            existingOptions.add(loc.trim());
+                        }
+                    });
+                })
+                .catch(error => {
+                    console.error('Error loading sub-departments:', error);
+                    // Fallback: extract from items
+                    items.forEach(item => {
+                        const loc = item.location || item.sub_department;
+                        if (loc && loc.trim() !== '' && loc !== 'मुख्य विभाग') {
+                            const existing = Array.from(select.options).some(opt => opt.value === loc.trim());
+                            if (!existing) {
+                                const option = document.createElement('option');
+                                option.value = loc.trim();
+                                option.textContent = loc.trim();
+                                select.appendChild(option);
+                            }
+                        }
+                    });
+                });
         }
         
         // Filter stock by sub-department
