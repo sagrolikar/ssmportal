@@ -6339,30 +6339,15 @@
                                 </div>
                                 <div class="card-body">
                                     <div class="row mb-3">
-                                        <div class="col-md-2">
-                                            <label class="form-label"><i class="fas fa-building"></i> विभाग:</label>
-                                            <select class="form-select" id="mainDeptSelect" onchange="viewCurrentStock()">
-                                                <option value="SCSHS" {% if logged_in_department == 'SCSHS' %}selected{% endif %}>SCSHS</option>
-                                                <option value="JBS" {% if logged_in_department == 'JBS' %}selected{% endif %}>JBS</option>
-                                                <option value="SCSSV" {% if logged_in_department == 'SCSSV' %}selected{% endif %}>SCSSV</option>
-                                                <option value="BBA" {% if logged_in_department == 'BBA' %}selected{% endif %}>BBA</option>
-                                                <option value="KVK" {% if logged_in_department == 'KVK' %}selected{% endif %}>KVK</option>
-                                                <option value="MES" {% if logged_in_department == 'MES' %}selected{% endif %}>MES</option>
-                                                <option value="TCS" {% if logged_in_department == 'TCS' %}selected{% endif %}>TCS</option>
-                                                <option value="UVK" {% if logged_in_department == 'UVK' %}selected{% endif %}>UVK</option>
-                                                <option value="UAC" {% if logged_in_department == 'UAC' %}selected{% endif %}>UAC</option>
-                                                <option value="VSC" {% if logged_in_department == 'VSC' %}selected{% endif %}>VSC</option>
-                                            </select>
-                                        </div>
-                                        <div class="col-md-2">
+                                        <div class="col-md-3">
                                             <label class="form-label">उप-विभाग:</label>
                                             <select class="form-select" id="mainStockFilterDept" onchange="viewCurrentStock()">
                                                 <option value="">सर्व</option>
                                             </select>
                                         </div>
-                                        <div class="col-md-2">
+                                        <div class="col-md-3">
                                             <label class="form-label">वस्तू शोधा:</label>
-                                            <input type="text" class="form-control" id="mainStockSearch" placeholder="शोधा" onkeyup="filterMainStock()">
+                                            <input type="text" class="form-control" id="mainStockSearch" placeholder="वस्तूचे नाव शोधा" onkeyup="filterMainStock()">
                                         </div>
                                         <div class="col-md-2">
                                             <label class="form-label">&nbsp;</label>
@@ -10320,9 +10305,7 @@
             
             const formData = new FormData();
             formData.append('file', file);
-            const mainDeptSelect = document.getElementById('mainDeptSelect');
-            const uploadDept = mainDeptSelect ? mainDeptSelect.value : '{{ logged_in_department }}';
-            formData.append('department', uploadDept);
+            formData.append('department', '{{ logged_in_department }}');
             
             console.log('📦 FormData prepared, department:', '{{ logged_in_department }}');
             
@@ -10395,11 +10378,12 @@
         }
         
         function viewCurrentStock() {
-            const deptSelect = document.getElementById('mainDeptSelect');
-            const dept = deptSelect ? deptSelect.value : ('{{ logged_in_department }}' || 'SCSHS');
+            const dept = '{{ logged_in_department }}';
+            if (!dept) {
+                console.error('No logged_in_department set');
+                return;
+            }
             loadUniversalStock(dept, 'mainStockTableBody', 'mainTotalStockCount', 'mainStockFilterDept');
-            // Also update sub-department dropdown for selected department
-            loadUniversalSubDepts(dept, 'mainStockFilterDept');
         }
         
         function viewAllDepartmentStock() {
@@ -10407,8 +10391,11 @@
         }
         
         function exportAllStockToExcel() {
-            const deptSelect = document.getElementById('mainDeptSelect');
-            const dept = deptSelect ? deptSelect.value : ('{{ logged_in_department }}' || 'SCSHS');
+            const dept = '{{ logged_in_department }}';
+            if (!dept) {
+                alert('विभाग निवडलेला नाही');
+                return;
+            }
             exportUniversalStock(dept, 'mainStockFilterDept');
         }
         
@@ -38446,10 +38433,11 @@ Check browser console for detailed logs.`);
         
         // Initialize main stock sub-departments dropdown
         function initMainStockSubDepts() {
-            const deptSelect = document.getElementById('mainDeptSelect');
-            const dept = deptSelect ? deptSelect.value : ('{{ logged_in_department }}' || 'SCSHS');
-            loadUniversalSubDepts(dept, 'mainStockFilterDept');
-            loadUniversalSubDepts(dept, 'subDepartmentSelect');
+            const dept = '{{ logged_in_department }}';
+            if (dept) {
+                loadUniversalSubDepts(dept, 'mainStockFilterDept');
+                loadUniversalSubDepts(dept, 'subDepartmentSelect');
+            }
         }
         
         // Call on page load
