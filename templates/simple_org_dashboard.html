@@ -9936,42 +9936,26 @@
         
         // Filter stock table by selected sub-department
         function filterStockBySubDept() {
-            const filterValue = document.getElementById('stockSubDeptFilter').value;
-            const table = document.getElementById('stockItemsTable');
-            const tbody = document.getElementById('stockItemsBody');
-            
-            if (!tbody) return;
-            
-            const rows = tbody.getElementsByTagName('tr');
-            let visibleCount = 0;
-            
-            for (let i = 0; i < rows.length; i++) {
-                const row = rows[i];
-                // स्थान column is the 9th column (index 8)
-                const locationCell = row.getElementsByTagName('td')[8];
-                
-                if (locationCell) {
-                    const location = locationCell.textContent.trim();
-                    
-                    // Show row if:
-                    // - "सर्व उप-विभाग" selected (empty value)
-                    // - Location matches selected sub-department
-                    if (filterValue === '' || location === filterValue) {
-                        row.style.display = '';
-                        visibleCount++;
-                        // Update serial number
-                        row.getElementsByTagName('td')[0].textContent = visibleCount;
-                    } else {
-                        row.style.display = 'none';
-                    }
-                }
-            }
-            
-            console.log(`🔍 Filtered stock table: ${visibleCount} items visible`);
+            // Load fresh data from API with filter applied
+            loadStockItems();
         }
         
-        // Export filtered stock items to Excel
+        // Export filtered stock items to Excel using API
         function exportFilteredToExcel() {
+            const dept = '{{ logged_in_department }}';
+            const filterValue = document.getElementById('stockSubDeptFilter')?.value || '';
+            
+            let url = '/api/export-department-stock/' + dept;
+            if (filterValue) {
+                url += '?location=' + encodeURIComponent(filterValue);
+            }
+            
+            console.log('📥 Exporting stock to Excel:', url);
+            window.open(url, '_blank');
+        }
+        
+        // Legacy export function - kept for compatibility
+        function exportFilteredToExcelLegacy() {
             const table = document.getElementById('stockItemsTable');
             const tbody = document.getElementById('stockItemsBody');
             
@@ -10016,7 +10000,7 @@
             
             // Generate filename with filter info
             const filterValue = document.getElementById('stockSubDeptFilter').value;
-            const filterText = filterValue ? `_${filterValue}` : '_सर्व';
+            const filterText = filterValue ? filterValue : 'सर्व';
             const dept = '{{ logged_in_department }}';
             const filename = `Stock_${dept}${filterText}_${new Date().toISOString().split('T')[0]}.xlsx`;
             
@@ -37334,24 +37318,80 @@ Check browser console for detailed logs.`);
             console.log('⚠️ totalStockCount element not found');
         }
         
+        
+        // Initialize stock sub-department dropdown on page load
+        function initStockSubDeptDropdown() {
+            const dept = '{{ logged_in_department }}';
+            if (!dept) return;
+            
+            fetch('/api/get-sub-departments/' + dept)
+            .then(response => response.json())
+            .then(data => {
+                const select = document.getElementById('stockSubDeptFilter');
+                if (!select) return;
+                
+                // Keep first options
+                let html = '<option value="">सर्व उप-विभाग</option>';
+                html += '<option value="मुख्य विभाग">मुख्य विभाग</option>';
+                
+                if (data.success && data.sub_departments) {
+                    data.sub_departments.forEach(subDept => {
+                        if (subDept.name && subDept.name !== 'मुख्य विभाग') {
+                            html += '<option value="' + subDept.name + '">' + subDept.name + '</option>';
+                        }
+                    });
+                }
+                select.innerHTML = html;
+                console.log("✅ Loaded sub-departments for stock filter");
+            })
+            .catch(error => {
+                console.error('Error loading sub-departments:', error);
+            });
+        }
+        
+        // Call on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            setTimeout(initStockSubDeptDropdown, 800);
+        });
+
         function loadStockItems() {
-            console.log("🔄 Refreshing stock display...");
-            console.log("✅ Stock items loaded:", stockItemsData.length);
+            console.log("🔄 Loading stock from API...");
+            const dept = '{{ logged_in_department }}';
+            const filterValue = document.getElementById('stockSubDeptFilter')?.value || '';
             
-            // Refresh the stock table display
-            displayStockItems(stockItemsData);
-            
-            // Update count
-            if (document.getElementById('totalStockCount')) {
-                document.getElementById('totalStockCount').textContent = stockItemsData.length;
+            const tbody = document.getElementById('stockItemsBody');
+            if (tbody) {
+                tbody.innerHTML = '<tr><td colspan="11" class="text-center"><i class="fas fa-spinner fa-spin"></i> लोड होत आहे...</td></tr>';
             }
             
-            console.log("✅ Stock display refreshed!");
-            
-            // Preserve filter selection after refresh
-            if (typeof filterStockBySubDept === 'function') {
-                filterStockBySubDept();
+            let url = '/api/stock/' + dept;
+            if (filterValue) {
+                url += '?location=' + encodeURIComponent(filterValue);
             }
+            
+            fetch(url)
+            .then(response => response.json())
+            .then(data => {
+                if (data.success && data.items) {
+                    stockItemsData = data.items;
+                    displayStockItems(data.items);
+                    
+                    if (document.getElementById('totalStockCount')) {
+                        document.getElementById('totalStockCount').textContent = data.items.length;
+                    }
+                    console.log("✅ Stock loaded from API:", data.items.length, "items");
+                } else {
+                    if (tbody) {
+                        tbody.innerHTML = '<tr><td colspan="11" class="text-center text-muted"><i class="fas fa-box-open"></i> कोणताही stock नाही</td></tr>';
+                    }
+                }
+            })
+            .catch(error => {
+                console.error('Error loading stock:', error);
+                if (tbody) {
+                    tbody.innerHTML = '<tr><td colspan="11" class="text-center text-danger">Error loading stock</td></tr>';
+                }
+            });
         }
         
         function displayStockItems(items) {
