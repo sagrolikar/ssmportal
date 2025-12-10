@@ -3844,12 +3844,7 @@
                                         <div class="row mb-3">
                                             <div class="col-md-4">
                                                 <label class="form-label"><strong>विभाग निवडा:</strong></label>
-                                                <select class="form-control form-control-lg" id="mgmtDeptSelect" onchange="
-                                                    const dept = this.value;
-                                                    if (!dept) {
-                                                        document.getElementById('mgmtStockTableContainer').style.display = 'none';
-                                                        document.getElementById('mgmtNoData').style.display = 'block';
-                                                        document.getElementById('mgmtNoData').innerHTML = '<i class=&quot;fas fa-exclamation-triangle&quot;></i> कृपया विभाग निवडा';
+                                                <select class="form-control form-control-lg" id="mgmtDeptSelect" onchange="loadWarehouseDeptStock(this.value)"></i> कृपया विभाग निवडा';
                                                         document.getElementById('mgmtStockSummary').style.display = 'none';
                                                         return;
                                                     }
@@ -38208,7 +38203,48 @@ Check browser console for detailed logs.`);
         }
         
 // Delete stock item
-        // Load sub-departments from API (user-created sub-departments)
+        // Load warehouse department stock - called on department selection
+        function loadWarehouseDeptStock(dept) {
+            if (!dept) {
+                document.getElementById('mgmtStockTableContainer').style.display = 'none';
+                document.getElementById('mgmtNoData').style.display = 'block';
+                document.getElementById('mgmtNoData').innerHTML = '<i class="fas fa-exclamation-triangle"></i> कृपया विभाग निवडा';
+                document.getElementById('mgmtStockSummary').style.display = 'none';
+                document.getElementById('mgmtSubDeptSelect').innerHTML = '<option value="">-- सर्व उप-विभाग --</option>';
+                return;
+            }
+            
+            document.getElementById('mgmtNoData').innerHTML = '<i class="fas fa-spinner fa-spin"></i> लोड होत आहे...';
+            document.getElementById('mgmtNoData').style.display = 'block';
+            document.getElementById('mgmtStockTableContainer').style.display = 'none';
+            
+            // Load sub-departments first from API
+            loadMgmtSubDepartments(dept, []);
+            
+            // Fetch stock items
+            fetch('/api/get-department-stock/' + dept)
+                .then(response => response.json())
+                .then(data => {
+                    // Store items for filtering
+                    window.mgmtAllStockItems = data.items || [];
+                    window.mgmtCurrentDept = dept;
+                    
+                    // Show message to select sub-department
+                    document.getElementById('mgmtSummaryText').textContent = dept + ': कृपया उप-विभाग निवडा';
+                    document.getElementById('mgmtStockSummary').style.display = 'block';
+                    document.getElementById('mgmtNoData').innerHTML = '<i class="fas fa-info-circle"></i> कृपया उप-विभाग निवडा तरच data दिसेल';
+                    document.getElementById('mgmtNoData').style.display = 'block';
+                    document.getElementById('mgmtStockTableContainer').style.display = 'none';
+                    document.getElementById('mgmtExportButtons').style.display = 'none';
+                })
+                .catch(error => {
+                    console.error('Error loading stock:', error);
+                    document.getElementById('mgmtNoData').innerHTML = '<i class="fas fa-times-circle"></i> Error: ' + error.message;
+                    document.getElementById('mgmtNoData').style.display = 'block';
+                });
+        }
+        
+                // Load sub-departments from API (user-created sub-departments)
         function loadMgmtSubDepartments(dept, items) {
             const select = document.getElementById('mgmtSubDeptSelect');
             select.innerHTML = '<option value="">-- सर्व उप-विभाग --</option>';
