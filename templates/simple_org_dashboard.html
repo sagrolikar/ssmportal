@@ -2493,49 +2493,164 @@
                                     </div>
                                     <!-- End of Main Hostel Tab -->
                                     
-                                    <!-- Stock Management Tab for SANTHA Hostel -->
+                                    <!-- Stock Management Tab for SANTHA Hostel - Full SCSHS Style -->
                                     <div class="tab-pane fade" id="santha-hostel-stock" role="tabpanel" style="display: none; min-height: 300px;">
-                                        <h5 class="mb-4"><i class="fas fa-warehouse text-primary me-2"></i>वसतीगृह साठा व्यवस्थापन</h5>
                                         
-                                        <!-- Location Filter -->
-                                        <div class="row mb-4">
-                                            <div class="col-md-4">
-                                                <label class="form-label"><i class="fas fa-map-marker-alt me-1"></i>स्थान निवडा:</label>
-                                                <select class="form-select" id="santhaHostelStockLocation" onchange="viewSanthaHostelStock()">
-                                                    <option value="">सर्व स्थाने</option>
-                                                    <option value="मुख्य वस्तिगृह">मुख्य वस्तिगृह</option>
-                                                    <option value="बालक वस्तिगृह">बालक वस्तिगृह</option>
-                                                    <option value="बालिका वस्तिगृह">बालिका वस्तिगृह</option>
-                                                    <option value="सैनिकी वस्तिगृह">सैनिकी वस्तिगृह</option>
-                                                </select>
+                                        <!-- Excel Upload Section -->
+                                        <div class="card mb-4" style="background: linear-gradient(135deg, #e8f5e9, #c8e6c9); border: 2px solid #4caf50;">
+                                            <div class="card-header text-center" style="background: linear-gradient(135deg, #4caf50, #388e3c); color: white;">
+                                                <h5 class="mb-0">
+                                                    <i class="fas fa-file-excel me-2"></i>वसतीगृह साठा Upload करा
+                                                </h5>
+                                            </div>
+                                            <div class="card-body">
+                                                <form id="hostelStockUploadForm" enctype="multipart/form-data">
+                                                    <div class="row align-items-center">
+                                                        <div class="col-md-5">
+                                                            <div class="input-group">
+                                                                <input type="file" class="form-control" id="hostelStockExcelFile" 
+                                                                       accept=".xlsx,.xls" required>
+                                                                <label class="input-group-text" for="hostelStockExcelFile">
+                                                                    <i class="fas fa-upload"></i>
+                                                                </label>
+                                                            </div>
+                                                            <small class="text-muted">
+                                                                * फक्त Excel files (.xlsx, .xls) upload करा
+                                                            </small>
+                                                        </div>
+                                                        <div class="col-md-3">
+                                                            <label class="form-label mb-1" style="font-size: 0.9rem;">
+                                                                <i class="fas fa-sitemap me-1"></i>वसतीगृह निवडा:
+                                                            </label>
+                                                            <select class="form-select" id="hostelSubDeptSelect" required>
+                                                                <option value="मुख्य वस्तिगृह">मुख्य वस्तिगृह</option>
+                                                            </select>
+                                                            <small class="text-muted">
+                                                                <a href="#" data-bs-toggle="modal" data-bs-target="#hostelSubDeptModal" class="text-success">
+                                                                    <i class="fas fa-cog"></i> व्यवस्थापन
+                                                                </a>
+                                                            </small>
+                                                        </div>
+                                                        <div class="col-md-4 text-center">
+                                                            <button type="button" class="btn btn-success btn-lg" onclick="uploadHostelStockFile()">
+                                                                <i class="fas fa-cloud-upload-alt"></i> Upload करा
+                                                            </button>
+                                                        </div>
+                                                    </div>
+                                                </form>
+                                                <div class="mt-3 text-center">
+                                                    <button class="btn btn-outline-primary btn-sm me-2" onclick="window.location.href='/download-stock-template'">
+                                                        <i class="fas fa-download"></i> Template Download करा
+                                                    </button>
+                                                    <button class="btn btn-outline-success btn-sm" onclick="loadHostelStockData()">
+                                                        <i class="fas fa-sync"></i> सध्याची स्टॉक पहा
+                                                    </button>
+                                                </div>
                                             </div>
                                         </div>
                                         
-                                        <!-- Stock Actions -->
+                                        <!-- Features Links -->
                                         <div class="row mb-4">
-                                            <div class="col-12">
-                                                <div class="d-flex gap-2 flex-wrap">
-                                                    <a href="/download-stock-template" class="btn btn-outline-secondary">
-                                                        <i class="fas fa-download me-1"></i>नमुना Excel डाउनलोड
+                                            <div class="col-md-6">
+                                                <div class="list-group">
+                                                    <a href="#" class="list-group-item list-group-item-action">
+                                                        <i class="fas fa-boxes text-primary"></i> साहित्य व्यवस्थापन
                                                     </a>
-                                                    <button class="btn btn-success" onclick="document.getElementById('santhaHostelStockFile').click()">
-                                                        <i class="fas fa-upload me-1"></i>साठा Excel Upload
-                                                    </button>
-                                                    <input type="file" id="santhaHostelStockFile" accept=".xlsx,.xls" style="display:none" onchange="uploadSanthaHostelStock()">
-                                                    <button class="btn btn-primary" onclick="viewSanthaHostelStock()">
-                                                        <i class="fas fa-eye me-1"></i>साठा पहा
-                                                    </button>
-                                                    <a href="/api/export-department-stock/SANTHA_HOSTEL" class="btn btn-info">
-                                                        <i class="fas fa-file-excel me-1"></i>साठा Export
+                                                    <a href="#" class="list-group-item list-group-item-action">
+                                                        <i class="fas fa-truck text-warning"></i> इन्व्हेंटरी ट्रॅकिंग
+                                                    </a>
+                                                    <a href="#" class="list-group-item list-group-item-action" data-bs-toggle="modal" data-bs-target="#hostelSubDeptModal">
+                                                        <i class="fas fa-building text-info"></i> नवी वसतीगृह जोडा
+                                                    </a>
+                                                </div>
+                                            </div>
+                                            <div class="col-md-6">
+                                                <div class="list-group">
+                                                    <a href="#" class="list-group-item list-group-item-action">
+                                                        <i class="fas fa-chart-bar text-success"></i> स्टॉक अहवाल
+                                                    </a>
+                                                    <a href="#" class="list-group-item list-group-item-action">
+                                                        <i class="fas fa-list text-secondary"></i> मागणी यादी पहा
                                                     </a>
                                                 </div>
                                             </div>
                                         </div>
                                         
-                                        <!-- Stock Table -->
-                                        <div id="santhaHostelStockTable">
-                                            <div class="alert alert-info">
-                                                <i class="fas fa-info-circle me-2"></i>स्थान निवडा आणि "साठा पहा" बटण क्लिक करा.
+                                        <!-- Stock Records Section -->
+                                        <div class="card">
+                                            <div class="card-header" style="background: linear-gradient(135deg, #e8f5e9, #c8e6c9);">
+                                                <h5><i class="fas fa-boxes text-success me-2"></i>स्टॉक रेकॉर्ड व्यवस्थापन</h5>
+                                                <small class="text-muted">वसतीगृह stock records व्यवस्थापन</small>
+                                            </div>
+                                            <div class="card-body">
+                                                <div class="row mb-3">
+                                                    <div class="col-md-3">
+                                                        <label class="form-label">वस्तू शोधा:</label>
+                                                        <input type="text" class="form-control" id="hostelStockSearch" placeholder="वस्तूचे नाव शोधा" onkeyup="filterHostelStock()">
+                                                    </div>
+                                                    <div class="col-md-3">
+                                                        <label class="form-label">वसतीगृह निवडा:</label>
+                                                        <select class="form-select" id="hostelStockFilterDept" onchange="filterHostelStock()">
+                                                            <option value="">सर्व वसतीगृह</option>
+                                                        </select>
+                                                    </div>
+                                                    <div class="col-md-2">
+                                                        <label class="form-label">QR Code:</label>
+                                                        <button class="btn btn-outline-info w-100" onclick="scanHostelQR()">
+                                                            <i class="fas fa-qrcode"></i> Scan करा
+                                                        </button>
+                                                    </div>
+                                                    <div class="col-md-2">
+                                                        <label class="form-label d-block">&nbsp;</label>
+                                                        <button class="btn btn-primary w-100" onclick="loadHostelStockData()">
+                                                            <i class="fas fa-sync"></i> सध्याची Stock
+                                                        </button>
+                                                    </div>
+                                                    <div class="col-md-2">
+                                                        <label class="form-label">Export:</label>
+                                                        <div class="btn-group w-100">
+                                                            <a href="/api/export-department-stock/SANTHA_HOSTEL" class="btn btn-success btn-sm">
+                                                                <i class="fas fa-file-excel"></i> Excel
+                                                            </a>
+                                                            <button class="btn btn-danger btn-sm" onclick="exportHostelStockPDF()">
+                                                                <i class="fas fa-file-pdf"></i> PDF
+                                                            </button>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                
+                                                <!-- Stock Table -->
+                                                <div class="table-responsive" id="hostelStockTableContainer">
+                                                    <table class="table table-striped table-bordered table-hover" id="hostelStockTable">
+                                                        <thead class="table-success">
+                                                            <tr>
+                                                                <th>अ.क्र.</th>
+                                                                <th>वस्तूचे नाव</th>
+                                                                <th>श्रेणी</th>
+                                                                <th>संख्या</th>
+                                                                <th>एकक</th>
+                                                                <th>दर/एकक</th>
+                                                                <th>एकूण मूल्य</th>
+                                                                <th>स्थिती</th>
+                                                                <th>वसतीगृह</th>
+                                                                <th>upload दिनांक</th>
+                                                                <th>QR Code</th>
+                                                            </tr>
+                                                        </thead>
+                                                        <tbody id="hostelStockTableBody">
+                                                            <tr>
+                                                                <td colspan="11" class="text-center text-muted">
+                                                                    <i class="fas fa-box-open fa-2x mb-2"></i><br>
+                                                                    Stock items येथे दिसतील<br>
+                                                                    <small>Excel Upload करा किंवा "सध्याची Stock" बटण क्लिक करा</small>
+                                                                </td>
+                                                            </tr>
+                                                        </tbody>
+                                                    </table>
+                                                    <div id="hostelStockItemsCount" class="text-muted mt-2">
+                                                        <strong>एकूण वस्तू:</strong> <span id="hostelTotalStockCount">0</span>
+                                                    </div>
+                                                </div>
                                             </div>
                                         </div>
                                     </div>
@@ -34889,17 +35004,29 @@ Check browser console for detailed logs.`);
                 button.classList.add('active');
                 button.style.background = '#f8f9fa';
             }
+            
+            // If switching to stock tab, load hostel sub-depts
+            if (tabId === 'santha-hostel-stock') {
+                loadHostelSubDeptsDropdown();
+            }
         }
         
-        // Upload SANTHA Hostel Stock
-        function uploadSanthaHostelStock() {
-            const fileInput = document.getElementById('santhaHostelStockFile');
+        // Upload Hostel Stock File (Full SCSHS-style)
+        function uploadHostelStockFile() {
+            const fileInput = document.getElementById('hostelStockExcelFile');
+            const subDept = document.getElementById('hostelSubDeptSelect')?.value || 'मुख्य वस्तिगृह';
             const file = fileInput.files[0];
-            if (!file) return;
+            
+            if (!file) {
+                alert('कृपया Excel file निवडा');
+                return;
+            }
             
             const formData = new FormData();
             formData.append('file', file);
             formData.append('department', 'SANTHA_HOSTEL');
+            formData.append('sub_department', subDept);
+            formData.append('location', subDept);
             
             fetch('/api/upload-stock-excel', {
                 method: 'POST',
@@ -34908,10 +35035,10 @@ Check browser console for detailed logs.`);
             .then(response => response.json())
             .then(data => {
                 if (data.success) {
-                    alert('साठा यशस्वीरित्या upload झाला! ' + data.message);
-                    viewSanthaHostelStock();
+                    alert('साठा यशस्वीरित्या upload झाला! ' + (data.message || ''));
+                    loadHostelStockData();
                 } else {
-                    alert('Error: ' + data.message);
+                    alert('Error: ' + (data.message || 'Upload failed'));
                 }
             })
             .catch(error => {
@@ -34921,47 +35048,199 @@ Check browser console for detailed logs.`);
             fileInput.value = '';
         }
         
-        // View SANTHA Hostel Stock
-        function viewSanthaHostelStock() {
-            const location = document.getElementById('santhaHostelStockLocation')?.value || '';
-            const tableDiv = document.getElementById('santhaHostelStockTable');
+        // Load Hostel Stock Data
+        function loadHostelStockData() {
+            const tableBody = document.getElementById('hostelStockTableBody');
+            const countSpan = document.getElementById('hostelTotalStockCount');
+            const filterDept = document.getElementById('hostelStockFilterDept')?.value || '';
             
-            tableDiv.innerHTML = '<div class="text-center"><i class="fas fa-spinner fa-spin me-2"></i>लोड होत आहे...</div>';
+            if (tableBody) {
+                tableBody.innerHTML = '<tr><td colspan="11" class="text-center"><i class="fas fa-spinner fa-spin"></i> लोड होत आहे...</td></tr>';
+            }
             
             let url = '/api/stock/SANTHA_HOSTEL';
-            if (location) {
-                url += '?location=' + encodeURIComponent(location);
+            if (filterDept) {
+                url += '?location=' + encodeURIComponent(filterDept);
             }
             
             fetch(url)
             .then(response => response.json())
             .then(data => {
                 if (data.success && data.items && data.items.length > 0) {
-                    let html = '<div class="table-responsive"><table class="table table-striped table-bordered">';
-                    html += '<thead class="table-primary"><tr>';
-                    html += '<th>अ.क्र.</th><th>वस्तूचे नाव</th><th>वर्णन</th><th>प्रमाण</th><th>एकक</th><th>स्थान</th></tr></thead><tbody>';
-                    
+                    let html = '';
                     data.items.forEach((item, idx) => {
+                        const conditionBadge = item.condition_status === 'चांगली' ? 
+                            '<span class="badge bg-success">चांगली</span>' :
+                            (item.condition_status === 'मध्यम' ? 
+                                '<span class="badge bg-warning">मध्यम</span>' : 
+                                '<span class="badge bg-secondary">' + (item.condition_status || '-') + '</span>');
+                        
                         html += '<tr>';
                         html += '<td>' + (idx + 1) + '</td>';
                         html += '<td>' + (item.item_name || '-') + '</td>';
-                        html += '<td>' + (item.description || '-') + '</td>';
+                        html += '<td>' + (item.category || '-') + '</td>';
                         html += '<td>' + (item.quantity || 0) + '</td>';
-                        html += '<td>' + (item.unit || '-') + '</td>';
-                        html += '<td>' + (item.location || '-') + '</td>';
+                        html += '<td>' + (item.unit || 'पीस') + '</td>';
+                        html += '<td>₹' + (item.rate_per_unit || 0) + '</td>';
+                        html += '<td>₹' + (item.total_value || 0) + '</td>';
+                        html += '<td>' + conditionBadge + '</td>';
+                        html += '<td>' + (item.location || item.sub_department || '-') + '</td>';
+                        html += '<td><small>' + (item.uploaded_at || '-') + '</small></td>';
+                        html += '<td class="text-center"><button class="btn btn-sm btn-outline-primary"><i class="fas fa-qrcode"></i></button></td>';
                         html += '</tr>';
                     });
                     
-                    html += '</tbody></table></div>';
-                    tableDiv.innerHTML = html;
+                    if (tableBody) tableBody.innerHTML = html;
+                    if (countSpan) countSpan.textContent = data.items.length;
                 } else {
-                    tableDiv.innerHTML = '<div class="alert alert-warning"><i class="fas fa-exclamation-triangle me-2"></i>कोणताही साठा आढळला नाही.</div>';
+                    if (tableBody) {
+                        tableBody.innerHTML = '<tr><td colspan="11" class="text-center text-muted"><i class="fas fa-box-open fa-2x mb-2"></i><br>कोणताही साठा आढळला नाही<br><small>Excel Upload करा</small></td></tr>';
+                    }
+                    if (countSpan) countSpan.textContent = '0';
                 }
             })
             .catch(error => {
-                tableDiv.innerHTML = '<div class="alert alert-danger"><i class="fas fa-times-circle me-2"></i>Error: ' + error + '</div>';
+                if (tableBody) {
+                    tableBody.innerHTML = '<tr><td colspan="11" class="text-center text-danger">Error: ' + error + '</td></tr>';
+                }
             });
         }
+        
+        // Filter Hostel Stock
+        function filterHostelStock() {
+            const searchText = document.getElementById('hostelStockSearch')?.value?.toLowerCase() || '';
+            const filterDept = document.getElementById('hostelStockFilterDept')?.value || '';
+            
+            loadHostelStockData();
+        }
+        
+        // Load Hostel Sub-Departments for Dropdown
+        function loadHostelSubDeptsDropdown() {
+            fetch('/api/sub-departments/SANTHA_HOSTEL')
+            .then(response => response.json())
+            .then(data => {
+                const select1 = document.getElementById('hostelSubDeptSelect');
+                const select2 = document.getElementById('hostelStockFilterDept');
+                
+                if (select1) {
+                    select1.innerHTML = '<option value="मुख्य वस्तिगृह">मुख्य वस्तिगृह</option>';
+                    if (data.sub_departments) {
+                        data.sub_departments.forEach(sd => {
+                            select1.innerHTML += '<option value="' + sd.name + '">' + sd.name + '</option>';
+                        });
+                    }
+                }
+                
+                if (select2) {
+                    select2.innerHTML = '<option value="">सर्व वसतीगृह</option>';
+                    if (data.sub_departments) {
+                        data.sub_departments.forEach(sd => {
+                            select2.innerHTML += '<option value="' + sd.name + '">' + sd.name + '</option>';
+                        });
+                    }
+                }
+            })
+            .catch(error => console.log('Error loading hostel sub-depts:', error));
+        }
+        
+        // Load Hostel Sub-Departments for Modal
+        function loadHostelSubDepts() {
+            const listDiv = document.getElementById('hostelSubDeptList');
+            if (!listDiv) return;
+            
+            listDiv.innerHTML = '<div class="text-center p-3"><i class="fas fa-spinner fa-spin"></i> लोड होत आहे...</div>';
+            
+            fetch('/api/sub-departments/SANTHA_HOSTEL')
+            .then(response => response.json())
+            .then(data => {
+                let html = '';
+                if (data.sub_departments && data.sub_departments.length > 0) {
+                    data.sub_departments.forEach(sd => {
+                        html += '<div class="list-group-item d-flex justify-content-between align-items-center">';
+                        html += '<div><i class="fas fa-building me-2 text-success"></i>' + sd.name;
+                        html += '<br><small class="text-muted">तयार केले: ' + (sd.created_at || '-') + '</small></div>';
+                        html += '<button class="btn btn-sm btn-danger" onclick="deleteHostel(' + sd.id + ', \'' + sd.name + '\')">';
+                        html += '<i class="fas fa-trash"></i> Delete</button>';
+                        html += '</div>';
+                    });
+                } else {
+                    html = '<div class="text-center p-3 text-muted">कोणतेही वसतीगृह नाही. नवीन जोडा.</div>';
+                }
+                listDiv.innerHTML = html;
+            })
+            .catch(error => {
+                listDiv.innerHTML = '<div class="text-center p-3 text-danger">Error: ' + error + '</div>';
+            });
+        }
+        
+        // Add New Hostel
+        function addNewHostel() {
+            const nameInput = document.getElementById('newHostelName');
+            const name = nameInput?.value?.trim();
+            
+            if (!name) {
+                alert('कृपया वसतीगृहाचे नाव टाका');
+                return;
+            }
+            
+            fetch('/api/sub-departments/SANTHA_HOSTEL', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({name: name})
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    alert('वसतीगृह यशस्वीरित्या जोडले: ' + name);
+                    nameInput.value = '';
+                    loadHostelSubDepts();
+                    loadHostelSubDeptsDropdown();
+                } else {
+                    alert('Error: ' + (data.message || 'Failed to add'));
+                }
+            })
+            .catch(error => alert('Error: ' + error));
+        }
+        
+        // Delete Hostel
+        function deleteHostel(id, name) {
+            if (!confirm('खात्री आहे का "' + name + '" हे वसतीगृह हटवायचे?')) return;
+            
+            fetch('/api/sub-departments/SANTHA_HOSTEL/' + id, {
+                method: 'DELETE'
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    alert('वसतीगृह हटवले: ' + name);
+                    loadHostelSubDepts();
+                    loadHostelSubDeptsDropdown();
+                } else {
+                    alert('Error: ' + (data.message || 'Failed to delete'));
+                }
+            })
+            .catch(error => alert('Error: ' + error));
+        }
+        
+        // Scan Hostel QR
+        function scanHostelQR() {
+            alert('QR Code स्कॅनर येथे उपलब्ध होईल');
+        }
+        
+        // Export Hostel Stock PDF
+        function exportHostelStockPDF() {
+            alert('PDF Export येथे उपलब्ध होईल');
+        }
+        
+        // Initialize hostel modal when opened
+        document.addEventListener('DOMContentLoaded', function() {
+            const hostelModal = document.getElementById('hostelSubDeptModal');
+            if (hostelModal) {
+                hostelModal.addEventListener('show.bs.modal', function() {
+                    loadHostelSubDepts();
+                });
+            }
+        });
 
         function uploadConstructionStock() {
             const fileInput = document.getElementById('constructionStockExcelFile');
@@ -37610,6 +37889,52 @@ Check browser console for detailed logs.`);
         </div>
     </div>
 </div>
+
+<!-- Hostel Sub-Department Modal for SANTHA -->
+<div class="modal fade" id="hostelSubDeptModal" tabindex="-1" aria-labelledby="hostelSubDeptModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header" style="background: linear-gradient(135deg, #4caf50, #388e3c); color: white;">
+                <h5 class="modal-title" id="hostelSubDeptModalLabel">
+                    <i class="fas fa-sitemap me-2"></i>वसतीगृह व्यवस्थापन
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <!-- Add New Hostel -->
+                <div class="card mb-3" style="background: #e8f5e9;">
+                    <div class="card-body">
+                        <h6 class="text-success"><i class="fas fa-plus-circle me-2"></i>नवीन वसतीगृह जोडा</h6>
+                        <div class="input-group">
+                            <input type="text" class="form-control" id="newHostelName" placeholder="वसतीगृहाचे नाव">
+                            <button class="btn btn-success" onclick="addNewHostel()">
+                                <i class="fas fa-plus"></i> जोडा
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Existing Hostels List -->
+                <div class="card">
+                    <div class="card-header bg-light">
+                        <h6 class="mb-0"><i class="fas fa-list me-2"></i>सध्याचे वसतीगृह</h6>
+                    </div>
+                    <div class="card-body p-0">
+                        <div id="hostelSubDeptList" style="max-height: 400px; overflow-y: auto;">
+                            <div class="text-center p-3 text-muted">
+                                <i class="fas fa-spinner fa-spin"></i> लोड होत आहे...
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">बंद करा</button>
+            </div>
+        </div>
+    </div>
+</div>
+<!-- End Hostel Sub-Department Modal -->
 </body>
 
     <!-- QR Code Modal -->
