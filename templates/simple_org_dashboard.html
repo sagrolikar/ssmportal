@@ -3898,10 +3898,15 @@
                                                                 document.getElementById('mgmtNoData').style.display = 'block';
                                                                 document.getElementById('mgmtStockTableContainer').style.display = 'none';
                                                             } else {
-                                                                document.getElementById('mgmtNoData').innerHTML = '<i class=&quot;fas fa-exclamation-circle&quot;></i> ' + dept + ' साठी कोणतीही वस्तू नाही';
+                                                                // Load sub-departments even when no stock items
+                                                                loadMgmtSubDepartments(dept, []);
+                                                                window.mgmtAllStockItems = [];
+                                                                window.mgmtCurrentDept = dept;
+                                                                document.getElementById('mgmtSummaryText').textContent = dept + ': कृपया उप-विभाग निवडा';
+                                                                document.getElementById('mgmtStockSummary').style.display = 'block';
+                                                                document.getElementById('mgmtNoData').innerHTML = '<i class="fas fa-info-circle"></i> कृपया उप-विभाग निवडा तरच data दिसेल';
                                                                 document.getElementById('mgmtNoData').style.display = 'block';
                                                                 document.getElementById('mgmtStockTableContainer').style.display = 'none';
-                                                                document.getElementById('mgmtStockSummary').style.display = 'none';
                                                                 document.getElementById('mgmtExportButtons').style.display = 'none';
                                                             }
                                                         })
