@@ -38307,16 +38307,12 @@ Check browser console for detailed logs.`);
             let filteredItems = allItems;
             let summaryText = dept + ': एकूण ' + allItems.length + ' वस्तू';
             
-            // If sub-department selected, filter items
+            // If sub-department selected, filter items with EXACT match
             if (subDept) {
-                // Try exact match first, then partial match
                 filteredItems = allItems.filter(item => {
-                    const loc = (item.location || '').toLowerCase();
-                    const subD = (item.sub_department || '').toLowerCase();
-                    const selected = subDept.toLowerCase();
-                    return loc === selected || subD === selected || 
-                           loc.includes(selected) || selected.includes(loc) ||
-                           subD.includes(selected) || selected.includes(subD);
+                    const loc = (item.location || '').trim();
+                    const subD = (item.sub_department || '').trim();
+                    return loc === subDept || subD === subDept;
                 });
                 summaryText = dept + ' > ' + subDept + ': एकूण ' + filteredItems.length + ' वस्तू';
             }
