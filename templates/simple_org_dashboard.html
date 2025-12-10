@@ -38364,9 +38364,28 @@ Check browser console for detailed logs.`);
             }
         }
         
-        // Call on page load
+        // Call on page load and when stock tab becomes visible
         document.addEventListener('DOMContentLoaded', function() {
-            setTimeout(initMainStockSubDepts, 500);
+            // Initial load with delay
+            setTimeout(initMainStockSubDepts, 1000);
+            
+            // Also load when stock tab is shown
+            const stockTab = document.getElementById('stock-tab');
+            if (stockTab) {
+                stockTab.addEventListener('shown.bs.tab', function() {
+                    initMainStockSubDepts();
+                });
+                stockTab.addEventListener('click', function() {
+                    setTimeout(initMainStockSubDepts, 300);
+                });
+            }
+            
+            // Load after auth overlay is dismissed
+            document.addEventListener('click', function(e) {
+                if (e.target.closest('.stock-auth-submit, .auth-submit')) {
+                    setTimeout(initMainStockSubDepts, 500);
+                }
+            });
         });
         
 // =============================================
