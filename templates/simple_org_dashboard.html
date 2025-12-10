@@ -3845,8 +3845,8 @@
                                             <div class="col-md-4">
                                                 <label class="form-label"><strong>विभाग निवडा:</strong></label>
                                                 <select class="form-control form-control-lg" id="mgmtDeptSelect" onchange="
-                                                    const selectedValue = this.value;
-                                                    if (!selectedValue) {
+                                                    const dept = this.value;
+                                                    if (!dept) {
                                                         document.getElementById('mgmtStockTableContainer').style.display = 'none';
                                                         document.getElementById('mgmtNoData').style.display = 'block';
                                                         document.getElementById('mgmtNoData').innerHTML = '<i class=&quot;fas fa-exclamation-triangle&quot;></i> कृपया विभाग निवडा';
@@ -3858,9 +3858,7 @@
                                                     document.getElementById('mgmtNoData').style.display = 'block';
                                                     document.getElementById('mgmtStockTableContainer').style.display = 'none';
                                                     
-                                                    const [dept, subDept] = selectedValue.split('|');
-                                                    const apiUrl = subDept ? '/api/get-department-stock/' + dept + '?sub_department=' + encodeURIComponent(subDept) : '/api/get-department-stock/' + dept;
-                                                    fetch(apiUrl)
+                                                    fetch('/api/get-department-stock/' + dept)
                                                         .then(response => response.json())
                                                         .then(data => {
                                                             if (data.success && data.items.length > 0) {
@@ -3906,23 +3904,18 @@
                                                         });
                                                 ">
                                                     <option value="">-- विभाग निवडा --</option>
+                                                    <option value="SCSHS">श्री छत्रपति शिवाजी हायस्कूल</option>
+                                                    <option value="BBA">BBA कॉलेज</option>
+                                                    <option value="TCS">TCS डिजिटल कॅम्पस</option>
+                                                    <option value="SCSSV">SCSSV विज्ञान महाविद्यालय</option>
+                                                    <option value="JBS">JBS ज्ञान केंद्र</option>
+                                                    <option value="MES">MES शिक्षा संस्था</option>
+                                                    <option value="KVK">कृषी विज्ञान केंद्र</option>
+                                                    <option value="UVK">उद्यमिता विकास केंद्र</option>
+                                                    <option value="UAC">उत्कर्ष ऍग्रो फूड</option>
+                                                    <option value="VSC">वेदायन सायन्स सेंटर</option>
+                                                    <option value="GHM">गेस्ट हाऊस मॅनेजमेंट</option>
                                                 </select>
-                                                <script>
-                                                    // Load departments dynamically from uploaded stock data
-                                                    fetch('/api/get-all-stock-departments')
-                                                        .then(r => r.json())
-                                                        .then(data => {
-                                                            if (data.success && data.departments) {
-                                                                const select = document.getElementById('mgmtDeptSelect');
-                                                                data.departments.forEach(dept => {
-                                                                    const option = document.createElement('option');
-                                                                    option.value = dept.code + '|' + dept.sub_department;
-                                                                    option.textContent = dept.display_name + ' (' + dept.item_count + ' वस्तू)';
-                                                                    select.appendChild(option);
-                                                                });
-                                                            }
-                                                        });
-                                                </script>
                                             </div>
                                             <div class="col-md-6 d-flex align-items-end">
                                                 <div id="mgmtStockSummary" class="alert alert-info mb-0 w-100" style="display: none;">
@@ -38066,9 +38059,7 @@ Check browser console for detailed logs.`);
             document.getElementById('mgmtStockTableContainer').style.display = 'none';
             
             // Fetch data from backend
-            const [dept, subDept] = selectedValue.split('|');
-                                                    const apiUrl = subDept ? '/api/get-department-stock/' + dept + '?sub_department=' + encodeURIComponent(subDept) : '/api/get-department-stock/' + dept;
-                                                    fetch(apiUrl)
+            fetch('/api/get-department-stock/' + dept)
                 .then(response => response.json())
                 .then(data => {
                     if (data.success && data.items.length > 0) {
@@ -38364,28 +38355,9 @@ Check browser console for detailed logs.`);
             }
         }
         
-        // Call on page load and when stock tab becomes visible
+        // Call on page load
         document.addEventListener('DOMContentLoaded', function() {
-            // Initial load with delay
-            setTimeout(initMainStockSubDepts, 1000);
-            
-            // Also load when stock tab is shown
-            const stockTab = document.getElementById('stock-tab');
-            if (stockTab) {
-                stockTab.addEventListener('shown.bs.tab', function() {
-                    initMainStockSubDepts();
-                });
-                stockTab.addEventListener('click', function() {
-                    setTimeout(initMainStockSubDepts, 300);
-                });
-            }
-            
-            // Load after auth overlay is dismissed
-            document.addEventListener('click', function(e) {
-                if (e.target.closest('.stock-auth-submit, .auth-submit')) {
-                    setTimeout(initMainStockSubDepts, 500);
-                }
-            });
+            setTimeout(initMainStockSubDepts, 500);
         });
         
 // =============================================
