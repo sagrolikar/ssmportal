@@ -14378,7 +14378,14 @@ def export_department_stock(department):
         items = result.fetchall()
         
         if not items:
-            return jsonify({'success': False, 'error': f'{department} साठी कोणी स्टॉक items नाहीत'})
+            # Return a proper HTML response for empty results
+            filter_msg = f" ({filter_location})" if filter_location else ""
+            from flask import Response
+            return Response(
+                f"<html><body><h3>{department}{filter_msg} साठी कोणी स्टॉक items नाहीत</h3><p><a href='javascript:history.back()'>परत जा</a></p></body></html>",
+                status=200,
+                content_type='text/html; charset=utf-8'
+            )
         
         # Convert to dataframe
         data = []
