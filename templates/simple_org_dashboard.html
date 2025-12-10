@@ -38341,6 +38341,143 @@ Check browser console for detailed logs.`);
             });
         }
         
+
+        // =============================================
+        // UNIVERSAL STOCK MANAGEMENT FUNCTIONS
+        // Works for ALL departments: SCSHS, JBS, SCSSV, BBA, KVK, MES, HEALTH, WAREHOUSE
+        // =============================================
+        
+        // Load stock data for any department with optional filter
+        function loadUniversalStock(deptCode, tableBodyId, countId, filterSelectId) {
+            const tableBody = document.getElementById(tableBodyId);
+            const countSpan = document.getElementById(countId);
+            const filterValue = filterSelectId ? (document.getElementById(filterSelectId)?.value || '') : '';
+            
+            if (tableBody) {
+                tableBody.innerHTML = '<tr><td colspan="11" class="text-center"><i class="fas fa-spinner fa-spin"></i> लोड होत आहे...</td></tr>';
+            }
+            
+            let url = '/api/stock/' + deptCode;
+            if (filterValue) {
+                url += '?location=' + encodeURIComponent(filterValue);
+            }
+            
+            fetch(url)
+            .then(response => response.json())
+            .then(data => {
+                if (data.success && data.items && data.items.length > 0) {
+                    let html = '';
+                    data.items.forEach((item, idx) => {
+                        const conditionBadge = item.condition_status === 'चांगली' ? 
+                            '<span class="badge bg-success">चांगली</span>' :
+                            (item.condition_status === 'मध्यम' ? 
+                                '<span class="badge bg-warning">मध्यम</span>' : 
+                                '<span class="badge bg-secondary">' + (item.condition_status || '-') + '</span>');
+                        
+                        html += '<tr>';
+                        html += '<td>' + (idx + 1) + '</td>';
+                        html += '<td>' + (item.item_name || '-') + '</td>';
+                        html += '<td>' + (item.category || '-') + '</td>';
+                        html += '<td>' + (item.quantity || 0) + '</td>';
+                        html += '<td>' + (item.unit || 'पीस') + '</td>';
+                        html += '<td>₹' + (item.rate_per_unit || 0) + '</td>';
+                        html += '<td>₹' + (item.total_value || 0) + '</td>';
+                        html += '<td>' + conditionBadge + '</td>';
+                        html += '<td>' + (item.sub_department || item.location || '-') + '</td>';
+                        html += '<td><small>' + (item.uploaded_at || '-') + '</small></td>';
+                        html += '<td class="text-center"><button class="btn btn-sm btn-outline-primary" onclick="generateQRCode(\''+item.item_name+'\')"><i class="fas fa-qrcode"></i></button></td>';
+                        html += '</tr>';
+                    });
+                    
+                    if (tableBody) tableBody.innerHTML = html;
+                    if (countSpan) countSpan.textContent = data.items.length;
+                } else {
+                    if (tableBody) {
+                        tableBody.innerHTML = '<tr><td colspan="11" class="text-center text-muted"><i class="fas fa-box-open fa-2x mb-2"></i><br>कोणताही साठा आढळला नाही<br><small>Excel Upload करा</small></td></tr>';
+                    }
+                    if (countSpan) countSpan.textContent = '0';
+                }
+            })
+            .catch(error => {
+                console.error('Stock load error:', error);
+                if (tableBody) {
+                    tableBody.innerHTML = '<tr><td colspan="11" class="text-center text-danger">Error: ' + error + '</td></tr>';
+                }
+            });
+        }
+        
+        // Export stock for any department with optional filter
+        function exportUniversalStock(deptCode, filterSelectId) {
+            const filterValue = filterSelectId ? (document.getElementById(filterSelectId)?.value || '') : '';
+            let url = '/api/export-department-stock/' + deptCode;
+            if (filterValue) {
+                url += '?location=' + encodeURIComponent(filterValue);
+            }
+            window.location.href = url;
+        }
+        
+        // Load sub-departments into dropdown for any department
+        function loadUniversalSubDepts(deptCode, selectId) {
+            fetch('/api/get-sub-departments/' + deptCode)
+            .then(response => response.json())
+            .then(data => {
+                const select = document.getElementById(selectId);
+                if (select && data.sub_departments) {
+                    // Keep first option (all/default)
+                    const firstOption = select.options[0] ? select.options[0].outerHTML : '<option value="">सर्व</option>';
+                    select.innerHTML = firstOption;
+                    data.sub_departments.forEach(sd => {
+                        const name = sd.sub_department_name || sd.name;
+                        select.innerHTML += '<option value="' + name + '">' + name + '</option>';
+                    });
+                }
+            })
+            .catch(error => console.log('Error loading sub-depts for ' + deptCode + ':', error));
+        }
+        
+        // Upload stock file for any department
+        function uploadUniversalStock(deptCode, fileInputId, subDeptSelectId) {
+            const fileInput = document.getElementById(fileInputId);
+            const subDept = subDeptSelectId ? (document.getElementById(subDeptSelectId)?.value || 'मुख्य विभाग') : 'मुख्य विभाग';
+            
+            if (!fileInput || !fileInput.files[0]) {
+                alert('कृपया Excel file निवडा!');
+                return;
+            }
+            
+            const formData = new FormData();
+            formData.append('file', fileInput.files[0]);
+            formData.append('department', deptCode);
+            formData.append('sub_department', subDept);
+            
+            fetch('/api/upload-stock', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    alert('✅ ' + (data.uploaded_count || 0) + ' items यशस्वीरित्या upload झाले!');
+                    fileInput.value = '';
+                } else {
+                    alert('❌ Error: ' + (data.error || 'Upload failed'));
+                }
+            })
+            .catch(error => {
+                console.error('Upload error:', error);
+                alert('❌ Upload error: ' + error);
+            });
+        }
+        
+        // Generate QR Code for item
+        function generateQRCode(itemName) {
+            alert('QR Code for: ' + itemName + '\n(Feature coming soon)');
+        }
+        
+        // =============================================
+        // END UNIVERSAL STOCK FUNCTIONS
+        // =============================================
+
 </script>
 
 </html>
