@@ -14654,6 +14654,61 @@ def download_stock_template():
     except Exception as e:
         return jsonify({'error': f'Template create करता आले नाही: {str(e)}'})
 
+@app.route('/api/get-all-stock-departments')
+def get_all_stock_departments():
+    """Get all unique departments and sub-departments from uploaded stock data"""
+    try:
+        # Department full names mapping
+        dept_names = {
+            'SCSHS': 'श्री छत्रपति शाहू हायस्कूल',
+            'BBA': 'BBA कॉलेज',
+            'TCS': 'TCS डिजिटल कॅम्पस',
+            'SCSSV': 'श्री छत्रपति शाहू सैनिक विद्यालय',
+            'JBS': 'जिजाऊ बाल संस्कार केंद्र',
+            'MES': 'MES शिक्षा संस्था',
+            'KVK': 'कृषी विज्ञान केंद्र',
+            'UVK': 'उद्यमिता विकास केंद्र',
+            'UAC': 'उत्कर्ष ऍग्रो फूड',
+            'VSC': 'वेदायन सायन्स सेंटर',
+            'GHM': 'गेस्ट हाऊस मॅनेजमेंट',
+            'HEALTH': 'आरोग्य विभाग',
+            'SANTHA': 'संस्था मुख्यालय'
+        }
+        
+        # Get all unique department + sub_department combinations from database
+        result = db.session.execute(
+            db.text("""
+                SELECT DISTINCT department, sub_department, COUNT(*) as item_count
+                FROM stock_items 
+                WHERE department IS NOT NULL AND department != ''
+                GROUP BY department, sub_department
+                ORDER BY department, sub_department
+            """)
+        )
+        
+        departments = []
+        for row in result:
+            dept_code = row[0]
+            sub_dept = row[1] or 'मुख्य विभाग'
+            count = row[2]
+            dept_name = dept_names.get(dept_code, dept_code)
+            
+            departments.append({
+                'code': dept_code,
+                'sub_department': sub_dept,
+                'display_name': f"{sub_dept} ({dept_name})" if sub_dept != 'मुख्य विभाग' else f"मुख्य विभाग ({dept_name})",
+                'full_name': dept_name,
+                'item_count': count
+            })
+        
+        return jsonify({'success': True, 'departments': departments})
+        
+    except Exception as e:
+        print(f"Error getting stock departments: {e}")
+        import traceback
+        traceback.print_exc()
+        return jsonify({'success': False, 'error': str(e), 'departments': []})
+
 @app.route('/api/get-stock-counts')
 def get_stock_counts():
     """Get stock item counts for all departments"""
