@@ -3840,72 +3840,7 @@
                                         <div class="row mb-3">
                                             <div class="col-md-4">
                                                 <label class="form-label"><strong>विभाग निवडा:</strong></label>
-                                                <select class="form-control form-control-lg" id="mgmtDeptSelect" onchange="loadWarehouseDeptStock(this.value)"></i> कृपया विभाग निवडा';
-                                                        document.getElementById('mgmtStockSummary').style.display = 'none';
-                                                        return;
-                                                    }
-                                                    
-                                                    document.getElementById('mgmtNoData').innerHTML = '<i class=&quot;fas fa-spinner fa-spin&quot;></i> लोड होत आहे...';
-                                                    document.getElementById('mgmtNoData').style.display = 'block';
-                                                    document.getElementById('mgmtStockTableContainer').style.display = 'none';
-                                                    
-                                                    fetch('/api/get-department-stock/' + dept)
-                                                        .then(response => response.json())
-                                                        .then(data => {
-                                                            if (data.success && data.items.length > 0) {
-                                                                const tbody = document.getElementById('mgmtStockTableBody');
-                                                                tbody.innerHTML = '';
-                                                                
-                                                                data.items.forEach((item, index) => {
-                                                                    const row = document.createElement('tr');
-                                                                    row.innerHTML = '<td>' + (index + 1) + '</td>' +
-                                                                        '<td>' + item.item_name + '</td>' +
-                                                                        '<td>' + (item.category || '-') + '</td>' +
-                                                                        '<td>' + item.quantity + '</td>' +
-                                                                        '<td>' + (item.unit || '-') + '</td>' +
-                                                                        '<td>₹' + (item.rate_per_unit || 0) + '</td>' +
-                                                                        '<td>₹' + (item.total_value || 0) + '</td>' +
-                                                                        '<td>' + (item.supplier_name || '-') + '</td>' +
-                                                                        '<td>' + (item.condition_status || '-') + '</td>' +
-                                                                        '<td>' + (item.location || '-') + '</td>' +
-                                                                        '<td>' + (item.uploaded_at || '-') + '</td>' +
-                                                                        '<td class=&quot;text-nowrap&quot;>' +
-                                                                            '<button class=&quot;btn btn-sm btn-warning me-1&quot; onclick=&quot;editStockItem(' + item.id + ',\'' + dept + '\')&quot;><i class=&quot;fas fa-edit&quot;></i></button>' +
-                                                                            '<button class=&quot;btn btn-sm btn-danger&quot; onclick=&quot;deleteStockItem(' + item.id + ',\'' + dept + '\',\'' + (item.item_name || '') + '\')&quot;><i class=&quot;fas fa-trash&quot;></i></button>' +
-                                                                        '</td>';
-                                                                    tbody.appendChild(row);
-                                                                });
-                                                                
-                                                                // Load sub-departments for filtering
-                                                                loadMgmtSubDepartments(dept, data.items);
-                                                                // Store all items for filtering
-                                                                window.mgmtAllStockItems = data.items;
-                                                                window.mgmtCurrentDept = dept;
-                                                                // Hide table until sub-department selected
-                                                                document.getElementById('mgmtSummaryText').textContent = dept + ': कृपया उप-विभाग निवडा';
-                                                                document.getElementById('mgmtStockSummary').style.display = 'block';
-                                                                document.getElementById('mgmtExportButtons').style.display = 'none';
-                                                                document.getElementById('mgmtNoData').innerHTML = '<i class="fas fa-info-circle"></i> कृपया उप-विभाग निवडा तरच data दिसेल';
-                                                                document.getElementById('mgmtNoData').style.display = 'block';
-                                                                document.getElementById('mgmtStockTableContainer').style.display = 'none';
-                                                            } else {
-                                                                // Load sub-departments even when no stock items
-                                                                loadMgmtSubDepartments(dept, []);
-                                                                window.mgmtAllStockItems = [];
-                                                                window.mgmtCurrentDept = dept;
-                                                                document.getElementById('mgmtSummaryText').textContent = dept + ': कृपया उप-विभाग निवडा';
-                                                                document.getElementById('mgmtStockSummary').style.display = 'block';
-                                                                document.getElementById('mgmtNoData').innerHTML = '<i class="fas fa-info-circle"></i> कृपया उप-विभाग निवडा तरच data दिसेल';
-                                                                document.getElementById('mgmtNoData').style.display = 'block';
-                                                                document.getElementById('mgmtStockTableContainer').style.display = 'none';
-                                                                document.getElementById('mgmtExportButtons').style.display = 'none';
-                                                            }
-                                                        })
-                                                        .catch(error => {
-                                                            document.getElementById('mgmtNoData').innerHTML = '<i class=&quot;fas fa-times-circle&quot;></i> Error: ' + error.message;
-                                                            document.getElementById('mgmtNoData').style.display = 'block';
-                                                        });
-                                                ">
+                                                <select class="form-control form-control-lg" id="mgmtDeptSelect" onchange="loadWarehouseDeptStock(this.value)">
                                                     <option value="">-- विभाग निवडा --</option>
                                                     <option value="SCSHS">श्री छत्रपति शिवाजी हायस्कूल ॲंड ज्युनिअर कॉलेज</option>
                                                     <option value="BBA">बीबीए कॉलेज</option>
