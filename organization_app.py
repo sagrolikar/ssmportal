@@ -12794,14 +12794,27 @@ def get_teacher_by_id(teacher_id):
                 'message': 'Teacher not found'
             }), 404
         
+        # Parse class_assigned to extract main_class and divisions
+        # Format: "3rd B" or "5th A, C" or "6th D"
+        main_class = ''
+        divisions = ''
+        
+        if teacher.class_assigned:
+            parts = teacher.class_assigned.split(' ', 1)  # Split at first space
+            if len(parts) >= 1:
+                main_class = parts[0]  # e.g., "3rd", "5th"
+            if len(parts) >= 2:
+                divisions = parts[1]  # e.g., "B", "A, C"
+        
         return jsonify({
             'success': True,
             'teacher': {
                 'id': teacher.id,
                 'name': teacher.name,
                 'username': teacher.username,
-                'main_class': teacher.class_assigned,
-                'divisions': getattr(teacher, 'divisions', ''),  # Handle if divisions field exists
+                'main_class': main_class,
+                'divisions': divisions,
+                'class_assigned': teacher.class_assigned,  # Full original value
                 'subject': teacher.subject,
                 'mobile': teacher.mobile,
                 'department': teacher.department,
