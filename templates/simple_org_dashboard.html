@@ -9262,9 +9262,11 @@
                         <div class="row">
                             <div class="col-md-6">
                                 <div class="mb-3">
-                                    <label for="hostelDemandDeptName" class="form-label">विभागाचे नाव</label>
-                                    <input type="text" class="form-control" id="hostelDemandDeptName" 
-                                           value="वस्तीगृह विभाग" readonly>
+                                    <label for="hostelDemandDeptName" class="form-label">वस्तीगृह निवडा *</label>
+                                    <select class="form-select" id="hostelDemandDeptName" required>
+                                        <option value="">-- वस्तीगृह निवडा --</option>
+                                    </select>
+                                    <small class="text-muted">स्टॉक व्यवस्थापन मधील वस्तीगृह यादी</small>
                                 </div>
                                 <div class="mb-3">
                                     <label for="hostelDemandItemName" class="form-label">वस्तूचे नाव *</label>
@@ -12127,6 +12129,44 @@
             });
         }
 
+        // Load hostel names in demand modal
+        function loadHostelNamesForDemand() {
+            const select = document.getElementById('hostelDemandDeptName');
+            if (!select) return;
+            
+            // Clear existing options except first
+            select.innerHTML = '<option value="">-- वस्तीगृह निवडा --</option>';
+            
+            // Fetch hostel sub-departments from API
+            fetch('/api/get-sub-departments/HOSTEL')
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success && data.sub_departments) {
+                        data.sub_departments.forEach(hostel => {
+                            const option = document.createElement('option');
+                            option.value = hostel.name;
+                            option.textContent = hostel.name;
+                            select.appendChild(option);
+                        });
+                    }
+                })
+                .catch(error => {
+                    console.error('Error loading hostel names:', error);
+                });
+        }
+        
+        // Initialize hostel demand modal event listener
+        document.addEventListener('DOMContentLoaded', function() {
+            const hostelDemandModal = document.getElementById('hostelDemandModal');
+            if (hostelDemandModal) {
+                hostelDemandModal.addEventListener('show.bs.modal', function() {
+                    loadHostelNamesForDemand();
+                    // Set today's date
+                    document.getElementById('hostelDemandDate').value = new Date().toISOString().split('T')[0];
+                });
+            }
+        });
+        
         // Submit Hostel Demand
         function submitHostelDemand() {
             // Get form data
