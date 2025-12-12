@@ -12137,15 +12137,17 @@
             // Clear existing options except first
             select.innerHTML = '<option value="">-- वस्तीगृह निवडा --</option>';
             
-            // Fetch hostel sub-departments from API
-            fetch('/api/get-sub-departments/HOSTEL')
+            // Fetch hostel sub-departments from API (same as stock filter)
+            fetch('/api/get-sub-departments/SANTHA_HOSTEL')
                 .then(response => response.json())
                 .then(data => {
-                    if (data.success && data.sub_departments) {
+                    console.log('Hostel sub-depts for demand:', data);
+                    if (data.sub_departments && data.sub_departments.length > 0) {
                         data.sub_departments.forEach(hostel => {
                             const option = document.createElement('option');
-                            option.value = hostel.name;
-                            option.textContent = hostel.name;
+                            const name = hostel.sub_department_name || hostel.name || hostel;
+                            option.value = name;
+                            option.textContent = name;
                             select.appendChild(option);
                         });
                     }
