@@ -2562,6 +2562,9 @@
                                                     <a href="#" class="list-group-item list-group-item-action" data-bs-toggle="modal" data-bs-target="#hostelSubDeptModal">
                                                         <i class="fas fa-building text-info"></i> नवी वसतीगृह जोडा
                                                     </a>
+                                                    <button class="list-group-item list-group-item-action" style="background: linear-gradient(135deg, #fff3cd, #ffc107); border: 1px solid #ffc107;" data-bs-toggle="modal" data-bs-target="#hostelDemandModal">
+                                                        <i class="fas fa-shopping-cart text-warning"></i> नवी मागणी जोडा
+                                                    </button>
                                                 </div>
                                             </div>
                                             <div class="col-md-6">
@@ -9243,6 +9246,130 @@
         </div>
     </div>
 
+
+    <!-- Hostel Demand Form Modal -->
+    <div class="modal fade" id="hostelDemandModal" tabindex="-1" aria-labelledby="hostelDemandModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header" style="background: linear-gradient(135deg, #4caf50, #388e3c); color: white;">
+                    <h5 class="modal-title" id="hostelDemandModalLabel">
+                        <i class="fas fa-shopping-cart me-2"></i>नवी मागणी नोंदणी - वस्तीगृह विभाग
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="hostelDemandForm">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label for="hostelDemandDeptName" class="form-label">विभागाचे नाव</label>
+                                    <input type="text" class="form-control" id="hostelDemandDeptName" 
+                                           value="वस्तीगृह विभाग" readonly>
+                                </div>
+                                <div class="mb-3">
+                                    <label for="hostelDemandItemName" class="form-label">वस्तूचे नाव *</label>
+                                    <input type="text" class="form-control" id="hostelDemandItemName" 
+                                           placeholder="उदा. गादी, बेडशीट, पंखा, फर्निचर" required>
+                                </div>
+                                <div class="mb-3">
+                                    <label for="hostelDemandEstimatedCost" class="form-label">अंदाजित किमत *</label>
+                                    <input type="number" class="form-control" id="hostelDemandEstimatedCost" 
+                                           placeholder="रुपयांमध्ये" required>
+                                </div>
+                                <div class="mb-3">
+                                    <label for="hostelDemandUsageInfo" class="form-label">वस्तू वापर माहिती *</label>
+                                    <textarea class="form-control" id="hostelDemandUsageInfo" rows="3" 
+                                              placeholder="या वस्तूचा वापर कशासाठी होणार आहे?" required></textarea>
+                                </div>
+                                <div class="mb-3">
+                                    <label for="hostelDemandStatus" class="form-label">स्थिती</label>
+                                    <select class="form-control" id="hostelDemandStatus">
+                                        <option value="प्रलंबित" selected>प्रलंबित</option>
+                                        <option value="तातडीचे">तातडीचे</option>
+                                        <option value="सामान्य">सामान्य</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label for="hostelDemandPriority" class="form-label">प्राधान्यता *</label>
+                                    <select class="form-control" id="hostelDemandPriority" required>
+                                        <option value="">निवडा</option>
+                                        <option value="उच्च">उच्च</option>
+                                        <option value="मध्यम">मध्यम</option>
+                                        <option value="कमी">कमी</option>
+                                    </select>
+                                </div>
+                                <div class="mb-3">
+                                    <label for="hostelDemandRequestedBy" class="form-label">मागणी करणारा *</label>
+                                    <input type="text" class="form-control" id="hostelDemandRequestedBy" 
+                                           placeholder="उदा. प्राचार्य, शिक्षक, कर्मचारी" required>
+                                </div>
+                                <div class="mb-3">
+                                    <label for="hostelDemandDate" class="form-label">मागणी दिनांक *</label>
+                                    <input type="date" class="form-control" id="hostelDemandDate" required>
+                                </div>
+                                <div class="mb-3">
+                                    <label for="hostelDemandContractor" class="form-label">कंत्राटदार</label>
+                                    <input type="text" class="form-control" id="hostelDemandContractor" 
+                                           placeholder="उदा. ABC Suppliers, XYZ Ltd">
+                                </div>
+                                <div class="mb-3">
+                                    <label for="hostelDemandRequiredDate" class="form-label">आवश्यक दिनांक *</label>
+                                    <input type="date" class="form-control" id="hostelDemandRequiredDate" required>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="card mb-3" style="background: #e3f2fd;">
+                            <div class="card-header bg-info text-white py-2">
+                                <h6 class="mb-0"><i class="fas fa-clipboard-check"></i> QC (Quality Control) Meeting Details</h6>
+                            </div>
+                            <div class="card-body">
+                                <div class="row">
+                                    <div class="col-md-4">
+                                        <div class="mb-3">
+                                            <label for="hostelQcMeetingDate" class="form-label">QC Meeting Date</label>
+                                            <input type="date" class="form-control" id="hostelQcMeetingDate">
+                                        </div>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <div class="mb-3">
+                                            <label for="hostelQcMuddaKramank" class="form-label">QC मुद्दा क्रमांक</label>
+                                            <input type="text" class="form-control" id="hostelQcMuddaKramank" 
+                                                   placeholder="उदा. QC/2025/001">
+                                        </div>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <div class="mb-3">
+                                            <label for="hostelQcMeetingDocument" class="form-label">QC Meeting Page Upload</label>
+                                            <input type="file" class="form-control" id="hostelQcMeetingDocument" 
+                                                   accept=".pdf,.doc,.docx,.jpg,.png">
+                                            <small class="text-muted">PDF, Word, किंवा Image files</small>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="alert alert-info py-2">
+                            <i class="fas fa-info-circle"></i>
+                            <strong>सूचना:</strong> तुमची मागणी SANTHA खरेदी समितीकडे पाठवली जाईल मंजुरीसाठी.
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                        <i class="fas fa-times"></i> रद्द करा
+                    </button>
+                    <button type="button" class="btn btn-success" onclick="submitHostelDemand()">
+                        <i class="fas fa-paper-plane"></i> मागणी सबमिट करा
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- Meeting Announcement Modal -->
     <div class="modal fade" id="meetingAnnouncementModal" tabindex="-1" aria-labelledby="meetingAnnouncementModalLabel" aria-hidden="true">
         <div class="modal-dialog modal-xl">
@@ -11987,6 +12114,79 @@
                     // Reset form
                     document.getElementById('departmentDemandForm').reset();
                     document.getElementById('demandDate').value = new Date().toISOString().split('T')[0];
+                    
+                    // Show success message
+                    showNotification(data.message, 'success');
+                } else {
+                    showNotification(data.message || 'मागणी नोंदवताना त्रुटी आली!', 'danger');
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                showNotification('मागणी नोंदवताना त्रुटी आली!', 'danger');
+            });
+        }
+
+        // Submit Hostel Demand
+        function submitHostelDemand() {
+            // Get form data
+            const deptName = document.getElementById('hostelDemandDeptName').value;
+            const itemName = document.getElementById('hostelDemandItemName').value;
+            const estimatedCost = document.getElementById('hostelDemandEstimatedCost').value;
+            const usageInfo = document.getElementById('hostelDemandUsageInfo').value;
+            const status = document.getElementById('hostelDemandStatus').value;
+            const priority = document.getElementById('hostelDemandPriority').value;
+            const requester = document.getElementById('hostelDemandRequestedBy').value;
+            const demandDate = document.getElementById('hostelDemandDate').value;
+            const contractor = document.getElementById('hostelDemandContractor').value;
+            const requiredDate = document.getElementById('hostelDemandRequiredDate').value;
+            
+            // Validate required fields
+            if (!itemName || !estimatedCost || !usageInfo || !priority || !requester || !demandDate || !requiredDate) {
+                showNotification('कृपया सर्व आवश्यक फील्ड भरा!', 'warning');
+                return;
+            }
+            
+            // Get QC Meeting fields
+            const qcMeetingDate = document.getElementById('hostelQcMeetingDate').value;
+            const qcMuddaKramank = document.getElementById('hostelQcMuddaKramank').value;
+            
+            // Prepare data for API
+            const demandData = {
+                dept_name: 'वस्तीगृह विभाग',
+                dept_code: 'HOSTEL',
+                item_name: itemName,
+                estimated_cost: estimatedCost,
+                usage_info: usageInfo,
+                status: status,
+                priority: priority,
+                requester: requester,
+                demand_date: demandDate,
+                contractor: contractor,
+                required_date: requiredDate,
+                qc_meeting_date: qcMeetingDate,
+                qc_mudda_kramank: qcMuddaKramank
+            };
+            
+            console.log('Hostel Demand submitted:', demandData);
+            
+            // Send to backend API
+            fetch('/api/submit-department-demand', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(demandData)
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    // Close modal
+                    bootstrap.Modal.getInstance(document.getElementById('hostelDemandModal')).hide();
+                    
+                    // Reset form
+                    document.getElementById('hostelDemandForm').reset();
+                    document.getElementById('hostelDemandDate').value = new Date().toISOString().split('T')[0];
                     
                     // Show success message
                     showNotification(data.message, 'success');
