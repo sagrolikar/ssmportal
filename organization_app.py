@@ -13807,10 +13807,13 @@ def submit_department_demand():
         )
         
         # Set QC fields separately after object creation
+        print(f"DEBUG QC: qc_meeting_date={data.get('qc_meeting_date')}, qc_mudda_kramank={data.get('qc_mudda_kramank')}")
         if data.get('qc_meeting_date'):
             demand.qc_meeting_date = datetime.strptime(data.get('qc_meeting_date'), '%Y-%m-%d').date()
+            print(f"DEBUG QC: Set qc_meeting_date to {demand.qc_meeting_date}")
         if data.get('qc_mudda_kramank'):
             demand.qc_mudda_kramank = data.get('qc_mudda_kramank', '')
+            print(f"DEBUG QC: Set qc_mudda_kramank to {demand.qc_mudda_kramank}")
         demand.qc_meeting_document = None  # File upload will be handled separately
         
         # Set contractor details separately if provided
