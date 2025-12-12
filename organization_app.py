@@ -13782,7 +13782,13 @@ def submit_department_demand():
         
         # Get department from session or data
         user_dept = session.get('logged_in_department') or session.get('user_department') 
-        dept_code = dept_name_to_code.get(data.get('dept_name'), user_dept)
+        
+        # Handle hostel demands - use hostel name directly if dept_code is SANTHA_HOSTEL
+        if data.get('dept_code') == 'SANTHA_HOSTEL':
+            # Store hostel name directly (e.g., "ANAND BALGRAM HOSTEL (वस्तीगृह)")
+            dept_code = data.get('dept_name', 'SANTHA_HOSTEL')
+        else:
+            dept_code = dept_name_to_code.get(data.get('dept_name'), user_dept)
         
         # Parse dates
         demand_date = datetime.strptime(data.get('demand_date'), '%Y-%m-%d').date()
