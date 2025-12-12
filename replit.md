@@ -1,5 +1,11 @@
 ## Recent Changes
 **December 12, 2025:**
+- **🗑️ Warehouse Bulk Delete**: Added bulk delete feature to warehouse stock management for all departments.
+  - Checkbox column for each stock item with "Select All" header checkbox
+  - "Delete Selected" button always visible at top (disabled when nothing selected, enabled when items selected)
+  - Shows count of selected items in button
+  - API endpoint `/api/bulk-delete-stock` handles multiple item deletion
+- **🔧 subDept Error Fix**: Fixed JavaScript "subDept is not defined" error in renderMgmtStockItems function
 - **🏠 Hostel Demand Name Fix**: Fixed hostel demands showing "SANTHA" instead of actual hostel names in खरेदी tab. API now stores full hostel name (e.g., "ANAND BALGRAM HOSTEL (वस्तीगृह)") directly in department field when `dept_code=SANTHA_HOSTEL`.
 - **👨‍🏫 JBS Teacher Edit Fix**: Fixed teacher editing in JBS Prasashan tab - API now properly parses `class_assigned` into `main_class` and `divisions` fields.
 - **🔧 Warehouse HTML Fix**: Resolved HTML corruption (7500+ chars of JavaScript in select attributes) in warehouse stock management section.
