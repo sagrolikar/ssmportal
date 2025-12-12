@@ -3872,8 +3872,8 @@
                                                 </div>
                                             </div>
                                             <div class="col-md-6 d-flex align-items-end justify-content-end" id="mgmtExportButtons" style="display: none; z-index: 100;">
-                                                <button class="btn btn-outline-danger me-2" id="mgmtBulkDeleteBtn" onclick="bulkDeleteMgmtStock()" style="display: none; cursor: pointer;">
-                                                    <i class="fas fa-trash-alt me-1"></i>निवडलेले हटवा (<span id="mgmtSelectedCount">0</span>)
+                                                <button class="btn btn-danger me-2" id="mgmtBulkDeleteBtn" onclick="bulkDeleteMgmtStock()" style="cursor: pointer;" disabled>
+                                                    <i class="fas fa-trash-alt me-1"></i>Delete Selected (<span id="mgmtSelectedCount">0</span>)
                                                 </button>
                                                 <button class="btn btn-success me-2" onclick="exportMgmtStockToExcel()" style="cursor: pointer;">
                                                     <i class="fas fa-file-excel me-1"></i>Excel Export
@@ -38570,16 +38570,20 @@ Check browser console for detailed logs.`);
             updateMgmtSelectedCount();
         }
         
-        // Update selected count and show/hide bulk delete button
+        // Update selected count and enable/disable bulk delete button
         function updateMgmtSelectedCount() {
             const checkboxes = document.querySelectorAll('.mgmt-item-checkbox:checked');
             const count = checkboxes.length;
             document.getElementById('mgmtSelectedCount').textContent = count;
             const bulkBtn = document.getElementById('mgmtBulkDeleteBtn');
             if (count > 0) {
-                bulkBtn.style.display = 'inline-block';
+                bulkBtn.disabled = false;
+                bulkBtn.classList.remove('btn-secondary');
+                bulkBtn.classList.add('btn-danger');
             } else {
-                bulkBtn.style.display = 'none';
+                bulkBtn.disabled = true;
+                bulkBtn.classList.remove('btn-danger');
+                bulkBtn.classList.add('btn-secondary');
             }
             // Update select all checkbox state
             const allCheckboxes = document.querySelectorAll('.mgmt-item-checkbox');
@@ -38632,8 +38636,7 @@ Check browser console for detailed logs.`);
                 alert('❌ Error: ' + error.message);
             })
             .finally(() => {
-                document.getElementById('mgmtBulkDeleteBtn').disabled = false;
-                document.getElementById('mgmtBulkDeleteBtn').innerHTML = '<i class="fas fa-trash-alt me-1"></i>निवडलेले हटवा (<span id="mgmtSelectedCount">0</span>)';
+                document.getElementById('mgmtBulkDeleteBtn').innerHTML = '<i class="fas fa-trash-alt me-1"></i>Delete Selected (<span id="mgmtSelectedCount">0</span>)';
                 updateMgmtSelectedCount();
             });
         }
