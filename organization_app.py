@@ -14644,6 +14644,50 @@ def delete_stock_item(item_id):
         return jsonify({'success': False, 'error': str(e)})
 
 
+@app.route('/api/bulk-delete-stock', methods=['POST'])
+def bulk_delete_stock():
+    """Bulk delete stock items (warehouse admin only)"""
+    try:
+        from sqlalchemy import text
+        data = request.get_json()
+        
+        if not data:
+            return jsonify({'success': False, 'message': 'No data provided'})
+        
+        item_ids = data.get('item_ids', [])
+        department = data.get('department', '')
+        
+        if not item_ids:
+            return jsonify({'success': False, 'message': 'No items selected'})
+        
+        # Convert to integers
+        try:
+            item_ids = [int(id) for id in item_ids]
+        except:
+            return jsonify({'success': False, 'message': 'Invalid item IDs'})
+        
+        # Delete all selected items
+        deleted_count = 0
+        for item_id in item_ids:
+            try:
+                delete_query = text("DELETE FROM stock_items WHERE id = :id")
+                result = db.session.execute(delete_query, {'id': item_id})
+                if result.rowcount > 0:
+                    deleted_count += 1
+            except Exception as e:
+                print(f"Error deleting item {item_id}: {str(e)}")
+                continue
+        
+        db.session.commit()
+        print(f"✅ Bulk deleted {deleted_count} stock items from {department}")
+        return jsonify({'success': True, 'message': f'{deleted_count} items deleted', 'deleted_count': deleted_count})
+        
+    except Exception as e:
+        db.session.rollback()
+        print(f"❌ Bulk delete error: {str(e)}")
+        return jsonify({'success': False, 'message': str(e)})
+
+
 @app.route('/api/download-stock-template')
 def download_stock_template():
     """Download Excel template for stock upload"""

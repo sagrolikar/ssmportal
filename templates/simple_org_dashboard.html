@@ -3872,6 +3872,9 @@
                                                 </div>
                                             </div>
                                             <div class="col-md-6 d-flex align-items-end justify-content-end" id="mgmtExportButtons" style="display: none; z-index: 100;">
+                                                <button class="btn btn-outline-danger me-2" id="mgmtBulkDeleteBtn" onclick="bulkDeleteMgmtStock()" style="display: none; cursor: pointer;">
+                                                    <i class="fas fa-trash-alt me-1"></i>निवडलेले हटवा (<span id="mgmtSelectedCount">0</span>)
+                                                </button>
                                                 <button class="btn btn-success me-2" onclick="exportMgmtStockToExcel()" style="cursor: pointer;">
                                                     <i class="fas fa-file-excel me-1"></i>Excel Export
                                                 </button>
@@ -3887,6 +3890,7 @@
                                                 <table class="table table-bordered table-hover">
                                                     <thead class="table-dark">
                                                         <tr>
+                                                            <th style="width: 40px;"><input type="checkbox" id="mgmtSelectAll" onclick="toggleMgmtSelectAll()" title="सर्व निवडा"></th>
                                                             <th>अ.क्र.</th>
                                                             <th>वस्तूचे नाव</th>
                                                             <th>श्रेणी</th>
@@ -38526,7 +38530,8 @@ Check browser console for detailed logs.`);
             if (items.length > 0) {
                 items.forEach((item, index) => {
                     const row = document.createElement('tr');
-                    row.innerHTML = '<td>' + (index + 1) + '</td>' +
+                    row.innerHTML = '<td><input type="checkbox" class="mgmt-item-checkbox" data-id="' + item.id + '" onchange="updateMgmtSelectedCount()"></td>' +
+                        '<td>' + (index + 1) + '</td>' +
                         '<td>' + item.item_name + '</td>' +
                         '<td>' + (item.category || '-') + '</td>' +
                         '<td>' + item.quantity + '</td>' +
@@ -38555,6 +38560,82 @@ Check browser console for detailed logs.`);
                 document.getElementById('mgmtStockTableContainer').style.display = 'none';
                 document.getElementById('mgmtExportButtons').style.display = 'none';
             }
+        }
+        
+        // Toggle select all checkboxes
+        function toggleMgmtSelectAll() {
+            const selectAll = document.getElementById('mgmtSelectAll');
+            const checkboxes = document.querySelectorAll('.mgmt-item-checkbox');
+            checkboxes.forEach(cb => cb.checked = selectAll.checked);
+            updateMgmtSelectedCount();
+        }
+        
+        // Update selected count and show/hide bulk delete button
+        function updateMgmtSelectedCount() {
+            const checkboxes = document.querySelectorAll('.mgmt-item-checkbox:checked');
+            const count = checkboxes.length;
+            document.getElementById('mgmtSelectedCount').textContent = count;
+            const bulkBtn = document.getElementById('mgmtBulkDeleteBtn');
+            if (count > 0) {
+                bulkBtn.style.display = 'inline-block';
+            } else {
+                bulkBtn.style.display = 'none';
+            }
+            // Update select all checkbox state
+            const allCheckboxes = document.querySelectorAll('.mgmt-item-checkbox');
+            const selectAll = document.getElementById('mgmtSelectAll');
+            if (allCheckboxes.length > 0 && count === allCheckboxes.length) {
+                selectAll.checked = true;
+            } else {
+                selectAll.checked = false;
+            }
+        }
+        
+        // Bulk delete selected stock items
+        function bulkDeleteMgmtStock() {
+            const checkboxes = document.querySelectorAll('.mgmt-item-checkbox:checked');
+            if (checkboxes.length === 0) {
+                alert('⚠️ कृपया किमान एक वस्तू निवडा!');
+                return;
+            }
+            
+            const dept = window.mgmtCurrentDept || document.getElementById('mgmtDeptSelect').value;
+            const ids = Array.from(checkboxes).map(cb => cb.dataset.id);
+            
+            if (!confirm('⚠️ तुम्हाला खात्री आहे का?\n\n' + ids.length + ' वस्तू कायमच्या हटवल्या जातील!')) {
+                return;
+            }
+            
+            // Show loading
+            document.getElementById('mgmtBulkDeleteBtn').disabled = true;
+            document.getElementById('mgmtBulkDeleteBtn').innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i>हटवत आहे...';
+            
+            // Send delete request
+            fetch('/api/bulk-delete-stock', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({department: dept, item_ids: ids})
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    alert('✅ ' + ids.length + ' वस्तू यशस्वीरित्या हटवल्या!');
+                    // Reset and reload
+                    document.getElementById('mgmtSelectAll').checked = false;
+                    loadWarehouseDeptStock(dept);
+                } else {
+                    alert('❌ Error: ' + (data.message || 'काहीतरी चूक झाली'));
+                }
+            })
+            .catch(error => {
+                console.error('Bulk delete error:', error);
+                alert('❌ Error: ' + error.message);
+            })
+            .finally(() => {
+                document.getElementById('mgmtBulkDeleteBtn').disabled = false;
+                document.getElementById('mgmtBulkDeleteBtn').innerHTML = '<i class="fas fa-trash-alt me-1"></i>निवडलेले हटवा (<span id="mgmtSelectedCount">0</span>)';
+                updateMgmtSelectedCount();
+            });
         }
         
         // Export management stock to Excel
