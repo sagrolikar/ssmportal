@@ -9204,14 +9204,14 @@
                                         <div class="row">
                                             <div class="col-md-4">
                                                 <div class="mb-3">
-                                                    <label for="qcMeetingDate" class="form-label">QC Meeting Date</label>
-                                                    <input type="date" class="form-control" id="qcMeetingDate">
+                                                    <label for="qcMeetingDate" class="form-label">QC Meeting Date <span class="text-danger">*</span></label>
+                                                    <input type="date" class="form-control" id="qcMeetingDate" required>
                                                 </div>
                                             </div>
                                             <div class="col-md-4">
                                                 <div class="mb-3">
-                                                    <label for="qcMuddaKramank" class="form-label">QC मुद्दा क्रमांक</label>
-                                                    <input type="text" class="form-control" id="qcMuddaKramank" 
+                                                    <label for="qcMuddaKramank" class="form-label">QC मुद्दा क्रमांक <span class="text-danger">*</span></label>
+                                                    <input type="text" class="form-control" id="qcMuddaKramank" required 
                                                            placeholder="उदा. QC/2025/001">
                                                 </div>
                                             </div>
@@ -9331,15 +9331,15 @@
                                 <div class="row">
                                     <div class="col-md-4">
                                         <div class="mb-3">
-                                            <label for="hostelQcMeetingDate" class="form-label">QC Meeting Date</label>
-                                            <input type="date" class="form-control" id="hostelQcMeetingDate">
+                                            <label for="hostelQcMeetingDate" class="form-label">QC Meeting Date <span class="text-danger">*</span></label>
+                                            <input type="date" class="form-control" id="hostelQcMeetingDate" required>
                                         </div>
                                     </div>
                                     <div class="col-md-4">
                                         <div class="mb-3">
-                                            <label for="hostelQcMuddaKramank" class="form-label">QC मुद्दा क्रमांक</label>
+                                            <label for="hostelQcMuddaKramank" class="form-label">QC मुद्दा क्रमांक <span class="text-danger">*</span></label>
                                             <input type="text" class="form-control" id="hostelQcMuddaKramank" 
-                                                   placeholder="उदा. QC/2025/001">
+                                                   placeholder="उदा. QC/2025/001" required>
                                         </div>
                                     </div>
                                     <div class="col-md-4">
@@ -12080,6 +12080,12 @@
             const qcMuddaKramank = document.getElementById('qcMuddaKramank').value;
             const qcMeetingDocument = document.getElementById('qcMeetingDocument').files[0];
             
+            // Validate QC fields (mandatory)
+            if (!qcMeetingDate || !qcMuddaKramank) {
+                showNotification('कृपया QC Meeting Date आणि QC मुद्दा क्रमांक भरा! (अनिवार्य)', 'warning');
+                return;
+            }
+            
             // Prepare data for API
             const demandData = {
                 dept_name: deptName,
@@ -12192,6 +12198,12 @@
             // Get QC Meeting fields
             const qcMeetingDate = document.getElementById('hostelQcMeetingDate').value;
             const qcMuddaKramank = document.getElementById('hostelQcMuddaKramank').value;
+            
+            // Validate QC fields (mandatory)
+            if (!qcMeetingDate || !qcMuddaKramank) {
+                showNotification('कृपया QC Meeting Date आणि QC मुद्दा क्रमांक भरा! (अनिवार्य)', 'warning');
+                return;
+            }
             
             // Prepare data for API - use selected hostel name
             const demandData = {
