@@ -3,6 +3,8 @@
 - **🏠 Hostel Demand Name Fix**: Fixed hostel demands showing "SANTHA" instead of actual hostel names in खरेदी tab. API now stores full hostel name (e.g., "ANAND BALGRAM HOSTEL (वस्तीगृह)") directly in department field when `dept_code=SANTHA_HOSTEL`.
 - **👨‍🏫 JBS Teacher Edit Fix**: Fixed teacher editing in JBS Prasashan tab - API now properly parses `class_assigned` into `main_class` and `divisions` fields.
 - **🔧 Warehouse HTML Fix**: Resolved HTML corruption (7500+ chars of JavaScript in select attributes) in warehouse stock management section.
+- **📋 QC Fields Mandatory**: Made QC Meeting Date and QC मुद्दा क्रमांक mandatory in demand forms for all departments.
+- **⏳ Pending**: QC details save issue - form sends data but database save needs further debugging.
 
 **December 10, 2025:**
 - **🏭 Warehouse Sub-Department Filtering**: Complete overhaul of warehouse stock management section with sub-department filtering.
