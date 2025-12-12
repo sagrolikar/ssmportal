@@ -13794,16 +13794,7 @@ def submit_department_demand():
         demand_date = datetime.strptime(data.get('demand_date'), '%Y-%m-%d').date()
         required_date = datetime.strptime(data.get('required_date'), '%Y-%m-%d').date()
         
-        # Parse QC fields first
-        qc_meeting_date_parsed = None
-        if data.get('qc_meeting_date'):
-            qc_meeting_date_parsed = datetime.strptime(data.get('qc_meeting_date'), '%Y-%m-%d').date()
-        qc_mudda_value = data.get('qc_mudda_kramank', '') if data.get('qc_mudda_kramank') else None
-        
-        print(f"DEBUG QC: qc_meeting_date={data.get('qc_meeting_date')}, qc_mudda_kramank={data.get('qc_mudda_kramank')}")
-        print(f"DEBUG QC PARSED: qc_meeting_date_parsed={qc_meeting_date_parsed}, qc_mudda_value={qc_mudda_value}")
-        
-        # Create demand request with ALL fields including QC
+        # Create demand request first
         demand = DemandRequest(
             item_name=data.get('item_name'),
             department=dept_code,
@@ -13812,18 +13803,22 @@ def submit_department_demand():
             priority=data.get('priority', 'medium').lower(),
             required_date=required_date,
             requested_by=data.get('requester'),
-            status='pending',
-            qc_meeting_date=qc_meeting_date_parsed,
-            qc_mudda_kramank=qc_mudda_value
+            status='pending'
         )
         
-        print(f"DEBUG QC FINAL: demand.qc_meeting_date={demand.qc_meeting_date}, demand.qc_mudda_kramank={demand.qc_mudda_kramank}")
+        # Add to session first
+        db.session.add(demand)
         
-        # Set contractor details separately if provided
+        # Now set QC fields on the tracked object
+        if data.get('qc_meeting_date'):
+            demand.qc_meeting_date = datetime.strptime(data.get('qc_meeting_date'), '%Y-%m-%d').date()
+        if data.get('qc_mudda_kramank'):
+            demand.qc_mudda_kramank = data.get('qc_mudda_kramank')
+        
+        # Set contractor if provided
         if data.get('contractor'):
             demand.contractor_details = data.get('contractor')
         
-        db.session.add(demand)
         db.session.commit()
         
         return jsonify({
