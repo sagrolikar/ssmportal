@@ -3857,7 +3857,7 @@
                                                     <option value="VSC">वेदायन सायन्स सेंटर</option>
                                                     <option value="GHM">गेस्ट हाऊस मॅनेजमेंट</option>
                                                     <option value="SANTHA_HOSTEL">वस्तीगृह विभाग</option>
-                                                    <option value="AROGYA">आरोग्य विभाग</option>
+                                                    <option value="HEALTH">आरोग्य विभाग</option>
                                                 </select>
                                             </div>
                                             <div class="col-md-3">
@@ -38513,6 +38513,7 @@ Check browser console for detailed logs.`);
         
         function renderMgmtStockItems(items, summaryText) {
             const dept = window.mgmtCurrentDept || '';
+            const subDept = document.getElementById('mgmtSubDeptSelect') ? document.getElementById('mgmtSubDeptSelect').value : '';
             
             // Update summary
             document.getElementById('mgmtSummaryText').textContent = summaryText;
