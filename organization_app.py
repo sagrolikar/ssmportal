@@ -13794,7 +13794,14 @@ def submit_department_demand():
         demand_date = datetime.strptime(data.get('demand_date'), '%Y-%m-%d').date()
         required_date = datetime.strptime(data.get('required_date'), '%Y-%m-%d').date()
         
-        # Create demand request first
+        # Parse QC fields
+        qc_date = None
+        if data.get('qc_meeting_date'):
+            qc_date = datetime.strptime(data.get('qc_meeting_date'), '%Y-%m-%d').date()
+        qc_mudda = data.get('qc_mudda_kramank') or None
+        contractor = data.get('contractor') or None
+        
+        # Create demand with all fields
         demand = DemandRequest(
             item_name=data.get('item_name'),
             department=dept_code,
@@ -13806,18 +13813,22 @@ def submit_department_demand():
             status='pending'
         )
         
-        # Add to session first
         db.session.add(demand)
+        db.session.flush()  # Get the ID
         
-        # Now set QC fields on the tracked object
-        if data.get('qc_meeting_date'):
-            demand.qc_meeting_date = datetime.strptime(data.get('qc_meeting_date'), '%Y-%m-%d').date()
-        if data.get('qc_mudda_kramank'):
-            demand.qc_mudda_kramank = data.get('qc_mudda_kramank')
+        # Update QC fields using raw SQL to ensure they're saved
+        if qc_date or qc_mudda:
+            from sqlalchemy import text
+            db.session.execute(
+                text("UPDATE demand_requests SET qc_meeting_date = :qc_date, qc_mudda_kramank = :qc_mudda WHERE id = :id"),
+                {"qc_date": qc_date, "qc_mudda": qc_mudda, "id": demand.id}
+            )
         
-        # Set contractor if provided
-        if data.get('contractor'):
-            demand.contractor_details = data.get('contractor')
+        if contractor:
+            db.session.execute(
+                text("UPDATE demand_requests SET contractor_details = :contractor WHERE id = :id"),
+                {"contractor": contractor, "id": demand.id}
+            )
         
         db.session.commit()
         
