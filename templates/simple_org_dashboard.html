@@ -12184,8 +12184,8 @@
             const requiredDate = document.getElementById('hostelDemandRequiredDate').value;
             
             // Validate required fields
-            if (!itemName || !estimatedCost || !usageInfo || !priority || !requester || !demandDate || !requiredDate) {
-                showNotification('कृपया सर्व आवश्यक फील्ड भरा!', 'warning');
+            if (!deptName || !itemName || !estimatedCost || !usageInfo || !priority || !requester || !demandDate || !requiredDate) {
+                showNotification('कृपया सर्व आवश्यक फील्ड भरा! (वस्तीगृह निवडा)', 'warning');
                 return;
             }
             
@@ -12193,10 +12193,10 @@
             const qcMeetingDate = document.getElementById('hostelQcMeetingDate').value;
             const qcMuddaKramank = document.getElementById('hostelQcMuddaKramank').value;
             
-            // Prepare data for API
+            // Prepare data for API - use selected hostel name
             const demandData = {
-                dept_name: 'वस्तीगृह विभाग',
-                dept_code: 'HOSTEL',
+                dept_name: deptName + ' (वस्तीगृह)',
+                dept_code: 'SANTHA_HOSTEL',
                 item_name: itemName,
                 estimated_cost: estimatedCost,
                 usage_info: usageInfo,
