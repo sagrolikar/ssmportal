@@ -18140,7 +18140,16 @@ def save_akarik_marks():
             if not match:
                 continue
             
-            standard = match.group(1) + 'th'
+            # Get proper ordinal suffix (1st, 2nd, 3rd, 4th, etc.)
+            num = match.group(1)
+            if num == '1':
+                standard = '1st'
+            elif num == '2':
+                standard = '2nd'
+            elif num == '3':
+                standard = '3rd'
+            else:
+                standard = num + 'th'
             division = match.group(2)
             
             # Check if record exists
