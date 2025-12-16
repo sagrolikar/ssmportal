@@ -13980,12 +13980,12 @@ def export_demands_excel():
         workbook = xlsxwriter.Workbook(excel_buffer)
         worksheet = workbook.add_worksheet('सर्व मागण्या')
         
-        # Headers - with QC columns
+        # Headers - with QC columns (without link)
         headers = [
             'क्रमांक', 'दिनांक', 'विभाग', 'वस्तूचे नाव', 'अंदाजित किमत', 
             'वापर माहिती', 'प्राधान्यता', 'स्थिती', 'मागणी करणारा', 
             'आवश्यक दिनांक', 'कंत्राटदार', 'QC दिनांक', 'QC क्रमांक',
-            'QC ठराव लिंक', 'मंजूर/नाकार अधिकारी', 'मंजूर/नाकार दिनांक', 'टिप्पणी'
+            'मंजूर/नाकार अधिकारी', 'मंजूर/नाकार दिनांक', 'टिप्पणी'
         ]
         
         # Header format
@@ -14022,7 +14022,6 @@ def export_demands_excel():
             # Get QC fields using getattr for safety
             qc_date = getattr(demand, 'qc_meeting_date', None)
             qc_kramank = getattr(demand, 'qc_mudda_kramank', '') or ''
-            qc_link = getattr(demand, 'qc_meeting_link', '') or ''
             approved_at = getattr(demand, 'approved_at', None)
             remarks = getattr(demand, 'remarks', '') or ''
             
@@ -14040,7 +14039,6 @@ def export_demands_excel():
                 demand.contractor_details or '',
                 qc_date.strftime('%d-%m-%Y') if qc_date else '',
                 qc_kramank,
-                qc_link,
                 demand.approved_by or '',
                 approved_at.strftime('%d-%m-%Y') if approved_at else '',
                 remarks
@@ -14052,7 +14050,7 @@ def export_demands_excel():
                 else:
                     worksheet.write(row, col, value, data_format)
         
-        # Auto-adjust column widths (with QC columns)
+        # Auto-adjust column widths (with QC columns, without link)
         worksheet.set_column('A:A', 8)  # Serial
         worksheet.set_column('B:B', 12) # Date
         worksheet.set_column('C:C', 25) # Department
@@ -14066,10 +14064,9 @@ def export_demands_excel():
         worksheet.set_column('K:K', 15) # Contractor
         worksheet.set_column('L:L', 12) # QC दिनांक
         worksheet.set_column('M:M', 18) # QC क्रमांक
-        worksheet.set_column('N:N', 40) # QC ठराव लिंक
-        worksheet.set_column('O:O', 20) # Approver
-        worksheet.set_column('P:P', 15) # Approved date
-        worksheet.set_column('Q:Q', 25) # Remarks
+        worksheet.set_column('N:N', 20) # Approver
+        worksheet.set_column('O:O', 15) # Approved date
+        worksheet.set_column('P:P', 25) # Remarks
         
         workbook.close()
         excel_buffer.seek(0)
