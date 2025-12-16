@@ -18280,7 +18280,16 @@ def get_akarik_results():
         if not match:
             return jsonify({'success': False, 'error': 'Invalid class format'}), 400
         
-        standard = match.group(1) + 'th'
+        # Use proper ordinal suffix (1st, 2nd, 3rd, 4th, etc.)
+        num = match.group(1)
+        if num == '1':
+            standard = '1st'
+        elif num == '2':
+            standard = '2nd'
+        elif num == '3':
+            standard = '3rd'
+        else:
+            standard = num + 'th'
         division = match.group(2)
         
         # Fetch all student marks for all subjects in this class
