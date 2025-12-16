@@ -13799,6 +13799,7 @@ def submit_department_demand():
         if data.get('qc_meeting_date'):
             qc_date = datetime.strptime(data.get('qc_meeting_date'), '%Y-%m-%d').date()
         qc_mudda = data.get('qc_mudda_kramank') or None
+        qc_link = data.get('qc_meeting_link') or None
         contractor = data.get('contractor') or None
         
         # Create demand with all fields
@@ -13817,11 +13818,11 @@ def submit_department_demand():
         db.session.flush()  # Get the ID
         
         # Update QC fields using raw SQL to ensure they're saved
-        if qc_date or qc_mudda:
+        if qc_date or qc_mudda or qc_link:
             from sqlalchemy import text
             db.session.execute(
-                text("UPDATE demand_requests SET qc_meeting_date = :qc_date, qc_mudda_kramank = :qc_mudda WHERE id = :id"),
-                {"qc_date": qc_date, "qc_mudda": qc_mudda, "id": demand.id}
+                text("UPDATE demand_requests SET qc_meeting_date = :qc_date, qc_mudda_kramank = :qc_mudda, qc_meeting_link = :qc_link WHERE id = :id"),
+                {"qc_date": qc_date, "qc_mudda": qc_mudda, "qc_link": qc_link, "id": demand.id}
             )
         
         if contractor:
@@ -13874,6 +13875,7 @@ def get_demand_details(demand_id):
             'qc_meeting_date': demand.qc_meeting_date.strftime('%Y-%m-%d') if getattr(demand, 'qc_meeting_date', None) else None,
             'qc_mudda_kramank': getattr(demand, 'qc_mudda_kramank', ''),
             'qc_meeting_document': getattr(demand, 'qc_meeting_document', ''),
+            'qc_meeting_link': getattr(demand, 'qc_meeting_link', ''),
             # Approval fields
             'purchase_decision': getattr(demand, 'purchase_decision', 'pending'),
             'rejection_reason': getattr(demand, 'rejection_reason', ''),
