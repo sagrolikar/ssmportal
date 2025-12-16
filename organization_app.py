@@ -12925,6 +12925,70 @@ def update_teacher_login():
             'message': error_msg
         }), 500
 
+@app.route('/api/teacher-login/delete', methods=['POST'])
+def delete_teacher_login():
+    """Delete teacher login - Admin only"""
+    try:
+        data = request.json
+        teacher_id = data.get('teacher_id')
+        
+        if not teacher_id:
+            return jsonify({
+                'success': False,
+                'message': 'Teacher ID required'
+            }), 400
+        
+        # Get current user's department from referrer
+        referrer = request.headers.get('Referer', '')
+        if '/jbs-dashboard' in referrer:
+            current_department = 'JBS'
+        elif '/scssv-dashboard' in referrer:
+            current_department = 'SCSSV'
+        elif '/mes-dashboard' in referrer:
+            current_department = 'MES'
+        elif '/tcs-dashboard' in referrer:
+            current_department = 'TCS'
+        elif '/bba-dashboard' in referrer:
+            current_department = 'BBA'
+        elif '/scshs-dashboard' in referrer:
+            current_department = 'SCSHS'
+        else:
+            current_department = (session.get('logged_in_department') or 
+                                session.get('user_department') or 'SCSHS')
+        
+        teacher = TeacherLogin.query.get(teacher_id)
+        if not teacher:
+            return jsonify({
+                'success': False,
+                'message': 'Teacher not found'
+            }), 404
+        
+        # Security check - only delete from same department
+        if teacher.department != current_department:
+            return jsonify({
+                'success': False,
+                'message': f'या शिक्षकाचे department ({teacher.department}) वेगळे आहे. Delete करता येत नाही.'
+            }), 403
+        
+        teacher_name = teacher.name
+        db.session.delete(teacher)
+        db.session.commit()
+        
+        print(f"🗑️ TEACHER DELETED: {teacher_name} from {current_department}")
+        
+        return jsonify({
+            'success': True,
+            'message': f'शिक्षक "{teacher_name}" यशस्वीरित्या delete केला!'
+        })
+        
+    except Exception as e:
+        db.session.rollback()
+        print(f"Error deleting teacher: {e}")
+        return jsonify({
+            'success': False,
+            'message': f'Delete करताना error आली: {str(e)}'
+        }), 500
+
 @app.route('/api/teacher-login/export-excel')
 def export_teacher_logins_excel():
     """Export teacher logins for current department to Excel file for printing - FIXED VERSION"""

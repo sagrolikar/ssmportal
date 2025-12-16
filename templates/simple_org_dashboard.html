@@ -24010,6 +24010,9 @@ Check browser console for detailed logs.`);
                             <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
                                 <i class="fas fa-times"></i> बंद करा
                             </button>
+                            <button type="button" class="btn btn-danger" onclick="deleteTeacherLogin()" id="deleteTeacherBtn" style="display: none;">
+                                <i class="fas fa-trash"></i> शिक्षक Delete करा
+                            </button>
                             <button type="button" class="btn btn-warning" onclick="updateTeacherLogin()" id="updateTeacherBtn" style="display: none;">
                                 <i class="fas fa-save"></i> शिक्षक माहिती Update करा
                             </button>
@@ -24038,9 +24041,11 @@ Check browser console for detailed logs.`);
                 return;
             }
             
-            // Show form and update button
+            // Show form, update button and delete button
             formDiv.style.display = 'block';
             updateBtn.style.display = 'block';
+            const deleteBtn = document.getElementById('deleteTeacherBtn');
+            if (deleteBtn) deleteBtn.style.display = 'block';
             
             // Fetch teacher details from server
             fetch(`/api/teacher-login/get/${teacherId}`)
@@ -24165,6 +24170,50 @@ Check browser console for detailed logs.`);
                 // Restore button state
                 updateBtn.innerHTML = originalBtnText;
                 updateBtn.disabled = false;
+            });
+        }
+
+        function deleteTeacherLogin() {
+            const teacherId = document.getElementById('selectTeacherToEdit').value;
+            const teacherSelect = document.getElementById('selectTeacherToEdit');
+            const selectedOption = teacherSelect.options[teacherSelect.selectedIndex];
+            const teacherName = selectedOption ? selectedOption.text.split('(')[0].trim() : 'शिक्षक';
+            
+            if (!teacherId) {
+                showAlert('कृपया शिक्षक निवडा', 'warning');
+                return;
+            }
+            
+            if (!confirm('⚠️ " ' + teacherName + ' " - हा शिक्षक DELETE करायचा आहे का?\n\nही क्रिया परत करता येणार नाही!')) {
+                return;
+            }
+            
+            fetch('/api/teacher-login/delete', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    teacher_id: parseInt(teacherId)
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    showAlert(data.message, 'success');
+                    
+                    // Close modal
+                    const modal = bootstrap.Modal.getInstance(document.getElementById('editTeacherModal'));
+                    if (modal) modal.hide();
+                    
+                    console.log('🗑️ Teacher deleted successfully');
+                } else {
+                    showAlert('Error: ' + data.message, 'danger');
+                }
+            })
+            .catch(error => {
+                console.error('Error deleting teacher:', error);
+                showAlert('Delete करताना समस्या आली', 'danger');
             });
         }
 
