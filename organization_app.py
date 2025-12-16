@@ -13854,41 +13854,57 @@ def submit_department_demand():
 def get_demand_details(demand_id):
     """Get detailed information about a specific demand including QC fields"""
     try:
-        demand = DemandRequest.query.get_or_404(demand_id)
+        from sqlalchemy import text
         
-        # Convert demand to dictionary with all fields including QC
+        # Fetch using raw SQL to get QC fields that may not be mapped in ORM
+        result = db.session.execute(
+            text("SELECT id, item_name, description, department, estimated_amount, priority, status, "
+                 "contractor_details, required_date, requested_by, created_at, updated_at, "
+                 "qc_meeting_date, qc_mudda_kramank, qc_meeting_document, qc_meeting_link, "
+                 "purchase_decision, rejection_reason, approval_date, approved_by, "
+                 "selected_supplier, supplier_contact, quoted_amount, "
+                 "expected_delivery_date, actual_delivery_date, delivery_status, po_number, tracking_notes "
+                 "FROM demand_requests WHERE id = :id"),
+            {'id': demand_id}
+        )
+        row = result.fetchone()
+        
+        if not row:
+            return jsonify({'success': False, 'message': 'Demand not found'}), 404
+        
+        # Convert row to dictionary
         demand_data = {
-            'id': demand.id,
-            'item_name': demand.item_name,
-            'description': demand.description,
-            'department': demand.department,
-            'department_name': getattr(demand, 'department_name', demand.department),
-            'estimated_amount': demand.estimated_amount,
-            'priority': demand.priority,
-            'status': demand.status,
-            'contractor_details': getattr(demand, 'contractor_details', ''),
-            'required_date': demand.required_date.strftime('%Y-%m-%d') if demand.required_date else None,
-            'requested_by': demand.requested_by,
-            'created_at': demand.created_at.strftime('%Y-%m-%d %H:%M') if demand.created_at else None,
-            'updated_at': demand.updated_at.strftime('%Y-%m-%d %H:%M') if demand.updated_at else None,
-            # QC Meeting fields
-            'qc_meeting_date': demand.qc_meeting_date.strftime('%Y-%m-%d') if getattr(demand, 'qc_meeting_date', None) else None,
-            'qc_mudda_kramank': getattr(demand, 'qc_mudda_kramank', ''),
-            'qc_meeting_document': getattr(demand, 'qc_meeting_document', ''),
-            'qc_meeting_link': getattr(demand, 'qc_meeting_link', ''),
-            # Approval fields
-            'purchase_decision': getattr(demand, 'purchase_decision', 'pending'),
-            'rejection_reason': getattr(demand, 'rejection_reason', ''),
-            'approval_date': demand.approval_date.strftime('%Y-%m-%d') if getattr(demand, 'approval_date', None) else None,
-            'approved_by': getattr(demand, 'approved_by', ''),
-            'selected_supplier': getattr(demand, 'selected_supplier', ''),
-            'supplier_contact': getattr(demand, 'supplier_contact', ''),
-            'quoted_amount': getattr(demand, 'quoted_amount', 0),
-            'expected_delivery_date': demand.expected_delivery_date.strftime('%Y-%m-%d') if getattr(demand, 'expected_delivery_date', None) else None,
-            'actual_delivery_date': demand.actual_delivery_date.strftime('%Y-%m-%d') if getattr(demand, 'actual_delivery_date', None) else None,
-            'delivery_status': getattr(demand, 'delivery_status', 'pending'),
-            'po_number': getattr(demand, 'po_number', ''),
-            'tracking_notes': getattr(demand, 'tracking_notes', '')
+            'id': row[0],
+            'item_name': row[1],
+            'description': row[2] or '',
+            'department': row[3],
+            'department_name': row[3],
+            'estimated_amount': row[4],
+            'priority': row[5],
+            'status': row[6],
+            'contractor_details': row[7] or '',
+            'required_date': row[8].strftime('%Y-%m-%d') if row[8] else None,
+            'requested_by': row[9] or '',
+            'created_at': row[10].strftime('%Y-%m-%d %H:%M') if row[10] else None,
+            'updated_at': row[11].strftime('%Y-%m-%d %H:%M') if row[11] else None,
+            # QC Meeting fields from raw SQL
+            'qc_meeting_date': row[12].strftime('%Y-%m-%d') if row[12] else None,
+            'qc_mudda_kramank': row[13] or '',
+            'qc_meeting_document': row[14] or '',
+            'qc_meeting_link': row[15] or '',
+            # Approval fields from raw SQL
+            'purchase_decision': row[16] or 'pending',
+            'rejection_reason': row[17] or '',
+            'approval_date': row[18].strftime('%Y-%m-%d') if row[18] else None,
+            'approved_by': row[19] or '',
+            'selected_supplier': row[20] or '',
+            'supplier_contact': row[21] or '',
+            'quoted_amount': row[22] or 0,
+            'expected_delivery_date': row[23].strftime('%Y-%m-%d') if row[23] else None,
+            'actual_delivery_date': row[24].strftime('%Y-%m-%d') if row[24] else None,
+            'delivery_status': row[25] or 'pending',
+            'po_number': row[26] or '',
+            'tracking_notes': row[27] or ''
         }
         
         return jsonify({
