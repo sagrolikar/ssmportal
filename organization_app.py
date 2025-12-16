@@ -4076,7 +4076,16 @@ def school_reports_ahwal():
         # Parse class with regex for robustness
         class_match = re.match(r'(\d+)(?:st|nd|rd|th)?\s*([A-Za-z])', teacher_class)
         if class_match:
-            student_standard = f"{class_match.group(1)}th"  # Normalize to "5th", "6th" etc
+            # Use proper ordinal suffix (1st, 2nd, 3rd, 4th, etc.)
+            num = class_match.group(1)
+            if num == '1':
+                student_standard = '1st'
+            elif num == '2':
+                student_standard = '2nd'
+            elif num == '3':
+                student_standard = '3rd'
+            else:
+                student_standard = f"{num}th"
             student_division = class_match.group(2).upper()  # Normalize to "A", "B" etc
         else:
             # Fallback parsing
@@ -7559,14 +7568,34 @@ def result_entry():
             elif 'ARTS' in student_division.upper() or student_division.upper() == 'COLLEGE':
                 student_division = 'COLLEGE'
             
-            # Ensure standard has 'th' suffix
-            if not student_standard.endswith('th'):
-                student_standard = f"{student_standard}th"
+            # Ensure standard has proper ordinal suffix (1st, 2nd, 3rd, 4th, etc.)
+            if not any(student_standard.endswith(suffix) for suffix in ['st', 'nd', 'rd', 'th']):
+                # Extract number and add proper suffix
+                num_match = re.match(r'(\d+)', student_standard)
+                if num_match:
+                    num = num_match.group(1)
+                    if num == '1':
+                        student_standard = '1st'
+                    elif num == '2':
+                        student_standard = '2nd'
+                    elif num == '3':
+                        student_standard = '3rd'
+                    else:
+                        student_standard = f"{num}th"
         else:
             # No space format - try regex for robustness (handles "7A", etc.)
             class_match = re.match(r'(\d+)(?:st|nd|rd|th)?\s*([A-Za-z])', teacher_class)
             if class_match:
-                student_standard = f"{class_match.group(1)}th"  # Normalize to "5th", "6th" etc
+                # Use proper ordinal suffix (1st, 2nd, 3rd, 4th, etc.)
+                num = class_match.group(1)
+                if num == '1':
+                    student_standard = '1st'
+                elif num == '2':
+                    student_standard = '2nd'
+                elif num == '3':
+                    student_standard = '3rd'
+                else:
+                    student_standard = f"{num}th"
                 student_division = class_match.group(2).upper()  # Normalize to "A", "B" etc
             else:
                 # Use default
