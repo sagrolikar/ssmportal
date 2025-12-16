@@ -9196,41 +9196,20 @@
                                     <label for="demandRequiredDate" class="form-label">आवश्यक दिनांक *</label>
                                     <input type="date" class="form-control" id="demandRequiredDate" required>
                                 </div>
-                            </div>
-                        </div>
-                        
-                        <!-- QC Meeting Section -->
-                        <div class="row mt-4">
-                            <div class="col-12">
-                                <div class="card border-primary">
-                                    <div class="card-header bg-primary text-white">
-                                        <h6 class="mb-0"><i class="fas fa-clipboard-check"></i> QC (Quality Control) Meeting Details</h6>
-                                    </div>
-                                    <div class="card-body">
-                                        <div class="row">
-                                            <div class="col-md-4">
-                                                <div class="mb-3">
-                                                    <label for="qcMeetingDate" class="form-label">QC Meeting Date <span class="text-danger">*</span></label>
-                                                    <input type="date" class="form-control" id="qcMeetingDate" required>
-                                                </div>
-                                            </div>
-                                            <div class="col-md-4">
-                                                <div class="mb-3">
-                                                    <label for="qcMuddaKramank" class="form-label">QC मुद्दा क्रमांक <span class="text-danger">*</span></label>
-                                                    <input type="text" class="form-control" id="qcMuddaKramank" required 
-                                                           placeholder="उदा. QC/2025/001">
-                                                </div>
-                                            </div>
-                                            <div class="col-md-4">
-                                                <div class="mb-3">
-                                                    <label for="qcMeetingDocument" class="form-label">QC Meeting Page Upload</label>
-                                                    <input type="file" class="form-control" id="qcMeetingDocument" 
-                                                           accept=".pdf,.doc,.docx,.jpg,.png">
-                                                    <small class="text-muted">PDF, Word, किंवा Image files</small>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </div>
+                                <div class="mb-3">
+                                    <label for="qcMeetingDate" class="form-label">QC दिनांक निवडा <span class="text-danger">*</span></label>
+                                    <input type="date" class="form-control" id="qcMeetingDate" required>
+                                </div>
+                                <div class="mb-3">
+                                    <label for="qcMuddaKramank" class="form-label">QC क्रमांक व मुद्दा क्रमांक <span class="text-danger">*</span></label>
+                                    <input type="text" class="form-control" id="qcMuddaKramank" required 
+                                           placeholder="उदा. QC/2025/001">
+                                </div>
+                                <div class="mb-3">
+                                    <label for="qcMeetingLink" class="form-label">QC Meeting ठराव जोडा</label>
+                                    <input type="url" class="form-control" id="qcMeetingLink" 
+                                           placeholder="Google Drive लिंक टाका">
+                                    <small class="text-muted">Google Drive वर upload केलेली लिंक टाका</small>
                                 </div>
                             </div>
                         </div>
@@ -9326,36 +9305,20 @@
                                     <label for="hostelDemandRequiredDate" class="form-label">आवश्यक दिनांक *</label>
                                     <input type="date" class="form-control" id="hostelDemandRequiredDate" required>
                                 </div>
-                            </div>
-                        </div>
-                        
-                        <div class="card mb-3" style="background: #e3f2fd;">
-                            <div class="card-header bg-info text-white py-2">
-                                <h6 class="mb-0"><i class="fas fa-clipboard-check"></i> QC (Quality Control) Meeting Details</h6>
-                            </div>
-                            <div class="card-body">
-                                <div class="row">
-                                    <div class="col-md-4">
-                                        <div class="mb-3">
-                                            <label for="hostelQcMeetingDate" class="form-label">QC Meeting Date <span class="text-danger">*</span></label>
-                                            <input type="date" class="form-control" id="hostelQcMeetingDate" required>
-                                        </div>
-                                    </div>
-                                    <div class="col-md-4">
-                                        <div class="mb-3">
-                                            <label for="hostelQcMuddaKramank" class="form-label">QC मुद्दा क्रमांक <span class="text-danger">*</span></label>
-                                            <input type="text" class="form-control" id="hostelQcMuddaKramank" 
-                                                   placeholder="उदा. QC/2025/001" required>
-                                        </div>
-                                    </div>
-                                    <div class="col-md-4">
-                                        <div class="mb-3">
-                                            <label for="hostelQcMeetingDocument" class="form-label">QC Meeting Page Upload</label>
-                                            <input type="file" class="form-control" id="hostelQcMeetingDocument" 
-                                                   accept=".pdf,.doc,.docx,.jpg,.png">
-                                            <small class="text-muted">PDF, Word, किंवा Image files</small>
-                                        </div>
-                                    </div>
+                                <div class="mb-3">
+                                    <label for="hostelQcMeetingDate" class="form-label">QC दिनांक निवडा <span class="text-danger">*</span></label>
+                                    <input type="date" class="form-control" id="hostelQcMeetingDate" required>
+                                </div>
+                                <div class="mb-3">
+                                    <label for="hostelQcMuddaKramank" class="form-label">QC क्रमांक व मुद्दा क्रमांक <span class="text-danger">*</span></label>
+                                    <input type="text" class="form-control" id="hostelQcMuddaKramank" 
+                                           placeholder="उदा. QC/2025/001" required>
+                                </div>
+                                <div class="mb-3">
+                                    <label for="hostelQcMeetingLink" class="form-label">QC Meeting ठराव जोडा</label>
+                                    <input type="url" class="form-control" id="hostelQcMeetingLink" 
+                                           placeholder="Google Drive लिंक टाका">
+                                    <small class="text-muted">Google Drive वर upload केलेली लिंक टाका</small>
                                 </div>
                             </div>
                         </div>
@@ -12084,7 +12047,7 @@
             // Get QC Meeting fields
             const qcMeetingDate = document.getElementById('qcMeetingDate').value;
             const qcMuddaKramank = document.getElementById('qcMuddaKramank').value;
-            const qcMeetingDocument = document.getElementById('qcMeetingDocument').files[0];
+            const qcMeetingLink = document.getElementById('qcMeetingLink') ? document.getElementById('qcMeetingLink').value : '';
             
             // Validate QC fields (mandatory)
             if (!qcMeetingDate || !qcMuddaKramank) {
@@ -12106,7 +12069,8 @@
                 required_date: requiredDate,
                 // QC Meeting fields
                 qc_meeting_date: qcMeetingDate,
-                qc_mudda_kramank: qcMuddaKramank
+                qc_mudda_kramank: qcMuddaKramank,
+                qc_meeting_link: qcMeetingLink
             };
             
             console.log('Demand submitted:', demandData);
@@ -12204,6 +12168,7 @@
             // Get QC Meeting fields
             const qcMeetingDate = document.getElementById('hostelQcMeetingDate').value;
             const qcMuddaKramank = document.getElementById('hostelQcMuddaKramank').value;
+            const qcMeetingLink = document.getElementById('hostelQcMeetingLink') ? document.getElementById('hostelQcMeetingLink').value : '';
             
             // Validate QC fields (mandatory)
             if (!qcMeetingDate || !qcMuddaKramank) {
@@ -12225,7 +12190,8 @@
                 contractor: contractor,
                 required_date: requiredDate,
                 qc_meeting_date: qcMeetingDate,
-                qc_mudda_kramank: qcMuddaKramank
+                qc_mudda_kramank: qcMuddaKramank,
+                qc_meeting_link: qcMeetingLink
             };
             
             console.log('Hostel Demand submitted:', demandData);
