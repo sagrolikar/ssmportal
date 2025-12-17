@@ -4877,8 +4877,11 @@
                                                     <button class="btn btn-outline-success btn-sm" onclick="viewHealthStock()">
                                                         <i class="fas fa-eye"></i> सध्याची स्टॉक पहा
                                                     </button>
-                                                    <button class="btn btn-outline-info btn-sm" onclick="exportHealthStock()">
+                                                    <button class="btn btn-outline-info btn-sm me-2" onclick="exportHealthStock()">
                                                         <i class="fas fa-file-excel"></i> Export Excel
+                                                    </button>
+                                                    <button class="btn btn-warning btn-sm" data-bs-toggle="modal" data-bs-target="#healthDemandModal">
+                                                        <i class="fas fa-shopping-cart"></i> नवी मागणी जोडा
                                                     </button>
                                                 </div>
                                             </div>
@@ -9341,6 +9344,100 @@
         </div>
     </div>
 
+
+    <!-- Health Department Demand Form Modal -->
+    <div class="modal fade" id="healthDemandModal" tabindex="-1" aria-labelledby="healthDemandModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header" style="background: linear-gradient(135deg, #e91e63, #c2185b); color: white;">
+                    <h5 class="modal-title" id="healthDemandModalLabel">
+                        <i class="fas fa-heartbeat me-2"></i>आरोग्य विभाग - नवीन मागणी जोडा
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="healthDemandForm">
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label for="healthDemandDeptName" class="form-label">दवाखाना निवडा *</label>
+                                <select class="form-select" id="healthDemandDeptName" required>
+                                    <option value="मुख्य दवाखाना">मुख्य दवाखाना</option>
+                                    <option value="SCSHS दवाखाना">SCSHS दवाखाना</option>
+                                    <option value="SCSSV दवाखाना">SCSSV दवाखाना</option>
+                                    <option value="JBS दवाखाना">JBS दवाखाना</option>
+                                    <option value="वस्तिगृह दवाखाना">वस्तिगृह दवाखाना</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="healthDemandItemName" class="form-label">औषध/साहित्य नाव *</label>
+                                <input type="text" class="form-control" id="healthDemandItemName" 
+                                       placeholder="औषध/वैद्यकीय साहित्याचे नाव" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="healthDemandQuantity" class="form-label">प्रमाण *</label>
+                                <input type="text" class="form-control" id="healthDemandQuantity" 
+                                       placeholder="उदा: 100 गोळ्या, 50 बाटल्या" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="healthDemandEstimatedCost" class="form-label">अंदाजित किमत *</label>
+                                <input type="number" class="form-control" id="healthDemandEstimatedCost" 
+                                       placeholder="₹" required>
+                            </div>
+                            <div class="col-md-12">
+                                <label for="healthDemandUsageInfo" class="form-label">वापर माहिती *</label>
+                                <textarea class="form-control" id="healthDemandUsageInfo" rows="2" 
+                                          placeholder="या औषध/साहित्याचा वापर कसा आणि कोणासाठी होणार" required></textarea>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="healthDemandStatus" class="form-label">स्थिती</label>
+                                <select class="form-control" id="healthDemandStatus">
+                                    <option value="Pending">प्रलंबित (Pending)</option>
+                                    <option value="Approved">मंजूर (Approved)</option>
+                                    <option value="Rejected">नाकारले (Rejected)</option>
+                                    <option value="Completed">पूर्ण (Completed)</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="healthDemandPriority" class="form-label">प्राधान्यता *</label>
+                                <select class="form-control" id="healthDemandPriority" required>
+                                    <option value="High">उच्च (High)</option>
+                                    <option value="Medium" selected>मध्यम (Medium)</option>
+                                    <option value="Low">कमी (Low)</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="healthDemandRequestedBy" class="form-label">मागणी करणारा *</label>
+                                <input type="text" class="form-control" id="healthDemandRequestedBy" 
+                                       placeholder="डॉक्टर/कर्मचारी नाव" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="healthDemandDate" class="form-label">मागणी दिनांक *</label>
+                                <input type="date" class="form-control" id="healthDemandDate" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="healthDemandSupplier" class="form-label">पुरवठादार</label>
+                                <input type="text" class="form-control" id="healthDemandSupplier" 
+                                       placeholder="औषध पुरवठादार नाव (वैकल्पिक)">
+                            </div>
+                            <div class="col-md-6">
+                                <label for="healthDemandRequiredDate" class="form-label">आवश्यक दिनांक *</label>
+                                <input type="date" class="form-control" id="healthDemandRequiredDate" required>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                        <i class="fas fa-times"></i> रद्द करा
+                    </button>
+                    <button type="button" class="btn btn-success" onclick="submitHealthDemand()">
+                        <i class="fas fa-paper-plane"></i> मागणी सबमिट करा
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- Meeting Announcement Modal -->
     <div class="modal fade" id="meetingAnnouncementModal" tabindex="-1" aria-labelledby="meetingAnnouncementModalLabel" aria-hidden="true">
         <div class="modal-dialog modal-xl">
@@ -12216,6 +12313,87 @@
                     
                     // Show success message
                     showNotification(data.message, 'success');
+                } else {
+                    showNotification(data.message || 'मागणी नोंदवताना त्रुटी आली!', 'danger');
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                showNotification('मागणी नोंदवताना त्रुटी आली!', 'danger');
+            });
+        }
+
+
+        // Initialize health demand modal event listener
+        document.addEventListener('DOMContentLoaded', function() {
+            const healthDemandModal = document.getElementById('healthDemandModal');
+            if (healthDemandModal) {
+                healthDemandModal.addEventListener('show.bs.modal', function() {
+                    document.getElementById('healthDemandDate').value = new Date().toISOString().split('T')[0];
+                });
+            }
+        });
+
+        // Submit Health Department Demand
+        function submitHealthDemand() {
+            // Get form values
+            const deptName = document.getElementById('healthDemandDeptName').value;
+            const itemName = document.getElementById('healthDemandItemName').value;
+            const quantity = document.getElementById('healthDemandQuantity').value;
+            const estimatedCost = document.getElementById('healthDemandEstimatedCost').value;
+            const usageInfo = document.getElementById('healthDemandUsageInfo').value;
+            const status = document.getElementById('healthDemandStatus').value;
+            const priority = document.getElementById('healthDemandPriority').value;
+            const requester = document.getElementById('healthDemandRequestedBy').value;
+            const demandDate = document.getElementById('healthDemandDate').value;
+            const supplier = document.getElementById('healthDemandSupplier').value;
+            const requiredDate = document.getElementById('healthDemandRequiredDate').value;
+
+            // Validate required fields
+            if (!itemName || !quantity || !estimatedCost || !usageInfo || !requester || !demandDate || !requiredDate) {
+                showNotification('कृपया सर्व आवश्यक फील्ड भरा!', 'warning');
+                return;
+            }
+
+            // Create demand data object
+            const demandData = {
+                department: 'HEALTH',
+                sub_department: deptName,
+                item_name: itemName,
+                quantity: quantity,
+                estimated_cost: parseFloat(estimatedCost),
+                usage_info: usageInfo,
+                status: status,
+                priority: priority,
+                requested_by: requester,
+                demand_date: demandDate,
+                supplier: supplier,
+                required_date: requiredDate,
+                type: 'health_demand'
+            };
+
+            console.log('Health Demand submitted:', demandData);
+
+            // Submit to server
+            fetch('/org/submit_demand', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(demandData)
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    // Close modal
+                    bootstrap.Modal.getInstance(document.getElementById('healthDemandModal')).hide();
+                    
+                    // Reset form
+                    document.getElementById('healthDemandForm').reset();
+                    document.getElementById('healthDemandDate').value = new Date().toISOString().split('T')[0];
+                    
+                    // Show success message
+                    showNotification(data.message || 'आरोग्य विभाग मागणी यशस्वीरित्या नोंदवली!', 'success');
                 } else {
                     showNotification(data.message || 'मागणी नोंदवताना त्रुटी आली!', 'danger');
                 }
