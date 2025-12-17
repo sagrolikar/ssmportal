@@ -7717,6 +7717,34 @@ def result_entry():
         except Exception as e:
             print(f"Warning: Could not load ghatak subjects from marks: {e}")
     
+    # Fallback for अकारिक व संकलित - प्रथम सत्र subjects (from saved marks)
+    if not akarik_first_subjects and student_standard and student_division:
+        try:
+            from sqlalchemy import text
+            # Get distinct subjects from AkarikSankalitMarks for this class (first term)
+            result = db.session.execute(
+                text("SELECT DISTINCT subject FROM akarik_sankalit_marks WHERE standard = :std AND division = :div AND term = 'first'"),
+                {"std": student_standard, "div": student_division}
+            )
+            akarik_first_subjects = [r[0] for r in result.fetchall() if r[0]]
+            print(f"📊 Loaded {len(akarik_first_subjects)} subjects from saved AkarikSankalitMarks (first term)")
+        except Exception as e:
+            print(f"Warning: Could not load akarik first subjects from marks: {e}")
+    
+    # Fallback for अकारिक व संकलित - द्वितीय सत्र subjects (from saved marks)
+    if not akarik_second_subjects and student_standard and student_division:
+        try:
+            from sqlalchemy import text
+            # Get distinct subjects from AkarikSankalitMarks for this class (second term)
+            result = db.session.execute(
+                text("SELECT DISTINCT subject FROM akarik_sankalit_marks WHERE standard = :std AND division = :div AND term = 'second'"),
+                {"std": student_standard, "div": student_division}
+            )
+            akarik_second_subjects = [r[0] for r in result.fetchall() if r[0]]
+            print(f"📊 Loaded {len(akarik_second_subjects)} subjects from saved AkarikSankalitMarks (second term)")
+        except Exception as e:
+            print(f"Warning: Could not load akarik second subjects from marks: {e}")
+    
     # Pass teacher info and filtered data to template
     # DEBUG: Print all session values for आकारिक tab visibility
     # Smart department detection - check session first, then referrer URL
