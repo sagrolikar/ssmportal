@@ -1554,7 +1554,7 @@
                         <div class="signature-section">
                             <div><strong>श्री:</strong> आठे नागनाथ</div>
                             <div><strong>वर्गशिक्षक:</strong> श्रीमती. सुंगवार अर्चना</div>
-                            <div><strong>मुख्याध्यापक:</strong> श्री. संभाजी गायकवाड</div>
+                            <div><strong>मुख्याध्यापक:</strong> ${window.principalName}</div>
                         </div>
                     </div>
                     `;
@@ -1758,7 +1758,7 @@
                         <div class="signature-section">
                             <div><strong>श्री:</strong> आठे नागनाथ</div>
                             <div><strong>वर्गशिक्षक:</strong> श्रीमती. सुंगवार अर्चना</div>
-                            <div><strong>मुख्याध्यापक:</strong> श्री. संभाजी गायकवाड</div>
+                            <div><strong>मुख्याध्यापक:</strong> ${window.principalName}</div>
                         </div>
                     </div>
                     `;
@@ -2897,7 +2897,7 @@
                                     मुख्याध्यापक
                                 </div>
                                 <div style="font-size: 9px; color: #666; margin-top: 2px;">
-                                    श्री गायकवाड संभाजी
+                                    ${window.principalName}
                                 </div>
                             </div>
                         </div>
@@ -3964,7 +3964,7 @@
                                         <strong>मुख्याध्यापक</strong>
                                     </div>
                                     <div style="font-size: 0.85rem; color: #666; margin-top: 5px;">
-                                        श्री गायकवाड संभाजी
+                                        {{ principal_name or 'मुख्याध्यापक' }}
                                     </div>
                                 </div>
                             </div>
@@ -4419,7 +4419,7 @@
                                         <strong>मुख्याध्यापक</strong>
                                     </div>
                                     <div style="font-size: 0.85rem; color: #666; margin-top: 5px;">
-                                        श्री गायकवाड संभाजी
+                                        {{ principal_name or 'मुख्याध्यापक' }}
                                     </div>
                                 </div>
                             </div>
