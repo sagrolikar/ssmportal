@@ -9374,19 +9374,14 @@
                                        placeholder="औषध/वैद्यकीय साहित्याचे नाव" required>
                             </div>
                             <div class="col-md-6">
-                                <label for="healthDemandQuantity" class="form-label">प्रमाण *</label>
-                                <input type="text" class="form-control" id="healthDemandQuantity" 
-                                       placeholder="उदा: 100 गोळ्या, 50 बाटल्या" required>
-                            </div>
-                            <div class="col-md-6">
                                 <label for="healthDemandEstimatedCost" class="form-label">अंदाजित किमत *</label>
                                 <input type="number" class="form-control" id="healthDemandEstimatedCost" 
                                        placeholder="₹" required>
                             </div>
-                            <div class="col-md-12">
+                            <div class="col-md-6">
                                 <label for="healthDemandUsageInfo" class="form-label">वापर माहिती *</label>
-                                <textarea class="form-control" id="healthDemandUsageInfo" rows="2" 
-                                          placeholder="या औषध/साहित्याचा वापर कसा आणि कोणासाठी होणार" required></textarea>
+                                <input type="text" class="form-control" id="healthDemandUsageInfo" 
+                                          placeholder="या औषध/साहित्याचा वापर" required>
                             </div>
                             <div class="col-md-6">
                                 <label for="healthDemandStatus" class="form-label">स्थिती</label>
@@ -9415,13 +9410,33 @@
                                 <input type="date" class="form-control" id="healthDemandDate" required>
                             </div>
                             <div class="col-md-6">
-                                <label for="healthDemandSupplier" class="form-label">पुरवठादार</label>
-                                <input type="text" class="form-control" id="healthDemandSupplier" 
+                                <label for="healthDemandContractor" class="form-label">पुरवठादार</label>
+                                <input type="text" class="form-control" id="healthDemandContractor" 
                                        placeholder="औषध पुरवठादार नाव (वैकल्पिक)">
                             </div>
                             <div class="col-md-6">
                                 <label for="healthDemandRequiredDate" class="form-label">आवश्यक दिनांक *</label>
                                 <input type="date" class="form-control" id="healthDemandRequiredDate" required>
+                            </div>
+                            
+                            <!-- QC Meeting Fields (like hostel) -->
+                            <div class="col-12">
+                                <hr>
+                                <h6 class="text-primary"><i class="fas fa-gavel me-1"></i>QC Meeting माहिती (अनिवार्य)</h6>
+                            </div>
+                            <div class="col-md-4">
+                                <label for="healthQcMeetingDate" class="form-label">QC Meeting Date *</label>
+                                <input type="date" class="form-control" id="healthQcMeetingDate" required>
+                            </div>
+                            <div class="col-md-4">
+                                <label for="healthQcMuddaKramank" class="form-label">QC मुद्दा क्रमांक *</label>
+                                <input type="text" class="form-control" id="healthQcMuddaKramank" 
+                                       placeholder="उदा: 5, 12, इ." required>
+                            </div>
+                            <div class="col-md-4">
+                                <label for="healthQcMeetingLink" class="form-label">QC Meeting Link</label>
+                                <input type="text" class="form-control" id="healthQcMeetingLink" 
+                                       placeholder="Meeting PDF/Doc link">
                             </div>
                         </div>
                     </form>
@@ -9438,7 +9453,7 @@
         </div>
     </div>
 
-    <!-- Meeting Announcement Modal -->
+        <!-- Meeting Announcement Modal -->
     <div class="modal fade" id="meetingAnnouncementModal" tabindex="-1" aria-labelledby="meetingAnnouncementModalLabel" aria-hidden="true">
         <div class="modal-dialog modal-xl">
             <div class="modal-content">
@@ -12334,48 +12349,59 @@
             }
         });
 
-        // Submit Health Department Demand
+        // Submit Health Department Demand (like hostel format)
         function submitHealthDemand() {
-            // Get form values
+            // Get form data
             const deptName = document.getElementById('healthDemandDeptName').value;
             const itemName = document.getElementById('healthDemandItemName').value;
-            const quantity = document.getElementById('healthDemandQuantity').value;
             const estimatedCost = document.getElementById('healthDemandEstimatedCost').value;
             const usageInfo = document.getElementById('healthDemandUsageInfo').value;
             const status = document.getElementById('healthDemandStatus').value;
             const priority = document.getElementById('healthDemandPriority').value;
             const requester = document.getElementById('healthDemandRequestedBy').value;
             const demandDate = document.getElementById('healthDemandDate').value;
-            const supplier = document.getElementById('healthDemandSupplier').value;
+            const contractor = document.getElementById('healthDemandContractor').value;
             const requiredDate = document.getElementById('healthDemandRequiredDate').value;
-
+            
             // Validate required fields
-            if (!itemName || !quantity || !estimatedCost || !usageInfo || !requester || !demandDate || !requiredDate) {
+            if (!deptName || !itemName || !estimatedCost || !usageInfo || !priority || !requester || !demandDate || !requiredDate) {
                 showNotification('कृपया सर्व आवश्यक फील्ड भरा!', 'warning');
                 return;
             }
-
-            // Create demand data object
+            
+            // Get QC Meeting fields
+            const qcMeetingDate = document.getElementById('healthQcMeetingDate').value;
+            const qcMuddaKramank = document.getElementById('healthQcMuddaKramank').value;
+            const qcMeetingLink = document.getElementById('healthQcMeetingLink') ? document.getElementById('healthQcMeetingLink').value : '';
+            
+            // Validate QC fields (mandatory)
+            if (!qcMeetingDate || !qcMuddaKramank) {
+                showNotification('कृपया QC Meeting Date आणि QC मुद्दा क्रमांक भरा! (अनिवार्य)', 'warning');
+                return;
+            }
+            
+            // Prepare data for API - use health department format
             const demandData = {
-                department: 'HEALTH',
-                sub_department: deptName,
+                dept_name: deptName + ' (आरोग्य विभाग)',
+                dept_code: 'HEALTH',
                 item_name: itemName,
-                quantity: quantity,
-                estimated_cost: parseFloat(estimatedCost),
+                estimated_cost: estimatedCost,
                 usage_info: usageInfo,
                 status: status,
                 priority: priority,
-                requested_by: requester,
+                requester: requester,
                 demand_date: demandDate,
-                supplier: supplier,
+                contractor: contractor,
                 required_date: requiredDate,
-                type: 'health_demand'
+                qc_meeting_date: qcMeetingDate,
+                qc_mudda_kramank: qcMuddaKramank,
+                qc_meeting_link: qcMeetingLink
             };
-
+            
             console.log('Health Demand submitted:', demandData);
-
-            // Submit to server
-            fetch('/org/submit_demand', {
+            
+            // Send to backend API (same as hostel)
+            fetch('/api/submit-department-demand', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
