@@ -90,11 +90,11 @@
                 <i class="fas fa-sms"></i> SMS शीट डाउनलोड
             </a>
             <div class="navbar-nav ms-auto">
-                <a href="/dashboard?dept=SCSHS" class="btn btn-outline-light me-2">
+                <a href="/dashboard?dept={{ dept|default('SCSHS') }}" class="btn btn-outline-light me-2">
                     <i class="fas fa-arrow-left"></i> Social Media Portal
                 </a>
-                <a href="/dashboard?dept=SCSHS" class="btn btn-outline-light">
-                    <i class="fas fa-share-alt"></i> SCSHS Dashboard
+                <a href="/{{ dept|default('SCSHS')|lower }}-dashboard" class="btn btn-outline-light">
+                    <i class="fas fa-tachometer-alt"></i> {% if dept == 'JBS' %}JBS{% else %}SCSHS{% endif %} Dashboard
                 </a>
             </div>
         </div>

@@ -9710,6 +9710,9 @@ def sms_sheet():
     import os
     import glob
     
+    # Get referring department from query param or session
+    dept = request.args.get('dept', session.get('logged_in_department', 'SCSHS'))
+    
     # Count students by class from uploaded data
     class_counts = {
         'class_10_count': 0,
@@ -9770,7 +9773,7 @@ def sms_sheet():
         }
         print("📊 SMS Sheet: Using demo counts (no student data found)")
     
-    return render_template('sms_sheet.html', **class_counts)
+    return render_template('sms_sheet.html', dept=dept, **class_counts)
 
 @app.route('/school-reports/sms-sheet/<class_name>')
 @app.route('/school-reports/sms-sheet/<class_name>/<division>')
