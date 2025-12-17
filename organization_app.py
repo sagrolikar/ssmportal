@@ -5981,9 +5981,30 @@ def progress_report_card(roll_no):
                     'grade': v3_pratyakshik_data['grade']
                 })
         else:
-            # No Subject Management data - empty subjects list
+            # No Subject Management data - use marks_data keys as subjects (fallback for JBS 1st-4th)
             print(f"⚠️ No Subject Management data found for {standard} {division} {exam_title}")
             subjects = []
+            
+            # Fallback: Generate subjects from marks_data if available
+            if marks_data:
+                print(f"📋 Using marks data fallback: {list(marks_data.keys())}")
+                for subject_name, mark_info in marks_data.items():
+                    if uses_akarik and isinstance(mark_info, dict):
+                        # अकारिक format: {marks: X, grade: Y}
+                        mark = mark_info.get('marks', 0)
+                        db_grade = mark_info.get('grade', '')
+                        grade = convert_marathi_grade_to_english(db_grade) if db_grade else get_grade(mark, 100)
+                    else:
+                        mark = mark_info if isinstance(mark_info, (int, float)) else 0
+                        grade = get_grade(mark, 100)
+                    
+                    subjects.append({
+                        'name': subject_name,
+                        'marks': mark,
+                        'max_marks': 100,
+                        'grade': grade
+                    })
+                print(f"✅ Created {len(subjects)} subjects from marks data")
         
         # Calculate totals (exclude grade-only subjects like कला, कार्यानुभव, शा. शिक्षण)
         total_marks = sum(s['marks'] for s in subjects if s['marks'] != 'A' and not s.get('is_grade_only', False))
