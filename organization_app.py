@@ -4319,8 +4319,9 @@ def load_first_term_marks(roll_no, class_standard):
         # Extract numeric standard (5th -> 5, 10th -> 10)
         standard_num = int(standard.replace('th', '').replace('st', '').replace('nd', '').replace('rd', ''))
         
-        # 5th to 8th: Use AkarikSankalitMarks (एकूण column 14 & श्रेणी column 15)
-        if 5 <= standard_num <= 8:
+        # 1st to 8th: Use AkarikSankalitMarks (एकूण column 14 & श्रेणी column 15)
+        # This includes JBS classes (1st-4th) and primary classes (5th-8th)
+        if 1 <= standard_num <= 8:
             print(f"🔍 Loading first term एकूण marks from AkarikSankalitMarks for {standard} {division}")
             
             marks_entries = AkarikSankalitMarks.query.filter_by(
@@ -4398,8 +4399,9 @@ def load_second_term_marks(roll_no, class_standard):
         # Extract numeric standard (5th -> 5, 10th -> 10)
         standard_num = int(standard.replace('th', '').replace('st', '').replace('nd', '').replace('rd', ''))
         
-        # 5th to 8th: Use AkarikSankalitMarks (एकूण column 14 & श्रेणी column 15)
-        if 5 <= standard_num <= 8:
+        # 1st to 8th: Use AkarikSankalitMarks (एकूण column 14 & श्रेणी column 15)
+        # This includes JBS classes (1st-4th) and primary classes (5th-8th)
+        if 1 <= standard_num <= 8:
             print(f"🔍 Loading second term एकूण marks from AkarikSankalitMarks for {standard} {division}")
             
             marks_entries = AkarikSankalitMarks.query.filter_by(
@@ -5597,9 +5599,9 @@ def progress_report_card(roll_no):
     
     # Process student data if found
     if student_data:
-        # Determine if class uses अकारिक system (5th-8th) or traditional system (9th-12th)
+        # Determine if class uses अकारिक system (1st-8th including JBS) or traditional system (9th-12th)
         standard_num = int(standard.replace('th', '').replace('st', '').replace('nd', '').replace('rd', ''))
-        uses_akarik = (5 <= standard_num <= 8)
+        uses_akarik = (1 <= standard_num <= 8)
         
         # Load marks based on exam type
         if exam_type == 'first':
