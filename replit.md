@@ -22,7 +22,8 @@ CRITICAL: All student content, uploaded data, marks, and user information must r
 - **Core Features**: Dual receipt printing (A4 optimized), Excel import/export (Marathi support), SMS notifications, comprehensive reporting, school branding, QR code generation, class-based access control, multi-departmental support, dynamic department activation/deactivation. Includes intelligent marks preservation, percentage calculation, smart reactivation of soft-deleted subjects, automatic best student and comprehensive class statistics generation.
 - **Design Patterns**: Separation of Concerns, integrating organizational website, fee system, and student report system.
 - **Automatic Backup System**: Complete automatic backup solution with change detection, background processing (every 2 hours), comprehensive coverage (database, files, configurations), and ZIP archival.
-- **SMS Sheet Generation**: Dual-route architecture with consistent subject ordering from Subject Management configuration with intelligent fallback ordering and dynamic subject combination logic (e.g., Math 1+2 = Math).
+- **SMS Sheet Generation**: Dual-route architecture with consistent subject ordering from Subject Management configuration with intelligent fallback ordering and dynamic subject combination logic (e.g., Math 1+2 = Math). Fixed class number matching (e.g., "3rd" → "3") for proper filtering.
+- **Progress Card Fallback**: When Subject Management is not configured for a class, system auto-generates subjects from marks data (supports JBS 1st-8th grades without manual Subject Management setup).
 
 ### Frontend
 - **UI Framework**: Bootstrap 5.3.0 with custom CSS
