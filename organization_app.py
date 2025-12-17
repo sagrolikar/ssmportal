@@ -4145,19 +4145,45 @@ def school_reports_ahwal():
     supervisor_name = get_supervisor_name_by_class(teacher_class.split(' ')[0] if teacher_class else '5th', teacher_class)
     print(f"🎯 AHWAL PAGE: Class={teacher_class}, Supervisor={supervisor_name}")
     
+    # 🔥 Load class profile for school_name, principal_name etc.
+    class_profile = {}
+    profile_file = 'class_profile.json'
+    if os.path.exists(profile_file):
+        try:
+            with open(profile_file, 'r', encoding='utf-8') as f:
+                all_profiles = json.load(f)
+                if teacher_class in all_profiles:
+                    class_profile = all_profiles[teacher_class]
+                    print(f"✅ AHWAL: Loaded class profile for {teacher_class}: {class_profile}")
+        except Exception as e:
+            print(f"❌ AHWAL: Error loading class profile: {e}")
+    
+    # Get profile values with fallbacks based on department
+    teacher_dept = session.get('teacher_department', 'SCSHS')
+    profile_school_name = class_profile.get('school_name', 
+        'श्री छत्रपती शिवाजी जूनियर बेसिक स्कूल (मेघाली)' if teacher_dept == 'JBS' 
+        else 'श्री छत्रपति शिवाजी हायस्कूल व जूनियर कॉलेज सागरोळी')
+    profile_principal_name = class_profile.get('principal_name',
+        'श्री भगवान गिरगावकर' if teacher_dept == 'JBS'
+        else 'मुख्याध्यापक')
+    profile_supervisor_name = class_profile.get('supervisor_name', supervisor_name)
+    profile_teacher_name = class_profile.get('teacher_name', teacher_name)
+    
     return render_template('school_reports_ahwal.html', 
                          students=all_students,
                          teacher_class=teacher_class,
-                         teacher_name=teacher_name,
+                         teacher_name=profile_teacher_name,
                          teacher_subject=teacher_subject,
-                         supervisor_name=supervisor_name,
+                         supervisor_name=profile_supervisor_name,
                          is_master_admin=is_master_admin,
                          cache_buster=cache_buster,
                          dynamic_subjects=dynamic_subjects,
                          subject_field_mapping=subject_field_mapping,
                          tab_type=tab_type,
                          test_param=test_param,
-                         teacher_department=session.get('teacher_department', 'SCSHS'))
+                         teacher_department=teacher_dept,
+                         school_name=profile_school_name,
+                         principal_name=profile_principal_name)
 
 def get_profile_name(field_name, default_name, class_name=None):
     """Get name from saved class profile or return default"""

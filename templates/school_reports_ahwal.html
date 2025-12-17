@@ -899,14 +899,10 @@
         // Set teacher class for conditional logic
         window.teacherClass = '{{ teacher_class }}';
         
-        // 🏫 Department-specific school name and principal
+        // 🏫 School name and principal from saved profile
         window.teacherDepartment = '{{ teacher_department|default("SCSHS") }}';
-        window.schoolName = window.teacherDepartment === 'JBS' 
-            ? 'श्री छत्रपती शिवाजी जूनियर बेसिक स्कूल (मेघाली)' 
-            : 'Shri Chhatrapati Shivaji Highschool & Jr. College Sagroli';
-        window.principalName = window.teacherDepartment === 'JBS' 
-            ? 'श्री भगवान गिरगावकर' 
-            : 'मुख्याध्यापक';
+        window.schoolName = '{{ school_name|default("श्री छत्रपति शिवाजी हायस्कूल व जूनियर कॉलेज सागरोळी") }}';
+        window.principalName = '{{ principal_name|default("मुख्याध्यापक") }}';
         
         // Auto-show content if tab_type parameter is present
         document.addEventListener('DOMContentLoaded', function() {
