@@ -899,6 +899,15 @@
         // Set teacher class for conditional logic
         window.teacherClass = '{{ teacher_class }}';
         
+        // 🏫 Department-specific school name and principal
+        window.teacherDepartment = '{{ teacher_department|default("SCSHS") }}';
+        window.schoolName = window.teacherDepartment === 'JBS' 
+            ? 'श्री छत्रपती शिवाजी जूनियर बेसिक स्कूल (मेघाली)' 
+            : 'Shri Chhatrapati Shivaji Highschool & Jr. College Sagroli';
+        window.principalName = window.teacherDepartment === 'JBS' 
+            ? 'श्री भगवान गिरगावकर' 
+            : 'मुख्याध्यापक';
+        
         // Auto-show content if tab_type parameter is present
         document.addEventListener('DOMContentLoaded', function() {
             const urlParams = new URLSearchParams(window.location.search);
@@ -2587,7 +2596,7 @@
                     </head>
                     <body>
                         <div class="header">
-                            <div class="title">Shri Chhatrapati Shivaji Highschool & Jr. College Sagroli</div>
+                            <div class="title">${window.schoolName}</div>
                             <div class="subtitle">घटक चाचणी आहवाल - ${testNo}</div>
                             <div style="margin-top: 10px;">वर्ग: ${(() => {
                                 // Check if this is an All Student PDF by looking at current table rows
@@ -2899,7 +2908,7 @@
                         
                         <div class="footer" style="margin-top: 20px;">
                             <div>Generated on: ${new Date().toLocaleString('hi-IN')}</div>
-                            <div>© Shri Chhatrapati Shivaji Highschool & Jr. College Sagroli</div>
+                            <div>© ${window.schoolName}</div>
                             <div style="font-size: 10px; margin-top: 5px; color: #666;">@software Developed by CVR lab ssm Shitalkumar Joshi</div>
                         </div>
                     </body>
@@ -3588,7 +3597,7 @@
                 let reportHTML = `
                     <div class="unit-test-report">
                         <div class="text-center mb-4">
-                            <h3 style="color: #4CAF50; font-weight: bold;">Shri Chhatrapati Shivaji Highschool & Jr. College Sagroil</h3>
+                            <h3 style="color: #4CAF50; font-weight: bold;">${window.schoolName}</h3>
                             <h5 class="mt-3" style="color: #FF9800; font-weight: bold;">प्रथम सत्र परीक्षा निकाल</h5>
                             <div class="row mt-3">
                                 <div class="col-md-12"><strong>वर्ग:</strong> ${teacherClass} | <strong>दिनांक:</strong> ${new Date().toLocaleDateString('mr-IN')}</div>
@@ -4043,7 +4052,7 @@
                 let reportHTML = `
                     <div class="unit-test-report">
                         <div class="text-center mb-4">
-                            <h3 style="color: #2196F3; font-weight: bold;">Shri Chhatrapati Shivaji Highschool & Jr. College Sagroil</h3>
+                            <h3 style="color: #2196F3; font-weight: bold;">${window.schoolName}</h3>
                             <h5 class="mt-3" style="color: #FF9800; font-weight: bold;">द्वितीय सत्र परीक्षा निकाल</h5>
                             <div class="row mt-3">
                                 <div class="col-md-12"><strong>वर्ग:</strong> ${teacherClass} | <strong>दिनांक:</strong> ${new Date().toLocaleDateString('mr-IN')}</div>

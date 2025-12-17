@@ -4156,7 +4156,8 @@ def school_reports_ahwal():
                          dynamic_subjects=dynamic_subjects,
                          subject_field_mapping=subject_field_mapping,
                          tab_type=tab_type,
-                         test_param=test_param)
+                         test_param=test_param,
+                         teacher_department=session.get('teacher_department', 'SCSHS'))
 
 def get_profile_name(field_name, default_name, class_name=None):
     """Get name from saved class profile or return default"""
