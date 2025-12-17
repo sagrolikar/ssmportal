@@ -13464,7 +13464,7 @@ def central_demand_tracking():
             dept_full_name = department_mapping.get(demand.department, demand.department)
             formatted_demand = {
                 'id': demand.id,
-                'विभागाचे_नाव': f"{demand.department} - {dept_full_name}",
+                'विभागाचे_नाव': dept_full_name,
                 'department_code': demand.department,
                 'वस्तूचे_नाव': demand.item_name,
                 'किमत': f'₹{demand.estimated_amount:,.0f}',
@@ -13543,7 +13543,7 @@ def demand_management():
             dept_full_name = department_mapping.get(demand.department, demand.department)
             formatted_demand = {
                 'id': demand.id,
-                'विभागाचे_नाव': f"{demand.department} - {dept_full_name}",
+                'विभागाचे_नाव': dept_full_name,
                 'department_code': demand.department,
                 'वस्तूचे_नाव': demand.item_name,
                 'किमत': f'₹{demand.estimated_amount:,.0f}',
@@ -14145,7 +14145,7 @@ def export_demands_excel():
             data = [
                 row,  # Serial number
                 demand.created_at.strftime('%d-%m-%Y') if demand.created_at else '',
-                f"{demand.department} - {dept_name}",
+                dept_name,
                 demand.item_name or '',
                 demand.estimated_amount or 0,
                 demand.description or '',
