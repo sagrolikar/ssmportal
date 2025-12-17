@@ -1032,7 +1032,7 @@
                 </li>
                 {% elif department.code == 'JBS' %}
                 <li class="nav-item" role="presentation">
-                    <button class="nav-link" id="social-media-jbs-tab" onclick="authenticateSocialMedia(); return false;" type="button" role="tab">
+                    <button class="nav-link" id="social-media-jbs-tab" onclick="authenticateSocialMediaJBS(); return false;" type="button" role="tab">
                         <i class="fas fa-share-alt"></i> सोशल मीडिया
                     </button>
                 </li>
@@ -28107,6 +28107,19 @@ Check browser console for detailed logs.`);
             showSocialMediaLoginModal();
             
             return false; // Prevent immediate tab switch, let modal handle it
+        }
+        
+        // JBS Social Media Authentication Function
+        function authenticateSocialMediaJBS() {
+            console.log('📱 JBS Social Media authentication called');
+            
+            // Store context for JBS tab
+            window.socialMediaTargetTab = 'social-media-jbs';
+            
+            // Show beautiful social media login modal
+            showSocialMediaLoginModal();
+            
+            return false;
         }
         
         // Alumni Tab Authentication Function
