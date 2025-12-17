@@ -2993,7 +2993,8 @@ def school_reports_dashboard():
             }
     
     return render_template('report_dashboard.html', 
-                         stats=stats)
+                         stats=stats,
+                         teacher_department=session.get('teacher_department', 'SCSHS'))
 
 @app.route('/school-reports/students')
 def school_report_students():
@@ -3267,6 +3268,7 @@ def school_report_students():
         'is_teacher_access': session.get('teacher_logged_in', False)
     }
     
+    context['teacher_department'] = session.get('teacher_department', 'SCSHS')
     return render_template('report_students.html', **context)
 
 @app.route('/school-reports/subjects')  
@@ -3331,7 +3333,7 @@ def school_report_subjects():
         print(f"❌ Error loading subjects from database: {e}")
         all_subjects = []
     
-    return render_template('report_subjects.html', subjects=all_subjects, teacher_class=teacher_class)
+    return render_template('report_subjects.html', subjects=all_subjects, teacher_class=teacher_class, teacher_department=session.get('teacher_department', 'SCSHS'))
 
 @app.route('/school-reports/exams')
 def school_report_exams():
@@ -3384,7 +3386,7 @@ def school_report_exams():
                 setattr(self, key, value)
     
     exam_objects = [ExamObj(e) for e in exams]
-    return render_template('report_exams.html', exams=exam_objects)
+    return render_template('report_exams.html', exams=exam_objects, teacher_department=session.get('teacher_department', 'SCSHS'))
 
 @app.route('/school-reports/exam-schedule')
 def exam_schedule():
@@ -11825,7 +11827,7 @@ def school_report_analytics():
             {'subject': 'इंग्रजी', 'avg_marks': 75.8, 'pass_rate': 87}
         ]
     }
-    return render_template('report_analytics.html', analytics=analytics_data)
+    return render_template('report_analytics.html', analytics=analytics_data, teacher_department=session.get('teacher_department', 'SCSHS'))
 
 @app.route('/school-reports/students-detailed')
 def school_students():
