@@ -13906,6 +13906,9 @@ def submit_department_demand():
         if data.get('dept_code') == 'SANTHA_HOSTEL':
             # Store hostel name directly (e.g., "ANAND BALGRAM HOSTEL (वस्तीगृह)")
             dept_code = data.get('dept_name', 'SANTHA_HOSTEL')
+        elif data.get('dept_code') == 'HEALTH':
+            # Health department demands - use HEALTH code
+            dept_code = 'HEALTH'
         else:
             dept_code = dept_name_to_code.get(data.get('dept_name'), user_dept)
         
