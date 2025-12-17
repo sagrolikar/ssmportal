@@ -9155,8 +9155,8 @@ def api_add_subject():
                 'error': 'वर्ग आणि विभाग आवश्यक आहे!'
             }), 400
         
-        # Add 'th' suffix if not present
-        if not standard.endswith('th'):
+        # Add ordinal suffix if not present (handle st, nd, rd, th correctly)
+        if not any(standard.endswith(suffix) for suffix in ['st', 'nd', 'rd', 'th']):
             standard = f"{standard}th"
         
         # Generate code if not provided
