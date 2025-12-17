@@ -10352,8 +10352,9 @@ def download_filtered_sms_sheet():
                 else:
                     student_class = ''
                 
-                # Clean class_name to match - remove 'th' suffix
-                clean_class_name = selected_class.replace('th', '') if selected_class else ''
+                # Extract number from selected_class to match (e.g., "3rd" -> "3", "5th" -> "5")
+                selected_class_match = re.match(r'(\d+)(?:th|st|nd|rd)?', selected_class) if selected_class else None
+                clean_class_name = selected_class_match.group(1) if selected_class_match else ''
                 
                 # Check if student matches filters (class and division)
                 class_match = (not selected_class or student_class == clean_class_name)
