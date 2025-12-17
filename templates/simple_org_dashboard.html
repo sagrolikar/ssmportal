@@ -859,7 +859,7 @@
                     </li>
                     <li class="nav-item" role="presentation">
                         <button class="nav-link ultra-compact-tab" id="health-dept-tab" onclick="return checkSanthaTabAccess('health', event)" type="button" role="tab">
-                            <i class="fas fa-heartbeat"></i><br><small>आरोग्य विभाग</small>
+                            <i class="fas fa-heartbeat"></i><br><small>संजीवनी आरोग्य मंदिर</small>
                         </button>
                     </li>
                     {% if department.code == 'SANTHA' %}
@@ -3857,7 +3857,7 @@
                                                     <option value="VSC">वेदायन सायन्स सेंटर</option>
                                                     <option value="GHM">गेस्ट हाऊस मॅनेजमेंट</option>
                                                     <option value="SANTHA_HOSTEL">वस्तीगृह विभाग</option>
-                                                    <option value="HEALTH">आरोग्य विभाग</option>
+                                                    <option value="HEALTH">संजीवनी आरोग्य मंदिर</option>
                                                 </select>
                                             </div>
                                             <div class="col-md-3">
@@ -4545,7 +4545,7 @@
                         <div class="col-12">
                             <div class="system-card p-4">
                                 <div class="d-flex justify-content-between align-items-center mb-3">
-                                    <h4><i class="fas fa-heartbeat text-danger me-2"></i>आरोग्य विभाग व्यवस्थापन</h4>
+                                    <h4><i class="fas fa-heartbeat text-danger me-2"></i>संजीवनी आरोग्य मंदिर व्यवस्थापन</h4>
                                     <button onclick="santhaTabLogout('health')" class="btn btn-outline-danger btn-sm">
                                         <i class="fas fa-sign-out-alt me-1"></i>Logout
                                     </button>
@@ -4835,7 +4835,7 @@
                                     
                                     <!-- Health Stock Tab -->
                                     <div class="tab-pane fade" id="health-stock" role="tabpanel" style="display: none;">
-                                        <h5 class="mb-3"><i class="fas fa-boxes text-warning me-2"></i>आरोग्य विभाग साठा व्यवस्थापन</h5>
+                                        <h5 class="mb-3"><i class="fas fa-boxes text-warning me-2"></i>संजीवनी आरोग्य मंदिर साठा व्यवस्थापन</h5>
                                         <p class="text-muted mb-3">औषधे आणि वैद्यकीय साहित्य स्टॉक व्यवस्थापन - Excel upload/download सह</p>
                                         
                                         <!-- Stock Upload Section -->
@@ -4890,7 +4890,7 @@
                                         <!-- Stock Table with SCSHS-style features -->
                                         <div class="card">
                                             <div class="card-header bg-success text-white">
-                                                <h5 class="mb-0"><i class="fas fa-boxes me-2"></i>आरोग्य विभाग स्टॉक यादी</h5>
+                                                <h5 class="mb-0"><i class="fas fa-boxes me-2"></i>संजीवनी आरोग्य मंदिर स्टॉक यादी</h5>
                                             </div>
                                             <div class="card-body">
                                                 <div class="row mb-3">
@@ -9351,7 +9351,7 @@
             <div class="modal-content">
                 <div class="modal-header" style="background: linear-gradient(135deg, #e91e63, #c2185b); color: white;">
                     <h5 class="modal-title" id="healthDemandModalLabel">
-                        <i class="fas fa-heartbeat me-2"></i>आरोग्य विभाग - नवीन मागणी जोडा
+                        <i class="fas fa-heartbeat me-2"></i>संजीवनी आरोग्य मंदिर - नवीन मागणी जोडा
                     </h5>
                     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
@@ -12382,7 +12382,7 @@
             
             // Prepare data for API - use health department format
             const demandData = {
-                dept_name: deptName + ' (आरोग्य विभाग)',
+                dept_name: deptName + ' (संजीवनी आरोग्य मंदिर)',
                 dept_code: 'HEALTH',
                 item_name: itemName,
                 estimated_cost: estimatedCost,
@@ -12419,7 +12419,7 @@
                     document.getElementById('healthDemandDate').value = new Date().toISOString().split('T')[0];
                     
                     // Show success message
-                    showNotification(data.message || 'आरोग्य विभाग मागणी यशस्वीरित्या नोंदवली!', 'success');
+                    showNotification(data.message || 'संजीवनी आरोग्य मंदिर मागणी यशस्वीरित्या नोंदवली!', 'success');
                 } else {
                     showNotification(data.message || 'मागणी नोंदवताना त्रुटी आली!', 'danger');
                 }
@@ -25172,7 +25172,7 @@ Check browser console for detailed logs.`);
             '#stock': { username: 'stock', password: 'stock123', name: 'स्टॉक रेकॉर्ड' },
             '#library': { username: 'library', password: 'lib123', name: 'ग्रंथालय व्यवस्थापन' },
             '#izest-junior-college': { username: 'izest', password: 'izest123', name: 'जुनिअर कॉलेज (iZest)' },
-            '#health': { username: 'health', password: 'health123', name: 'आरोग्य विभाग' },
+            '#health': { username: 'health', password: 'health123', name: 'संजीवनी आरोग्य मंदिर' },
             '#canteen': { username: 'canteen', password: 'canteen123', name: 'कॅन्टीन व्यवस्थापन' },
             '#guest-house': { username: 'guest', password: 'guest123', name: 'गेस्ट हाऊस' },
             '#fund-collection': { username: 'fund', password: 'fund123', name: 'निधी संकलन' },
@@ -28454,7 +28454,7 @@ Check browser console for detailed logs.`);
                     <div style="margin-bottom: 30px;">
                         <i class="fas fa-heartbeat" style="font-size: 4rem; color: #d63031; margin-bottom: 20px;"></i>
                         <h3 style="color: #2c3e50; font-weight: bold; margin-bottom: 10px;">
-                            आरोग्य विभाग व्यवस्थापन
+                            संजीवनी आरोग्य मंदिर व्यवस्थापन
                         </h3>
                         <p style="color: #7f8c8d; margin-bottom: 0;">
                             विद्यार्थी आरोग्य रेकॉर्ड आणि प्रिस्क्रिप्शन व्यवस्थापन
@@ -28593,8 +28593,8 @@ Check browser console for detailed logs.`);
             
             // Show success message with master admin indication
             const msg = document.querySelector('#healthPassword').value === '2554' ? 
-                '✅ मास्टर प्रवेश मंजूर! (Master Access)\n\nआरोग्य विभागात स्वागत आहे.\n\nतुम्हाला सर्व departments मध्ये full access आहे.' :
-                '✅ आरोग्य विभाग मध्ये यशस्वी login!\n\n🏥 विद्यार्थी आरोग्य रेकॉर्ड\n💊 प्रिस्क्रिप्शन व्यवस्थापन\n📊 आरोग्य अहवाल\n\nसर्व features उपलब्ध आहेत.';
+                '✅ मास्टर प्रवेश मंजूर! (Master Access)\n\nसंजीवनी आरोग्य मंदिरात स्वागत आहे.\n\nतुम्हाला सर्व departments मध्ये full access आहे.' :
+                '✅ संजीवनी आरोग्य मंदिर मध्ये यशस्वी login!\n\n🏥 विद्यार्थी आरोग्य रेकॉर्ड\n💊 प्रिस्क्रिप्शन व्यवस्थापन\n📊 आरोग्य अहवाल\n\nसर्व features उपलब्ध आहेत.';
             setTimeout(() => {
                 alert(msg);
             }, 300);
@@ -29306,7 +29306,7 @@ Check browser console for detailed logs.`);
                     color: '#FF4500'
                 },
                 health: { 
-                    name: 'आरोग्य विभाग', 
+                    name: 'संजीवनी आरोग्य मंदिर', 
                     icon: 'fas fa-heartbeat', 
                     password: 'health123',
                     color: '#DC143C'
@@ -32313,7 +32313,7 @@ Check browser console for detailed logs.`);
                 { name: 'वाहन विभाग', code: 'vehicle', password: 'vehicle123' },
                 { name: 'कुमार स्टोअर', code: 'store', password: 'store123' },
                 { name: 'वेअर हाऊस', code: 'warehouse', password: 'warehouse123' },
-                { name: 'आरोग्य विभाग', code: 'health', password: 'health123' },
+                { name: 'संजीवनी आरोग्य मंदिर', code: 'health', password: 'health123' },
                 { name: 'कार्य प्रगती', code: 'tracking', password: 'tracking123' }
             ];
             
