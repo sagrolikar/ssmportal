@@ -14956,9 +14956,13 @@ def approved_stock_entry():
             if not data.get(field):
                 return jsonify({'success': False, 'message': f'{field} आवश्यक आहे'})
         
+        # Get sub_department if provided
+        sub_department = data.get('sub_department', '')
+        
         # Create new stock item for the department
         new_stock = StockItem(
             department=data['department'],
+            sub_department=sub_department,
             item_name=data['item_name'],
             category=data['category'],
             quantity=int(data['quantity']),

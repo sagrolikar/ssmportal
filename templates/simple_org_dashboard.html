@@ -3929,10 +3929,10 @@
                                         
                                         <form id="approvedStockEntryForm">
                                             <div class="row">
-                                                <div class="col-md-4">
+                                                <div class="col-md-3">
                                                     <div class="mb-3">
                                                         <label class="form-label"><strong>विभाग निवडा <span class="text-danger">*</span></strong></label>
-                                                        <select class="form-control" id="approvedDeptSelect" required>
+                                                        <select class="form-control" id="approvedDeptSelect" onchange="loadApprovedSubDepts(this.value)" required>
                                                             <option value="">-- विभाग निवडा --</option>
                                                             <option value="SCSHS">श्री छत्रपति शिवाजी हायस्कूल</option>
                                                             <option value="BBA">बीबीए कॉलेज</option>
@@ -3950,13 +3950,21 @@
                                                         </select>
                                                     </div>
                                                 </div>
-                                                <div class="col-md-4">
+                                                <div class="col-md-3">
+                                                    <div class="mb-3">
+                                                        <label class="form-label"><strong>उप-विभाग निवडा</strong></label>
+                                                        <select class="form-control" id="approvedSubDeptSelect">
+                                                            <option value="">-- सर्व उप-विभाग --</option>
+                                                        </select>
+                                                    </div>
+                                                </div>
+                                                <div class="col-md-3">
                                                     <div class="mb-3">
                                                         <label class="form-label"><strong>वस्तूचे नाव <span class="text-danger">*</span></strong></label>
                                                         <input type="text" class="form-control" id="approvedItemName" placeholder="वस्तूचे नाव टाका" required>
                                                     </div>
                                                 </div>
-                                                <div class="col-md-4">
+                                                <div class="col-md-3">
                                                     <div class="mb-3">
                                                         <label class="form-label"><strong>श्रेणी <span class="text-danger">*</span></strong></label>
                                                         <select class="form-control" id="approvedCategory" required>
@@ -38695,6 +38703,29 @@ Check browser console for detailed logs.`);
         
 // Delete stock item
 
+        // Load sub-departments for approved stock entry
+        function loadApprovedSubDepts(dept) {
+            const subDeptSelect = document.getElementById('approvedSubDeptSelect');
+            subDeptSelect.innerHTML = '<option value="">-- सर्व उप-विभाग --</option>';
+            
+            if (!dept) return;
+            
+            // Fetch sub-departments for the selected department
+            fetch(`/api/sub-departments/${dept}`)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success && data.sub_departments) {
+                        data.sub_departments.forEach(subDept => {
+                            const option = document.createElement('option');
+                            option.value = subDept;
+                            option.textContent = subDept;
+                            subDeptSelect.appendChild(option);
+                        });
+                    }
+                })
+                .catch(error => console.log('Sub-department fetch error:', error));
+        }
+        
         // Calculate approved stock total value
         function calculateApprovedTotal() {
             const quantity = parseFloat(document.getElementById('approvedQuantity').value) || 0;
@@ -38747,8 +38778,11 @@ Check browser console for detailed logs.`);
                 return;
             }
             
+            const subDept = document.getElementById('approvedSubDeptSelect').value;
+            
             const formData = {
                 department: dept,
+                sub_department: subDept,
                 item_name: itemName,
                 category: category,
                 quantity: quantity,
