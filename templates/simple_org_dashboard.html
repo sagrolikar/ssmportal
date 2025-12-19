@@ -38806,9 +38806,11 @@ Check browser console for detailed logs.`);
             .then(response => response.json())
             .then(data => {
                 if (data.success) {
+                    alert('✅ वस्तू विभागाच्या स्टॉक मध्ये यशस्वीरित्या नोंद झाली!');
                     showAlert('वस्तू विभागाच्या स्टॉक मध्ये यशस्वीरित्या नोंद झाली!', 'success');
                     document.getElementById('approvedStockEntryForm').reset();
                     document.getElementById('approvedTotalValue').value = '';
+                    document.getElementById('approvedSubDeptSelect').innerHTML = '<option value="">-- सर्व उप-विभाग --</option>';
                 } else {
                     showAlert('त्रुटी: ' + data.message, 'danger');
                 }
