@@ -38806,8 +38806,14 @@ Check browser console for detailed logs.`);
             .then(response => response.json())
             .then(data => {
                 if (data.success) {
-                    alert('✅ वस्तू विभागाच्या स्टॉक मध्ये यशस्वीरित्या नोंद झाली!');
-                    showAlert('वस्तू विभागाच्या स्टॉक मध्ये यशस्वीरित्या नोंद झाली!', 'success');
+                    // Show visible success message on page
+                    const successDiv = document.createElement('div');
+                    successDiv.className = 'alert alert-success text-center';
+                    successDiv.style.cssText = 'position:fixed; top:50%; left:50%; transform:translate(-50%,-50%); z-index:99999; padding:30px 50px; font-size:18px; box-shadow:0 5px 20px rgba(0,0,0,0.3); border-radius:10px;';
+                    successDiv.innerHTML = '<i class="fas fa-check-circle fa-2x mb-2"></i><br><strong>✅ यशस्वी!</strong><br>वस्तू विभागाच्या स्टॉक मध्ये नोंद झाली!';
+                    document.body.appendChild(successDiv);
+                    setTimeout(() => successDiv.remove(), 3000);
+                    
                     document.getElementById('approvedStockEntryForm').reset();
                     document.getElementById('approvedTotalValue').value = '';
                     document.getElementById('approvedSubDeptSelect').innerHTML = '<option value="">-- सर्व उप-विभाग --</option>';
