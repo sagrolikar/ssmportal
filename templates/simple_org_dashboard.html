@@ -38694,6 +38694,97 @@ Check browser console for detailed logs.`);
         }
         
 // Delete stock item
+
+        // Calculate approved stock total value
+        function calculateApprovedTotal() {
+            const quantity = parseFloat(document.getElementById('approvedQuantity').value) || 0;
+            const rate = parseFloat(document.getElementById('approvedRatePerUnit').value) || 0;
+            const total = quantity * rate;
+            document.getElementById('approvedTotalValue').value = total.toFixed(2);
+        }
+        
+        // Submit approved stock to department
+        function submitApprovedStock() {
+            const dept = document.getElementById('approvedDeptSelect').value;
+            const itemName = document.getElementById('approvedItemName').value.trim();
+            const category = document.getElementById('approvedCategory').value;
+            const quantity = parseInt(document.getElementById('approvedQuantity').value) || 0;
+            const unit = document.getElementById('approvedUnit').value;
+            const ratePerUnit = parseFloat(document.getElementById('approvedRatePerUnit').value) || 0;
+            const purchaseDate = document.getElementById('approvedPurchaseDate').value;
+            const supplierName = document.getElementById('approvedSupplierName').value.trim();
+            const condition = document.getElementById('approvedCondition').value;
+            const location = document.getElementById('approvedLocation').value.trim();
+            const remarks = document.getElementById('approvedRemarks').value.trim();
+            
+            // Validation
+            if (!dept) {
+                showAlert('कृपया विभाग निवडा', 'warning');
+                return;
+            }
+            if (!itemName) {
+                showAlert('कृपया वस्तूचे नाव टाका', 'warning');
+                return;
+            }
+            if (!category) {
+                showAlert('कृपया श्रेणी निवडा', 'warning');
+                return;
+            }
+            if (quantity <= 0) {
+                showAlert('कृपया योग्य संख्या टाका', 'warning');
+                return;
+            }
+            if (!unit) {
+                showAlert('कृपया एकक निवडा', 'warning');
+                return;
+            }
+            if (ratePerUnit <= 0) {
+                showAlert('कृपया योग्य दर टाका', 'warning');
+                return;
+            }
+            if (!purchaseDate) {
+                showAlert('कृपया खरेदी दिनांक निवडा', 'warning');
+                return;
+            }
+            
+            const formData = {
+                department: dept,
+                item_name: itemName,
+                category: category,
+                quantity: quantity,
+                unit: unit,
+                rate_per_unit: ratePerUnit,
+                total_value: quantity * ratePerUnit,
+                purchase_date: purchaseDate,
+                supplier_name: supplierName,
+                condition_status: condition,
+                location: location,
+                remarks: remarks
+            };
+            
+            fetch('/api/approved-stock-entry', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(formData)
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    showAlert('वस्तू विभागाच्या स्टॉक मध्ये यशस्वीरित्या नोंद झाली!', 'success');
+                    document.getElementById('approvedStockEntryForm').reset();
+                    document.getElementById('approvedTotalValue').value = '';
+                } else {
+                    showAlert('त्रुटी: ' + data.message, 'danger');
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                showAlert('नोंद करताना त्रुटी झाली', 'danger');
+            });
+        }
+        
         // Load warehouse department stock - called on department selection
         function loadWarehouseDeptStock(dept) {
             if (!dept) {

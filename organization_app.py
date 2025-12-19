@@ -14940,6 +14940,56 @@ def download_stock_template():
     except Exception as e:
         return jsonify({'error': f'Template create करता आले नाही: {str(e)}'})
 
+
+@app.route('/api/approved-stock-entry', methods=['POST'])
+def approved_stock_entry():
+    """Add approved stock directly to department's stock table from SANTHA warehouse"""
+    try:
+        from models import StockItem
+        from datetime import datetime
+        
+        data = request.json
+        
+        # Required fields validation
+        required_fields = ['department', 'item_name', 'category', 'quantity', 'unit', 'rate_per_unit', 'purchase_date']
+        for field in required_fields:
+            if not data.get(field):
+                return jsonify({'success': False, 'message': f'{field} आवश्यक आहे'})
+        
+        # Create new stock item for the department
+        new_stock = StockItem(
+            department=data['department'],
+            item_name=data['item_name'],
+            category=data['category'],
+            quantity=int(data['quantity']),
+            unit=data['unit'],
+            rate_per_unit=float(data['rate_per_unit']),
+            total_value=float(data.get('total_value', int(data['quantity']) * float(data['rate_per_unit']))),
+            purchase_date=datetime.strptime(data['purchase_date'], '%Y-%m-%d').date(),
+            supplier_name=data.get('supplier_name', ''),
+            condition_status=data.get('condition_status', 'नवीन'),
+            location=data.get('location', ''),
+            remarks=data.get('remarks', 'मंजूर मागणी - SANTHA खरेदी समिती द्वारे'),
+            uploaded_by='SANTHA Admin',
+            uploaded_at=datetime.now()
+        )
+        
+        db.session.add(new_stock)
+        db.session.commit()
+        
+        print(f"Approved stock entry added: {data['item_name']} to {data['department']}")
+        
+        return jsonify({
+            'success': True, 
+            'message': f"वस्तू {data['department']} विभागाच्या स्टॉक मध्ये यशस्वीरित्या नोंद झाली",
+            'stock_id': new_stock.id
+        })
+        
+    except Exception as e:
+        db.session.rollback()
+        print(f"Error in approved stock entry: {e}")
+        return jsonify({'success': False, 'message': str(e)})
+
 @app.route('/api/get-stock-counts')
 def get_stock_counts():
     """Get stock item counts for all departments"""
