@@ -38711,14 +38711,14 @@ Check browser console for detailed logs.`);
             if (!dept) return;
             
             // Fetch sub-departments for the selected department
-            fetch(`/api/sub-departments/${dept}`)
+            fetch(`/api/get-sub-departments/${dept}`)
                 .then(response => response.json())
                 .then(data => {
                     if (data.success && data.sub_departments) {
                         data.sub_departments.forEach(subDept => {
                             const option = document.createElement('option');
-                            option.value = subDept;
-                            option.textContent = subDept;
+                            option.value = subDept.sub_department_name;
+                            option.textContent = subDept.sub_department_name;
                             subDeptSelect.appendChild(option);
                         });
                     }
