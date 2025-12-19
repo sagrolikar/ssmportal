@@ -65,3 +65,10 @@ CRITICAL: All student content, uploaded data, marks, and user information must r
 ### Domain Configuration
 - Primary access via: `https://ssmportal.net`
 - Backup URL: `https://sanskruti-educational-system-martandmayank12.replit.app`
+## December 19, 2025 Changes
+- Added "मंजूर झालेल्या वस्तूंची विभगात नोंद" section in SANTHA warehouse tab
+- Enables direct entry of approved items to any department's stock without requiring department-side entry
+- Form includes: विभाग, उप-विभाग (dynamic loading), वस्तूचे नाव, श्रेणी, संख्या, एकक, दर, खरेदी दिनांक, पुरवठादार, स्थिती, स्थान, टिप्पणी
+- Auto-calculates total value (संख्या × दर)
+- Shows visible on-page success message (green box in center) instead of browser pop-up
+- All approved items automatically tagged with "मंजूर मागणी - SANTHA खरेदी समिती द्वारे" remark
