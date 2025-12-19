@@ -3918,6 +3918,155 @@
                                     </div>
                                 </div>
                                 
+                                
+                                <!-- मंजूर झालेल्या वस्तूंची विभगात नोंद Section -->
+                                <div class="card border-0 shadow-sm mb-4">
+                                    <div class="card-header bg-success text-white">
+                                        <h5 class="mb-0"><i class="fas fa-check-circle me-2"></i>मंजूर झालेल्या वस्तूंची विभगात नोंद</h5>
+                                    </div>
+                                    <div class="card-body p-3">
+                                        <p class="text-muted mb-3"><i class="fas fa-info-circle me-1"></i>खरेदी समितीने मंजूर केलेल्या वस्तू थेट विभागाच्या स्टॉक मध्ये नोंदविण्यासाठी हा फॉर्म वापरा</p>
+                                        
+                                        <form id="approvedStockEntryForm">
+                                            <div class="row">
+                                                <div class="col-md-4">
+                                                    <div class="mb-3">
+                                                        <label class="form-label"><strong>विभाग निवडा <span class="text-danger">*</span></strong></label>
+                                                        <select class="form-control" id="approvedDeptSelect" required>
+                                                            <option value="">-- विभाग निवडा --</option>
+                                                            <option value="SCSHS">श्री छत्रपति शिवाजी हायस्कूल</option>
+                                                            <option value="BBA">बीबीए कॉलेज</option>
+                                                            <option value="TCS">कन्सेप्ट स्कूल</option>
+                                                            <option value="SCSSV">राजश्री श्री छत्रपति शाहू सैनिक विद्यालय</option>
+                                                            <option value="JBS">श्री छत्रपति शिवाजी जुनिअर बेसिक स्कूल</option>
+                                                            <option value="MES">मिलिनियम स्कूल</option>
+                                                            <option value="KVK">कृषी विज्ञान केंद्र</option>
+                                                            <option value="UVK">उद्यमिता विकास केंद्र</option>
+                                                            <option value="UAC">उत्कर्ष ऍग्रो फूड</option>
+                                                            <option value="VSC">वेदायन सायन्स सेंटर</option>
+                                                            <option value="GHM">गेस्ट हाऊस मॅनेजमेंट</option>
+                                                            <option value="SANTHA_HOSTEL">वस्तीगृह विभाग</option>
+                                                            <option value="HEALTH">संजीवनी आरोग्य मंदिर</option>
+                                                        </select>
+                                                    </div>
+                                                </div>
+                                                <div class="col-md-4">
+                                                    <div class="mb-3">
+                                                        <label class="form-label"><strong>वस्तूचे नाव <span class="text-danger">*</span></strong></label>
+                                                        <input type="text" class="form-control" id="approvedItemName" placeholder="वस्तूचे नाव टाका" required>
+                                                    </div>
+                                                </div>
+                                                <div class="col-md-4">
+                                                    <div class="mb-3">
+                                                        <label class="form-label"><strong>श्रेणी <span class="text-danger">*</span></strong></label>
+                                                        <select class="form-control" id="approvedCategory" required>
+                                                            <option value="">श्रेणी निवडा</option>
+                                                            <option value="बांधकाम साहित्य">बांधकाम साहित्य</option>
+                                                            <option value="स्टेशनरी">स्टेशनरी</option>
+                                                            <option value="इलेक्ट्रॉनिक">इलेक्ट्रॉनिक</option>
+                                                            <option value="खाद्यपदार्थ">खाद्यपदार्थ</option>
+                                                            <option value="फर्निचर">फर्निचर</option>
+                                                            <option value="शैक्षणिक साहित्य">शैक्षणिक साहित्य</option>
+                                                            <option value="क्रीडा साहित्य">क्रीडा साहित्य</option>
+                                                            <option value="प्रयोगशाळा साहित्य">प्रयोगशाळा साहित्य</option>
+                                                            <option value="संगणक उपकरणे">संगणक उपकरणे</option>
+                                                            <option value="विद्युत उपकरणे">विद्युत उपकरणे</option>
+                                                            <option value="स्वच्छता साहित्य">स्वच्छता साहित्य</option>
+                                                            <option value="वैद्यकीय साहित्य">वैद्यकीय साहित्य</option>
+                                                            <option value="इतर">इतर</option>
+                                                        </select>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div class="row">
+                                                <div class="col-md-3">
+                                                    <div class="mb-3">
+                                                        <label class="form-label"><strong>संख्या <span class="text-danger">*</span></strong></label>
+                                                        <input type="number" class="form-control" id="approvedQuantity" placeholder="100" min="1" required onchange="calculateApprovedTotal()">
+                                                    </div>
+                                                </div>
+                                                <div class="col-md-3">
+                                                    <div class="mb-3">
+                                                        <label class="form-label"><strong>एकक <span class="text-danger">*</span></strong></label>
+                                                        <select class="form-control" id="approvedUnit" required>
+                                                            <option value="">एकक निवडा</option>
+                                                            <option value="नग">नग</option>
+                                                            <option value="किलो">किलो</option>
+                                                            <option value="लिटर">लिटर</option>
+                                                            <option value="मीटर">मीटर</option>
+                                                            <option value="बॅग">बॅग</option>
+                                                            <option value="बॉक्स">बॉक्स</option>
+                                                            <option value="सेट">सेट</option>
+                                                            <option value="पॅकेट">पॅकेट</option>
+                                                            <option value="रिम">रिम</option>
+                                                            <option value="जोडी">जोडी</option>
+                                                        </select>
+                                                    </div>
+                                                </div>
+                                                <div class="col-md-3">
+                                                    <div class="mb-3">
+                                                        <label class="form-label"><strong>दराची प्रति एकक (₹) <span class="text-danger">*</span></strong></label>
+                                                        <input type="number" class="form-control" id="approvedRatePerUnit" placeholder="500" min="0" step="0.01" required onchange="calculateApprovedTotal()">
+                                                    </div>
+                                                </div>
+                                                <div class="col-md-3">
+                                                    <div class="mb-3">
+                                                        <label class="form-label"><strong>एकूण मूल्य (₹)</strong></label>
+                                                        <input type="number" class="form-control" id="approvedTotalValue" placeholder="स्वयंचलित गणना" readonly style="background-color: #e9ecef;">
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div class="row">
+                                                <div class="col-md-3">
+                                                    <div class="mb-3">
+                                                        <label class="form-label"><strong>खरेदी दिनांक <span class="text-danger">*</span></strong></label>
+                                                        <input type="date" class="form-control" id="approvedPurchaseDate" required>
+                                                    </div>
+                                                </div>
+                                                <div class="col-md-3">
+                                                    <div class="mb-3">
+                                                        <label class="form-label"><strong>पुरवठादाराचे नाव</strong></label>
+                                                        <input type="text" class="form-control" id="approvedSupplierName" placeholder="पुरवठादाराचे नाव">
+                                                    </div>
+                                                </div>
+                                                <div class="col-md-3">
+                                                    <div class="mb-3">
+                                                        <label class="form-label"><strong>स्थिती</strong></label>
+                                                        <select class="form-control" id="approvedCondition">
+                                                            <option value="नवीन">नवीन</option>
+                                                            <option value="चांगली">चांगली</option>
+                                                            <option value="वापरलेली">वापरलेली</option>
+                                                        </select>
+                                                    </div>
+                                                </div>
+                                                <div class="col-md-3">
+                                                    <div class="mb-3">
+                                                        <label class="form-label"><strong>स्थान</strong></label>
+                                                        <input type="text" class="form-control" id="approvedLocation" placeholder="गोदाम, कार्यालय">
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div class="row">
+                                                <div class="col-12">
+                                                    <div class="mb-3">
+                                                        <label class="form-label"><strong>टिप्पणी</strong></label>
+                                                        <textarea class="form-control" id="approvedRemarks" rows="2" placeholder="अतिरिक्त माहिती किंवा टिप्पणी"></textarea>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div class="row">
+                                                <div class="col-12 text-center">
+                                                    <button type="button" class="btn btn-success btn-lg" onclick="submitApprovedStock()">
+                                                        <i class="fas fa-check-circle me-2"></i>विभागाच्या स्टॉक मध्ये नोंद करा
+                                                    </button>
+                                                    <button type="reset" class="btn btn-secondary btn-lg ms-2">
+                                                        <i class="fas fa-undo me-2"></i>रीसेट
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        </form>
+                                    </div>
+                                </div>
                                 <!-- Direct Stock Entry Modal -->
                                 <div class="modal fade" id="stockEntryModal" tabindex="-1">
                                     <div class="modal-dialog modal-lg">
