@@ -14612,10 +14612,10 @@ def export_department_stock(department):
         # Direct SQL query using organization_app's db
         from sqlalchemy import text
         if filter_location:
-            query = text("SELECT item_name, category, quantity, unit, rate_per_unit, total_value, to_char(purchase_date, 'DD-MM-YYYY') as purchase_dt, supplier_name, condition_status, location, remarks FROM stock_items WHERE department = :dept AND (sub_department = :loc OR location = :loc) ORDER BY uploaded_at DESC")
+            query = text("SELECT item_name, category, quantity, unit, rate_per_unit, total_value, supplier_name, condition_status, sub_department, location, to_char(uploaded_at, 'DD-MM-YYYY HH24:MI') as upload_date FROM stock_items WHERE department = :dept AND (sub_department = :loc OR location = :loc) ORDER BY uploaded_at DESC")
             result = db.session.execute(query, {'dept': department, 'loc': filter_location})
         else:
-            query = text("SELECT item_name, category, quantity, unit, rate_per_unit, total_value, to_char(purchase_date, 'DD-MM-YYYY') as purchase_dt, supplier_name, condition_status, location, remarks FROM stock_items WHERE department = :dept ORDER BY uploaded_at DESC")
+            query = text("SELECT item_name, category, quantity, unit, rate_per_unit, total_value, supplier_name, condition_status, sub_department, location, to_char(uploaded_at, 'DD-MM-YYYY HH24:MI') as upload_date FROM stock_items WHERE department = :dept ORDER BY uploaded_at DESC")
             result = db.session.execute(query, {'dept': department})
         items = result.fetchall()
         
@@ -14639,11 +14639,10 @@ def export_department_stock(department):
                 'एकक': item[3] or '',
                 'दराची प्रति एकक': item[4] or 0,
                 'एकूण मूल्य': item[5] or 0,
-                'खरेदी दिनांक': item[6] or '',
-                'पुरवठादाराचे नाव': item[7] or '',
-                'स्थिती': item[8] or '',
-                'स्थान': item[9] or '',
-                'टिप्पणी': item[10] or ''
+                'पुरवठादाराचे नाव': item[6] or '',
+                'स्थिती': item[7] or '',
+                'स्थान': item[8] or '',
+                'अपलोड दिनांक': item[9] or ''
             })
         
         df = pd.DataFrame(data)
