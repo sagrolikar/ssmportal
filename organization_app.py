@@ -14664,6 +14664,7 @@ def export_department_stock(department):
                 'पुरवठादाराचे नाव': item[6] or '',
                 'स्थिती': item[7] or '',
                 'स्थान': item[8] or item[9] or '',
+                'खरेदी दिनांक': item[10] or '',
                 'अपलोड दिनांक': item[11] or ''
             })
         
