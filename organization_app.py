@@ -14550,6 +14550,27 @@ def upload_stock_excel():
                     print(f"⚠️ Empty department, using session fallback")
                     department = session.get('logged_in_department', 'UNKNOWN')
                 
+                # Parse purchase date from Excel
+                purchase_date_val = None
+                if pd.notna(row.get('खरेदी दिनांक')):
+                    try:
+                        pd_val = row.get('खरेदी दिनांक')
+                        if isinstance(pd_val, str):
+                            # Try different date formats
+                            for fmt in ['%Y-%m-%d', '%d-%m-%Y', '%d/%m/%Y', '%Y/%m/%d']:
+                                try:
+                                    purchase_date_val = datetime.strptime(pd_val.strip(), fmt).date()
+                                    break
+                                except:
+                                    continue
+                        elif hasattr(pd_val, 'date'):
+                            purchase_date_val = pd_val.date()
+                        elif hasattr(pd_val, 'strftime'):
+                            purchase_date_val = pd_val
+                    except Exception as e:
+                        print(f"Date parse error: {e}")
+                        purchase_date_val = None
+                
                 stock_item = StockItem(
                     department=department.upper() if department else 'UNKNOWN',
                     sub_department=sub_department if sub_department else 'मुख्य विभाग',
@@ -14563,6 +14584,7 @@ def upload_stock_excel():
                     condition_status=str(row.get('स्थिती', '')).strip() if pd.notna(row.get('स्थिती')) else None,
                     location=str(row.get('स्थान', '')).strip() if pd.notna(row.get('स्थान')) else None,
                     remarks=str(row.get('टिप्पणी', '')).strip() if pd.notna(row.get('टिप्पणी')) else None,
+                    purchase_date=purchase_date_val,
                     uploaded_by=department,
                     uploaded_at=datetime.now()
                 )
