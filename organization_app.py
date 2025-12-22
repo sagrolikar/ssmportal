@@ -14641,8 +14641,9 @@ def export_department_stock(department):
                 'एकूण मूल्य': item[5] or 0,
                 'पुरवठादाराचे नाव': item[6] or '',
                 'स्थिती': item[7] or '',
-                'स्थान': item[8] or '',
-                'अपलोड दिनांक': item[9] or ''
+                'उप-विभाग': item[8] or '',
+                'स्थान': item[9] or '',
+                'अपलोड दिनांक': item[10] or ''
             })
         
         df = pd.DataFrame(data)
