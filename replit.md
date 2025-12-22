@@ -72,3 +72,8 @@ CRITICAL: All student content, uploaded data, marks, and user information must r
 - Auto-calculates total value (संख्या × दर)
 - Shows visible on-page success message (green box in center) instead of browser pop-up
 - All approved items automatically tagged with "मंजूर मागणी - SANTHA खरेदी समिती द्वारे" remark
+
+## December 22, 2025 Changes
+- Increased "वस्तूचे नाव" field size in demand forms - changed from single-line input to multi-line textarea (4 rows)
+- Allows multiple items to be entered at once in demand requests
+- Updated both department demand form and hostel demand form
