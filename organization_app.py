@@ -14550,27 +14550,6 @@ def upload_stock_excel():
                     print(f"⚠️ Empty department, using session fallback")
                     department = session.get('logged_in_department', 'UNKNOWN')
                 
-                # Parse purchase date from Excel
-                purchase_date_val = None
-                if pd.notna(row.get('खरेदी दिनांक')):
-                    try:
-                        pd_val = row.get('खरेदी दिनांक')
-                        if isinstance(pd_val, str):
-                            # Try different date formats
-                            for fmt in ['%Y-%m-%d', '%d-%m-%Y', '%d/%m/%Y', '%Y/%m/%d']:
-                                try:
-                                    purchase_date_val = datetime.strptime(pd_val.strip(), fmt).date()
-                                    break
-                                except:
-                                    continue
-                        elif hasattr(pd_val, 'date'):
-                            purchase_date_val = pd_val.date()
-                        elif hasattr(pd_val, 'strftime'):
-                            purchase_date_val = pd_val
-                    except Exception as e:
-                        print(f"Date parse error: {e}")
-                        purchase_date_val = None
-                
                 stock_item = StockItem(
                     department=department.upper() if department else 'UNKNOWN',
                     sub_department=sub_department if sub_department else 'मुख्य विभाग',
@@ -14584,7 +14563,6 @@ def upload_stock_excel():
                     condition_status=str(row.get('स्थिती', '')).strip() if pd.notna(row.get('स्थिती')) else None,
                     location=str(row.get('स्थान', '')).strip() if pd.notna(row.get('स्थान')) else None,
                     remarks=str(row.get('टिप्पणी', '')).strip() if pd.notna(row.get('टिप्पणी')) else None,
-                    purchase_date=purchase_date_val,
                     uploaded_by=department,
                     uploaded_at=datetime.now()
                 )
@@ -14634,10 +14612,10 @@ def export_department_stock(department):
         # Direct SQL query using organization_app's db
         from sqlalchemy import text
         if filter_location:
-            query = text("SELECT item_name, category, quantity, unit, rate_per_unit, total_value, supplier_name, condition_status, sub_department, location, to_char(purchase_date, 'DD-MM-YYYY') as purchase_dt, to_char(uploaded_at, 'DD-MM-YYYY HH24:MI') as upload_date FROM stock_items WHERE department = :dept AND (sub_department = :loc OR location = :loc) ORDER BY uploaded_at DESC")
+            query = text("SELECT item_name, category, quantity, unit, rate_per_unit, total_value, supplier_name, condition_status, sub_department, location, to_char(uploaded_at, 'DD-MM-YYYY HH24:MI') as upload_date FROM stock_items WHERE department = :dept AND (sub_department = :loc OR location = :loc) ORDER BY uploaded_at DESC")
             result = db.session.execute(query, {'dept': department, 'loc': filter_location})
         else:
-            query = text("SELECT item_name, category, quantity, unit, rate_per_unit, total_value, supplier_name, condition_status, sub_department, location, to_char(purchase_date, 'DD-MM-YYYY') as purchase_dt, to_char(uploaded_at, 'DD-MM-YYYY HH24:MI') as upload_date FROM stock_items WHERE department = :dept ORDER BY uploaded_at DESC")
+            query = text("SELECT item_name, category, quantity, unit, rate_per_unit, total_value, supplier_name, condition_status, sub_department, location, to_char(uploaded_at, 'DD-MM-YYYY HH24:MI') as upload_date FROM stock_items WHERE department = :dept ORDER BY uploaded_at DESC")
             result = db.session.execute(query, {'dept': department})
         items = result.fetchall()
         
@@ -14663,9 +14641,8 @@ def export_department_stock(department):
                 'एकूण मूल्य': item[5] or 0,
                 'पुरवठादाराचे नाव': item[6] or '',
                 'स्थिती': item[7] or '',
-                'स्थान': item[8] or item[9] or '',
-                'खरेदी दिनांक': item[10] or '',
-                'अपलोड दिनांक': item[11] or ''
+                'स्थान': item[8] or '',
+                'अपलोड दिनांक': item[9] or ''
             })
         
         df = pd.DataFrame(data)
