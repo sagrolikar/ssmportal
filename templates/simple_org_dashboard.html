@@ -2642,7 +2642,7 @@
                                                         </thead>
                                                         <tbody id="hostelStockTableBody">
                                                             <tr>
-                                                                <td colspan="11" class="text-center text-muted">
+                                                                <td colspan="12" class="text-center text-muted">
                                                                     <i class="fas fa-box-open fa-2x mb-2"></i><br>
                                                                     Stock items येथे दिसतील<br>
                                                                     <small>Excel Upload करा किंवा "सध्याची Stock" बटण क्लिक करा</small>
@@ -5098,7 +5098,7 @@
                                                             </tr>
                                                         </thead>
                                                         <tbody id="healthStockTableBody">
-                                                            <tr><td colspan="11" class="text-center text-muted">
+                                                            <tr><td colspan="12" class="text-center text-muted">
                                                                 <i class="fas fa-box-open fa-2x mb-2"></i><br>
                                                                 "सध्याची स्टॉक पहा" बटण क्लिक करा
                                                             </td></tr>
@@ -6521,13 +6521,14 @@
                                                     <th>एकूण मूल्य</th>
                                                     <th>स्थिती</th>
                                                     <th>उप-विभाग</th>
+                                                    <th>खरेदी दिनांक</th>
                                                     <th>upload दिनांक</th>
                                                     <th>QR Code</th>
                                                 </tr>
                                             </thead>
                                             <tbody id="mainStockTableBody">
                                                 <tr>
-                                                    <td colspan="11" class="text-center text-muted">
+                                                    <td colspan="12" class="text-center text-muted">
                                                         <i class="fas fa-box-open fa-2x mb-2"></i><br>
                                                         "सध्याची स्टॉक पहा" बटण क्लिक करा
                                                     </td>
@@ -33432,7 +33433,7 @@ Check browser console for detailed logs.`);
                                         </thead>
                                         <tbody id="topicsTableBody">
                                             <tr>
-                                                <td colspan="11" class="text-center">
+                                                <td colspan="12" class="text-center">
                                                     <div class="spinner-border text-primary" role="status">
                                                         <span class="visually-hidden">Loading...</span>
                                                     </div>
@@ -33484,7 +33485,7 @@ Check browser console for detailed logs.`);
                 }
                 
                 // Show loading state
-                tableBody.innerHTML = '<tr><td colspan="11" class="text-center"><div class="spinner-border text-primary" role="status"></div> Loading...</td></tr>';
+                tableBody.innerHTML = '<tr><td colspan="12" class="text-center"><div class="spinner-border text-primary" role="status"></div> Loading...</td></tr>';
                 
                 fetch('/api/get-coordination-topics')
                     .then(response => {
@@ -33499,12 +33500,12 @@ Check browser console for detailed logs.`);
                             displayCoordinationTopics(data.topics);
                         } else {
                             console.error('❌ Failed to load topics:', data.error || 'Unknown error');
-                            tableBody.innerHTML = '<tr><td colspan="11" class="text-center text-danger">डेटा लोड करताना त्रुटी आली: ' + (data.error || 'Unknown') + '</td></tr>';
+                            tableBody.innerHTML = '<tr><td colspan="12" class="text-center text-danger">डेटा लोड करताना त्रुटी आली: ' + (data.error || 'Unknown') + '</td></tr>';
                         }
                     })
                     .catch(error => {
                         console.error('❌ Network error:', error);
-                        tableBody.innerHTML = '<tr><td colspan="11" class="text-center text-danger">नेटवर्क त्रुटी आली: ' + error.message + '</td></tr>';
+                        tableBody.innerHTML = '<tr><td colspan="12" class="text-center text-danger">नेटवर्क त्रुटी आली: ' + error.message + '</td></tr>';
                     });
             }
             
@@ -33513,7 +33514,7 @@ Check browser console for detailed logs.`);
                 const tableBody = document.getElementById('topicsTableBody');
                 
                 if (topics.length === 0) {
-                    tableBody.innerHTML = '<tr><td colspan="11" class="text-center">कोणतेही समन्वय विषय आढळले नाहीत</td></tr>';
+                    tableBody.innerHTML = '<tr><td colspan="12" class="text-center">कोणतेही समन्वय विषय आढळले नाहीत</td></tr>';
                     return;
                 }
                 
@@ -35339,11 +35340,12 @@ Check browser console for detailed logs.`);
                             <td>₹${totalVal.toFixed(2)}</td>
                             <td><span class="badge ${statusClass}">${statusText}</span></td>
                             <td>${item.location || item.sub_department || '-'}</td>
+                            <td>${item.purchase_date || '-'}</td>
                             <td>${item.uploaded_at || '-'}</td>
                         </tr>
                     `}).join('');
                 } else {
-                    tbody.innerHTML = '<tr><td colspan="10" class="text-center text-muted">अद्याप स्टॉक नाही. Excel upload करा.</td></tr>';
+                    tbody.innerHTML = '<tr><td colspan="12" class="text-center text-muted">अद्याप स्टॉक नाही. Excel upload करा.</td></tr>';
                 }
             })
             .catch(err => {
@@ -35504,7 +35506,7 @@ Check browser console for detailed logs.`);
             const filterDept = document.getElementById('hostelStockFilterDept')?.value || '';
             
             if (tableBody) {
-                tableBody.innerHTML = '<tr><td colspan="11" class="text-center"><i class="fas fa-spinner fa-spin"></i> लोड होत आहे...</td></tr>';
+                tableBody.innerHTML = '<tr><td colspan="12" class="text-center"><i class="fas fa-spinner fa-spin"></i> लोड होत आहे...</td></tr>';
             }
             
             let url = '/api/stock/SANTHA_HOSTEL';
@@ -35534,6 +35536,7 @@ Check browser console for detailed logs.`);
                         html += '<td>₹' + (item.total_value || 0) + '</td>';
                         html += '<td>' + conditionBadge + '</td>';
                         html += '<td>' + (item.location || item.sub_department || '-') + '</td>';
+                        html += '<td><small>' + (item.purchase_date || '-') + '</small></td>';
                         html += '<td><small>' + (item.uploaded_at || '-') + '</small></td>';
                         html += '<td class="text-center"><button class="btn btn-sm btn-outline-primary"><i class="fas fa-qrcode"></i></button></td>';
                         html += '</tr>';
@@ -35543,14 +35546,14 @@ Check browser console for detailed logs.`);
                     if (countSpan) countSpan.textContent = data.items.length;
                 } else {
                     if (tableBody) {
-                        tableBody.innerHTML = '<tr><td colspan="11" class="text-center text-muted"><i class="fas fa-box-open fa-2x mb-2"></i><br>कोणताही साठा आढळला नाही<br><small>Excel Upload करा</small></td></tr>';
+                        tableBody.innerHTML = '<tr><td colspan="12" class="text-center text-muted"><i class="fas fa-box-open fa-2x mb-2"></i><br>कोणताही साठा आढळला नाही<br><small>Excel Upload करा</small></td></tr>';
                     }
                     if (countSpan) countSpan.textContent = '0';
                 }
             })
             .catch(error => {
                 if (tableBody) {
-                    tableBody.innerHTML = '<tr><td colspan="11" class="text-center text-danger">Error: ' + error + '</td></tr>';
+                    tableBody.innerHTML = '<tr><td colspan="12" class="text-center text-danger">Error: ' + error + '</td></tr>';
                 }
             });
         }
@@ -37748,7 +37751,7 @@ Check browser console for detailed logs.`);
             
             const tbody = document.getElementById('stockItemsBody');
             if (tbody) {
-                tbody.innerHTML = '<tr><td colspan="11" class="text-center"><i class="fas fa-spinner fa-spin"></i> लोड होत आहे...</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="12" class="text-center"><i class="fas fa-spinner fa-spin"></i> लोड होत आहे...</td></tr>';
             }
             
             let url = '/api/stock/' + dept;
@@ -37769,14 +37772,14 @@ Check browser console for detailed logs.`);
                     console.log("✅ Stock loaded from API:", data.items.length, "items");
                 } else {
                     if (tbody) {
-                        tbody.innerHTML = '<tr><td colspan="11" class="text-center text-muted"><i class="fas fa-box-open"></i> कोणताही stock नाही</td></tr>';
+                        tbody.innerHTML = '<tr><td colspan="12" class="text-center text-muted"><i class="fas fa-box-open"></i> कोणताही stock नाही</td></tr>';
                     }
                 }
             })
             .catch(error => {
                 console.error('Error loading stock:', error);
                 if (tbody) {
-                    tbody.innerHTML = '<tr><td colspan="11" class="text-center text-danger">Error loading stock</td></tr>';
+                    tbody.innerHTML = '<tr><td colspan="12" class="text-center text-danger">Error loading stock</td></tr>';
                 }
             });
         }
@@ -37788,7 +37791,7 @@ Check browser console for detailed logs.`);
             if (!items || items.length === 0) {
                 tbody.innerHTML = `
                     <tr>
-                        <td colspan="11" class="text-center text-muted">
+                        <td colspan="12" class="text-center text-muted">
                             <i class="fas fa-box-open fa-2x mb-2"></i><br>
                             कोणतेही stock items नाहीत<br>
                             <small>Excel file upload करा</small>
@@ -37851,7 +37854,7 @@ Check browser console for detailed logs.`);
             if (tbody) {
                 tbody.innerHTML = `
                     <tr>
-                        <td colspan="11" class="text-center text-danger">
+                        <td colspan="12" class="text-center text-danger">
                             <i class="fas fa-exclamation-triangle fa-2x mb-2"></i><br>
                             <strong>त्रुटी:</strong> ${message}
                         </td>
@@ -39259,7 +39262,7 @@ Check browser console for detailed logs.`);
             const filterValue = filterSelectId ? (document.getElementById(filterSelectId)?.value || '') : '';
             
             if (tableBody) {
-                tableBody.innerHTML = '<tr><td colspan="11" class="text-center"><i class="fas fa-spinner fa-spin"></i> लोड होत आहे...</td></tr>';
+                tableBody.innerHTML = '<tr><td colspan="12" class="text-center"><i class="fas fa-spinner fa-spin"></i> लोड होत आहे...</td></tr>';
             }
             
             let url = '/api/stock/' + deptCode;
@@ -39298,7 +39301,7 @@ Check browser console for detailed logs.`);
                     if (countSpan) countSpan.textContent = data.items.length;
                 } else {
                     if (tableBody) {
-                        tableBody.innerHTML = '<tr><td colspan="11" class="text-center text-muted"><i class="fas fa-box-open fa-2x mb-2"></i><br>कोणताही साठा आढळला नाही<br><small>Excel Upload करा</small></td></tr>';
+                        tableBody.innerHTML = '<tr><td colspan="12" class="text-center text-muted"><i class="fas fa-box-open fa-2x mb-2"></i><br>कोणताही साठा आढळला नाही<br><small>Excel Upload करा</small></td></tr>';
                     }
                     if (countSpan) countSpan.textContent = '0';
                 }
@@ -39306,7 +39309,7 @@ Check browser console for detailed logs.`);
             .catch(error => {
                 console.error('Stock load error:', error);
                 if (tableBody) {
-                    tableBody.innerHTML = '<tr><td colspan="11" class="text-center text-danger">Error: ' + error + '</td></tr>';
+                    tableBody.innerHTML = '<tr><td colspan="12" class="text-center text-danger">Error: ' + error + '</td></tr>';
                 }
             });
         }
