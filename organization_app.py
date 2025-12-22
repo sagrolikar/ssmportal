@@ -14612,10 +14612,10 @@ def export_department_stock(department):
         # Direct SQL query using organization_app's db
         from sqlalchemy import text
         if filter_location:
-            query = text("SELECT item_name, category, quantity, unit, rate_per_unit, total_value, supplier_name, condition_status, sub_department, to_char(purchase_date, 'DD-MM-YYYY') as purchase_dt, location, to_char(uploaded_at, 'DD-MM-YYYY HH24:MI') as upload_date FROM stock_items WHERE department = :dept AND (sub_department = :loc OR location = :loc) ORDER BY uploaded_at DESC")
+            query = text("SELECT item_name, category, quantity, unit, rate_per_unit, total_value, supplier_name, condition_status, to_char(purchase_date, 'DD-MM-YYYY') as purchase_dt, location, to_char(uploaded_at, 'DD-MM-YYYY HH24:MI') as upload_date FROM stock_items WHERE department = :dept AND (sub_department = :loc OR location = :loc) ORDER BY uploaded_at DESC")
             result = db.session.execute(query, {'dept': department, 'loc': filter_location})
         else:
-            query = text("SELECT item_name, category, quantity, unit, rate_per_unit, total_value, supplier_name, condition_status, sub_department, to_char(purchase_date, 'DD-MM-YYYY') as purchase_dt, location, to_char(uploaded_at, 'DD-MM-YYYY HH24:MI') as upload_date FROM stock_items WHERE department = :dept ORDER BY uploaded_at DESC")
+            query = text("SELECT item_name, category, quantity, unit, rate_per_unit, total_value, supplier_name, condition_status, to_char(purchase_date, 'DD-MM-YYYY') as purchase_dt, location, to_char(uploaded_at, 'DD-MM-YYYY HH24:MI') as upload_date FROM stock_items WHERE department = :dept ORDER BY uploaded_at DESC")
             result = db.session.execute(query, {'dept': department})
         items = result.fetchall()
         
@@ -14641,10 +14641,9 @@ def export_department_stock(department):
                 'एकूण मूल्य': item[5] or 0,
                 'पुरवठादाराचे नाव': item[6] or '',
                 'स्थिती': item[7] or '',
-                'उप-विभाग': item[8] or '',
-                'खरेदी दिनांक': item[9] or '',
-                'स्थान': item[10] or '',
-                'अपलोड दिनांक': item[11] or ''
+                'खरेदी दिनांक': item[8] or '',
+                'स्थान': item[9] or '',
+                'अपलोड दिनांक': item[10] or ''
             })
         
         df = pd.DataFrame(data)
