@@ -9324,9 +9324,9 @@
                                            value="{{ department.marathi_name if department else '' }}" readonly>
                                 </div>
                                 <div class="mb-3">
-                                    <label for="demandItemName" class="form-label">वस्तूचे नाव *</label>
-                                    <input type="text" class="form-control" id="demandItemName" 
-                                           placeholder="उदा. कॉम्प्युटर, स्टेशनरी, फर्निचर" required>
+                                    <label for="demandItemName" class="form-label">वस्तूचे नाव * <small class="text-muted">(अनेक वस्तू एका वेळी टाकता येतात)</small></label>
+                                    <textarea class="form-control" id="demandItemName" rows="4" 
+                                           placeholder="उदा.&#10;1. कॉम्प्युटर - 5 नग&#10;2. प्रिंटर - 2 नग&#10;3. स्टेशनरी" required style="min-height: 100px;"></textarea>
                                 </div>
                                 <div class="mb-3">
                                     <label for="demandEstimatedCost" class="form-label">अंदाजित किमत *</label>
@@ -9434,9 +9434,9 @@
                                     <small class="text-muted">स्टॉक व्यवस्थापन मधील वस्तीगृह यादी</small>
                                 </div>
                                 <div class="mb-3">
-                                    <label for="hostelDemandItemName" class="form-label">वस्तूचे नाव *</label>
-                                    <input type="text" class="form-control" id="hostelDemandItemName" 
-                                           placeholder="उदा. गादी, बेडशीट, पंखा, फर्निचर" required>
+                                    <label for="hostelDemandItemName" class="form-label">वस्तूचे नाव * <small class="text-muted">(अनेक वस्तू एका वेळी)</small></label>
+                                    <textarea class="form-control" id="hostelDemandItemName" rows="4" 
+                                           placeholder="उदा.&#10;1. गादी - 10 नग&#10;2. बेडशीट - 20 नग&#10;3. पंखा - 5 नग" required style="min-height: 100px;"></textarea>
                                 </div>
                                 <div class="mb-3">
                                     <label for="hostelDemandEstimatedCost" class="form-label">अंदाजित किमत *</label>
