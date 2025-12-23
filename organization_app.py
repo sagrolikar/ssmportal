@@ -15183,6 +15183,14 @@ def get_stock_items():
         
         items_list = []
         for item in stock_items:
+            # Format purchase_date properly
+            purchase_date_str = '-'
+            if item.purchase_date:
+                if hasattr(item.purchase_date, 'strftime'):
+                    purchase_date_str = item.purchase_date.strftime('%d-%m-%Y')
+                else:
+                    purchase_date_str = str(item.purchase_date)
+            
             items_list.append({
                 'id': item.id,
                 'item_name': item.item_name,
@@ -15194,7 +15202,9 @@ def get_stock_items():
                 'supplier_name': item.supplier_name or '-',
                 'condition_status': item.condition_status or 'चांगली',
                 'location': item.location or '-',
+                'sub_department': item.sub_department or '-',
                 'remarks': item.remarks or '-',
+                'purchase_date': purchase_date_str,
                 'uploaded_at': item.uploaded_at.strftime('%d-%m-%Y') if item.uploaded_at else '-'
             })
         

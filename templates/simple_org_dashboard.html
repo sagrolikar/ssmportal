@@ -37810,7 +37810,9 @@ Check browser console for detailed logs.`);
                         <td class="text-end">₹${item.rate_per_unit.toFixed(2)}</td>
                         <td class="text-end"><strong>₹${item.total_value.toFixed(2)}</strong></td>
                         <td><span class="badge ${getStatusBadgeClass(item.condition_status)}">${item.condition_status}</span></td>
-                        <td>${item.location || item.sub_department || "-"}</td>
+                        <td>${item.sub_department || "-"}</td>
+                        <td><small>${item.purchase_date || "-"}</small></td>
+                        <td>${item.location || "-"}</td>
                         <td><small>${item.uploaded_at}</small></td>
                     </tr>`;
             });
