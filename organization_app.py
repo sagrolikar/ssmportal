@@ -12177,13 +12177,16 @@ def varnanatmak_nondi():
         ).filter(
             AkarikSankalitMarks.standard.in_(standard_variants),
             AkarikSankalitMarks.division.in_(division_variants)
-        ).distinct().order_by(AkarikSankalitMarks.roll_no).all()
+        ).distinct().all()
         
         for entry in unique_entries:
             students.append({
                 'roll_no': entry.roll_no,
                 'name': entry.name
             })
+        
+        # Sort numerically by roll_no
+        students.sort(key=lambda x: int(x['roll_no']) if str(x['roll_no']).isdigit() else 0)
         
         print(f"✅ Loaded {len(students)} students for {teacher_class}")
     except Exception as e:
