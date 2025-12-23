@@ -21,3 +21,4 @@ flask-login
 oauthlib
 pyjwt
 psutil
+pypdf

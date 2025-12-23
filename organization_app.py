@@ -5894,27 +5894,60 @@ def sanchyika_all_pdf():
     if not all_students_data:
         return "या वर्गात कोणत्याही विद्यार्थ्याचे अकारिक संकलित गुण नाहीत.", 404
     
-    # Render combined HTML for all students
-    combined_html = render_template('sanchyika_all_print.html', 
-                                     students=all_students_data, 
-                                     class_name=teacher_class)
+    # Generate PDF in batches to avoid memory issues
+    from pypdf import PdfWriter, PdfReader
+    import gc
     
-    # Generate PDF
     try:
-        pdf_buffer = BytesIO()
-        HTML(string=combined_html, base_url=request.url_root).write_pdf(pdf_buffer)
-        pdf_buffer.seek(0)
+        pdf_writer = PdfWriter()
+        batch_size = 5  # Process 5 students at a time to manage memory
+        total_students = len(all_students_data)
+        
+        print(f"📄 Generating संचयीका PDF for {total_students} students in batches of {batch_size}")
+        
+        for i in range(0, total_students, batch_size):
+            batch = all_students_data[i:i+batch_size]
+            
+            # Render HTML for this batch
+            batch_html = render_template('sanchyika_all_print.html', 
+                                         students=batch, 
+                                         class_name=teacher_class)
+            
+            # Generate PDF for this batch
+            batch_pdf = BytesIO()
+            HTML(string=batch_html, base_url=request.url_root).write_pdf(batch_pdf)
+            batch_pdf.seek(0)
+            
+            # Read the batch PDF and add pages to writer
+            batch_reader = PdfReader(batch_pdf)
+            for page in batch_reader.pages:
+                pdf_writer.add_page(page)
+            
+            # Clean up to free memory
+            del batch_html, batch_pdf, batch_reader
+            gc.collect()
+            
+            print(f"✅ Processed batch {i//batch_size + 1}/{(total_students + batch_size - 1)//batch_size}")
+        
+        # Write final merged PDF
+        final_pdf = BytesIO()
+        pdf_writer.write(final_pdf)
+        final_pdf.seek(0)
         
         filename = f"Sanchyika_{teacher_class.replace(' ', '_')}_{datetime.now().strftime('%Y%m%d')}.pdf"
         
+        print(f"✅ PDF generated successfully: {filename}")
+        
         return send_file(
-            pdf_buffer,
+            final_pdf,
             mimetype='application/pdf',
             as_attachment=True,
             download_name=filename
         )
     except Exception as e:
         print(f"❌ PDF generation error: {e}")
+        import traceback
+        traceback.print_exc()
         return f"PDF generation error: {str(e)}", 500
 
 
