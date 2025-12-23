@@ -5729,6 +5729,195 @@ def student_sanchaika(roll_no):
     return render_template('sanchaika_print.html', data=sanchaika_data)
 
 
+@app.route('/school-reports/sanchyika-all-pdf')
+def sanchyika_all_pdf():
+    """Generate combined PDF of all students' संचयीका for a class"""
+    import json
+    import os
+    from datetime import datetime
+    from io import BytesIO
+    from weasyprint import HTML, CSS
+    
+    teacher_class = request.args.get('class') or session.get('teacher_class', '5th A')
+    
+    # Parse class to get standard and division
+    class_parts = teacher_class.split(' ')
+    standard = class_parts[0] if class_parts else '5th'
+    division = class_parts[1] if len(class_parts) > 1 else 'A'
+    
+    # Get department and school info
+    dept_code = session.get('teacher_department') or session.get('logged_in_department', 'SCSHS')
+    if dept_code == 'JBS':
+        school_name = 'संस्कृति संवर्धन मंडळ'
+        school_address = 'श्री छत्रपति शिवाजी जुनिअर बेसिक स्कूल सागरोली ता. बिलोली जि. नांदेड. 431731'
+    else:
+        school_name = 'संस्कृति संवर्धन मंडळ'
+        school_address = 'श्री छत्रपति शिवाजी हायस्कूल व ज्युनिअर कॉलेज शारदानगर सागरोली ता. बिलोली जि. नांदेड. 431731'
+    
+    # Load class profile
+    class_profile = {}
+    profile_file = 'class_profile.json'
+    if os.path.exists(profile_file):
+        try:
+            with open(profile_file, 'r', encoding='utf-8') as f:
+                all_profiles = json.load(f)
+                if teacher_class in all_profiles:
+                    class_profile = all_profiles[teacher_class]
+        except Exception as e:
+            print(f"❌ Error loading class profile: {e}")
+    
+    teacher_name = class_profile.get('teacher_name', 'वर्गशिक्षक')
+    supervisor_name = class_profile.get('supervisor_name', 'पर्यवेक्षक')
+    principal_name = class_profile.get('principal_name', 'मुख्याध्यापक')
+    profile_school_name = class_profile.get('school_name', school_address)
+    
+    # Get all students for this class from AkarikSankalitMarks
+    all_students_data = []
+    
+    try:
+        from sqlalchemy import and_
+        
+        # Convert standard format for database matching
+        standard_num = standard.replace('st', '').replace('nd', '').replace('rd', '').replace('th', '')
+        division_variants = [division, division.upper(), division.lower()]
+        
+        # Get unique roll numbers for this class
+        unique_rolls = db.session.query(AkarikSankalitMarks.roll_no).filter(
+            and_(
+                AkarikSankalitMarks.standard == standard_num,
+                AkarikSankalitMarks.division.in_(division_variants)
+            )
+        ).distinct().order_by(AkarikSankalitMarks.roll_no).all()
+        
+        for (roll_no,) in unique_rolls:
+            # Get student name
+            student_record = AkarikSankalitMarks.query.filter(
+                and_(
+                    AkarikSankalitMarks.roll_no == roll_no,
+                    AkarikSankalitMarks.standard == standard_num
+                )
+            ).first()
+            
+            student_name = student_record.student_name if student_record else f"विद्यार्थी {roll_no}"
+            
+            # Get first term marks
+            first_term_records = AkarikSankalitMarks.query.filter(
+                and_(
+                    AkarikSankalitMarks.roll_no == roll_no,
+                    AkarikSankalitMarks.standard == standard_num,
+                    AkarikSankalitMarks.division.in_(division_variants),
+                    AkarikSankalitMarks.term == 'first'
+                )
+            ).all()
+            
+            # Get second term marks
+            second_term_records = AkarikSankalitMarks.query.filter(
+                and_(
+                    AkarikSankalitMarks.roll_no == roll_no,
+                    AkarikSankalitMarks.standard == standard_num,
+                    AkarikSankalitMarks.division.in_(division_variants),
+                    AkarikSankalitMarks.term == 'second'
+                )
+            ).all()
+            
+            # Build marks dictionaries
+            first_marks_dict = {}
+            second_marks_dict = {}
+            subjects = set()
+            
+            for record in first_term_records:
+                subjects.add(record.subject)
+                first_marks_dict[record.subject] = {
+                    'nirikshan': record.nirikshan or 0,
+                    'tondi_kam': record.tondi_kam or 0,
+                    'pratyaksh_prayog': record.pratyaksh_prayog or 0,
+                    'upkram_kruti': record.upkram_kruti or 0,
+                    'prakalp': record.prakalp or 0,
+                    'chachani': record.chachani or 0,
+                    'swadhyay': record.swadhyay or 0,
+                    'akarik_total': record.akarik_total or 0,
+                    'tondi': record.tondi or 0,
+                    'pratyakshik': record.pratyakshik or 0,
+                    'pariksha': record.pariksha or 0,
+                    'lekhi': record.lekhi or 0,
+                    'sankalit_total1': record.sankalit_total1 or 0,
+                    'sankalit_total2': record.sankalit_total2 or 0,
+                    'grade': record.grade or '-'
+                }
+            
+            for record in second_term_records:
+                subjects.add(record.subject)
+                second_marks_dict[record.subject] = {
+                    'nirikshan': record.nirikshan or 0,
+                    'tondi_kam': record.tondi_kam or 0,
+                    'pratyaksh_prayog': record.pratyaksh_prayog or 0,
+                    'upkram_kruti': record.upkram_kruti or 0,
+                    'prakalp': record.prakalp or 0,
+                    'chachani': record.chachani or 0,
+                    'swadhyay': record.swadhyay or 0,
+                    'akarik_total': record.akarik_total or 0,
+                    'tondi': record.tondi or 0,
+                    'pratyakshik': record.pratyakshik or 0,
+                    'pariksha': record.pariksha or 0,
+                    'lekhi': record.lekhi or 0,
+                    'sankalit_total1': record.sankalit_total1 or 0,
+                    'sankalit_total2': record.sankalit_total2 or 0,
+                    'grade': record.grade or '-'
+                }
+            
+            first_total = sum(m.get('sankalit_total2', 0) for m in first_marks_dict.values())
+            second_total = sum(m.get('sankalit_total2', 0) for m in second_marks_dict.values())
+            
+            all_students_data.append({
+                'roll_no': roll_no,
+                'student_name': student_name,
+                'standard': standard,
+                'division': division,
+                'class_name': teacher_class,
+                'school_name': school_name,
+                'school_address': profile_school_name,
+                'subjects': sorted(list(subjects)),
+                'first_marks': first_marks_dict,
+                'second_marks': second_marks_dict,
+                'first_total': first_total,
+                'second_total': second_total,
+                'print_date': datetime.now().strftime('%d-%m-%Y'),
+                'teacher_name': teacher_name,
+                'supervisor_name': supervisor_name,
+                'principal_name': principal_name
+            })
+    
+    except Exception as e:
+        print(f"❌ Error fetching students: {e}")
+        return f"Error: {str(e)}", 500
+    
+    if not all_students_data:
+        return "या वर्गात कोणत्याही विद्यार्थ्याचे अकारिक संकलित गुण नाहीत.", 404
+    
+    # Render combined HTML for all students
+    combined_html = render_template('sanchyika_all_print.html', 
+                                     students=all_students_data, 
+                                     class_name=teacher_class)
+    
+    # Generate PDF
+    try:
+        pdf_buffer = BytesIO()
+        HTML(string=combined_html, base_url=request.url_root).write_pdf(pdf_buffer)
+        pdf_buffer.seek(0)
+        
+        filename = f"Sanchyika_{teacher_class.replace(' ', '_')}_{datetime.now().strftime('%Y%m%d')}.pdf"
+        
+        return send_file(
+            pdf_buffer,
+            mimetype='application/pdf',
+            as_attachment=True,
+            download_name=filename
+        )
+    except Exception as e:
+        print(f"❌ PDF generation error: {e}")
+        return f"PDF generation error: {str(e)}", 500
+
+
 @app.route('/school-reports/progress-report/<int:roll_no>')
 def progress_report_card(roll_no):
     """Generate Progress Report Card - School Register Format for Term Exams"""
