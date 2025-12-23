@@ -14742,7 +14742,8 @@ def get_department_stock(department):
         query = text("""
             SELECT id, item_name, category, quantity, unit, rate_per_unit, 
                    total_value, supplier_name, condition_status, location, 
-                   to_char(uploaded_at, 'DD-MM-YYYY HH24:MI') as uploaded_at
+                   to_char(uploaded_at, 'DD-MM-YYYY HH24:MI') as uploaded_at,
+                   sub_department, purchase_date
             FROM stock_items 
             WHERE department = :dept 
             ORDER BY uploaded_at DESC
@@ -14752,6 +14753,13 @@ def get_department_stock(department):
         
         items_list = []
         for item in items:
+            purchase_date_str = ''
+            if item[12]:
+                if hasattr(item[12], 'strftime'):
+                    purchase_date_str = item[12].strftime('%d-%m-%Y')
+                else:
+                    purchase_date_str = str(item[12])
+            
             items_list.append({
                 'id': item[0],
                 'item_name': item[1],
@@ -14763,7 +14771,9 @@ def get_department_stock(department):
                 'supplier_name': item[7],
                 'condition_status': item[8],
                 'location': item[9],
-                'uploaded_at': item[10]
+                'uploaded_at': item[10],
+                'sub_department': item[11] or '',
+                'purchase_date': purchase_date_str
             })
         
         return jsonify({'success': True, 'items': items_list})

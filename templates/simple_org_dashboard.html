@@ -3899,6 +3899,7 @@
                                                             <th>एकूण मूल्य</th>
                                                             <th>पुरवठादार</th>
                                                             <th>स्थिती</th>
+                                                            <th>खरेदी दिनांक</th>
                                                             <th>स्थान</th>
                                                             <th>अपलोड दिनांक</th>
                                                             <th>कृती</th>
@@ -38978,8 +38979,9 @@ Check browser console for detailed logs.`);
                         '<td>₹' + (item.total_value || 0) + '</td>' +
                         '<td>' + (item.supplier_name || '-') + '</td>' +
                         '<td>' + (item.condition_status || '-') + '</td>' +
+                        '<td><small>' + (item.purchase_date || '-') + '</small></td>' +
                         '<td>' + (item.location || '-') + '</td>' +
-                        '<td>' + (item.uploaded_at || '-') + '</td>' +
+                        '<td><small>' + (item.uploaded_at || '-') + '</small></td>' +
                         '<td class="text-nowrap">' +
                             '<button class="btn btn-sm btn-warning me-1" onclick="editStockItem(' + item.id + ',\'' + dept + '\')"><i class="fas fa-edit"></i></button>' +
                             '<button class="btn btn-sm btn-danger" onclick="deleteStockItem(' + item.id + ',\'' + dept + '\',\'' + (item.item_name || '').replace(/'/g, '') + '\')"><i class="fas fa-trash"></i></button>' +
