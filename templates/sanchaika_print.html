@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="mr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>संचइका - {{ data.student_name }} - {{ data.class_name }}</title>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Noto Sans Devanagari', sans-serif;
+            font-size: 10px;
+            line-height: 1.2;
+            background: #f5f5f5;
+        }
+        
+        .print-container {
+            width: 100%;
+            max-width: 297mm;
+            margin: 0 auto;
+            background: white;
+            padding: 8mm;
+        }
+        
+        .header-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 5px;
+        }
+        
+        .semester-section {
+            width: 49%;
+            border: 1px solid #000;
+            padding: 5px;
+        }
+        
+        .semester-title {
+            text-align: center;
+            font-weight: bold;
+            font-size: 12px;
+            background: #e8e8e8;
+            padding: 3px;
+            margin-bottom: 5px;
+            border: 1px solid #000;
+        }
+        
+        .student-info {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 5px;
+            font-size: 9px;
+        }
+        
+        .student-info span {
+            border: 1px solid #000;
+            padding: 2px 5px;
+        }
+        
+        .marks-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 8px;
+        }
+        
+        .marks-table th, .marks-table td {
+            border: 1px solid #000;
+            padding: 2px;
+            text-align: center;
+            vertical-align: middle;
+        }
+        
+        .marks-table th {
+            background: #f0f0f0;
+            font-weight: 600;
+            font-size: 7px;
+        }
+        
+        .marks-table .subject-col {
+            text-align: left;
+            padding-left: 3px;
+            font-weight: 500;
+        }
+        
+        .akarik-header {
+            background: #d4edda !important;
+        }
+        
+        .sankalit-header {
+            background: #cce5ff !important;
+        }
+        
+        .total-row {
+            font-weight: bold;
+            background: #fff3cd;
+        }
+        
+        .sr-col {
+            width: 20px;
+        }
+        
+        .subject-name {
+            min-width: 60px;
+            max-width: 80px;
+        }
+        
+        .marks-col {
+            width: 18px;
+        }
+        
+        .grade-col {
+            width: 25px;
+        }
+        
+        .signature-section {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 10px;
+            font-size: 9px;
+        }
+        
+        .signature-box {
+            text-align: center;
+            width: 30%;
+        }
+        
+        .signature-line {
+            border-top: 1px solid #000;
+            margin-top: 25px;
+            padding-top: 3px;
+        }
+        
+        .print-btn {
+            position: fixed;
+            top: 10px;
+            right: 10px;
+            padding: 10px 20px;
+            background: #28a745;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+            z-index: 1000;
+        }
+        
+        .print-btn:hover {
+            background: #218838;
+        }
+        
+        @media print {
+            body {
+                background: white;
+            }
+            
+            .print-container {
+                padding: 5mm;
+                max-width: none;
+            }
+            
+            .print-btn {
+                display: none;
+            }
+            
+            @page {
+                size: A4 landscape;
+                margin: 5mm;
+            }
+        }
+        
+        .vertical-text {
+            writing-mode: vertical-rl;
+            text-orientation: mixed;
+            transform: rotate(180deg);
+            height: 60px;
+            font-size: 7px;
+        }
+        
+        .header-cell {
+            height: 70px;
+        }
+    </style>
+</head>
+<body>
+    <button class="print-btn" onclick="window.print()">
+        <i class="fas fa-print"></i> Print संचइका
+    </button>
+    
+    <div class="print-container">
+        <div class="header-row">
+            <!-- प्रथम सत्र Section -->
+            <div class="semester-section">
+                <div class="semester-title">प्रथम सत्र</div>
+                <div class="student-info">
+                    <span><strong>विद्यार्थ्याचे नाव -</strong> {{ data.student_name }}</span>
+                    <span><strong>इयत्ता</strong> {{ data.standard }}</span>
+                    <span><strong>व तुकडी</strong> {{ data.division }}</span>
+                    <span><strong>हजेरी क्रमांक</strong> {{ data.roll_no }}</span>
+                </div>
+                
+                <table class="marks-table">
+                    <thead>
+                        <tr>
+                            <th rowspan="2" class="sr-col">अ.क्र.</th>
+                            <th rowspan="2" class="subject-name">तपशील</th>
+                            <th colspan="8" class="akarik-header">अकारिक गुणवत्ता</th>
+                            <th colspan="6" class="sankalit-header">संकलित मूल्यांकन</th>
+                            <th rowspan="2" class="grade-col">श्रेणी</th>
+                        </tr>
+                        <tr>
+                            <th class="header-cell"><div class="vertical-text">निरीक्षण</div></th>
+                            <th class="header-cell"><div class="vertical-text">तोंडी काम</div></th>
+                            <th class="header-cell"><div class="vertical-text">प्रात्यक्षिक</div></th>
+                            <th class="header-cell"><div class="vertical-text">उपक्रम/कृति</div></th>
+                            <th class="header-cell"><div class="vertical-text">प्रकल्प</div></th>
+                            <th class="header-cell"><div class="vertical-text">चाचणी</div></th>
+                            <th class="header-cell"><div class="vertical-text">स्वाध्याय</div></th>
+                            <th class="header-cell"><div class="vertical-text">एकूण</div></th>
+                            <th class="header-cell"><div class="vertical-text">तोंडी</div></th>
+                            <th class="header-cell"><div class="vertical-text">प्रात्यक्षिक</div></th>
+                            <th class="header-cell"><div class="vertical-text">परीक्षा</div></th>
+                            <th class="header-cell"><div class="vertical-text">लेखी</div></th>
+                            <th class="header-cell"><div class="vertical-text">एकूण-1</div></th>
+                            <th class="header-cell"><div class="vertical-text">एकूण-2</div></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for subject in data.subjects %}
+                        {% set m = data.first_marks.get(subject, {}) %}
+                        <tr>
+                            <td>{{ loop.index }}</td>
+                            <td class="subject-col">{{ subject }}</td>
+                            <td>{{ m.get('nirikshan', 0) }}</td>
+                            <td>{{ m.get('tondi_kam', 0) }}</td>
+                            <td>{{ m.get('pratyaksh_prayog', 0) }}</td>
+                            <td>{{ m.get('upkram_kruti', 0) }}</td>
+                            <td>{{ m.get('prakalp', 0) }}</td>
+                            <td>{{ m.get('chachani', 0) }}</td>
+                            <td>{{ m.get('swadhyay', 0) }}</td>
+                            <td><strong>{{ m.get('akarik_total', 0) }}</strong></td>
+                            <td>{{ m.get('tondi', 0) }}</td>
+                            <td>{{ m.get('pratyakshik', 0) }}</td>
+                            <td>{{ m.get('pariksha', 0) }}</td>
+                            <td>{{ m.get('lekhi', 0) }}</td>
+                            <td>{{ m.get('sankalit_total1', 0) }}</td>
+                            <td><strong>{{ m.get('sankalit_total2', 0) }}</strong></td>
+                            <td>{{ m.get('grade', '-') }}</td>
+                        </tr>
+                        {% endfor %}
+                        <tr class="total-row">
+                            <td colspan="2">एकूण</td>
+                            <td colspan="14"></td>
+                            <td>{{ data.first_total }}</td>
+                        </tr>
+                    </tbody>
+                </table>
+                
+                <div class="signature-section">
+                    <div class="signature-box">
+                        <div class="signature-line">पालकांची सही</div>
+                    </div>
+                    <div class="signature-box">
+                        <div class="signature-line">एस्टीसीक</div>
+                    </div>
+                    <div class="signature-box">
+                        <div class="signature-line">मुख्याध्यापक</div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- द्वितीय सत्र Section -->
+            <div class="semester-section">
+                <div class="semester-title">द्वितीय सत्र</div>
+                <div class="student-info">
+                    <span><strong>विद्यार्थ्याचे नाव -</strong> {{ data.student_name }}</span>
+                    <span><strong>इयत्ता</strong> {{ data.standard }}</span>
+                    <span><strong>व तुकडी</strong> {{ data.division }}</span>
+                    <span><strong>हजेरी क्रमांक</strong> {{ data.roll_no }}</span>
+                </div>
+                
+                <table class="marks-table">
+                    <thead>
+                        <tr>
+                            <th rowspan="2" class="sr-col">अ.क्र.</th>
+                            <th rowspan="2" class="subject-name">तपशील</th>
+                            <th colspan="8" class="akarik-header">अकारिक गुणवत्ता</th>
+                            <th colspan="6" class="sankalit-header">संकलित मूल्यांकन</th>
+                            <th rowspan="2" class="grade-col">श्रेणी</th>
+                        </tr>
+                        <tr>
+                            <th class="header-cell"><div class="vertical-text">निरीक्षण</div></th>
+                            <th class="header-cell"><div class="vertical-text">तोंडी काम</div></th>
+                            <th class="header-cell"><div class="vertical-text">प्रात्यक्षिक</div></th>
+                            <th class="header-cell"><div class="vertical-text">उपक्रम/कृति</div></th>
+                            <th class="header-cell"><div class="vertical-text">प्रकल्प</div></th>
+                            <th class="header-cell"><div class="vertical-text">चाचणी</div></th>
+                            <th class="header-cell"><div class="vertical-text">स्वाध्याय</div></th>
+                            <th class="header-cell"><div class="vertical-text">एकूण</div></th>
+                            <th class="header-cell"><div class="vertical-text">तोंडी</div></th>
+                            <th class="header-cell"><div class="vertical-text">प्रात्यक्षिक</div></th>
+                            <th class="header-cell"><div class="vertical-text">परीक्षा</div></th>
+                            <th class="header-cell"><div class="vertical-text">लेखी</div></th>
+                            <th class="header-cell"><div class="vertical-text">एकूण-1</div></th>
+                            <th class="header-cell"><div class="vertical-text">एकूण-2</div></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for subject in data.subjects %}
+                        {% set m = data.second_marks.get(subject, {}) %}
+                        <tr>
+                            <td>{{ loop.index }}</td>
+                            <td class="subject-col">{{ subject }}</td>
+                            <td>{{ m.get('nirikshan', 0) }}</td>
+                            <td>{{ m.get('tondi_kam', 0) }}</td>
+                            <td>{{ m.get('pratyaksh_prayog', 0) }}</td>
+                            <td>{{ m.get('upkram_kruti', 0) }}</td>
+                            <td>{{ m.get('prakalp', 0) }}</td>
+                            <td>{{ m.get('chachani', 0) }}</td>
+                            <td>{{ m.get('swadhyay', 0) }}</td>
+                            <td><strong>{{ m.get('akarik_total', 0) }}</strong></td>
+                            <td>{{ m.get('tondi', 0) }}</td>
+                            <td>{{ m.get('pratyakshik', 0) }}</td>
+                            <td>{{ m.get('pariksha', 0) }}</td>
+                            <td>{{ m.get('lekhi', 0) }}</td>
+                            <td>{{ m.get('sankalit_total1', 0) }}</td>
+                            <td><strong>{{ m.get('sankalit_total2', 0) }}</strong></td>
+                            <td>{{ m.get('grade', '-') }}</td>
+                        </tr>
+                        {% endfor %}
+                        <tr class="total-row">
+                            <td colspan="2">एकूण</td>
+                            <td colspan="14"></td>
+                            <td>{{ data.second_total }}</td>
+                        </tr>
+                    </tbody>
+                </table>
+                
+                <div class="signature-section">
+                    <div class="signature-box">
+                        <div class="signature-line">पालकांची सही</div>
+                    </div>
+                    <div class="signature-box">
+                        <div class="signature-line">एस्टीसीक</div>
+                    </div>
+                    <div class="signature-box">
+                        <div class="signature-line">मुख्याध्यापक</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div style="text-align: center; margin-top: 10px; font-size: 8px; color: #666;">
+            {{ data.school_name }} | {{ data.school_address }} | Print Date: {{ data.print_date }}
+        </div>
+    </div>
+    
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</body>
+</html>

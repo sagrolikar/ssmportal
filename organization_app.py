@@ -5542,6 +5542,172 @@ def print_student_report(roll_no):
     # Regular HTML view
     return render_template('student_report_print.html', student=student, class_stats=class_statistics)
 
+
+@app.route('/school-reports/sanchaika/<int:roll_no>')
+def student_sanchaika(roll_no):
+    """Generate संचइका - Student Record File with both semesters अकारिक व संकलित data"""
+    import json
+    import os
+    import glob
+    from datetime import datetime
+    
+    teacher_id = session.get('teacher_username', 'unknown')
+    teacher_class = request.args.get('class') or session.get('teacher_class', '5th A')
+    temp_dir = 'temp_uploads'
+    
+    # Parse class to get standard and division
+    class_parts = teacher_class.split(' ')
+    standard = class_parts[0] if class_parts else '5th'
+    division = class_parts[1] if len(class_parts) > 1 else 'A'
+    
+    # Get department and school info
+    dept_code = session.get('teacher_department') or session.get('logged_in_department', 'SCSHS')
+    if dept_code == 'JBS':
+        school_name = 'संस्कृति संवर्धन मंडळ'
+        school_address = 'श्री छत्रपति शिवाजी जुनिअर बेसिक स्कूल सागरोली ता. बिलोली जि. नांदेड. 431731'
+    else:
+        school_name = 'संस्कृति संवर्धन मंडळ'
+        school_address = 'श्री छत्रपति शिवाजी हायस्कूल व ज्युनिअर कॉलेज शारदानगर सागरोली ता. बिलोली जि. नांदेड. 431731'
+    
+    student_data = None
+    
+    # Try to load student data from StudentData table first
+    try:
+        from sqlalchemy import and_
+        division_variants = [division]
+        if division.upper() in ['COLLEGE', 'COLLAGE']:
+            division_variants = ['COLLEGE', 'COLLAGE', 'college', 'collage']
+        
+        student_class_record = StudentData.query.filter(
+            and_(
+                StudentData.standard == standard,
+                StudentData.division.in_(division_variants),
+                StudentData.is_active == True
+            )
+        ).first()
+        
+        if student_class_record:
+            students_list = json.loads(student_class_record.student_json_data)
+            if roll_no <= len(students_list):
+                student_data = students_list[roll_no - 1]
+    except Exception as e:
+        print(f"❌ Error loading student data: {e}")
+    
+    # If not found in database, try uploaded files
+    if not student_data:
+        teacher_pattern = os.path.join(temp_dir, f'students_{teacher_id}_*.json')
+        teacher_files = glob.glob(teacher_pattern)
+        if teacher_files:
+            try:
+                with open(teacher_files[0], 'r', encoding='utf-8') as f:
+                    uploaded_data = json.load(f)
+                if roll_no <= len(uploaded_data):
+                    student_data = uploaded_data[roll_no - 1]
+            except:
+                pass
+    
+    # Get student name
+    student_name = 'विद्यार्थी'
+    if student_data:
+        student_name = student_data.get('marathi_name') or student_data.get('name') or f'विद्यार्थी {roll_no}'
+    
+    # Load marks for both terms from AkarikSankalitMarks table
+    first_term_marks = []
+    second_term_marks = []
+    subjects = set()
+    
+    try:
+        # First term marks
+        first_entries = AkarikSankalitMarks.query.filter_by(
+            roll_no=str(roll_no),
+            standard=standard,
+            division=division,
+            term='first'
+        ).all()
+        
+        for entry in first_entries:
+            subjects.add(entry.subject)
+            first_term_marks.append({
+                'subject': entry.subject,
+                'nirikshan': entry.nirikshan or 0,
+                'tondi_kam': entry.tondi_kam or 0,
+                'pratyaksh_prayog': entry.pratyaksh_prayog or 0,
+                'upkram_kruti': entry.upkram_kruti or 0,
+                'prakalp': entry.prakalp or 0,
+                'chachani': entry.chachani or 0,
+                'swadhyay': entry.swadhyay or 0,
+                'itar': entry.itar or 0,
+                'akarik_total': entry.akarik_total or 0,
+                'tondi': entry.tondi or 0,
+                'pratyakshik': entry.pratyakshik or 0,
+                'pariksha': entry.pariksha or 0,
+                'lekhi': entry.lekhi or 0,
+                'sankalit_total1': entry.sankalit_total1 or 0,
+                'sankalit_total2': entry.sankalit_total2 or 0,
+                'grade': entry.grade or '-'
+            })
+        
+        # Second term marks
+        second_entries = AkarikSankalitMarks.query.filter_by(
+            roll_no=str(roll_no),
+            standard=standard,
+            division=division,
+            term='second'
+        ).all()
+        
+        for entry in second_entries:
+            subjects.add(entry.subject)
+            second_term_marks.append({
+                'subject': entry.subject,
+                'nirikshan': entry.nirikshan or 0,
+                'tondi_kam': entry.tondi_kam or 0,
+                'pratyaksh_prayog': entry.pratyaksh_prayog or 0,
+                'upkram_kruti': entry.upkram_kruti or 0,
+                'prakalp': entry.prakalp or 0,
+                'chachani': entry.chachani or 0,
+                'swadhyay': entry.swadhyay or 0,
+                'itar': entry.itar or 0,
+                'akarik_total': entry.akarik_total or 0,
+                'tondi': entry.tondi or 0,
+                'pratyakshik': entry.pratyakshik or 0,
+                'pariksha': entry.pariksha or 0,
+                'lekhi': entry.lekhi or 0,
+                'sankalit_total1': entry.sankalit_total1 or 0,
+                'sankalit_total2': entry.sankalit_total2 or 0,
+                'grade': entry.grade or '-'
+            })
+        
+    except Exception as e:
+        print(f"❌ Error loading marks: {e}")
+    
+    # Create marks lookup dictionaries
+    first_marks_dict = {m['subject']: m for m in first_term_marks}
+    second_marks_dict = {m['subject']: m for m in second_term_marks}
+    
+    # Calculate totals
+    first_total = sum(m.get('sankalit_total2', 0) for m in first_term_marks)
+    second_total = sum(m.get('sankalit_total2', 0) for m in second_term_marks)
+    
+    # Prepare data for template
+    sanchaika_data = {
+        'roll_no': roll_no,
+        'student_name': student_name,
+        'standard': standard,
+        'division': division,
+        'class_name': teacher_class,
+        'school_name': school_name,
+        'school_address': school_address,
+        'subjects': sorted(list(subjects)),
+        'first_marks': first_marks_dict,
+        'second_marks': second_marks_dict,
+        'first_total': first_total,
+        'second_total': second_total,
+        'print_date': datetime.now().strftime('%d-%m-%Y')
+    }
+    
+    return render_template('sanchaika_print.html', data=sanchaika_data)
+
+
 @app.route('/school-reports/progress-report/<int:roll_no>')
 def progress_report_card(roll_no):
     """Generate Progress Report Card - School Register Format for Term Exams"""
