@@ -10,34 +10,23 @@
 .note-dropdown {
     font-size: 10px;
     padding: 2px 3px;
-    min-width: 50px;
+    min-width: 55px;
 }
 .student-table th, .student-table td {
     text-align: center;
     vertical-align: middle;
     font-size: 11px;
-    padding: 4px 2px;
+    padding: 4px 3px;
 }
 .student-name {
     text-align: left !important;
     font-weight: 500;
     font-size: 11px;
 }
-.shaikshnik-header {
-    background: linear-gradient(135deg, #4caf50, #388e3c);
-    color: white;
-}
-.vartanuk-header {
-    background: linear-gradient(135deg, #2196f3, #1976d2);
-    color: white;
-}
 .subject-col {
-    background: #e8f5e9;
+    background: #f3e5f5;
     font-size: 10px;
-}
-.behavior-col {
-    background: #e3f2fd;
-    font-size: 10px;
+    font-weight: 600;
 }
 </style>
 
@@ -72,13 +61,9 @@
             <div class="table-responsive">
                 <table class="table table-bordered table-hover student-table mb-0">
                     <thead>
-                        <tr>
-                            <th rowspan="2" class="table-dark" style="width: 4%;">अ.क्र.</th>
-                            <th rowspan="2" class="table-dark" style="width: 14%;">विद्यार्थी नाव</th>
-                            <th colspan="10" class="shaikshnik-header">शैक्षणिक नोंदी (विषयनिहाय)</th>
-                            <th colspan="5" class="vartanuk-header">वर्तणूक नोंदी</th>
-                        </tr>
-                        <tr>
+                        <tr class="table-dark">
+                            <th style="width: 4%;">अ.क्र.</th>
+                            <th style="width: 16%;">विद्यार्थी नाव</th>
                             <th class="subject-col">मराठी</th>
                             <th class="subject-col">हिंदी</th>
                             <th class="subject-col">इंग्रजी</th>
@@ -89,45 +74,40 @@
                             <th class="subject-col">कार्यानुभव</th>
                             <th class="subject-col">शा.शिक्षण</th>
                             <th class="subject-col">विज्ञान</th>
-                            <th class="behavior-col">उपस्थिती</th>
-                            <th class="behavior-col">शिस्त</th>
-                            <th class="behavior-col">सहकार्य</th>
-                            <th class="behavior-col">स्वच्छता</th>
-                            <th class="behavior-col">आदर</th>
                         </tr>
                     </thead>
                     <tbody id="studentTableBody">
-                        {% for student in students %}
-                        <tr>
-                            <td>{{ student.roll_no }}</td>
-                            <td class="student-name">{{ student.name }}</td>
-                            {% for i in range(10) %}
-                            <td>
-                                <select class="form-select note-dropdown">
-                                    <option value="">-</option>
-                                    <option value="अ">अ</option>
-                                    <option value="ब">ब</option>
-                                    <option value="क">क</option>
-                                    <option value="ड">ड</option>
-                                </select>
-                            </td>
+                        {% if students %}
+                            {% for student in students %}
+                            <tr>
+                                <td>{{ student.roll_no }}</td>
+                                <td class="student-name">{{ student.name }}</td>
+                                {% for i in range(10) %}
+                                <td>
+                                    <select class="form-select note-dropdown">
+                                        <option value="">-</option>
+                                        <option value="अ">अ</option>
+                                        <option value="ब">ब</option>
+                                        <option value="क">क</option>
+                                        <option value="ड">ड</option>
+                                    </select>
+                                </td>
+                                {% endfor %}
+                            </tr>
                             {% endfor %}
-                            {% for i in range(5) %}
-                            <td>
-                                <select class="form-select note-dropdown">
-                                    <option value="">-</option>
-                                    <option value="उत्तम">उत्तम</option>
-                                    <option value="चांगले">चांगले</option>
-                                    <option value="सुधारणा">सुधारणा</option>
-                                </select>
-                            </td>
-                            {% endfor %}
-                        </tr>
-                        {% endfor %}
+                        {% else %}
+                            <tr>
+                                <td colspan="12" class="text-center text-muted py-4">
+                                    <i class="fas fa-users fa-2x mb-2"></i><br>
+                                    "विद्यार्थी लोड करा" बटण क्लिक करा
+                                </td>
+                            </tr>
+                        {% endif %}
                     </tbody>
                 </table>
             </div>
             
+            {% if students %}
             <div class="d-flex justify-content-end mt-3">
                 <button class="btn btn-info me-2" onclick="window.print()">
                     <i class="fas fa-print"></i> Print करा
@@ -136,6 +116,7 @@
                     <i class="fas fa-save"></i> जतन करा
                 </button>
             </div>
+            {% endif %}
         </div>
     </div>
 </div>
