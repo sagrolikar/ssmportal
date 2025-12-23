@@ -79,7 +79,10 @@ CRITICAL: All student content, uploaded data, marks, and user information must r
 - Updated both department demand form and hostel demand form
 
 ## December 23, 2025 Changes
-- Added खरेदी दिनांक (Purchase Date) and स्थान (Location) columns to stock table display
+- Added खरेदी दिनांक (Purchase Date) and स्थान (Location) columns to stock table display across ALL departments
 - Fixed Excel export to include खरेदी दिनांक column
 - Fixed Excel upload - खरेदी दिनांक was not being read/saved from uploaded files, now properly parses and saves purchase date
+- Fixed column mapping issue - खरेदी दिनांक was incorrectly showing upload दिनांक data, now shows correct purchase date
+- Updated all stock display functions (loadUniversalStock, displayStockItems, loadHealthStock) with proper 12-column layout
 - Stock table now shows: अ.क्र., वस्तूचे नाव, श्रेणी, संख्या, एकक, दर/एकक, एकूण मूल्य, स्थिती, उप-विभाग, खरेदी दिनांक, स्थान, upload दिनांक
+- Note: Existing data has blank खरेदी दिनांक (was not saved during old uploads). New uploads will save purchase date correctly.
