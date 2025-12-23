@@ -5900,7 +5900,7 @@ def sanchyika_all_pdf():
     
     try:
         pdf_writer = PdfWriter()
-        batch_size = 5  # Process 5 students at a time to manage memory
+        batch_size = 3  # Process 3 students at a time to manage memory
         total_students = len(all_students_data)
         
         print(f"📄 Generating संचयीका PDF for {total_students} students in batches of {batch_size}")
