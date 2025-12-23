@@ -5798,7 +5798,7 @@ def sanchyika_all_pdf():
                 )
             ).first()
             
-            student_name = student_record.student_name if student_record else f"विद्यार्थी {roll_no}"
+            student_name = student_record.name if student_record else f"विद्यार्थी {roll_no}"
             
             # Get first term marks
             first_term_records = AkarikSankalitMarks.query.filter(
