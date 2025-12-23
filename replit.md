@@ -77,3 +77,9 @@ CRITICAL: All student content, uploaded data, marks, and user information must r
 - Increased "वस्तूचे नाव" field size in demand forms - changed from single-line input to multi-line textarea (4 rows)
 - Allows multiple items to be entered at once in demand requests
 - Updated both department demand form and hostel demand form
+
+## December 23, 2025 Changes
+- Added खरेदी दिनांक (Purchase Date) and स्थान (Location) columns to stock table display
+- Fixed Excel export to include खरेदी दिनांक column
+- Fixed Excel upload - खरेदी दिनांक was not being read/saved from uploaded files, now properly parses and saves purchase date
+- Stock table now shows: अ.क्र., वस्तूचे नाव, श्रेणी, संख्या, एकक, दर/एकक, एकूण मूल्य, स्थिती, उप-विभाग, खरेदी दिनांक, स्थान, upload दिनांक

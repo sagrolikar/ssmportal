@@ -14550,6 +14550,24 @@ def upload_stock_excel():
                     print(f"⚠️ Empty department, using session fallback")
                     department = session.get('logged_in_department', 'UNKNOWN')
                 
+                # Parse purchase_date from Excel
+                purchase_date_val = None
+                raw_purchase_date = row.get('खरेदी दिनांक')
+                if pd.notna(raw_purchase_date):
+                    try:
+                        if hasattr(raw_purchase_date, 'date'):
+                            purchase_date_val = raw_purchase_date.date()
+                        elif isinstance(raw_purchase_date, str):
+                            raw_purchase_date = raw_purchase_date.strip()
+                            for fmt in ['%d-%m-%Y', '%d/%m/%Y', '%Y-%m-%d', '%d.%m.%Y']:
+                                try:
+                                    purchase_date_val = datetime.strptime(raw_purchase_date, fmt).date()
+                                    break
+                                except:
+                                    continue
+                    except Exception as e:
+                        print(f"⚠️ Could not parse purchase_date: {raw_purchase_date}, error: {e}")
+                
                 stock_item = StockItem(
                     department=department.upper() if department else 'UNKNOWN',
                     sub_department=sub_department if sub_department else 'मुख्य विभाग',
@@ -14559,6 +14577,7 @@ def upload_stock_excel():
                     unit=str(row.get('एकक', '')).strip() if pd.notna(row.get('एकक')) else None,
                     rate_per_unit=float(row.get('दराची प्रति एकक', 0)) if pd.notna(row.get('दराची प्रति एकक')) else 0.0,
                     total_value=float(row.get('एकूण मूल्य', 0)) if pd.notna(row.get('एकूण मूल्य')) else 0.0,
+                    purchase_date=purchase_date_val,
                     supplier_name=str(row.get('पुरवठादाराचे नाव', '')).strip() if pd.notna(row.get('पुरवठादाराचे नाव')) else None,
                     condition_status=str(row.get('स्थिती', '')).strip() if pd.notna(row.get('स्थिती')) else None,
                     location=str(row.get('स्थान', '')).strip() if pd.notna(row.get('स्थान')) else None,
@@ -14612,10 +14631,10 @@ def export_department_stock(department):
         # Direct SQL query using organization_app's db
         from sqlalchemy import text
         if filter_location:
-            query = text("SELECT item_name, category, quantity, unit, rate_per_unit, total_value, supplier_name, condition_status, sub_department, location, to_char(uploaded_at, 'DD-MM-YYYY HH24:MI') as upload_date FROM stock_items WHERE department = :dept AND (sub_department = :loc OR location = :loc) ORDER BY uploaded_at DESC")
+            query = text("SELECT item_name, category, quantity, unit, rate_per_unit, total_value, supplier_name, condition_status, sub_department, location, to_char(uploaded_at, 'DD-MM-YYYY HH24:MI') as upload_date, purchase_date FROM stock_items WHERE department = :dept AND (sub_department = :loc OR location = :loc) ORDER BY uploaded_at DESC")
             result = db.session.execute(query, {'dept': department, 'loc': filter_location})
         else:
-            query = text("SELECT item_name, category, quantity, unit, rate_per_unit, total_value, supplier_name, condition_status, sub_department, location, to_char(uploaded_at, 'DD-MM-YYYY HH24:MI') as upload_date FROM stock_items WHERE department = :dept ORDER BY uploaded_at DESC")
+            query = text("SELECT item_name, category, quantity, unit, rate_per_unit, total_value, supplier_name, condition_status, sub_department, location, to_char(uploaded_at, 'DD-MM-YYYY HH24:MI') as upload_date, purchase_date FROM stock_items WHERE department = :dept ORDER BY uploaded_at DESC")
             result = db.session.execute(query, {'dept': department})
         items = result.fetchall()
         
@@ -14632,6 +14651,14 @@ def export_department_stock(department):
         # Convert to dataframe
         data = []
         for item in items:
+            # Format purchase_date properly
+            purchase_date_str = ''
+            if item[11]:
+                if hasattr(item[11], 'strftime'):
+                    purchase_date_str = item[11].strftime('%d-%m-%Y')
+                else:
+                    purchase_date_str = str(item[11])
+            
             data.append({
                 'वस्तूचे नाव': item[0],
                 'श्रेणी': item[1] or '',
@@ -14641,8 +14668,10 @@ def export_department_stock(department):
                 'एकूण मूल्य': item[5] or 0,
                 'पुरवठादाराचे नाव': item[6] or '',
                 'स्थिती': item[7] or '',
-                'स्थान': item[8] or '',
-                'अपलोड दिनांक': item[9] or ''
+                'उप-विभाग': item[8] or '',
+                'स्थान': item[9] or '',
+                'खरेदी दिनांक': purchase_date_str,
+                'अपलोड दिनांक': item[10] or ''
             })
         
         df = pd.DataFrame(data)
@@ -15027,7 +15056,7 @@ def get_stock_by_department(department):
                 db.text("""
                     SELECT id, item_name, category, quantity, unit, 
                            rate_per_unit, total_value, condition_status, 
-                           sub_department, location, uploaded_at, supplier_name, remarks
+                           sub_department, location, uploaded_at, supplier_name, remarks, purchase_date
                     FROM stock_items 
                     WHERE department = :dept AND (sub_department = :loc OR location = :loc)
                     ORDER BY uploaded_at DESC
@@ -15039,7 +15068,7 @@ def get_stock_by_department(department):
                 db.text("""
                     SELECT id, item_name, category, quantity, unit, 
                            rate_per_unit, total_value, condition_status, 
-                           sub_department, location, uploaded_at, supplier_name, remarks
+                           sub_department, location, uploaded_at, supplier_name, remarks, purchase_date
                     FROM stock_items 
                     WHERE department = :dept 
                     ORDER BY uploaded_at DESC
@@ -15049,6 +15078,14 @@ def get_stock_by_department(department):
         
         items_list = []
         for row in result:
+            # Format purchase_date properly
+            purchase_date_str = ''
+            if row[13]:
+                if hasattr(row[13], 'strftime'):
+                    purchase_date_str = row[13].strftime('%d-%m-%Y')
+                else:
+                    purchase_date_str = str(row[13])
+            
             items_list.append({
                 'id': row[0],
                 'item_name': row[1] or '',
@@ -15062,7 +15099,8 @@ def get_stock_by_department(department):
                 'location': row[9] or '',
                 'uploaded_at': row[10].strftime('%d-%m-%Y') if row[10] else '',
                 'supplier_name': row[11] or '',
-                'remarks': row[12] or ''
+                'remarks': row[12] or '',
+                'purchase_date': purchase_date_str
             })
         
         print(f"✅ Stock API: Found {len(items_list)} items for {department}")
