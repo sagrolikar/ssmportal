@@ -5569,6 +5569,24 @@ def student_sanchaika(roll_no):
         school_name = 'संस्कृति संवर्धन मंडळ'
         school_address = 'श्री छत्रपति शिवाजी हायस्कूल व ज्युनिअर कॉलेज शारदानगर सागरोली ता. बिलोली जि. नांदेड. 431731'
     
+    # Load class profile for teacher/supervisor/principal names
+    class_profile = {}
+    profile_file = 'class_profile.json'
+    if os.path.exists(profile_file):
+        try:
+            with open(profile_file, 'r', encoding='utf-8') as f:
+                all_profiles = json.load(f)
+                if teacher_class in all_profiles:
+                    class_profile = all_profiles[teacher_class]
+        except Exception as e:
+            print(f"❌ Error loading class profile: {e}")
+    
+    # Get profile values with fallbacks
+    teacher_name = class_profile.get('teacher_name', 'वर्गशिक्षक')
+    supervisor_name = class_profile.get('supervisor_name', 'पर्यवेक्षक')
+    principal_name = class_profile.get('principal_name', 'मुख्याध्यापक')
+    profile_school_name = class_profile.get('school_name', school_address)
+    
     student_data = None
     
     # Try to load student data from StudentData table first
@@ -5688,7 +5706,7 @@ def student_sanchaika(roll_no):
     first_total = sum(m.get('sankalit_total2', 0) for m in first_term_marks)
     second_total = sum(m.get('sankalit_total2', 0) for m in second_term_marks)
     
-    # Prepare data for template
+    # Prepare data for template - only subjects with actual data
     sanchaika_data = {
         'roll_no': roll_no,
         'student_name': student_name,
@@ -5696,13 +5714,16 @@ def student_sanchaika(roll_no):
         'division': division,
         'class_name': teacher_class,
         'school_name': school_name,
-        'school_address': school_address,
+        'school_address': profile_school_name,
         'subjects': sorted(list(subjects)),
         'first_marks': first_marks_dict,
         'second_marks': second_marks_dict,
         'first_total': first_total,
         'second_total': second_total,
-        'print_date': datetime.now().strftime('%d-%m-%Y')
+        'print_date': datetime.now().strftime('%d-%m-%Y'),
+        'teacher_name': teacher_name,
+        'supervisor_name': supervisor_name,
+        'principal_name': principal_name
     }
     
     return render_template('sanchaika_print.html', data=sanchaika_data)
