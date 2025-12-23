@@ -12155,7 +12155,6 @@ def performance_analysis():
 @app.route('/school-reports/varnanatmak-nondi')
 def varnanatmak_nondi():
     """वर्णनात्मक नोंदी - Descriptive Notes for Students"""
-    from models import Student
     teacher_class = session.get('teacher_class', '5th A')
     
     # Parse class
@@ -12163,27 +12162,30 @@ def varnanatmak_nondi():
     standard = class_parts[0] if class_parts else '5th'
     division = class_parts[1] if len(class_parts) > 1 else 'A'
     
-    # Get students for this class
+    # Get students from AkarikSankalitMarks (same as अकारिक व संकलित page)
     students = []
     try:
-        all_students = Student.query.filter_by(
-            standard=standard.replace('st', '').replace('nd', '').replace('rd', '').replace('th', ''),
-            division=division
-        ).order_by(Student.roll_number).all()
+        # Standard variants
+        std_num = standard.replace('st', '').replace('nd', '').replace('rd', '').replace('th', '')
+        standard_variants = [standard, std_num, f"{std_num}th", f"{std_num}st", f"{std_num}nd", f"{std_num}rd"]
+        division_variants = [division, division.upper(), division.lower()]
         
-        if not all_students:
-            all_students = Student.query.filter_by(
-                standard=standard,
-                division=division
-            ).order_by(Student.roll_number).all()
+        # Get unique students from AkarikSankalitMarks
+        unique_entries = db.session.query(
+            AkarikSankalitMarks.roll_no,
+            AkarikSankalitMarks.name
+        ).filter(
+            AkarikSankalitMarks.standard.in_(standard_variants),
+            AkarikSankalitMarks.division.in_(division_variants)
+        ).distinct().order_by(AkarikSankalitMarks.roll_no).all()
         
-        for s in all_students:
+        for entry in unique_entries:
             students.append({
-                'id': s.id,
-                'roll_no': s.roll_number,
-                'name': s.name,
-                'gender': getattr(s, 'gender', 'M')
+                'roll_no': entry.roll_no,
+                'name': entry.name
             })
+        
+        print(f"✅ Loaded {len(students)} students for {teacher_class}")
     except Exception as e:
         print(f"Error loading students: {e}")
     
