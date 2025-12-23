@@ -5545,7 +5545,7 @@ def print_student_report(roll_no):
 
 @app.route('/school-reports/sanchaika/<int:roll_no>')
 def student_sanchaika(roll_no):
-    """Generate संचइका - Student Record File with both semesters अकारिक व संकलित data"""
+    """Generate संचयीका - Student Record File with both semesters अकारिक व संकलित data"""
     import json
     import os
     import glob
