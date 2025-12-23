@@ -12152,6 +12152,46 @@ def performance_analysis():
     }
     return render_template('performance_analysis.html', data=analysis_data)
 
+@app.route('/school-reports/varnanatmak-nondi')
+def varnanatmak_nondi():
+    """वर्णनात्मक नोंदी - Descriptive Notes for Students"""
+    teacher_class = session.get('teacher_class', '5th A')
+    
+    # Parse class
+    class_parts = teacher_class.split(' ')
+    standard = class_parts[0] if class_parts else '5th'
+    division = class_parts[1] if len(class_parts) > 1 else 'A'
+    
+    # Get students for this class
+    students = []
+    try:
+        all_students = Student.query.filter_by(
+            standard=standard.replace('st', '').replace('nd', '').replace('rd', '').replace('th', ''),
+            division=division
+        ).order_by(Student.roll_no).all()
+        
+        if not all_students:
+            all_students = Student.query.filter_by(
+                standard=standard,
+                division=division
+            ).order_by(Student.roll_no).all()
+        
+        for s in all_students:
+            students.append({
+                'id': s.id,
+                'roll_no': s.roll_no,
+                'name': s.name,
+                'gender': getattr(s, 'gender', 'M')
+            })
+    except Exception as e:
+        print(f"Error loading students: {e}")
+    
+    return render_template('varnanatmak_nondi.html', 
+                           students=students,
+                           teacher_class=teacher_class,
+                           standard=standard,
+                           division=division)
+
 @app.route('/teacher-schedule-planner')
 def teacher_schedule_planner():
     """Teacher Schedule Planner for SCSHS"""
