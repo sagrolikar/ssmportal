@@ -5777,14 +5777,14 @@ def sanchyika_all_pdf():
     try:
         from sqlalchemy import and_
         
-        # Convert standard format for database matching
-        standard_num = standard.replace('st', '').replace('nd', '').replace('rd', '').replace('th', '')
+        # Use standard as-is (database stores "5th", "3rd" etc) and also try numeric version
+        standard_variants = [standard, standard.replace('st', '').replace('nd', '').replace('rd', '').replace('th', '')]
         division_variants = [division, division.upper(), division.lower()]
         
         # Get unique roll numbers for this class
         unique_rolls = db.session.query(AkarikSankalitMarks.roll_no).filter(
             and_(
-                AkarikSankalitMarks.standard == standard_num,
+                AkarikSankalitMarks.standard.in_(standard_variants),
                 AkarikSankalitMarks.division.in_(division_variants)
             )
         ).distinct().order_by(AkarikSankalitMarks.roll_no).all()
@@ -5794,7 +5794,7 @@ def sanchyika_all_pdf():
             student_record = AkarikSankalitMarks.query.filter(
                 and_(
                     AkarikSankalitMarks.roll_no == roll_no,
-                    AkarikSankalitMarks.standard == standard_num
+                    AkarikSankalitMarks.standard.in_(standard_variants)
                 )
             ).first()
             
@@ -5804,7 +5804,7 @@ def sanchyika_all_pdf():
             first_term_records = AkarikSankalitMarks.query.filter(
                 and_(
                     AkarikSankalitMarks.roll_no == roll_no,
-                    AkarikSankalitMarks.standard == standard_num,
+                    AkarikSankalitMarks.standard.in_(standard_variants),
                     AkarikSankalitMarks.division.in_(division_variants),
                     AkarikSankalitMarks.term == 'first'
                 )
@@ -5814,7 +5814,7 @@ def sanchyika_all_pdf():
             second_term_records = AkarikSankalitMarks.query.filter(
                 and_(
                     AkarikSankalitMarks.roll_no == roll_no,
-                    AkarikSankalitMarks.standard == standard_num,
+                    AkarikSankalitMarks.standard.in_(standard_variants),
                     AkarikSankalitMarks.division.in_(division_variants),
                     AkarikSankalitMarks.term == 'second'
                 )
