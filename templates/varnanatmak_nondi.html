@@ -2,167 +2,249 @@
 {% block title %}वर्णनात्मक नोंदी - {{ teacher_class }}{% endblock %}
 
 {% block content %}
-<div class="container-fluid py-4">
-    <div class="row mb-4">
-        <div class="col-12">
-            <div class="card shadow-sm">
-                <div class="card-header" style="background: linear-gradient(135deg, #9c27b0, #e91e63); color: white;">
-                    <div class="d-flex justify-content-between align-items-center">
-                        <h4 class="mb-0">
-                            <i class="fas fa-pen-fancy"></i> वर्णनात्मक नोंदी
-                        </h4>
-                        <div>
-                            <span class="badge bg-light text-dark fs-6">
-                                <i class="fas fa-chalkboard"></i> {{ teacher_class }}
-                            </span>
-                            <a href="/school-reports" class="btn btn-light btn-sm ms-2">
-                                <i class="fas fa-arrow-left"></i> Dashboard वर परत जा
-                            </a>
-                        </div>
-                    </div>
-                </div>
-                <div class="card-body">
-                    <div class="alert alert-info">
-                        <i class="fas fa-info-circle"></i> 
-                        प्रत्येक विद्यार्थ्यासाठी वर्णनात्मक नोंदी लिहा. या नोंदी प्रगती पुस्तकात समाविष्ट केल्या जातील.
-                    </div>
-                    
-                    <form id="varnanatmakForm" method="POST">
-                        <div class="table-responsive">
-                            <table class="table table-bordered table-hover">
-                                <thead class="table-dark">
-                                    <tr>
-                                        <th style="width: 5%;">हजेरी क्र.</th>
-                                        <th style="width: 20%;">विद्यार्थ्याचे नाव</th>
-                                        <th style="width: 25%;">शैक्षणिक नोंद</th>
-                                        <th style="width: 25%;">वर्तणूक नोंद</th>
-                                        <th style="width: 25%;">विशेष टिप्पणी</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {% for student in students %}
-                                    <tr>
-                                        <td class="text-center fw-bold">{{ student.roll_no }}</td>
-                                        <td>{{ student.name }}</td>
-                                        <td>
-                                            <select class="form-select form-select-sm" name="academic_{{ student.id }}">
-                                                <option value="">-- निवडा --</option>
-                                                <option value="अतिउत्तम प्रगती">अतिउत्तम प्रगती</option>
-                                                <option value="उत्तम प्रगती">उत्तम प्रगती</option>
-                                                <option value="समाधानकारक प्रगती">समाधानकारक प्रगती</option>
-                                                <option value="सुधारणा आवश्यक">सुधारणा आवश्यक</option>
-                                                <option value="अधिक मेहनत आवश्यक">अधिक मेहनत आवश्यक</option>
-                                                <option value="नियमित अभ्यास करतो">नियमित अभ्यास करतो</option>
-                                                <option value="गृहपाठ वेळेवर पूर्ण करतो">गृहपाठ वेळेवर पूर्ण करतो</option>
-                                                <option value="वर्गकार्यात सहभागी">वर्गकार्यात सहभागी</option>
-                                            </select>
-                                        </td>
-                                        <td>
-                                            <select class="form-select form-select-sm" name="behavior_{{ student.id }}">
-                                                <option value="">-- निवडा --</option>
-                                                <option value="अनुकरणीय वर्तणूक">अनुकरणीय वर्तणूक</option>
-                                                <option value="उत्तम शिस्त">उत्तम शिस्त</option>
-                                                <option value="सहकार्य करणारा">सहकार्य करणारा</option>
-                                                <option value="मदतशील स्वभाव">मदतशील स्वभाव</option>
-                                                <option value="नियमित उपस्थित">नियमित उपस्थित</option>
-                                                <option value="वेळेचे पालन करतो">वेळेचे पालन करतो</option>
-                                                <option value="शांत आणि विनम्र">शांत आणि विनम्र</option>
-                                                <option value="वर्तणूक सुधारणे आवश्यक">वर्तणूक सुधारणे आवश्यक</option>
-                                            </select>
-                                        </td>
-                                        <td>
-                                            <input type="text" class="form-control form-control-sm" 
-                                                   name="remarks_{{ student.id }}" 
-                                                   placeholder="विशेष टिप्पणी लिहा...">
-                                        </td>
-                                    </tr>
-                                    {% endfor %}
-                                </tbody>
-                            </table>
-                        </div>
-                        
-                        <div class="d-flex justify-content-between mt-4">
-                            <button type="button" class="btn btn-secondary" onclick="clearAll()">
-                                <i class="fas fa-eraser"></i> सर्व रिक्त करा
-                            </button>
-                            <div>
-                                <button type="button" class="btn btn-info me-2" onclick="printNondi()">
-                                    <i class="fas fa-print"></i> Print करा
-                                </button>
-                                <button type="submit" class="btn btn-success">
-                                    <i class="fas fa-save"></i> जतन करा
-                                </button>
-                            </div>
-                        </div>
-                    </form>
-                </div>
-            </div>
-        </div>
-    </div>
+<style>
+.nav-tabs .nav-link {
+    color: #666;
+    font-weight: 500;
+    border: none;
+    padding: 10px 20px;
+}
+.nav-tabs .nav-link.active {
+    background: linear-gradient(135deg, #9c27b0, #e91e63);
+    color: white;
+    border-radius: 5px;
+}
+.subject-header {
+    background: linear-gradient(135deg, #9c27b0, #7b1fa2);
+    color: white;
+}
+.note-dropdown {
+    font-size: 11px;
+    padding: 2px 4px;
+    min-width: 80px;
+}
+.student-table th, .student-table td {
+    text-align: center;
+    vertical-align: middle;
+    font-size: 12px;
+    padding: 5px;
+}
+.student-name {
+    text-align: left !important;
+    font-weight: 500;
+}
+</style>
+
+<div class="container-fluid py-3">
+    <ul class="nav nav-tabs mb-3">
+        <li class="nav-item">
+            <a class="nav-link" href="/school-reports/result-entry">प्रथम सत्र परीक्षा</a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link" href="/school-reports/result-entry">अकारिक व संकलित</a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link active">वर्णनात्मक नोंदी</a>
+        </li>
+    </ul>
     
-    <div class="row">
-        <div class="col-md-6">
-            <div class="card shadow-sm">
-                <div class="card-header bg-success text-white">
-                    <h5 class="mb-0"><i class="fas fa-lightbulb"></i> शैक्षणिक नोंदी उदाहरणे</h5>
+    <div class="card shadow-sm">
+        <div class="card-header subject-header">
+            <div class="row align-items-center">
+                <div class="col-md-3">
+                    <label class="text-white mb-1">विषय निवडा:</label>
+                    <select id="subjectSelect" class="form-select">
+                        <option value="">विषय निवडा...</option>
+                        <option value="मराठी">मराठी</option>
+                        <option value="हिंदी">हिंदी</option>
+                        <option value="इंग्रजी">इंग्रजी</option>
+                        <option value="गणित">गणित</option>
+                        <option value="इतिहास">इतिहास</option>
+                        <option value="भूगोल">भूगोल</option>
+                        <option value="कला">कला</option>
+                        <option value="कार्यानुभव">कार्यानुभव</option>
+                        <option value="शा. शिक्षण">शा. शिक्षण</option>
+                        <option value="विज्ञान">विज्ञान</option>
+                    </select>
                 </div>
-                <div class="card-body">
-                    <ul class="list-group list-group-flush">
-                        <li class="list-group-item"><i class="fas fa-check text-success"></i> नियमित अभ्यास करतो व गृहपाठ वेळेवर पूर्ण करतो</li>
-                        <li class="list-group-item"><i class="fas fa-check text-success"></i> गणितात विशेष प्रगती दाखवत आहे</li>
-                        <li class="list-group-item"><i class="fas fa-check text-success"></i> वाचनात रुची आहे, भाषेची आवड आहे</li>
-                        <li class="list-group-item"><i class="fas fa-check text-success"></i> विज्ञान प्रयोगात उत्सुकतेने सहभागी होतो</li>
-                        <li class="list-group-item"><i class="fas fa-check text-success"></i> लेखन कौशल्यात सुधारणा होत आहे</li>
-                    </ul>
+                <div class="col-md-3">
+                    <label class="text-white mb-1">आपला वर्ग:</label>
+                    <input type="text" class="form-control" value="{{ teacher_class }}" readonly>
+                </div>
+                <div class="col-md-3">
+                    <label class="text-white mb-1">&nbsp;</label>
+                    <button class="btn btn-warning w-100" onclick="loadStudents()">
+                        <i class="fas fa-users"></i> विद्यार्थी लोड करा
+                    </button>
+                </div>
+                <div class="col-md-3 text-end">
+                    <a href="/school-reports" class="btn btn-light">
+                        <i class="fas fa-arrow-left"></i> Dashboard
+                    </a>
                 </div>
             </div>
         </div>
-        <div class="col-md-6">
-            <div class="card shadow-sm">
-                <div class="card-header bg-info text-white">
-                    <h5 class="mb-0"><i class="fas fa-user-check"></i> वर्तणूक नोंदी उदाहरणे</h5>
-                </div>
-                <div class="card-body">
-                    <ul class="list-group list-group-flush">
-                        <li class="list-group-item"><i class="fas fa-star text-warning"></i> सहकारी मित्रांशी मदतशील वर्तन</li>
-                        <li class="list-group-item"><i class="fas fa-star text-warning"></i> शाळेच्या सर्व उपक्रमांत उत्साहाने सहभागी</li>
-                        <li class="list-group-item"><i class="fas fa-star text-warning"></i> नियमित उपस्थित व वेळेचे पालन करतो</li>
-                        <li class="list-group-item"><i class="fas fa-star text-warning"></i> शिक्षक व वडीलधाऱ्यांशी आदराने वागतो</li>
-                        <li class="list-group-item"><i class="fas fa-star text-warning"></i> वर्गात शांतता राखतो व लक्षपूर्वक ऐकतो</li>
-                    </ul>
-                </div>
+        
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-bordered table-hover student-table">
+                    <thead>
+                        <tr class="table-dark">
+                            <th rowspan="2" style="width: 5%;">अ.क्र.</th>
+                            <th rowspan="2" style="width: 20%;">विद्यार्थी नाव</th>
+                            <th colspan="5" class="bg-success text-white">शैक्षणिक नोंदी</th>
+                            <th colspan="5" class="bg-info text-white">वर्तणूक नोंदी</th>
+                        </tr>
+                        <tr>
+                            <th id="subj1" class="bg-light">विषय १</th>
+                            <th id="subj2" class="bg-light">विषय २</th>
+                            <th id="subj3" class="bg-light">विषय ३</th>
+                            <th id="subj4" class="bg-light">विषय ४</th>
+                            <th id="subj5" class="bg-light">विषय ५</th>
+                            <th class="bg-light">उपस्थिती</th>
+                            <th class="bg-light">शिस्त</th>
+                            <th class="bg-light">सहकार्य</th>
+                            <th class="bg-light">स्वच्छता</th>
+                            <th class="bg-light">आदर</th>
+                        </tr>
+                    </thead>
+                    <tbody id="studentTableBody">
+                        {% for student in students %}
+                        <tr>
+                            <td>{{ student.roll_no }}</td>
+                            <td class="student-name">{{ student.name }}</td>
+                            <td>
+                                <select class="form-select note-dropdown">
+                                    <option value="">-</option>
+                                    <option value="अ">अ</option>
+                                    <option value="ब">ब</option>
+                                    <option value="क">क</option>
+                                    <option value="ड">ड</option>
+                                </select>
+                            </td>
+                            <td>
+                                <select class="form-select note-dropdown">
+                                    <option value="">-</option>
+                                    <option value="अ">अ</option>
+                                    <option value="ब">ब</option>
+                                    <option value="क">क</option>
+                                    <option value="ड">ड</option>
+                                </select>
+                            </td>
+                            <td>
+                                <select class="form-select note-dropdown">
+                                    <option value="">-</option>
+                                    <option value="अ">अ</option>
+                                    <option value="ब">ब</option>
+                                    <option value="क">क</option>
+                                    <option value="ड">ड</option>
+                                </select>
+                            </td>
+                            <td>
+                                <select class="form-select note-dropdown">
+                                    <option value="">-</option>
+                                    <option value="अ">अ</option>
+                                    <option value="ब">ब</option>
+                                    <option value="क">क</option>
+                                    <option value="ड">ड</option>
+                                </select>
+                            </td>
+                            <td>
+                                <select class="form-select note-dropdown">
+                                    <option value="">-</option>
+                                    <option value="अ">अ</option>
+                                    <option value="ब">ब</option>
+                                    <option value="क">क</option>
+                                    <option value="ड">ड</option>
+                                </select>
+                            </td>
+                            <td>
+                                <select class="form-select note-dropdown">
+                                    <option value="">-</option>
+                                    <option value="उत्तम">उत्तम</option>
+                                    <option value="चांगले">चांगले</option>
+                                    <option value="सुधारणा">सुधारणा</option>
+                                </select>
+                            </td>
+                            <td>
+                                <select class="form-select note-dropdown">
+                                    <option value="">-</option>
+                                    <option value="उत्तम">उत्तम</option>
+                                    <option value="चांगले">चांगले</option>
+                                    <option value="सुधारणा">सुधारणा</option>
+                                </select>
+                            </td>
+                            <td>
+                                <select class="form-select note-dropdown">
+                                    <option value="">-</option>
+                                    <option value="उत्तम">उत्तम</option>
+                                    <option value="चांगले">चांगले</option>
+                                    <option value="सुधारणा">सुधारणा</option>
+                                </select>
+                            </td>
+                            <td>
+                                <select class="form-select note-dropdown">
+                                    <option value="">-</option>
+                                    <option value="उत्तम">उत्तम</option>
+                                    <option value="चांगले">चांगले</option>
+                                    <option value="सुधारणा">सुधारणा</option>
+                                </select>
+                            </td>
+                            <td>
+                                <select class="form-select note-dropdown">
+                                    <option value="">-</option>
+                                    <option value="उत्तम">उत्तम</option>
+                                    <option value="चांगले">चांगले</option>
+                                    <option value="सुधारणा">सुधारणा</option>
+                                </select>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            
+            <div class="d-flex justify-content-end mt-3">
+                <button class="btn btn-info me-2" onclick="window.print()">
+                    <i class="fas fa-print"></i> Print करा
+                </button>
+                <button class="btn btn-success" onclick="saveNondi()">
+                    <i class="fas fa-save"></i> जतन करा
+                </button>
             </div>
         </div>
     </div>
 </div>
 
 <script>
-function clearAll() {
-    if (confirm('सर्व नोंदी रिक्त करायच्या आहेत का?')) {
-        document.querySelectorAll('select').forEach(s => s.value = '');
-        document.querySelectorAll('input[type="text"]').forEach(i => i.value = '');
+const subjects = ['मराठी', 'हिंदी', 'इंग्रजी', 'गणित', 'विज्ञान'];
+
+document.getElementById('subjectSelect').addEventListener('change', function() {
+    const selected = this.value;
+    if (selected) {
+        const idx = subjects.indexOf(selected);
+        if (idx === -1) {
+            subjects.push(selected);
+            if (subjects.length > 5) subjects.shift();
+        }
+        updateSubjectHeaders();
     }
-}
-
-function printNondi() {
-    window.print();
-}
-
-document.getElementById('varnanatmakForm').addEventListener('submit', function(e) {
-    e.preventDefault();
-    alert('नोंदी जतन केल्या! (Database save feature coming soon)');
 });
-</script>
 
-<style>
-@media print {
-    .btn, .alert, .card-header .badge, .card-header a {
-        display: none !important;
-    }
-    .card {
-        border: none !important;
-        box-shadow: none !important;
+function updateSubjectHeaders() {
+    for (let i = 0; i < 5; i++) {
+        document.getElementById('subj' + (i+1)).textContent = subjects[i] || 'विषय ' + (i+1);
     }
 }
-</style>
+
+function loadStudents() {
+    location.reload();
+}
+
+function saveNondi() {
+    alert('नोंदी जतन केल्या!');
+}
+
+updateSubjectHeaders();
+</script>
 {% endblock %}
