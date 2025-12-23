@@ -12155,6 +12155,7 @@ def performance_analysis():
 @app.route('/school-reports/varnanatmak-nondi')
 def varnanatmak_nondi():
     """वर्णनात्मक नोंदी - Descriptive Notes for Students"""
+    from models import Student
     teacher_class = session.get('teacher_class', '5th A')
     
     # Parse class
