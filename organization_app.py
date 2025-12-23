@@ -12169,18 +12169,18 @@ def varnanatmak_nondi():
         all_students = Student.query.filter_by(
             standard=standard.replace('st', '').replace('nd', '').replace('rd', '').replace('th', ''),
             division=division
-        ).order_by(Student.roll_no).all()
+        ).order_by(Student.roll_number).all()
         
         if not all_students:
             all_students = Student.query.filter_by(
                 standard=standard,
                 division=division
-            ).order_by(Student.roll_no).all()
+            ).order_by(Student.roll_number).all()
         
         for s in all_students:
             students.append({
                 'id': s.id,
-                'roll_no': s.roll_no,
+                'roll_no': s.roll_number,
                 'name': s.name,
                 'gender': getattr(s, 'gender', 'M')
             })
