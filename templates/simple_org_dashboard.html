@@ -631,12 +631,18 @@
                         {% endif %}
                         {% if department.code == 'TCS' %}
                             The Concept School - Innovation Center
+                        {% elif department.code == 'SCSSV' %}
+                            Shri Chhatrapati Shahu Sainik Vidyalaya
                         {% else %}
                             {{ department.marathi_name }}
                         {% endif %}
                     </h2>
+                    {% if department.code == 'SCSSV' %}
+                    <p class="text-muted mb-0">Military Style Education Institution</p>
+                    {% else %}
                     <h5 class="text-muted">{{ department.name }}</h5>
                     <p class="text-muted mb-0">{{ department.description }}</p>
+                    {% endif %}
                 </div>
                 <div class="col-md-4 text-end">
                     <span class="badge bg-primary fs-6">{{ user.role.title() }} Access</span>
@@ -662,6 +668,13 @@
                 </div>
             </div>
         </div>
+
+        <!-- SCSSV Image Banner -->
+        {% if department.code == 'SCSSV' %}
+        <div class="content-card mb-4 p-0 overflow-hidden">
+            <img src="{{ url_for('static', filename='uploads/siniki_1766591815882.jpg') }}" alt="Sainiki Vidyalaya" class="w-100" style="max-height: 200px; object-fit: cover;">
+        </div>
+        {% endif %}
 
         <!-- Admin Access Mode Warning -->
         {% if admin_access %}
