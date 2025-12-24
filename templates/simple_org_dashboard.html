@@ -632,7 +632,7 @@
                         {% if department.code == 'TCS' %}
                             The Concept School - Innovation Center
                         {% elif department.code == 'SCSSV' %}
-                            Shri Chhatrapati Shahu Sainik Vidyalaya
+                            Rajarshi Shri Chhatrapati Shahu Sainiki Vidyalay
                         {% else %}
                             {{ department.marathi_name }}
                         {% endif %}
@@ -672,7 +672,7 @@
         <!-- SCSSV Image Banner -->
         {% if department.code == 'SCSSV' %}
         <div class="content-card mb-4 p-0 overflow-hidden">
-            <img src="{{ url_for('static', filename='uploads/siniki_1766591815882.jpg') }}" alt="Sainiki Vidyalaya" class="w-100" style="max-height: 200px; object-fit: cover;">
+            <img src="{{ url_for('static', filename='uploads/siniki_1766591815882.jpg') }}" alt="Sainiki Vidyalaya" class="w-100" style="max-height: 120px; object-fit: contain; object-position: left;">
         </div>
         {% endif %}
 
