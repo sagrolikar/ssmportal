@@ -6008,6 +6008,9 @@
                                 {% if department.code == 'TCS' %}
                                 <h4><i class="fas fa-lightbulb text-warning me-2"></i>कन्सेप्ट स्कूल - स्मार्ट शिक्षण विभाग</h4>
                                 <p class="text-muted mb-4">AI आधारित शिक्षण पद्धती आणि डिजिटल कलासरूम व्यवस्थापन</p>
+                                {% elif department.code == 'SCSSV' %}
+                                <h4><i class="fas fa-graduation-cap text-primary me-2"></i>Education Department Management</h4>
+                                <p class="text-muted mb-4">Complete Academic Activities and Resource Management</p>
                                 {% else %}
                                 <h4><i class="fas fa-graduation-cap text-primary me-2"></i>शिक्षण विभाग व्यवस्थापन</h4>
                                 <p class="text-muted mb-4">संपूर्ण शैक्षणिक गतिविधी आणि साहित्य व्यवस्थापन</p>
@@ -6035,6 +6038,30 @@
                                     <li class="nav-item" role="presentation">
                                         <button class="nav-link" id="attendance-tab" data-bs-toggle="pill" data-bs-target="#attendance-content" type="button" role="tab" style="padding: 8px 12px;">
                                             <i class="fas fa-fingerprint"></i> स्मार्ट अटेंडन्स
+                                        </button>
+                                    </li>
+                                </ul>
+                                {% elif department.code == 'SCSSV' %}
+                                <!-- SCSSV English Medium School Education Sub-tabs -->
+                                <ul class="nav nav-pills mb-4 flex-wrap" role="tablist" style="font-size: 14px;">
+                                    <li class="nav-item" role="presentation">
+                                        <button class="nav-link active" id="student-reports-tab" data-bs-toggle="pill" data-bs-target="#student-reports-content" type="button" role="tab" style="padding: 8px 12px;">
+                                            <i class="fas fa-chart-line"></i> Student Reports
+                                        </button>
+                                    </li>
+                                    <li class="nav-item" role="presentation">
+                                        <button class="nav-link" id="library-tab" onclick="handleLibraryTabClick(event)" type="button" role="tab" style="padding: 8px 12px;">
+                                            <i class="fas fa-book"></i> Library Management
+                                        </button>
+                                    </li>
+                                    <li class="nav-item" role="presentation">
+                                        <button class="nav-link" id="academic-tab" data-bs-toggle="pill" data-bs-target="#academic-content" type="button" role="tab" style="padding: 8px 12px;">
+                                            <i class="fas fa-graduation-cap"></i> Academic
+                                        </button>
+                                    </li>
+                                    <li class="nav-item" role="presentation">
+                                        <button class="nav-link" id="attendance-tab" data-bs-toggle="pill" data-bs-target="#attendance-content" type="button" role="tab" style="padding: 8px 12px;">
+                                            <i class="fas fa-calendar-check"></i> Attendance
                                         </button>
                                     </li>
                                 </ul>
