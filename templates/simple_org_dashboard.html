@@ -6560,7 +6560,7 @@
                                                     <th>दर/एकक</th>
                                                     <th>एकूण मूल्य</th>
                                                     <th>स्थिती</th>
-                                                    <th>उप-विभाग</th>
+                                                    <th>पुरवठादार</th>
                                                     <th>खरेदी दिनांक</th>
                                                     <th>स्थान</th>
                                                     <th>upload दिनांक</th>
@@ -35576,7 +35576,7 @@ Check browser console for detailed logs.`);
                         html += '<td>₹' + (item.rate_per_unit || 0) + '</td>';
                         html += '<td>₹' + (item.total_value || 0) + '</td>';
                         html += '<td>' + conditionBadge + '</td>';
-                        html += '<td>' + (item.sub_department || '-') + '</td>';
+                        html += '<td>' + (item.supplier_name || '-') + '</td>';
                         html += '<td><small>' + (item.purchase_date || '-') + '</small></td>';
                         html += '<td>' + (item.location || '-') + '</td>';
                         html += '<td><small>' + (item.uploaded_at || '-') + '</small></td>';
@@ -39335,7 +39335,7 @@ Check browser console for detailed logs.`);
                         html += '<td>₹' + (item.rate_per_unit || 0) + '</td>';
                         html += '<td>₹' + (item.total_value || 0) + '</td>';
                         html += '<td>' + conditionBadge + '</td>';
-                        html += '<td>' + (item.sub_department || '-') + '</td>';
+                        html += '<td>' + (item.supplier_name || '-') + '</td>';
                         html += '<td><small>' + (item.purchase_date || '-') + '</small></td>';
                         html += '<td>' + (item.location || '-') + '</td>';
                         html += '<td><small>' + (item.uploaded_at || '-') + '</small></td>';
