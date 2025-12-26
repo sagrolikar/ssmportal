@@ -15093,7 +15093,7 @@ def export_department_stock(department):
                 'SCSHS': 'श्री छत्रपति शिवाजी हायस्कूल',
                 'BBA': 'BBA कॉलेज',
                 'TCS': 'TCS डिजिटल कॅम्पस',
-                'SCSSV': 'SCSSV विज्ञान महाविद्यालय',
+                'SCSSV': 'Rajarshi Shri Chhatrapati Shahu Sainiki Vidyalay',
                 'JBS': 'JBS ज्ञान केंद्र',
                 'MES': 'MES शिक्षा संस्था',
                 'KVK': 'कृषी विज्ञान केंद्र',
@@ -15106,19 +15106,27 @@ def export_department_stock(department):
             
             dept_full_name = dept_names.get(department, department)
             current_datetime = datetime.now().strftime('%d-%m-%Y %H:%M:%S')
+            sub_dept_display = f" (उप-विभाग: {filter_location})" if filter_location else ""
             
             # Add header rows
             worksheet['A1'] = 'संस्कृती संवर्धन मंडळ - वेअरहाऊस साठा व्यवस्थापन'
             worksheet['A1'].font = openpyxl.styles.Font(size=14, bold=True)
             
-            worksheet['A2'] = f'विभाग: {dept_full_name}'
+            worksheet['A2'] = f'मुख्य विभाग: {dept_full_name}'
             worksheet['A2'].font = openpyxl.styles.Font(size=12, bold=True)
             
-            worksheet['A3'] = f'डाउनलोड दिनांक व वेळ: {current_datetime}'
-            worksheet['A3'].font = openpyxl.styles.Font(size=10)
-            
-            worksheet['A4'] = f'एकूण वस्तू: {len(df)}'
-            worksheet['A4'].font = openpyxl.styles.Font(size=10, bold=True)
+            if filter_location:
+                worksheet['A3'] = f'उप-विभाग: {filter_location}'
+                worksheet['A3'].font = openpyxl.styles.Font(size=11, bold=True)
+                worksheet['A4'] = f'डाउनलोड दिनांक व वेळ: {current_datetime}'
+                worksheet['A4'].font = openpyxl.styles.Font(size=10)
+                worksheet['A5'] = f'एकूण वस्तू: {len(df)}'
+                worksheet['A5'].font = openpyxl.styles.Font(size=10, bold=True)
+            else:
+                worksheet['A3'] = f'डाउनलोड दिनांक व वेळ: {current_datetime}'
+                worksheet['A3'].font = openpyxl.styles.Font(size=10)
+                worksheet['A4'] = f'एकूण वस्तू: {len(df)}'
+                worksheet['A4'].font = openpyxl.styles.Font(size=10, bold=True)
         
         output.seek(0)
         
