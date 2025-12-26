@@ -5928,6 +5928,9 @@ def progress_report_card(roll_no):
     if dept_code == 'JBS':
         school_name = 'संस्कृति संवर्धन मंडळ'
         school_address = 'Shri Chhatrapati Shivaji Junior Basic School Sagroli Tq.Biloli Dist.Nanded. 431731'
+    elif dept_code == 'SCSSV':
+        school_name = 'संस्कृति संवर्धन मंडळ'
+        school_address = 'Rajarshi Shri Chhatrapati Shahu Sainiki Vidyalay Sagroli Tq.Biloli Dist.Nanded. 431731'
     else:
         school_name = 'संस्कृति संवर्धन मंडळ'
         school_address = 'Shri Chhatrapati Shivaji Highschool & Jr. College Shardanager Sagroli Tq.Biloli Dist.Nanded. 431731'
@@ -6518,7 +6521,7 @@ def progress_report_card(roll_no):
             from urllib.parse import quote
             
             # Render HTML first
-            html_content = render_template('progress_report_card.html', student=student, current_time=current_time, is_pdf=True)
+            html_content = render_template('progress_report_card.html', student=student, current_time=current_time, is_pdf=True, school_address=school_address)
             
             # Create PDF
             pdf = weasyprint.HTML(string=html_content, base_url=request.base_url).write_pdf()
@@ -6538,10 +6541,10 @@ def progress_report_card(roll_no):
             
         except Exception as e:
             print(f"Progress Report PDF generation error: {e}")
-            return render_template('progress_report_card.html', student=student, current_time=current_time)
+            return render_template('progress_report_card.html', student=student, current_time=current_time, school_address=school_address)
     
     # Regular HTML view
-    return render_template('progress_report_card.html', student=student, current_time=current_time)
+    return render_template('progress_report_card.html', student=student, current_time=current_time, school_address=school_address)
 
 def is_class_name(text):
     """Check if text looks like a class name (e.g., '9A', '5th A', '10th B')"""

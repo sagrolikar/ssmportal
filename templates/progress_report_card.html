@@ -87,11 +87,11 @@
         }
         
         .school-name {
-            font-size: 13px;
+            font-size: 16px;
             font-weight: 700;
             letter-spacing: 0.3px;
             text-transform: uppercase;
-            margin-bottom: 1px;
+            margin-bottom: 2px;
         }
         
         .school-subtitle {
@@ -358,7 +358,7 @@
             {% if student.profile_logo %}
             <img src="{{ student.profile_logo }}" alt="School Logo" class="school-logo">
             {% endif %}
-            <div class="school-name">{{ student.school_name or 'Shri Chhatrapati Shivaji Highschool & Jr. College' }}</div>
+            <div class="school-name">{{ student.school_name or school_address or 'Shri Chhatrapati Shivaji Highschool & Jr. College' }}</div>
             <div class="school-subtitle">{{ student.school_address or 'Shardanager Sagroli Tq.Biloli Dist.Nanded. 431731' }}</div>
         </div>
         
