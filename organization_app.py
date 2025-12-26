@@ -3413,9 +3413,13 @@ def class_profile():
     
     profile_file = 'class_profile.json'
     
-    # 🔥 Get teacher's current class from session
+    # 🔥 Get teacher's current class AND department from session for isolation
     teacher_class = session.get('teacher_class', 'default')
-    print(f"📝 PROFILE: Teacher class = {teacher_class}")
+    department = session.get('department', session.get('teacher_dept', 'SCSHS'))
+    
+    # 🔥 Create unique profile key with department prefix for isolation
+    profile_key = f"{department}_{teacher_class}"
+    print(f"📝 PROFILE: Teacher class = {teacher_class}, Department = {department}, Key = {profile_key}")
     
     if request.method == 'POST':
         # Save profile data
@@ -3423,7 +3427,8 @@ def class_profile():
             'teacher_name': request.form.get('teacher_name'),
             'supervisor_name': request.form.get('supervisor_name'),
             'principal_name': request.form.get('principal_name'),
-            'school_name': request.form.get('school_name', 'श्री छत्रपति शिवाजी हायस्कूल')
+            'school_name': request.form.get('school_name', 'श्री छत्रपति शिवाजी हायस्कूल'),
+            'department': department  # Store department info
         }
         
         # Handle logo upload
@@ -3455,14 +3460,14 @@ def class_profile():
                 with open(profile_file, 'r', encoding='utf-8') as f:
                     all_profiles = json.load(f)
                     # Keep existing logo if no new upload
-                    if teacher_class in all_profiles and 'logo_path' in all_profiles[teacher_class]:
+                    if profile_key in all_profiles and 'logo_path' in all_profiles[profile_key]:
                         if 'logo_path' not in profile_data:
-                            profile_data['logo_path'] = all_profiles[teacher_class]['logo_path']
+                            profile_data['logo_path'] = all_profiles[profile_key]['logo_path']
         except:
             pass
         
-        # 🔥 Save profile for THIS specific class
-        all_profiles[teacher_class] = profile_data
+        # 🔥 Save profile for THIS specific class with department isolation
+        all_profiles[profile_key] = profile_data
         
         try:
             with open(profile_file, 'w', encoding='utf-8') as f:
@@ -3470,37 +3475,43 @@ def class_profile():
             
             # Also save in session for immediate use
             session['class_profile'] = profile_data
-            session['class_profile_class'] = teacher_class
+            session['class_profile_class'] = profile_key
             
-            print(f"✅ Profile saved for class: {teacher_class}")
+            print(f"✅ Profile saved for key: {profile_key}")
             return render_template('class_profile.html', 
                                  profile=profile_data, 
-                                 success=f'Profile successfully saved for {teacher_class}! ✅')
+                                 success=f'Profile successfully saved for {teacher_class} ({department})! ✅')
         except Exception as e:
             print(f"Error saving profile: {e}")
             return render_template('class_profile.html', 
                                  profile=profile_data,
                                  error='Profile save करताना error आली.')
     
-    # 🔥 Load existing profile FOR THIS CLASS
+    # 🔥 Load existing profile FOR THIS CLASS with department isolation
     profile_data = {}
     if os.path.exists(profile_file):
         try:
             with open(profile_file, 'r', encoding='utf-8') as f:
                 all_profiles = json.load(f)
-                print(f"🔍 PROFILE LOAD: Looking for '{teacher_class}' in saved profiles")
+                print(f"🔍 PROFILE LOAD: Looking for '{profile_key}' in saved profiles")
                 print(f"🔍 Available profile keys: {list(all_profiles.keys())}")
                 
-                # Get profile for current class
-                if teacher_class in all_profiles:
+                # Get profile for current class with department prefix
+                if profile_key in all_profiles:
+                    profile_data = all_profiles[profile_key]
+                    session['class_profile'] = profile_data
+                    session['class_profile_class'] = profile_key
+                    print(f"✅ Loaded profile for key: {profile_key}")
+                    print(f"✅ Profile data: {profile_data}")
+                # Also check legacy format (without department prefix)
+                elif teacher_class in all_profiles:
                     profile_data = all_profiles[teacher_class]
                     session['class_profile'] = profile_data
                     session['class_profile_class'] = teacher_class
-                    print(f"✅ Loaded profile for class: {teacher_class}")
-                    print(f"✅ Profile data: {profile_data}")
+                    print(f"✅ Loaded legacy profile for class: {teacher_class}")
                 else:
-                    print(f"⚠️ No saved profile for class: {teacher_class}")
-                    print(f"⚠️ Available classes: {list(all_profiles.keys())}")
+                    print(f"⚠️ No saved profile for key: {profile_key}")
+                    print(f"⚠️ Available keys: {list(all_profiles.keys())}")
         except Exception as e:
             print(f"❌ Error loading profile: {e}")
     
