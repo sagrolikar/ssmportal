@@ -14982,7 +14982,7 @@ def upload_stock_excel():
                     rate_per_unit=float(row.get('दराची प्रति एकक', 0)) if pd.notna(row.get('दराची प्रति एकक')) else 0.0,
                     total_value=float(row.get('एकूण मूल्य', 0)) if pd.notna(row.get('एकूण मूल्य')) else 0.0,
                     purchase_date=purchase_date_val,
-                    supplier_name=str(row.get('पुरवठादाराचे नाव', '')).strip() if pd.notna(row.get('पुरवठादाराचे नाव')) else None,
+                    supplier_name=str(row.get('पुरवठादाराचे नाव') or row.get('पुरवठादार') or row.get('Supplier') or row.get('supplier') or '').strip() if pd.notna(row.get('पुरवठादाराचे नाव') or row.get('पुरवठादार') or row.get('Supplier') or row.get('supplier')) else None,
                     condition_status=str(row.get('स्थिती', '')).strip() if pd.notna(row.get('स्थिती')) else None,
                     location=str(row.get('स्थान', '')).strip() if pd.notna(row.get('स्थान')) else None,
                     remarks=str(row.get('टिप्पणी', '')).strip() if pd.notna(row.get('टिप्पणी')) else None,
