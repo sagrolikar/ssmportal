@@ -15072,7 +15072,6 @@ def export_department_stock(department):
                 'एकूण मूल्य': item[5] or 0,
                 'पुरवठादाराचे नाव': item[6] or '',
                 'स्थिती': item[7] or '',
-                'उप-विभाग': item[8] or '',
                 'स्थान': item[9] or '',
                 'खरेदी दिनांक': purchase_date_str,
                 'अपलोड दिनांक': item[10] or ''
