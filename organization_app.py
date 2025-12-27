@@ -8102,7 +8102,10 @@ def result_entry():
     
     # Fallback: If no subjects configured, get from saved marks (जो subjects के marks save हैं)
     # IMPORTANT: Don't depend on filtered_students - load subjects independently
-    if not first_term_subjects and student_standard and student_division:
+    # ONLY for SCSHS department - other departments should add their own subjects via Subject Management
+    teacher_dept_for_fallback = session.get('teacher_department', 'SCSHS')
+    
+    if not first_term_subjects and student_standard and student_division and teacher_dept_for_fallback == 'SCSHS':
         try:
             # Get distinct subjects from FirstTermMarks for this class
             first_marks = FirstTermMarks.query.filter_by(
@@ -8110,11 +8113,11 @@ def result_entry():
                 division=student_division
             ).with_entities(FirstTermMarks.subject).distinct().all()
             first_term_subjects = [m[0] for m in first_marks] if first_marks else []
-            print(f"📊 Loaded {len(first_term_subjects)} subjects from saved FirstTermMarks")
+            print(f"📊 Loaded {len(first_term_subjects)} subjects from saved FirstTermMarks (SCSHS fallback)")
         except Exception as e:
             print(f"Warning: Could not load first term subjects from marks: {e}")
     
-    if not second_term_subjects and student_standard and student_division:
+    if not second_term_subjects and student_standard and student_division and teacher_dept_for_fallback == 'SCSHS':
         try:
             # Get distinct subjects from SecondTermMarks for this class
             second_marks = SecondTermMarks.query.filter_by(
@@ -8122,11 +8125,11 @@ def result_entry():
                 division=student_division
             ).with_entities(SecondTermMarks.subject).distinct().all()
             second_term_subjects = [m[0] for m in second_marks] if second_marks else []
-            print(f"📊 Loaded {len(second_term_subjects)} subjects from saved SecondTermMarks")
+            print(f"📊 Loaded {len(second_term_subjects)} subjects from saved SecondTermMarks (SCSHS fallback)")
         except Exception as e:
             print(f"Warning: Could not load second term subjects from marks: {e}")
     
-    if not ghatak_subjects and student_standard and student_division:
+    if not ghatak_subjects and student_standard and student_division and teacher_dept_for_fallback == 'SCSHS':
         try:
             # Get distinct subjects from GhatakMarks for this class
             ghatak_marks = GhatakMarks.query.filter_by(
@@ -8134,13 +8137,12 @@ def result_entry():
                 division=student_division
             ).with_entities(GhatakMarks.subject).distinct().all()
             ghatak_subjects = [m[0] for m in ghatak_marks] if ghatak_marks else []
-            print(f"📊 Loaded {len(ghatak_subjects)} subjects from saved GhatakMarks")
+            print(f"📊 Loaded {len(ghatak_subjects)} subjects from saved GhatakMarks (SCSHS fallback)")
         except Exception as e:
             print(f"Warning: Could not load ghatak subjects from marks: {e}")
     
     # Fallback for अकारिक व संकलित - प्रथम सत्र subjects (from saved marks)
     # ONLY for SCSHS department - other departments should add their own subjects
-    teacher_dept_for_fallback = session.get('teacher_department', 'SCSHS')
     if not akarik_first_subjects and student_standard and student_division and teacher_dept_for_fallback == 'SCSHS':
         try:
             from sqlalchemy import text
