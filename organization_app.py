@@ -5013,14 +5013,18 @@ def get_class_marks_intelligent():
         print(f"📊 INTELLIGENT API: Class {class_number}{standard[len(match.group(1)):]} {division}, Term: {term}")
         
         # Decision: 1st-8th use Progress Card, 9th-12th use गुण भरा with auto-combination
+        # 🔥 DEPARTMENT ISOLATION - Filter by teacher's department
+        current_dept = session.get('teacher_department', 'SCSHS')
+        
         if class_number <= 8:
-            # Use AkarikSankalitMarks (Progress Card)
-            print(f"✅ Using Progress Card (AkarikSankalitMarks) for {standard} {division}")
+            # Use AkarikSankalitMarks (Progress Card) WITH DEPARTMENT FILTER
+            print(f"✅ Using Progress Card (AkarikSankalitMarks) for {standard} {division} (dept={current_dept})")
             
             marks_entries = AkarikSankalitMarks.query.filter_by(
                 standard=standard,
                 division=division,
-                term=term
+                term=term,
+                department=current_dept
             ).all()
             
             if not marks_entries:
@@ -5112,18 +5116,20 @@ def get_class_marks_intelligent():
             return jsonify({'marks_data': marks_data, 'subjects': subjects_list, 'source': 'progress_card_combined'})
             
         else:
-            # Use FirstTermMarks/SecondTermMarks (गुण भरा) with automatic subject combination
-            print(f"✅ Using गुण भरा (FirstTermMarks/SecondTermMarks) for {standard} {division}")
+            # Use FirstTermMarks/SecondTermMarks (गुण भरा) with automatic subject combination + DEPARTMENT FILTER
+            print(f"✅ Using गुण भरा (FirstTermMarks/SecondTermMarks) for {standard} {division} (dept={current_dept})")
             
             if term == 'first':
                 marks_entries = FirstTermMarks.query.filter_by(
                     standard=standard,
-                    division=division
+                    division=division,
+                    department=current_dept
                 ).all()
             else:
                 marks_entries = SecondTermMarks.query.filter_by(
                     standard=standard,
-                    division=division
+                    division=division,
+                    department=current_dept
                 ).all()
             
             if not marks_entries:
