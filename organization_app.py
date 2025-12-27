@@ -4140,11 +4140,16 @@ def school_reports_ahwal():
         current_exam_type = exam_type_map.get(tab_type, 'घटक चाचणी')
         
         try:
-            # Query Subject Management table for configured subjects
+            # 🔥 Department isolation - filter subjects by teacher's department
+            current_dept = session.get('teacher_department', 'SCSHS')
+            print(f"📊 AHWAL SUBJECTS: Loading for dept={current_dept}, standard={student_standard}, div={student_division}")
+            
+            # Query Subject Management table for configured subjects WITH department filter
             configured_subjects = Subject.query.filter_by(
                 standard=student_standard,
                 division=student_division,
                 exam_type=current_exam_type,
+                department=current_dept,
                 is_active=True
             ).all()
             
