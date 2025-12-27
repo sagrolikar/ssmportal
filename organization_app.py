@@ -9110,6 +9110,9 @@ def save_subject():
         standard = data.get('standard', '')
         division = data.get('division', '')
         
+        # 🔥 Get department from session for isolation
+        department = session.get('department', session.get('teacher_dept', 'SCSHS'))
+        
         if not subject_name or not exam_type:
             return jsonify({
                 'success': False,
@@ -9147,14 +9150,15 @@ def save_subject():
                 standard = standard or teacher_class
                 division = division or 'A'
         
-        print(f"🎯 Adding subject: {subject_name} for {standard} {division} - {exam_type_marathi}")
+        print(f"🎯 Adding subject: {subject_name} for {standard} {division} - {exam_type_marathi}, dept={department}")
         
-        # Check if subject already exists (including soft-deleted)
+        # 🔥 Check if subject already exists WITH department isolation (including soft-deleted)
         existing_subject = Subject.query.filter_by(
             name=subject_name,
             standard=standard,
             division=division,
-            exam_type=exam_type_marathi
+            exam_type=exam_type_marathi,
+            department=department
         ).first()
         
         if existing_subject:
@@ -9175,12 +9179,13 @@ def save_subject():
                     'error': f'हा विषय "{subject_name}" {standard} {division} - {exam_type_marathi} मध्ये आधीच अस्तित्वात आहे!'
                 }), 400
         
-        # Create new subject if doesn't exist
+        # 🔥 Create new subject with department isolation
         new_subject = Subject(
             name=subject_name,
             standard=standard,
             division=division,
             exam_type=exam_type_marathi,
+            department=department,
             is_active=True
         )
         
@@ -9211,6 +9216,9 @@ def get_subjects():
         standard = request.args.get('standard', '')
         division = request.args.get('division', '')
         
+        # 🔥 Get department from session for isolation
+        department = session.get('department', session.get('teacher_dept', 'SCSHS'))
+        
         # Convert exam type to Marathi
         exam_type_marathi = {
             'first': 'प्रथम सत्र',
@@ -9240,15 +9248,27 @@ def get_subjects():
                 standard = standard or teacher_class
                 division = division or 'A'
         
-        print(f"DEBUG: Fetching subjects for {exam_type_marathi}, {standard} {division}")
+        print(f"DEBUG: Fetching subjects for {exam_type_marathi}, {standard} {division}, dept={department}")
         
-        # Get subjects from database - ONLY from Subject Management table
+        # 🔥 Get subjects from database WITH department isolation
         subjects = Subject.query.filter_by(
             standard=standard,
             division=division,
             exam_type=exam_type_marathi,
+            department=department,
             is_active=True
         ).all()
+        
+        # Also try legacy subjects without department for backward compatibility
+        if not subjects:
+            subjects = Subject.query.filter_by(
+                standard=standard,
+                division=division,
+                exam_type=exam_type_marathi,
+                is_active=True
+            ).filter(
+                (Subject.department == department) | (Subject.department == None) | (Subject.department == '') | (Subject.department == 'SCSHS')
+            ).all()
         
         # IMPORTANT: Only show subjects that are ACTIVE in Subject Management
         # Do NOT show old subjects just because they have saved marks
@@ -9286,6 +9306,9 @@ def edit_subject():
         standard = data.get('standard', '')
         division = data.get('division', '')
         
+        # 🔥 Get department from session for isolation
+        department = session.get('department', session.get('teacher_dept', 'SCSHS'))
+        
         if not old_name or not new_name or not exam_type:
             return jsonify({
                 'success': False,
@@ -9301,16 +9324,27 @@ def edit_subject():
             'akarik_second': 'अकारिक व संकलित - द्वितीय सत्र'
         }.get(exam_type, exam_type)
         
-        print(f"DEBUG: Editing subject '{old_name}' to '{new_name}' for {exam_type_marathi}, {standard} {division}")
+        print(f"DEBUG: Editing subject '{old_name}' to '{new_name}' for {exam_type_marathi}, {standard} {division}, dept={department}")
         
-        # Find the subject in database
+        # 🔥 Find the subject in database WITH department isolation
         subject = Subject.query.filter_by(
             name=old_name,
             standard=standard,
             division=division,
             exam_type=exam_type_marathi,
+            department=department,
             is_active=True
         ).first()
+        
+        # Fallback for legacy subjects
+        if not subject:
+            subject = Subject.query.filter_by(
+                name=old_name,
+                standard=standard,
+                division=division,
+                exam_type=exam_type_marathi,
+                is_active=True
+            ).first()
         
         if not subject:
             return jsonify({
@@ -9318,12 +9352,13 @@ def edit_subject():
                 'error': f'Subject "{old_name}" not found in database'
             }), 404
         
-        # Check if new name already exists
+        # 🔥 Check if new name already exists WITH department isolation
         existing_subject = Subject.query.filter_by(
             name=new_name,
             standard=standard,
             division=division,
             exam_type=exam_type_marathi,
+            department=department,
             is_active=True
         ).first()
         
@@ -9365,6 +9400,9 @@ def delete_subject():
         standard = data.get('standard', '')
         division = data.get('division', '')
         
+        # 🔥 Get department from session for isolation
+        department = session.get('department', session.get('teacher_dept', 'SCSHS'))
+        
         if not subject_name or not exam_type:
             return jsonify({
                 'success': False,
@@ -9380,7 +9418,7 @@ def delete_subject():
             'akarik_second': 'अकारिक व संकलित - द्वितीय सत्र'
         }.get(exam_type, exam_type)
         
-        print(f"DEBUG: Deleting subject '{subject_name}' for {exam_type_marathi}, {standard} {division}")
+        print(f"DEBUG: Deleting subject '{subject_name}' for {exam_type_marathi}, {standard} {division}, dept={department}")
         
         # Check if it's a default subject (cannot be deleted)
         default_subjects = get_default_subjects()
@@ -9390,14 +9428,27 @@ def delete_subject():
                 'error': f'Default subject "{subject_name}" cannot be deleted'
             }), 400
         
-        # Find the subject in database
+        # 🔥 Find the subject in database WITH department isolation
         subject = Subject.query.filter_by(
             name=subject_name,
             standard=standard,
             division=division,
             exam_type=exam_type_marathi,
+            department=department,
             is_active=True
         ).first()
+        
+        # Also try without department for backward compatibility
+        if not subject:
+            subject = Subject.query.filter_by(
+                name=subject_name,
+                standard=standard,
+                division=division,
+                exam_type=exam_type_marathi,
+                is_active=True
+            ).filter(
+                (Subject.department == department) | (Subject.department == None) | (Subject.department == '')
+            ).first()
         
         if not subject:
             return jsonify({
@@ -9541,6 +9592,9 @@ def api_add_subject():
         exam_type = data.get('exam_type', 'घटक चाचणी').strip()
         max_marks = data.get('max_marks', 20)
         
+        # 🔥 Get department from session for isolation
+        department = session.get('department', session.get('teacher_dept', 'SCSHS'))
+        
         # Validate required fields
         if not subject_name:
             return jsonify({
@@ -9562,14 +9616,15 @@ def api_add_subject():
         if not subject_code:
             subject_code = subject_name[:3].upper()
         
-        print(f"🎯 Adding subject: {subject_name} ({subject_code}) for {standard} {division} - {exam_type}")
+        print(f"🎯 Adding subject: {subject_name} ({subject_code}) for {standard} {division} - {exam_type}, dept={department}")
         
-        # Check if subject already exists for this class and exam type (including soft-deleted)
+        # 🔥 Check if subject already exists for this class, exam type AND department (including soft-deleted)
         existing = Subject.query.filter_by(
             name=subject_name,
             standard=standard,
             division=division,
-            exam_type=exam_type
+            exam_type=exam_type,
+            department=department
         ).first()
         
         if existing:
@@ -9599,7 +9654,7 @@ def api_add_subject():
                     'error': f'हा विषय {standard} {division} - {exam_type} साठी आधीच अस्तित्वात आहे!'
                 }), 409
         
-        # Create new Subject with all fields
+        # 🔥 Create new Subject with department isolation
         new_subject = Subject(
             name=subject_name,
             code=subject_code,
@@ -9607,6 +9662,7 @@ def api_add_subject():
             division=division,
             exam_type=exam_type,
             max_marks=max_marks,
+            department=department,
             is_active=True,
             created_at=datetime.utcnow()
         )

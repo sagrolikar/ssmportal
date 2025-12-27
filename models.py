@@ -519,8 +519,9 @@ class Subject(db.Model):
     standard = db.Column(db.String(10), nullable=False)  # e.g., "5th"
     division = db.Column(db.String(10), nullable=False)  # e.g., "A"
     exam_type = db.Column(db.String(20), nullable=False)  # "घटक चाचणी", "प्रथम सत्र", "द्वितीय सत्र"
+    department = db.Column(db.String(20), nullable=False, default='SCSHS')  # Department isolation: SCSHS, SCSSV, JBS, etc.
     is_active = db.Column(db.Boolean, default=True)
     created_at = db.Column(db.DateTime, default=datetime.now)
     
     def __repr__(self):
-        return f"<Subject {self.name} - {self.standard} {self.division} ({self.exam_type})>"
+        return f"<Subject {self.name} - {self.standard} {self.division} ({self.exam_type}) [{self.department}]>"
