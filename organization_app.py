@@ -4160,6 +4160,19 @@ def school_reports_ahwal():
                 is_active=True
             ).all()
             
+            # 🔥 FALLBACK: Check "अकारिक व संकलित" variants if no subjects found
+            if not configured_subjects and tab_type in ['first', 'second']:
+                akarik_exam_type = f"अकारिक व संकलित - {current_exam_type}"
+                configured_subjects = Subject.query.filter_by(
+                    standard=student_standard,
+                    division=student_division,
+                    exam_type=akarik_exam_type,
+                    department=current_dept,
+                    is_active=True
+                ).all()
+                if configured_subjects:
+                    print(f"📊 AHWAL: Found subjects with अकारिक variant: {akarik_exam_type}")
+            
             if configured_subjects:
                 dynamic_subjects = [s.name for s in configured_subjects]
                 print(f"📊 AHWAL: Loaded {len(dynamic_subjects)} subjects from Subject Management: {dynamic_subjects}")
