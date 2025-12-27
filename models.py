@@ -516,9 +516,11 @@ class Subject(db.Model):
     
     id = db.Column(db.Integer, primary_key=True)
     name = db.Column(db.String(100), nullable=False)  # Subject name like "समाजिक शास्त्र"
+    code = db.Column(db.String(20), nullable=True)  # Subject code like "MAT", "ENG"
     standard = db.Column(db.String(10), nullable=False)  # e.g., "5th"
     division = db.Column(db.String(10), nullable=False)  # e.g., "A"
     exam_type = db.Column(db.String(20), nullable=False)  # "घटक चाचणी", "प्रथम सत्र", "द्वितीय सत्र"
+    max_marks = db.Column(db.Integer, nullable=True, default=100)  # Maximum marks for subject
     department = db.Column(db.String(20), nullable=False, default='SCSHS')  # Department isolation: SCSHS, SCSSV, JBS, etc.
     is_active = db.Column(db.Boolean, default=True)
     created_at = db.Column(db.DateTime, default=datetime.now)
