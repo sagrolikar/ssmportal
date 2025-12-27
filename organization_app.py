@@ -8040,13 +8040,17 @@ def result_entry():
         
         print(f"🔍 RESULT ENTRY: Parsed class '{teacher_class}' → standard='{student_standard}', division='{student_division}'")
         
-        # Load subjects for each exam type from Subject Management table
+        # Load subjects for each exam type from Subject Management table WITH department isolation
         try:
+            teacher_dept = session.get('teacher_department', 'SCSHS')
+            print(f"📚 Loading subjects for department: {teacher_dept}")
+            
             # प्रथम सत्र subjects
             first_subjects = Subject.query.filter_by(
                 standard=student_standard,
                 division=student_division,
                 exam_type='प्रथम सत्र',
+                department=teacher_dept,
                 is_active=True
             ).all()
             first_term_subjects = [s.name for s in first_subjects] if first_subjects else []
@@ -8056,6 +8060,7 @@ def result_entry():
                 standard=student_standard,
                 division=student_division,
                 exam_type='द्वितीय सत्र',
+                department=teacher_dept,
                 is_active=True
             ).all()
             second_term_subjects = [s.name for s in second_subjects] if second_subjects else []
@@ -8065,6 +8070,7 @@ def result_entry():
                 standard=student_standard,
                 division=student_division,
                 exam_type='घटक चाचणी',
+                department=teacher_dept,
                 is_active=True
             ).all()
             ghatak_subjects = [s.name for s in ghatak_subjects_db] if ghatak_subjects_db else []
@@ -8074,6 +8080,7 @@ def result_entry():
                 standard=student_standard,
                 division=student_division,
                 exam_type='अकारिक व संकलित - प्रथम सत्र',
+                department=teacher_dept,
                 is_active=True
             ).all()
             akarik_first_subjects = [s.name for s in akarik_first_db] if akarik_first_db else []
@@ -8083,11 +8090,12 @@ def result_entry():
                 standard=student_standard,
                 division=student_division,
                 exam_type='अकारिक व संकलित - द्वितीय सत्र',
+                department=teacher_dept,
                 is_active=True
             ).all()
             akarik_second_subjects = [s.name for s in akarik_second_db] if akarik_second_db else []
             
-            print(f"📚 Loaded subjects - First:{len(first_term_subjects)}, Second:{len(second_term_subjects)}, Ghatak:{len(ghatak_subjects)}, Akarik-First:{len(akarik_first_subjects)}, Akarik-Second:{len(akarik_second_subjects)}")
+            print(f"📚 Loaded subjects for dept={teacher_dept} - First:{len(first_term_subjects)}, Second:{len(second_term_subjects)}, Ghatak:{len(ghatak_subjects)}, Akarik-First:{len(akarik_first_subjects)}, Akarik-Second:{len(akarik_second_subjects)}")
             
         except Exception as e:
             print(f"❌ Error loading subjects from Subject Management: {e}")
@@ -8131,7 +8139,9 @@ def result_entry():
             print(f"Warning: Could not load ghatak subjects from marks: {e}")
     
     # Fallback for अकारिक व संकलित - प्रथम सत्र subjects (from saved marks)
-    if not akarik_first_subjects and student_standard and student_division:
+    # ONLY for SCSHS department - other departments should add their own subjects
+    teacher_dept_for_fallback = session.get('teacher_department', 'SCSHS')
+    if not akarik_first_subjects and student_standard and student_division and teacher_dept_for_fallback == 'SCSHS':
         try:
             from sqlalchemy import text
             # Get distinct subjects from AkarikSankalitMarks for this class (first term)
@@ -8145,7 +8155,8 @@ def result_entry():
             print(f"Warning: Could not load akarik first subjects from marks: {e}")
     
     # Fallback for अकारिक व संकलित - द्वितीय सत्र subjects (from saved marks)
-    if not akarik_second_subjects and student_standard and student_division:
+    # ONLY for SCSHS department - other departments should add their own subjects
+    if not akarik_second_subjects and student_standard and student_division and teacher_dept_for_fallback == 'SCSHS':
         try:
             from sqlalchemy import text
             # Get distinct subjects from AkarikSankalitMarks for this class (second term)
