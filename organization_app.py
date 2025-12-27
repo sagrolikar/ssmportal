@@ -9136,7 +9136,7 @@ def save_subject():
         division = data.get('division', '')
         
         # 🔥 Get department from session for isolation
-        department = session.get('department', session.get('teacher_dept', 'SCSHS'))
+        department = session.get('teacher_department', 'SCSHS')
         
         if not subject_name or not exam_type:
             return jsonify({
@@ -9242,7 +9242,7 @@ def get_subjects():
         division = request.args.get('division', '')
         
         # 🔥 Get department from session for isolation
-        department = session.get('department', session.get('teacher_dept', 'SCSHS'))
+        department = session.get('teacher_department', 'SCSHS')
         
         # Convert exam type to Marathi
         exam_type_marathi = {
@@ -9332,7 +9332,7 @@ def edit_subject():
         division = data.get('division', '')
         
         # 🔥 Get department from session for isolation
-        department = session.get('department', session.get('teacher_dept', 'SCSHS'))
+        department = session.get('teacher_department', 'SCSHS')
         
         if not old_name or not new_name or not exam_type:
             return jsonify({
@@ -9426,7 +9426,7 @@ def delete_subject():
         division = data.get('division', '')
         
         # 🔥 Get department from session for isolation
-        department = session.get('department', session.get('teacher_dept', 'SCSHS'))
+        department = session.get('teacher_department', 'SCSHS')
         
         if not subject_name or not exam_type:
             return jsonify({
@@ -9618,7 +9618,7 @@ def api_add_subject():
         max_marks = data.get('max_marks', 20)
         
         # 🔥 Get department from session for isolation
-        department = session.get('department', session.get('teacher_dept', 'SCSHS'))
+        department = session.get('teacher_department', 'SCSHS')
         
         # Validate required fields
         if not subject_name:
