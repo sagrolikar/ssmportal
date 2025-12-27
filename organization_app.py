@@ -18702,15 +18702,19 @@ def get_akarik_students():
                 'error': 'Teacher not logged in'
             }), 401
         
-        # Get students from database by class_name (don't filter by teacher to avoid session issues)
+        # Get teacher's department from session (default to SCSHS for backward compatibility)
+        teacher_department = session.get('teacher_department', 'SCSHS')
+        print(f"🔍 API DEBUG: Teacher department = '{teacher_department}'")
+        
+        # Get students from database by class_name filtered by teacher's department
         # Try exact match first
         db_record = StudentData.query.filter_by(
             class_name=student_class,
-            department='SCSHS',
+            department=teacher_department,
             is_active=True
         ).first()
         
-        print(f"🔍 API DEBUG: Looking for class '{student_class}'")
+        print(f"🔍 API DEBUG: Looking for class '{student_class}' in department '{teacher_department}'")
         
         # If not found, try alternative formats (space vs underscore)
         if not db_record or not db_record.student_json_data:
@@ -18718,7 +18722,7 @@ def get_akarik_students():
             alt_class = student_class.replace(' ', '_')
             db_record = StudentData.query.filter_by(
                 class_name=alt_class,
-                department='SCSHS',
+                department=teacher_department,
                 is_active=True
             ).first()
             print(f"🔍 API DEBUG: Trying alternative format '{alt_class}'")
@@ -18728,7 +18732,7 @@ def get_akarik_students():
             alt_class = student_class.replace('_', ' ')
             db_record = StudentData.query.filter_by(
                 class_name=alt_class,
-                department='SCSHS',
+                department=teacher_department,
                 is_active=True
             ).first()
             print(f"🔍 API DEBUG: Trying alternative format '{alt_class}'")
