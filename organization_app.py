@@ -519,11 +519,12 @@ class Subject(db.Model):
     division = db.Column(db.String(20), nullable=False) 
     exam_type = db.Column(db.String(30), nullable=False)  # 'प्रथम सत्र', 'द्वितीय सत्र', 'घटक चाचणी'
     max_marks = db.Column(db.Integer, default=20)  # Maximum marks for subject
+    department = db.Column(db.String(20), nullable=False, default='SCSHS')  # Department isolation
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     is_active = db.Column(db.Boolean, default=True)
     
     __table_args__ = (
-        db.UniqueConstraint('name', 'standard', 'division', 'exam_type', 
+        db.UniqueConstraint('name', 'standard', 'division', 'exam_type', 'department',
                            name='_subject_unique_constraint'),
     )
 
