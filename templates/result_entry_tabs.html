@@ -213,6 +213,8 @@
                                 {% set show_akarik = true %}
                             {% elif dept == 'JBS' and standard_num >= 1 and standard_num <= 7 %}
                                 {% set show_akarik = true %}
+                            {% elif dept == 'SCSSV' and standard_num >= 1 and standard_num <= 8 %}
+                                {% set show_akarik = true %}
                             {% endif %}
                             {% if show_akarik %}
                             <li class="nav-item" role="presentation">
