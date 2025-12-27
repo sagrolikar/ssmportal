@@ -3317,14 +3317,26 @@ def school_report_subjects():
             if not class_name.endswith('th'):
                 class_name = f"{class_name}th"
             
-            # Load subjects for this specific class
+            # Load subjects for this specific class WITH department isolation
+            department = session.get('teacher_department', 'SCSHS')
             all_subjects = Subject.query.filter_by(
                 standard=class_name,
                 division=division,
+                department=department,
                 is_active=True
             ).all()
             
-            print(f"📚 Subject Management: Filtering for standard='{class_name}', division='{division}'")
+            # Fallback: Also check for legacy subjects without department for backward compatibility
+            if not all_subjects:
+                all_subjects = Subject.query.filter_by(
+                    standard=class_name,
+                    division=division,
+                    is_active=True
+                ).filter(
+                    (Subject.department == department) | (Subject.department == None) | (Subject.department == '')
+                ).all()
+            
+            print(f"📚 Subject Management: Filtering for standard='{class_name}', division='{division}', department='{department}'")
         else:
             all_subjects = []
         
