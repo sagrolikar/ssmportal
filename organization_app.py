@@ -1017,12 +1017,13 @@ def delete_student_from_main_data(student_id):
         with open(temp_file, 'w', encoding='utf-8') as f:
             json.dump(students, f, ensure_ascii=False, indent=2)
         
-        # Update database backup
+        # Update database backup - USE TEACHER'S DEPARTMENT
         try:
+            current_dept = session.get('teacher_department', 'SCSHS')
             db_record = StudentData.query.filter_by(
                 teacher_username=teacher_id,
                 class_name=teacher_class,
-                department='SCSHS',
+                department=current_dept,
                 is_active=True
             ).first()
             
@@ -1031,7 +1032,7 @@ def delete_student_from_main_data(student_id):
                 db_record.total_students = len(students)
                 db_record.upload_timestamp = datetime.utcnow()
                 db.session.commit()
-                print(f"✅ Database updated: Student {student_id} deleted")
+                print(f"✅ Database updated: Student {student_id} deleted (dept={current_dept})")
             
         except Exception as db_error:
             print(f"❌ Database backup failed: {str(db_error)}")
@@ -1114,11 +1115,12 @@ def add_student_to_class():
             standard = parts[0] if parts else 'unknown'
             division = parts[1] if len(parts) > 1 else 'A'
             
-            # Update existing database record or create new one
+            # Update existing database record or create new one - USE TEACHER'S DEPARTMENT
+            current_dept = session.get('teacher_department', 'SCSHS')
             db_record = StudentData.query.filter_by(
                 teacher_username=teacher_id,
                 class_name=teacher_class,
-                department='SCSHS',
+                department=current_dept,
                 is_active=True
             ).first()
             
@@ -1128,14 +1130,14 @@ def add_student_to_class():
                 db_record.total_students = len(students)
                 db_record.upload_timestamp = datetime.utcnow()
             else:
-                # Create new record
+                # Create new record WITH CORRECT DEPARTMENT
                 db_record = StudentData(
                     teacher_username=teacher_id,
                     teacher_id=teacher_id,
                     class_name=teacher_class,
                     standard=standard,
                     division=division,
-                    department='SCSHS',
+                    department=current_dept,
                     file_name=f'students_{teacher_id}_{teacher_class_file}.json',
                     student_json_data=json.dumps(students, ensure_ascii=False),
                     total_students=len(students),
@@ -1221,12 +1223,13 @@ def edit_student_data(student_id):
         with open(temp_file, 'w', encoding='utf-8') as f:
             json.dump(students, f, ensure_ascii=False, indent=2)
         
-        # Update database backup
+        # Update database backup - USE TEACHER'S DEPARTMENT
         try:
+            current_dept = session.get('teacher_department', 'SCSHS')
             db_record = StudentData.query.filter_by(
                 teacher_username=teacher_id,
                 class_name=teacher_class,
-                department='SCSHS',
+                department=current_dept,
                 is_active=True
             ).first()
             
@@ -1234,7 +1237,7 @@ def edit_student_data(student_id):
                 db_record.student_json_data = json.dumps(students, ensure_ascii=False)
                 db_record.upload_timestamp = datetime.utcnow()
                 db.session.commit()
-                print(f"✅ Database updated: Student {student_id} edited")
+                print(f"✅ Database updated: Student {student_id} edited (dept={current_dept})")
             
         except Exception as db_error:
             print(f"❌ Database backup failed: {str(db_error)}")
@@ -3944,47 +3947,51 @@ def school_reports_ahwal():
                     except:
                         pass
                 
-                # 🔥 STEP 2: Load marks from appropriate table
+                # 🔥 STEP 2: Load marks from appropriate table WITH DEPARTMENT ISOLATION
                 from sqlalchemy import and_
+                teacher_dept = session.get('teacher_department', 'SCSHS')
                 if tab_type == 'first':
                     marks_records = FirstTermMarks.query.filter(
                         and_(
                             FirstTermMarks.standard == standard,
-                            FirstTermMarks.division == division
+                            FirstTermMarks.division == division,
+                            FirstTermMarks.department == teacher_dept
                         )
                     ).all()
-                    print(f"✅ Loaded {len(marks_records)} प्रथम सत्र records from database")
+                    print(f"✅ Loaded {len(marks_records)} प्रथम सत्र records from database (dept={teacher_dept})")
                 else:
                     marks_records = SecondTermMarks.query.filter(
                         and_(
                             SecondTermMarks.standard == standard,
-                            SecondTermMarks.division == division
+                            SecondTermMarks.division == division,
+                            SecondTermMarks.department == teacher_dept
                         )
                     ).all()
-                    print(f"✅ Loaded {len(marks_records)} द्वितीय सत्र records from database")
+                    print(f"✅ Loaded {len(marks_records)} द्वितीय सत्र records from database (dept={teacher_dept})")
                 
                 # 🔥 LOAD STUDENT NAMES from StudentData table (same as गुण भरा page)
                 studentdata_names = {}
                 try:
                     teacher_id = session.get('teacher_username', 'unknown')
-                    teacher_class = session.get('teacher_class', '')
+                    teacher_class_name = session.get('teacher_class', '')
+                    current_dept = session.get('teacher_department', 'SCSHS')
                     
                     # Build class name for database query
                     class_name_to_search = f"{standard} {division}"
                     
-                    # Query StudentData table
+                    # Query StudentData table WITH DEPARTMENT ISOLATION
                     db_record = StudentData.query.filter_by(
                         teacher_username=teacher_id,
                         class_name=class_name_to_search,
-                        department='SCSHS',
+                        department=current_dept,
                         is_active=True
                     ).first()
                     
-                    # Fallback: try class_name only
+                    # Fallback: try class_name only WITH DEPARTMENT FILTER
                     if not db_record or not db_record.student_json_data:
                         db_record = StudentData.query.filter_by(
                             class_name=class_name_to_search,
-                            department='SCSHS',
+                            department=current_dept,
                             is_active=True
                         ).first()
                     
@@ -4615,10 +4622,11 @@ def get_unit_test_marks():
             else:
                 class_name_to_search = f"{standard} {division}"
             
-            # Try to load from database
+            # Try to load from database - WITH DEPARTMENT ISOLATION
+            current_dept = session.get('teacher_department', 'SCSHS')
             db_record = StudentData.query.filter_by(
                 class_name=class_name_to_search,
-                department='SCSHS',
+                department=current_dept,
                 is_active=True
             ).first()
             
@@ -4628,7 +4636,7 @@ def get_unit_test_marks():
                     s_roll = str(student.get('roll_no', ''))
                     s_name = student.get('marathi_name') or student.get('english_name', f'Student {s_roll}')
                     student_names_map[s_roll] = s_name
-                print(f"✅ Loaded {len(student_names_map)} Marathi names from database for {class_name_to_search}")
+                print(f"✅ Loaded {len(student_names_map)} Marathi names from database for {class_name_to_search} (dept={current_dept})")
         except Exception as e:
             print(f"⚠️ Could not load student names map: {e}")
         
@@ -9955,18 +9963,19 @@ def download_students_excel():
         
         uploaded_students = []
         
-        # PRIORITY 1: Read from StudentData database table (updated data)
+        # PRIORITY 1: Read from StudentData database table (updated data) - WITH DEPARTMENT ISOLATION
         try:
+            current_dept = session.get('teacher_department', 'SCSHS')
             db_record = StudentData.query.filter_by(
                 teacher_username=teacher_id,
                 class_name=original_teacher_class,
-                department='SCSHS',
+                department=current_dept,
                 is_active=True
             ).first()
             
             if db_record and db_record.student_json_data:
                 uploaded_students = json.loads(db_record.student_json_data)
-                print(f"✅ Excel download from DATABASE: {len(uploaded_students)} students (UPDATED DATA)")
+                print(f"✅ Excel download from DATABASE: {len(uploaded_students)} students (dept={current_dept})")
         except Exception as db_error:
             print(f"⚠️ Database read error: {str(db_error)}")
         
@@ -12491,11 +12500,12 @@ def upload_students():
                     standard = parts[0] if parts else 'unknown'  # 5th, 6th, etc.
                     division = parts[1] if len(parts) > 1 else 'A'  # A, B, C, D
                     
-                    # Check if this teacher's data already exists
+                    # Check if this teacher's data already exists - WITH DEPARTMENT ISOLATION
+                    current_dept = session.get('teacher_department', 'SCSHS')
                     existing_data = StudentData.query.filter_by(
                         teacher_username=teacher_id,
                         class_name=original_teacher_class,
-                        department='SCSHS'
+                        department=current_dept
                     ).first()
                     
                     if existing_data:
@@ -12504,16 +12514,16 @@ def upload_students():
                         existing_data.total_students = len(processed_students)
                         existing_data.last_updated = datetime.utcnow()
                         existing_data.backup_file_path = temp_file
-                        print(f"🔄 UPDATED database record for {teacher_id} - {original_teacher_class}")
+                        print(f"🔄 UPDATED database record for {teacher_id} - {original_teacher_class} (dept={current_dept})")
                     else:
-                        # Create new record
+                        # Create new record WITH CORRECT DEPARTMENT
                         student_data_record = StudentData(
                             teacher_username=teacher_id,
                             teacher_id=f"{teacher_id}_{standard}",
                             class_name=original_teacher_class,
                             standard=standard,
                             division=division,
-                            department='SCSHS',
+                            department=current_dept,
                             file_name=f'students_{teacher_id}_{teacher_class}.json',
                             student_json_data=json.dumps(processed_students, ensure_ascii=False),
                             total_students=len(processed_students),
@@ -12521,7 +12531,7 @@ def upload_students():
                             is_active=True
                         )
                         db.session.add(student_data_record)
-                        print(f"✅ NEW database record created for {teacher_id} - {original_teacher_class}")
+                        print(f"✅ NEW database record created for {teacher_id} - {original_teacher_class} (dept={current_dept})")
                     
                     db.session.commit()
                     print(f"💾 DATABASE BACKUP SUCCESSFUL: {len(processed_students)} students saved permanently!")
@@ -13827,10 +13837,11 @@ def check_class_student_data():
         classes_with_data = []
         class_student_counts = {}
         
-        # 🚀 PRIORITY 1: Check DATABASE for student data
+        # 🚀 PRIORITY 1: Check DATABASE for student data - WITH DEPARTMENT ISOLATION
         try:
+            current_dept = session.get('teacher_department', 'SCSHS')
             db_records = StudentData.query.filter_by(
-                department='SCSHS',
+                department=current_dept,
                 is_active=True
             ).all()
             
@@ -13841,9 +13852,9 @@ def check_class_student_data():
                 if class_name not in classes_with_data:
                     classes_with_data.append(class_name)
                     class_student_counts[class_name] = student_count
-                    print(f"✅ DATABASE: Found student data for {class_name} ({student_count} students)")
+                    print(f"✅ DATABASE: Found student data for {class_name} ({student_count} students) (dept={current_dept})")
                     
-            print(f"📊 DATABASE CHECK: Found data for {len(classes_with_data)} classes")
+            print(f"📊 DATABASE CHECK: Found data for {len(classes_with_data)} classes (dept={current_dept})")
             
         except Exception as db_error:
             print(f"❌ DATABASE CHECK FAILED: {str(db_error)}")
