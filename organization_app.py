@@ -425,10 +425,11 @@ class GhatakMarks(db.Model):
     marks = db.Column(db.Integer)
     grade = db.Column(db.String(10))
     status = db.Column(db.String(20))
+    department = db.Column(db.String(20), nullable=False, default='SCSHS')
     saved_at = db.Column(db.DateTime, default=datetime.utcnow)
     
     __table_args__ = (
-        db.UniqueConstraint('roll_no', 'standard', 'division', 'test_no', 'subject', 
+        db.UniqueConstraint('roll_no', 'standard', 'division', 'test_no', 'subject', 'department',
                            name='_ghatak_unique_constraint'),
     )
 
@@ -444,10 +445,11 @@ class FirstTermMarks(db.Model):
     marks = db.Column(db.Integer)
     grade = db.Column(db.String(10))
     status = db.Column(db.String(20))
+    department = db.Column(db.String(20), nullable=False, default='SCSHS')
     saved_at = db.Column(db.DateTime, default=datetime.utcnow)
     
     __table_args__ = (
-        db.UniqueConstraint('roll_no', 'standard', 'division', 'subject', 
+        db.UniqueConstraint('roll_no', 'standard', 'division', 'subject', 'department',
                            name='_first_term_unique_constraint'),
     )
 
@@ -463,10 +465,11 @@ class SecondTermMarks(db.Model):
     marks = db.Column(db.Integer)
     grade = db.Column(db.String(10))
     status = db.Column(db.String(20))
+    department = db.Column(db.String(20), nullable=False, default='SCSHS')
     saved_at = db.Column(db.DateTime, default=datetime.utcnow)
     
     __table_args__ = (
-        db.UniqueConstraint('roll_no', 'standard', 'division', 'subject', 
+        db.UniqueConstraint('roll_no', 'standard', 'division', 'subject', 'department',
                            name='_second_term_unique_constraint'),
     )
 
@@ -480,6 +483,7 @@ class AkarikSankalitMarks(db.Model):
     division = db.Column(db.String(20), nullable=False)
     subject = db.Column(db.String(50), nullable=False)
     term = db.Column(db.String(20), nullable=False)  # 'first' or 'second'
+    department = db.Column(db.String(20), nullable=False, default='SCSHS')
     
     # अकारिक (Formative) columns
     nirikshan = db.Column(db.Integer, default=0)
@@ -505,7 +509,7 @@ class AkarikSankalitMarks(db.Model):
     saved_at = db.Column(db.DateTime, default=datetime.utcnow)
     
     __table_args__ = (
-        db.UniqueConstraint('roll_no', 'standard', 'division', 'subject', 'term',
+        db.UniqueConstraint('roll_no', 'standard', 'division', 'subject', 'term', 'department',
                            name='_akarik_sankalit_unique_constraint'),
     )
 
@@ -3679,14 +3683,17 @@ def school_reports_ahwal():
                 if not standard.endswith('th'):
                     standard = f'{standard}th'
                 
-                # Load all marks for this class based on tab type
+                # Load all marks for this class based on tab type - WITH DEPARTMENT ISOLATION
                 from sqlalchemy import and_
+                teacher_dept = session.get('teacher_department', 'SCSHS')
+                
                 if tab_type == 'unit':
                     all_class_marks = GhatakMarks.query.filter(
                         and_(
                             GhatakMarks.standard == standard,
                             GhatakMarks.division == division,
-                            GhatakMarks.test_no == test_name
+                            GhatakMarks.test_no == test_name,
+                            GhatakMarks.department == teacher_dept
                         )
                     ).all()
                     
@@ -3698,12 +3705,13 @@ def school_reports_ahwal():
                         subject_key = mark.subject.replace('/', '_').replace(' ', '_').replace('.', '_')
                         marks_cache[roll][subject_key] = 'A' if mark.marks == -1 else mark.marks
                     
-                    print(f"🚀 OPTIMIZED: Loaded घटक चाचणी marks for {len(marks_cache)} students in ONE query!")
+                    print(f"🚀 OPTIMIZED: Loaded घटक चाचणी marks for {len(marks_cache)} students (dept={teacher_dept})")
                 elif tab_type == 'first':
                     all_class_marks = FirstTermMarks.query.filter(
                         and_(
                             FirstTermMarks.standard == standard,
-                            FirstTermMarks.division == division
+                            FirstTermMarks.division == division,
+                            FirstTermMarks.department == teacher_dept
                         )
                     ).all()
                     
@@ -3714,12 +3722,13 @@ def school_reports_ahwal():
                         subject_key = mark.subject.replace('/', '_').replace(' ', '_').replace('.', '_')
                         marks_cache[roll][subject_key] = 'A' if mark.marks == -1 else mark.marks
                     
-                    print(f"🚀 OPTIMIZED: Loaded प्रथम सत्र marks for {len(marks_cache)} students in ONE query!")
+                    print(f"🚀 OPTIMIZED: Loaded प्रथम सत्र marks for {len(marks_cache)} students (dept={teacher_dept})")
                 elif tab_type == 'second':
                     all_class_marks = SecondTermMarks.query.filter(
                         and_(
                             SecondTermMarks.standard == standard,
-                            SecondTermMarks.division == division
+                            SecondTermMarks.division == division,
+                            SecondTermMarks.department == teacher_dept
                         )
                     ).all()
                     
@@ -3730,7 +3739,7 @@ def school_reports_ahwal():
                         subject_key = mark.subject.replace('/', '_').replace(' ', '_').replace('.', '_')
                         marks_cache[roll][subject_key] = 'A' if mark.marks == -1 else mark.marks
                     
-                    print(f"🚀 OPTIMIZED: Loaded द्वितीय सत्र marks for {len(marks_cache)} students in ONE query!")
+                    print(f"🚀 OPTIMIZED: Loaded द्वितीय सत्र marks for {len(marks_cache)} students (dept={teacher_dept})")
             
             # 🚀 Parse standard/division ONCE (not for each student)
             if teacher_class and ' ' in teacher_class:
@@ -4184,12 +4193,21 @@ def school_reports_ahwal():
     
     # Get profile values with fallbacks based on department
     teacher_dept = session.get('teacher_department', 'SCSHS')
-    profile_school_name = class_profile.get('school_name', 
-        'श्री छत्रपती शिवाजी जूनियर बेसिक स्कूल (मेघाली)' if teacher_dept == 'JBS' 
-        else 'श्री छत्रपति शिवाजी हायस्कूल व जूनियर कॉलेज सागरोळी')
-    profile_principal_name = class_profile.get('principal_name',
-        'श्री भगवान गिरगावकर' if teacher_dept == 'JBS'
-        else 'मुख्याध्यापक')
+    
+    # Department-specific school names
+    dept_school_names = {
+        'JBS': 'श्री छत्रपती शिवाजी जूनियर बेसिक स्कूल (मेघाली)',
+        'SCSSV': 'Rajarshi Shri Chhatrapati Shahu Sainiki Vidyalay, Sagaroli',
+        'SCSHS': 'श्री छत्रपति शिवाजी हायस्कूल व जूनियर कॉलेज सागरोळी'
+    }
+    dept_principal_names = {
+        'JBS': 'श्री भगवान गिरगावकर',
+        'SCSSV': 'Principal',
+        'SCSHS': 'मुख्याध्यापक'
+    }
+    
+    profile_school_name = class_profile.get('school_name', dept_school_names.get(teacher_dept, dept_school_names['SCSHS']))
+    profile_principal_name = class_profile.get('principal_name', dept_principal_names.get(teacher_dept, dept_principal_names['SCSHS']))
     profile_supervisor_name = class_profile.get('supervisor_name', supervisor_name)
     profile_teacher_name = class_profile.get('teacher_name', teacher_name)
     
