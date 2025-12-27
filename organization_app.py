@@ -8308,12 +8308,14 @@ def get_students_api():
                 class_name_to_search = f"{standard} {division}"
             
             # CRITICAL: For HSC_VOCATIONAL/COLLEGE, teacher_username MUST match exactly
-            print(f"🔍 DATABASE QUERY: teacher={teacher_id}, class={class_name_to_search}, division={division}")
+            # 🔥 Department isolation - get teacher's department
+            teacher_dept = session.get('teacher_department', 'SCSHS')
+            print(f"🔍 DATABASE QUERY: teacher={teacher_id}, class={class_name_to_search}, division={division}, dept={teacher_dept}")
             
             db_record = StudentData.query.filter_by(
                 teacher_username=teacher_id,
                 class_name=class_name_to_search,
-                department='SCSHS',
+                department=teacher_dept,
                 is_active=True
             ).first()
             
@@ -8329,7 +8331,7 @@ def get_students_api():
                 if division not in ['HSC_VOCATIONAL', 'COLLEGE']:
                     db_record = StudentData.query.filter_by(
                         class_name=class_name_to_search,
-                        department='SCSHS',
+                        department=teacher_dept,
                         is_active=True
                     ).first()
                     if db_record:
