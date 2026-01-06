@@ -6270,30 +6270,30 @@ def progress_report_card(roll_no):
                         'grade': grade
                     }
                     continue  # Skip adding separately
-                # 🔥 SCSSV English medium: Track Maths I, Maths II for combining
-                elif subject_name == 'Maths I':
+                # 🔥 SCSSV English medium: Track Maths I/1/-1, Maths II/2/-2 for combining (all variations)
+                elif subject_name in ['Maths I', 'Math -1', 'Maths 1', 'Math 1', 'Math-1', 'Maths-1']:
                     maths_1_data = {
                         'marks': mark if mark != -1 else 0,
                         'max_marks': subject_max_marks,
                         'grade': grade
                     }
                     continue  # Skip adding separately
-                elif subject_name == 'Maths II':
+                elif subject_name in ['Maths II', 'Math -2', 'Maths 2', 'Math 2', 'Math-2', 'Maths-2']:
                     maths_2_data = {
                         'marks': mark if mark != -1 else 0,
                         'max_marks': subject_max_marks,
                         'grade': grade
                     }
                     continue  # Skip adding separately
-                # 🔥 SCSSV English medium: Track Science I, Science II for combining
-                elif subject_name == 'Science I':
+                # 🔥 SCSSV English medium: Track Science I/1/-1, Science II/2/-2 for combining (all variations)
+                elif subject_name in ['Science I', 'Science -1', 'Science 1', 'Science-1']:
                     science_1_data = {
                         'marks': mark if mark != -1 else 0,
                         'max_marks': subject_max_marks,
                         'grade': grade
                     }
                     continue  # Skip adding separately
-                elif subject_name == 'Science II':
+                elif subject_name in ['Science II', 'Science -2', 'Science 2', 'Science-2']:
                     science_2_data = {
                         'marks': mark if mark != -1 else 0,
                         'max_marks': subject_max_marks,
