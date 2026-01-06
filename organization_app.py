@@ -4417,14 +4417,18 @@ def load_first_term_marks(roll_no, class_standard):
         
         # 1st to 8th: Use AkarikSankalitMarks (एकूण column 14 & श्रेणी column 15)
         # This includes JBS classes (1st-4th) and primary classes (5th-8th)
+        # 🔥 DEPARTMENT ISOLATION
+        current_dept = session.get('teacher_department', 'SCSHS')
+        
         if 1 <= standard_num <= 8:
-            print(f"🔍 Loading first term एकूण marks from AkarikSankalitMarks for {standard} {division}")
+            print(f"🔍 Loading first term एकूण marks from AkarikSankalitMarks for {standard} {division} (dept={current_dept})")
             
             marks_entries = AkarikSankalitMarks.query.filter_by(
                 roll_no=str(roll_no),
                 standard=standard,
                 division=division,
-                term='first'
+                term='first',
+                department=current_dept
             ).all()
             
             if not marks_entries:
@@ -4442,9 +4446,9 @@ def load_first_term_marks(roll_no, class_standard):
             
             print(f"📋 FINAL FIRST TERM एकूण MARKS for Roll {roll_no}: {marks}")
             
-        # 9th to 12th: Use FirstTermMarks table
+        # 9th to 12th: Use FirstTermMarks table WITH DEPARTMENT FILTER
         else:
-            print(f"🔍 Loading first term marks from FirstTermMarks for {standard} {division}")
+            print(f"🔍 Loading first term marks from FirstTermMarks for {standard} {division} (dept={current_dept})")
             
             # Try both formats: with leading zeros (001) and without (1)
             formatted_roll_no_with_zeros = str(roll_no).zfill(3)
@@ -4454,7 +4458,8 @@ def load_first_term_marks(roll_no, class_standard):
             marks_entries = FirstTermMarks.query.filter_by(
                 roll_no=formatted_roll_no_with_zeros,
                 standard=standard,
-                division=division
+                division=division,
+                department=current_dept
             ).all()
             
             # If not found, try without leading zeros (e.g., 1)
@@ -4462,7 +4467,8 @@ def load_first_term_marks(roll_no, class_standard):
                 marks_entries = FirstTermMarks.query.filter_by(
                     roll_no=formatted_roll_no_without_zeros,
                     standard=standard,
-                    division=division
+                    division=division,
+                    department=current_dept
                 ).all()
             
             if not marks_entries:
@@ -4497,14 +4503,18 @@ def load_second_term_marks(roll_no, class_standard):
         
         # 1st to 8th: Use AkarikSankalitMarks (एकूण column 14 & श्रेणी column 15)
         # This includes JBS classes (1st-4th) and primary classes (5th-8th)
+        # 🔥 DEPARTMENT ISOLATION
+        current_dept = session.get('teacher_department', 'SCSHS')
+        
         if 1 <= standard_num <= 8:
-            print(f"🔍 Loading second term एकूण marks from AkarikSankalitMarks for {standard} {division}")
+            print(f"🔍 Loading second term एकूण marks from AkarikSankalitMarks for {standard} {division} (dept={current_dept})")
             
             marks_entries = AkarikSankalitMarks.query.filter_by(
                 roll_no=str(roll_no),
                 standard=standard,
                 division=division,
-                term='second'
+                term='second',
+                department=current_dept
             ).all()
             
             if not marks_entries:
@@ -4522,9 +4532,9 @@ def load_second_term_marks(roll_no, class_standard):
             
             print(f"📋 FINAL SECOND TERM एकूण MARKS for Roll {roll_no}: {marks}")
             
-        # 9th to 12th: Use SecondTermMarks table
+        # 9th to 12th: Use SecondTermMarks table WITH DEPARTMENT FILTER
         else:
-            print(f"🔍 Loading second term marks from SecondTermMarks for {standard} {division}")
+            print(f"🔍 Loading second term marks from SecondTermMarks for {standard} {division} (dept={current_dept})")
             
             # Try both formats: with leading zeros (001) and without (1)
             formatted_roll_no_with_zeros = str(roll_no).zfill(3)
@@ -4534,7 +4544,8 @@ def load_second_term_marks(roll_no, class_standard):
             marks_entries = SecondTermMarks.query.filter_by(
                 roll_no=formatted_roll_no_with_zeros,
                 standard=standard,
-                division=division
+                division=division,
+                department=current_dept
             ).all()
             
             # If not found, try without leading zeros (e.g., 1)
@@ -4542,7 +4553,8 @@ def load_second_term_marks(roll_no, class_standard):
                 marks_entries = SecondTermMarks.query.filter_by(
                     roll_no=formatted_roll_no_without_zeros,
                     standard=standard,
-                    division=division
+                    division=division,
+                    department=current_dept
                 ).all()
             
             if not marks_entries:
@@ -6086,15 +6098,18 @@ def progress_report_card(roll_no):
             max_marks_per_subject = 100
             marks_data = None
         
-        # Query subjects from Subject Management
+        # Query subjects from Subject Management WITH DEPARTMENT FILTER
+        current_dept = session.get('teacher_department', 'SCSHS')
         subject_list = Subject.query.filter(
             and_(
                 Subject.standard == standard,  # Use exact standard (e.g., '6th')
                 Subject.division == division,
                 Subject.exam_type == exam_type_for_query,  # Use correct exam type
+                Subject.department == current_dept,  # 🔥 DEPARTMENT ISOLATION
                 Subject.is_active == True
             )
         ).order_by(Subject.id).all()  # Order by ID (creation order)
+        print(f"📚 Progress Card: Loaded {len(subject_list)} subjects for {standard} {division} {exam_type_for_query} (dept={current_dept})")
         
         subjects = []
         if subject_list:
