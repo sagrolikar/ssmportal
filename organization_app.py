@@ -6339,15 +6339,15 @@ def progress_report_card(roll_no):
                         'grade': grade
                     }
                     continue  # Skip adding separately
-                # 🔥 SCSSV English medium: Track History, Geography for combining
-                elif subject_name == 'History':
+                # 🔥 SCSSV English medium: Track History, Geography for combining (case-insensitive)
+                elif subject_name.upper() == 'HISTORY':
                     history_eng_data = {
                         'marks': mark if mark != -1 else 0,
                         'max_marks': subject_max_marks,
                         'grade': grade
                     }
                     continue  # Skip adding separately
-                elif subject_name == 'Geography':
+                elif subject_name.upper() == 'GEOGRAPHY':
                     geography_eng_data = {
                         'marks': mark if mark != -1 else 0,
                         'max_marks': subject_max_marks,
