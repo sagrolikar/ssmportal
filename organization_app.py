@@ -5725,6 +5725,7 @@ def student_sanchaika(roll_no):
             and_(
                 StudentData.standard == standard,
                 StudentData.division.in_(division_variants),
+                StudentData.department == dept_code,  # 🔥 DEPARTMENT ISOLATION - Critical fix!
                 StudentData.is_active == True
             )
         ).first()
@@ -6076,6 +6077,7 @@ def progress_report_card(roll_no):
             and_(
                 StudentData.standard == standard,
                 StudentData.division.in_(division_variants),
+                StudentData.department == dept_code,  # 🔥 DEPARTMENT ISOLATION - Critical fix!
                 StudentData.is_active == True
             )
         ).first()
@@ -6083,7 +6085,7 @@ def progress_report_card(roll_no):
         if student_class_record:
             # Parse JSON to get students array
             students_list = json.loads(student_class_record.student_json_data)
-            print(f"✅ Found {len(students_list)} students in database for {standard} {division}")
+            print(f"✅ Found {len(students_list)} students in database for {standard} {division} (dept={dept_code})")
             
             # Find student by roll number (1-indexed)
             if roll_no <= len(students_list):
