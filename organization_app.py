@@ -6142,6 +6142,14 @@ def progress_report_card(roll_no):
             v3_pratyakshik_data = None
             v3_subject_base_name = None  # Store base name like "V 3 (इलेक्ट्रीकल टेक्नोलॉजि)"
             
+            # 🔥 SCSSV English medium: Track English subject combinations
+            maths_1_data = None  # Maths I
+            maths_2_data = None  # Maths II
+            science_1_data = None  # Science I
+            science_2_data = None  # Science II
+            history_eng_data = None  # History (English)
+            geography_eng_data = None  # Geography (English)
+            
             for subject_obj in subject_list:
                 subject_name = subject_obj.name
                 subject_max_marks = subject_obj.max_marks  # Use actual max marks from Subject Management
@@ -6257,6 +6265,51 @@ def progress_report_card(roll_no):
                     if not v3_subject_base_name:
                         v3_subject_base_name = subject_name.replace(' प्रात्याक्षिक', '').replace(' प्रत्याक्षिक', '').strip()
                     v3_pratyakshik_data = {
+                        'marks': mark if mark != -1 else 0,
+                        'max_marks': subject_max_marks,
+                        'grade': grade
+                    }
+                    continue  # Skip adding separately
+                # 🔥 SCSSV English medium: Track Maths I, Maths II for combining
+                elif subject_name == 'Maths I':
+                    maths_1_data = {
+                        'marks': mark if mark != -1 else 0,
+                        'max_marks': subject_max_marks,
+                        'grade': grade
+                    }
+                    continue  # Skip adding separately
+                elif subject_name == 'Maths II':
+                    maths_2_data = {
+                        'marks': mark if mark != -1 else 0,
+                        'max_marks': subject_max_marks,
+                        'grade': grade
+                    }
+                    continue  # Skip adding separately
+                # 🔥 SCSSV English medium: Track Science I, Science II for combining
+                elif subject_name == 'Science I':
+                    science_1_data = {
+                        'marks': mark if mark != -1 else 0,
+                        'max_marks': subject_max_marks,
+                        'grade': grade
+                    }
+                    continue  # Skip adding separately
+                elif subject_name == 'Science II':
+                    science_2_data = {
+                        'marks': mark if mark != -1 else 0,
+                        'max_marks': subject_max_marks,
+                        'grade': grade
+                    }
+                    continue  # Skip adding separately
+                # 🔥 SCSSV English medium: Track History, Geography for combining
+                elif subject_name == 'History':
+                    history_eng_data = {
+                        'marks': mark if mark != -1 else 0,
+                        'max_marks': subject_max_marks,
+                        'grade': grade
+                    }
+                    continue  # Skip adding separately
+                elif subject_name == 'Geography':
+                    geography_eng_data = {
                         'marks': mark if mark != -1 else 0,
                         'max_marks': subject_max_marks,
                         'grade': grade
@@ -6458,6 +6511,90 @@ def progress_report_card(roll_no):
                     'marks': v3_pratyakshik_data['marks'],
                     'max_marks': v3_pratyakshik_data['max_marks'],
                     'grade': v3_pratyakshik_data['grade']
+                })
+            
+            # 🔥 SCSSV English medium: Combine Maths I + Maths II = Mathematics
+            if maths_1_data and maths_2_data:
+                combined_marks = maths_1_data['marks'] + maths_2_data['marks']
+                combined_max = maths_1_data['max_marks'] + maths_2_data['max_marks']
+                combined_grade = get_grade(combined_marks, combined_max)
+                
+                subjects.append({
+                    'name': 'Mathematics',
+                    'marks': combined_marks,
+                    'max_marks': combined_max,
+                    'grade': combined_grade
+                })
+                print(f"✅ [SCSSV] Combined Maths I ({maths_1_data['marks']}) + Maths II ({maths_2_data['marks']}) = Mathematics ({combined_marks}/{combined_max}, {combined_grade})")
+            elif maths_1_data:
+                subjects.append({
+                    'name': 'Mathematics',
+                    'marks': maths_1_data['marks'],
+                    'max_marks': maths_1_data['max_marks'],
+                    'grade': maths_1_data['grade']
+                })
+            elif maths_2_data:
+                subjects.append({
+                    'name': 'Mathematics',
+                    'marks': maths_2_data['marks'],
+                    'max_marks': maths_2_data['max_marks'],
+                    'grade': maths_2_data['grade']
+                })
+            
+            # 🔥 SCSSV English medium: Combine Science I + Science II = Science
+            if science_1_data and science_2_data:
+                combined_marks = science_1_data['marks'] + science_2_data['marks']
+                combined_max = science_1_data['max_marks'] + science_2_data['max_marks']
+                combined_grade = get_grade(combined_marks, combined_max)
+                
+                subjects.append({
+                    'name': 'Science',
+                    'marks': combined_marks,
+                    'max_marks': combined_max,
+                    'grade': combined_grade
+                })
+                print(f"✅ [SCSSV] Combined Science I ({science_1_data['marks']}) + Science II ({science_2_data['marks']}) = Science ({combined_marks}/{combined_max}, {combined_grade})")
+            elif science_1_data:
+                subjects.append({
+                    'name': 'Science',
+                    'marks': science_1_data['marks'],
+                    'max_marks': science_1_data['max_marks'],
+                    'grade': science_1_data['grade']
+                })
+            elif science_2_data:
+                subjects.append({
+                    'name': 'Science',
+                    'marks': science_2_data['marks'],
+                    'max_marks': science_2_data['max_marks'],
+                    'grade': science_2_data['grade']
+                })
+            
+            # 🔥 SCSSV English medium: Combine History + Geography = Social Science
+            if history_eng_data and geography_eng_data:
+                combined_marks = history_eng_data['marks'] + geography_eng_data['marks']
+                combined_max = history_eng_data['max_marks'] + geography_eng_data['max_marks']
+                combined_grade = get_grade(combined_marks, combined_max)
+                
+                subjects.append({
+                    'name': 'Social Science',
+                    'marks': combined_marks,
+                    'max_marks': combined_max,
+                    'grade': combined_grade
+                })
+                print(f"✅ [SCSSV] Combined History ({history_eng_data['marks']}) + Geography ({geography_eng_data['marks']}) = Social Science ({combined_marks}/{combined_max}, {combined_grade})")
+            elif history_eng_data:
+                subjects.append({
+                    'name': 'Social Science',
+                    'marks': history_eng_data['marks'],
+                    'max_marks': history_eng_data['max_marks'],
+                    'grade': history_eng_data['grade']
+                })
+            elif geography_eng_data:
+                subjects.append({
+                    'name': 'Social Science',
+                    'marks': geography_eng_data['marks'],
+                    'max_marks': geography_eng_data['max_marks'],
+                    'grade': geography_eng_data['grade']
                 })
         else:
             # No Subject Management data - use marks_data keys as subjects (fallback for JBS 1st-4th)
