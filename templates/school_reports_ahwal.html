@@ -3585,6 +3585,62 @@
                     console.log('🔥 Filtered subjects for 9th-10th (removed कला, कार्यानुभव, शा. शिक्षण):', subjects);
                 }
                 
+                // 🔥 SCSSV English medium: Combine split subjects for class statistics (First Term)
+                const mathsPart1_ft = ['Maths I', 'Math -1', 'Maths 1', 'Math 1', 'Math-1', 'Maths-1'];
+                const mathsPart2_ft = ['Maths II', 'Math -2', 'Maths 2', 'Math 2', 'Math-2', 'Maths-2'];
+                const sciencePart1_ft = ['Science I', 'Science -1', 'Science 1', 'Science-1'];
+                const sciencePart2_ft = ['Science II', 'Science -2', 'Science 2', 'Science-2'];
+                
+                let mathsPart1Name_ft = subjects.find(s => mathsPart1_ft.includes(s));
+                let mathsPart2Name_ft = subjects.find(s => mathsPart2_ft.includes(s));
+                let sciencePart1Name_ft = subjects.find(s => sciencePart1_ft.includes(s));
+                let sciencePart2Name_ft = subjects.find(s => sciencePart2_ft.includes(s));
+                const hasHistory_ft = subjects.includes('History');
+                const hasGeography_ft = subjects.includes('Geography');
+                
+                // Combine subjects for display
+                if (mathsPart1Name_ft || mathsPart2Name_ft) {
+                    subjects = subjects.filter(s => !mathsPart1_ft.includes(s) && !mathsPart2_ft.includes(s));
+                    subjects.push('Mathematics');
+                    console.log('✅ [First Term] Combined Maths I/II → Mathematics');
+                }
+                if (sciencePart1Name_ft || sciencePart2Name_ft) {
+                    subjects = subjects.filter(s => !sciencePart1_ft.includes(s) && !sciencePart2_ft.includes(s));
+                    subjects.push('Science');
+                    console.log('✅ [First Term] Combined Science I/II → Science');
+                }
+                if (hasHistory_ft || hasGeography_ft) {
+                    subjects = subjects.filter(s => s !== 'History' && s !== 'Geography');
+                    subjects.push('Social Science');
+                    console.log('✅ [First Term] Combined History + Geography → Social Science');
+                }
+                
+                // Transform savedMarks to use combined subjects (First Term)
+                Object.keys(savedMarks).forEach(rollNo => {
+                    const marks = savedMarks[rollNo];
+                    if (mathsPart1Name_ft || mathsPart2Name_ft) {
+                        const m1 = marks[mathsPart1Name_ft] || 0;
+                        const m2 = marks[mathsPart2Name_ft] || 0;
+                        const val1 = (m1 === '-' || m1 === 'A') ? 0 : parseInt(m1) || 0;
+                        const val2 = (m2 === '-' || m2 === 'A') ? 0 : parseInt(m2) || 0;
+                        marks['Mathematics'] = val1 + val2;
+                    }
+                    if (sciencePart1Name_ft || sciencePart2Name_ft) {
+                        const s1 = marks[sciencePart1Name_ft] || 0;
+                        const s2 = marks[sciencePart2Name_ft] || 0;
+                        const val1 = (s1 === '-' || s1 === 'A') ? 0 : parseInt(s1) || 0;
+                        const val2 = (s2 === '-' || s2 === 'A') ? 0 : parseInt(s2) || 0;
+                        marks['Science'] = val1 + val2;
+                    }
+                    if (hasHistory_ft || hasGeography_ft) {
+                        const h = marks['History'] || 0;
+                        const g = marks['Geography'] || 0;
+                        const val1 = (h === '-' || h === 'A') ? 0 : parseInt(h) || 0;
+                        const val2 = (g === '-' || g === 'A') ? 0 : parseInt(g) || 0;
+                        marks['Social Science'] = val1 + val2;
+                    }
+                });
+                
                 // Hide default, show content with full class report
                 document.getElementById('firstTermDefault').style.display = 'none';
                 document.getElementById('firstTermContent').style.display = 'block';
@@ -4046,6 +4102,62 @@
                     subjects = subjects.filter(subject => !gradeOnlySubjects.includes(subject));
                     console.log('🔥 Filtered subjects for 9th-10th (removed कला, कार्यानुभव, शा. शिक्षण):', subjects);
                 }
+                
+                // 🔥 SCSSV English medium: Combine split subjects for class statistics (Second Term)
+                const mathsPart1_st = ['Maths I', 'Math -1', 'Maths 1', 'Math 1', 'Math-1', 'Maths-1'];
+                const mathsPart2_st = ['Maths II', 'Math -2', 'Maths 2', 'Math 2', 'Math-2', 'Maths-2'];
+                const sciencePart1_st = ['Science I', 'Science -1', 'Science 1', 'Science-1'];
+                const sciencePart2_st = ['Science II', 'Science -2', 'Science 2', 'Science-2'];
+                
+                let mathsPart1Name_st = subjects.find(s => mathsPart1_st.includes(s));
+                let mathsPart2Name_st = subjects.find(s => mathsPart2_st.includes(s));
+                let sciencePart1Name_st = subjects.find(s => sciencePart1_st.includes(s));
+                let sciencePart2Name_st = subjects.find(s => sciencePart2_st.includes(s));
+                const hasHistory_st = subjects.includes('History');
+                const hasGeography_st = subjects.includes('Geography');
+                
+                // Combine subjects for display
+                if (mathsPart1Name_st || mathsPart2Name_st) {
+                    subjects = subjects.filter(s => !mathsPart1_st.includes(s) && !mathsPart2_st.includes(s));
+                    subjects.push('Mathematics');
+                    console.log('✅ [Second Term] Combined Maths I/II → Mathematics');
+                }
+                if (sciencePart1Name_st || sciencePart2Name_st) {
+                    subjects = subjects.filter(s => !sciencePart1_st.includes(s) && !sciencePart2_st.includes(s));
+                    subjects.push('Science');
+                    console.log('✅ [Second Term] Combined Science I/II → Science');
+                }
+                if (hasHistory_st || hasGeography_st) {
+                    subjects = subjects.filter(s => s !== 'History' && s !== 'Geography');
+                    subjects.push('Social Science');
+                    console.log('✅ [Second Term] Combined History + Geography → Social Science');
+                }
+                
+                // Transform savedMarks to use combined subjects (Second Term)
+                Object.keys(savedMarks).forEach(rollNo => {
+                    const marks = savedMarks[rollNo];
+                    if (mathsPart1Name_st || mathsPart2Name_st) {
+                        const m1 = marks[mathsPart1Name_st] || 0;
+                        const m2 = marks[mathsPart2Name_st] || 0;
+                        const val1 = (m1 === '-' || m1 === 'A') ? 0 : parseInt(m1) || 0;
+                        const val2 = (m2 === '-' || m2 === 'A') ? 0 : parseInt(m2) || 0;
+                        marks['Mathematics'] = val1 + val2;
+                    }
+                    if (sciencePart1Name_st || sciencePart2Name_st) {
+                        const s1 = marks[sciencePart1Name_st] || 0;
+                        const s2 = marks[sciencePart2Name_st] || 0;
+                        const val1 = (s1 === '-' || s1 === 'A') ? 0 : parseInt(s1) || 0;
+                        const val2 = (s2 === '-' || s2 === 'A') ? 0 : parseInt(s2) || 0;
+                        marks['Science'] = val1 + val2;
+                    }
+                    if (hasHistory_st || hasGeography_st) {
+                        const h = marks['History'] || 0;
+                        const g = marks['Geography'] || 0;
+                        const val1 = (h === '-' || h === 'A') ? 0 : parseInt(h) || 0;
+                        const val2 = (g === '-' || g === 'A') ? 0 : parseInt(g) || 0;
+                        marks['Social Science'] = val1 + val2;
+                    }
+                });
                 
                 // Store term type for Progress Card buttons
                 const termTypeSecond = 'second';
