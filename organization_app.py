@@ -19147,13 +19147,17 @@ def save_akarik_marks():
                 standard = num + 'th'
             division = match.group(2)
             
-            # Check if record exists
+            # 🔥 DEPARTMENT ISOLATION - Get current teacher's department
+            current_dept = session.get('teacher_department', 'SCSHS')
+            
+            # Check if record exists WITH DEPARTMENT FILTER
             existing = AkarikSankalitMarks.query.filter_by(
                 roll_no=mark_data['roll_no'],
                 standard=standard,
                 division=division,
                 subject=mark_data['subject'],
-                term=mark_data['term']
+                term=mark_data['term'],
+                department=current_dept  # 🔥 Department isolation
             ).first()
             
             if existing:
@@ -19180,7 +19184,7 @@ def save_akarik_marks():
                 existing.rank = mark_data.get('rank', 0)  # Save column 17 (क्रमांक)
                 existing.saved_at = datetime.utcnow()
             else:
-                # Create new record
+                # Create new record WITH DEPARTMENT
                 new_mark = AkarikSankalitMarks(
                     roll_no=mark_data['roll_no'],
                     name=mark_data['name'],
@@ -19204,7 +19208,8 @@ def save_akarik_marks():
                     sankalit_total1=mark_data.get('sankalit_total1', 0),
                     sankalit_total2=mark_data.get('sankalit_total2', 0),
                     grade=mark_data.get('grade', ''),  # Save column 15 (श्रेणी)
-                    rank=mark_data.get('rank', 0)  # Save column 16 (क्रमांक)
+                    rank=mark_data.get('rank', 0),  # Save column 16 (क्रमांक)
+                    department=current_dept  # 🔥 DEPARTMENT ISOLATION
                 )
                 db.session.add(new_mark)
             
