@@ -1,0 +1,11 @@
+attached_assets/
+offline_package/
+Sanskruti_Educational_System_SMS_Fixed_v8_EXACT_ONLINE_20250711/
+Sanskruti_Educational_System_SMS_Fixed_v9_EXACT_ONLINE_20250711/
+FeeManagementSystem_Offline_Complete/
+FeeManagementSystem_WithData/
+FeeManagementSystem_Portable/
+temp_uploads/
+__pycache__/
+*.pyc
+*.log
