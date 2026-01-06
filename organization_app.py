@@ -5223,6 +5223,36 @@ def get_class_marks_intelligent():
                     if total_marks > 0:
                         student_data[v3_subject] = total_marks
                 
+                # 🔥 SCSSV English medium: Combine Maths I/II → Mathematics
+                maths_part1_variants = ['Maths I', 'Math -1', 'Maths 1', 'Math 1', 'Math-1', 'Maths-1']
+                maths_part2_variants = ['Maths II', 'Math -2', 'Maths 2', 'Math 2', 'Math-2', 'Maths-2']
+                maths_1 = 0
+                maths_2 = 0
+                for v in maths_part1_variants:
+                    maths_1 = maths_1 or raw.get(v, 0) or 0
+                for v in maths_part2_variants:
+                    maths_2 = maths_2 or raw.get(v, 0) or 0
+                if maths_1 > 0 or maths_2 > 0:
+                    student_data['Mathematics'] = maths_1 + maths_2
+                
+                # 🔥 SCSSV English medium: Combine Science I/II → Science
+                science_part1_variants = ['Science I', 'Science -1', 'Science 1', 'Science-1']
+                science_part2_variants = ['Science II', 'Science -2', 'Science 2', 'Science-2']
+                science_1 = 0
+                science_2 = 0
+                for v in science_part1_variants:
+                    science_1 = science_1 or raw.get(v, 0) or 0
+                for v in science_part2_variants:
+                    science_2 = science_2 or raw.get(v, 0) or 0
+                if science_1 > 0 or science_2 > 0:
+                    student_data['Science'] = science_1 + science_2
+                
+                # 🔥 SCSSV English medium: Combine History + Geography → Social Science
+                history_eng = raw.get('History', 0) or 0
+                geography_eng = raw.get('Geography', 0) or 0
+                if history_eng > 0 or geography_eng > 0:
+                    student_data['Social Science'] = history_eng + geography_eng
+                
                 # Add all subjects except combined parts
                 for subject, marks in raw.items():
                     should_skip = False
@@ -5251,6 +5281,15 @@ def get_class_marks_intelligent():
                         should_skip = True
                     # Skip subjects containing 'परिसर' (shouldn't be in 9th-12th)
                     elif 'परिसर' in subject:
+                        should_skip = True
+                    # 🔥 SCSSV English: Skip Maths I/II parts (combined to Mathematics)
+                    elif subject in maths_part1_variants or subject in maths_part2_variants:
+                        should_skip = True
+                    # 🔥 SCSSV English: Skip Science I/II parts (combined to Science)
+                    elif subject in science_part1_variants or subject in science_part2_variants:
+                        should_skip = True
+                    # 🔥 SCSSV English: Skip History/Geography (combined to Social Science)
+                    elif subject in ['History', 'Geography']:
                         should_skip = True
                     
                     if not should_skip:
@@ -8700,7 +8739,10 @@ def save_first_term_marks():
                 'message': 'Subject, Standard, and Division are required!'
             }), 400
         
-        print(f"DEBUG: Saving First Term marks to DATABASE - {subject}, {standard} {division}")
+        # 🔥 Get department from session for department isolation
+        current_dept = session.get('teacher_department', 'SCSHS')
+        
+        print(f"DEBUG: Saving First Term marks to DATABASE - {subject}, {standard} {division} (dept={current_dept})")
         print(f"DEBUG: {len(marks_data)} students' marks to save")
         
         # Enable incremental marks entry - allow adding new marks without clearing existing ones
@@ -8715,12 +8757,13 @@ def save_first_term_marks():
             
             # Only save if marks were actually entered (not empty)
             if marks_value is not None and marks_value != '':
-                # Check if this student already has marks for this subject
+                # Check if this student already has marks for this subject (with department isolation)
                 existing_mark = FirstTermMarks.query.filter_by(
                     roll_no=roll_no,
                     standard=standard,
                     division=division,
-                    subject=subject
+                    subject=subject,
+                    department=current_dept  # 🔥 Department isolation
                 ).first()
                 
                 if existing_mark:
@@ -8730,7 +8773,7 @@ def save_first_term_marks():
                     existing_mark.status = 'A' if marks_value == 0 else student.get('status', 'उत्तीर्ण')
                     print(f"DEBUG: Updated marks for roll {roll_no}")
                 else:
-                    # Create new mark entry
+                    # Create new mark entry with department isolation
                     grade = 'A' if marks_value == 0 else student.get('grade', 'A+')
                     status = 'A' if marks_value == 0 else student.get('status', 'उत्तीर्ण')
                     
@@ -8742,10 +8785,11 @@ def save_first_term_marks():
                         subject=subject,
                         marks=marks_value,
                         grade=grade,
-                        status=status
+                        status=status,
+                        department=current_dept  # 🔥 Department isolation
                     )
                     db.session.add(mark_entry)
-                    print(f"DEBUG: Added new marks for roll {roll_no}")
+                    print(f"DEBUG: Added new marks for roll {roll_no} (dept={current_dept})")
                 
                 saved_count += 1
             else:
