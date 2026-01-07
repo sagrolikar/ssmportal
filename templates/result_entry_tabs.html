@@ -222,11 +222,6 @@
                                     अकारिक व संकलित
                                 </button>
                             </li>
-                            <li class="nav-item" role="presentation">
-                                <button class="nav-link" id="first-term-print-tab" data-bs-toggle="pill" data-bs-target="#first-term-print" type="button" role="tab">
-                                    निकाल प्रिंट करा
-                                </button>
-                            </li>
                             {% endif %}
                         </ul>
 
@@ -416,37 +411,6 @@
                         </div>
                         <!-- End of अकारिक व संकलित Sub-tab -->
                         
-                        <!-- निकाल प्रिंट करा Sub-tab -->
-                        <div class="tab-pane fade" id="first-term-print" role="tabpanel">
-                            <h5 class="mb-2">
-                                <i class="fas fa-print text-primary"></i> प्रथम सत्र परीक्षा - निकाल प्रिंट करा
-                            </h5>
-                            
-                            <div class="ghatak-controls mb-2">
-                                <div class="row align-items-end mb-2">
-                                    <div class="col-md-6">
-                                        {% if teacher_class %}
-                                        <label class="form-label text-white fw-bold mb-1">आपला वर्ग:</label>
-                                        <input class="form-control" value="{{ teacher_class }}" readonly>
-                                        <input type="hidden" id="printClassFirst" value="{{ teacher_class }}">
-                                        {% endif %}
-                                    </div>
-                                    <div class="col-md-6">
-                                        <button class="btn btn-primary w-100" onclick="loadPrintPreviewFirst()">
-                                            <i class="fas fa-eye"></i> Preview लोड करा
-                                        </button>
-                                    </div>
-                                </div>
-                            </div>
-                            
-                            <div id="printPreviewAreaFirst">
-                                <div class="text-center text-muted py-3">
-                                    <i class="fas fa-print fa-2x mb-2"></i>
-                                    <p>"Preview लोड करा" button वर click करा</p>
-                                </div>
-                            </div>
-                        </div>
-                        <!-- End of निकाल प्रिंट करा Sub-tab -->
                         {% endif %}
                     </div>
                     <!-- End of Sub-tab Content -->
@@ -481,11 +445,6 @@
                             <li class="nav-item" role="presentation">
                                 <button class="nav-link" id="second-term-akarik-tab" data-bs-toggle="pill" data-bs-target="#second-term-akarik" type="button" role="tab">
                                     अकारिक व संकलित
-                                </button>
-                            </li>
-                            <li class="nav-item" role="presentation">
-                                <button class="nav-link" id="second-term-print-tab" data-bs-toggle="pill" data-bs-target="#second-term-print" type="button" role="tab">
-                                    निकाल प्रिंट करा
                                 </button>
                             </li>
                             {% endif %}
@@ -677,37 +636,6 @@
                         </div>
                         <!-- End of अकारिक व संकलित Sub-tab -->
                         
-                        <!-- निकाल प्रिंट करा Sub-tab -->
-                        <div class="tab-pane fade" id="second-term-print" role="tabpanel">
-                            <h5 class="mb-2">
-                                <i class="fas fa-print text-primary"></i> द्वितीय सत्र परीक्षा - निकाल प्रिंट करा
-                            </h5>
-                            
-                            <div class="ghatak-controls mb-2">
-                                <div class="row align-items-end mb-2">
-                                    <div class="col-md-6">
-                                        {% if teacher_class %}
-                                        <label class="form-label text-white fw-bold mb-1">आपला वर्ग:</label>
-                                        <input class="form-control" value="{{ teacher_class }}" readonly>
-                                        <input type="hidden" id="printClassSecond" value="{{ teacher_class }}">
-                                        {% endif %}
-                                    </div>
-                                    <div class="col-md-6">
-                                        <button class="btn btn-info w-100" onclick="loadPrintPreviewSecond()">
-                                            <i class="fas fa-eye"></i> Preview लोड करा
-                                        </button>
-                                    </div>
-                                </div>
-                            </div>
-                            
-                            <div id="printPreviewAreaSecond">
-                                <div class="text-center text-muted py-3">
-                                    <i class="fas fa-print fa-2x mb-2"></i>
-                                    <p>"Preview लोड करा" button वर click करा</p>
-                                </div>
-                            </div>
-                        </div>
-                        <!-- End of निकाल प्रिंट करा Sub-tab -->
                         {% endif %}
                     </div>
                     <!-- End of Sub-tab Content -->
