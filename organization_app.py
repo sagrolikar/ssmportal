@@ -3306,45 +3306,24 @@ def school_report_subjects():
         if is_master_admin:
             # Admin sees all subjects
             all_subjects = Subject.query.filter_by(is_active=True).all()
-        elif teacher_class and ' ' in teacher_class:
-            # Parse teacher's class - Handle HSC_VOCATIONAL special case
-            # Examples: "7th A" → standard="7th", division="A"
-            #           "11th HSC_VOCATIONAL" or "11th HSC VOCATIONAL" → standard="11th", division="HSC_VOCATIONAL"
-            class_parts = teacher_class.split(' ', 1)
-            class_name = class_parts[0]
-            division = class_parts[1] if len(class_parts) > 1 else 'A'
-            
-            # Normalize HSC VOCATIONAL to HSC_VOCATIONAL (replace space with underscore)
-            if 'HSC' in division.upper() and 'VOCATIONAL' in division.upper():
-                division = 'HSC_VOCATIONAL'
-            # Normalize Arts to COLLEGE
-            elif 'ARTS' in division.upper() or division.upper() == 'COLLEGE':
-                division = 'COLLEGE'
-            
-            # Ensure standard has 'th' suffix
-            if not class_name.endswith('th'):
-                class_name = f"{class_name}th"
-            
-            # Load subjects for this specific class WITH department isolation
+        elif teacher_class:
+            # 🔥 SHOW ALL SUBJECTS FOR DEPARTMENT - not just teacher's class
+            # This allows teachers to manage subjects for JR.College, Arts, etc.
             department = session.get('teacher_department', 'SCSHS')
+            
+            # Load ALL subjects for this department (not filtered by class/division)
             all_subjects = Subject.query.filter_by(
-                standard=class_name,
-                division=division,
                 department=department,
                 is_active=True
-            ).all()
+            ).order_by(Subject.standard, Subject.division, Subject.name).all()
             
-            # Fallback: Also check for legacy subjects without department for backward compatibility
+            # Fallback: Also check for legacy subjects without department
             if not all_subjects:
-                all_subjects = Subject.query.filter_by(
-                    standard=class_name,
-                    division=division,
-                    is_active=True
-                ).filter(
+                all_subjects = Subject.query.filter_by(is_active=True).filter(
                     (Subject.department == department) | (Subject.department == None) | (Subject.department == '')
-                ).all()
+                ).order_by(Subject.standard, Subject.division, Subject.name).all()
             
-            print(f"📚 Subject Management: Filtering for standard='{class_name}', division='{division}', department='{department}'")
+            print(f"📚 Subject Management: Showing ALL subjects for department='{department}'")
         else:
             all_subjects = []
         
