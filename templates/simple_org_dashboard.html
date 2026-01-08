@@ -198,7 +198,8 @@
             }
             
             // Test plus button functionality
-            setTimeout(() => {
+            if (callbackFunction && typeof window[callbackFunction] === 'function') {
+                    setTimeout(() => {
                 const plusButton = document.querySelector('button[onclick="openAddMaterialModal()"]');
                 if (plusButton) {
                     console.log('✅ Plus button found with onclick:', plusButton.onclick);
@@ -1039,7 +1040,7 @@
                     </button>
                 </li>
                 <li class="nav-item" role="presentation">
-                    <button class="nav-link" id="social-media-scssv-tab" onclick="authenticateSocialMediaSCSSV(); return false;" type="button" role="tab">
+                    <button class="nav-link" id="social-media-scssv-tab" onclick="showSCSSVSocialAuthOverlay(); return false;" type="button" role="tab">
                         <i class="fas fa-share-alt"></i> सोशल मीडिया
                     </button>
                 </li>
@@ -12344,6 +12345,7 @@
                     showNotification('विभाग माहिती यशस्वीरित्या अपडेट झाली!', 'success');
                     
                     // Reload page after 2 seconds to reflect all changes
+                    if (callbackFunction && typeof window[callbackFunction] === 'function') {
                     setTimeout(() => {
                         window.location.reload();
                     }, 2000);
@@ -12370,7 +12372,8 @@
             document.body.appendChild(toast);
             
             // Auto-remove after 3 seconds
-            setTimeout(() => {
+            if (callbackFunction && typeof window[callbackFunction] === 'function') {
+                    setTimeout(() => {
                 if (toast.parentNode) {
                     toast.parentNode.removeChild(toast);
                 }
@@ -13866,6 +13869,7 @@
                     alert('विद्यार्थी Excel फाइल अपलोड सुरू: ' + file.name + '\n\nकॉलम्स चेक करत आहे...\n\nआवश्यक कॉलम्स:\n• विद्यार्थी_नाव\n• वर्ग\n• तुकडी\n• रोल_नंबर\n• वस्तिगृह_रूम (optional)');
                     
                     // Simulate processing
+                    if (callbackFunction && typeof window[callbackFunction] === 'function') {
                     setTimeout(() => {
                         const studentCount = Math.floor(Math.random() * 30) + 15; // Random 15-45 students
                         alert('✅ Excel Upload यशस्वी!\n\n📊 Processing Results:\n• ' + studentCount + ' विद्यार्थी successfully processed\n• सर्व कॉलम्स validated\n• Room assignments updated\n• Database updated\n\nविद्यार्थी यादी updated झाली आहे!');
@@ -16492,7 +16496,8 @@
                 alert('Excel डेटा अपलोड प्रक्रिया सुरू झाली...\n\nDemo mode मध्ये डेटा प्रोसेसिंग दाखवले जात आहे.');
                 
                 // Simulate upload process
-                setTimeout(() => {
+                if (callbackFunction && typeof window[callbackFunction] === 'function') {
+                    setTimeout(() => {
                     alert('विद्यार्थी डेटा यशस्वीरित्या अपलोड झाला!\n\n6 नवीन विद्यार्थी जोडले गेले.');
                     fileInput.value = '';
                     console.log('SCSSV Hostel: Student data uploaded successfully');
@@ -17995,7 +18000,8 @@
             console.log('Initializing Alumni Management System...');
             
             // Wait for DOM to be fully loaded
-            setTimeout(() => {
+            if (callbackFunction && typeof window[callbackFunction] === 'function') {
+                    setTimeout(() => {
                 // Show initial message in alumni results
                 const alumniDisplay = document.getElementById('alumniResultsDisplay');
                 if (alumniDisplay) {
@@ -18236,7 +18242,8 @@
             showAlert('साठा अहवाल तयार केला जात आहे...', 'info');
             
             // Demo download functionality
-            setTimeout(() => {
+            if (callbackFunction && typeof window[callbackFunction] === 'function') {
+                    setTimeout(() => {
                 showAlert('साठा अहवाल डाउनलोड सुरू झाला!', 'success');
             }, 1500);
         }
@@ -18370,7 +18377,8 @@
         
         function printBatchReport(itemType, batchNumber) {
             showAlert(itemType + ' बॅच ' + batchNumber + ' रिपोर्ट प्रिंट करत आहे...', 'info');
-            setTimeout(() => {
+            if (callbackFunction && typeof window[callbackFunction] === 'function') {
+                    setTimeout(() => {
                 showAlert('बॅच रिपोर्ट प्रिंट सुरू झाला!', 'success');
             }, 1500);
         }
@@ -18386,7 +18394,8 @@
             document.body.insertAdjacentHTML('beforeend', alertHTML);
             
             // Auto dismiss after 3 seconds
-            setTimeout(() => {
+            if (callbackFunction && typeof window[callbackFunction] === 'function') {
+                    setTimeout(() => {
                 const alerts = document.querySelectorAll('.alert');
                 if (alerts.length > 0) {
                     alerts[alerts.length - 1].remove();
@@ -18687,7 +18696,8 @@
         function distributeStock(itemType, department) {
             try {
                 showAlert(department + ' साठी नवीन ' + itemType + ' वितरण सुरू करत आहे...', 'info');
-                setTimeout(() => {
+                if (callbackFunction && typeof window[callbackFunction] === 'function') {
+                    setTimeout(() => {
                     showAlert('स्टॉक वितरण नोंदवली गेली!', 'success');
                 }, 2000);
             } catch (error) {
@@ -18901,7 +18911,8 @@
         function generateStockReport() {
             try {
                 showAlert('संपूर्ण स्टॉक अहवाल तयार करत आहे...', 'info');
-                setTimeout(() => {
+                if (callbackFunction && typeof window[callbackFunction] === 'function') {
+                    setTimeout(() => {
                     showAlert('स्टॉक अहवाल Excel मध्ये Export झाला!', 'success');
                 }, 2000);
             } catch (error) {
@@ -18934,7 +18945,8 @@
                 
                 document.body.appendChild(alertContainer);
                 
-                setTimeout(() => {
+                if (callbackFunction && typeof window[callbackFunction] === 'function') {
+                    setTimeout(() => {
                     if (alertContainer.parentNode) {
                         alertContainer.remove();
                     }
@@ -18949,7 +18961,8 @@
         function exportWarehouseData() {
             try {
                 showAlert('संपूर्ण वेअर हाऊस डेटा Excel मध्ये Export करत आहे...', 'info');
-                setTimeout(() => {
+                if (callbackFunction && typeof window[callbackFunction] === 'function') {
+                    setTimeout(() => {
                     showAlert('वेअर हाऊस डेटा सफलतापूर्वक Export झाला!', 'success');
                 }, 2500);
             } catch (error) {
@@ -18961,7 +18974,8 @@
         function exportDistributionReport(itemType) {
             try {
                 showAlert(itemType + ' च्या वितरण अहवालाची Excel Export करत आहे...', 'info');
-                setTimeout(() => {
+                if (callbackFunction && typeof window[callbackFunction] === 'function') {
+                    setTimeout(() => {
                     showAlert('वितरण अहवाल Excel मध्ये तयार झाला!', 'success');
                 }, 2000);
             } catch (error) {
@@ -18998,7 +19012,8 @@
                 showAlert('स्टॉक Entry सेव्ह करत आहे...', 'info');
                 
                 // Simulate saving process
-                setTimeout(() => {
+                if (callbackFunction && typeof window[callbackFunction] === 'function') {
+                    setTimeout(() => {
                     const successMessage = `
                         <div class="alert alert-success alert-dismissible fade show">
                             <h6><i class="fas fa-check-circle"></i> स्टॉक Entry यशस्वी!</h6>
@@ -19024,6 +19039,7 @@
                     bootstrap.Modal.getInstance(document.getElementById('addStockModal')).hide();
                     
                     // Auto remove alert after 8 seconds
+                    if (callbackFunction && typeof window[callbackFunction] === 'function') {
                     setTimeout(() => {
                         if (alertContainer.parentNode) {
                             alertContainer.remove();
@@ -19125,7 +19141,8 @@
                 bootstrap.Modal.getInstance(document.getElementById('previewModal')).hide();
                 
                 // Call save function
-                setTimeout(() => {
+                if (callbackFunction && typeof window[callbackFunction] === 'function') {
+                    setTimeout(() => {
                     saveStockEntry();
                 }, 500);
                 
@@ -19159,7 +19176,8 @@
                 console.log('Bootstrap available:', typeof bootstrap);
                 
                 // Set today's date first
-                setTimeout(() => {
+                if (callbackFunction && typeof window[callbackFunction] === 'function') {
+                    setTimeout(() => {
                     const today = new Date().toISOString().split('T')[0];
                     const dateField = document.getElementById('directDate');
                     if (dateField) {
@@ -19241,7 +19259,8 @@
                 showAlert('स्टॉक Entry सेव्ह करत आहे...', 'info');
                 
                 // Simulate saving process
-                setTimeout(() => {
+                if (callbackFunction && typeof window[callbackFunction] === 'function') {
+                    setTimeout(() => {
                     // Show success message
                     const successAlert = document.createElement('div');
                     successAlert.className = 'alert alert-success alert-dismissible fade show';
@@ -19263,6 +19282,7 @@
                     document.body.appendChild(successAlert);
                     
                     // Close modal after 3 seconds
+                    if (callbackFunction && typeof window[callbackFunction] === 'function') {
                     setTimeout(() => {
                         const modal = bootstrap.Modal.getInstance(document.getElementById('stockEntryModal'));
                         if (modal) {
@@ -19274,6 +19294,7 @@
                     }, 3000);
                     
                     // Auto remove alert after 8 seconds
+                    if (callbackFunction && typeof window[callbackFunction] === 'function') {
                     setTimeout(() => {
                         if (successAlert.parentNode) {
                             successAlert.remove();
@@ -19660,7 +19681,8 @@ Save करायचा का?`;
                 
                 // Hide no stock alert and try distribution again
                 document.getElementById('noStockAlert').style.display = 'none';
-                setTimeout(() => {
+                if (callbackFunction && typeof window[callbackFunction] === 'function') {
+                    setTimeout(() => {
                     distributeItemToStudent();
                 }, 500);
             }
@@ -19787,7 +19809,8 @@ Save करायचा का?`;
         function publishPost(postId) {
             console.log('Publishing post:', postId);
             showAlert('Post सोशल मीडिया वर Publish केली जात आहे...', 'info');
-            setTimeout(() => {
+            if (callbackFunction && typeof window[callbackFunction] === 'function') {
+                    setTimeout(() => {
                 showAlert('Post सफलतापूर्वक Publish झाली!', 'success');
             }, 2000);
         }
@@ -19842,7 +19865,8 @@ Save करायचा का?`;
         }
         
         function hideItemDropdown() {
-            setTimeout(() => {
+            if (callbackFunction && typeof window[callbackFunction] === 'function') {
+                    setTimeout(() => {
                 document.getElementById('itemDropdown').style.display = 'none';
             }, 200);
         }
@@ -20031,12 +20055,14 @@ Save करायचा का?`;
         function addNewItemToStock(itemName, itemId) {
             showAlert(`${itemName} स्टॉकमध्ये जोडली जात आहे...`, 'info');
             
-            setTimeout(() => {
+            if (callbackFunction && typeof window[callbackFunction] === 'function') {
+                    setTimeout(() => {
                 showAlert(`${itemName} स्टॉकमध्ये जोडली गेली! आता तुम्ही ती निवडू शकता.`, 'success');
                 
                 // Hide no stock alert and try distribution again
                 document.getElementById('noStockAlert').style.display = 'none';
-                setTimeout(() => {
+                if (callbackFunction && typeof window[callbackFunction] === 'function') {
+                    setTimeout(() => {
                     selectDropdownItem(itemName, itemId, true);
                 }, 500);
             }, 2000);
@@ -20118,7 +20144,8 @@ Save करायचा का?`;
             
             showAlert('नवीन वस्तू जोडली जात आहे...', 'info');
             
-            setTimeout(() => {
+            if (callbackFunction && typeof window[callbackFunction] === 'function') {
+                    setTimeout(() => {
                 // Add to dropdown dynamically
                 const dropdown = document.getElementById('itemDropdown');
                 const newItemHTML = `
@@ -20132,7 +20159,8 @@ Save करायचा का?`;
                 bootstrap.Modal.getInstance(document.getElementById('addNewItemModal')).hide();
                 
                 // Auto-select the new item
-                setTimeout(() => {
+                if (callbackFunction && typeof window[callbackFunction] === 'function') {
+                    setTimeout(() => {
                     selectDropdownItem(name, name.toLowerCase().replace(/\s+/g, '_'), hasSize);
                 }, 1000);
             }, 2000);
@@ -20320,7 +20348,8 @@ Save करायचा का?`;
         function processStudentUpload() {
             showAlert('विद्यार्थी डेटा upload करत आहे...', 'info');
             
-            setTimeout(() => {
+            if (callbackFunction && typeof window[callbackFunction] === 'function') {
+                    setTimeout(() => {
                 showAlert('विद्यार्थी डेटा successfully upload झाला!', 'success');
                 bootstrap.Modal.getInstance(document.getElementById('uploadStudentModal')).hide();
                 searchStudent(); // Refresh student list
@@ -20331,7 +20360,8 @@ Save करायचा का?`;
         document.addEventListener('DOMContentLoaded', function() {
             if (document.getElementById('studentSearch')) {
                 // Load all students initially
-                setTimeout(() => {
+                if (callbackFunction && typeof window[callbackFunction] === 'function') {
+                    setTimeout(() => {
                     searchStudent();
                 }, 500);
             }
@@ -24944,7 +24974,8 @@ Check browser console for detailed logs.`);
                 form.submit();
                 
                 // Remove progress message after 3 seconds
-                setTimeout(() => {
+                if (callbackFunction && typeof window[callbackFunction] === 'function') {
+                    setTimeout(() => {
                     if (document.body.contains(progressDiv)) {
                         document.body.removeChild(progressDiv);
                     }
@@ -25667,7 +25698,8 @@ Check browser console for detailed logs.`);
             document.body.appendChild(authOverlay);
             
             // Focus on username field
-            setTimeout(() => {
+            if (callbackFunction && typeof window[callbackFunction] === 'function') {
+                    setTimeout(() => {
                 document.getElementById('tabAuthUsername').focus();
             }, 300);
         }
@@ -25836,7 +25868,8 @@ Check browser console for detailed logs.`);
             document.body.appendChild(authOverlay);
             
             // Focus on username field
-            setTimeout(() => {
+            if (callbackFunction && typeof window[callbackFunction] === 'function') {
+                    setTimeout(() => {
                 document.getElementById('libraryAuthUsername').focus();
             }, 300);
         }
@@ -25872,7 +25905,8 @@ Check browser console for detailed logs.`);
                 showLibraryContent();
                 
                 // Success message with master admin indication
-                setTimeout(() => {
+                if (callbackFunction && typeof window[callbackFunction] === 'function') {
+                    setTimeout(() => {
                     if (isMasterAdmin) {
                         alert('✅ मास्टर प्रवेश मंजूर! (Master Access)\n\nग्रंथालय व्यवस्थापन विभागात स्वागत आहे.\n\nतुम्हाला सर्व departments मध्ये full access आहे.');
                     } else {
@@ -26103,7 +26137,8 @@ Check browser console for detailed logs.`);
                 bootstrap.Modal.getInstance(document.getElementById('changeCredentialsModal')).hide();
                 
                 // Show success message
-                setTimeout(() => {
+                if (callbackFunction && typeof window[callbackFunction] === 'function') {
+                    setTimeout(() => {
                     alert(`✅ "${tabCredentials[department].name}" विभागाचे credentials यशस्वीरित्या अपडेट केले!\n\nनवीन Username: ${newUsername}\nनवीन Password: ${newPassword}\n\n⚠️ सर्व Users ला हे नवीन credentials पाठवा.`);
                 }, 100);
                 
@@ -26140,7 +26175,8 @@ Check browser console for detailed logs.`);
                 showTabContent(targetTab);
                 
                 // Success message with master admin indication
-                setTimeout(() => {
+                if (callbackFunction && typeof window[callbackFunction] === 'function') {
+                    setTimeout(() => {
                     if (isMasterAdmin) {
                         alert('✅ मास्टर प्रवेश मंजूर! (Master Access)\n\n' + tabCredentials[targetTab].name + ' विभागात स्वागत आहे.\n\nतुम्हाला सर्व departments मध्ये full access आहे.');
                     } else {
@@ -26217,7 +26253,8 @@ Check browser console for detailed logs.`);
                 alert(`✅ ${deptName} Logout successful!\n\nआता सर्व departments visible आहेत. शिक्षण विभाग tab active आहे.`);
                 
                 // Force browser to refresh all tab states
-                setTimeout(() => {
+                if (callbackFunction && typeof window[callbackFunction] === 'function') {
+                    setTimeout(() => {
                     location.reload();
                 }, 1000);
             }
@@ -26244,7 +26281,8 @@ Check browser console for detailed logs.`);
                 showiZestSiblingTabs();
                 
                 // Force page reload to ensure complete cleanup
-                setTimeout(() => {
+                if (callbackFunction && typeof window[callbackFunction] === 'function') {
+                    setTimeout(() => {
                     console.log('🔄 Force reload to ensure complete iZest logout');
                     window.location.reload();
                 }, 500);
@@ -26258,7 +26296,8 @@ Check browser console for detailed logs.`);
                 sessionStorage.removeItem('accountsLoggedIn');
                 sessionStorage.removeItem('accountsExclusiveMode');
                 showAllHiddenTabs();
-                setTimeout(() => { window.location.reload(); }, 500);
+                if (callbackFunction && typeof window[callbackFunction] === 'function') {
+                    setTimeout(() => { window.location.reload(); }, 500);
             }
         }
         
@@ -26269,7 +26308,8 @@ Check browser console for detailed logs.`);
                 sessionStorage.removeItem('adminLoggedIn');
                 sessionStorage.removeItem('adminExclusiveMode');
                 showAllHiddenTabs();
-                setTimeout(() => { window.location.reload(); }, 500);
+                if (callbackFunction && typeof window[callbackFunction] === 'function') {
+                    setTimeout(() => { window.location.reload(); }, 500);
             }
         }
         
@@ -26283,7 +26323,8 @@ Check browser console for detailed logs.`);
                 sessionStorage.removeItem('stockLoggedIn');
                 sessionStorage.removeItem('stockExclusiveMode');
                 showAllHiddenTabs();
-                setTimeout(() => { window.location.reload(); }, 500);
+                if (callbackFunction && typeof window[callbackFunction] === 'function') {
+                    setTimeout(() => { window.location.reload(); }, 500);
             }
         }
         
@@ -26334,7 +26375,8 @@ Check browser console for detailed logs.`);
                 sessionStorage.removeItem('libraryLoggedIn');
                 sessionStorage.removeItem('libraryExclusiveMode');
                 showAllHiddenTabs();
-                setTimeout(() => { window.location.reload(); }, 500);
+                if (callbackFunction && typeof window[callbackFunction] === 'function') {
+                    setTimeout(() => { window.location.reload(); }, 500);
             }
         }
         
@@ -26345,7 +26387,8 @@ Check browser console for detailed logs.`);
                 sessionStorage.removeItem('skillsLoggedIn');
                 sessionStorage.removeItem('skillsExclusiveMode');
                 showAllHiddenTabs();
-                setTimeout(() => { window.location.reload(); }, 500);
+                if (callbackFunction && typeof window[callbackFunction] === 'function') {
+                    setTimeout(() => { window.location.reload(); }, 500);
             }
         }
         
@@ -26356,7 +26399,8 @@ Check browser console for detailed logs.`);
                 sessionStorage.removeItem('socialMediaLoggedIn');
                 sessionStorage.removeItem('socialMediaExclusiveMode');
                 showAllHiddenTabs();
-                setTimeout(() => { window.location.reload(); }, 500);
+                if (callbackFunction && typeof window[callbackFunction] === 'function') {
+                    setTimeout(() => { window.location.reload(); }, 500);
             }
         }
         
@@ -26367,7 +26411,8 @@ Check browser console for detailed logs.`);
                 sessionStorage.removeItem('hostelLoggedIn');
                 sessionStorage.removeItem('hostelExclusiveMode');
                 showAllHiddenTabs();
-                setTimeout(() => { window.location.reload(); }, 500);
+                if (callbackFunction && typeof window[callbackFunction] === 'function') {
+                    setTimeout(() => { window.location.reload(); }, 500);
             }
         }
 
@@ -27988,7 +28033,8 @@ Check browser console for detailed logs.`);
                 }
                 
                 // Force page reload for clean state
-                setTimeout(() => {
+                if (callbackFunction && typeof window[callbackFunction] === 'function') {
+                    setTimeout(() => {
                     window.location.reload();
                 }, 500);
                 
@@ -28092,7 +28138,8 @@ Check browser console for detailed logs.`);
             showAllTabsAfterLogout();
             
             // Switch back to default education tab
-            setTimeout(() => {
+            if (callbackFunction && typeof window[callbackFunction] === 'function') {
+                    setTimeout(() => {
                 const educationTab = document.getElementById('education-tab');
                 const educationContent = document.getElementById('education');
                 
@@ -28259,7 +28306,8 @@ Check browser console for detailed logs.`);
             document.body.appendChild(skillsOverlay);
             
             // Focus on password field
-            setTimeout(() => {
+            if (callbackFunction && typeof window[callbackFunction] === 'function') {
+                    setTimeout(() => {
                 document.getElementById('skillsPassword').focus();
             }, 300);
         }
@@ -28297,7 +28345,8 @@ Check browser console for detailed logs.`);
                 forceSkillsTabActivation();
                 
                 // Show success message with master admin indication
-                setTimeout(() => {
+                if (callbackFunction && typeof window[callbackFunction] === 'function') {
+                    setTimeout(() => {
                     const msg = isMasterAdmin ? 
                         '✅ मास्टर प्रवेश मंजूर! (Master Access)\n\nकौशल्य विकास विभागात स्वागत आहे.\n\nतुम्हाला सर्व departments मध्ये full access आहे.' :
                         '✅ कौशल्य विकास विभाग प्रमाणीकरण यशस्वी!';
@@ -28525,7 +28574,8 @@ Check browser console for detailed logs.`);
             document.body.appendChild(alumniOverlay);
             
             // Focus on password field
-            setTimeout(() => {
+            if (callbackFunction && typeof window[callbackFunction] === 'function') {
+                    setTimeout(() => {
                 document.getElementById('alumniPassword').focus();
             }, 300);
         }
@@ -28564,12 +28614,14 @@ Check browser console for detailed logs.`);
                 console.log('🔒 IMMEDIATE Alumni exclusive mode activation...');
                 hideAlumniSiblingTabs();
                 
-                setTimeout(() => {
+                if (callbackFunction && typeof window[callbackFunction] === 'function') {
+                    setTimeout(() => {
                     showAuthenticatedAlumniContent();
                 }, 100);
                 
                 // Show success message with master admin indication
-                setTimeout(() => {
+                if (callbackFunction && typeof window[callbackFunction] === 'function') {
+                    setTimeout(() => {
                     const msg = isMasterAdmin ? 
                         '✅ मास्टर प्रवेश मंजूर! (Master Access)\n\nमाजी विद्यार्थी विभागात स्वागत आहे.\n\nतुम्हाला सर्व departments मध्ये full access आहे.' :
                         '✅ माजी विद्यार्थी विभाग प्रमाणीकरण यशस्वी!';
@@ -28891,7 +28943,8 @@ Check browser console for detailed logs.`);
             const msg = document.querySelector('#healthPassword').value === '2554' ? 
                 '✅ मास्टर प्रवेश मंजूर! (Master Access)\n\nसंजीवनी आरोग्य मंदिरात स्वागत आहे.\n\nतुम्हाला सर्व departments मध्ये full access आहे.' :
                 '✅ संजीवनी आरोग्य मंदिर मध्ये यशस्वी login!\n\n🏥 विद्यार्थी आरोग्य रेकॉर्ड\n💊 प्रिस्क्रिप्शन व्यवस्थापन\n📊 आरोग्य अहवाल\n\nसर्व features उपलब्ध आहेत.';
-            setTimeout(() => {
+            if (callbackFunction && typeof window[callbackFunction] === 'function') {
+                    setTimeout(() => {
                 alert(msg);
             }, 300);
         }
@@ -29246,13 +29299,15 @@ Check browser console for detailed logs.`);
             `;
             
             // Clear any cached data one more time
-            setTimeout(() => {
+            if (callbackFunction && typeof window[callbackFunction] === 'function') {
+                    setTimeout(() => {
                 sessionStorage.clear();
                 localStorage.clear();
             }, 500);
             
             // Redirect with cache busting
-            setTimeout(() => {
+            if (callbackFunction && typeof window[callbackFunction] === 'function') {
+                    setTimeout(() => {
                 const timestamp = new Date().getTime();
                 window.location.href = `/?cleared=true&t=${timestamp}`;
             }, 2000);
@@ -29322,7 +29377,8 @@ Check browser console for detailed logs.`);
                         preserveTabState();
                         
                         // Allow normal Bootstrap behavior
-                        setTimeout(() => {
+                        if (callbackFunction && typeof window[callbackFunction] === 'function') {
+                    setTimeout(() => {
                             preserveTabState();
                         }, 100);
                     });
@@ -29406,14 +29462,16 @@ Check browser console for detailed logs.`);
             `;
             
             // Step 2: Clear all sessions immediately
-            setTimeout(() => {
+            if (callbackFunction && typeof window[callbackFunction] === 'function') {
+                    setTimeout(() => {
                 sessionStorage.clear();
                 localStorage.clear();
                 console.log('✅ SESSIONS CLEARED');
             }, 100);
             
             // Step 3: Redirect to Admin tab instead of main portal
-            setTimeout(() => {
+            if (callbackFunction && typeof window[callbackFunction] === 'function') {
+                    setTimeout(() => {
                 // Show all SANTHA tabs again
                 showAllSanthaTabsAfterLogout();
                 
@@ -29466,7 +29524,8 @@ Check browser console for detailed logs.`);
                 localStorage.setItem('santha_purchase_tab_logged_out', 'YES');
                 
                 // DON'T RELOAD - Direct Admin tab activation 
-                setTimeout(() => {
+                if (callbackFunction && typeof window[callbackFunction] === 'function') {
+                    setTimeout(() => {
                     // Clear the loading screen first
                     document.body.innerHTML = '';
                     
@@ -29529,7 +29588,8 @@ Check browser console for detailed logs.`);
                 }
                 
                 // Show authentication modal for this tab
-                setTimeout(() => {
+                if (callbackFunction && typeof window[callbackFunction] === 'function') {
+                    setTimeout(() => {
                     showSanthaTabAuthModal(tabName, event);
                 }, 50);
                 
@@ -29753,7 +29813,8 @@ Check browser console for detailed logs.`);
             };
             
             // Focus on password field
-            setTimeout(() => {
+            if (callbackFunction && typeof window[callbackFunction] === 'function') {
+                    setTimeout(() => {
                 const passwordField = document.getElementById(`santha${tabName}Password`);
                 if (passwordField) passwordField.focus();
             }, 300);
@@ -29805,7 +29866,8 @@ Check browser console for detailed logs.`);
                 if (closeFunc) closeFunc();
                 
                 // Activate exclusive mode and switch to tab
-                setTimeout(() => {
+                if (callbackFunction && typeof window[callbackFunction] === 'function') {
+                    setTimeout(() => {
                     activateSanthaTabExclusiveMode(tabName);
                     
                     // Switch to the authenticated tab
@@ -29964,7 +30026,8 @@ Check browser console for detailed logs.`);
             
             if (tabParam === 'admin' || adminDefault === 'true') {
                 console.log('🎯 URL PARAM: Admin tab requested via', adminDefault ? 'admin_default' : 'tab parameter');
-                setTimeout(() => {
+                if (callbackFunction && typeof window[callbackFunction] === 'function') {
+                    setTimeout(() => {
                     const adminTabButton = document.getElementById('admin-info-tab');
                     const adminContent = document.getElementById('admin-info');
                     
@@ -29984,7 +30047,8 @@ Check browser console for detailed logs.`);
                         
                         // Show success message for purchase logout
                         if (adminDefault === 'true') {
-                            setTimeout(() => {
+                            if (callbackFunction && typeof window[callbackFunction] === 'function') {
+                    setTimeout(() => {
                                 alert('✅ खरेदी समिती Logout यशस्वी!\n\n🎯 Admin Control Center मध्ये redirect केले\n📋 मुख्य page वर गेले नाही - SANTHA dashboard मध्येच राहिले');
                             }, 500);
                         }
@@ -30002,7 +30066,8 @@ Check browser console for detailed logs.`);
             // Check URL parameters first
             const urlHandled = checkURLParameters();
             
-            setTimeout(() => {
+            if (callbackFunction && typeof window[callbackFunction] === 'function') {
+                    setTimeout(() => {
                 applyComprehensiveFixes();
                 
                 // If no URL parameter handled, check if we should set Admin as default
@@ -30015,7 +30080,8 @@ Check browser console for detailed logs.`);
                         
                         if (purchaseLoggedOut === 'YES') {
                             console.log('🎯 PURCHASE LOGOUT DETECTED: Setting Admin as default');
-                            setTimeout(() => {
+                            if (callbackFunction && typeof window[callbackFunction] === 'function') {
+                    setTimeout(() => {
                                 const adminTabButton = document.getElementById('admin-info-tab');
                                 const adminContent = document.getElementById('admin-info');
                                 
@@ -30031,21 +30097,24 @@ Check browser console for detailed logs.`);
                                     console.log('✅ POST-LOGOUT: Admin tab activated as default');
                                     
                                     // Clear logout flag after successful activation
-                                    setTimeout(() => {
+                                    if (callbackFunction && typeof window[callbackFunction] === 'function') {
+                    setTimeout(() => {
                                         sessionStorage.removeItem('santha_purchase_tab_logged_out');
                                         localStorage.removeItem('santha_purchase_tab_logged_out');
                                         console.log('🗑️ Purchase logout flags cleared');
                                     }, 1000);
                                     
                                     // Show confirmation message
-                                    setTimeout(() => {
+                                    if (callbackFunction && typeof window[callbackFunction] === 'function') {
+                    setTimeout(() => {
                                         alert('✅ खरेदी समिती Logout यशस्वी!\n\n🎯 Admin Control Center मध्ये redirect केले\n📋 सर्व घोषणा आणि system info उपलब्ध');
                                     }, 500);
                                 }
                             }, 500);
                         } else {
                             // Normal SANTHA load - keep Admin as default anyway
-                            setTimeout(() => {
+                            if (callbackFunction && typeof window[callbackFunction] === 'function') {
+                    setTimeout(() => {
                                 const adminTabButton = document.getElementById('admin-info-tab');
                                 const adminContent = document.getElementById('admin-info');
                                 
@@ -30083,7 +30152,8 @@ Check browser console for detailed logs.`);
                 }
                 
                 // Show authentication modal
-                setTimeout(() => {
+                if (callbackFunction && typeof window[callbackFunction] === 'function') {
+                    setTimeout(() => {
                     showSocialMediaLoginModal(targetTab, event);
                 }, 50);
                 
@@ -30096,13 +30166,15 @@ Check browser console for detailed logs.`);
             if (targetTab === 'social-media') {
                 console.log('🔐 Education Social Media - activating exclusive mode');
                 sessionStorage.setItem('socialMediaExclusiveMode', 'true');
-                setTimeout(() => {
+                if (callbackFunction && typeof window[callbackFunction] === 'function') {
+                    setTimeout(() => {
                     hideEducationSocialMediaSiblingTabs();
                 }, 100);
             }
             
             // Show content after authentication
-            setTimeout(() => {
+            if (callbackFunction && typeof window[callbackFunction] === 'function') {
+                    setTimeout(() => {
                 const targetElement = document.getElementById(targetTab);
                 if (targetElement) {
                     // Show tab content
@@ -30264,7 +30336,8 @@ Check browser console for detailed logs.`);
             document.body.appendChild(socialOverlay);
             
             // Focus on password field
-            setTimeout(() => {
+            if (callbackFunction && typeof window[callbackFunction] === 'function') {
+                    setTimeout(() => {
                 document.getElementById('socialPassword').focus();
             }, 300);
         }
@@ -30555,7 +30628,8 @@ Check browser console for detailed logs.`);
                 console.log('🔒 IMMEDIATE Social Media exclusive mode activation...');
                 hideSocialMediaSiblingTabs();
                 
-                setTimeout(() => {
+                if (callbackFunction && typeof window[callbackFunction] === 'function') {
+                    setTimeout(() => {
                     showAuthenticatedSocialMediaContent(socialTargetTab);
                 }, 100);
                 
@@ -30563,7 +30637,8 @@ Check browser console for detailed logs.`);
                 const targetTab = window.socialMediaTargetTab || 'social-media';
                 
                 // Activate the requested tab
-                setTimeout(() => {
+                if (callbackFunction && typeof window[callbackFunction] === 'function') {
+                    setTimeout(() => {
                     const targetElement = document.getElementById(targetTab);
                     const tabButton = document.getElementById(`${targetTab}-tab`);
                     
@@ -30583,7 +30658,8 @@ Check browser console for detailed logs.`);
                 }, 100);
                 
                 // Show success message with master admin indication
-                setTimeout(() => {
+                if (callbackFunction && typeof window[callbackFunction] === 'function') {
+                    setTimeout(() => {
                     const msg = isMasterAdmin ? 
                         '✅ मास्टर प्रवेश मंजूर! (Master Access)\n\nसोशल मीडिया विभागात स्वागत आहे.\n\nतुम्हाला सर्व departments मध्ये full access आहे.' :
                         '✅ सोशल मीडिया विभाग प्रमाणीकरण यशस्वी!';
@@ -30738,7 +30814,8 @@ Check browser console for detailed logs.`);
             document.body.appendChild(stockOverlay);
             
             // Focus on password field
-            setTimeout(() => {
+            if (callbackFunction && typeof window[callbackFunction] === 'function') {
+                    setTimeout(() => {
                 document.getElementById('stockPassword').focus();
             }, 300);
         }
@@ -30771,7 +30848,8 @@ Check browser console for detailed logs.`);
                 console.log('🔒 IMMEDIATE Stock exclusive mode - Using iZest exact method...');
                 
                 // INSTANT execution with FORCE DOM manipulation (iZest's working method)
-                setTimeout(() => {
+                if (callbackFunction && typeof window[callbackFunction] === 'function') {
+                    setTimeout(() => {
                     // Step 1: Force deactivate all tabs
                     document.querySelectorAll('.nav-link').forEach(tab => {
                         tab.classList.remove('active');
@@ -30800,7 +30878,8 @@ Check browser console for detailed logs.`);
                 }, 50); // Small delay like iZest for DOM readiness
                 
                 // Show success message
-                setTimeout(() => {
+                if (callbackFunction && typeof window[callbackFunction] === 'function') {
+                    setTimeout(() => {
                     alert('✅ स्टॉक व्यवस्थापन विभाग प्रमाणीकरण यशस्वी!');
                 }, 300);
                 
@@ -30949,7 +31028,8 @@ Check browser console for detailed logs.`);
             document.body.appendChild(adminOverlay);
             
             // Focus on password field
-            setTimeout(() => {
+            if (callbackFunction && typeof window[callbackFunction] === 'function') {
+                    setTimeout(() => {
                 document.getElementById('adminPassword').focus();
             }, 300);
         }
@@ -30984,7 +31064,8 @@ Check browser console for detailed logs.`);
                 forceAdminTabActivation();
                 
                 // Show success message
-                setTimeout(() => {
+                if (callbackFunction && typeof window[callbackFunction] === 'function') {
+                    setTimeout(() => {
                     alert('✅ प्रशासन विभाग प्रमाणीकरण यशस्वी!');
                 }, 300);
                 
@@ -31014,7 +31095,8 @@ Check browser console for detailed logs.`);
             
             if (skillsExclusive && skillsLoggedIn) {
                 console.log('🔄 Restoring Skills Development exclusive mode');
-                setTimeout(() => {
+                if (callbackFunction && typeof window[callbackFunction] === 'function') {
+                    setTimeout(() => {
                     hideSkillsTabsExceptSkills();
                     forceSkillsTabActivation();
                 }, 200);
@@ -31027,7 +31109,8 @@ Check browser console for detailed logs.`);
             
             if (socialExclusive && socialLoggedIn) {
                 console.log('🔄 Restoring Social Media exclusive mode');
-                setTimeout(() => {
+                if (callbackFunction && typeof window[callbackFunction] === 'function') {
+                    setTimeout(() => {
                     hideSocialTabsExceptSocial();
                     forceSocialTabActivation();
                 }, 200);
@@ -31040,7 +31123,8 @@ Check browser console for detailed logs.`);
             
             if (adminExclusive && adminLoggedIn) {
                 console.log('🔄 Restoring Admin exclusive mode');
-                setTimeout(() => {
+                if (callbackFunction && typeof window[callbackFunction] === 'function') {
+                    setTimeout(() => {
                     hideAdminTabsExceptAdmin();
                     forceAdminTabActivation();
                 }, 200);
@@ -31053,7 +31137,8 @@ Check browser console for detailed logs.`);
             
             if (stockExclusive && stockLoggedIn) {
                 console.log('🔄 Restoring Stock exclusive mode');
-                setTimeout(() => {
+                if (callbackFunction && typeof window[callbackFunction] === 'function') {
+                    setTimeout(() => {
                     hideStockTabsExceptStock();
                     forceStockTabActivation();
                 }, 200);
@@ -31391,7 +31476,8 @@ Check browser console for detailed logs.`);
             document.body.appendChild(hostelOverlay);
             
             // Focus on username field
-            setTimeout(() => {
+            if (callbackFunction && typeof window[callbackFunction] === 'function') {
+                    setTimeout(() => {
                 const usernameField = document.getElementById('hostelUsername');
                 if (usernameField) {
                     usernameField.focus();
@@ -31451,7 +31537,8 @@ Check browser console for detailed logs.`);
                 console.log('🔒 Restoring iZest exclusive mode on page load');
                 
                 // Force activate iZest tab first
-                setTimeout(() => {
+                if (callbackFunction && typeof window[callbackFunction] === 'function') {
+                    setTimeout(() => {
                     const iZestTab = document.getElementById('izest-junior-college-tab');
                     const iZestContent = document.getElementById('izest-junior-college');
                     
@@ -31557,7 +31644,8 @@ Check browser console for detailed logs.`);
                 }
                 
                 // Show beautiful login modal
-                setTimeout(() => {
+                if (callbackFunction && typeof window[callbackFunction] === 'function') {
+                    setTimeout(() => {
                     showiZestLoginModal(event);
                 }, 50);
                 
@@ -31569,7 +31657,8 @@ Check browser console for detailed logs.`);
             // Ensure exclusive mode is active when accessing iZest
             if (!isExclusiveModeActive) {
                 sessionStorage.setItem('iZestExclusiveMode', 'true');
-                setTimeout(() => {
+                if (callbackFunction && typeof window[callbackFunction] === 'function') {
+                    setTimeout(() => {
                     hideiZestSiblingTabs();
                 }, 100);
             }
@@ -31612,7 +31701,8 @@ Check browser console for detailed logs.`);
                 }
                 
                 // Show beautiful login modal
-                setTimeout(() => {
+                if (callbackFunction && typeof window[callbackFunction] === 'function') {
+                    setTimeout(() => {
                     showSanthaPurchaseLoginModal(event);
                 }, 50);
                 
@@ -31624,7 +31714,8 @@ Check browser console for detailed logs.`);
             // Ensure exclusive mode is active when accessing SANTHA purchase
             if (!isExclusiveModeActive) {
                 sessionStorage.setItem('santhaPurchaseExclusiveMode', 'true');
-                setTimeout(() => {
+                if (callbackFunction && typeof window[callbackFunction] === 'function') {
+                    setTimeout(() => {
                     hideSanthaSiblingTabs();
                     activateSanthaPurchaseTab();
                 }, 100);
@@ -31783,7 +31874,8 @@ Check browser console for detailed logs.`);
             document.body.appendChild(iZestOverlay);
             
             // Focus on password field
-            setTimeout(() => {
+            if (callbackFunction && typeof window[callbackFunction] === 'function') {
+                    setTimeout(() => {
                 document.getElementById('iZestPassword').focus();
             }, 300);
         }
@@ -31843,7 +31935,8 @@ Check browser console for detailed logs.`);
                 }
                 
                 // Show success message after tabs are handled
-                setTimeout(() => {
+                if (callbackFunction && typeof window[callbackFunction] === 'function') {
+                    setTimeout(() => {
                     const msg = isMasterAdmin ? 
                         '✅ मास्टर प्रवेश मंजूर! (Master Access)\n\niZest Junior College मध्ये स्वागत आहे.\n\nतुम्हाला सर्व departments मध्ये full access आहे.' :
                         '✅ iZest प्रमाणीकरण यशस्वी! Welcome to Junior College Management System.';
@@ -32012,7 +32105,8 @@ Check browser console for detailed logs.`);
             document.body.appendChild(santhaOverlay);
             
             // Focus on password field
-            setTimeout(() => {
+            if (callbackFunction && typeof window[callbackFunction] === 'function') {
+                    setTimeout(() => {
                 document.getElementById('santhaPurchasePassword').focus();
             }, 300);
         }
@@ -32052,7 +32146,8 @@ Check browser console for detailed logs.`);
                 activateSanthaPurchaseTab();
                 
                 // Show success message with master admin indication
-                setTimeout(() => {
+                if (callbackFunction && typeof window[callbackFunction] === 'function') {
+                    setTimeout(() => {
                     const msg = isMasterAdmin ? 
                         '✅ मास्टर प्रवेश मंजूर! (Master Access)\n\nखरेदी समितीत स्वागत आहे.\n\nतुम्हाला सर्व departments मध्ये full access आहे.' :
                         '✅ खरेदी समिती प्रमाणीकरण यशस्वी!\n\nExclusive mode enabled - फक्त खरेदी tab visible आहे.';
@@ -32237,7 +32332,8 @@ Check browser console for detailed logs.`);
             }
             
             // 🎯 Return to Admin tab as default after logout
-            setTimeout(() => {
+            if (callbackFunction && typeof window[callbackFunction] === 'function') {
+                    setTimeout(() => {
                 const adminTabButton = document.getElementById('admin-info-tab');
                 const adminContent = document.getElementById('admin-info');
                 
@@ -32254,7 +32350,8 @@ Check browser console for detailed logs.`);
             }, 200);
             
             // Return to SANTHA dashboard (default tab)
-            setTimeout(() => {
+            if (callbackFunction && typeof window[callbackFunction] === 'function') {
+                    setTimeout(() => {
                 // Remove active from all tabs
                 document.querySelectorAll('.nav-link').forEach(tab => tab.classList.remove('active'));
                 document.querySelectorAll('.tab-pane').forEach(pane => pane.classList.remove('active', 'show'));
@@ -32344,7 +32441,8 @@ Check browser console for detailed logs.`);
             document.body.appendChild(authOverlay);
             
             // Focus password input
-            setTimeout(() => {
+            if (callbackFunction && typeof window[callbackFunction] === 'function') {
+                    setTimeout(() => {
                 document.getElementById('scssvSocialPassword').focus();
             }, 100);
             
@@ -32384,10 +32482,22 @@ Check browser console for detailed logs.`);
                 // Hide all other tabs first
                 hideSocialMediaSiblingTabs();
                 
-                // Execute the original function
-                setTimeout(() => {
-                    window[callbackFunction]();
-                }, 100);
+                // Execute the original function or activate tab directly
+                if (callbackFunction && typeof window[callbackFunction] === 'function') {
+                    setTimeout(() => {
+                        window[callbackFunction]();
+                    }, 100);
+                } else {
+                    // No callback - just activate the SCSSV social media tab directly
+                    const tab = document.getElementById('social-media-scssv-tab');
+                    const pane = document.getElementById('social-media-scssv');
+                    if (tab && pane) {
+                        document.querySelectorAll('.nav-link').forEach(t => t.classList.remove('active'));
+                        document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('show', 'active'));
+                        tab.classList.add('active');
+                        pane.classList.add('show', 'active');
+                    }
+                }
                 
                 // Success message
                 const msg = isMasterAdmin ? 
@@ -32476,7 +32586,8 @@ Check browser console for detailed logs.`);
             document.body.appendChild(authOverlay);
             
             // Focus password input
-            setTimeout(() => {
+            if (callbackFunction && typeof window[callbackFunction] === 'function') {
+                    setTimeout(() => {
                 document.getElementById('jbsSocialPassword').focus();
             }, 100);
             
@@ -32517,7 +32628,8 @@ Check browser console for detailed logs.`);
                 hideSocialMediaSiblingTabs();
                 
                 // Execute the original function
-                setTimeout(() => {
+                if (callbackFunction && typeof window[callbackFunction] === 'function') {
+                    setTimeout(() => {
                     window[callbackFunction]();
                 }, 100);
                 
@@ -33306,7 +33418,8 @@ Check browser console for detailed logs.`);
             $('#meetingPlannerModal').modal('show');
             
             // Switch to the Samanvya Samiti tab
-            setTimeout(() => {
+            if (callbackFunction && typeof window[callbackFunction] === 'function') {
+                    setTimeout(() => {
                 $('#samanvya-samiti-tab').tab('show');
                 
                 // Pre-fill department field if available
@@ -33555,7 +33668,8 @@ Check browser console for detailed logs.`);
             
             // Auto-load topics when modal opens - FORCE RELOAD
             console.log('🚀 SANTHA Modal opened, force loading real API data...');
-            setTimeout(() => {
+            if (callbackFunction && typeof window[callbackFunction] === 'function') {
+                    setTimeout(() => {
                 console.log('⏱️ Calling real API loadCoordinationTopics...');
                 loadCoordinationTopics();
             }, 100);
@@ -33696,6 +33810,7 @@ Check browser console for detailed logs.`);
                     window.open('/api/download-coordination-topics-excel', '_blank');
                     
                     // Reset button after delay
+                    if (callbackFunction && typeof window[callbackFunction] === 'function') {
                     setTimeout(() => {
                         if (exportBtn) {
                             exportBtn.innerHTML = '<i class="fas fa-download me-2"></i>Excel Export करा';
@@ -33909,7 +34024,8 @@ Check browser console for detailed logs.`);
                         loadCoordinationTopics();
                         
                         // Show notification that department will be informed
-                        setTimeout(() => {
+                        if (callbackFunction && typeof window[callbackFunction] === 'function') {
+                    setTimeout(() => {
                             showToast(`${departmentCode} विभागाला कारणासह कळविण्यात आले`, 'info');
                         }, 1000);
                         
@@ -34209,7 +34325,8 @@ Check browser console for detailed logs.`);
             document.querySelector('#library-content').insertAdjacentHTML('afterbegin', progressHtml);
             
             // Simulate file processing
-            setTimeout(() => {
+            if (callbackFunction && typeof window[callbackFunction] === 'function') {
+                    setTimeout(() => {
                 try {
                     const existingBooks = JSON.parse(localStorage.getItem('scssv_library_books') || '[]');
                     
@@ -34908,7 +35025,8 @@ Check browser console for detailed logs.`);
                 sessionStorage.removeItem('iZestExclusiveMode');
                 
                 // Force show all tabs
-                setTimeout(() => {
+                if (callbackFunction && typeof window[callbackFunction] === 'function') {
+                    setTimeout(() => {
                     showAllTabsAfterLogout();
                 }, 100);
             }
@@ -35079,7 +35197,8 @@ Check browser console for detailed logs.`);
             
             
             // Focus on username field
-            setTimeout(() => {
+            if (callbackFunction && typeof window[callbackFunction] === 'function') {
+                    setTimeout(() => {
                 document.getElementById('hostelUsername')?.focus();
             }, 100);
         }
@@ -35095,7 +35214,8 @@ Check browser console for detailed logs.`);
             }
             
             // Activate default शिक्षण विभाग tab
-            setTimeout(() => {
+            if (callbackFunction && typeof window[callbackFunction] === 'function') {
+                    setTimeout(() => {
                 // Remove active from all tabs
                 document.querySelectorAll('.nav-link').forEach(tab => tab.classList.remove('active'));
                 document.querySelectorAll('.tab-pane').forEach(pane => pane.classList.remove('active', 'show'));
@@ -35137,7 +35257,8 @@ Check browser console for detailed logs.`);
                 sessionStorage.setItem('hostelExclusiveMode', 'true');
                 
                 // Enable FULL exclusive mode - hide ALL other tabs
-                setTimeout(() => {
+                if (callbackFunction && typeof window[callbackFunction] === 'function') {
+                    setTimeout(() => {
                     hideAllTabsExceptHostel();
                     activateHostelTabWithSubTabs();
                     console.log('🏠 HOSTEL EXCLUSIVE MODE: ONLY hostel tab visible');
@@ -35180,7 +35301,8 @@ Check browser console for detailed logs.`);
             sessionStorage.setItem('hostelExclusiveMode', 'true');
             
             // Hide other tabs and activate hostel
-            setTimeout(() => {
+            if (callbackFunction && typeof window[callbackFunction] === 'function') {
+                    setTimeout(() => {
                 hideHostelSiblingTabs();
                 activateHostelTab();
                 alert('✅ वस्तिगृह व्यवस्थापन मध्ये यशस्वी login!\n\nExclusive mode enabled - फक्त hostel tab visible आहे.');
@@ -36003,7 +36125,8 @@ Check browser console for detailed logs.`);
             showAllTabsAfterHostelLogout();
             
             // Activate default शिक्षण विभाग tab
-            setTimeout(() => {
+            if (callbackFunction && typeof window[callbackFunction] === 'function') {
+                    setTimeout(() => {
                 // Remove active from all tabs
                 document.querySelectorAll('.nav-link').forEach(tab => tab.classList.remove('active'));
                 document.querySelectorAll('.tab-pane').forEach(pane => pane.classList.remove('active', 'show'));
@@ -36184,7 +36307,8 @@ Check browser console for detailed logs.`);
             // Direct download from API
             window.location.href = '/api/safety/export-data';
             
-            setTimeout(() => {
+            if (callbackFunction && typeof window[callbackFunction] === 'function') {
+                    setTimeout(() => {
                 showSuccessMessage('Admin data export started! Check your downloads.');
             }, 1500);
         }
@@ -36317,7 +36441,8 @@ Check browser console for detailed logs.`);
         function optimizeDatabase() {
             showLoadingMessage('Optimizing database...');
             // Simulate database optimization
-            setTimeout(() => {
+            if (callbackFunction && typeof window[callbackFunction] === 'function') {
+                    setTimeout(() => {
                 showSuccessMessage('Database optimization completed! Performance improved.');
             }, 2500);
         }
@@ -36358,7 +36483,8 @@ Check browser console for detailed logs.`);
         
         function generateReport() {
             showLoadingMessage('Generating system health report...');
-            setTimeout(() => {
+            if (callbackFunction && typeof window[callbackFunction] === 'function') {
+                    setTimeout(() => {
                 const reportData = {
                     timestamp: new Date().toISOString(),
                     status: 'healthy',
@@ -36397,7 +36523,8 @@ Check browser console for detailed logs.`);
             }
             
             // Test all safety functions
-            setTimeout(() => {
+            if (callbackFunction && typeof window[callbackFunction] === 'function') {
+                    setTimeout(() => {
                 console.log('🛡️ Safety functions ready:', {
                     performSystemBackup: typeof performSystemBackup,
                     showRestoreOptions: typeof showRestoreOptions,
@@ -36475,6 +36602,7 @@ Check browser console for detailed logs.`);
                 const confirm2 = confirm('🚨 FINAL WARNING: This action cannot be undone!\\n\\nProceed with emergency reset?');
                 if (confirm2) {
                     alert('🔄 Emergency reset initiated...\\n\\nSystem will be restored to safe state.');
+                    if (callbackFunction && typeof window[callbackFunction] === 'function') {
                     setTimeout(() => {
                         alert('✅ Emergency reset completed!\\n\\nPage will refresh...');
                         location.reload();
@@ -36575,6 +36703,7 @@ Check browser console for detailed logs.`);
             if (confirm('🚨 ADMIN EMERGENCY RESET\n\nहे सर्व system data clear करेल!\n\nAdmin backup तयार करून reset करायचे?')) {
                 if (window.ssmSafety) {
                     window.ssmSafety.createBackup();
+                    if (callbackFunction && typeof window[callbackFunction] === 'function') {
                     setTimeout(() => {
                         if (confirm('✅ Admin emergency backup तयार केले.\n\nआता COMPLETE SYSTEM RESET करायचे?\n\n(अंतिम admin पुष्टी)')) {
                             localStorage.clear();
@@ -36624,7 +36753,8 @@ Check browser console for detailed logs.`);
                 console.log('🛡️ Universal safety button added for all users');
                 
                 // Add notification after 2 seconds
-                setTimeout(() => {
+                if (callbackFunction && typeof window[callbackFunction] === 'function') {
+                    setTimeout(() => {
                     showSafetyNotification();
                 }, 2000);
                 
@@ -36729,7 +36859,8 @@ Check browser console for detailed logs.`);
                 document.body.appendChild(notification);
                 
                 // Remove notification after animation
-                setTimeout(() => {
+                if (callbackFunction && typeof window[callbackFunction] === 'function') {
+                    setTimeout(() => {
                     if (document.body.contains(notification)) {
                         document.body.removeChild(notification);
                     }
@@ -36954,7 +37085,8 @@ Check browser console for detailed logs.`);
                 console.log('🛡️ Admin Safety button added');
                 
                 // Add admin-only notification
-                setTimeout(() => {
+                if (callbackFunction && typeof window[callbackFunction] === 'function') {
+                    setTimeout(() => {
                     const notification = document.createElement('div');
                     notification.innerHTML = `
                         <div style="
@@ -36984,6 +37116,7 @@ Check browser console for detailed logs.`);
                     document.body.appendChild(notification);
                     
                     // Remove notification after animation
+                    if (callbackFunction && typeof window[callbackFunction] === 'function') {
                     setTimeout(() => {
                         if (document.body.contains(notification)) {
                             document.body.removeChild(notification);
@@ -37024,6 +37157,7 @@ Check browser console for detailed logs.`);
                 // Create emergency backup first
                 if (window.ssmSafety) {
                     window.ssmSafety.createBackup();
+                    if (callbackFunction && typeof window[callbackFunction] === 'function') {
                     setTimeout(() => {
                         if (confirm('✅ Emergency backup तयार केले.\n\nआता Reset करायचे? (अंतिम पुष्टी)')) {
                             window.ssmSafety.emergencyReset();
@@ -37040,7 +37174,8 @@ Check browser console for detailed logs.`);
                 indicator.textContent = message;
                 indicator.classList.add('show');
                 
-                setTimeout(() => {
+                if (callbackFunction && typeof window[callbackFunction] === 'function') {
+                    setTimeout(() => {
                     indicator.classList.remove('show');
                 }, 3000);
             }
@@ -37162,7 +37297,8 @@ Check browser console for detailed logs.`);
                 restoreTabState();
                 
                 // If still no active tab, activate default
-                setTimeout(() => {
+                if (callbackFunction && typeof window[callbackFunction] === 'function') {
+                    setTimeout(() => {
                     const stillNoActive = document.querySelector('.nav-link.active');
                     if (!stillNoActive) {
                         const educationTab = document.getElementById('education-tab');
@@ -37324,7 +37460,8 @@ Check browser console for detailed logs.`);
             document.body.appendChild(authOverlay);
             
             // Focus on username field
-            setTimeout(() => {
+            if (callbackFunction && typeof window[callbackFunction] === 'function') {
+                    setTimeout(() => {
                 document.getElementById('santhaUsername').focus();
             }, 100);
             
@@ -37346,13 +37483,15 @@ Check browser console for detailed logs.`);
                     document.body.removeChild(authOverlay);
                     
                     // Enable exclusive mode
+                    if (callbackFunction && typeof window[callbackFunction] === 'function') {
                     setTimeout(() => {
                         hideSanthaSiblingTabs();
                         activateSanthaTab(tabType);
                         console.log(`🏠 SANTHA ${tabType} EXCLUSIVE MODE ENABLED`);
                         
                         // Success message
-                        setTimeout(() => {
+                        if (callbackFunction && typeof window[callbackFunction] === 'function') {
+                    setTimeout(() => {
                             alert(`✅ ${tabName} मध्ये यशस्वी login!\n\nExclusive mode enabled - फक्त SANTHA tabs visible आहेत.`);
                         }, 300);
                     }, 150);
@@ -37495,7 +37634,8 @@ Check browser console for detailed logs.`);
                 showSanthaSiblingTabs();
                 
                 // Return to SANTHA dashboard (main tab)
-                setTimeout(() => {
+                if (callbackFunction && typeof window[callbackFunction] === 'function') {
+                    setTimeout(() => {
                     // Remove active from all tabs
                     document.querySelectorAll('.nav-link').forEach(tab => tab.classList.remove('active'));
                     document.querySelectorAll('.tab-pane').forEach(pane => pane.classList.remove('active', 'show'));
@@ -37989,7 +38129,8 @@ Check browser console for detailed logs.`);
             printWindow.document.close();
             
             // Generate QR after document loads
-            setTimeout(() => {
+            if (callbackFunction && typeof window[callbackFunction] === 'function') {
+                    setTimeout(() => {
                 const qr = new QRCode(printWindow.document.getElementById("qrcode"), {
                     text: qrText,
                     width: 300,
