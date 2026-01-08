@@ -3306,24 +3306,44 @@ def school_report_subjects():
         if is_master_admin:
             # Admin sees all subjects
             all_subjects = Subject.query.filter_by(is_active=True).all()
-        elif teacher_class:
-            # 🔥 SHOW ALL SUBJECTS FOR DEPARTMENT - not just teacher's class
-            # This allows teachers to manage subjects for JR.College, Arts, etc.
-            department = session.get('teacher_department', 'SCSHS')
+        elif teacher_class and ' ' in teacher_class:
+            # Parse teacher's class - Handle HSC_VOCATIONAL, RCSSV_JR_COLLEGE special cases
+            class_parts = teacher_class.split(' ', 1)
+            class_name = class_parts[0]
+            division = class_parts[1] if len(class_parts) > 1 else 'A'
             
-            # Load ALL subjects for this department (not filtered by class/division)
+            # Normalize special divisions
+            if 'HSC' in division.upper() and 'VOCATIONAL' in division.upper():
+                division = 'HSC_VOCATIONAL'
+            elif 'ARTS' in division.upper() or division.upper() == 'COLLEGE':
+                division = 'COLLEGE'
+            elif 'JR' in division.upper() and 'COLLEGE' in division.upper():
+                division = 'RCSSV_JR_COLLEGE'
+            
+            # Ensure standard has 'th' suffix
+            if not class_name.endswith('th'):
+                class_name = f"{class_name}th"
+            
+            # Load subjects for this specific class WITH department isolation
+            department = session.get('teacher_department', 'SCSHS')
             all_subjects = Subject.query.filter_by(
+                standard=class_name,
+                division=division,
                 department=department,
                 is_active=True
-            ).order_by(Subject.standard, Subject.division, Subject.name).all()
+            ).all()
             
             # Fallback: Also check for legacy subjects without department
             if not all_subjects:
-                all_subjects = Subject.query.filter_by(is_active=True).filter(
+                all_subjects = Subject.query.filter_by(
+                    standard=class_name,
+                    division=division,
+                    is_active=True
+                ).filter(
                     (Subject.department == department) | (Subject.department == None) | (Subject.department == '')
-                ).order_by(Subject.standard, Subject.division, Subject.name).all()
+                ).all()
             
-            print(f"📚 Subject Management: Showing ALL subjects for department='{department}'")
+            print(f"📚 Subject Management: Filtering for standard='{class_name}', division='{division}', department='{department}'")
         else:
             all_subjects = []
         
