@@ -3434,7 +3434,7 @@ def class_profile():
     
     # 🔥 Get teacher's current class AND department from session for isolation
     teacher_class = session.get('teacher_class', 'default')
-    department = session.get('department', session.get('teacher_dept', 'SCSHS'))
+    department = session.get('teacher_department', 'SCSHS')
     
     # 🔥 Create unique profile key with department prefix for isolation
     profile_key = f"{department}_{teacher_class}"
