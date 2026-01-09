@@ -4205,13 +4205,28 @@ def school_reports_ahwal():
     # 🔥 Load class profile for school_name, principal_name etc.
     class_profile = {}
     profile_file = 'class_profile.json'
+    teacher_dept = session.get('teacher_department', 'SCSHS')
+    
+    # 🔥 Create department-specific profile key for isolation
+    profile_key = f"{teacher_dept}_{teacher_class}"
+    
     if os.path.exists(profile_file):
         try:
             with open(profile_file, 'r', encoding='utf-8') as f:
                 all_profiles = json.load(f)
-                if teacher_class in all_profiles:
+                print(f"🔍 AHWAL: Looking for profile key '{profile_key}' or legacy '{teacher_class}'")
+                print(f"🔍 AHWAL: Available profiles: {list(all_profiles.keys())}")
+                
+                # 🔥 FIRST try with department prefix (new format)
+                if profile_key in all_profiles:
+                    class_profile = all_profiles[profile_key]
+                    print(f"✅ AHWAL: Loaded department-isolated profile for {profile_key}: {class_profile}")
+                # FALLBACK to legacy format (without department prefix)
+                elif teacher_class in all_profiles:
                     class_profile = all_profiles[teacher_class]
-                    print(f"✅ AHWAL: Loaded class profile for {teacher_class}: {class_profile}")
+                    print(f"✅ AHWAL: Loaded legacy profile for {teacher_class}: {class_profile}")
+                else:
+                    print(f"⚠️ AHWAL: No profile found for {profile_key} or {teacher_class}")
         except Exception as e:
             print(f"❌ AHWAL: Error loading class profile: {e}")
     
@@ -4258,37 +4273,51 @@ def get_profile_name(field_name, default_name, class_name=None):
     
     profile_file = 'class_profile.json'
     
-    # 🔥 Get class name from session if not provided
+    # 🔥 Get class name and department from session if not provided
     if not class_name:
         class_name = session.get('teacher_class', 'default')
     
-    print(f"🔍 LOAD PROFILE: field={field_name}, class={class_name}, default={default_name}")
+    department = session.get('teacher_department', 'SCSHS')
     
-    # Try session first (for current class)
+    # 🔥 Create department-specific profile key for isolation
+    profile_key = f"{department}_{class_name}"
+    
+    print(f"🔍 LOAD PROFILE: field={field_name}, class={class_name}, dept={department}, key={profile_key}")
+    
+    # Try session first (for current class with department)
     if 'class_profile' in session and 'class_profile_class' in session:
-        if session['class_profile_class'] == class_name and session['class_profile'].get(field_name):
+        if session['class_profile_class'] == profile_key and session['class_profile'].get(field_name):
             print(f"✅ Found in session: {session['class_profile'].get(field_name)}")
             return session['class_profile'][field_name]
     
-    # Try file (class-specific)
+    # Try file (class-specific with department isolation)
     if os.path.exists(profile_file):
         try:
             with open(profile_file, 'r', encoding='utf-8') as f:
                 all_profiles = json.load(f)
                 print(f"🔍 All profiles keys: {list(all_profiles.keys())}")
                 
-                # 🔥 Get profile for THIS specific class
-                if class_name in all_profiles:
-                    class_profile = all_profiles[class_name]
+                # 🔥 FIRST try with department prefix (new format)
+                if profile_key in all_profiles:
+                    class_profile = all_profiles[profile_key]
                     print(f"🔍 Class profile keys: {list(class_profile.keys())}")
                     # Cache in session
                     session['class_profile'] = class_profile
+                    session['class_profile_class'] = profile_key
+                    value = class_profile.get(field_name, default_name)
+                    print(f"✅ Found in file for {profile_key}: field={field_name}, value={value}")
+                    return value
+                # FALLBACK to legacy format (without department prefix)
+                elif class_name in all_profiles:
+                    class_profile = all_profiles[class_name]
+                    print(f"🔍 Legacy profile keys: {list(class_profile.keys())}")
+                    session['class_profile'] = class_profile
                     session['class_profile_class'] = class_name
                     value = class_profile.get(field_name, default_name)
-                    print(f"✅ Found in file for {class_name}: field={field_name}, value={value}")
+                    print(f"✅ Found legacy for {class_name}: field={field_name}, value={value}")
                     return value
                 else:
-                    print(f"⚠️ No profile found for class: {class_name}, available: {list(all_profiles.keys())}")
+                    print(f"⚠️ No profile found for: {profile_key} or {class_name}, available: {list(all_profiles.keys())}")
         except Exception as e:
             print(f"❌ Error loading profile: {e}")
     
