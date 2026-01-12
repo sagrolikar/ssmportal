@@ -5278,10 +5278,35 @@ def get_class_marks_intelligent():
                 is_active=True
             ).all()
             
+            # 🔥 FALLBACK: Check "अकारिक व संकलित" variants if no subjects found
+            if not configured_subjects:
+                akarik_exam_type = f"अकारिक व संकलित - {exam_type}"
+                configured_subjects = Subject.query.filter_by(
+                    standard=standard,
+                    division=division,
+                    exam_type=akarik_exam_type,
+                    department=current_dept,
+                    is_active=True
+                ).all()
+                if configured_subjects:
+                    print(f"📋 Found subjects with अकारिक variant: {akarik_exam_type}")
+            
+            # 🔥 ALSO merge both exam_type variants to get complete list
             if configured_subjects:
+                # Also get subjects from the other variant and merge
+                akarik_exam_type = f"अकारिक व संकलित - {exam_type}"
+                other_subjects = Subject.query.filter_by(
+                    standard=standard,
+                    division=division,
+                    exam_type=akarik_exam_type,
+                    department=current_dept,
+                    is_active=True
+                ).all()
+                all_configured = list(configured_subjects) + list(other_subjects)
+                
                 # Subject Management is configured - filter to only show those subjects
-                allowed_subjects = set(s.name for s in configured_subjects)
-                print(f"📋 Subject Management configured: {allowed_subjects}")
+                allowed_subjects = set(s.name for s in all_configured)
+                print(f"📋 Subject Management configured (merged): {allowed_subjects}")
                 
                 # Filter subjects_list
                 subjects_list = [s for s in subjects_list if s in allowed_subjects]
