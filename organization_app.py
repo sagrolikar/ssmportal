@@ -3709,39 +3709,91 @@ def school_reports_ahwal():
                     
                     print(f"🚀 OPTIMIZED: Loaded घटक चाचणी marks for {len(marks_cache)} students (dept={teacher_dept})")
                 elif tab_type == 'first':
-                    all_class_marks = FirstTermMarks.query.filter(
-                        and_(
-                            FirstTermMarks.standard == standard,
-                            FirstTermMarks.division == division,
-                            FirstTermMarks.department == teacher_dept
-                        )
-                    ).all()
+                    # 🔥 FIX: Use AkarikSankalitMarks for 1st-8th, FirstTermMarks for 9th-12th
+                    standard_num = int(standard.replace('th', '').replace('st', '').replace('nd', '').replace('rd', ''))
                     
-                    for mark in all_class_marks:
-                        roll = str(mark.roll_no)
-                        if roll not in marks_cache:
-                            marks_cache[roll] = {}
-                        subject_key = mark.subject.replace('/', '_').replace(' ', '_').replace('.', '_')
-                        marks_cache[roll][subject_key] = 'A' if mark.marks == -1 else mark.marks
-                    
-                    print(f"🚀 OPTIMIZED: Loaded प्रथम सत्र marks for {len(marks_cache)} students (dept={teacher_dept})")
+                    if 1 <= standard_num <= 8:
+                        # 1st-8th: Use AkarikSankalitMarks table (अकारिक व संकलित)
+                        all_class_marks = AkarikSankalitMarks.query.filter(
+                            and_(
+                                AkarikSankalitMarks.standard == standard,
+                                AkarikSankalitMarks.division == division,
+                                AkarikSankalitMarks.term == 'first',
+                                AkarikSankalitMarks.department == teacher_dept
+                            )
+                        ).all()
+                        
+                        for mark in all_class_marks:
+                            roll = str(mark.roll_no)
+                            if roll not in marks_cache:
+                                marks_cache[roll] = {}
+                            subject_key = mark.subject.replace('/', '_').replace(' ', '_').replace('.', '_')
+                            # Use sankalit_total2 (एकूण) for 1st-8th grades
+                            marks_value = mark.sankalit_total2 if mark.sankalit_total2 is not None else 0
+                            marks_cache[roll][subject_key] = marks_value
+                        
+                        print(f"🚀 OPTIMIZED: Loaded प्रथम सत्र (AkarikSankalit) marks for {len(marks_cache)} students (dept={teacher_dept})")
+                    else:
+                        # 9th-12th: Use FirstTermMarks table
+                        all_class_marks = FirstTermMarks.query.filter(
+                            and_(
+                                FirstTermMarks.standard == standard,
+                                FirstTermMarks.division == division,
+                                FirstTermMarks.department == teacher_dept
+                            )
+                        ).all()
+                        
+                        for mark in all_class_marks:
+                            roll = str(mark.roll_no)
+                            if roll not in marks_cache:
+                                marks_cache[roll] = {}
+                            subject_key = mark.subject.replace('/', '_').replace(' ', '_').replace('.', '_')
+                            marks_cache[roll][subject_key] = 'A' if mark.marks == -1 else mark.marks
+                        
+                        print(f"🚀 OPTIMIZED: Loaded प्रथम सत्र (FirstTermMarks) for {len(marks_cache)} students (dept={teacher_dept})")
                 elif tab_type == 'second':
-                    all_class_marks = SecondTermMarks.query.filter(
-                        and_(
-                            SecondTermMarks.standard == standard,
-                            SecondTermMarks.division == division,
-                            SecondTermMarks.department == teacher_dept
-                        )
-                    ).all()
+                    # 🔥 FIX: Use AkarikSankalitMarks for 1st-8th, SecondTermMarks for 9th-12th
+                    standard_num = int(standard.replace('th', '').replace('st', '').replace('nd', '').replace('rd', ''))
                     
-                    for mark in all_class_marks:
-                        roll = str(mark.roll_no)
-                        if roll not in marks_cache:
-                            marks_cache[roll] = {}
-                        subject_key = mark.subject.replace('/', '_').replace(' ', '_').replace('.', '_')
-                        marks_cache[roll][subject_key] = 'A' if mark.marks == -1 else mark.marks
-                    
-                    print(f"🚀 OPTIMIZED: Loaded द्वितीय सत्र marks for {len(marks_cache)} students (dept={teacher_dept})")
+                    if 1 <= standard_num <= 8:
+                        # 1st-8th: Use AkarikSankalitMarks table (अकारिक व संकलित)
+                        all_class_marks = AkarikSankalitMarks.query.filter(
+                            and_(
+                                AkarikSankalitMarks.standard == standard,
+                                AkarikSankalitMarks.division == division,
+                                AkarikSankalitMarks.term == 'second',
+                                AkarikSankalitMarks.department == teacher_dept
+                            )
+                        ).all()
+                        
+                        for mark in all_class_marks:
+                            roll = str(mark.roll_no)
+                            if roll not in marks_cache:
+                                marks_cache[roll] = {}
+                            subject_key = mark.subject.replace('/', '_').replace(' ', '_').replace('.', '_')
+                            # Use sankalit_total2 (एकूण) for 1st-8th grades
+                            marks_value = mark.sankalit_total2 if mark.sankalit_total2 is not None else 0
+                            marks_cache[roll][subject_key] = marks_value
+                        
+                        print(f"🚀 OPTIMIZED: Loaded द्वितीय सत्र (AkarikSankalit) marks for {len(marks_cache)} students (dept={teacher_dept})")
+                    else:
+                        # 9th-12th: Use SecondTermMarks table
+                        all_class_marks = SecondTermMarks.query.filter(
+                            and_(
+                                SecondTermMarks.standard == standard,
+                                SecondTermMarks.division == division,
+                                SecondTermMarks.department == teacher_dept
+                            )
+                        ).all()
+                        
+                        for mark in all_class_marks:
+                            roll = str(mark.roll_no)
+                            if roll not in marks_cache:
+                                marks_cache[roll] = {}
+                            subject_key = mark.subject.replace('/', '_').replace(' ', '_').replace('.', '_')
+                            marks_cache[roll][subject_key] = 'A' if mark.marks == -1 else mark.marks
+                        
+                        print(f"🚀 OPTIMIZED: Loaded द्वितीय सत्र (SecondTermMarks) for {len(marks_cache)} students (dept={teacher_dept})")
             
             # 🚀 Parse standard/division ONCE (not for each student)
             if teacher_class and ' ' in teacher_class:
