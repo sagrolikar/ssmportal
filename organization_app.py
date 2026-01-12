@@ -5325,13 +5325,13 @@ def get_class_marks_intelligent():
             print(f"📚 Combined subjects (5th-8th): {subjects_list}")
             
             # 🔥 MERGE ALL STUDENTS: Load from student_data and merge with marks
-            teacher_id = session.get('teacher_id', '')
+            teacher_id = session.get('teacher_username', '')
             teacher_class = session.get('teacher_class', '')
             print(f"🔍 MERGE DEBUG: teacher_id={teacher_id}, teacher_class={teacher_class}")
             if teacher_id and teacher_class:
-                # Find student data record
+                # Find student data record using teacher_username column
                 student_record = StudentData.query.filter(
-                    StudentData.teacher_id.like(f"%{teacher_id}%"),
+                    StudentData.teacher_username == teacher_id,
                     StudentData.class_name == teacher_class,
                     StudentData.department == current_dept
                 ).first()
