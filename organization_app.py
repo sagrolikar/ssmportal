@@ -5204,6 +5204,34 @@ def get_class_marks_intelligent():
             
             subjects_list = sorted(list(combined_subjects))
             
+            # 🔥 SUBJECT MANAGEMENT FILTER: Only show subjects configured in Subject Management
+            exam_type = 'प्रथम सत्र' if term == 'first' else 'द्वितीय सत्र'
+            configured_subjects = Subject.query.filter_by(
+                standard=standard,
+                division=division,
+                exam_type=exam_type,
+                department=current_dept,
+                is_active=True
+            ).all()
+            
+            if configured_subjects:
+                # Subject Management is configured - filter to only show those subjects
+                allowed_subjects = set(s.name for s in configured_subjects)
+                print(f"📋 Subject Management configured: {allowed_subjects}")
+                
+                # Filter subjects_list
+                subjects_list = [s for s in subjects_list if s in allowed_subjects]
+                
+                # Filter marks_data to remove deleted subjects
+                for student_data in marks_data:
+                    keys_to_remove = [k for k in student_data.keys() if k not in ['roll_no', 'name'] and k not in allowed_subjects]
+                    for k in keys_to_remove:
+                        del student_data[k]
+                
+                print(f"✅ Filtered to Subject Management subjects: {subjects_list}")
+            else:
+                print(f"📋 No Subject Management configured for {standard} {division} {exam_type} - showing all subjects from marks")
+            
             print(f"✅ Found {len(marks_data)} students from Progress Card")
             print(f"📚 Combined subjects (5th-8th): {subjects_list}")
             return jsonify({'marks_data': marks_data, 'subjects': subjects_list, 'source': 'progress_card_combined'})
@@ -5416,6 +5444,34 @@ def get_class_marks_intelligent():
                             continue
                     filtered_subjects.append(subject)
                 subjects_list = filtered_subjects
+            
+            # 🔥 SUBJECT MANAGEMENT FILTER: Only show subjects configured in Subject Management (9th-12th)
+            exam_type = 'प्रथम सत्र' if term == 'first' else 'द्वितीय सत्र'
+            configured_subjects = Subject.query.filter_by(
+                standard=standard,
+                division=division,
+                exam_type=exam_type,
+                department=current_dept,
+                is_active=True
+            ).all()
+            
+            if configured_subjects:
+                # Subject Management is configured - filter to only show those subjects
+                allowed_subjects = set(s.name for s in configured_subjects)
+                print(f"📋 Subject Management configured (9th-12th): {allowed_subjects}")
+                
+                # Filter subjects_list
+                subjects_list = [s for s in subjects_list if s in allowed_subjects]
+                
+                # Filter marks_data to remove deleted subjects
+                for student_data in marks_data:
+                    keys_to_remove = [k for k in student_data.keys() if k not in ['roll_no', 'name'] and k not in allowed_subjects]
+                    for k in keys_to_remove:
+                        del student_data[k]
+                
+                print(f"✅ Filtered to Subject Management subjects: {subjects_list}")
+            else:
+                print(f"📋 No Subject Management configured for {standard} {division} {exam_type} (9th-12th) - showing all subjects from marks")
             
             print(f"✅ Found {len(marks_data)} students from गुण भरा")
             print(f"📚 Combined subjects: {subjects_list}")
