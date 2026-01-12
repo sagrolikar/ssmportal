@@ -5168,8 +5168,9 @@ def get_class_marks_intelligent():
                         # Skip 'चित्रकला' (because 'कला' subject exists)
                         if 'चित्रकला' in subject:
                             should_skip = True
-                        # Skip English-named subjects like "Marathi" (keep only मराठी)
-                        if subject in ['Marathi', 'English', 'Hindi', 'Mathematics', 'Science', 'Social Science']:
+                        # 🔥 FIX: Only skip English-named subjects for SCSHS (Marathi medium)
+                        # SCSSV (English medium) uses English subject names - DON'T skip them!
+                        if current_dept == 'SCSHS' and subject in ['Marathi', 'English', 'Hindi', 'Mathematics', 'Science', 'Social Science']:
                             should_skip = True
                     elif class_number < 5:
                         # For 1st-4th: Only skip परिसर and संस्कृत combinations
