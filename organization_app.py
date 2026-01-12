@@ -5327,6 +5327,7 @@ def get_class_marks_intelligent():
             # 🔥 MERGE ALL STUDENTS: Load from student_data and merge with marks
             teacher_id = session.get('teacher_id', '')
             teacher_class = session.get('teacher_class', '')
+            print(f"🔍 MERGE DEBUG: teacher_id={teacher_id}, teacher_class={teacher_class}")
             if teacher_id and teacher_class:
                 # Find student data record
                 student_record = StudentData.query.filter(
@@ -5334,6 +5335,7 @@ def get_class_marks_intelligent():
                     StudentData.class_name == teacher_class,
                     StudentData.department == current_dept
                 ).first()
+                print(f"🔍 MERGE DEBUG: student_record found = {student_record is not None}")
                 
                 if student_record and student_record.student_json_data:
                     import json
