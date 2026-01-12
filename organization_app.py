@@ -5523,6 +5523,26 @@ def get_class_marks_intelligent():
                 allowed_subjects = set(s.name for s in configured_subjects)
                 print(f"📋 Subject Management configured (9th-12th): {allowed_subjects}")
                 
+                # 🔥 FIX: Allow combined subject names if their parts are configured
+                # This fixes the issue where "Mathematics" is filtered out even though "Maths I"/"Maths II" exist
+                combined_subject_mapping = {
+                    # English-named combined subjects (SCSSV)
+                    'Mathematics': ['Maths I', 'Maths II', 'Math I', 'Math II', 'Math 1', 'Math 2', 'Maths 1', 'Maths 2'],
+                    'Science': ['Science I', 'Science II', 'Science 1', 'Science 2'],
+                    'Social Science': ['History', 'Geography'],
+                    # Marathi-named combined subjects (SCSHS)
+                    'गणित': ['गणित भाग १', 'गणित भाग २', 'गणित भाग 1', 'गणित भाग 2'],
+                    'विज्ञान': ['विज्ञान भाग १', 'विज्ञान भाग २', 'विज्ञान भाग 1', 'विज्ञान भाग 2'],
+                    'सा. शास्त्र': ['इतिहास', 'भूगोल'],
+                    'हिंदी/संस्कृत': ['हिंदी', 'संस्कृत']
+                }
+                
+                # Add combined subjects if their parts are configured
+                for combined_name, parts in combined_subject_mapping.items():
+                    if any(part in allowed_subjects for part in parts):
+                        allowed_subjects.add(combined_name)
+                        print(f"✅ Added combined subject '{combined_name}' (parts configured)")
+                
                 # Filter subjects_list
                 subjects_list = [s for s in subjects_list if s in allowed_subjects]
                 
