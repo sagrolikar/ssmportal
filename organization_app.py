@@ -1493,7 +1493,8 @@ def login():
             
             next_page = request.args.get('next')
             flash(f'Teacher Login यशस्वी! स्वागत आहे, {teacher_login.name} sir/madam ({teacher_login.class_assigned} वर्गाचे शिक्षक)!', 'success')
-            return redirect(url_for('department_dashboard', department_code='SCSHS'))
+            # 🔥 FIX: Redirect to teacher's actual department (not hardcoded SCSHS)
+            return redirect(url_for('department_dashboard', department_code=teacher_login.department))
         
         # Secure authentication system for department users
         demo_users = {
