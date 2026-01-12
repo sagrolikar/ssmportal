@@ -5321,8 +5321,60 @@ def get_class_marks_intelligent():
             else:
                 print(f"📋 No Subject Management configured for {standard} {division} {exam_type} - showing all subjects from marks")
             
-            print(f"✅ Found {len(marks_data)} students from Progress Card")
+            print(f"✅ Found {len(marks_data)} students with marks from Progress Card")
             print(f"📚 Combined subjects (5th-8th): {subjects_list}")
+            
+            # 🔥 MERGE ALL STUDENTS: Load from student_data and merge with marks
+            teacher_id = session.get('teacher_id', '')
+            teacher_class = session.get('teacher_class', '')
+            if teacher_id and teacher_class:
+                # Find student data record
+                student_record = StudentData.query.filter(
+                    StudentData.teacher_id.like(f"%{teacher_id}%"),
+                    StudentData.class_name == teacher_class,
+                    StudentData.department == current_dept
+                ).first()
+                
+                if student_record and student_record.student_json_data:
+                    import json
+                    try:
+                        all_students = json.loads(student_record.student_json_data) if isinstance(student_record.student_json_data, str) else student_record.student_json_data
+                        print(f"📋 Loaded {len(all_students)} total students from student_data for {teacher_class}")
+                        
+                        # Create marks lookup by roll_no
+                        marks_lookup = {str(s['roll_no']): s for s in marks_data}
+                        
+                        # Merge all students with marks
+                        merged_data = []
+                        for student in all_students:
+                            roll_no = str(student.get('roll_no', ''))
+                            # Get student name from student_data (prefer english_name for SCSSV)
+                            if current_dept == 'SCSSV':
+                                name = student.get('english_name', '') or student.get('marathi_name', '') or student.get('name', '')
+                            else:
+                                name = student.get('marathi_name', '') or student.get('english_name', '') or student.get('name', '')
+                            name = name.strip() if name else f"Student {roll_no}"
+                            
+                            if roll_no in marks_lookup:
+                                # Student has marks - use marks data but update name from student_data
+                                student_with_marks = marks_lookup[roll_no].copy()
+                                if name:
+                                    student_with_marks['name'] = name
+                                merged_data.append(student_with_marks)
+                            else:
+                                # Student doesn't have marks - create entry with just name
+                                merged_data.append({
+                                    'roll_no': roll_no,
+                                    'name': name
+                                })
+                        
+                        # Sort by roll number
+                        merged_data.sort(key=lambda x: int(x.get('roll_no', 0)) if str(x.get('roll_no', '0')).isdigit() else 0)
+                        marks_data = merged_data
+                        print(f"✅ Merged to {len(marks_data)} total students (with and without marks)")
+                    except Exception as e:
+                        print(f"⚠️ Error merging student data: {e}")
+            
             return jsonify({'marks_data': marks_data, 'subjects': subjects_list, 'source': 'progress_card_combined'})
             
         else:
