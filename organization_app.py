@@ -1458,6 +1458,38 @@ def login():
             session['teacher_name'] = teacher_login.name
             session['teacher_subject'] = teacher_login.subject
             session['is_master_admin'] = (teacher_login.username == '2554')
+            session['teacher_department'] = teacher_login.department
+            
+            # 🔥 AUTO-UPDATE CLASS PROFILE: Update teacher_name in class_profile.json on login
+            try:
+                import json
+                profile_file = 'class_profile.json'
+                profile_key = f"{teacher_login.department}_{teacher_login.class_assigned}"
+                
+                all_profiles = {}
+                if os.path.exists(profile_file):
+                    with open(profile_file, 'r', encoding='utf-8') as f:
+                        all_profiles = json.load(f)
+                
+                # Update or create profile with logged-in teacher's name
+                if profile_key not in all_profiles:
+                    all_profiles[profile_key] = {
+                        'teacher_name': teacher_login.name,
+                        'supervisor_name': '',
+                        'principal_name': '',
+                        'school_name': '',
+                        'department': teacher_login.department
+                    }
+                else:
+                    # Only update teacher_name if different from current login
+                    all_profiles[profile_key]['teacher_name'] = teacher_login.name
+                
+                with open(profile_file, 'w', encoding='utf-8') as f:
+                    json.dump(all_profiles, f, ensure_ascii=False, indent=2)
+                
+                print(f"✅ AUTO-UPDATE: Profile {profile_key} teacher_name set to '{teacher_login.name}'")
+            except Exception as e:
+                print(f"⚠️ Could not auto-update profile: {e}")
             
             next_page = request.args.get('next')
             flash(f'Teacher Login यशस्वी! स्वागत आहे, {teacher_login.name} sir/madam ({teacher_login.class_assigned} वर्गाचे शिक्षक)!', 'success')
