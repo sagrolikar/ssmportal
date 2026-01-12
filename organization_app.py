@@ -5356,6 +5356,9 @@ def get_class_marks_intelligent():
                             else:
                                 name = student.get('marathi_name', '') or student.get('english_name', '') or student.get('name', '')
                             name = name.strip() if name else f"Student {roll_no}"
+                            # Debug first 5 students
+                            if int(roll_no) <= 5:
+                                print(f"🔍 STUDENT {roll_no}: english={student.get('english_name', 'N/A')}, marathi={student.get('marathi_name', 'N/A')}, final={name}")
                             
                             if roll_no in marks_lookup:
                                 # Student has marks - use marks data but update name from student_data
