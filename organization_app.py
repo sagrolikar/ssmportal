@@ -5123,6 +5123,27 @@ def get_class_marks_intelligent():
                 print(f"❌ No progress card marks found for {standard} {division} {term}")
                 return jsonify({'marks_data': [], 'subjects': []}), 200
             
+            # 🔥 Subject name normalization map (fix typos like MARTHI → Marathi)
+            subject_typo_map = {
+                'MARTHI': 'Marathi',
+                'MARATHI': 'Marathi',
+                'marathi': 'Marathi',
+                'ENGLISH': 'English',
+                'english': 'English',
+                'HINDI': 'Hindi',
+                'hindi': 'Hindi',
+                'MATH': 'Math',
+                'math': 'Math',
+                'MATHS': 'Math',
+                'maths': 'Math',
+                'SCIENCE': 'Science',
+                'science': 'Science',
+                'GEOGRAPHY': 'Geography',
+                'geography': 'Geography',
+                'HISTORY': 'History',
+                'history': 'History',
+            }
+            
             # Group marks by roll_no with subject combination logic
             marks_by_student = {}
             
@@ -5136,7 +5157,17 @@ def get_class_marks_intelligent():
                     }
                 # Use akarik_total + sankalit_total1 as subject marks
                 total_marks = (mark_entry.akarik_total or 0) + (mark_entry.sankalit_total1 or 0)
-                marks_by_student[roll_no]['raw_marks'][mark_entry.subject] = total_marks
+                
+                # 🔥 Normalize subject name (fix typos)
+                subject_name = mark_entry.subject
+                if subject_name in subject_typo_map:
+                    subject_name = subject_typo_map[subject_name]
+                
+                # If normalized subject already exists, add marks (combine duplicates)
+                if subject_name in marks_by_student[roll_no]['raw_marks']:
+                    marks_by_student[roll_no]['raw_marks'][subject_name] += total_marks
+                else:
+                    marks_by_student[roll_no]['raw_marks'][subject_name] = total_marks
             
             # Combine subjects for each student (5th-8th specific combinations)
             for roll_no, student_data in marks_by_student.items():
