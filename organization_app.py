@@ -5305,15 +5305,27 @@ def get_class_marks_intelligent():
                 all_configured = list(configured_subjects) + list(other_subjects)
                 
                 # Subject Management is configured - filter to only show those subjects
-                allowed_subjects = set(s.name for s in all_configured)
-                print(f"📋 Subject Management configured (merged): {allowed_subjects}")
+                # 🔥 FIX: Use case-insensitive matching for subject names
+                allowed_subjects_original = set(s.name for s in all_configured)
+                allowed_subjects_lower = {s.lower(): s for s in allowed_subjects_original}
+                print(f"📋 Subject Management configured (merged): {allowed_subjects_original}")
                 
-                # Filter subjects_list
-                subjects_list = [s for s in subjects_list if s in allowed_subjects]
+                # Filter subjects_list with case-insensitive matching
+                subjects_list_filtered = []
+                for s in subjects_list:
+                    if s in allowed_subjects_original:
+                        subjects_list_filtered.append(s)
+                    elif s.lower() in allowed_subjects_lower:
+                        subjects_list_filtered.append(s)
+                subjects_list = subjects_list_filtered
                 
-                # Filter marks_data to remove deleted subjects
+                # Filter marks_data to remove deleted subjects (case-insensitive)
                 for student_data in marks_data:
-                    keys_to_remove = [k for k in student_data.keys() if k not in ['roll_no', 'name'] and k not in allowed_subjects]
+                    keys_to_remove = []
+                    for k in student_data.keys():
+                        if k not in ['roll_no', 'name']:
+                            if k not in allowed_subjects_original and k.lower() not in allowed_subjects_lower:
+                                keys_to_remove.append(k)
                     for k in keys_to_remove:
                         del student_data[k]
                 
@@ -5603,8 +5615,10 @@ def get_class_marks_intelligent():
             
             if configured_subjects:
                 # Subject Management is configured - filter to only show those subjects
-                allowed_subjects = set(s.name for s in configured_subjects)
-                print(f"📋 Subject Management configured (9th-12th): {allowed_subjects}")
+                # 🔥 FIX: Use case-insensitive matching for subject names
+                allowed_subjects_original = set(s.name for s in configured_subjects)
+                allowed_subjects_lower = {s.lower(): s for s in allowed_subjects_original}
+                print(f"📋 Subject Management configured (9th-12th): {allowed_subjects_original}")
                 
                 # 🔥 FIX: Allow combined subject names if their parts are configured
                 # This fixes the issue where "Mathematics" is filtered out even though "Maths I"/"Maths II" exist
@@ -5620,18 +5634,29 @@ def get_class_marks_intelligent():
                     'हिंदी/संस्कृत': ['हिंदी', 'संस्कृत']
                 }
                 
-                # Add combined subjects if their parts are configured
+                # Add combined subjects if their parts are configured (case-insensitive)
                 for combined_name, parts in combined_subject_mapping.items():
-                    if any(part in allowed_subjects for part in parts):
-                        allowed_subjects.add(combined_name)
+                    if any(part in allowed_subjects_original or part.lower() in allowed_subjects_lower for part in parts):
+                        allowed_subjects_original.add(combined_name)
+                        allowed_subjects_lower[combined_name.lower()] = combined_name
                         print(f"✅ Added combined subject '{combined_name}' (parts configured)")
                 
-                # Filter subjects_list
-                subjects_list = [s for s in subjects_list if s in allowed_subjects]
+                # Filter subjects_list with case-insensitive matching
+                subjects_list_filtered = []
+                for s in subjects_list:
+                    if s in allowed_subjects_original:
+                        subjects_list_filtered.append(s)
+                    elif s.lower() in allowed_subjects_lower:
+                        subjects_list_filtered.append(s)
+                subjects_list = subjects_list_filtered
                 
-                # Filter marks_data to remove deleted subjects
+                # Filter marks_data to remove deleted subjects (case-insensitive)
                 for student_data in marks_data:
-                    keys_to_remove = [k for k in student_data.keys() if k not in ['roll_no', 'name'] and k not in allowed_subjects]
+                    keys_to_remove = []
+                    for k in student_data.keys():
+                        if k not in ['roll_no', 'name']:
+                            if k not in allowed_subjects_original and k.lower() not in allowed_subjects_lower:
+                                keys_to_remove.append(k)
                     for k in keys_to_remove:
                         del student_data[k]
                 
