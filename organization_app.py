@@ -5308,6 +5308,24 @@ def get_class_marks_intelligent():
                 # 🔥 FIX: Use case-insensitive matching for subject names
                 allowed_subjects_original = set(s.name for s in all_configured)
                 allowed_subjects_lower = {s.lower(): s for s in allowed_subjects_original}
+                
+                # 🔥 FIX: Add normalized subject names to allowed list
+                # Maps typos/variations to normalized names - both should be allowed
+                typo_to_normalized = {
+                    'MARTHI': 'Marathi', 'MARATHI': 'Marathi', 'marathi': 'Marathi',
+                    'ENGLISH': 'English', 'english': 'English',
+                    'HINDI': 'Hindi', 'hindi': 'Hindi',
+                    'MATH': 'Math', 'math': 'Math', 'MATHS': 'Math', 'maths': 'Math',
+                    'SCIENCE': 'Science', 'science': 'Science',
+                    'GEOGRAPHY': 'Geography', 'geography': 'Geography',
+                    'HISTORY': 'History', 'history': 'History',
+                }
+                # If a typo variant is in allowed, also add its normalized form
+                for typo, normalized in typo_to_normalized.items():
+                    if typo in allowed_subjects_original:
+                        allowed_subjects_original.add(normalized)
+                        allowed_subjects_lower[normalized.lower()] = normalized
+                
                 print(f"📋 Subject Management configured (merged): {allowed_subjects_original}")
                 
                 # Filter subjects_list with case-insensitive matching
