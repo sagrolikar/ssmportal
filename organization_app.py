@@ -3333,6 +3333,8 @@ def school_report_subjects():
     # Get teacher info from session
     teacher_class = session.get('teacher_class')
     is_master_admin = (session.get('teacher_username') == '2554')
+    teacher_dept = session.get('teacher_department', 'SCSHS')
+    print(f"🔍 SUBJECT PAGE DEBUG: teacher_class='{teacher_class}', dept='{teacher_dept}', is_admin={is_master_admin}")
     
     # 🔥 LOAD REAL SUBJECTS FROM DATABASE (not hardcoded demo data)
     try:
@@ -3361,24 +3363,29 @@ def school_report_subjects():
             
             # Load subjects for this specific class WITH department isolation
             department = session.get('teacher_department', 'SCSHS')
+            print(f"📚 Subject Management QUERY: standard='{class_name}', division='{division}', department='{department}'")
+            
+            # Query all subjects for this class
             all_subjects = Subject.query.filter_by(
                 standard=class_name,
                 division=division,
                 department=department,
                 is_active=True
             ).all()
+            print(f"📚 Primary query result: {len(all_subjects)} subjects")
             
             # Fallback: Also check for legacy subjects without department
             if not all_subjects:
-                all_subjects = Subject.query.filter_by(
-                    standard=class_name,
-                    division=division,
-                    is_active=True
+                all_subjects = Subject.query.filter(
+                    Subject.standard == class_name,
+                    Subject.division == division,
+                    Subject.is_active == True
                 ).filter(
                     (Subject.department == department) | (Subject.department == None) | (Subject.department == '')
                 ).all()
+                print(f"📚 Fallback query result: {len(all_subjects)} subjects")
             
-            print(f"📚 Subject Management: Filtering for standard='{class_name}', division='{division}', department='{department}'")
+            print(f"📚 Subject Management: Loaded {len(all_subjects)} subjects for standard='{class_name}', division='{division}', department='{department}'")
         else:
             all_subjects = []
         
