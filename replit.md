@@ -86,3 +86,10 @@ CRITICAL: All student content, uploaded data, marks, and user information must r
 - Updated all stock display functions (loadUniversalStock, displayStockItems, loadHealthStock) with proper 12-column layout
 - Stock table now shows: अ.क्र., वस्तूचे नाव, श्रेणी, संख्या, एकक, दर/एकक, एकूण मूल्य, स्थिती, उप-विभाग, खरेदी दिनांक, स्थान, upload दिनांक
 - Note: Existing data has blank खरेदी दिनांक (was not saved during old uploads). New uploads will save purchase date correctly.
+
+## January 27, 2026 Changes
+- Fixed SCSSV 7th A Marathi subject visibility - normalized subject names (MARTHI → Marathi) now match correctly in Subject Management filter
+- Made subject matching case-insensitive across all student reports (1st-12th grades)
+- Fixed Subject Management page showing empty for JBS and other departments - corrected standard suffix logic (1st, 2nd, 3rd handled properly)
+- Added घटक चाचणी 1, 2, 3, 4 exam type options in Subject Management dropdown for unit test tracking
+- Enhanced debug logging for Subject Management queries to track department isolation
