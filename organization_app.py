@@ -3353,8 +3353,10 @@ def school_report_subjects():
             elif 'JR' in division.upper() and 'COLLEGE' in division.upper():
                 division = 'RCSSV_JR_COLLEGE'
             
-            # Ensure standard has 'th' suffix
-            if not class_name.endswith('th'):
+            # Ensure standard format is correct (1st, 2nd, 3rd, 4th-12th)
+            # Don't add 'th' if already ends with st, nd, rd, th
+            if not (class_name.endswith('st') or class_name.endswith('nd') or 
+                    class_name.endswith('rd') or class_name.endswith('th')):
                 class_name = f"{class_name}th"
             
             # Load subjects for this specific class WITH department isolation
