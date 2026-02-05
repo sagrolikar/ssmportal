@@ -9882,24 +9882,44 @@ def get_subjects():
         print(f"DEBUG: Fetching subjects for {exam_type_marathi}, {standard} {division}, dept={department}")
         
         # 🔥 Get subjects from database WITH department isolation
-        subjects = Subject.query.filter_by(
-            standard=standard,
-            division=division,
-            exam_type=exam_type_marathi,
-            department=department,
-            is_active=True
-        ).all()
-        
-        # Also try legacy subjects without department for backward compatibility
-        if not subjects:
+        # For ghatak exam type, use LIKE to match all variations (घटक चाचणी 1, 2, 3, 4)
+        if exam_type == 'ghatak':
+            subjects = Subject.query.filter(
+                Subject.standard == standard,
+                Subject.division == division,
+                Subject.exam_type.like('घटक चाचणी%'),
+                Subject.department == department,
+                Subject.is_active == True
+            ).all()
+        else:
             subjects = Subject.query.filter_by(
                 standard=standard,
                 division=division,
                 exam_type=exam_type_marathi,
+                department=department,
                 is_active=True
-            ).filter(
-                (Subject.department == department) | (Subject.department == None) | (Subject.department == '') | (Subject.department == 'SCSHS')
             ).all()
+        
+        # Also try legacy subjects without department for backward compatibility
+        if not subjects:
+            if exam_type == 'ghatak':
+                subjects = Subject.query.filter(
+                    Subject.standard == standard,
+                    Subject.division == division,
+                    Subject.exam_type.like('घटक चाचणी%'),
+                    Subject.is_active == True
+                ).filter(
+                    (Subject.department == department) | (Subject.department == None) | (Subject.department == '') | (Subject.department == 'SCSHS')
+                ).all()
+            else:
+                subjects = Subject.query.filter_by(
+                    standard=standard,
+                    division=division,
+                    exam_type=exam_type_marathi,
+                    is_active=True
+                ).filter(
+                    (Subject.department == department) | (Subject.department == None) | (Subject.department == '') | (Subject.department == 'SCSHS')
+                ).all()
         
         # IMPORTANT: Only show subjects that are ACTIVE in Subject Management
         # Do NOT show old subjects just because they have saved marks
