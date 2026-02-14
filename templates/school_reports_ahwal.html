@@ -882,8 +882,9 @@
         
         // 🎯 GLOBAL HELPER FUNCTION - Converts any subject key to proper display name
         window.getSubjectDisplayName = function(subjectKey) {
-            // First check if it's in the mapping
-            const mappedName = window.SUBJECT_NORMALIZE_MAPPING[subjectKey];
+            // First check if it's in the mapping (case-insensitive)
+            const mappedName = window.SUBJECT_NORMALIZE_MAPPING[subjectKey] 
+                || window.SUBJECT_NORMALIZE_MAPPING[subjectKey.toLowerCase()];
             if (mappedName) return mappedName;
             
             // Convert sanitized keys back to proper display names
@@ -1178,11 +1179,13 @@
                 // ✅ AGGRESSIVE DUPLICATE REMOVAL - Use global mapping
                 const uniqueSubjectsMap = new Map();
                 
-                // Normalize and deduplicate using GLOBAL mapping
+                // Normalize and deduplicate using GLOBAL mapping (case-insensitive)
                 availableSubjects.forEach(subject => {
-                    const normalized = window.SUBJECT_NORMALIZE_MAPPING[subject] || subject;
+                    const normalized = window.SUBJECT_NORMALIZE_MAPPING[subject] 
+                        || window.SUBJECT_NORMALIZE_MAPPING[subject.toLowerCase()] 
+                        || subject;
                     if (!uniqueSubjectsMap.has(normalized)) {
-                        uniqueSubjectsMap.set(normalized, subject); // Store original key
+                        uniqueSubjectsMap.set(normalized, subject);
                     }
                 });
                 
