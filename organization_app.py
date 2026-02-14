@@ -4796,12 +4796,26 @@ def get_unit_test_marks():
         student_marks = {}  # roll_no -> student data with all subjects
         subjects_found = set()
         
+        # 🔥 Subject normalization map: English → Marathi
+        subject_normalize = {
+            'english': 'इंग्रजी', 'marathi': 'मराठी', 'mathematics': 'गणित',
+            'science': 'विज्ञान', 'hindi': 'हिंदी', 'history': 'इतिहास',
+            'geography': 'भूगोल', 'sanskrit': 'संस्कृत', 'math': 'गणित',
+            'maths': 'गणित', 'phy': 'भौतिकशास्त्र', 'physics': 'भौतिकशास्त्र',
+            'chemistry': 'रसायनशास्त्र', 'biology': 'जीवशास्त्र',
+        }
+        
         for mark_entry in marks_entries:
             try:
                 roll_no = str(mark_entry.roll_no)
-                # 🔥 FIX: Use Marathi name from uploaded data, NOT from marks table
                 name = student_names_map.get(roll_no, mark_entry.name)
                 subject = mark_entry.subject
+                
+                # 🔥 Normalize English subject names to Marathi
+                subject_lower = subject.strip().lower() if subject else ''
+                if subject_lower in subject_normalize:
+                    subject = subject_normalize[subject_lower]
+                
                 # Don't convert -1 (absent) to 0
                 marks = mark_entry.marks if mark_entry.marks is not None else 0
                 
