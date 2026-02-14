@@ -4796,7 +4796,7 @@ def get_unit_test_marks():
         student_marks = {}  # roll_no -> student data with all subjects
         subjects_found = set()
         
-        # 🔥 Subject normalization map: English → Marathi
+        # 🔥 Subject normalization map: English → Marathi (basic)
         subject_normalize = {
             'english': 'इंग्रजी', 'marathi': 'मराठी', 'mathematics': 'गणित',
             'science': 'विज्ञान', 'hindi': 'हिंदी', 'history': 'इतिहास',
@@ -4805,16 +4805,51 @@ def get_unit_test_marks():
             'chemistry': 'रसायनशास्त्र', 'biology': 'जीवशास्त्र',
         }
         
+        # 🔥 Load Subject Management subjects for smart matching
+        sm_subjects = []
+        try:
+            sm_entries = Subject.query.filter(
+                Subject.standard == standard,
+                Subject.department == current_dept,
+                Subject.exam_type.like('घटक चाचणी%'),
+                Subject.is_active == True
+            ).all()
+            sm_subjects = list(set([s.name for s in sm_entries]))
+            print(f"📋 Subject Management subjects for {standard}: {sm_subjects}")
+        except Exception as e:
+            print(f"⚠️ Could not load Subject Management subjects: {e}")
+        
+        # Build smart normalization: map partial matches to Subject Management subjects
+        # e.g., "विज्ञान" → "विज्ञान/परिसर अ.१", "हिंदी" → "हिंदी/संस्कृत"
+        smart_subject_map = {}
+        if sm_subjects:
+            for sm_sub in sm_subjects:
+                smart_subject_map[sm_sub] = sm_sub
+            # Map basic Marathi names to compound Subject Management names
+            for basic_name in ['विज्ञान', 'हिंदी', 'इतिहास', 'भूगोल', 'संस्कृत', 'इंग्रजी', 'मराठी', 'गणित']:
+                for sm_sub in sm_subjects:
+                    if basic_name != sm_sub and sm_sub.startswith(basic_name):
+                        smart_subject_map[basic_name] = sm_sub
+                        print(f"🔗 Smart map: '{basic_name}' → '{sm_sub}'")
+        
         for mark_entry in marks_entries:
             try:
                 roll_no = str(mark_entry.roll_no)
                 name = student_names_map.get(roll_no, mark_entry.name)
                 subject = mark_entry.subject
                 
-                # 🔥 Normalize English subject names to Marathi
+                # Step 1: Normalize English subject names to Marathi
                 subject_lower = subject.strip().lower() if subject else ''
                 if subject_lower in subject_normalize:
                     subject = subject_normalize[subject_lower]
+                
+                # Step 2: Smart match to Subject Management compound names
+                if subject in smart_subject_map:
+                    subject = smart_subject_map[subject]
+                
+                # Step 3: If Subject Management is configured, skip subjects not in it
+                if sm_subjects and subject not in sm_subjects:
+                    continue
                 
                 # Don't convert -1 (absent) to 0
                 marks = mark_entry.marks if mark_entry.marks is not None else 0
