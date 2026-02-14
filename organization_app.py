@@ -4730,21 +4730,26 @@ def get_unit_test_marks():
         if standard and standard.endswith('th'):
             standard = standard[:-2] + 'th'
         
-        # Query database for unit test marks
+        # 🔥 Department isolation for marks queries
+        current_dept = session.get('teacher_department', 'SCSHS')
+        
+        # Query database for unit test marks WITH DEPARTMENT ISOLATION
         if subject:
-            print(f"🔍 Loading unit test marks from DATABASE: {standard} {division} {test_no} - Subject: {subject}")
+            print(f"🔍 Loading unit test marks from DATABASE: {standard} {division} {test_no} - Subject: {subject} - Dept: {current_dept}")
             marks_entries = GhatakMarks.query.filter_by(
                 standard=standard,
                 division=division,
                 test_no=test_no,
-                subject=subject
+                subject=subject,
+                department=current_dept
             ).all()
         else:
-            print(f"🔍 Loading unit test marks from DATABASE: {standard} {division} {test_no} - ALL SUBJECTS")
+            print(f"🔍 Loading unit test marks from DATABASE: {standard} {division} {test_no} - ALL SUBJECTS - Dept: {current_dept}")
             marks_entries = GhatakMarks.query.filter_by(
                 standard=standard,
                 division=division,
-                test_no=test_no
+                test_no=test_no,
+                department=current_dept
             ).all()
         
         if not marks_entries:
