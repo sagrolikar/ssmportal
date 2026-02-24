@@ -4805,17 +4805,26 @@ def get_unit_test_marks():
             'chemistry': 'रसायनशास्त्र', 'biology': 'जीवशास्त्र',
         }
         
-        # 🔥 Load Subject Management subjects for smart matching
+        # 🔥 Load Subject Management subjects for smart matching (filtered by division)
         sm_subjects = []
         try:
             sm_entries = Subject.query.filter(
                 Subject.standard == standard,
+                Subject.division == division,
                 Subject.department == current_dept,
                 Subject.exam_type.like('घटक चाचणी%'),
                 Subject.is_active == True
             ).all()
             sm_subjects = list(set([s.name for s in sm_entries]))
-            print(f"📋 Subject Management subjects for {standard}: {sm_subjects}")
+            if not sm_subjects:
+                sm_entries = Subject.query.filter(
+                    Subject.standard == standard,
+                    Subject.department == current_dept,
+                    Subject.exam_type.like('घटक चाचणी%'),
+                    Subject.is_active == True
+                ).all()
+                sm_subjects = list(set([s.name for s in sm_entries]))
+            print(f"📋 Subject Management subjects for {standard} {division}: {sm_subjects}")
         except Exception as e:
             print(f"⚠️ Could not load Subject Management subjects: {e}")
         

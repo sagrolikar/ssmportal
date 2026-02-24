@@ -928,24 +928,26 @@
             
             try {
                 // Load students
-                const response = await fetch(`/api/get-students?standard=${standard}&division=${division}`);
+                const response = await fetch(`/api/get-students?standard=${encodeURIComponent(standard)}&division=${encodeURIComponent(division)}`);
                 const students = await response.json();
                 
                 // Load existing saved marks for Unit Test (ONLY for selected subject)
-                const marksResponse = await fetch(`/api/get-unit-test-marks?standard=${standard}&division=${division}&test_no=${testNo}&subject=${subject}`);
-                const savedMarks = await marksResponse.json();
+                let savedMarks = {};
                 const marksMap = {};
+                try {
+                    const marksResponse = await fetch(`/api/get-unit-test-marks?standard=${encodeURIComponent(standard)}&division=${encodeURIComponent(division)}&test_no=${encodeURIComponent(testNo)}&subject=${encodeURIComponent(subject)}`);
+                    if (marksResponse.ok) {
+                        savedMarks = await marksResponse.json();
+                    }
+                } catch (e) {
+                    console.log('No saved marks found for this subject/test, proceeding with empty marks');
+                }
                 
                 // Create a map of saved marks by roll number for the selected subject
                 if (savedMarks && savedMarks.marks_data) {
                     savedMarks.marks_data.forEach(student => {
-                        // Get marks for the selected subject
                         const subjectKey = getSubjectKey(subject);
                         const subjectMarks = student[subjectKey];
-                        
-                        console.log(`🔑 Subject: "${subject}" → Key: "${subjectKey}"`);
-                        console.log(`📊 Student ${student.roll_no} data keys:`, Object.keys(student));
-                        console.log(`📝 Marks for key "${subjectKey}":`, subjectMarks);
                         
                         if (subjectMarks !== undefined && subjectMarks !== 0) {
                             marksMap[student.roll_no] = {
@@ -963,13 +965,11 @@
                 students.forEach((student, index) => {
                     const rollNo = student.roll;
                     const savedData = marksMap[rollNo];
-                    const isAlreadySaved = savedData && savedData.marks !== undefined && savedData.marks !== 'A';
+                    let isAlreadySaved = savedData && savedData.marks !== undefined && savedData.marks !== 'A';
                     
                     // Check if saved marks exceed current batch marks limit
                     const batchMarksInput = document.getElementById('batchMarks');
-                    const currentBatchLimit = batchMarksInput && batchMarksInput.value ? parseInt(batchMarksInput.value) : 200;
-                    
-                    console.log(`🔍 DEBUG: Batch limit = ${currentBatchLimit}, Student ${rollNo} marks = ${savedData ? savedData.marks : 'none'}`);
+                    const currentBatchLimit = batchMarksInput && batchMarksInput.value && parseInt(batchMarksInput.value) > 0 ? parseInt(batchMarksInput.value) : 200;
                     
                     let displayMarks = isAlreadySaved ? savedData.marks : (savedData && savedData.marks === 'A' ? 'A' : '');
                     let displayGrade = isAlreadySaved ? savedData.grade : (savedData && savedData.marks === 'A' ? 'A' : '-');
@@ -977,11 +977,10 @@
                     
                     // If saved marks exceed current batch limit, clear them and mark as editable
                     if (isAlreadySaved && savedData.marks !== 'A' && parseInt(savedData.marks) > currentBatchLimit) {
-                        console.log(`🚫 CLEARING: Student ${rollNo} marks ${savedData.marks} > limit ${currentBatchLimit}`);
                         displayMarks = '';
                         displayGrade = '-';
                         displayStatus = 'प्रलंबित';
-                        isAlreadySaved = false; // Make it editable
+                        isAlreadySaved = false;
                     }
                     
                     const inputValue = displayMarks;
