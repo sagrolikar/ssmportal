@@ -9393,7 +9393,10 @@ def save_ghatak_marks():
                 'message': 'Test No, Subject, Standard, and Division are all required!'
             }), 400
         
-        print(f"DEBUG: Saving Ghatak marks to DATABASE - {test_no}, {subject}, {standard} {division}")
+        # 🔥 CRITICAL: Get department from session for proper isolation
+        current_dept = session.get('teacher_department', 'SCSHS')
+        
+        print(f"DEBUG: Saving Ghatak marks to DATABASE - {test_no}, {subject}, {standard} {division}, dept={current_dept}")
         print(f"DEBUG: {len(marks_data)} students' marks to save")
         
         # Enable incremental marks entry - allow adding new marks without clearing existing ones
@@ -9424,13 +9427,14 @@ def save_ghatak_marks():
                         grade = student.get('grade', 'A+')
                         status = student.get('status', 'उत्तीर्ण')
                 
-                # Check if this student already has marks for this test/subject
+                # Check if this student already has marks for this test/subject (WITH department isolation)
                 existing_mark = GhatakMarks.query.filter_by(
                     roll_no=roll_no,
                     standard=standard,
                     division=division,
                     test_no=test_no,
-                    subject=subject
+                    subject=subject,
+                    department=current_dept
                 ).first()
                 
                 if existing_mark:
@@ -9438,9 +9442,9 @@ def save_ghatak_marks():
                     existing_mark.marks = marks_to_save
                     existing_mark.grade = grade
                     existing_mark.status = status
-                    print(f"DEBUG: Updated marks for roll {roll_no}")
+                    print(f"DEBUG: Updated marks for roll {roll_no} (dept={current_dept})")
                 else:
-                    # Create new mark entry
+                    # Create new mark entry WITH department
                     mark_entry = GhatakMarks(
                         roll_no=roll_no,
                         name=student.get('name', ''),
@@ -9450,10 +9454,11 @@ def save_ghatak_marks():
                         subject=subject,
                         marks=marks_to_save,  # Use marks_to_save instead of marks_value
                         grade=grade,
-                        status=status
+                        status=status,
+                        department=current_dept
                     )
                     db.session.add(mark_entry)
-                    print(f"DEBUG: Added new marks for roll {roll_no}")
+                    print(f"DEBUG: Added new marks for roll {roll_no} (dept={current_dept})")
                 
                 saved_count += 1
             else:
