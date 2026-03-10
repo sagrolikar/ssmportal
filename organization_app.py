@@ -5731,6 +5731,16 @@ def get_class_marks_intelligent():
                         allowed_subjects_lower[combined_name.lower()] = combined_name
                         print(f"✅ Added combined subject '{combined_name}' (parts configured)")
                 
+                # 🔥 DYNAMIC V 1 / V 3 combining: if लेखी + प्रात्याक्षिक parts are configured,
+                # add the combined base name (e.g., "V 3 (इलेक्ट्रीकल टेक्नोलॉजि )") to allowed
+                for s in list(allowed_subjects_original):
+                    if ('V 1' in s or 'V 3' in s) and ('लेखी' in s or 'प्रात्याक्षिक' in s or 'प्रत्याक्षिक' in s):
+                        base = s.replace(' लेखी', '').replace(' प्रात्याक्षिक', '').replace(' प्रत्याक्षिक', '').strip()
+                        if base not in allowed_subjects_original:
+                            allowed_subjects_original.add(base)
+                            allowed_subjects_lower[base.lower()] = base
+                            print(f"✅ Added dynamic vocational combined subject '{base}' (V1/V3 parts configured)")
+                
                 # Filter subjects_list with case-insensitive matching
                 subjects_list_filtered = []
                 for s in subjects_list:
