@@ -5529,15 +5529,33 @@ def get_class_marks_intelligent():
                 if itihas > 0 or bhugol > 0:
                     student_data['सा. शास्त्र'] = itihas + bhugol
                 
-                # 🔥 Combine गणित भाग १ + २ = गणित (support both Marathi and English numerals)
+                # 🔥 Combine गणित भाग १ + २ = गणित (support both Marathi and English numerals + short format)
                 ganit_bhag_1 = raw.get('गणित भाग १', 0) or raw.get('गणित भाग 1', 0) or 0
                 ganit_bhag_2 = raw.get('गणित भाग २', 0) or raw.get('गणित भाग 2', 0) or 0
+                # Also handle short format: 'गणित' + 'गणित 2' (used by some teachers)
+                ganit_short_combined = False
+                if ganit_bhag_1 == 0 and ganit_bhag_2 == 0:
+                    ganit_part1 = raw.get('गणित', 0) or 0
+                    ganit_part2 = raw.get('गणित 2', 0) or 0
+                    if ganit_part1 > 0 and ganit_part2 > 0:
+                        ganit_bhag_1 = ganit_part1
+                        ganit_bhag_2 = ganit_part2
+                        ganit_short_combined = True
                 if ganit_bhag_1 > 0 or ganit_bhag_2 > 0:
                     student_data['गणित'] = ganit_bhag_1 + ganit_bhag_2
                 
-                # 🔥 Combine विज्ञान भाग १ + २ = विज्ञान (support both Marathi and English numerals)
+                # 🔥 Combine विज्ञान भाग १ + २ = विज्ञान (support both Marathi and English numerals + short format)
                 vigyan_bhag_1 = raw.get('विज्ञान भाग १', 0) or raw.get('विज्ञान भाग 1', 0) or 0
                 vigyan_bhag_2 = raw.get('विज्ञान भाग २', 0) or raw.get('विज्ञान भाग 2', 0) or 0
+                # Also handle short format: 'विज्ञान' + 'विज्ञान 2'
+                vigyan_short_combined = False
+                if vigyan_bhag_1 == 0 and vigyan_bhag_2 == 0:
+                    vigyan_part1 = raw.get('विज्ञान', 0) or 0
+                    vigyan_part2 = raw.get('विज्ञान 2', 0) or 0
+                    if vigyan_part1 > 0 and vigyan_part2 > 0:
+                        vigyan_bhag_1 = vigyan_part1
+                        vigyan_bhag_2 = vigyan_part2
+                        vigyan_short_combined = True
                 if vigyan_bhag_1 > 0 or vigyan_bhag_2 > 0:
                     student_data['विज्ञान'] = vigyan_bhag_1 + vigyan_bhag_2
                 
@@ -5552,12 +5570,12 @@ def get_class_marks_intelligent():
                     if hindi_marks > 0 or sanskrit_marks > 0:
                         student_data['हिंदी/संस्कृत'] = hindi_marks + sanskrit_marks
                 
-                # 🔥 Combine V 1 लेखी + प्रात्याक्षिक/प्रत्याक्षिक = V 1 (मल्टीस्किल टेक्नीशियन)
+                # 🔥 Combine V 1 / V1 लेखी + प्रात्याक्षिक/प्रत्याक्षिक/प्रात्य. = V 1 base
                 v1_combined = {}
                 for subject, marks in raw.items():
-                    if 'V 1' in subject or 'v 1' in subject.lower():
-                        # Support both spellings: प्रात्याक्षिक and प्रत्याक्षिक
-                        base_name = subject.replace(' लेखी', '').replace(' प्रात्याक्षिक', '').replace(' प्रत्याक्षिक', '').strip()
+                    if 'V 1' in subject or 'V1' in subject or 'v 1' in subject.lower() or 'v1' in subject.lower():
+                        # Support both spellings and short forms
+                        base_name = subject.replace(' लेखी', '').replace(' प्रात्याक्षिक', '').replace(' प्रत्याक्षिक', '').replace(' प्रात्य.', '').strip()
                         if base_name not in v1_combined:
                             v1_combined[base_name] = 0
                         v1_combined[base_name] += marks
@@ -5627,11 +5645,21 @@ def get_class_marks_intelligent():
                     # BUT keep हिंदी/संस्कृत if it exists in database
                     elif subject in ['हिंदी', 'संस्कृत']:
                         should_skip = True
-                    # Skip V 1 parts (लेखी/प्रात्याक्षिक/प्रत्याक्षिक) - already combined
-                    elif ('V 1' in subject or 'v 1' in subject.lower()) and ('लेखी' in subject or 'प्रात्याक्षिक' in subject or 'प्रत्याक्षिक' in subject):
+                    # Skip गणित short format parts (combined into गणित above)
+                    elif subject == 'गणित 2' and 'गणित' in student_data:
                         should_skip = True
-                    # Skip V 3 parts (लेखी/प्रात्याक्षिक/प्रत्याक्षिक) - already combined
-                    elif ('V 3' in subject or 'v 3' in subject.lower()) and ('लेखी' in subject or 'प्रात्याक्षिक' in subject or 'प्रत्याक्षिक' in subject):
+                    elif subject == 'गणित' and ganit_short_combined:
+                        should_skip = True
+                    # Skip विज्ञान short format parts (combined into विज्ञान above)
+                    elif subject == 'विज्ञान 2' and 'विज्ञान' in student_data:
+                        should_skip = True
+                    elif subject == 'विज्ञान' and vigyan_short_combined:
+                        should_skip = True
+                    # Skip V 1 / V1 parts (लेखी/प्रात्याक्षिक/प्रत्याक्षिक/प्रात्य.) - already combined
+                    elif ('V 1' in subject or 'V1' in subject or 'v 1' in subject.lower() or 'v1' in subject.lower()) and ('लेखी' in subject or 'प्रात्याक्षिक' in subject or 'प्रत्याक्षिक' in subject or 'प्रात्य.' in subject):
+                        should_skip = True
+                    # Skip V 3 parts (लेखी/प्रात्याक्षिक/प्रत्याक्षिक/प्रात्य.) - already combined
+                    elif ('V 3' in subject or 'v 3' in subject.lower()) and ('लेखी' in subject or 'प्रात्याक्षिक' in subject or 'प्रत्याक्षिक' in subject or 'प्रात्य.' in subject):
                         should_skip = True
                     # Skip complex vocational subjects (but NOT V 3)
                     elif subject.count('/') >= 2:
@@ -5718,8 +5746,8 @@ def get_class_marks_intelligent():
                     'Science': ['Science I', 'Science II', 'Science 1', 'Science 2'],
                     'Social Science': ['History', 'Geography'],
                     # Marathi-named combined subjects (SCSHS)
-                    'गणित': ['गणित भाग १', 'गणित भाग २', 'गणित भाग 1', 'गणित भाग 2'],
-                    'विज्ञान': ['विज्ञान भाग १', 'विज्ञान भाग २', 'विज्ञान भाग 1', 'विज्ञान भाग 2'],
+                    'गणित': ['गणित भाग १', 'गणित भाग २', 'गणित भाग 1', 'गणित भाग 2', 'गणित 2'],
+                    'विज्ञान': ['विज्ञान भाग १', 'विज्ञान भाग २', 'विज्ञान भाग 1', 'विज्ञान भाग 2', 'विज्ञान 2'],
                     'सा. शास्त्र': ['इतिहास', 'भूगोल'],
                     'हिंदी/संस्कृत': ['हिंदी', 'संस्कृत']
                 }
@@ -5731,11 +5759,11 @@ def get_class_marks_intelligent():
                         allowed_subjects_lower[combined_name.lower()] = combined_name
                         print(f"✅ Added combined subject '{combined_name}' (parts configured)")
                 
-                # 🔥 DYNAMIC V 1 / V 3 combining: if लेखी + प्रात्याक्षिक parts are configured,
-                # add the combined base name (e.g., "V 3 (इलेक्ट्रीकल टेक्नोलॉजि )") to allowed
+                # 🔥 DYNAMIC V 1 / V1 / V 3 combining: if लेखी + प्रात्याक्षिक/प्रात्य. parts are configured,
+                # add the combined base name (e.g., "V 3 (इलेक्ट्रीकल टेक्नोलॉजि )" or "V1") to allowed
                 for s in list(allowed_subjects_original):
-                    if ('V 1' in s or 'V 3' in s) and ('लेखी' in s or 'प्रात्याक्षिक' in s or 'प्रत्याक्षिक' in s):
-                        base = s.replace(' लेखी', '').replace(' प्रात्याक्षिक', '').replace(' प्रत्याक्षिक', '').strip()
+                    if ('V 1' in s or 'V1' in s or 'V 3' in s) and ('लेखी' in s or 'प्रात्याक्षिक' in s or 'प्रत्याक्षिक' in s or 'प्रात्य.' in s):
+                        base = s.replace(' लेखी', '').replace(' प्रात्याक्षिक', '').replace(' प्रत्याक्षिक', '').replace(' प्रात्य.', '').strip()
                         if base not in allowed_subjects_original:
                             allowed_subjects_original.add(base)
                             allowed_subjects_lower[base.lower()] = base
