@@ -4846,19 +4846,27 @@ def get_unit_test_marks():
                 roll_no = str(mark_entry.roll_no)
                 name = student_names_map.get(roll_no, mark_entry.name)
                 subject = mark_entry.subject
+                original_subject = subject
                 
                 # Step 1: Normalize English subject names to Marathi
+                # BUT skip normalization if Subject Management already has the original name
                 subject_lower = subject.strip().lower() if subject else ''
                 if subject_lower in subject_normalize:
-                    subject = subject_normalize[subject_lower]
+                    # Only normalize if original name is NOT in Subject Management
+                    if not sm_subjects or original_subject not in sm_subjects:
+                        subject = subject_normalize[subject_lower]
                 
                 # Step 2: Smart match to Subject Management compound names
                 if subject in smart_subject_map:
                     subject = smart_subject_map[subject]
                 
                 # Step 3: If Subject Management is configured, skip subjects not in it
-                if sm_subjects and subject not in sm_subjects:
+                # Also check original name for backward compatibility
+                if sm_subjects and subject not in sm_subjects and original_subject not in sm_subjects:
                     continue
+                # Use original name if it's in Subject Management (preserves English subject names)
+                if sm_subjects and subject not in sm_subjects and original_subject in sm_subjects:
+                    subject = original_subject
                 
                 # Don't convert -1 (absent) to 0
                 marks = mark_entry.marks if mark_entry.marks is not None else 0
@@ -8829,15 +8837,16 @@ def result_entry():
         except Exception as e:
             print(f"Warning: Could not load second term subjects from marks: {e}")
     
-    if not ghatak_subjects and student_standard and student_division and teacher_dept_for_fallback == 'SCSHS':
+    if not ghatak_subjects and student_standard and student_division:
         try:
-            # Get distinct subjects from GhatakMarks for this class
-            ghatak_marks = GhatakMarks.query.filter_by(
+            # Get distinct subjects from GhatakMarks for this class (department-aware fallback)
+            ghatak_marks_q = GhatakMarks.query.filter_by(
                 standard=student_standard,
-                division=student_division
+                division=student_division,
+                department=teacher_dept_for_fallback
             ).with_entities(GhatakMarks.subject).distinct().all()
-            ghatak_subjects = [m[0] for m in ghatak_marks] if ghatak_marks else []
-            print(f"📊 Loaded {len(ghatak_subjects)} subjects from saved GhatakMarks (SCSHS fallback)")
+            ghatak_subjects = [m[0] for m in ghatak_marks_q] if ghatak_marks_q else []
+            print(f"📊 Loaded {len(ghatak_subjects)} subjects from saved GhatakMarks (dept={teacher_dept_for_fallback} fallback)")
         except Exception as e:
             print(f"Warning: Could not load ghatak subjects from marks: {e}")
     
