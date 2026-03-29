@@ -5653,15 +5653,15 @@ def get_class_marks_intelligent():
                     # BUT keep हिंदी/संस्कृत if it exists in database
                     elif subject in ['हिंदी', 'संस्कृत']:
                         should_skip = True
-                    # Skip गणित short format parts (combined into गणित above)
+                    # Skip गणित parts (combined into गणित above via any format)
                     elif subject == 'गणित 2' and 'गणित' in student_data:
                         should_skip = True
-                    elif subject == 'गणित' and ganit_short_combined:
+                    elif subject == 'गणित' and (ganit_short_combined or ganit_bhag_1 > 0 or ganit_bhag_2 > 0):
                         should_skip = True
-                    # Skip विज्ञान short format parts (combined into विज्ञान above)
+                    # Skip विज्ञान parts (combined into विज्ञान above via any format)
                     elif subject == 'विज्ञान 2' and 'विज्ञान' in student_data:
                         should_skip = True
-                    elif subject == 'विज्ञान' and vigyan_short_combined:
+                    elif subject == 'विज्ञान' and (vigyan_short_combined or vigyan_bhag_1 > 0 or vigyan_bhag_2 > 0):
                         should_skip = True
                     # Skip V 1 / V1 parts (लेखी/प्रात्याक्षिक/प्रत्याक्षिक/प्रात्य.) - already combined
                     elif ('V 1' in subject or 'V1' in subject or 'v 1' in subject.lower() or 'v1' in subject.lower()) and ('लेखी' in subject or 'प्रात्याक्षिक' in subject or 'प्रत्याक्षिक' in subject or 'प्रात्य.' in subject):
