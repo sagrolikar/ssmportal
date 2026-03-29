@@ -7395,6 +7395,32 @@ def calculate_class_statistics_from_session(test_no='चाचणी 1'):
     for mark_entry in marks_entries:
         actual_subjects.add(mark_entry.subject)
     
+    # 🔥 SUBJECT MANAGEMENT FILTER: Only show configured subjects (if SM is configured)
+    try:
+        sm_ghatak = Subject.query.filter(
+            Subject.standard == standard,
+            Subject.division == division,
+            Subject.department == current_dept,
+            Subject.exam_type.like('घटक चाचणी%'),
+            Subject.is_active == True
+        ).all()
+        if not sm_ghatak:
+            # Try without division (for classes that configure without division)
+            sm_ghatak = Subject.query.filter(
+                Subject.standard == standard,
+                Subject.department == current_dept,
+                Subject.exam_type.like('घटक चाचणी%'),
+                Subject.is_active == True
+            ).all()
+        if sm_ghatak:
+            sm_subject_names = set(s.name for s in sm_ghatak)
+            filtered = actual_subjects & sm_subject_names  # Intersection
+            if filtered:
+                print(f"📋 Subject Management filter applied: {sorted(filtered)} (removed: {actual_subjects - filtered})")
+                actual_subjects = filtered
+    except Exception as e:
+        print(f"⚠️ Could not apply Subject Management filter: {e}")
+    
     # Convert to sorted list, fallback to default if no data
     if actual_subjects:
         subject_names = sorted(list(actual_subjects))
