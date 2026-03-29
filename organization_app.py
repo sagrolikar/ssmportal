@@ -7381,11 +7381,13 @@ def calculate_class_statistics_from_session(test_no='चाचणी 1'):
         # Don't return None - we'll calculate everything from database
     
     # REAL statistics calculation from database marks (not demo data)
-    print(f"📊 Loading actual marks from database for {standard} {division} - Test: {test_no}")
+    current_dept = session.get('teacher_department', 'SCSHS')
+    print(f"📊 Loading actual marks from database for {standard} {division} dept={current_dept} - Test: {test_no}")
     marks_entries = GhatakMarks.query.filter_by(
         standard=standard,
         division=division,
-        test_no=test_no  # Use parameter instead of hardcoded
+        test_no=test_no,
+        department=current_dept
     ).all()
     
     # Get actual subjects from database instead of hardcoded list
@@ -7742,11 +7744,13 @@ def generate_comprehensive_class_report():
         division = class_parts[1] if len(class_parts) > 1 else 'A'
         
         try:
-            # Get all marks for this class from database with selected test number
+            # Get all marks for this class from database with selected test number + dept isolation
+            teacher_dept_pdf = session.get('teacher_department', 'SCSHS')
             marks_entries = GhatakMarks.query.filter_by(
                 standard=standard,
                 division=division,
-                test_no=test_no_formatted  # Use selected test number from URL
+                test_no=test_no_formatted,
+                department=teacher_dept_pdf
             ).all()
             
             # Build student sets per subject
