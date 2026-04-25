@@ -95,13 +95,20 @@
             font-weight: 700;
             letter-spacing: 0.5px;
             text-transform: uppercase;
-            margin-bottom: 2px;
+            margin-bottom: 1px;
+        }
+
+        .school-inst-name {
+            font-size: 10px;
+            font-weight: 700;
+            margin-bottom: 1px;
+            letter-spacing: 0.2px;
         }
 
         .school-subtitle {
-            font-size: 7px;
-            font-weight: 500;
-            margin-bottom: 2px;
+            font-size: 6.5px;
+            font-weight: 400;
+            margin-bottom: 1px;
         }
 
         .report-title-section {
@@ -279,6 +286,25 @@
 
         .grade-scale-item { font-weight: 600; }
 
+        .fee-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 6px;
+            font-size: 7.5px;
+        }
+        .fee-table td {
+            padding: 3px 6px;
+            border: 1px solid #ccc;
+        }
+        .fee-table td:first-child {
+            font-weight: 600;
+            white-space: nowrap;
+            width: 60%;
+        }
+        .fee-table td:last-child {
+            width: 40%;
+        }
+
         .signature-section {
             padding: 5px 8px;
             border-top: 1px solid #ddd;
@@ -326,7 +352,8 @@
             <img src="{{ student.profile_logo }}" alt="Logo" class="school-logo">
             {% endif %}
             <div class="school-name">{{ student.school_name or 'संस्कृति संवर्धन मंडळ' }}</div>
-            <div class="school-subtitle">{{ student.school_address }}</div>
+            <div class="school-inst-name">{{ school_inst_name or '' }}</div>
+            <div class="school-subtitle">{{ school_location or student.school_address }}</div>
         </div>
 
         <div class="report-title-section">
@@ -380,9 +407,9 @@
 
         <div class="marks-section">
             <div class="exam-header-box">
-                {% if student.exam_type == 'प्रथम सत्र परीक्षा' %}First Terminal Exam.
-                {% elif student.exam_type == 'द्वितीय सत्र परीक्षा' %}Second Terminal Exam.
-                {% else %}Terminal Exam.{% endif %}
+                {% if student.exam_type == 'प्रथम सत्र परीक्षा' %}First Term Exam.
+                {% elif student.exam_type == 'द्वितीय सत्र परीक्षा' %}Second Term Exam.
+                {% else %}Term Exam.{% endif %}
             </div>
 
             <table class="marks-table">
@@ -419,9 +446,9 @@
 
         <div class="result-section">
             <div class="result-title">Result:
-                {% if student.exam_type == 'प्रथम सत्र परीक्षा' %}First Terminal Exam.
-                {% elif student.exam_type == 'द्वितीय सत्र परीक्षा' %}Second Terminal Exam.
-                {% else %}Terminal Exam.{% endif %}
+                {% if student.exam_type == 'प्रथम सत्र परीक्षा' %}First Term Exam.
+                {% elif student.exam_type == 'द्वितीय सत्र परीक्षा' %}Second Term Exam.
+                {% else %}Term Exam.{% endif %}
             </div>
             <div class="result-item">
                 <span>Pass/Fail:</span>
@@ -448,6 +475,25 @@
                 <span class="grade-scale-item">C: 41-50%</span>
                 <span class="grade-scale-item">D: 31-40%</span>
             </div>
+
+            <table class="fee-table">
+                <tr>
+                    <td>1) शाला सुरू दिनांक :</td>
+                    <td>&nbsp;</td>
+                </tr>
+                <tr>
+                    <td>2) राहिलेली Fee :</td>
+                    <td>&nbsp;</td>
+                </tr>
+                <tr>
+                    <td>3) मागील वर्गाची राहिलेली Fee :</td>
+                    <td>&nbsp;</td>
+                </tr>
+                <tr>
+                    <td>4) एकूण भरावयाची Fee :</td>
+                    <td>&nbsp;</td>
+                </tr>
+            </table>
         </div>
 
         <div class="signature-section">

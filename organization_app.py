@@ -7296,13 +7296,19 @@ def progress_report_card_both(roll_no):
 
     if dept_code == 'JBS':
         school_name = 'संस्कृति संवर्धन मंडळ'
-        school_address = 'Shri Chhatrapati Shivaji Junior Basic School Sagroli Tq.Biloli Dist.Nanded. 431731'
+        school_inst_name = 'Shri Chhatrapati Shivaji Junior Basic School'
+        school_location = 'Sagroli Tq.Biloli Dist.Nanded. 431731'
+        school_address = f'{school_inst_name} {school_location}'
     elif dept_code == 'SCSSV':
         school_name = 'संस्कृति संवर्धन मंडळ'
-        school_address = 'Rajarshi Shri Chhatrapati Shahu Sainiki Vidyalay Sagroli Tq.Biloli Dist.Nanded. 431731'
+        school_inst_name = 'Rajarshi Shri Chhatrapati Shahu Sainiki Vidyalay'
+        school_location = 'Sagroli Tq.Biloli Dist.Nanded. 431731'
+        school_address = f'{school_inst_name} {school_location}'
     else:
         school_name = 'संस्कृति संवर्धन मंडळ'
-        school_address = 'Shri Chhatrapati Shivaji Highschool & Jr. College Shardanager Sagroli Tq.Biloli Dist.Nanded. 431731'
+        school_inst_name = 'Shri Chhatrapati Shivaji Highschool & Jr. College'
+        school_location = 'Shardanager Sagroli Tq.Biloli Dist.Nanded. 431731'
+        school_address = f'{school_inst_name} {school_location}'
 
     # Load student info
     student_data = None
@@ -7498,7 +7504,8 @@ def progress_report_card_both(roll_no):
             from urllib.parse import quote
             html_content = render_template('progress_report_card_combined.html',
                                            student_first=student_first, student_second=student_second,
-                                           current_time=current_time, is_pdf=True)
+                                           current_time=current_time, is_pdf=True,
+                                           school_inst_name=school_inst_name, school_location=school_location)
             pdf = weasyprint.HTML(string=html_content, base_url=request.base_url).write_pdf()
             response = make_response(pdf)
             response.headers['Content-Type'] = 'application/pdf'
@@ -7511,7 +7518,8 @@ def progress_report_card_both(roll_no):
 
     return render_template('progress_report_card_combined.html',
                            student_first=student_first, student_second=student_second,
-                           current_time=current_time)
+                           current_time=current_time,
+                           school_inst_name=school_inst_name, school_location=school_location)
 
 
 def is_class_name(text):
