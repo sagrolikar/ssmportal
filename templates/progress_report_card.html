@@ -228,6 +228,29 @@
         .grade-C-plus { background: #ffc107 !important; color: #000 !important; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
         .grade-C { background: #f0ad4e !important; color: #000 !important; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
         .grade-D { background: #dc3545 !important; color: white !important; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+
+        .fee-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 8px;
+            font-size: 8px;
+        }
+
+        .fee-table td {
+            border: 1px solid #cfd8e3;
+            padding: 4px 6px;
+        }
+
+        .fee-label {
+            width: 68%;
+            font-weight: 600;
+            text-align: left;
+        }
+
+        .fee-value {
+            width: 32%;
+            text-align: right;
+        }
         
         .exam-headers {
             margin-bottom: 10px;
@@ -376,7 +399,7 @@
         </div>
         
         <div class="report-title-section">
-            <div class="report-title">PROGRESS REPORT: {{ student.academic_year or '2025-26' }}</div>
+            <div class="report-title">PROGRESS REPORT: 2025-26</div>
         </div>
         
         <div class="student-info-section">
@@ -494,7 +517,7 @@
                         <strong>{{ student.percentage }}%</strong>
                     </div>
                     <div class="result-item">
-                        <span>Division:</span>
+                <span>Division:</span>
                         <strong>{{ student.division_result or 'N/A' }}</strong>
                     </div>
                     <div class="result-item">
@@ -521,6 +544,25 @@
                 <span class="grade-scale-item">C: 41-50%</span>
                 <span class="grade-scale-item">D: 31-40%</span>
             </div>
+
+            <table class="fee-table">
+                <tr>
+                    <td class="fee-label">1) शाळा सुरू दिनांक :</td>
+                    <td class="fee-value">{{ student.school_start_date or '' }}</td>
+                </tr>
+                <tr>
+                    <td class="fee-label">2) राहिलेली Fee :</td>
+                    <td class="fee-value">{{ student.remaining_fee or '' }}</td>
+                </tr>
+                <tr>
+                    <td class="fee-label">3) मागील वर्गाची राहिलेली Fee :</td>
+                    <td class="fee-value">{{ student.previous_class_remaining_fee or '' }}</td>
+                </tr>
+                <tr>
+                    <td class="fee-label">4) एकूण भरावयाची Fee :</td>
+                    <td class="fee-value">{{ student.total_payable_fee or '' }}</td>
+                </tr>
+            </table>
         </div>
         
         <div class="signature-section">
