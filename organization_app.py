@@ -5781,9 +5781,20 @@ def get_class_marks_intelligent():
                         allowed_subjects_lower[combined_name.lower()] = combined_name
                         print(f"✅ Added combined subject '{combined_name}' (parts configured)")
                 if current_dept == 'SCSHS':
-                    allowed_subjects_original.update({'गणित', 'विज्ञान', 'सा. शास्त्र', 'हिंदी/संस्कृत'})
-                    for name in ['गणित', 'विज्ञान', 'सा. शास्त्र', 'हिंदी/संस्कृत']:
-                        allowed_subjects_lower[name.lower()] = name
+                    if any(part in allowed_subjects_original or part.lower() in allowed_subjects_lower for part in ['विज्ञान भाग १', 'विज्ञान भाग २', 'विज्ञान भाग 1', 'विज्ञान भाग 2', 'विज्ञान 2']):
+                        allowed_subjects_original.add('विज्ञान')
+                        allowed_subjects_lower['विज्ञान'] = 'विज्ञान'
+                    if any(part in allowed_subjects_original or part.lower() in allowed_subjects_lower for part in ['हिंदी', 'संस्कृत']):
+                        allowed_subjects_original.add('हिंदी/संस्कृत')
+                        allowed_subjects_lower['हिंदी/संस्कृत'] = 'हिंदी/संस्कृत'
+                    if any(part in allowed_subjects_original or part.lower() in allowed_subjects_lower for part in ['Marathi', 'मराठी']):
+                        allowed_subjects_original.add('Marathi')
+                        allowed_subjects_lower['marathi'] = 'Marathi'
+                        allowed_subjects_lower['मराठी'] = 'Marathi'
+                    if any(part in allowed_subjects_original or part.lower() in allowed_subjects_lower for part in ['English', 'इंग्रजी']):
+                        allowed_subjects_original.add('English')
+                        allowed_subjects_lower['english'] = 'English'
+                        allowed_subjects_lower['इंग्रजी'] = 'English'
                 
                 # 🔥 DYNAMIC V 1 / V1 / V 3 combining: if लेखी + प्रात्याक्षिक/प्रात्य. parts are configured,
                 # add the combined base name (e.g., "V 3 (इलेक्ट्रीकल टेक्नोलॉजि )" or "V1") to allowed
