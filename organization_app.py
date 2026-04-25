@@ -5780,6 +5780,10 @@ def get_class_marks_intelligent():
                         allowed_subjects_original.add(combined_name)
                         allowed_subjects_lower[combined_name.lower()] = combined_name
                         print(f"✅ Added combined subject '{combined_name}' (parts configured)")
+                if current_dept == 'SCSHS':
+                    allowed_subjects_original.update({'गणित', 'विज्ञान', 'सा. शास्त्र', 'हिंदी/संस्कृत'})
+                    for name in ['गणित', 'विज्ञान', 'सा. शास्त्र', 'हिंदी/संस्कृत']:
+                        allowed_subjects_lower[name.lower()] = name
                 
                 # 🔥 DYNAMIC V 1 / V1 / V 3 combining: if लेखी + प्रात्याक्षिक/प्रात्य. parts are configured,
                 # add the combined base name (e.g., "V 3 (इलेक्ट्रीकल टेक्नोलॉजि )" or "V1") to allowed

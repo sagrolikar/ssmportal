@@ -3603,8 +3603,10 @@
                 
                 // Combine subjects for display
                 if (mathsPart1Name_ft || mathsPart2Name_ft) {
-                    subjects = subjects.filter(s => !mathsPart1_ft.includes(s) && !mathsPart2_ft.includes(s) && s !== 'Mathematics');
-                    subjects.push('Mathematics');
+                    subjects = subjects.filter(s => !mathsPart1_ft.includes(s) && !mathsPart2_ft.includes(s));
+                    if (!subjects.includes('Mathematics')) {
+                        subjects.push('Mathematics');
+                    }
                     console.log('✅ [First Term] Combined Maths I/II → Mathematics');
                 }
                 if (sciencePart1Name_ft || sciencePart2Name_ft) {
