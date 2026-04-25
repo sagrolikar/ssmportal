@@ -5949,12 +5949,18 @@ def print_student_report(roll_no):
                 # Create subjects list based on exam type
                 if exam_type in ['first', 'second']:
                     # प्रथम सत्र and द्वितीय सत्र subjects
-                    subject_names = ['मराठी', 'संस्कृत', 'इंग्रजी', 'गणित', 'विज्ञान', 'इतिहास', 'भूगोल', 'हिंदी']
+                    subject_names = ['मराठी', 'हिंदी/संस्कृत', 'इंग्रजी', 'गणित', 'विज्ञान', 'इतिहास', 'भूगोल']
                     subjects = []
                     
                     if marks_data:
+                        hindi_mark = marks_data.get('हिंदी', 0) or 0
+                        sanskrit_mark = marks_data.get('संस्कृत', 0) or 0
+                        hindi_sanskrit_mark = marks_data.get('हिंदी/संस्कृत', 0) or (hindi_mark + sanskrit_mark)
                         for subject in subject_names:
-                            mark = marks_data.get(subject, 0)
+                            if subject == 'हिंदी/संस्कृत':
+                                mark = hindi_sanskrit_mark
+                            else:
+                                mark = marks_data.get(subject, 0)
                             subjects.append({
                                 'name': subject,
                                 'marks': mark,
@@ -5963,7 +5969,7 @@ def print_student_report(roll_no):
                             })
                     else:
                         # Default marks for demo
-                        demo_marks = [85, 78, 82, 88, 75, 80, 83, 79]
+                        demo_marks = [85, 78, 82, 88, 75, 80, 83]
                         for i, subject in enumerate(subject_names):
                             mark = demo_marks[i] if i < len(demo_marks) else 75
                             subjects.append({
