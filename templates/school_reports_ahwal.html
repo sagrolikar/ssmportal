@@ -3603,17 +3603,17 @@
                 
                 // Combine subjects for display
                 if (mathsPart1Name_ft || mathsPart2Name_ft) {
-                    subjects = subjects.filter(s => !mathsPart1_ft.includes(s) && !mathsPart2_ft.includes(s));
+                    subjects = subjects.filter(s => !mathsPart1_ft.includes(s) && !mathsPart2_ft.includes(s) && s !== 'Mathematics');
                     subjects.push('Mathematics');
                     console.log('✅ [First Term] Combined Maths I/II → Mathematics');
                 }
                 if (sciencePart1Name_ft || sciencePart2Name_ft) {
-                    subjects = subjects.filter(s => !sciencePart1_ft.includes(s) && !sciencePart2_ft.includes(s));
+                    subjects = subjects.filter(s => !sciencePart1_ft.includes(s) && !sciencePart2_ft.includes(s) && s !== 'Science');
                     subjects.push('Science');
                     console.log('✅ [First Term] Combined Science I/II → Science');
                 }
                 if (hasHistory_ft || hasGeography_ft) {
-                    subjects = subjects.filter(s => s !== 'History' && s !== 'Geography');
+                    subjects = subjects.filter(s => s !== 'History' && s !== 'Geography' && s !== 'Social Science');
                     subjects.push('Social Science');
                     console.log('✅ [First Term] Combined History + Geography → Social Science');
                 }
@@ -4121,17 +4121,17 @@
                 
                 // Combine subjects for display
                 if (mathsPart1Name_st || mathsPart2Name_st) {
-                    subjects = subjects.filter(s => !mathsPart1_st.includes(s) && !mathsPart2_st.includes(s));
+                    subjects = subjects.filter(s => !mathsPart1_st.includes(s) && !mathsPart2_st.includes(s) && s !== 'Mathematics');
                     subjects.push('Mathematics');
                     console.log('✅ [Second Term] Combined Maths I/II → Mathematics');
                 }
                 if (sciencePart1Name_st || sciencePart2Name_st) {
-                    subjects = subjects.filter(s => !sciencePart1_st.includes(s) && !sciencePart2_st.includes(s));
+                    subjects = subjects.filter(s => !sciencePart1_st.includes(s) && !sciencePart2_st.includes(s) && s !== 'Science');
                     subjects.push('Science');
                     console.log('✅ [Second Term] Combined Science I/II → Science');
                 }
                 if (hasHistory_st || hasGeography_st) {
-                    subjects = subjects.filter(s => s !== 'History' && s !== 'Geography');
+                    subjects = subjects.filter(s => s !== 'History' && s !== 'Geography' && s !== 'Social Science');
                     subjects.push('Social Science');
                     console.log('✅ [Second Term] Combined History + Geography → Social Science');
                 }

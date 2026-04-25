@@ -93,3 +93,8 @@ CRITICAL: All student content, uploaded data, marks, and user information must r
 - Fixed Subject Management page showing empty for JBS and other departments - corrected standard suffix logic (1st, 2nd, 3rd handled properly)
 - Added घटक चाचणी 1, 2, 3, 4 exam type options in Subject Management dropdown for unit test tracking
 - Enhanced debug logging for Subject Management queries to track department isolation
+
+## April 25, 2026 Changes
+- Fixed SCSHS/SCSSV 9th class data crossing — added `department=current_dept` filter to 6 locations in organization_app.py: save_second_term_marks (save + check), delete_student_marks (tab-based and all-marks delete), get_second_term_marks API (single-subject and all-subjects), clear_tab_specific_marks, SecondTermMarks SMS sheet query
+- Fixed extra "Mathematics" column in SCSSV 9th B पूर्ण वर्गाचा आहवाल: Added defensive duplicate-prevention in both first-term and second-term report combining logic (template now removes existing 'Mathematics'/'Science'/'Social Science' from subjects before pushing combined name, preventing any duplicate)
+- Fixed server-side combining: Added skip conditions for raw 'Mathematics'/'Science'/'Social Science' subject names if they were already combined from parts (e.g., Maths 1+2 → Mathematics), preventing mark overwriting

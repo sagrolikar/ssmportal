@@ -5683,11 +5683,20 @@ def get_class_marks_intelligent():
                     # 🔥 SCSSV English: Skip Maths I/II parts (combined to Mathematics)
                     elif subject in maths_part1_variants or subject in maths_part2_variants:
                         should_skip = True
+                    # 🔥 SCSSV English: Skip raw 'Mathematics' if it was already combined from parts (prevents overwrite/duplicate)
+                    elif subject == 'Mathematics' and 'Mathematics' in student_data:
+                        should_skip = True
                     # 🔥 SCSSV English: Skip Science I/II parts (combined to Science)
                     elif subject in science_part1_variants or subject in science_part2_variants:
                         should_skip = True
+                    # 🔥 SCSSV English: Skip raw 'Science' if it was already combined from parts
+                    elif subject == 'Science' and 'Science' in student_data:
+                        should_skip = True
                     # 🔥 SCSSV English: Skip History/Geography (combined to Social Science)
                     elif subject in ['History', 'Geography']:
+                        should_skip = True
+                    # 🔥 SCSSV English: Skip raw 'Social Science' if it was already combined from parts
+                    elif subject == 'Social Science' and 'Social Science' in student_data:
                         should_skip = True
                     
                     if not should_skip:
