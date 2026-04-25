@@ -5955,7 +5955,7 @@ def print_student_report(roll_no):
                     if marks_data:
                         hindi_mark = marks_data.get('हिंदी', 0) or 0
                         sanskrit_mark = marks_data.get('संस्कृत', 0) or 0
-                        hindi_sanskrit_mark = marks_data.get('हिंदी/संस्कृत', 0) or (hindi_mark + sanskrit_mark)
+                        hindi_sanskrit_mark = marks_data.get('हिंदी/संस्कृत', 0) or marks_data.get('हिंदी/संस्कृत', 0) or (hindi_mark + sanskrit_mark)
                         for subject in subject_names:
                             if subject == 'हिंदी/संस्कृत':
                                 mark = hindi_sanskrit_mark
