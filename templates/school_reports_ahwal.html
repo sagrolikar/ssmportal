@@ -601,6 +601,7 @@
                                 <div class="col-md-3">
                                     <label class="form-label fw-bold">वर्ष:</label>
                                     <select class="form-select" id="secondTermYear">
+                                        <option value="2025-26" selected>2025-26</option>
                                         <option value="2024-25">2024-25</option>
                                         <option value="2023-24">2023-24</option>
                                     </select>
@@ -3153,11 +3154,11 @@
                 
                 if (examType === 'प्रथम सत्र') {
                     classValue = document.getElementById('firstTermClass').value || getCurrentClass();
-                    year = document.getElementById('firstTermYear').value || '2024-25';
+                    year = document.getElementById('firstTermYear').value || '2025-26';
                     actualExamType = 'प्रथम सत्र परीक्षा';
                 } else if (examType === 'द्वितीय सत्र') {
                     classValue = document.getElementById('secondTermClass').value || getCurrentClass(); 
-                    year = document.getElementById('secondTermYear').value || '2024-25';
+                    year = document.getElementById('secondTermYear').value || '2025-26';
                     actualExamType = 'द्वितीय सत्र परीक्षा';
                 }
                 
@@ -3230,11 +3231,11 @@
                 
                 if (activeTab && activeTab.getAttribute('data-bs-target') === '#first-term') {
                     classValue = document.getElementById('firstTermClass').value || getCurrentClass();
-                    year = document.getElementById('firstTermYear').value || '2024-25';
+                    year = document.getElementById('firstTermYear').value || '2025-26';
                     actualExamType = 'प्रथम सत्र परीक्षा';
                 } else if (activeTab && activeTab.getAttribute('data-bs-target') === '#second-term') {
                     classValue = document.getElementById('secondTermClass').value || getCurrentClass(); 
-                    year = document.getElementById('secondTermYear').value || '2024-25';
+                    year = document.getElementById('secondTermYear').value || '2025-26';
                     actualExamType = 'द्वितीय सत्र परीक्षा';
                 } else {
                     // Default fallback
@@ -3242,8 +3243,8 @@
                         (document.getElementById('firstTermClass')?.value || getCurrentClass()) : 
                         (document.getElementById('secondTermClass')?.value || getCurrentClass());
                     year = examType === 'प्रथम सत्र' ? 
-                        (document.getElementById('firstTermYear')?.value || '2024-25') : 
-                        (document.getElementById('secondTermYear')?.value || '2024-25');
+                        (document.getElementById('firstTermYear')?.value || '2025-26') : 
+                        (document.getElementById('secondTermYear')?.value || '2025-26');
                     actualExamType = examType;
                 }
                 

@@ -5411,6 +5411,17 @@ def get_class_marks_intelligent():
                         allowed_subjects_original.add(normalized)
                         allowed_subjects_lower[normalized.lower()] = normalized
                 
+                # 🔥 For 6th-8th: if इतिहास or भूगोल are configured, also allow the combined 'सा. शास्त्र'
+                if class_number >= 6 and class_number <= 8:
+                    if 'इतिहास' in allowed_subjects_original or 'भूगोल' in allowed_subjects_original:
+                        allowed_subjects_original.add('सा. शास्त्र')
+                        allowed_subjects_lower['सा. शास्त्र'] = 'सा. शास्त्र'
+                # 🔥 For 5th: if परिसर अ.१ or परिसर अ.२ are configured, also allow 'सा. शास्त्र'
+                if class_number == 5:
+                    if any('परिसर' in s for s in allowed_subjects_original):
+                        allowed_subjects_original.add('सा. शास्त्र')
+                        allowed_subjects_lower['सा. शास्त्र'] = 'सा. शास्त्र'
+                
                 print(f"📋 Subject Management configured (merged): {allowed_subjects_original}")
                 
                 # Filter subjects_list with case-insensitive matching
