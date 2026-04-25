@@ -55,19 +55,21 @@
         .page-container {
             display: flex;
             width: 277mm;
-            min-height: 190mm;
+            height: 193mm;
             margin: 0 auto;
             background: white;
-            gap: 4mm;
+            gap: 3mm;
         }
 
         .report-card {
-            width: 136mm;
+            width: 137mm;
+            height: 193mm;
             border: 2px solid #1e5ba8;
             background: white;
             display: flex;
             flex-direction: column;
             flex-shrink: 0;
+            overflow: hidden;
         }
 
         .header-section {
@@ -89,15 +91,15 @@
         }
 
         .school-name {
-            font-size: 13px;
+            font-size: 17px;
             font-weight: 700;
-            letter-spacing: 0.3px;
+            letter-spacing: 0.5px;
             text-transform: uppercase;
-            margin-bottom: 1px;
+            margin-bottom: 2px;
         }
 
         .school-subtitle {
-            font-size: 6.5px;
+            font-size: 7px;
             font-weight: 500;
             margin-bottom: 2px;
         }
@@ -149,7 +151,6 @@
 
         .marks-section {
             padding: 5px 8px;
-            flex: 1;
         }
 
         .exam-header-box {
@@ -240,6 +241,7 @@
             border-top: 1px solid #ddd;
             -webkit-print-color-adjust: exact !important;
             print-color-adjust: exact !important;
+            flex: 1;
         }
 
         .result-title {
