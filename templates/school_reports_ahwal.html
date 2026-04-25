@@ -4267,6 +4267,16 @@
                         else failedStudents++;
                     }
                     
+                    // Determine if class is 1st-8th (use combined both-term report)
+                    const stdNum2 = parseInt(standard);
+                    const isBothTermClass = (stdNum2 >= 1 && stdNum2 <= 8);
+                    const printUrl2 = isBothTermClass
+                        ? `/school-reports/progress-report-both/${student.roll}`
+                        : `/school-reports/progress-report/${student.roll}?exam_type=${termTypeSecond}`;
+                    const pdfUrl2 = isBothTermClass
+                        ? `/school-reports/progress-report-both/${student.roll}?download=pdf`
+                        : `/school-reports/progress-report/${student.roll}?exam_type=${termTypeSecond}&download=pdf`;
+
                     reportHTML += `
                             <td><strong>${totalMarks}</strong></td>
                             <td><strong>${percentage}%</strong></td>
@@ -4274,12 +4284,12 @@
                             <td><span class="badge bg-${result === 'उत्तीर्ण' ? 'success' : 'danger'}">${result}</span></td>
                             <td>
                                 <div class="btn-group btn-group-sm" role="group">
-                                    <a href="/school-reports/progress-report/${student.roll}?exam_type=${termTypeSecond}" 
-                                       target="_blank" class="btn btn-outline-success btn-sm" title="Progress Card Print">
+                                    <a href="${printUrl2}" 
+                                       target="_blank" class="btn btn-outline-success btn-sm" title="${isBothTermClass ? 'दोन्ही सत्र Progress Card Print' : 'Progress Card Print'}">
                                         <i class="fas fa-print"></i>
                                     </a>
-                                    <a href="/school-reports/progress-report/${student.roll}?exam_type=${termTypeSecond}&download=pdf" 
-                                       target="_blank" class="btn btn-outline-danger btn-sm" title="Progress Card PDF">
+                                    <a href="${pdfUrl2}" 
+                                       target="_blank" class="btn btn-outline-danger btn-sm" title="${isBothTermClass ? 'दोन्ही सत्र Progress Card PDF' : 'Progress Card PDF'}">
                                         <i class="fas fa-file-pdf"></i>
                                     </a>
                                     <a href="/school-reports/sanchaika/${student.roll}?class=${encodeURIComponent(teacherClass)}" 

@@ -7277,6 +7277,243 @@ def progress_report_card(roll_no):
     # Regular HTML view
     return render_template('progress_report_card.html', student=student, current_time=current_time, school_address=school_address)
 
+
+@app.route('/school-reports/progress-report-both/<int:roll_no>')
+def progress_report_card_both(roll_no):
+    """Combined Progress Report - Both First and Second Term on one page (1st-8th only)"""
+    import json, os, glob as glob_module
+    from datetime import datetime
+    from sqlalchemy import and_
+
+    teacher_id = session.get('teacher_username', 'unknown')
+    teacher_class = session.get('teacher_class', '5th A')
+    temp_dir = 'temp_uploads'
+    dept_code = session.get('teacher_department') or session.get('logged_in_department', 'SCSHS')
+
+    class_parts = teacher_class.split(' ')
+    standard = class_parts[0] if class_parts else '5th'
+    division = class_parts[1] if len(class_parts) > 1 else 'A'
+
+    if dept_code == 'JBS':
+        school_name = 'संस्कृति संवर्धन मंडळ'
+        school_address = 'Shri Chhatrapati Shivaji Junior Basic School Sagroli Tq.Biloli Dist.Nanded. 431731'
+    elif dept_code == 'SCSSV':
+        school_name = 'संस्कृति संवर्धन मंडळ'
+        school_address = 'Rajarshi Shri Chhatrapati Shahu Sainiki Vidyalay Sagroli Tq.Biloli Dist.Nanded. 431731'
+    else:
+        school_name = 'संस्कृति संवर्धन मंडळ'
+        school_address = 'Shri Chhatrapati Shivaji Highschool & Jr. College Shardanager Sagroli Tq.Biloli Dist.Nanded. 431731'
+
+    # Load student info
+    student_data = None
+    try:
+        division_variants = [division]
+        student_class_record = StudentData.query.filter(
+            and_(
+                StudentData.standard == standard,
+                StudentData.division.in_(division_variants),
+                StudentData.department == dept_code,
+                StudentData.is_active == True
+            )
+        ).first()
+        if student_class_record:
+            students_list = json.loads(student_class_record.student_json_data)
+            if roll_no <= len(students_list):
+                student_data = students_list[roll_no - 1]
+    except Exception as e:
+        print(f"❌ Error loading StudentData: {e}")
+
+    if not student_data:
+        try:
+            teacher_files = glob_module.glob(os.path.join(temp_dir, f'students_{teacher_id}_*.json'))
+            if teacher_files:
+                with open(teacher_files[0], 'r', encoding='utf-8') as f:
+                    uploaded_data = json.load(f)
+                if roll_no <= len(uploaded_data):
+                    student_data = uploaded_data[roll_no - 1]
+        except Exception as e:
+            print(f"❌ Error loading uploaded file: {e}")
+
+    def build_subjects_for_term(marks_data, exam_type_for_query, standard, division, dept_code, uses_akarik):
+        """Build subjects list for a given term using Subject Management and marks data"""
+        subject_list = Subject.query.filter(
+            and_(
+                Subject.standard == standard,
+                Subject.division == division,
+                Subject.exam_type == exam_type_for_query,
+                Subject.department == dept_code,
+                Subject.is_active == True
+            )
+        ).order_by(Subject.id).all()
+
+        subjects = []
+        if not subject_list:
+            return subjects
+
+        parisar_1_data = None
+        parisar_2_data = None
+        itihas_data = None
+        bhugol_data = None
+
+        for subject_obj in subject_list:
+            subject_name = subject_obj.name
+            subject_max_marks = subject_obj.max_marks or 100
+
+            if marks_data and subject_name in marks_data:
+                if uses_akarik and isinstance(marks_data[subject_name], dict):
+                    mark = marks_data[subject_name]['marks']
+                    db_grade = marks_data[subject_name]['grade'] or get_grade(mark, subject_max_marks)
+                    grade = convert_marathi_grade_to_english(db_grade)
+                else:
+                    mark = marks_data[subject_name]
+                    grade = get_grade(mark, subject_max_marks) if mark != -1 else 'A'
+            else:
+                mark = 0
+                grade = get_grade(0, subject_max_marks)
+
+            # परिसर अ.१ + परिसर अ.२ combining (5th)
+            if standard == '5th' and 'परिसर अ.१' in subject_name:
+                parisar_1_data = {'marks': mark if mark != -1 else 0, 'max_marks': subject_max_marks, 'grade': grade}
+                continue
+            elif standard == '5th' and 'परिसर अ.२' in subject_name:
+                parisar_2_data = {'marks': mark if mark != -1 else 0, 'max_marks': subject_max_marks, 'grade': grade}
+                continue
+            # इतिहास + भूगोल combining (6th-8th)
+            elif subject_name == 'इतिहास':
+                itihas_data = {'marks': mark if mark != -1 else 0, 'max_marks': subject_max_marks, 'grade': grade}
+                continue
+            elif subject_name == 'भूगोल':
+                bhugol_data = {'marks': mark if mark != -1 else 0, 'max_marks': subject_max_marks, 'grade': grade}
+                continue
+
+            is_grade_only = subject_obj.max_marks == 0 if subject_obj.max_marks is not None else False
+            subjects.append({
+                'name': subject_name,
+                'marks': mark if mark != 'A' else 'A',
+                'max_marks': subject_max_marks,
+                'grade': grade,
+                'is_grade_only': is_grade_only
+            })
+
+        # Add combined परिसर
+        if parisar_1_data and parisar_2_data:
+            combined_marks = parisar_1_data['marks'] + parisar_2_data['marks']
+            combined_max = parisar_1_data['max_marks'] + parisar_2_data['max_marks']
+            subjects.append({'name': 'परिसर अ.', 'marks': combined_marks, 'max_marks': combined_max,
+                             'grade': get_grade(combined_marks, combined_max), 'is_grade_only': False})
+        elif parisar_1_data:
+            subjects.append({'name': 'परिसर अ.', 'marks': parisar_1_data['marks'], 'max_marks': parisar_1_data['max_marks'],
+                             'grade': parisar_1_data['grade'], 'is_grade_only': False})
+
+        # Add combined इतिहास व भूगोल
+        if itihas_data and bhugol_data:
+            combined_marks = itihas_data['marks'] + bhugol_data['marks']
+            combined_max = itihas_data['max_marks'] + bhugol_data['max_marks']
+            subjects.append({'name': 'इतिहास व भूगोल', 'marks': combined_marks, 'max_marks': combined_max,
+                             'grade': get_grade(combined_marks, combined_max), 'is_grade_only': False})
+        elif itihas_data:
+            subjects.append({'name': 'इतिहास', 'marks': itihas_data['marks'], 'max_marks': itihas_data['max_marks'],
+                             'grade': itihas_data['grade'], 'is_grade_only': False})
+        elif bhugol_data:
+            subjects.append({'name': 'भूगोल', 'marks': bhugol_data['marks'], 'max_marks': bhugol_data['max_marks'],
+                             'grade': bhugol_data['grade'], 'is_grade_only': False})
+
+        return subjects
+
+    def compute_result(subjects, standard):
+        total_marks = sum(s['marks'] for s in subjects if s['marks'] != 'A' and not s.get('is_grade_only', False))
+        max_total = sum(s['max_marks'] for s in subjects if not s.get('is_grade_only', False))
+        percentage = round((total_marks / max_total) * 100, 2) if max_total > 0 else 0
+        standard_num = int(standard.replace('th','').replace('st','').replace('nd','').replace('rd',''))
+        has_failed = any(
+            isinstance(s['marks'], (int, float)) and s['marks'] < 35 and not s.get('is_grade_only', False) and s['marks'] != 'A'
+            for s in subjects
+        )
+        if 5 <= standard_num <= 10 and has_failed:
+            pass_fail = 'FAIL'
+        elif percentage >= 35:
+            pass_fail = 'PASS'
+        else:
+            pass_fail = 'FAIL'
+        if percentage >= 60:
+            div_result = 'First'
+        elif percentage >= 45:
+            div_result = 'Second'
+        elif percentage >= 33:
+            div_result = 'Third'
+        else:
+            div_result = 'Fail'
+        return total_marks, max_total, percentage, pass_fail, div_result
+
+    standard_num = int(standard.replace('th','').replace('st','').replace('nd','').replace('rd',''))
+    uses_akarik = (1 <= standard_num <= 8)
+
+    # Load marks for both terms
+    marks_first = load_first_term_marks(roll_no, teacher_class)
+    marks_second = load_second_term_marks(roll_no, teacher_class)
+
+    exam_type_first = 'अकारिक व संकलित - प्रथम सत्र' if uses_akarik else 'प्रथम सत्र'
+    exam_type_second = 'अकारिक व संकलित - द्वितीय सत्र' if uses_akarik else 'द्वितीय सत्र'
+
+    subjects_first = build_subjects_for_term(marks_first, exam_type_first, standard, division, dept_code, uses_akarik)
+    subjects_second = build_subjects_for_term(marks_second, exam_type_second, standard, division, dept_code, uses_akarik)
+
+    total_first, max_first, pct_first, pf_first, div_first = compute_result(subjects_first, standard) if subjects_first else (0, 0, 0, 'N/A', 'N/A')
+    total_second, max_second, pct_second, pf_second, div_second = compute_result(subjects_second, standard) if subjects_second else (0, 0, 0, 'N/A', 'N/A')
+
+    common_info = {
+        'roll_no': roll_no,
+        'name': student_data.get('marathi_name', student_data.get('english_name', f'Student {roll_no}')) if student_data else f'Student {roll_no}',
+        'standard': f"{standard} {division}",
+        'father_name': student_data.get('father_name_marathi', student_data.get('father_name_english', 'N/A')) if student_data else 'N/A',
+        'mother_name': student_data.get('mother_name_marathi', student_data.get('mother_name_english', 'N/A')) if student_data else 'N/A',
+        'academic_year': '2024-25',
+        'child_id': student_data.get('child_id', 'N/A') if student_data else 'N/A',
+        'aadhar_no': student_data.get('aadhar_no', 'N/A') if student_data else 'N/A',
+        'address': student_data.get('address', 'N/A') if student_data else 'N/A',
+        'dob': student_data.get('dob', 'N/A') if student_data else 'N/A',
+        'dob_word': student_data.get('dob_word', 'N/A') if student_data else 'N/A',
+        'school_name': school_name,
+        'school_address': school_address,
+        'profile_logo': get_profile_name('logo_path', '', teacher_class),
+        'teacher_name': get_profile_name('teacher_name', session.get('teacher_name', 'शिक्षक'), teacher_class),
+        'principal_name': get_profile_name('principal_name', 'प्राचार्य', teacher_class),
+    }
+
+    student_first = dict(common_info, subjects=subjects_first, exam_type='प्रथम सत्र परीक्षा',
+                         total_marks=total_first, max_total=max_first, percentage=pct_first,
+                         pass_fail_result=pf_first, division_result=div_first)
+    student_second = dict(common_info, subjects=subjects_second, exam_type='द्वितीय सत्र परीक्षा',
+                          total_marks=total_second, max_total=max_second, percentage=pct_second,
+                          pass_fail_result=pf_second, division_result=div_second)
+
+    now = datetime.now()
+    current_time = now.strftime('%d/%m/%Y, %I:%M:%S %p').lstrip('0').replace(' 0', ' ').lower()
+
+    download_pdf = request.args.get('download') == 'pdf'
+    if download_pdf:
+        try:
+            from flask import make_response
+            import weasyprint
+            from urllib.parse import quote
+            html_content = render_template('progress_report_card_combined.html',
+                                           student_first=student_first, student_second=student_second,
+                                           current_time=current_time, is_pdf=True)
+            pdf = weasyprint.HTML(string=html_content, base_url=request.base_url).write_pdf()
+            response = make_response(pdf)
+            response.headers['Content-Type'] = 'application/pdf'
+            safe_filename = f'Progress_Report_Both_Roll_{roll_no}.pdf'
+            encoded_name = quote(f'Progress_Report_Both_{common_info["name"]}_{roll_no}.pdf')
+            response.headers['Content-Disposition'] = f'inline; filename="{safe_filename}"; filename*=UTF-8\'\'{encoded_name}'
+            return response
+        except Exception as e:
+            print(f"Combined Progress Report PDF error: {e}")
+
+    return render_template('progress_report_card_combined.html',
+                           student_first=student_first, student_second=student_second,
+                           current_time=current_time)
+
+
 def is_class_name(text):
     """Check if text looks like a class name (e.g., '9A', '5th A', '10th B')"""
     import re
