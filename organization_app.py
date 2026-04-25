@@ -5784,9 +5784,10 @@ def get_class_marks_intelligent():
                     if any(part in allowed_subjects_original or part.lower() in allowed_subjects_lower for part in ['विज्ञान भाग १', 'विज्ञान भाग २', 'विज्ञान भाग 1', 'विज्ञान भाग 2', 'विज्ञान 2']):
                         allowed_subjects_original.add('विज्ञान')
                         allowed_subjects_lower['विज्ञान'] = 'विज्ञान'
-                    if any(part in allowed_subjects_original or part.lower() in allowed_subjects_lower for part in ['हिंदी', 'संस्कृत']):
+                    if any(part in allowed_subjects_original or part.lower() in allowed_subjects_lower for part in ['हिंदी', 'संस्कृत', 'hindi', 'sanskrit']):
                         allowed_subjects_original.add('हिंदी/संस्कृत')
                         allowed_subjects_lower['हिंदी/संस्कृत'] = 'हिंदी/संस्कृत'
+                        allowed_subjects_lower['hindi/sanskrit'] = 'हिंदी/संस्कृत'
                     if any(part in allowed_subjects_original or part.lower() in allowed_subjects_lower for part in ['Marathi', 'मराठी']):
                         allowed_subjects_original.add('Marathi')
                         allowed_subjects_lower['marathi'] = 'Marathi'
