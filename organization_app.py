@@ -6692,10 +6692,6 @@ def progress_report_card(roll_no):
             geography_eng_data = None  # Geography (English)
             hindi_data = None
             sanskrit_data = None
-            hindi_data = None
-            sanskrit_data = None
-            hindi_data = None
-            sanskrit_data = None
             
             for subject_obj in subject_list:
                 subject_name = subject_obj.name
@@ -6985,7 +6981,7 @@ def progress_report_card(roll_no):
                     'grade': bhugol_data['grade']
                 })
             
-            # For 9th-10th: Combine गणित भाग १ + गणित भाग २ = गणित
+            # For 9th-10th: Combine हिंदी + संस्कृत = हिंदी/संस्कृत
             if (standard == '9th' or standard == '10th') and (hindi_data or sanskrit_data):
                 combined_marks = (hindi_data['marks'] if hindi_data else 0) + (sanskrit_data['marks'] if sanskrit_data else 0)
                 combined_max = (hindi_data['max_marks'] if hindi_data else 0) + (sanskrit_data['max_marks'] if sanskrit_data else 0)
@@ -6998,6 +6994,8 @@ def progress_report_card(roll_no):
                         'grade': combined_grade
                     })
                     print(f"✅ [9th-10th] Combined हिंदी + संस्कृत = हिंदी/संस्कृत ({combined_marks}/{combined_max}, {combined_grade})")
+
+            # For 9th-10th: Combine गणित भाग १ + गणित भाग २ = गणित
             if (standard == '9th' or standard == '10th') and ganit_bhag_1_data and ganit_bhag_2_data:
                 combined_marks = ganit_bhag_1_data['marks'] + ganit_bhag_2_data['marks']
                 combined_max = ganit_bhag_1_data['max_marks'] + ganit_bhag_2_data['max_marks']
@@ -7010,20 +7008,6 @@ def progress_report_card(roll_no):
                     'grade': combined_grade
                 })
                 print(f"✅ [9th-10th] Combined गणित भाग १ ({ganit_bhag_1_data['marks']}) + गणित भाग २ ({ganit_bhag_2_data['marks']}) = गणित ({combined_marks}/{combined_max}, {combined_grade})")
-            if (standard == '9th' or standard == '10th') and (hindi_data or sanskrit_data):
-                hindi_marks = hindi_data['marks'] if hindi_data else 0
-                sanskrit_marks = sanskrit_data['marks'] if sanskrit_data else 0
-                combined_marks = hindi_marks + sanskrit_marks
-                combined_max = (hindi_data['max_marks'] if hindi_data else 0) + (sanskrit_data['max_marks'] if sanskrit_data else 0)
-                if combined_max > 0:
-                    combined_grade = get_grade(combined_marks, combined_max)
-                    subjects.append({
-                        'name': 'हिंदी/संस्कृत',
-                        'marks': combined_marks,
-                        'max_marks': combined_max,
-                        'grade': combined_grade
-                    })
-                    print(f"✅ [9th-10th] Combined हिंदी ({hindi_marks}) + संस्कृत ({sanskrit_marks}) = हिंदी/संस्कृत ({combined_marks}/{combined_max}, {combined_grade})")
             elif (standard == '9th' or standard == '10th') and ganit_bhag_1_data:
                 # Only गणित भाग १ exists
                 subjects.append({
