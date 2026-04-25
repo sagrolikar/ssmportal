@@ -4121,8 +4121,10 @@
                 
                 // Combine subjects for display
                 if (mathsPart1Name_st || mathsPart2Name_st) {
-                    subjects = subjects.filter(s => !mathsPart1_st.includes(s) && !mathsPart2_st.includes(s) && s !== 'Mathematics');
-                    subjects.push('Mathematics');
+                    subjects = subjects.filter(s => !mathsPart1_st.includes(s) && !mathsPart2_st.includes(s));
+                    if (!subjects.includes('Mathematics')) {
+                        subjects.push('Mathematics');
+                    }
                     console.log('✅ [Second Term] Combined Maths I/II → Mathematics');
                 }
                 if (sciencePart1Name_st || sciencePart2Name_st) {
