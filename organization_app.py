@@ -5140,18 +5140,22 @@ def get_second_term_marks():
         division = request.args.get('division', 'A')
         subject = request.args.get('subject')  # Optional for backward compatibility
         
+        # 🔥 Department isolation - get current dept from session
+        current_dept = session.get('teacher_department', session.get('department', 'SCSHS'))
+        
         # If subject is provided, return single subject marks (old behavior)
         if subject:
-            print(f"🔍 Loading second term marks from DATABASE: {standard} {division} {subject}")
+            print(f"🔍 Loading second term marks from DATABASE: {standard} {division} {subject} (dept={current_dept})")
             
             marks_entries = SecondTermMarks.query.filter_by(
                 standard=standard,
                 division=division,
-                subject=subject
+                subject=subject,
+                department=current_dept  # 🔥 Department isolation
             ).all()
             
             if not marks_entries:
-                print(f"❌ No second term marks found for {standard} {division} {subject}")
+                print(f"❌ No second term marks found for {standard} {division} {subject} (dept={current_dept})")
                 return jsonify({'students': []}), 200
             
             students = []
@@ -5169,11 +5173,12 @@ def get_second_term_marks():
             return jsonify({'students': students})
         
         # If no subject, return ALL subjects marks grouped by student (for class report)
-        print(f"🔍 Loading ALL second term marks from DATABASE: {standard} {division}")
+        print(f"🔍 Loading ALL second term marks from DATABASE: {standard} {division} (dept={current_dept})")
         
         marks_entries = SecondTermMarks.query.filter_by(
             standard=standard,
-            division=division
+            division=division,
+            department=current_dept  # 🔥 Department isolation
         ).all()
         
         if not marks_entries:
@@ -8386,12 +8391,16 @@ def delete_student_marks(roll_no):
             
             print(f"🗑️ DATABASE DELETE: Roll {roll_no}, Standard {standard}, Division {division}, Tab {tab_id}")
             
+            # 🔥 Department isolation for delete
+            teacher_dept_del = session.get('teacher_department', 'SCSHS')
+            
             if tab_id == '#unitTest':
                 # Delete from GhatakMarks only
                 db_deleted = GhatakMarks.query.filter_by(
                     roll_no=str(roll_no),
                     standard=standard,
-                    division=division
+                    division=division,
+                    department=teacher_dept_del
                 ).delete()
                 print(f"   - GhatakMarks: {db_deleted} rows deleted")
                 
@@ -8400,7 +8409,8 @@ def delete_student_marks(roll_no):
                 db_deleted = FirstTermMarks.query.filter_by(
                     roll_no=str(roll_no),
                     standard=standard,
-                    division=division
+                    division=division,
+                    department=teacher_dept_del
                 ).delete()
                 print(f"   - FirstTermMarks: {db_deleted} rows deleted")
                 
@@ -8409,7 +8419,8 @@ def delete_student_marks(roll_no):
                 db_deleted = SecondTermMarks.query.filter_by(
                     roll_no=str(roll_no),
                     standard=standard,
-                    division=division
+                    division=division,
+                    department=teacher_dept_del
                 ).delete()
                 print(f"   - SecondTermMarks: {db_deleted} rows deleted")
             
@@ -8600,25 +8611,31 @@ def delete_student_exam_participation(roll_no):
             if not teacher_standard.endswith('th'):
                 teacher_standard = f'{teacher_standard}th'
             
+            # 🔥 Department isolation for delete
+            teacher_dept_all = session.get('teacher_department', 'SCSHS')
+            
             # Delete from GhatakMarks
             ghatak_deleted = GhatakMarks.query.filter_by(
                 roll_no=str(roll_no),
                 standard=teacher_standard,
-                division=teacher_division
+                division=teacher_division,
+                department=teacher_dept_all
             ).delete()
             
             # Delete from FirstTermMarks
             first_deleted = FirstTermMarks.query.filter_by(
                 roll_no=str(roll_no),
                 standard=teacher_standard,
-                division=teacher_division
+                division=teacher_division,
+                department=teacher_dept_all
             ).delete()
             
             # Delete from SecondTermMarks
             second_deleted = SecondTermMarks.query.filter_by(
                 roll_no=str(roll_no),
                 standard=teacher_standard,
-                division=teacher_division
+                division=teacher_division,
+                department=teacher_dept_all
             ).delete()
             
             db.session.commit()
@@ -9588,7 +9605,10 @@ def save_second_term_marks():
                 'message': 'Subject, Standard, and Division are required!'
             }), 400
         
-        print(f"DEBUG: Saving Second Term marks to DATABASE - {subject}, {standard} {division}")
+        # 🔥 Get department from session for department isolation
+        current_dept = session.get('teacher_department', 'SCSHS')
+        
+        print(f"DEBUG: Saving Second Term marks to DATABASE - {subject}, {standard} {division} (dept={current_dept})")
         print(f"DEBUG: {len(marks_data)} students' marks to save")
         
         # Enable incremental marks entry - allow adding new marks without clearing existing ones
@@ -9603,12 +9623,13 @@ def save_second_term_marks():
             
             # Only save if marks were actually entered (not empty)
             if marks_value is not None and marks_value != '':
-                # Check if this student already has marks for this subject
+                # Check if this student already has marks for this subject (with department isolation)
                 existing_mark = SecondTermMarks.query.filter_by(
                     roll_no=roll_no,
                     standard=standard,
                     division=division,
-                    subject=subject
+                    subject=subject,
+                    department=current_dept  # 🔥 Department isolation
                 ).first()
                 
                 if existing_mark:
@@ -9618,7 +9639,7 @@ def save_second_term_marks():
                     existing_mark.status = 'A' if marks_value == 0 else student.get('status', 'उत्तीर्ण')
                     print(f"DEBUG: Updated marks for roll {roll_no}")
                 else:
-                    # Create new mark entry
+                    # Create new mark entry with department isolation
                     grade = 'A' if marks_value == 0 else student.get('grade', 'A+')
                     status = 'A' if marks_value == 0 else student.get('status', 'उत्तीर्ण')
                     
@@ -9630,7 +9651,8 @@ def save_second_term_marks():
                         subject=subject,
                         marks=marks_value,
                         grade=grade,
-                        status=status
+                        status=status,
+                        department=current_dept  # 🔥 Department isolation
                     )
                     db.session.add(mark_entry)
                     print(f"DEBUG: Added new marks for roll {roll_no}")
@@ -10744,7 +10766,10 @@ def clear_tab_specific_marks():
         standard = data.get('standard', '5th')
         division = data.get('division', 'A')
         
-        print(f"DEBUG: Clearing {tab_type} marks from DATABASE for {test_no}, {standard} {division}")
+        # 🔥 Department isolation
+        current_dept = session.get('teacher_department', 'SCSHS')
+        
+        print(f"DEBUG: Clearing {tab_type} marks from DATABASE for {test_no}, {standard} {division} (dept={current_dept})")
         
         deleted_count = 0
         
@@ -10768,7 +10793,8 @@ def clear_tab_specific_marks():
             # Clear first term marks
             marks_to_delete = FirstTermMarks.query.filter_by(
                 standard=standard,
-                division=division
+                division=division,
+                department=current_dept  # 🔥 Department isolation
             ).all()
             deleted_count = len(marks_to_delete)
             
@@ -10776,13 +10802,14 @@ def clear_tab_specific_marks():
                 db.session.delete(mark)
             
             db.session.commit()
-            print(f"✅ Cleared {deleted_count} First Term marks from DATABASE")
+            print(f"✅ Cleared {deleted_count} First Term marks from DATABASE (dept={current_dept})")
             
         elif tab_type == 'dvitiya_satra':
             # Clear second term marks
             marks_to_delete = SecondTermMarks.query.filter_by(
                 standard=standard,
-                division=division
+                division=division,
+                department=current_dept  # 🔥 Department isolation
             ).all()
             deleted_count = len(marks_to_delete)
             
@@ -12089,12 +12116,14 @@ def download_filtered_sms_sheet():
                         
                         elif exam_type == 'द्वितीय सत्र':
                             # द्वितीय सत्र: Same combination logic
+                            sms_dept = session.get('teacher_department', 'SCSHS')
                             marks_records = SecondTermMarks.query.filter_by(
                                 standard=table_standard,
                                 division=table_division,
-                                roll_no=roll_no
+                                roll_no=roll_no,
+                                department=sms_dept  # 🔥 Department isolation
                             ).all()
-                            print(f"🔍 Querying SecondTermMarks for {table_standard} {table_division} Roll {roll_no}")
+                            print(f"🔍 Querying SecondTermMarks for {table_standard} {table_division} Roll {roll_no} (dept={sms_dept})")
                             
                             for record in marks_records:
                                 raw_marks[record.subject] = record.marks
