@@ -6692,6 +6692,7 @@ def progress_report_card(roll_no):
             geography_eng_data = None  # Geography (English)
             hindi_data = None
             sanskrit_data = None
+            first_term_cache = None
             
             for subject_obj in subject_list:
                 subject_name = subject_obj.name
@@ -6712,6 +6713,17 @@ def progress_report_card(roll_no):
                 else:
                     mark = 0
                     grade = get_grade(0, subject_max_marks)
+
+                if standard == '9th' and exam_type == 'second':
+                    if first_term_cache is None:
+                        first_term_cache = load_first_term_marks(roll_no, teacher_class) or {}
+                    first_term_value = first_term_cache.get(subject_name, 0)
+                    if isinstance(first_term_value, dict):
+                        first_term_value = first_term_value.get('marks', 0)
+                    if isinstance(first_term_value, (int, float)):
+                        if mark != -1:
+                            mark = int((first_term_value + mark) / 2)
+                            grade = get_grade(mark, subject_max_marks)
                 
                 # For 9th-10th: Store हिंदी and संस्कृत separately for combining
                 if (standard == '9th' or standard == '10th') and subject_name in ['हिंदी', 'Hindi']:
