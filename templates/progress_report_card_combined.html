@@ -91,11 +91,23 @@
         }
 
         .school-name {
-            font-size: 17px;
-            font-weight: 700;
-            letter-spacing: 0.5px;
-            text-transform: uppercase;
+            font-size: 20px;
+            font-weight: 800;
+            letter-spacing: 0.2px;
             margin-bottom: 1px;
+            line-height: 1.05;
+        }
+
+        .school-name-top {
+            display: block;
+            font-size: 14px;
+            font-weight: 700;
+        }
+
+        .school-name-bottom {
+            display: block;
+            font-size: 22px;
+            font-weight: 800;
         }
 
         .school-inst-name {
@@ -351,7 +363,10 @@
             {% if student.profile_logo %}
             <img src="{{ student.profile_logo }}" alt="Logo" class="school-logo">
             {% endif %}
-            <div class="school-name">{{ student.school_name or 'संस्कृति संवर्धन मंडळ' }}</div>
+            <div class="school-name">
+                <span class="school-name-top">संस्कृती संवर्धन मंडळ</span>
+                <span class="school-name-bottom">श्री छत्रपती शिवाजी हायस्कूल</span>
+            </div>
             <div class="school-inst-name">{{ school_inst_name or '' }}</div>
             <div class="school-subtitle">{{ school_location or student.school_address }}</div>
         </div>
