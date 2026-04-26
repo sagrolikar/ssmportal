@@ -7598,7 +7598,7 @@ def progress_report_card_both(roll_no):
                 continue
 
             _combined_grade_only = ['कला', 'कार्यानुभव', 'शा. शिक्षण']
-            is_grade_only = subject_name in _combined_grade_only
+            is_grade_only = (standard in ['9th', '10th']) and (subject_name in _combined_grade_only)
             subjects.append({
                 'name': subject_name,
                 'marks': 'A' if is_grade_only else (mark if mark != 'A' else 'A'),
