@@ -5851,7 +5851,8 @@ def date_to_words(date_str):
         from datetime import datetime
         ds = str(date_str).strip().split(' ')[0]
         dt = None
-        for fmt in ['%Y-%m-%d', '%d-%m-%Y', '%d/%m/%Y', '%Y/%m/%d']:
+        for fmt in ['%Y-%m-%d', '%d-%m-%Y', '%d/%m/%Y', '%Y/%m/%d',
+                    '%d.%m.%Y', '%Y.%m.%d', '%m/%d/%Y', '%m-%d-%Y']:
             try:
                 dt = datetime.strptime(ds, fmt)
                 break
