@@ -5895,19 +5895,42 @@ def aadhar_mask(aadhar_str):
 
 
 def get_student_rank(roll_no, standard, division, dept_code, term='second'):
-    """Calculate student's rank in class based on total marks for given term"""
+    """Calculate student's rank in class based on total marks for given term.
+    1st-8th: uses AkarikSankalitMarks table (akarik_total + sankalit_total1)
+    9th-12th: uses SecondTermMarks / FirstTermMarks (marks column, sum across subjects)
+    """
     try:
-        marks_entries = AkarikSankalitMarks.query.filter_by(
-            standard=standard,
-            division=division,
-            term=term,
-            department=dept_code
-        ).all()
+        # Detect class tier
+        high_classes = ['9th', '10th', '11th', '12th', '9', '10', '11', '12']
+        is_high = any(str(standard).strip().startswith(c) for c in high_classes)
+
         totals = {}
-        for entry in marks_entries:
-            r = str(entry.roll_no).strip()
-            total = (entry.akarik_total or 0) + (entry.sankalit_total1 or 0)
-            totals[r] = totals.get(r, 0) + total
+
+        if is_high:
+            # 9th-12th: use SecondTermMarks or FirstTermMarks
+            if term == 'first':
+                entries = FirstTermMarks.query.filter_by(
+                    standard=standard, division=division, department=dept_code
+                ).all()
+            else:
+                entries = SecondTermMarks.query.filter_by(
+                    standard=standard, division=division, department=dept_code
+                ).all()
+            for entry in entries:
+                r = str(entry.roll_no).strip()
+                m = entry.marks or 0
+                totals[r] = totals.get(r, 0) + m
+        else:
+            # 1st-8th: use AkarikSankalitMarks
+            entries = AkarikSankalitMarks.query.filter_by(
+                standard=standard, division=division,
+                term=term, department=dept_code
+            ).all()
+            for entry in entries:
+                r = str(entry.roll_no).strip()
+                total = (entry.akarik_total or 0) + (entry.sankalit_total1 or 0)
+                totals[r] = totals.get(r, 0) + total
+
         if not totals:
             return 'N/A'
         sorted_rolls = sorted(totals.keys(), key=lambda r: totals[r], reverse=True)
