@@ -5953,14 +5953,15 @@ def get_student_rank(roll_no, standard, division, dept_code, term='second'):
         ).all()
         totals = {}
         for entry in marks_entries:
-            r = entry.roll_no
+            r = str(entry.roll_no).strip()
             total = (entry.akarik_total or 0) + (entry.sankalit_total1 or 0)
             totals[r] = totals.get(r, 0) + total
         if not totals:
             return 'N/A'
         sorted_rolls = sorted(totals.keys(), key=lambda r: totals[r], reverse=True)
-        if int(roll_no) in sorted_rolls:
-            return sorted_rolls.index(int(roll_no)) + 1
+        roll_str = str(roll_no).strip()
+        if roll_str in sorted_rolls:
+            return sorted_rolls.index(roll_str) + 1
         return 'N/A'
     except Exception as e:
         print(f"⚠️ Rank calculation error: {e}")
