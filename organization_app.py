@@ -7391,7 +7391,7 @@ def progress_report_card(roll_no):
             'principal_name': get_profile_name('principal_name', 'प्राचार्य', teacher_class),
             'child_id': student_data.get('gr_no', student_data.get('student_id', student_data.get('child_id', 'N/A'))),
             'aadhar_no': aadhar_mask(student_data.get('aadhar_no', student_data.get('aadhar', ''))),
-            'address': student_data.get('address', 'N/A'),
+            'address': (lambda sd: (sd.get('address', '') or '') if (sd.get('address', '') or '').strip() not in ('', 'N/A', 'nan', 'None') else ', '.join(p for p in [sd.get('village', ''), sd.get('taluka', ''), sd.get('district', '')] if p and str(p).strip() not in ('', 'nan', 'None', 'N/A')))(student_data),
             'dob': student_data.get('dob', student_data.get('date_of_birth', 'N/A')),
             'dob_word': date_to_words(student_data.get('dob', student_data.get('date_of_birth', ''))),
             'rank': get_student_rank(roll_no, standard, division, session.get('teacher_department', 'SCSHS'), term=exam_type if exam_type in ['first', 'second'] else 'second')
@@ -7692,7 +7692,7 @@ def progress_report_card_both(roll_no):
         'academic_year': '2025-26',
         'child_id': student_data.get('gr_no', student_data.get('student_id', student_data.get('child_id', 'N/A'))) if student_data else 'N/A',
         'aadhar_no': aadhar_mask(student_data.get('aadhar_no', student_data.get('aadhar', '')) if student_data else ''),
-        'address': student_data.get('address', 'N/A') if student_data else 'N/A',
+        'address': (lambda sd: (sd.get('address', '') or '') if sd and (sd.get('address', '') or '').strip() not in ('', 'N/A', 'nan', 'None') else ', '.join(p for p in [sd.get('village', ''), sd.get('taluka', ''), sd.get('district', '')] if sd and p and str(p).strip() not in ('', 'nan', 'None', 'N/A')) if sd else '')(student_data),
         'dob': student_data.get('dob', student_data.get('date_of_birth', 'N/A')) if student_data else 'N/A',
         'dob_word': date_to_words(student_data.get('dob', student_data.get('date_of_birth', '')) if student_data else ''),
         'rank': get_student_rank(roll_no, standard, division, dept_code, term='second'),
