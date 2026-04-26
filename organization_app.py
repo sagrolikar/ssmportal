@@ -7303,6 +7303,11 @@ def progress_report_card(roll_no):
                     })
                 print(f"✅ Created {len(subjects)} subjects from marks data")
         
+        # Sort subjects: grade-only subjects (कला, कार्यानुभव, शा. शिक्षण) always go at the end
+        _grade_only_order = ['कला', 'कार्यानुभव', 'शा. शिक्षण']
+        subjects.sort(key=lambda s: (1 if s['name'] in _grade_only_order else 0,
+                                     _grade_only_order.index(s['name']) if s['name'] in _grade_only_order else 0))
+
         # Calculate totals (exclude grade-only subjects like कला, कार्यानुभव, शा. शिक्षण)
         total_marks = sum(s['marks'] for s in subjects if s['marks'] != 'A' and not s.get('is_grade_only', False))
         max_total = sum(s['max_marks'] for s in subjects if not s.get('is_grade_only', False))
@@ -7571,10 +7576,11 @@ def progress_report_card_both(roll_no):
                 bhugol_data = {'marks': mark if mark != -1 else 0, 'max_marks': subject_max_marks, 'grade': grade}
                 continue
 
-            is_grade_only = subject_obj.max_marks == 0 if subject_obj.max_marks is not None else False
+            _combined_grade_only = ['कला', 'कार्यानुभव', 'शा. शिक्षण']
+            is_grade_only = subject_name in _combined_grade_only
             subjects.append({
                 'name': subject_name,
-                'marks': mark if mark != 'A' else 'A',
+                'marks': 'A' if is_grade_only else (mark if mark != 'A' else 'A'),
                 'max_marks': subject_max_marks,
                 'grade': grade,
                 'is_grade_only': is_grade_only
@@ -7602,6 +7608,11 @@ def progress_report_card_both(roll_no):
         elif bhugol_data:
             subjects.append({'name': 'भूगोल', 'marks': bhugol_data['marks'], 'max_marks': bhugol_data['max_marks'],
                              'grade': bhugol_data['grade'], 'is_grade_only': False})
+
+        # Sort: कला, कार्यानुभव, शा. शिक्षण always go at the end
+        _grade_only_order = ['कला', 'कार्यानुभव', 'शा. शिक्षण']
+        subjects.sort(key=lambda s: (1 if s['name'] in _grade_only_order else 0,
+                                     _grade_only_order.index(s['name']) if s['name'] in _grade_only_order else 0))
 
         return subjects
 

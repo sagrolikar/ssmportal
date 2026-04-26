@@ -460,7 +460,6 @@
                 </div>
             </div>
             
-            {% set extra_subject_names = ['कला', 'कार्यानुभव', 'शा. शिक्षण'] %}
             <table class="marks-table">
                 <thead>
                     <tr>
@@ -472,10 +471,9 @@
                 </thead>
                 <tbody>
                     {% for subject in student.subjects %}
-                    {% if subject.name not in extra_subject_names %}
                     <tr>
                         <td class="subject-name">{{ subject.name }}</td>
-                        <td>{{ subject.max_marks }}</td>
+                        <td>{{ subject.max_marks if not subject.is_grade_only else '—' }}</td>
                         <td><strong>{{ subject.marks if subject.marks != 'A' else 'A' }}</strong></td>
                         <td>
                             {% if subject.grade and subject.grade != 'N/A' %}
@@ -485,7 +483,6 @@
                             {% endif %}
                         </td>
                     </tr>
-                    {% endif %}
                     {% endfor %}
                     
                     <tr class="total-row">
@@ -496,42 +493,6 @@
                     </tr>
                 </tbody>
             </table>
-
-            {% set has_extra = [] %}
-            {% for subject in student.subjects %}{% if subject.name in extra_subject_names %}{% set _ = has_extra.append(1) %}{% endif %}{% endfor %}
-            {% if has_extra %}
-            <table class="marks-table" style="margin-top:6px; border-top: 2px solid #3d8b37;">
-                <thead>
-                    <tr>
-                        <th colspan="4" style="text-align:center; background:#e8f5e9; color:#2e7d32; font-size:11px; padding:4px;">इतर विषय (Grade Only)</th>
-                    </tr>
-                    <tr>
-                        <th style="width:40%;">विषय</th>
-                        <th style="width:20%;">—</th>
-                        <th style="width:20%;">—</th>
-                        <th style="width:20%;">Grade</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for subject in student.subjects %}
-                    {% if subject.name in extra_subject_names %}
-                    <tr>
-                        <td class="subject-name">{{ subject.name }}</td>
-                        <td>—</td>
-                        <td>—</td>
-                        <td>
-                            {% if subject.grade and subject.grade != 'N/A' %}
-                            <span class="grade-badge grade-{{ subject.grade.replace('+', '-plus') }}">{{ subject.grade }}</span>
-                            {% else %}
-                            -
-                            {% endif %}
-                        </td>
-                    </tr>
-                    {% endif %}
-                    {% endfor %}
-                </tbody>
-            </table>
-            {% endif %}
         </div>
         
         <div class="result-section">
