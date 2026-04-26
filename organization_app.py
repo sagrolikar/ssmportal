@@ -5852,63 +5852,140 @@ def get_class_marks_intelligent():
         return jsonify({'error': str(e)}), 500
 
 def convert_marathi_grade_to_english(marathi_grade):
-    """Convert Marathi grade (अ 1, अ 2, ब 1, etc.) to English grade (A+, A, B+, B, C+, C, D)"""
+    """Convert Marathi grade (अ 1, अ 2, ब 1, etc.) to English grade (A1, A2, B1, B2, C1, C2, D)"""
     if not marathi_grade or marathi_grade == 'N/A':
         return 'N/A'
     
-    # Remove extra whitespace and convert to string
     grade_str = str(marathi_grade).strip()
     
-    # Exact mapping for Marathi grades
     grade_mapping = {
-        'अ 1': 'A+',
-        'अ 2': 'A',
-        'ब 1': 'B+',
-        'ब 2': 'B',
-        'क 1': 'C+',
-        'क 2': 'C',
+        'अ 1': 'A1',
+        'अ 2': 'A2',
+        'ब 1': 'B1',
+        'ब 2': 'B2',
+        'क 1': 'C1',
+        'क 2': 'C2',
         'ड': 'D',
-        'नापास': 'D'
+        'नापास': 'D',
+        # Old English format → new format
+        'A+': 'A1', 'A': 'A2', 'B+': 'B1', 'B': 'B2', 'C+': 'C1', 'C': 'C2',
     }
     
-    # Check exact match first
     if grade_str in grade_mapping:
         return grade_mapping[grade_str]
     
-    # If already in English format (A+, B+, etc.), return as is
-    if grade_str in ['A+', 'A', 'B+', 'B', 'C+', 'C', 'D']:
+    if grade_str in ['A1', 'A2', 'B1', 'B2', 'C1', 'C2', 'D']:
         return grade_str
     
-    # Fallback for unknown format
     return grade_str
 
+
+def date_to_words(date_str):
+    """Convert date string like '2015-02-07' to 'Seven February Two Thousand Fifteen'"""
+    if not date_str or str(date_str).strip() in ['N/A', '', 'nan', 'NaT', 'None']:
+        return 'N/A'
+    try:
+        from datetime import datetime
+        ds = str(date_str).strip().split(' ')[0]
+        dt = None
+        for fmt in ['%Y-%m-%d', '%d-%m-%Y', '%d/%m/%Y', '%Y/%m/%d']:
+            try:
+                dt = datetime.strptime(ds, fmt)
+                break
+            except Exception:
+                continue
+        if not dt:
+            return str(date_str)
+        
+        ones = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine',
+                'Ten', 'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen',
+                'Seventeen', 'Eighteen', 'Nineteen', 'Twenty', 'Twenty One', 'Twenty Two',
+                'Twenty Three', 'Twenty Four', 'Twenty Five', 'Twenty Six', 'Twenty Seven',
+                'Twenty Eight', 'Twenty Nine', 'Thirty', 'Thirty One']
+        months = ['', 'January', 'February', 'March', 'April', 'May', 'June',
+                  'July', 'August', 'September', 'October', 'November', 'December']
+        tens_w = ['', '', 'Twenty', 'Thirty', 'Forty', 'Fifty', 'Sixty', 'Seventy', 'Eighty', 'Ninety']
+        
+        def num_to_words(n):
+            if n == 0:
+                return 'Zero'
+            parts = []
+            th = n // 1000
+            h = (n % 1000) // 100
+            t = n % 100
+            if th:
+                parts.append(ones[th] + ' Thousand')
+            if h:
+                parts.append(ones[h] + ' Hundred')
+            if t > 0:
+                if t <= 20:
+                    parts.append(ones[t])
+                else:
+                    w = tens_w[t // 10]
+                    r = t % 10
+                    parts.append(w + (' ' + ones[r] if r else ''))
+            return ' '.join(parts)
+        
+        day_word = ones[dt.day] if dt.day <= 31 else str(dt.day)
+        return f"{day_word} {months[dt.month]} {num_to_words(dt.year)}"
+    except Exception:
+        return str(date_str)
+
+
+def aadhar_mask(aadhar_str):
+    """Mask Aadhar showing only last 4 digits: xxxxxxxx1234"""
+    if not aadhar_str or str(aadhar_str).strip() in ['N/A', '', 'nan', 'None']:
+        return 'N/A'
+    aadhar = str(aadhar_str).strip().replace(' ', '').replace('-', '')
+    if len(aadhar) >= 4:
+        return 'x' * (len(aadhar) - 4) + aadhar[-4:]
+    return aadhar
+
+
+def get_student_rank(roll_no, standard, division, dept_code, term='second'):
+    """Calculate student's rank in class based on total marks for given term"""
+    try:
+        marks_entries = AkarikSankalitMarks.query.filter_by(
+            standard=standard,
+            division=division,
+            term=term,
+            department=dept_code
+        ).all()
+        totals = {}
+        for entry in marks_entries:
+            r = entry.roll_no
+            total = (entry.akarik_total or 0) + (entry.sankalit_total1 or 0)
+            totals[r] = totals.get(r, 0) + total
+        if not totals:
+            return 'N/A'
+        sorted_rolls = sorted(totals.keys(), key=lambda r: totals[r], reverse=True)
+        if int(roll_no) in sorted_rolls:
+            return sorted_rolls.index(int(roll_no)) + 1
+        return 'N/A'
+    except Exception as e:
+        print(f"⚠️ Rank calculation error: {e}")
+        return 'N/A'
+
 def get_grade(marks, max_marks):
-    """Calculate grade based on percentage - 1st-10th classes new grade scale"""
+    """Calculate grade based on percentage - A1/A2/B1/B2/C1/C2/D scale"""
     try:
         if max_marks <= 0:
             return 'N/A'
-        
         percentage = (marks / max_marks) * 100
-        
-        # New grade scale for 1st-10th classes:
-        # 91-100: A+, 81-90: A, 71-80: B+, 61-70: B, 51-60: C+, 41-50: C, 31-40: D
         if percentage >= 91:
-            return 'A+'
+            return 'A1'
         elif percentage >= 81:
-            return 'A'
+            return 'A2'
         elif percentage >= 71:
-            return 'B+'
+            return 'B1'
         elif percentage >= 61:
-            return 'B'
+            return 'B2'
         elif percentage >= 51:
-            return 'C+'
+            return 'C1'
         elif percentage >= 41:
-            return 'C'
-        elif percentage >= 31:
-            return 'D'
+            return 'C2'
         else:
             return 'D'
-            
     except Exception:
         return 'N/A'
 
@@ -7307,12 +7384,12 @@ def progress_report_card(roll_no):
             'profile_logo': get_profile_name('logo_path', '', teacher_class),
             'teacher_name': get_profile_name('teacher_name', session.get('teacher_name', 'शिक्षक'), teacher_class),
             'principal_name': get_profile_name('principal_name', 'प्राचार्य', teacher_class),
-            'child_id': student_data.get('child_id', student_data.get('student_id', student_data.get('gr_no', 'N/A'))),
-            'aadhar_no': student_data.get('aadhar_no', student_data.get('aadhar', 'N/A')),
+            'child_id': student_data.get('gr_no', student_data.get('student_id', student_data.get('child_id', 'N/A'))),
+            'aadhar_no': aadhar_mask(student_data.get('aadhar_no', student_data.get('aadhar', ''))),
             'address': student_data.get('address', 'N/A'),
             'dob': student_data.get('dob', student_data.get('date_of_birth', 'N/A')),
-            'dob_word': student_data.get('dob_word', student_data.get('date_of_birth', 'N/A')),
-            'rank': student_data.get('rank', 'N/A')
+            'dob_word': date_to_words(student_data.get('dob', student_data.get('date_of_birth', ''))),
+            'rank': get_student_rank(roll_no, standard, division, session.get('teacher_department', 'SCSHS'), term=exam_type if exam_type in ['first', 'second'] else 'second')
         }
     
     if not student:
@@ -7594,11 +7671,12 @@ def progress_report_card_both(roll_no):
         'father_name': student_data.get('father_name_marathi', student_data.get('father_name_english', 'N/A')) if student_data else 'N/A',
         'mother_name': student_data.get('mother_name_marathi', student_data.get('mother_name_english', 'N/A')) if student_data else 'N/A',
         'academic_year': '2025-26',
-        'child_id': student_data.get('child_id', student_data.get('student_id', student_data.get('gr_no', 'N/A'))) if student_data else 'N/A',
-        'aadhar_no': student_data.get('aadhar_no', student_data.get('aadhar', 'N/A')) if student_data else 'N/A',
+        'child_id': student_data.get('gr_no', student_data.get('student_id', student_data.get('child_id', 'N/A'))) if student_data else 'N/A',
+        'aadhar_no': aadhar_mask(student_data.get('aadhar_no', student_data.get('aadhar', '')) if student_data else ''),
         'address': student_data.get('address', 'N/A') if student_data else 'N/A',
         'dob': student_data.get('dob', student_data.get('date_of_birth', 'N/A')) if student_data else 'N/A',
-        'dob_word': student_data.get('dob_word', student_data.get('date_of_birth', 'N/A')) if student_data else 'N/A',
+        'dob_word': date_to_words(student_data.get('dob', student_data.get('date_of_birth', '')) if student_data else ''),
+        'rank': get_student_rank(roll_no, standard, division, dept_code, term='second'),
         'school_name': school_name,
         'school_address': school_address,
         'profile_logo': get_profile_name('logo_path', '', teacher_class),
