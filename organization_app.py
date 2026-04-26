@@ -4246,6 +4246,17 @@ def school_reports_ahwal():
             
             if configured_subjects:
                 dynamic_subjects = [s.name for s in configured_subjects]
+                # Sort subjects in prescribed order for display
+                _ahwal_pref_order = [
+                    'मराठी', 'हिंदी', 'संस्कृत', 'इंग्रजी',
+                    'गणित', 'गणित भाग १', 'गणित भाग २',
+                    'विज्ञान', 'विज्ञान भाग १', 'विज्ञान भाग २',
+                    'सा. शास्त्र', 'इतिहास', 'भूगोल',
+                    'कला', 'कार्यानुभव', 'शा. शिक्षण'
+                ]
+                dynamic_subjects.sort(
+                    key=lambda n: _ahwal_pref_order.index(n) if n in _ahwal_pref_order else len(_ahwal_pref_order)
+                )
                 print(f"📊 AHWAL: Loaded {len(dynamic_subjects)} subjects from Subject Management: {dynamic_subjects}")
             else:
                 dynamic_subjects = []
@@ -7303,10 +7314,20 @@ def progress_report_card(roll_no):
                     })
                 print(f"✅ Created {len(subjects)} subjects from marks data")
         
-        # Sort subjects: grade-only subjects (कला, कार्यानुभव, शा. शिक्षण) always go at the end
-        _grade_only_order = ['कला', 'कार्यानुभव', 'शा. शिक्षण']
-        subjects.sort(key=lambda s: (1 if s['name'] in _grade_only_order else 0,
-                                     _grade_only_order.index(s['name']) if s['name'] in _grade_only_order else 0))
+        # Sort subjects in prescribed order (9th/10th: मराठी, हिंदी/संस्कृत, इंग्रजी, गणित, विज्ञान, कला, कार्यानुभव, शा. शिक्षण)
+        _preferred_subject_order = [
+            'मराठी', 'हिंदी/संस्कृत', 'हिंदी', 'संस्कृत', 'इंग्रजी',
+            'गणित', 'गणित भाग १', 'गणित भाग २',
+            'विज्ञान', 'विज्ञान भाग १', 'विज्ञान भाग २',
+            'सा. शास्त्र', 'इतिहास', 'भूगोल',
+            'कला', 'कार्यानुभव', 'शा. शिक्षण'
+        ]
+        def _subject_sort_key(s):
+            name = s['name']
+            if name in _preferred_subject_order:
+                return _preferred_subject_order.index(name)
+            return len(_preferred_subject_order) - 4  # unknown subjects before grade-only
+        subjects.sort(key=_subject_sort_key)
 
         # Calculate totals (exclude grade-only subjects like कला, कार्यानुभव, शा. शिक्षण)
         total_marks = sum(s['marks'] for s in subjects if s['marks'] != 'A' and not s.get('is_grade_only', False))
@@ -7609,10 +7630,15 @@ def progress_report_card_both(roll_no):
             subjects.append({'name': 'भूगोल', 'marks': bhugol_data['marks'], 'max_marks': bhugol_data['max_marks'],
                              'grade': bhugol_data['grade'], 'is_grade_only': False})
 
-        # Sort: कला, कार्यानुभव, शा. शिक्षण always go at the end
-        _grade_only_order = ['कला', 'कार्यानुभव', 'शा. शिक्षण']
-        subjects.sort(key=lambda s: (1 if s['name'] in _grade_only_order else 0,
-                                     _grade_only_order.index(s['name']) if s['name'] in _grade_only_order else 0))
+        # Sort subjects in prescribed order (मराठी, हिंदी/संस्कृत, इंग्रजी, गणित, विज्ञान, कला, कार्यानुभव, शा. शिक्षण)
+        _pref_order = [
+            'मराठी', 'हिंदी/संस्कृत', 'हिंदी', 'संस्कृत', 'इंग्रजी',
+            'गणित', 'गणित भाग १', 'गणित भाग २',
+            'विज्ञान', 'विज्ञान भाग १', 'विज्ञान भाग २',
+            'सा. शास्त्र', 'इतिहास', 'भूगोल',
+            'कला', 'कार्यानुभव', 'शा. शिक्षण'
+        ]
+        subjects.sort(key=lambda s: _pref_order.index(s['name']) if s['name'] in _pref_order else len(_pref_order) - 4)
 
         return subjects
 
