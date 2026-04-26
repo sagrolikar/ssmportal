@@ -6617,12 +6617,15 @@ def progress_report_card(roll_no):
     dept_code = session.get('teacher_department') or session.get('logged_in_department', 'SCSHS')
     if dept_code == 'JBS':
         school_name = 'संस्कृति संवर्धन मंडळ'
+        school_name_marathi = 'श्री छत्रपती शिवाजी ज्युनिअर बेसिक स्कूल'
         school_address = 'Shri Chhatrapati Shivaji Junior Basic School Sagroli Tq.Biloli Dist.Nanded. 431731'
     elif dept_code == 'SCSSV':
         school_name = 'संस्कृति संवर्धन मंडळ'
+        school_name_marathi = 'राजर्षी श्री छत्रपती शाहू सैनिकी विद्यालय'
         school_address = 'Rajarshi Shri Chhatrapati Shahu Sainiki Vidyalay Sagroli Tq.Biloli Dist.Nanded. 431731'
     else:
         school_name = 'संस्कृति संवर्धन मंडळ'
+        school_name_marathi = 'श्री छत्रपती शिवाजी हायस्कूल व ज्युनिअर कॉलेज'
         school_address = 'Shri Chhatrapati Shivaji Highschool & Jr. College Shardanager Sagroli Tq.Biloli Dist.Nanded. 431731'
     
     # Try to load student data from StudentData table (database) first
@@ -7425,7 +7428,7 @@ def progress_report_card(roll_no):
             from urllib.parse import quote
             
             # Render HTML first
-            html_content = render_template('progress_report_card.html', student=student, current_time=current_time, is_pdf=True, school_address=school_address)
+            html_content = render_template('progress_report_card.html', student=student, current_time=current_time, is_pdf=True, school_address=school_address, school_name_marathi=school_name_marathi)
             
             # Create PDF
             pdf = weasyprint.HTML(string=html_content, base_url=request.base_url).write_pdf()
@@ -7445,10 +7448,10 @@ def progress_report_card(roll_no):
             
         except Exception as e:
             print(f"Progress Report PDF generation error: {e}")
-            return render_template('progress_report_card.html', student=student, current_time=current_time, school_address=school_address)
+            return render_template('progress_report_card.html', student=student, current_time=current_time, school_address=school_address, school_name_marathi=school_name_marathi)
     
     # Regular HTML view
-    return render_template('progress_report_card.html', student=student, current_time=current_time, school_address=school_address)
+    return render_template('progress_report_card.html', student=student, current_time=current_time, school_address=school_address, school_name_marathi=school_name_marathi)
 
 
 @app.route('/school-reports/progress-report-both/<int:roll_no>')
@@ -7469,16 +7472,19 @@ def progress_report_card_both(roll_no):
 
     if dept_code == 'JBS':
         school_name = 'संस्कृति संवर्धन मंडळ'
+        school_name_marathi = 'श्री छत्रपती शिवाजी ज्युनिअर बेसिक स्कूल'
         school_inst_name = 'Shri Chhatrapati Shivaji Junior Basic School'
         school_location = 'Sagroli Tq.Biloli Dist.Nanded. 431731'
         school_address = f'{school_inst_name} {school_location}'
     elif dept_code == 'SCSSV':
         school_name = 'संस्कृति संवर्धन मंडळ'
+        school_name_marathi = 'राजर्षी श्री छत्रपती शाहू सैनिकी विद्यालय'
         school_inst_name = 'Rajarshi Shri Chhatrapati Shahu Sainiki Vidyalay'
         school_location = 'Sagroli Tq.Biloli Dist.Nanded. 431731'
         school_address = f'{school_inst_name} {school_location}'
     else:
         school_name = 'संस्कृति संवर्धन मंडळ'
+        school_name_marathi = 'श्री छत्रपती शिवाजी हायस्कूल व ज्युनिअर कॉलेज'
         school_inst_name = 'Shri Chhatrapati Shivaji Highschool & Jr. College'
         school_location = 'Shardanager Sagroli Tq.Biloli Dist.Nanded. 431731'
         school_address = f'{school_inst_name} {school_location}'
@@ -7679,7 +7685,8 @@ def progress_report_card_both(roll_no):
             html_content = render_template('progress_report_card_combined.html',
                                            student_first=student_first, student_second=student_second,
                                            current_time=current_time, is_pdf=True,
-                                           school_inst_name=school_inst_name, school_location=school_location)
+                                           school_inst_name=school_inst_name, school_location=school_location,
+                                           school_name_marathi=school_name_marathi)
             pdf = weasyprint.HTML(string=html_content, base_url=request.base_url).write_pdf()
             response = make_response(pdf)
             response.headers['Content-Type'] = 'application/pdf'
@@ -7693,7 +7700,8 @@ def progress_report_card_both(roll_no):
     return render_template('progress_report_card_combined.html',
                            student_first=student_first, student_second=student_second,
                            current_time=current_time,
-                           school_inst_name=school_inst_name, school_location=school_location)
+                           school_inst_name=school_inst_name, school_location=school_location,
+                           school_name_marathi=school_name_marathi)
 
 
 def is_class_name(text):
