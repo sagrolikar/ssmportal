@@ -3962,19 +3962,8 @@ def school_reports_ahwal():
                 else:
                     student_dict['percentage'] = 0.0
                 
-                # Assign grade based on percentage
-                if student_dict['percentage'] >= 90:
-                    student_dict['grade'] = 'A+'
-                elif student_dict['percentage'] >= 80:
-                    student_dict['grade'] = 'A'
-                elif student_dict['percentage'] >= 70:
-                    student_dict['grade'] = 'B+'
-                elif student_dict['percentage'] >= 60:
-                    student_dict['grade'] = 'B'
-                elif student_dict['percentage'] >= 50:
-                    student_dict['grade'] = 'C'
-                else:
-                    student_dict['grade'] = 'D'
+                # Assign grade based on percentage (A1/A2/B1/B2/C1/C2/D)
+                student_dict['grade'] = get_grade(student_dict['percentage'], 100)
                 
                 # Set basic pass/fail status for Ghatak Chachni - minimum 7 marks per subject required
                 # Only check subjects that have marks entered (skip 0 marks which means not entered)
@@ -4144,19 +4133,8 @@ def school_reports_ahwal():
                     max_possible = marks_per_subject * num_subjects if num_subjects > 0 else marks_per_subject
                     percentage = round((total / max_possible) * 100, 2) if total > 0 else 0
                     
-                    # Determine grade based on percentage (STANDARDIZED brackets)
-                    if percentage >= 90:
-                        grade = 'A+'
-                    elif percentage >= 75:
-                        grade = 'A'
-                    elif percentage >= 60:
-                        grade = 'B+'
-                    elif percentage >= 50:
-                        grade = 'B'
-                    elif percentage >= 35:
-                        grade = 'C'
-                    else:
-                        grade = 'F'
+                    # Determine grade based on percentage (A1/A2/B1/B2/C1/C2/D)
+                    grade = get_grade(percentage, 100)
                     
                     # Determine result (35% passing)
                     if total == 0:
@@ -4481,21 +4459,8 @@ def load_student_saved_marks(roll_no, standard, test_name):
                 student_mark = mark_entry.marks
                 
                 if student_mark is not None:
-                        # Calculate grade based on marks (out of 20)
-                        if student_mark >= 18:
-                            grade = 'A+'
-                        elif student_mark >= 16:
-                            grade = 'A'
-                        elif student_mark >= 14:
-                            grade = 'B+'
-                        elif student_mark >= 12:
-                            grade = 'B'
-                        elif student_mark >= 10:
-                            grade = 'C+'
-                        elif student_mark >= 8:
-                            grade = 'C'
-                        else:
-                            grade = 'D'
+                        # Calculate grade based on marks (out of 20) - A1/A2/B1/B2/C1/C2/D
+                        grade = get_grade(student_mark, 20)
                         
                         student_subjects.append({
                             'name': subject,
@@ -4946,21 +4911,8 @@ def get_unit_test_marks():
                 # Pass only if no failed subjects (all subjects have 7+ marks)
                 result = 'अनुत्तीर्ण' if len(failed_subjects) > 0 else 'उत्तीर्ण'
             
-            # Calculate grade based on percentage
-            if percentage >= 75:
-                grade = 'A+'
-            elif percentage >= 60:
-                grade = 'A'
-            elif percentage >= 50:
-                grade = 'B+'
-            elif percentage >= 40:
-                grade = 'B'
-            elif percentage >= 35:
-                grade = 'C+'
-            elif percentage > 0:
-                grade = 'C'
-            else:
-                grade = 'D'
+            # Calculate grade based on percentage (A1/A2/B1/B2/C1/C2/D)
+            grade = get_grade(percentage, 100)
             
             # Get mobile number from students file
             mobile_number = ''

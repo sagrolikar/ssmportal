@@ -201,16 +201,17 @@
             <div class="row">
                 <div class="col-md-6">
                     <ul class="list-unstyled">
-                        <li><span class="grade-badge bg-success">A+</span> 90-100 गुण</li>
-                        <li><span class="grade-badge bg-primary">A</span> 75-89 गुण</li>
-                        <li><span class="grade-badge bg-info">B+</span> 60-74 गुण</li>
+                        <li><span class="grade-badge bg-success">A1</span> 91-100 गुण</li>
+                        <li><span class="grade-badge bg-success">A2</span> 81-90 गुण</li>
+                        <li><span class="grade-badge bg-info">B1</span> 71-80 गुण</li>
                     </ul>
                 </div>
                 <div class="col-md-6">
                     <ul class="list-unstyled">
-                        <li><span class="grade-badge bg-warning">B</span> 50-59 गुण</li>
-                        <li><span class="grade-badge bg-secondary">C</span> 35-49 गुण</li>
-                        <li><span class="grade-badge bg-danger">F</span> 0-34 गुण (अनुत्तीर्ण)</li>
+                        <li><span class="grade-badge bg-info">B2</span> 61-70 गुण</li>
+                        <li><span class="grade-badge bg-warning">C1</span> 51-60 गुण</li>
+                        <li><span class="grade-badge bg-warning">C2</span> 41-50 गुण</li>
+                        <li><span class="grade-badge bg-danger">D</span> 0-40 गुण (अनुत्तीर्ण)</li>
                     </ul>
                 </div>
             </div>
@@ -226,23 +227,26 @@
             
             let grade, gradeClass;
             
-            if (marks >= 90) {
-                grade = 'A+';
+            if (marks >= 91) {
+                grade = 'A1';
                 gradeClass = 'bg-success';
-            } else if (marks >= 75) {
-                grade = 'A';
-                gradeClass = 'bg-primary';
-            } else if (marks >= 60) {
-                grade = 'B+';
+            } else if (marks >= 81) {
+                grade = 'A2';
+                gradeClass = 'bg-success';
+            } else if (marks >= 71) {
+                grade = 'B1';
                 gradeClass = 'bg-info';
-            } else if (marks >= 50) {
-                grade = 'B';
+            } else if (marks >= 61) {
+                grade = 'B2';
+                gradeClass = 'bg-info';
+            } else if (marks >= 51) {
+                grade = 'C1';
                 gradeClass = 'bg-warning';
-            } else if (marks >= 35) {
-                grade = 'C';
-                gradeClass = 'bg-secondary';
+            } else if (marks >= 41) {
+                grade = 'C2';
+                gradeClass = 'bg-warning';
             } else {
-                grade = 'F';
+                grade = 'D';
                 gradeClass = 'bg-danger';
             }
             

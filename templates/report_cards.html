@@ -168,7 +168,7 @@
                                     <td>100</td>
                                     <td>{{ details.marks }}</td>
                                     <td>
-                                        <span class="grade-badge {% if details.grade == 'A+' %}bg-success{% elif details.grade == 'A' %}bg-primary{% elif details.grade == 'B+' %}bg-info{% else %}bg-warning{% endif %} text-white">
+                                        <span class="grade-badge {% if details.grade in ['A1','A2'] %}bg-success{% elif details.grade in ['B1','B2'] %}bg-info{% elif details.grade in ['C1','C2'] %}bg-warning{% elif details.grade == 'D' %}bg-danger{% else %}bg-secondary{% endif %} text-white">
                                             {{ details.grade }}
                                         </span>
                                     </td>

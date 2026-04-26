@@ -433,10 +433,10 @@
                                             <td class="fw-bold text-success" style="font-size: 16px;">{{ student.percentage }}%</td>
                                             <td>
                                                 <span class="badge 
-                                                    {% if student.grade == 'A+' %}bg-success
-                                                    {% elif student.grade == 'A' %}bg-primary  
-                                                    {% elif student.grade == 'B+' %}bg-info
-                                                    {% elif student.grade == 'B' %}bg-warning
+                                                    {% if student.grade in ['A1','A2'] %}bg-success
+                                                    {% elif student.grade in ['B1','B2'] %}bg-info
+                                                    {% elif student.grade in ['C1','C2'] %}bg-warning
+                                                    {% elif student.grade == 'D' %}bg-danger
                                                     {% else %}bg-secondary{% endif %}">
                                                     {{ student.grade }}
                                                 </span>
@@ -697,10 +697,10 @@
                                             <td class="fw-bold text-success" style="font-size: 16px;">{{ student.percentage }}%</td>
                                             <td>
                                                 <span class="badge 
-                                                    {% if student.grade == 'A+' %}bg-success
-                                                    {% elif student.grade == 'A' %}bg-primary  
-                                                    {% elif student.grade == 'B+' %}bg-info
-                                                    {% elif student.grade == 'B' %}bg-warning
+                                                    {% if student.grade in ['A1','A2'] %}bg-success
+                                                    {% elif student.grade in ['B1','B2'] %}bg-info
+                                                    {% elif student.grade in ['C1','C2'] %}bg-warning
+                                                    {% elif student.grade == 'D' %}bg-danger
                                                     {% else %}bg-secondary{% endif %}">
                                                     {{ student.grade }}
                                                 </span>
@@ -1253,14 +1253,14 @@
                 
                 // Color coding for grade
                 let gradeClass;
-                if (grade === 'A+' || grade === 'A') {
-                    gradeClass = 'bg-success';  // Green for A+, A
-                } else if (grade === 'B+' || grade === 'B') {
-                    gradeClass = 'bg-info';  // Blue for B+, B
-                } else if (grade === 'C+' || grade === 'C') {
-                    gradeClass = 'bg-warning';  // Yellow for C+, C
+                if (['A1','A2'].includes(grade)) {
+                    gradeClass = 'bg-success';
+                } else if (['B1','B2'].includes(grade)) {
+                    gradeClass = 'bg-info';
+                } else if (['C1','C2'].includes(grade)) {
+                    gradeClass = 'bg-warning';
                 } else {
-                    gradeClass = 'bg-danger';  // Red for D
+                    gradeClass = 'bg-danger';
                 }
                 
                 // Color coding for result status - all pass results should be green
@@ -1899,7 +1899,7 @@
                             <td style="text-align: left; padding-left: 10px;">${student.name}</td>
                             <td>${student.roll}</td>
                             <td>${displayMarks}</td>
-                            <td><span class="badge ${grade === 'A+' || grade === 'A' ? 'bg-success' : grade === 'B+' || grade === 'B' || grade === 'C+' || grade === 'C' ? 'bg-warning' : grade === 'NA' ? 'bg-secondary' : 'bg-danger'}">${grade}</span></td>
+                            <td><span class="badge ${['A1','A2'].includes(grade) ? 'bg-success' : ['B1','B2'].includes(grade) ? 'bg-info' : ['C1','C2'].includes(grade) ? 'bg-warning' : grade === 'NA' ? 'bg-secondary' : 'bg-danger'}">${grade}</span></td>
                             <td><span class="badge ${status === 'उत्तीर्ण' ? 'bg-success' : status === 'अनुपस्थित' ? 'bg-secondary' : 'bg-danger'}">${status}</span></td>
                             <td></td>
                         </tr>
@@ -3492,13 +3492,11 @@
                     
                     // Update grade cell with color
                     let gradeColor = 'bg-secondary';
-                    if (newGrade === 'A+') gradeColor = 'bg-success';
-                    else if (newGrade === 'A') gradeColor = 'bg-primary';
-                    else if (newGrade === 'B+') gradeColor = 'bg-info';
-                    else if (newGrade === 'B') gradeColor = 'bg-warning';
-                    else if (newGrade === 'C+') gradeColor = 'bg-secondary';
-                    else if (newGrade === 'C') gradeColor = 'bg-dark';
-                    else gradeColor = 'bg-danger';
+                    if (newGrade === 'A1' || newGrade === 'A2') gradeColor = 'bg-success';
+                    else if (newGrade === 'B1' || newGrade === 'B2') gradeColor = 'bg-info';
+                    else if (newGrade === 'C1' || newGrade === 'C2') gradeColor = 'bg-warning';
+                    else if (newGrade === 'D') gradeColor = 'bg-danger';
+                    else gradeColor = 'bg-secondary';
                     
                     gradeCell.innerHTML = `<span class="badge ${gradeColor} text-white">${newGrade}</span>`;
                     
@@ -3753,7 +3751,7 @@
                     reportHTML += `
                             <td><strong>${totalMarks}</strong></td>
                             <td><strong>${percentage}%</strong></td>
-                            <td><span class="badge bg-${grade === 'A+' || grade === 'A' ? 'success' : grade === 'B+' || grade === 'B' ? 'info' : grade === 'C+' || grade === 'C' ? 'warning' : 'danger'}">${grade}</span></td>
+                            <td><span class="badge bg-${['A1','A2'].includes(grade) ? 'success' : ['B1','B2'].includes(grade) ? 'info' : ['C1','C2'].includes(grade) ? 'warning' : 'danger'}">${grade}</span></td>
                             <td><span class="badge bg-${result === 'उत्तीर्ण' ? 'success' : 'danger'}">${result}</span></td>
                             <td>
                                 <div class="btn-group btn-group-sm" role="group">
@@ -4286,7 +4284,7 @@
                     reportHTML += `
                             <td><strong>${totalMarks}</strong></td>
                             <td><strong>${percentage}%</strong></td>
-                            <td><span class="badge bg-${grade === 'A+' || grade === 'A' ? 'success' : grade === 'B+' || grade === 'B' ? 'info' : grade === 'C+' || grade === 'C' ? 'warning' : 'danger'}">${grade}</span></td>
+                            <td><span class="badge bg-${['A1','A2'].includes(grade) ? 'success' : ['B1','B2'].includes(grade) ? 'info' : ['C1','C2'].includes(grade) ? 'warning' : 'danger'}">${grade}</span></td>
                             <td><span class="badge bg-${result === 'उत्तीर्ण' ? 'success' : 'danger'}">${result}</span></td>
                             <td>
                                 <div class="btn-group btn-group-sm" role="group">

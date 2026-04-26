@@ -194,7 +194,7 @@
                                     <td>{{ performer.standard }}</td>
                                     <td>{{ performer.percentage }}%</td>
                                     <td>
-                                        <span class="badge {% if performer.grade == 'A+' %}bg-success{% elif performer.grade == 'A' %}bg-primary{% else %}bg-info{% endif %}">
+                                        <span class="badge {% if performer.grade in ['A1','A2'] %}bg-success{% elif performer.grade in ['B1','B2'] %}bg-info{% elif performer.grade in ['C1','C2'] %}bg-warning{% elif performer.grade == 'D' %}bg-danger{% else %}bg-secondary{% endif %}">
                                             {{ performer.grade }}
                                         </span>
                                     </td>
