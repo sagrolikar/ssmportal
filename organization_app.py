@@ -3785,12 +3785,28 @@ def school_reports_ahwal():
                             )
                         ).all()
                         
+                        _eng_to_marathi_ft = {
+                            'Marathi': 'मराठी', 'marathi': 'मराठी',
+                            'Hindi': 'हिंदी', 'hindi': 'हिंदी',
+                            'English': 'इंग्रजी', 'english': 'इंग्रजी',
+                            'Sanskrit': 'संस्कृत', 'Sanskrut': 'संस्कृत', 'sanskrit': 'संस्कृत',
+                            'History': 'इतिहास', 'history': 'इतिहास',
+                            'Geography': 'भूगोल', 'geography': 'भूगोल',
+                            'Science': 'विज्ञान', 'science': 'विज्ञान',
+                            'Mathematics': 'गणित', 'mathematics': 'गणित',
+                        }
                         for mark in all_class_marks:
                             roll = str(mark.roll_no)
                             if roll not in marks_cache:
                                 marks_cache[roll] = {}
                             subject_key = mark.subject.replace('/', '_').replace(' ', '_').replace('.', '_')
-                            marks_cache[roll][subject_key] = 'A' if mark.marks == -1 else mark.marks
+                            mark_val = 'A' if mark.marks == -1 else mark.marks
+                            marks_cache[roll][subject_key] = mark_val
+                            marathi_name = _eng_to_marathi_ft.get(mark.subject)
+                            if marathi_name:
+                                marathi_key = marathi_name.replace('/', '_').replace(' ', '_').replace('.', '_')
+                                if marathi_key not in marks_cache[roll]:
+                                    marks_cache[roll][marathi_key] = mark_val
                         
                         print(f"🚀 OPTIMIZED: Loaded प्रथम सत्र (FirstTermMarks) for {len(marks_cache)} students (dept={teacher_dept})")
                 elif tab_type == 'second':
@@ -3828,12 +3844,30 @@ def school_reports_ahwal():
                             )
                         ).all()
                         
+                        # English → Marathi subject name fallback mapping
+                        _eng_to_marathi = {
+                            'Marathi': 'मराठी', 'marathi': 'मराठी',
+                            'Hindi': 'हिंदी', 'hindi': 'हिंदी',
+                            'English': 'इंग्रजी', 'english': 'इंग्रजी',
+                            'Sanskrit': 'संस्कृत', 'Sanskrut': 'संस्कृत', 'sanskrit': 'संस्कृत',
+                            'History': 'इतिहास', 'history': 'इतिहास',
+                            'Geography': 'भूगोल', 'geography': 'भूगोल',
+                            'Science': 'विज्ञान', 'science': 'विज्ञान',
+                            'Mathematics': 'गणित', 'mathematics': 'गणित',
+                        }
                         for mark in all_class_marks:
                             roll = str(mark.roll_no)
                             if roll not in marks_cache:
                                 marks_cache[roll] = {}
                             subject_key = mark.subject.replace('/', '_').replace(' ', '_').replace('.', '_')
-                            marks_cache[roll][subject_key] = 'A' if mark.marks == -1 else mark.marks
+                            mark_val = 'A' if mark.marks == -1 else mark.marks
+                            marks_cache[roll][subject_key] = mark_val
+                            # Also store under Marathi equivalent if English name used
+                            marathi_name = _eng_to_marathi.get(mark.subject)
+                            if marathi_name:
+                                marathi_key = marathi_name.replace('/', '_').replace(' ', '_').replace('.', '_')
+                                if marathi_key not in marks_cache[roll]:
+                                    marks_cache[roll][marathi_key] = mark_val
                         
                         print(f"🚀 OPTIMIZED: Loaded द्वितीय सत्र (SecondTermMarks) for {len(marks_cache)} students (dept={teacher_dept})")
             
@@ -4177,9 +4211,46 @@ def school_reports_ahwal():
     import time
     cache_buster = int(time.time())
     
-    # 🎯 UNIFIED SUBJECT RESOLUTION: Use same logic as घोषवारा PDF (architect recommendation)
+    # 🎯 UNIFIED SUBJECT RESOLUTION: Load subjects for ALL three tab types separately
     dynamic_subjects = []
+    first_subjects = []
+    second_subjects = []
+    unit_subjects = []
     subject_field_mapping = {}
+    
+    _ahwal_pref_order = [
+        'मराठी', 'हिंदी', 'संस्कृत', 'इंग्रजी',
+        'गणित', 'गणित भाग १', 'गणित भाग २',
+        'विज्ञान', 'विज्ञान भाग १', 'विज्ञान भाग २',
+        'सा. शास्त्र', 'इतिहास', 'भूगोल',
+        'कला', 'कार्यानुभव', 'शा. शिक्षण'
+    ]
+    
+    def _load_tab_subjects(t_type, std, div, dept):
+        """Load subjects from Subject Management for a given tab type."""
+        etype_map = {
+            'first': 'प्रथम सत्र',
+            'second': 'द्वितीय सत्र',
+            'unit': 'घटक चाचणी'
+        }
+        etype = etype_map.get(t_type, 'घटक चाचणी')
+        try:
+            subs = Subject.query.filter_by(
+                standard=std, division=div,
+                exam_type=etype, department=dept, is_active=True
+            ).all()
+            if not subs and t_type in ['first', 'second']:
+                akarik_etype = f"अकारिक व संकलित - {etype}"
+                subs = Subject.query.filter_by(
+                    standard=std, division=div,
+                    exam_type=akarik_etype, department=dept, is_active=True
+                ).all()
+            names = [s.name for s in subs]
+            names.sort(key=lambda n: _ahwal_pref_order.index(n) if n in _ahwal_pref_order else len(_ahwal_pref_order))
+            return names
+        except Exception as ex:
+            print(f"❌ AHWAL: Error loading {t_type} subjects: {ex}")
+            return []
     
     if all_students and len(all_students) > 0:
         # ROBUST CLASS PARSING: Same as calculate_class_statistics_from_session()
@@ -4208,64 +4279,18 @@ def school_reports_ahwal():
         
         print(f"🔍 AHWAL UNIFIED: Parsed class '{teacher_class}' → standard='{student_standard}', division='{student_division}'")
         
-        # 🎯 LOAD SUBJECTS FROM SUBJECT MANAGEMENT TABLE
-        # Map tab_type to exam_type
-        exam_type_map = {
-            'first': 'प्रथम सत्र',
-            'second': 'द्वितीय सत्र',
-            'unit': 'घटक चाचणी'
-        }
-        current_exam_type = exam_type_map.get(tab_type, 'घटक चाचणी')
+        current_dept = session.get('teacher_department', 'SCSHS')
         
-        try:
-            # 🔥 Department isolation - filter subjects by teacher's department
-            current_dept = session.get('teacher_department', 'SCSHS')
-            print(f"📊 AHWAL SUBJECTS: Loading for dept={current_dept}, standard={student_standard}, div={student_division}")
-            
-            # Query Subject Management table for configured subjects WITH department filter
-            configured_subjects = Subject.query.filter_by(
-                standard=student_standard,
-                division=student_division,
-                exam_type=current_exam_type,
-                department=current_dept,
-                is_active=True
-            ).all()
-            
-            # 🔥 FALLBACK: Check "अकारिक व संकलित" variants if no subjects found
-            if not configured_subjects and tab_type in ['first', 'second']:
-                akarik_exam_type = f"अकारिक व संकलित - {current_exam_type}"
-                configured_subjects = Subject.query.filter_by(
-                    standard=student_standard,
-                    division=student_division,
-                    exam_type=akarik_exam_type,
-                    department=current_dept,
-                    is_active=True
-                ).all()
-                if configured_subjects:
-                    print(f"📊 AHWAL: Found subjects with अकारिक variant: {akarik_exam_type}")
-            
-            if configured_subjects:
-                dynamic_subjects = [s.name for s in configured_subjects]
-                # Sort subjects in prescribed order for display
-                _ahwal_pref_order = [
-                    'मराठी', 'हिंदी', 'संस्कृत', 'इंग्रजी',
-                    'गणित', 'गणित भाग १', 'गणित भाग २',
-                    'विज्ञान', 'विज्ञान भाग १', 'विज्ञान भाग २',
-                    'सा. शास्त्र', 'इतिहास', 'भूगोल',
-                    'कला', 'कार्यानुभव', 'शा. शिक्षण'
-                ]
-                dynamic_subjects.sort(
-                    key=lambda n: _ahwal_pref_order.index(n) if n in _ahwal_pref_order else len(_ahwal_pref_order)
-                )
-                print(f"📊 AHWAL: Loaded {len(dynamic_subjects)} subjects from Subject Management: {dynamic_subjects}")
-            else:
-                dynamic_subjects = []
-                print(f"📊 AHWAL: No subjects configured in Subject Management for {student_standard} {student_division} {current_exam_type}")
-                
-        except Exception as e:
-            print(f"❌ AHWAL: Error loading from Subject Management: {e}")
-            dynamic_subjects = []
-            print(f"📊 AHWAL: Using empty subjects list")
+        # 🔥 Load subjects for ALL three tab types so every tab gets correct columns
+        first_subjects  = _load_tab_subjects('first',  student_standard, student_division, current_dept)
+        second_subjects = _load_tab_subjects('second', student_standard, student_division, current_dept)
+        unit_subjects   = _load_tab_subjects('unit',   student_standard, student_division, current_dept)
+        
+        print(f"📊 AHWAL: first={len(first_subjects)}, second={len(second_subjects)}, unit={len(unit_subjects)} subjects loaded")
+        
+        # Use current tab's list as default dynamic_subjects (backward compat)
+        tab_map = {'first': first_subjects, 'second': second_subjects, 'unit': unit_subjects}
+        dynamic_subjects = tab_map.get(tab_type, unit_subjects)
     
     # 🎯 CREATE SUBJECT TO FIELD MAPPING for template (always needed)
     subject_field_mapping = {
@@ -4342,6 +4367,9 @@ def school_reports_ahwal():
                          is_master_admin=is_master_admin,
                          cache_buster=cache_buster,
                          dynamic_subjects=dynamic_subjects,
+                         first_subjects=first_subjects,
+                         second_subjects=second_subjects,
+                         unit_subjects=unit_subjects,
                          subject_field_mapping=subject_field_mapping,
                          tab_type=tab_type,
                          test_param=test_param,

@@ -394,7 +394,7 @@
                                             </th>
                                             <th style="width: 50px; font-size: 16px;">अनु. क्र.</th>
                                             <th style="font-size: 16px;">विद्यार्थीचे नाव</th>
-                                            {% for subject in dynamic_subjects %}
+                                            {% for subject in first_subjects %}
                                             <th data-subject="{{ subject }}" style="width: 70px; font-size: 16px;">{{ subject }}</th>
                                             {% endfor %}
                                             <th style="width: 80px; font-size: 16px;">एकूण</th>
@@ -421,7 +421,7 @@
                                                     <i class="fas fa-user me-1"></i>{{ student.name }}
                                                 </a>
                                             </td>
-                                            {% for subject in dynamic_subjects %}
+                                            {% for subject in first_subjects %}
                                             {% set safe_field = subject.replace('/', '_').replace(' ', '_').replace('.', '_') %}
                                             {% set legacy_field = subject_field_mapping.get(subject, safe_field) %}
                                             {% set marks_value = student[safe_field] if student[safe_field] is defined else (student[legacy_field] if student[legacy_field] is defined else 0) %}
@@ -659,7 +659,7 @@
                                             </th>
                                             <th style="width: 50px; font-size: 16px;">अनु. क्र.</th>
                                             <th style="font-size: 16px;">विद्यार्थीचे नाव</th>
-                                            {% for subject in dynamic_subjects %}
+                                            {% for subject in second_subjects %}
                                             <th data-subject="{{ subject }}" style="width: 70px; font-size: 16px;">{{ subject }}</th>
                                             {% endfor %}
                                             <th style="width: 80px; font-size: 16px;">एकूण</th>
@@ -685,7 +685,7 @@
                                                     <i class="fas fa-user me-1"></i>{{ student.name }}
                                                 </a>
                                             </td>
-                                            {% for subject in dynamic_subjects %}
+                                            {% for subject in second_subjects %}
                                             {% set safe_field = subject.replace('/', '_').replace(' ', '_').replace('.', '_') %}
                                             {% set legacy_field = subject_field_mapping.get(subject, safe_field) %}
                                             {% set marks_value = student[safe_field] if student[safe_field] is defined else (student[legacy_field] if student[legacy_field] is defined else 0) %}
