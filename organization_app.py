@@ -3702,8 +3702,9 @@ def school_reports_ahwal():
     first_students = []
     second_students = []
     
-    # Shared English→Marathi subject name mapping for 9th-12th classes
+    # Bidirectional subject name alias mapping (English ↔ Marathi) for 9th-12th
     _ENG_TO_MARATHI = {
+        # English → Marathi
         'Marathi': 'मराठी', 'marathi': 'मराठी',
         'Hindi': 'हिंदी', 'hindi': 'हिंदी',
         'English': 'इंग्रजी', 'english': 'इंग्रजी',
@@ -3712,6 +3713,15 @@ def school_reports_ahwal():
         'Geography': 'भूगोल', 'geography': 'भूगोल',
         'Science': 'विज्ञान', 'science': 'विज्ञान',
         'Mathematics': 'गणित', 'mathematics': 'गणित',
+        # Marathi → English (reverse so stored Marathi names also get English key)
+        'मराठी': 'Marathi',
+        'हिंदी': 'Hindi',
+        'इंग्रजी': 'English',
+        'संस्कृत': 'Sanskrit',
+        'इतिहास': 'History',
+        'भूगोल': 'Geography',
+        'विज्ञान': 'Science',
+        'गणित': 'Mathematics',
     }
     
     def _load_term_cache(standard, division, dept, term):
