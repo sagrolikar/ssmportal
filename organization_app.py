@@ -8009,21 +8009,22 @@ def class_progress_pdf():
             # Use Subject Management order & filter (same as individual card)
             for subj_obj in subj_list:
                 subj_name = subj_obj.name
-                max_m     = subj_obj.max_marks or 100
-                is_go     = subj_name in _grade_only or max_m == 0
+                max_m     = subj_obj.max_marks if subj_obj.max_marks is not None else 100
+                # ONLY treat as grade-only if Subject Management explicitly sets max_marks=0
+                is_go     = (max_m == 0)
                 raw       = marks_dict.get(subj_name)
                 if raw is None:
-                    mv = 0; grade = get_grade(0, max_m)
+                    mv = 0; grade = get_grade(0, max_m) if max_m > 0 else 'N/A'
                 elif isinstance(raw, dict):
                     mv = raw.get('marks', 0)
                     db_g = raw.get('grade', '')
-                    grade = convert_marathi_grade_to_english(db_g) if db_g else get_grade(mv, max_m)
+                    grade = convert_marathi_grade_to_english(db_g) if db_g else get_grade(mv, max_m if max_m > 0 else 100)
                 elif raw == 'A' or raw == -1:
                     mv = 'A'; grade = 'A'
                 else:
-                    mv = raw; grade = get_grade(mv, max_m)
+                    mv = raw; grade = get_grade(mv, max_m if max_m > 0 else 100)
                 subjects.append({
-                    'name': subj_name, 'max_marks': max_m if not is_go else 0,
+                    'name': subj_name, 'max_marks': max_m,
                     'marks': mv, 'grade': grade, 'is_grade_only': is_go
                 })
         else:
@@ -8045,7 +8046,7 @@ def class_progress_pdf():
                     'marks': mv, 'grade': grade, 'is_grade_only': is_go
                 })
         return subjects
-    
+
     def compute_result(subjects):
         total = sum(s['marks'] for s in subjects
                     if s['marks'] != 'A' and isinstance(s['marks'], (int,float))
