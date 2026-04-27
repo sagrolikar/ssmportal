@@ -3699,6 +3699,95 @@ def school_reports_ahwal():
     import glob
     
     all_students = []
+    first_students = []
+    second_students = []
+    
+    # Shared English→Marathi subject name mapping for 9th-12th classes
+    _ENG_TO_MARATHI = {
+        'Marathi': 'मराठी', 'marathi': 'मराठी',
+        'Hindi': 'हिंदी', 'hindi': 'हिंदी',
+        'English': 'इंग्रजी', 'english': 'इंग्रजी',
+        'Sanskrit': 'संस्कृत', 'Sanskrut': 'संस्कृत', 'sanskrit': 'संस्कृत',
+        'History': 'इतिहास', 'history': 'इतिहास',
+        'Geography': 'भूगोल', 'geography': 'भूगोल',
+        'Science': 'विज्ञान', 'science': 'विज्ञान',
+        'Mathematics': 'गणित', 'mathematics': 'गणित',
+    }
+    
+    def _load_term_cache(standard, division, dept, term):
+        """Load marks from DB into a cache dict for a given term (first/second)."""
+        cache = {}
+        try:
+            from sqlalchemy import and_
+            std_num = int(standard.replace('th','').replace('st','').replace('nd','').replace('rd',''))
+            if 1 <= std_num <= 8:
+                tbl_marks = AkarikSankalitMarks.query.filter(
+                    and_(AkarikSankalitMarks.standard==standard,
+                         AkarikSankalitMarks.division==division,
+                         AkarikSankalitMarks.term==term,
+                         AkarikSankalitMarks.department==dept)
+                ).all()
+                for m in tbl_marks:
+                    roll = str(m.roll_no)
+                    if roll not in cache: cache[roll] = {}
+                    sk = m.subject.replace('/', '_').replace(' ', '_').replace('.', '_')
+                    cache[roll][sk] = m.sankalit_total2 if m.sankalit_total2 is not None else 0
+            else:
+                if term == 'first':
+                    tbl_marks = FirstTermMarks.query.filter(
+                        and_(FirstTermMarks.standard==standard,
+                             FirstTermMarks.division==division,
+                             FirstTermMarks.department==dept)
+                    ).all()
+                else:
+                    tbl_marks = SecondTermMarks.query.filter(
+                        and_(SecondTermMarks.standard==standard,
+                             SecondTermMarks.division==division,
+                             SecondTermMarks.department==dept)
+                    ).all()
+                for m in tbl_marks:
+                    roll = str(m.roll_no)
+                    if roll not in cache: cache[roll] = {}
+                    sk = m.subject.replace('/', '_').replace(' ', '_').replace('.', '_')
+                    mv = 'A' if m.marks == -1 else m.marks
+                    cache[roll][sk] = mv
+                    marathi_name = _ENG_TO_MARATHI.get(m.subject)
+                    if marathi_name:
+                        mk = marathi_name.replace('/', '_').replace(' ', '_').replace('.', '_')
+                        if mk not in cache[roll]: cache[roll][mk] = mv
+        except Exception as ex:
+            print(f"❌ _load_term_cache error: {ex}")
+        return cache
+    
+    def _build_student_list(uploaded_data, term_cache, std_for_calc, display_div, pass_threshold=35):
+        """Build student list dicts from uploaded_data + a marks cache."""
+        result = []
+        for i, student in enumerate(uploaded_data, 1):
+            roll = student.get('roll_no', str(i))
+            name = (student.get('marathi_name') or student.get('english_name') or
+                    student.get('name', f'Student {roll}'))
+            saved = term_cache.get(str(roll), {})
+            sd = {'roll_no': roll, 'name': name, 'standard': std_for_calc,
+                  'division': display_div, 'total_marks': 0, 'percentage': 0.0,
+                  'grade': 'D', 'result': 'मार्क्स भरा'}
+            for sk, mv in saved.items():
+                sd[sk] = mv
+            valid = [v for v in saved.values() if v != 'A' and v != -1 and isinstance(v, (int, float)) and v > 0]
+            total = sum(valid)
+            sd['total_marks'] = total
+            if valid:
+                max_m = len(valid) * 100
+                sd['percentage'] = round((total / max_m) * 100, 2)
+            sd['grade'] = get_grade(sd['percentage'], 100)
+            # Pass/Fail: any subject < pass_threshold fails
+            has_marks = [v for v in saved.values() if v != 'A' and isinstance(v, (int, float)) and v > 0]
+            if not has_marks and 'A' not in saved.values():
+                sd['result'] = 'मार्क्स भरा'
+            else:
+                failed = [v for v in saved.values() if (v == 'A') or (isinstance(v, (int, float)) and 0 < v < pass_threshold)]
+                sd['result'] = 'अनुत्तीर्ण' if failed else 'उत्तीर्ण'
+            result.append(sd)
+        return result
     
     # Load student data from files
     teacher_id = session.get('teacher_username', 'unknown')
@@ -4028,6 +4117,18 @@ def school_reports_ahwal():
                     student_dict['result'] = 'अनुत्तीर्ण' if has_failed_subject else 'उत्तीर्ण'
                 
                 all_students.append(student_dict)
+            
+            # 🔥 Build first_students and second_students ALWAYS (regardless of tab_type)
+            # so all three tab sections have correct marks
+            if teacher_class and ' ' in teacher_class and uploaded_data:
+                try:
+                    _ft_cache = _load_term_cache(standard, division, teacher_dept, 'first')
+                    _st_cache = _load_term_cache(standard, division, teacher_dept, 'second')
+                    first_students  = _build_student_list(uploaded_data, _ft_cache,  standard_for_calc, display_division)
+                    second_students = _build_student_list(uploaded_data, _st_cache, standard_for_calc, display_division)
+                    print(f"✅ Built first_students={len(first_students)}, second_students={len(second_students)}")
+                except Exception as ex:
+                    print(f"❌ Error building first/second students: {ex}")
                 
         except Exception as e:
             print(f"Error loading student data: {e}")
@@ -4193,6 +4294,11 @@ def school_reports_ahwal():
                     all_students.append(student_dict)
                 
                 print(f"✅ Created {len(all_students)} student records for display")
+                # Set appropriate term student list from all_students
+                if tab_type == 'first':
+                    first_students = all_students[:]
+                elif tab_type == 'second':
+                    second_students = all_students[:]
                 
         except Exception as e:
             print(f"❌ Error loading from database: {e}")
@@ -4202,11 +4308,12 @@ def school_reports_ahwal():
     if all_students:
         # Sort by percentage for ranking calculation (highest percentage first)
         all_students.sort(key=lambda x: x['percentage'], reverse=True)
-        
-        # REMOVED: Demo rank calculation that was creating unwanted columns
-        
         # Sort back by roll number for display
         all_students.sort(key=lambda x: int(x['roll_no']) if str(x['roll_no']).isdigit() else 999)
+    if first_students:
+        first_students.sort(key=lambda x: int(x['roll_no']) if str(x['roll_no']).isdigit() else 999)
+    if second_students:
+        second_students.sort(key=lambda x: int(x['roll_no']) if str(x['roll_no']).isdigit() else 999)
 
     import time
     cache_buster = int(time.time())
@@ -4360,6 +4467,8 @@ def school_reports_ahwal():
     
     return render_template('school_reports_ahwal.html', 
                          students=all_students,
+                         first_students=first_students,
+                         second_students=second_students,
                          teacher_class=teacher_class,
                          teacher_name=profile_teacher_name,
                          teacher_subject=teacher_subject,
