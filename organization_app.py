@@ -6566,10 +6566,35 @@ def student_sanchaika(roll_no):
     # Create marks lookup dictionaries
     first_marks_dict = {m['subject']: m for m in first_term_marks}
     second_marks_dict = {m['subject']: m for m in second_term_marks}
-    
+
+    # ── Combine परिसर अ.१ + परिसर अ.२ for 5th class (same as progress card) ──
+    if standard == '5th':
+        def _sum_mark_fields(d1, d2):
+            flds = ['nirikshan','tondi_kam','pratyaksh_prayog','upkram_kruti',
+                    'prakalp','chachani','swadhyay','itar','akarik_total',
+                    'tondi','pratyakshik','pariksha','lekhi','sankalit_total1','sankalit_total2']
+            r = {f: (d1.get(f) or 0) + (d2.get(f) or 0) for f in flds}
+            r['grade'] = d1.get('grade') or d2.get('grade') or '-'
+            return r
+
+        for md in [first_marks_dict, second_marks_dict]:
+            k1 = next((k for k in md if 'परिसर अ.१' in k), None)
+            k2 = next((k for k in md if 'परिसर अ.२' in k), None)
+            if k1 or k2:
+                m1 = md.pop(k1, {}) if k1 else {}
+                m2 = md.pop(k2, {}) if k2 else {}
+                md['परिसर अ.'] = _sum_mark_fields(m1, m2) if (m1 and m2) else (m1 or m2)
+
+        # Update subjects set: replace individual परिसर entries with combined name
+        p1_in = any('परिसर अ.१' in s for s in subjects)
+        p2_in = any('परिसर अ.२' in s for s in subjects)
+        if p1_in or p2_in:
+            subjects = {s for s in subjects if 'परिसर अ.१' not in s and 'परिसर अ.२' not in s}
+            subjects.add('परिसर अ.')
+
     # Calculate totals
-    first_total = sum(m.get('sankalit_total2', 0) for m in first_term_marks)
-    second_total = sum(m.get('sankalit_total2', 0) for m in second_term_marks)
+    first_total = sum(m.get('sankalit_total2', 0) for m in first_marks_dict.values())
+    second_total = sum(m.get('sankalit_total2', 0) for m in second_marks_dict.values())
     
     # Prepare data for template - only subjects with actual data
     sanchaika_data = {
@@ -6749,6 +6774,30 @@ def sanchyika_all_pdf():
                     'grade': record.grade or '-'
                 }
             
+            # ── Combine परिसर अ.१ + परिसर अ.२ for 5th class ──
+            if standard == '5th':
+                def _sum_mf(d1, d2):
+                    flds = ['nirikshan','tondi_kam','pratyaksh_prayog','upkram_kruti',
+                            'prakalp','chachani','swadhyay','itar','akarik_total',
+                            'tondi','pratyakshik','pariksha','lekhi','sankalit_total1','sankalit_total2']
+                    r = {f: (d1.get(f) or 0) + (d2.get(f) or 0) for f in flds}
+                    r['grade'] = d1.get('grade') or d2.get('grade') or '-'
+                    return r
+
+                for md in [first_marks_dict, second_marks_dict]:
+                    k1 = next((k for k in md if 'परिसर अ.१' in k), None)
+                    k2 = next((k for k in md if 'परिसर अ.२' in k), None)
+                    if k1 or k2:
+                        m1 = md.pop(k1, {}) if k1 else {}
+                        m2 = md.pop(k2, {}) if k2 else {}
+                        md['परिसर अ.'] = _sum_mf(m1, m2) if (m1 and m2) else (m1 or m2)
+
+                p1_in = any('परिसर अ.१' in s for s in subjects)
+                p2_in = any('परिसर अ.२' in s for s in subjects)
+                if p1_in or p2_in:
+                    subjects = {s for s in subjects if 'परिसर अ.१' not in s and 'परिसर अ.२' not in s}
+                    subjects.add('परिसर अ.')
+
             first_total = sum(m.get('sankalit_total2', 0) for m in first_marks_dict.values())
             second_total = sum(m.get('sankalit_total2', 0) for m in second_marks_dict.values())
             
