@@ -489,7 +489,11 @@
                         <td class="subject-name">Total</td>
                         <td>{{ student.max_total }}</td>
                         <td><strong>{{ student.total_marks }}</strong></td>
-                        <td>-</td>
+                        <td>
+                            {% if student.grade and student.grade != 'N/A' and student.grade != '-' %}
+                            <span class="grade-badge grade-{{ student.grade.replace('+', '-plus') }}">{{ student.grade }}</span>
+                            {% else %}-{% endif %}
+                        </td>
                     </tr>
                 </tbody>
             </table>

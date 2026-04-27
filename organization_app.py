@@ -7542,7 +7542,8 @@ def progress_report_card(roll_no):
             'address': (lambda sd: (sd.get('address', '') or '') if (sd.get('address', '') or '').strip() not in ('', 'N/A', 'nan', 'None') else ', '.join(p for p in [sd.get('village', ''), sd.get('taluka', ''), sd.get('district', '')] if p and str(p).strip() not in ('', 'nan', 'None', 'N/A')))(student_data),
             'dob': student_data.get('dob', student_data.get('date_of_birth', 'N/A')),
             'dob_word': date_to_words(student_data.get('dob', student_data.get('date_of_birth', ''))),
-            'rank': get_student_rank(roll_no, standard, division, session.get('teacher_department', 'SCSHS'), term=exam_type if exam_type in ['first', 'second'] else 'second')
+            'rank': get_student_rank(roll_no, standard, division, session.get('teacher_department', 'SCSHS'), term=exam_type if exam_type in ['first', 'second'] else 'second'),
+            'grade': get_grade(percentage, 100)
         }
     
     if not student:
@@ -7853,10 +7854,12 @@ def progress_report_card_both(roll_no):
 
     student_first = dict(common_info, subjects=subjects_first, exam_type='प्रथम सत्र परीक्षा',
                          total_marks=total_first, max_total=max_first, percentage=pct_first,
-                         pass_fail_result=pf_first, division_result=div_first)
+                         pass_fail_result=pf_first, division_result=div_first,
+                         grade=get_grade(pct_first, 100))
     student_second = dict(common_info, subjects=subjects_second, exam_type='द्वितीय सत्र परीक्षा',
                           total_marks=total_second, max_total=max_second, percentage=pct_second,
-                          pass_fail_result=pf_second, division_result=div_second)
+                          pass_fail_result=pf_second, division_result=div_second,
+                          grade=get_grade(pct_second, 100))
 
     now = datetime.now()
     current_time = now.strftime('%d/%m/%Y, %I:%M:%S %p').lstrip('0').replace(' 0', ' ').lower()
