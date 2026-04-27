@@ -8001,16 +8001,29 @@ def class_progress_pdf():
     _grade_only = {'कला', 'कार्यानुभव', 'शा. शिक्षण', 'शारीरिक शिक्षण',
                    'Art', 'Work Experience', 'Physical Education'}
 
+    # Same prescribed sort order as progress_report_card_both (line 7782)
+    _pref_order = [
+        'मराठी', 'हिंदी/संस्कृत', 'हिंदी', 'संस्कृत', 'इंग्रजी',
+        'गणित', 'गणित भाग १', 'गणित भाग २',
+        'विज्ञान', 'विज्ञान भाग १', 'विज्ञान भाग २',
+        'सा. शास्त्र', 'परिसर अ.', 'इतिहास व भूगोल', 'इतिहास', 'भूगोल',
+        'कला', 'कार्यानुभव', 'शा. शिक्षण', 'शारीरिक शिक्षण'
+    ]
+
     def build_subjects(marks_dict, subj_list):
         """Build subject list filtered & ordered by Subject Management.
+           Applies same परिसर combining + sort as progress_report_card_both.
            Falls back to raw marks_dict if Subject Management not configured."""
         subjects = []
+        parisar_1 = None
+        parisar_2 = None
+        itihas_d  = None
+        bhugol_d  = None
+
         if subj_list:
-            # Use Subject Management order & filter (same as individual card)
             for subj_obj in subj_list:
                 subj_name = subj_obj.name
                 max_m     = subj_obj.max_marks if subj_obj.max_marks is not None else 100
-                # ONLY treat as grade-only if Subject Management explicitly sets max_marks=0
                 is_go     = (max_m == 0)
                 raw       = marks_dict.get(subj_name)
                 if raw is None:
@@ -8023,10 +8036,49 @@ def class_progress_pdf():
                     mv = 'A'; grade = 'A'
                 else:
                     mv = raw; grade = get_grade(mv, max_m if max_m > 0 else 100)
-                subjects.append({
-                    'name': subj_name, 'max_marks': max_m,
-                    'marks': mv, 'grade': grade, 'is_grade_only': is_go
-                })
+
+                # परिसर combining (5th class — same as progress_report_card_both)
+                if standard == '5th' and 'परिसर अ.१' in subj_name:
+                    parisar_1 = {'marks': mv if mv != 'A' else 0, 'max_marks': max_m, 'grade': grade}
+                    continue
+                elif standard == '5th' and 'परिसर अ.२' in subj_name:
+                    parisar_2 = {'marks': mv if mv != 'A' else 0, 'max_marks': max_m, 'grade': grade}
+                    continue
+                # इतिहास + भूगोल combining (6th-8th)
+                elif subj_name == 'इतिहास':
+                    itihas_d = {'marks': mv if mv != 'A' else 0, 'max_marks': max_m, 'grade': grade}
+                    continue
+                elif subj_name == 'भूगोल':
+                    bhugol_d = {'marks': mv if mv != 'A' else 0, 'max_marks': max_m, 'grade': grade}
+                    continue
+
+                subjects.append({'name': subj_name, 'max_marks': max_m,
+                                 'marks': mv, 'grade': grade, 'is_grade_only': is_go})
+
+            # Add combined परिसर
+            if parisar_1 and parisar_2:
+                cm = parisar_1['marks'] + parisar_2['marks']
+                cmx = parisar_1['max_marks'] + parisar_2['max_marks']
+                subjects.append({'name': 'परिसर अ.', 'marks': cm, 'max_marks': cmx,
+                                 'grade': get_grade(cm, cmx), 'is_grade_only': False})
+            elif parisar_1:
+                subjects.append({'name': 'परिसर अ.', 'marks': parisar_1['marks'],
+                                 'max_marks': parisar_1['max_marks'], 'grade': parisar_1['grade'], 'is_grade_only': False})
+            elif parisar_2:
+                subjects.append({'name': 'परिसर अ.', 'marks': parisar_2['marks'],
+                                 'max_marks': parisar_2['max_marks'], 'grade': parisar_2['grade'], 'is_grade_only': False})
+            # Add combined इतिहास व भूगोल
+            if itihas_d and bhugol_d:
+                cm = itihas_d['marks'] + bhugol_d['marks']
+                cmx = itihas_d['max_marks'] + bhugol_d['max_marks']
+                subjects.append({'name': 'इतिहास व भूगोल', 'marks': cm, 'max_marks': cmx,
+                                 'grade': get_grade(cm, cmx), 'is_grade_only': False})
+            elif itihas_d:
+                subjects.append({'name': 'इतिहास', 'marks': itihas_d['marks'],
+                                 'max_marks': itihas_d['max_marks'], 'grade': itihas_d['grade'], 'is_grade_only': False})
+            elif bhugol_d:
+                subjects.append({'name': 'भूगोल', 'marks': bhugol_d['marks'],
+                                 'max_marks': bhugol_d['max_marks'], 'grade': bhugol_d['grade'], 'is_grade_only': False})
         else:
             # Fallback: show all marks from DB (when Subject Management not configured)
             for subj, raw in marks_dict.items():
@@ -8041,10 +8093,12 @@ def class_progress_pdf():
                     mv = raw; grade = get_grade(mv, 100)
                 else:
                     mv = 0; grade = 'N/A'
-                subjects.append({
-                    'name': subj, 'max_marks': 100 if not is_go else 0,
-                    'marks': mv, 'grade': grade, 'is_grade_only': is_go
-                })
+                subjects.append({'name': subj, 'max_marks': 100 if not is_go else 0,
+                                 'marks': mv, 'grade': grade, 'is_grade_only': is_go})
+
+        # Apply same prescribed sort order as progress_report_card_both
+        subjects.sort(key=lambda s: _pref_order.index(s['name']) if s['name'] in _pref_order
+                                    else len(_pref_order) - 4)
         return subjects
 
     def compute_result(subjects):
