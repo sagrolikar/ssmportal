@@ -7892,6 +7892,222 @@ def progress_report_card_both(roll_no):
                            school_name_marathi=school_name_marathi)
 
 
+@app.route('/school-reports/class-progress-pdf')
+def class_progress_pdf():
+    """Generate bulk PDF of all students' progress cards (both terms) for a class"""
+    import json, glob as _glob
+    from sqlalchemy import and_
+    from flask import make_response
+    
+    teacher_class = request.args.get('class') or session.get('teacher_class', '')
+    if not teacher_class or ' ' not in teacher_class:
+        return "वर्ग माहिती नाही", 400
+    
+    class_parts   = teacher_class.split(' ')
+    standard      = class_parts[0]
+    division      = class_parts[1]
+    dept_code     = session.get('teacher_department') or session.get('logged_in_department', 'SCSHS')
+    
+    try:
+        standard_num = int(standard.replace('th','').replace('st','').replace('nd','').replace('rd',''))
+    except:
+        standard_num = 9
+    uses_akarik = (1 <= standard_num <= 8)
+    
+    # ── Load all students ──────────────────────────────────────────────────────
+    teacher_id   = session.get('teacher_username', '')
+    teacher_files = _glob.glob(f'teacher_data/{teacher_id}_*.json') if teacher_id else []
+    all_students_raw = []
+    if teacher_files:
+        try:
+            with open(teacher_files[0], 'r', encoding='utf-8') as f:
+                all_students_raw = json.load(f)
+        except:
+            pass
+    if not all_students_raw:
+        try:
+            class_name_search = f"{standard} {division}"
+            db_rec = StudentData.query.filter_by(class_name=class_name_search, department=dept_code, is_active=True).first()
+            if not db_rec:
+                db_rec = StudentData.query.filter_by(class_name=class_name_search, is_active=True).first()
+            if db_rec and db_rec.student_json_data:
+                all_students_raw = json.loads(db_rec.student_json_data)
+        except:
+            pass
+    if not all_students_raw:
+        return "विद्यार्थी डेटा सापडला नाही. कृपया प्रथम यादी upload करा.", 404
+    
+    # ── Batch-load marks for the whole class ──────────────────────────────────
+    def batch_load_marks(term):
+        """Returns {roll_no(str): {subject: mark_value}}"""
+        result = {}
+        try:
+            if uses_akarik:
+                records = AkarikSankalitMarks.query.filter(
+                    and_(AkarikSankalitMarks.standard==standard,
+                         AkarikSankalitMarks.division==division,
+                         AkarikSankalitMarks.term==term,
+                         AkarikSankalitMarks.department==dept_code)
+                ).all()
+                for r in records:
+                    roll = str(r.roll_no)
+                    if roll not in result: result[roll] = {}
+                    result[roll][r.subject] = r.sankalit_total2 or 0
+            else:
+                if term == 'first':
+                    records = FirstTermMarks.query.filter(
+                        and_(FirstTermMarks.standard==standard, FirstTermMarks.division==division,
+                             FirstTermMarks.department==dept_code)).all()
+                else:
+                    records = SecondTermMarks.query.filter(
+                        and_(SecondTermMarks.standard==standard, SecondTermMarks.division==division,
+                             SecondTermMarks.department==dept_code)).all()
+                for r in records:
+                    roll = str(r.roll_no)
+                    if roll not in result: result[roll] = {}
+                    mv = 'A' if r.marks == -1 else r.marks
+                    result[roll][r.subject] = mv
+        except Exception as ex:
+            print(f"❌ batch_load_marks error: {ex}")
+        return result
+    
+    first_marks_all  = batch_load_marks('first')
+    second_marks_all = batch_load_marks('second')
+    
+    # Grade-only subjects (evaluated by grade, not numeric marks)
+    _grade_only = {'कला', 'कार्यानुभव', 'शा. शिक्षण', 'शारीरिक शिक्षण',
+                   'Art', 'Work Experience', 'Physical Education'}
+    
+    def build_subjects(marks_dict):
+        subjects = []
+        for subj, mv in marks_dict.items():
+            is_go = subj in _grade_only
+            if mv == 'A' or mv == -1:
+                grade = 'A'; mv = 'A'
+            elif isinstance(mv, (int, float)):
+                grade = get_grade(mv, 100)
+            else:
+                grade = 'N/A'
+            subjects.append({
+                'name': subj,
+                'max_marks': 100 if not is_go else 0,
+                'marks': mv,
+                'grade': grade,
+                'is_grade_only': is_go
+            })
+        return subjects
+    
+    def compute_result(subjects):
+        total = sum(s['marks'] for s in subjects
+                    if s['marks'] != 'A' and isinstance(s['marks'], (int,float))
+                    and not s.get('is_grade_only', False))
+        max_t = sum(s['max_marks'] for s in subjects if not s.get('is_grade_only', False))
+        pct   = round((total / max_t) * 100, 2) if max_t > 0 else 0
+        has_fail = any(isinstance(s['marks'],(int,float)) and s['marks'] < 35
+                       and not s.get('is_grade_only', False) for s in subjects)
+        if 5 <= standard_num <= 10 and has_fail:
+            pf = 'FAIL'
+        elif pct >= 35:
+            pf = 'PASS'
+        else:
+            pf = 'FAIL'
+        if pct >= 60:   div_r = 'First'
+        elif pct >= 45: div_r = 'Second'
+        elif pct >= 33: div_r = 'Third'
+        else:            div_r = 'Fail'
+        return total, max_t, pct, pf, div_r
+    
+    # School branding
+    dept_school_names = {
+        'JBS':   ('श्री छत्रपती शिवाजी जुनियर बेसिक स्कूल', 'Jr. Basic School, Sagroli', 'सागरोली ता. बिलोली जि. नांदेड 431731'),
+        'SCSSV': ('श्री छत्रपती शिवाजी सैनिक विद्यालय', 'Sainiki Vidyalaya, Sagroli', 'सागरोली ता. बिलोली जि. नांदेड 431731'),
+        'SCSHS': ('श्री छत्रपती शिवाजी हायस्कूल व ज्युनिअर कॉलेज', 'Highschool & Jr. College, Shardanagar Sagroli', 'शारदानगर सागरोली ता. बिलोली जि. नांदेड. 431731'),
+    }
+    school_name_marathi, school_inst_name, school_location = dept_school_names.get(dept_code, dept_school_names['SCSHS'])
+    
+    teacher_name_val   = get_profile_name('teacher_name',   'वर्गशिक्षक',    teacher_class)
+    principal_name_val = get_profile_name('principal_name', 'मुख्याध्यापक', teacher_class)
+    profile_logo_val   = get_profile_name('logo_path', '', teacher_class)
+    school_address_val = dept_school_names.get(dept_code, dept_school_names['SCSHS'])[2]
+    
+    # ── Build all student pairs ─────────────────────────────────────────────────
+    all_pairs = []
+    for raw in all_students_raw:
+        roll_no = str(raw.get('roll_no', ''))
+        if not roll_no: continue
+        name = raw.get('marathi_name') or raw.get('english_name') or raw.get('name') or f'Student {roll_no}'
+        address_raw = raw.get('address') or ''
+        if not str(address_raw).strip() or str(address_raw).strip() in ('N/A','nan','None'):
+            address_raw = ', '.join(p for p in [raw.get('village',''), raw.get('taluka',''), raw.get('district','')] if p and str(p).strip() not in ('','nan','None','N/A'))
+        dob_raw = raw.get('dob') or raw.get('date_of_birth') or ''
+        
+        common = {
+            'roll_no':       roll_no,
+            'name':          name,
+            'standard':      f"{standard} {division}",
+            'father_name':   raw.get('father_name_marathi') or raw.get('father_name_english') or 'N/A',
+            'mother_name':   raw.get('mother_name_marathi') or raw.get('mother_name_english') or 'N/A',
+            'academic_year': '2025-26',
+            'child_id':      raw.get('gr_no') or raw.get('student_id') or 'N/A',
+            'aadhar_no':     aadhar_mask(raw.get('aadhar_no') or raw.get('aadhar') or ''),
+            'address':       address_raw,
+            'dob':           dob_raw,
+            'dob_word':      date_to_words(dob_raw),
+            'school_name':   school_name_marathi,
+            'school_address':school_address_val,
+            'teacher_name':  teacher_name_val,
+            'principal_name':principal_name_val,
+            'profile_logo':  profile_logo_val,
+            'rank':          get_student_rank(int(roll_no) if roll_no.isdigit() else 0, standard, division, dept_code, term='second'),
+        }
+        
+        # First term
+        ft_marks   = first_marks_all.get(roll_no, {})
+        ft_subjs   = build_subjects(ft_marks)
+        ft_total, ft_max, ft_pct, ft_pf, ft_div = compute_result(ft_subjs) if ft_subjs else (0,0,0,'N/A','N/A')
+        student_first = dict(common, subjects=ft_subjs, exam_type='प्रथम सत्र परीक्षा',
+                             total_marks=ft_total, max_total=ft_max, percentage=ft_pct,
+                             pass_fail_result=ft_pf, division_result=ft_div,
+                             grade=get_grade(ft_pct, 100))
+        
+        # Second term
+        st_marks   = second_marks_all.get(roll_no, {})
+        st_subjs   = build_subjects(st_marks)
+        st_total, st_max, st_pct, st_pf, st_div = compute_result(st_subjs) if st_subjs else (0,0,0,'N/A','N/A')
+        student_second = dict(common, subjects=st_subjs, exam_type='द्वितीय सत्र परीक्षा',
+                              total_marks=st_total, max_total=st_max, percentage=st_pct,
+                              pass_fail_result=st_pf, division_result=st_div,
+                              grade=get_grade(st_pct, 100))
+        
+        all_pairs.append({'first': student_first, 'second': student_second})
+    
+    if not all_pairs:
+        return "विद्यार्थ्यांचा डेटा नाही", 404
+    
+    now = datetime.now()
+    current_time = now.strftime('%d/%m/%Y, %I:%M:%S %p')
+    
+    html_content = render_template('class_progress_bulk.html',
+                                   all_pairs=all_pairs,
+                                   teacher_class=teacher_class,
+                                   school_name_marathi=school_name_marathi,
+                                   school_inst_name=school_inst_name,
+                                   school_location=school_location,
+                                   current_time=current_time,
+                                   is_pdf=True)
+    try:
+        from weasyprint import HTML as WP_HTML
+        pdf = WP_HTML(string=html_content, base_url=request.base_url).write_pdf()
+        response = make_response(pdf)
+        response.headers['Content-Type'] = 'application/pdf'
+        safe_class = teacher_class.replace(' ', '_')
+        response.headers['Content-Disposition'] = f'inline; filename="Progress_Cards_{safe_class}.pdf"'
+        return response
+    except Exception as ex:
+        print(f"❌ class_progress_pdf WeasyPrint error: {ex}")
+        return html_content  # Fallback: return HTML for viewing
+
+
 def is_class_name(text):
     """Check if text looks like a class name (e.g., '9A', '5th A', '10th B')"""
     import re
