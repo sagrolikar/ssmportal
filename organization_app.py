@@ -8099,16 +8099,21 @@ def class_progress_pdf():
            Applies same परिसर combining + sort as progress_report_card_both.
            Falls back to raw marks_dict if Subject Management not configured."""
         subjects = []
-        parisar_1 = None
-        parisar_2 = None
-        itihas_d  = None
-        bhugol_d  = None
+        parisar_1 = None; parisar_2 = None
+        itihas_d  = None; bhugol_d  = None
+        # 9th-10th combining trackers
+        ganit_1_d = None; ganit_2_d = None
+        vidnyan_1_d = None; vidnyan_2_d = None
+        hindi_d = None; sanskrit_d = None
+
+        is_9_10 = standard in ('9th', '10th')
+        _go_subjs = {'कला', 'कार्यानुभव', 'शा. शिक्षण', 'शारीरिक शिक्षण'}
 
         if subj_list:
             for subj_obj in subj_list:
                 subj_name = subj_obj.name
                 max_m     = subj_obj.max_marks if subj_obj.max_marks is not None else 100
-                is_go     = (max_m == 0)
+                is_go     = is_9_10 and subj_name in _go_subjs
                 raw       = marks_dict.get(subj_name)
                 if raw is None:
                     mv = 0; grade = get_grade(0, max_m) if max_m > 0 else 'N/A'
@@ -8121,48 +8126,69 @@ def class_progress_pdf():
                 else:
                     mv = raw; grade = get_grade(mv, max_m if max_m > 0 else 100)
 
-                # परिसर combining (5th class — same as progress_report_card_both)
+                mv_int = mv if mv != 'A' else 0
+
+                # ── परिसर combining (5th) ──
                 if standard == '5th' and 'परिसर अ.१' in subj_name:
-                    parisar_1 = {'marks': mv if mv != 'A' else 0, 'max_marks': max_m, 'grade': grade}
-                    continue
+                    parisar_1 = {'marks': mv_int, 'max_marks': max_m, 'grade': grade}; continue
                 elif standard == '5th' and 'परिसर अ.२' in subj_name:
-                    parisar_2 = {'marks': mv if mv != 'A' else 0, 'max_marks': max_m, 'grade': grade}
-                    continue
-                # इतिहास + भूगोल combining (6th-8th)
+                    parisar_2 = {'marks': mv_int, 'max_marks': max_m, 'grade': grade}; continue
+                # ── इतिहास + भूगोल combining (6th-8th) ──
                 elif subj_name == 'इतिहास':
-                    itihas_d = {'marks': mv if mv != 'A' else 0, 'max_marks': max_m, 'grade': grade}
-                    continue
+                    itihas_d = {'marks': mv_int, 'max_marks': max_m, 'grade': grade}; continue
                 elif subj_name == 'भूगोल':
-                    bhugol_d = {'marks': mv if mv != 'A' else 0, 'max_marks': max_m, 'grade': grade}
-                    continue
+                    bhugol_d = {'marks': mv_int, 'max_marks': max_m, 'grade': grade}; continue
+                # ── गणित भाग १+२ combining (9th-10th) ──
+                elif is_9_10 and ('गणित भाग १' in subj_name or 'गणित भाग 1' in subj_name):
+                    ganit_1_d = {'marks': mv_int, 'max_marks': max_m, 'grade': grade}; continue
+                elif is_9_10 and ('गणित भाग २' in subj_name or 'गणित भाग 2' in subj_name):
+                    ganit_2_d = {'marks': mv_int, 'max_marks': max_m, 'grade': grade}; continue
+                # ── विज्ञान भाग १+२ combining (9th-10th) ──
+                elif is_9_10 and ('विज्ञान भाग १' in subj_name or 'विज्ञान भाग 1' in subj_name):
+                    vidnyan_1_d = {'marks': mv_int, 'max_marks': max_m, 'grade': grade}; continue
+                elif is_9_10 and ('विज्ञान भाग २' in subj_name or 'विज्ञान भाग 2' in subj_name):
+                    vidnyan_2_d = {'marks': mv_int, 'max_marks': max_m, 'grade': grade}; continue
+                # ── हिंदी + संस्कृत combining (9th-10th) ──
+                elif is_9_10 and subj_name == 'हिंदी':
+                    hindi_d = {'marks': mv_int, 'max_marks': max_m, 'grade': grade}; continue
+                elif is_9_10 and subj_name == 'संस्कृत':
+                    sanskrit_d = {'marks': mv_int, 'max_marks': max_m, 'grade': grade}; continue
 
                 subjects.append({'name': subj_name, 'max_marks': max_m,
                                  'marks': mv, 'grade': grade, 'is_grade_only': is_go})
 
-            # Add combined परिसर
+            # ── Add combined परिसर ──
             if parisar_1 and parisar_2:
-                cm = parisar_1['marks'] + parisar_2['marks']
-                cmx = parisar_1['max_marks'] + parisar_2['max_marks']
-                subjects.append({'name': 'परिसर अ.', 'marks': cm, 'max_marks': cmx,
-                                 'grade': get_grade(cm, cmx), 'is_grade_only': False})
+                cm = parisar_1['marks'] + parisar_2['marks']; cmx = parisar_1['max_marks'] + parisar_2['max_marks']
+                subjects.append({'name': 'परिसर अ.', 'marks': cm, 'max_marks': cmx, 'grade': get_grade(cm, cmx), 'is_grade_only': False})
             elif parisar_1:
-                subjects.append({'name': 'परिसर अ.', 'marks': parisar_1['marks'],
-                                 'max_marks': parisar_1['max_marks'], 'grade': parisar_1['grade'], 'is_grade_only': False})
+                subjects.append({'name': 'परिसर अ.', 'marks': parisar_1['marks'], 'max_marks': parisar_1['max_marks'], 'grade': parisar_1['grade'], 'is_grade_only': False})
             elif parisar_2:
-                subjects.append({'name': 'परिसर अ.', 'marks': parisar_2['marks'],
-                                 'max_marks': parisar_2['max_marks'], 'grade': parisar_2['grade'], 'is_grade_only': False})
-            # Add combined इतिहास व भूगोल
+                subjects.append({'name': 'परिसर अ.', 'marks': parisar_2['marks'], 'max_marks': parisar_2['max_marks'], 'grade': parisar_2['grade'], 'is_grade_only': False})
+            # ── Add combined इतिहास व भूगोल ──
             if itihas_d and bhugol_d:
-                cm = itihas_d['marks'] + bhugol_d['marks']
-                cmx = itihas_d['max_marks'] + bhugol_d['max_marks']
-                subjects.append({'name': 'इतिहास व भूगोल', 'marks': cm, 'max_marks': cmx,
-                                 'grade': get_grade(cm, cmx), 'is_grade_only': False})
+                cm = itihas_d['marks'] + bhugol_d['marks']; cmx = itihas_d['max_marks'] + bhugol_d['max_marks']
+                subjects.append({'name': 'इतिहास व भूगोल', 'marks': cm, 'max_marks': cmx, 'grade': get_grade(cm, cmx), 'is_grade_only': False})
             elif itihas_d:
-                subjects.append({'name': 'इतिहास', 'marks': itihas_d['marks'],
-                                 'max_marks': itihas_d['max_marks'], 'grade': itihas_d['grade'], 'is_grade_only': False})
+                subjects.append({'name': 'इतिहास', 'marks': itihas_d['marks'], 'max_marks': itihas_d['max_marks'], 'grade': itihas_d['grade'], 'is_grade_only': False})
             elif bhugol_d:
-                subjects.append({'name': 'भूगोल', 'marks': bhugol_d['marks'],
-                                 'max_marks': bhugol_d['max_marks'], 'grade': bhugol_d['grade'], 'is_grade_only': False})
+                subjects.append({'name': 'भूगोल', 'marks': bhugol_d['marks'], 'max_marks': bhugol_d['max_marks'], 'grade': bhugol_d['grade'], 'is_grade_only': False})
+            # ── Add combined गणित (9th-10th) ──
+            if ganit_1_d or ganit_2_d:
+                cm = (ganit_1_d['marks'] if ganit_1_d else 0) + (ganit_2_d['marks'] if ganit_2_d else 0)
+                cmx = (ganit_1_d['max_marks'] if ganit_1_d else 0) + (ganit_2_d['max_marks'] if ganit_2_d else 0)
+                subjects.append({'name': 'गणित', 'marks': cm, 'max_marks': cmx, 'grade': get_grade(cm, cmx), 'is_grade_only': False})
+            # ── Add combined विज्ञान (9th-10th) ──
+            if vidnyan_1_d or vidnyan_2_d:
+                cm = (vidnyan_1_d['marks'] if vidnyan_1_d else 0) + (vidnyan_2_d['marks'] if vidnyan_2_d else 0)
+                cmx = (vidnyan_1_d['max_marks'] if vidnyan_1_d else 0) + (vidnyan_2_d['max_marks'] if vidnyan_2_d else 0)
+                subjects.append({'name': 'विज्ञान', 'marks': cm, 'max_marks': cmx, 'grade': get_grade(cm, cmx), 'is_grade_only': False})
+            # ── Add combined हिंदी/संस्कृत (9th-10th) ──
+            if hindi_d or sanskrit_d:
+                cm = (hindi_d['marks'] if hindi_d else 0) + (sanskrit_d['marks'] if sanskrit_d else 0)
+                cmx = (hindi_d['max_marks'] if hindi_d else 0) + (sanskrit_d['max_marks'] if sanskrit_d else 0)
+                if cmx > 0:
+                    subjects.append({'name': 'हिंदी/संस्कृत', 'marks': cm, 'max_marks': cmx, 'grade': get_grade(cm, cmx), 'is_grade_only': False})
         else:
             # Fallback: show all marks from DB (when Subject Management not configured)
             for subj, raw in marks_dict.items():
