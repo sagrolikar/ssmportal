@@ -6492,8 +6492,21 @@ def student_sanchaika(roll_no):
             term='first'
         ).all()
         
+        def _entry_has_marks(e):
+            num_fields = [
+                e.nirikshan, e.tondi_kam, e.pratyaksh_prayog,
+                e.upkram_kruti, e.prakalp, e.chachani,
+                e.swadhyay, e.akarik_total, e.tondi,
+                e.pratyakshik, e.pariksha, e.lekhi,
+                e.sankalit_total1, e.sankalit_total2
+            ]
+            has_num = any(v and int(v) != 0 for v in num_fields if v is not None)
+            has_grade = bool(e.grade and e.grade not in ['-', '', 'None', None])
+            return has_num or has_grade
+
         for entry in first_entries:
-            subjects.add(entry.subject)
+            if _entry_has_marks(entry):
+                subjects.add(entry.subject)
             first_term_marks.append({
                 'subject': entry.subject,
                 'nirikshan': entry.nirikshan or 0,
@@ -6523,7 +6536,8 @@ def student_sanchaika(roll_no):
         ).all()
         
         for entry in second_entries:
-            subjects.add(entry.subject)
+            if _entry_has_marks(entry):
+                subjects.add(entry.subject)
             second_term_marks.append({
                 'subject': entry.subject,
                 'nirikshan': entry.nirikshan or 0,
@@ -6674,8 +6688,22 @@ def sanchyika_all_pdf():
             second_marks_dict = {}
             subjects = set()
             
+            def _has_marks(rec):
+                """True if record has at least one non-zero numeric mark OR a valid grade."""
+                num_fields = [
+                    rec.nirikshan, rec.tondi_kam, rec.pratyaksh_prayog,
+                    rec.upkram_kruti, rec.prakalp, rec.chachani,
+                    rec.swadhyay, rec.akarik_total, rec.tondi,
+                    rec.pratyakshik, rec.pariksha, rec.lekhi,
+                    rec.sankalit_total1, rec.sankalit_total2
+                ]
+                has_num = any(v and int(v) != 0 for v in num_fields if v is not None)
+                has_grade = bool(rec.grade and rec.grade not in ['-', '', 'None', None])
+                return has_num or has_grade
+
             for record in first_term_records:
-                subjects.add(record.subject)
+                if _has_marks(record):          # ← only include subjects with actual marks
+                    subjects.add(record.subject)
                 first_marks_dict[record.subject] = {
                     'nirikshan': record.nirikshan or 0,
                     'tondi_kam': record.tondi_kam or 0,
@@ -6695,7 +6723,8 @@ def sanchyika_all_pdf():
                 }
             
             for record in second_term_records:
-                subjects.add(record.subject)
+                if _has_marks(record):          # ← only include subjects with actual marks
+                    subjects.add(record.subject)
                 second_marks_dict[record.subject] = {
                     'nirikshan': record.nirikshan or 0,
                     'tondi_kam': record.tondi_kam or 0,
