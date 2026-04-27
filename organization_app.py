@@ -6489,7 +6489,8 @@ def student_sanchaika(roll_no):
             roll_no=str(roll_no),
             standard=standard,
             division=division,
-            term='first'
+            term='first',
+            department=dept_code
         ).all()
         
         def _entry_has_marks(e):
@@ -6532,7 +6533,8 @@ def student_sanchaika(roll_no):
             roll_no=str(roll_no),
             standard=standard,
             division=division,
-            term='second'
+            term='second',
+            department=dept_code
         ).all()
         
         for entry in second_entries:
@@ -6644,11 +6646,12 @@ def sanchyika_all_pdf():
         standard_variants = [standard, standard.replace('st', '').replace('nd', '').replace('rd', '').replace('th', '')]
         division_variants = [division, division.upper(), division.lower()]
         
-        # Get unique roll numbers for this class
+        # Get unique roll numbers for this class — filter by department for isolation
         unique_rolls = db.session.query(AkarikSankalitMarks.roll_no).filter(
             and_(
                 AkarikSankalitMarks.standard.in_(standard_variants),
-                AkarikSankalitMarks.division.in_(division_variants)
+                AkarikSankalitMarks.division.in_(division_variants),
+                AkarikSankalitMarks.department == dept_code
             )
         ).distinct().order_by(AkarikSankalitMarks.roll_no).all()
         
@@ -6657,7 +6660,8 @@ def sanchyika_all_pdf():
             student_record = AkarikSankalitMarks.query.filter(
                 and_(
                     AkarikSankalitMarks.roll_no == roll_no,
-                    AkarikSankalitMarks.standard.in_(standard_variants)
+                    AkarikSankalitMarks.standard.in_(standard_variants),
+                    AkarikSankalitMarks.department == dept_code
                 )
             ).first()
             
@@ -6669,7 +6673,8 @@ def sanchyika_all_pdf():
                     AkarikSankalitMarks.roll_no == roll_no,
                     AkarikSankalitMarks.standard.in_(standard_variants),
                     AkarikSankalitMarks.division.in_(division_variants),
-                    AkarikSankalitMarks.term == 'first'
+                    AkarikSankalitMarks.term == 'first',
+                    AkarikSankalitMarks.department == dept_code
                 )
             ).all()
             
@@ -6679,7 +6684,8 @@ def sanchyika_all_pdf():
                     AkarikSankalitMarks.roll_no == roll_no,
                     AkarikSankalitMarks.standard.in_(standard_variants),
                     AkarikSankalitMarks.division.in_(division_variants),
-                    AkarikSankalitMarks.term == 'second'
+                    AkarikSankalitMarks.term == 'second',
+                    AkarikSankalitMarks.department == dept_code
                 )
             ).all()
             
