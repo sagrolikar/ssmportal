@@ -122,7 +122,7 @@
                 <tr><td class="info-label">Student's Name:</td><td class="info-value">{{ student.name }}</td></tr>
                 <tr><td class="info-label">Father's Name:</td><td class="info-value">{{ student.father_name }}</td></tr>
                 <tr><td class="info-label">Mother's Name:</td><td class="info-value">{{ student.mother_name }}</td></tr>
-                <tr><td class="info-label">Date of Birth:</td><td class="info-value">{{ student.dob or 'N/A' }}</td></tr>
+                <tr><td class="info-label">Date of Birth:</td><td class="info-value">{{ (student.dob|string)[:10] if student.dob else 'N/A' }}</td></tr>
             </tbody></table></td>
             <td><table><tbody>
                 <tr><td class="info-label">Roll No.:</td><td class="info-value">{{ student.roll_no }}</td></tr>
@@ -201,8 +201,8 @@
 
     <div class="sig-wrap">
         <table class="sig-tbl"><tbody><tr>
-            <td><div class="sig-line">Supervisor Sign.</div></td>
             <td><div class="sig-line">{{ student.teacher_name or 'Class Teacher' }} Sign.</div></td>
+            <td><div class="sig-line">Supervisor Sign.</div></td>
             <td><div class="sig-line">{{ student.principal_name or 'Principal' }} Sign &amp; Stamp</div></td>
         </tr></tbody></table>
     </div>
