@@ -152,8 +152,8 @@
         {% for subject in student.subjects %}
         <tr>
             <td class="subj-name">{{ subject.name }}</td>
-            <td>{{ subject.max_marks if not subject.is_grade_only else '—' }}</td>
-            <td><strong>{{ subject.marks if subject.marks != 'A' else 'A' }}</strong></td>
+            <td>{{ '—' if subject.is_grade_only else subject.max_marks }}</td>
+            <td><strong>{{ '—' if subject.is_grade_only else (subject.marks if subject.marks != 'A' else 'A') }}</strong></td>
             <td>
                 {% if subject.grade and subject.grade not in ('N/A', '-', '') %}
                 <span class="gb gb-{{ subject.grade }}">{{ subject.grade }}</span>

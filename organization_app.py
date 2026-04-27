@@ -8191,20 +8191,73 @@ def class_progress_pdf():
                     subjects.append({'name': 'हिंदी/संस्कृत', 'marks': cm, 'max_marks': cmx, 'grade': get_grade(cm, cmx), 'is_grade_only': False})
         else:
             # Fallback: show all marks from DB (when Subject Management not configured)
-            for subj, raw in marks_dict.items():
-                is_go = subj in _grade_only
-                if isinstance(raw, dict):
-                    mv = raw.get('marks', 0)
-                    db_g = raw.get('grade', '')
-                    grade = convert_marathi_grade_to_english(db_g) if db_g else get_grade(mv, 100)
-                elif raw == 'A' or raw == -1:
-                    mv = 'A'; grade = 'A'
-                elif isinstance(raw, (int, float)):
-                    mv = raw; grade = get_grade(mv, 100)
+            # For 9th-10th: apply same combining logic even in fallback
+            fb_ganit_1 = None; fb_ganit_2 = None
+            fb_vidnyan_1 = None; fb_vidnyan_2 = None
+            fb_hindi = None; fb_sanskrit = None
+            fb_itihas = None; fb_bhugol = None
+
+            def _fb_entry(raw_val):
+                if isinstance(raw_val, dict):
+                    mv = raw_val.get('marks', 0)
+                    db_g = raw_val.get('grade', '')
+                    gr = convert_marathi_grade_to_english(db_g) if db_g else get_grade(mv, 100)
+                elif raw_val == 'A' or raw_val == -1:
+                    mv = 'A'; gr = 'A'
+                elif isinstance(raw_val, (int, float)):
+                    mv = raw_val; gr = get_grade(mv, 100)
                 else:
-                    mv = 0; grade = 'N/A'
+                    mv = 0; gr = 'N/A'
+                return mv, gr
+
+            for subj, raw in marks_dict.items():
+                is_go = is_9_10 and subj in _go_subjs
+                mv, grade = _fb_entry(raw)
+                mv_i = mv if mv != 'A' else 0
+
+                if is_9_10 and ('गणित भाग १' in subj or 'गणित भाग 1' in subj):
+                    fb_ganit_1 = {'marks': mv_i, 'max_marks': 100, 'grade': grade}; continue
+                elif is_9_10 and ('गणित भाग २' in subj or 'गणित भाग 2' in subj):
+                    fb_ganit_2 = {'marks': mv_i, 'max_marks': 100, 'grade': grade}; continue
+                elif is_9_10 and ('विज्ञान भाग १' in subj or 'विज्ञान भाग 1' in subj):
+                    fb_vidnyan_1 = {'marks': mv_i, 'max_marks': 100, 'grade': grade}; continue
+                elif is_9_10 and ('विज्ञान भाग २' in subj or 'विज्ञान भाग 2' in subj):
+                    fb_vidnyan_2 = {'marks': mv_i, 'max_marks': 100, 'grade': grade}; continue
+                elif is_9_10 and subj == 'हिंदी':
+                    fb_hindi = {'marks': mv_i, 'max_marks': 100, 'grade': grade}; continue
+                elif is_9_10 and subj == 'संस्कृत':
+                    fb_sanskrit = {'marks': mv_i, 'max_marks': 100, 'grade': grade}; continue
+                elif subj == 'इतिहास':
+                    fb_itihas = {'marks': mv_i, 'max_marks': 100, 'grade': grade}; continue
+                elif subj == 'भूगोल':
+                    fb_bhugol = {'marks': mv_i, 'max_marks': 100, 'grade': grade}; continue
+
+                # Grade-only: use 'A' marks
+                if is_go: mv = 'A'; grade = 'A'
                 subjects.append({'name': subj, 'max_marks': 100 if not is_go else 0,
                                  'marks': mv, 'grade': grade, 'is_grade_only': is_go})
+
+            # Apply combining for fallback 9th/10th
+            if fb_ganit_1 or fb_ganit_2:
+                cm = (fb_ganit_1['marks'] if fb_ganit_1 else 0) + (fb_ganit_2['marks'] if fb_ganit_2 else 0)
+                cmx = (fb_ganit_1['max_marks'] if fb_ganit_1 else 0) + (fb_ganit_2['max_marks'] if fb_ganit_2 else 0)
+                subjects.append({'name': 'गणित', 'marks': cm, 'max_marks': cmx, 'grade': get_grade(cm, cmx), 'is_grade_only': False})
+            if fb_vidnyan_1 or fb_vidnyan_2:
+                cm = (fb_vidnyan_1['marks'] if fb_vidnyan_1 else 0) + (fb_vidnyan_2['marks'] if fb_vidnyan_2 else 0)
+                cmx = (fb_vidnyan_1['max_marks'] if fb_vidnyan_1 else 0) + (fb_vidnyan_2['max_marks'] if fb_vidnyan_2 else 0)
+                subjects.append({'name': 'विज्ञान', 'marks': cm, 'max_marks': cmx, 'grade': get_grade(cm, cmx), 'is_grade_only': False})
+            if fb_hindi or fb_sanskrit:
+                cm = (fb_hindi['marks'] if fb_hindi else 0) + (fb_sanskrit['marks'] if fb_sanskrit else 0)
+                cmx = (fb_hindi['max_marks'] if fb_hindi else 0) + (fb_sanskrit['max_marks'] if fb_sanskrit else 0)
+                if cmx > 0:
+                    subjects.append({'name': 'हिंदी/संस्कृत', 'marks': cm, 'max_marks': cmx, 'grade': get_grade(cm, cmx), 'is_grade_only': False})
+            if fb_itihas and fb_bhugol:
+                cm = fb_itihas['marks'] + fb_bhugol['marks']; cmx = fb_itihas['max_marks'] + fb_bhugol['max_marks']
+                subjects.append({'name': 'इतिहास व भूगोल', 'marks': cm, 'max_marks': cmx, 'grade': get_grade(cm, cmx), 'is_grade_only': False})
+            elif fb_itihas:
+                subjects.append({'name': 'इतिहास', 'marks': fb_itihas['marks'], 'max_marks': fb_itihas['max_marks'], 'grade': fb_itihas['grade'], 'is_grade_only': False})
+            elif fb_bhugol:
+                subjects.append({'name': 'भूगोल', 'marks': fb_bhugol['marks'], 'max_marks': fb_bhugol['max_marks'], 'grade': fb_bhugol['grade'], 'is_grade_only': False})
 
         # Apply same prescribed sort order as progress_report_card_both
         subjects.sort(key=lambda s: _pref_order.index(s['name']) if s['name'] in _pref_order
