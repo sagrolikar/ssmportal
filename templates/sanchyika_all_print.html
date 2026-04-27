@@ -8,270 +8,246 @@
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;600;700&display=swap" rel="stylesheet">
     <style>
         @page {
-            size: A4 landscape;
-            margin: 4mm;
+            size: A4 portrait;
+            margin: 0mm;
         }
-        
+
         @media print {
-            .print-btn-container {
-                display: none !important;
-            }
+            .no-print { display: none !important; }
+            html, body { margin: 0; padding: 0; }
         }
-        
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
-        
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
         body {
             font-family: 'Noto Sans Devanagari', Arial, sans-serif;
-            font-size: 13px;
-            line-height: 1.3;
-            color: #333;
+            background: #fff;
+            color: #111;
         }
-        
-        .print-btn-container {
+
+        .no-print {
             position: fixed;
             top: 10px;
             right: 10px;
-            z-index: 1000;
+            z-index: 9999;
             background: #4CAF50;
             padding: 10px 20px;
-            border-radius: 5px;
-            box-shadow: 0 2px 10px rgba(0,0,0,0.3);
+            border-radius: 6px;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.3);
+            text-align: center;
         }
-        
-        .print-btn {
+        .no-print button {
             background: white;
             color: #4CAF50;
             border: none;
-            padding: 10px 25px;
-            font-size: 14px;
+            padding: 8px 22px;
+            font-size: 15px;
             font-weight: bold;
             border-radius: 5px;
             cursor: pointer;
         }
-        
-        .print-btn:hover {
-            background: #e8f5e9;
-        }
-        
-        .print-info {
+        .no-print p {
             color: white;
             font-size: 11px;
-            margin-top: 5px;
-            text-align: center;
+            margin-top: 4px;
         }
-        
+
+        /* ── One A4 page per student ── */
         .student-page {
-            width: 100%;
+            width: 210mm;
+            height: 297mm;
             page-break-after: always;
-            padding: 0;
+            display: flex;
+            flex-direction: column;
+            padding: 6mm 7mm;
+            overflow: hidden;
         }
-        
-        .student-page:last-child {
-            page-break-after: avoid;
-        }
-        
+        .student-page:last-child { page-break-after: avoid; }
+
+        /* ── Header ── */
         .header {
             text-align: center;
-            margin-bottom: 4px;
-            border-bottom: 2px solid #FF9800;
-            padding-bottom: 3px;
+            border-bottom: 2.5px solid #FF9800;
+            padding-bottom: 4px;
+            margin-bottom: 5px;
         }
-        
         .header h2 {
-            font-size: 17px;
-            color: #4CAF50;
-            margin-bottom: 1px;
-            font-weight: bold;
+            font-size: 20px;
+            font-weight: 700;
+            color: #2E7D32;
+            line-height: 1.2;
         }
-        
-        .header h3 {
-            font-size: 14px;
-            color: #FF9800;
-            font-weight: bold;
-        }
-        
         .header .school-address {
-            font-size: 11px;
-            color: #666;
+            font-size: 12px;
+            color: #555;
+            margin-top: 1px;
         }
-        
+        .header h3 {
+            font-size: 15px;
+            font-weight: 700;
+            color: #E65100;
+            margin-top: 2px;
+        }
+
+        /* ── Each semester block takes equal remaining space ── */
         .semester-section {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
             border: 2px solid #333;
-            border-radius: 4px;
-            padding: 4px 5px;
-            margin-bottom: 6px;
+            border-radius: 5px;
+            overflow: hidden;
+            margin-bottom: 5px;
         }
-        
+        .semester-section:last-of-type { margin-bottom: 0; }
+
         .semester-title {
             text-align: center;
-            font-size: 14px;
-            font-weight: bold;
+            font-size: 15px;
+            font-weight: 700;
             color: #fff;
-            padding: 5px 10px;
-            border-radius: 3px;
-            margin-bottom: 4px;
+            padding: 5px 0;
             letter-spacing: 1px;
         }
-        
-        .first-semester {
-            border-color: #4CAF50;
-        }
-        
-        .first-semester .semester-title {
-            background: linear-gradient(135deg, #4CAF50, #2E7D32);
-        }
-        
-        .second-semester {
-            border-color: #2196F3;
-        }
-        
-        .second-semester .semester-title {
-            background: linear-gradient(135deg, #2196F3, #1565C0);
-        }
-        
+        .first-semester .semester-title  { background: linear-gradient(135deg, #4CAF50, #2E7D32); }
+        .second-semester .semester-title { background: linear-gradient(135deg, #2196F3, #1565C0); }
+
         .student-info {
             display: flex;
             justify-content: space-between;
-            font-size: 12px;
-            margin-bottom: 4px;
+            font-size: 13px;
+            font-weight: 600;
             padding: 4px 8px;
-            background: #f5f5f5;
-            border-radius: 3px;
-            font-weight: 500;
+            background: #f0f4f8;
+            border-top: 1px solid #ccc;
+            border-bottom: 1px solid #ccc;
         }
-        
+
+        /* ── Marks table fills remaining height ── */
+        .table-wrap {
+            flex: 1;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
         .marks-table {
             width: 100%;
             border-collapse: collapse;
-            font-size: 11.5px;
+            table-layout: fixed;
+            font-size: 12.5px;
+            flex: 1;
         }
-        
         .marks-table th, .marks-table td {
-            border: 1px solid #999;
-            padding: 3px 2px;
+            border: 1px solid #aaa;
             text-align: center;
+            padding: 3px 1px;
+            overflow: hidden;
         }
-        
         .marks-table th {
+            font-weight: 700;
+            font-size: 12px;
             background: #e0e0e0;
-            font-weight: bold;
-            font-size: 11px;
         }
-        
         .marks-table .akarik-header {
             background: #C8E6C9;
             color: #1B5E20;
-            font-weight: bold;
         }
-        
         .marks-table .sankalit-header {
             background: #BBDEFB;
             color: #0D47A1;
-            font-weight: bold;
         }
-        
-        .marks-table .sr-col {
-            width: 2.5%;
-        }
-        
-        .marks-table .subject-col {
-            width: 13%;
-            text-align: left;
-            padding-left: 4px;
-            font-size: 11.5px;
-        }
-        
-        .marks-table .grade-col {
-            width: 3.5%;
-        }
-        
-        .marks-table .data-cell {
-            width: 4.5%;
-            font-size: 11px;
-        }
-        
+
+        /* Column widths for 17 cols in 196mm usable width (210-14mm padding) */
+        .col-sr      { width: 5mm; }
+        .col-subject { width: 28mm; text-align: left; padding-left: 3px; font-size: 12px; }
+        .col-data    { width: 10mm; }
+        .col-total   { width: 11mm; font-weight: 700; }
+        .col-grade   { width: 8mm; }
+
         .total-row {
-            background: #fff8e1;
-            font-weight: bold;
+            background: #FFF9C4;
+            font-weight: 700;
+            font-size: 13px;
         }
-        
+
+        /* ── Signature ── */
         .signature-section {
             display: flex;
             justify-content: space-between;
-            margin-top: 8px;
-            padding-top: 5px;
+            padding: 5px 8px 4px;
+            border-top: 1px solid #ccc;
         }
-        
         .signature-box {
             text-align: center;
             width: 30%;
         }
-        
         .signature-line {
-            border-top: 1px solid #333;
+            border-top: 1px solid #444;
             padding-top: 3px;
-            font-size: 11px;
-            margin-top: 22px;
+            font-size: 12px;
+            margin-top: 18px;
         }
-        
+
+        /* ── Footer ── */
         .footer-info {
             text-align: center;
-            margin-top: 5px;
             font-size: 10px;
-            color: #666;
+            color: #777;
+            padding: 3px 0 2px;
+            border-top: 1px solid #eee;
+            margin-top: auto;
         }
     </style>
 </head>
 <body>
-    <div class="print-btn-container">
-        <button class="print-btn" onclick="window.print()">🖨️ Print / PDF Save</button>
-        <div class="print-info">Ctrl+P दाबा किंवा Print बटण वापरा<br>PDF म्हणून Save करा</div>
+    <div class="no-print">
+        <button onclick="window.print()">🖨️ Print / PDF Save</button>
+        <p>Ctrl+P → Margins: None → Save as PDF</p>
     </div>
-    
+
     {% for data in students %}
     <div class="student-page">
+
         <div class="header">
             <h2>{{ data.school_name }}</h2>
             <div class="school-address">{{ data.school_address }}</div>
             <h3>संचयीका - विद्यार्थी गुणपत्रक</h3>
         </div>
-        
+
+        <!-- प्रथम सत्र -->
         <div class="semester-section first-semester">
             <div class="semester-title">प्रथम सत्र</div>
             <div class="student-info">
-                <span><strong>विद्यार्थी:</strong> {{ data.student_name }}</span>
-                <span><strong>इयत्ता:</strong> {{ data.standard }} {{ data.division }}</span>
-                <span><strong>हजेरी क्र.:</strong> {{ data.roll_no }}</span>
+                <span>विद्यार्थी: {{ data.student_name }}</span>
+                <span>इयत्ता: {{ data.standard }} {{ data.division }}</span>
+                <span>हजेरी क्र.: {{ data.roll_no }}</span>
             </div>
-            
+            <div class="table-wrap">
             <table class="marks-table">
                 <thead>
                     <tr>
-                        <th rowspan="2" class="sr-col">क्र.</th>
-                        <th rowspan="2" class="subject-col">विषय</th>
+                        <th rowspan="2" class="col-sr">क्र.</th>
+                        <th rowspan="2" class="col-subject">विषय</th>
                         <th colspan="8" class="akarik-header">अकारिक गुणवत्ता</th>
                         <th colspan="6" class="sankalit-header">संकलित मूल्यांकन</th>
-                        <th rowspan="2" class="grade-col">श्रे.</th>
+                        <th rowspan="2" class="col-grade">श्रे.</th>
                     </tr>
                     <tr>
-                        <th class="data-cell">निरी.</th>
-                        <th class="data-cell">तोंडी</th>
-                        <th class="data-cell">प्रात्य.</th>
-                        <th class="data-cell">उपक्रम</th>
-                        <th class="data-cell">प्रकल्प</th>
-                        <th class="data-cell">चाच.</th>
-                        <th class="data-cell">स्वा.</th>
-                        <th class="data-cell">एकूण</th>
-                        <th class="data-cell">तोंडी</th>
-                        <th class="data-cell">प्रात्य.</th>
-                        <th class="data-cell">परी.</th>
-                        <th class="data-cell">लेखी</th>
-                        <th class="data-cell">एकू-1</th>
-                        <th class="data-cell">एकू-2</th>
+                        <th class="col-data">निरी.</th>
+                        <th class="col-data">तोंडी</th>
+                        <th class="col-data">प्रात्य.</th>
+                        <th class="col-data">उपक्रम</th>
+                        <th class="col-data">प्रकल्प</th>
+                        <th class="col-data">चाच.</th>
+                        <th class="col-data">स्वा.</th>
+                        <th class="col-total">एकूण</th>
+                        <th class="col-data">तोंडी</th>
+                        <th class="col-data">प्रात्य.</th>
+                        <th class="col-data">परी.</th>
+                        <th class="col-data">लेखी</th>
+                        <th class="col-data">एकू-1</th>
+                        <th class="col-total">एकू-2</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -279,7 +255,7 @@
                     {% set m = data.first_marks.get(subject, {}) %}
                     <tr>
                         <td>{{ loop.index }}</td>
-                        <td class="subject-col">{{ subject }}</td>
+                        <td class="col-subject">{{ subject }}</td>
                         <td>{{ m.get('nirikshan', 0) }}</td>
                         <td>{{ m.get('tondi_kam', 0) }}</td>
                         <td>{{ m.get('pratyaksh_prayog', 0) }}</td>
@@ -287,69 +263,65 @@
                         <td>{{ m.get('prakalp', 0) }}</td>
                         <td>{{ m.get('chachani', 0) }}</td>
                         <td>{{ m.get('swadhyay', 0) }}</td>
-                        <td><strong>{{ m.get('akarik_total', 0) }}</strong></td>
+                        <td class="col-total">{{ m.get('akarik_total', 0) }}</td>
                         <td>{{ m.get('tondi', 0) }}</td>
                         <td>{{ m.get('pratyakshik', 0) }}</td>
                         <td>{{ m.get('pariksha', 0) }}</td>
                         <td>{{ m.get('lekhi', 0) }}</td>
                         <td>{{ m.get('sankalit_total1', 0) }}</td>
-                        <td><strong>{{ m.get('sankalit_total2', 0) }}</strong></td>
+                        <td class="col-total">{{ m.get('sankalit_total2', 0) }}</td>
                         <td>{{ m.get('grade', '-') }}</td>
                     </tr>
                     {% endfor %}
                     <tr class="total-row">
                         <td colspan="2">एकूण</td>
-                        <td colspan="14"></td>
+                        <td colspan="13"></td>
                         <td>{{ data.first_total }}</td>
+                        <td></td>
                     </tr>
                 </tbody>
             </table>
-            
+            </div>
             <div class="signature-section">
-                <div class="signature-box">
-                    <div class="signature-line">{{ data.teacher_name }}<br>वर्गशिक्षक</div>
-                </div>
-                <div class="signature-box">
-                    <div class="signature-line">{{ data.supervisor_name }}<br>पर्यवेक्षक</div>
-                </div>
-                <div class="signature-box">
-                    <div class="signature-line">{{ data.principal_name }}<br>मुख्याध्यापक</div>
-                </div>
+                <div class="signature-box"><div class="signature-line">{{ data.teacher_name }}<br>वर्गशिक्षक</div></div>
+                <div class="signature-box"><div class="signature-line">{{ data.supervisor_name }}<br>पर्यवेक्षक</div></div>
+                <div class="signature-box"><div class="signature-line">{{ data.principal_name }}<br>मुख्याध्यापक</div></div>
             </div>
         </div>
-        
+
+        <!-- द्वितीय सत्र -->
         <div class="semester-section second-semester">
             <div class="semester-title">द्वितीय सत्र</div>
             <div class="student-info">
-                <span><strong>विद्यार्थी:</strong> {{ data.student_name }}</span>
-                <span><strong>इयत्ता:</strong> {{ data.standard }} {{ data.division }}</span>
-                <span><strong>हजेरी क्र.:</strong> {{ data.roll_no }}</span>
+                <span>विद्यार्थी: {{ data.student_name }}</span>
+                <span>इयत्ता: {{ data.standard }} {{ data.division }}</span>
+                <span>हजेरी क्र.: {{ data.roll_no }}</span>
             </div>
-            
+            <div class="table-wrap">
             <table class="marks-table">
                 <thead>
                     <tr>
-                        <th rowspan="2" class="sr-col">क्र.</th>
-                        <th rowspan="2" class="subject-col">विषय</th>
+                        <th rowspan="2" class="col-sr">क्र.</th>
+                        <th rowspan="2" class="col-subject">विषय</th>
                         <th colspan="8" class="akarik-header">अकारिक गुणवत्ता</th>
                         <th colspan="6" class="sankalit-header">संकलित मूल्यांकन</th>
-                        <th rowspan="2" class="grade-col">श्रे.</th>
+                        <th rowspan="2" class="col-grade">श्रे.</th>
                     </tr>
                     <tr>
-                        <th class="data-cell">निरी.</th>
-                        <th class="data-cell">तोंडी</th>
-                        <th class="data-cell">प्रात्य.</th>
-                        <th class="data-cell">उपक्रम</th>
-                        <th class="data-cell">प्रकल्प</th>
-                        <th class="data-cell">चाच.</th>
-                        <th class="data-cell">स्वा.</th>
-                        <th class="data-cell">एकूण</th>
-                        <th class="data-cell">तोंडी</th>
-                        <th class="data-cell">प्रात्य.</th>
-                        <th class="data-cell">परी.</th>
-                        <th class="data-cell">लेखी</th>
-                        <th class="data-cell">एकू-1</th>
-                        <th class="data-cell">एकू-2</th>
+                        <th class="col-data">निरी.</th>
+                        <th class="col-data">तोंडी</th>
+                        <th class="col-data">प्रात्य.</th>
+                        <th class="col-data">उपक्रम</th>
+                        <th class="col-data">प्रकल्प</th>
+                        <th class="col-data">चाच.</th>
+                        <th class="col-data">स्वा.</th>
+                        <th class="col-total">एकूण</th>
+                        <th class="col-data">तोंडी</th>
+                        <th class="col-data">प्रात्य.</th>
+                        <th class="col-data">परी.</th>
+                        <th class="col-data">लेखी</th>
+                        <th class="col-data">एकू-1</th>
+                        <th class="col-total">एकू-2</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -357,7 +329,7 @@
                     {% set m = data.second_marks.get(subject, {}) %}
                     <tr>
                         <td>{{ loop.index }}</td>
-                        <td class="subject-col">{{ subject }}</td>
+                        <td class="col-subject">{{ subject }}</td>
                         <td>{{ m.get('nirikshan', 0) }}</td>
                         <td>{{ m.get('tondi_kam', 0) }}</td>
                         <td>{{ m.get('pratyaksh_prayog', 0) }}</td>
@@ -365,41 +337,39 @@
                         <td>{{ m.get('prakalp', 0) }}</td>
                         <td>{{ m.get('chachani', 0) }}</td>
                         <td>{{ m.get('swadhyay', 0) }}</td>
-                        <td><strong>{{ m.get('akarik_total', 0) }}</strong></td>
+                        <td class="col-total">{{ m.get('akarik_total', 0) }}</td>
                         <td>{{ m.get('tondi', 0) }}</td>
                         <td>{{ m.get('pratyakshik', 0) }}</td>
                         <td>{{ m.get('pariksha', 0) }}</td>
                         <td>{{ m.get('lekhi', 0) }}</td>
                         <td>{{ m.get('sankalit_total1', 0) }}</td>
-                        <td><strong>{{ m.get('sankalit_total2', 0) }}</strong></td>
+                        <td class="col-total">{{ m.get('sankalit_total2', 0) }}</td>
                         <td>{{ m.get('grade', '-') }}</td>
                     </tr>
                     {% endfor %}
                     <tr class="total-row">
                         <td colspan="2">एकूण</td>
-                        <td colspan="14"></td>
+                        <td colspan="13"></td>
                         <td>{{ data.second_total }}</td>
+                        <td></td>
                     </tr>
                 </tbody>
             </table>
-            
+            </div>
             <div class="signature-section">
-                <div class="signature-box">
-                    <div class="signature-line">{{ data.teacher_name }}<br>वर्गशिक्षक</div>
-                </div>
-                <div class="signature-box">
-                    <div class="signature-line">{{ data.supervisor_name }}<br>पर्यवेक्षक</div>
-                </div>
-                <div class="signature-box">
-                    <div class="signature-line">{{ data.principal_name }}<br>मुख्याध्यापक</div>
-                </div>
+                <div class="signature-box"><div class="signature-line">{{ data.teacher_name }}<br>वर्गशिक्षक</div></div>
+                <div class="signature-box"><div class="signature-line">{{ data.supervisor_name }}<br>पर्यवेक्षक</div></div>
+                <div class="signature-box"><div class="signature-line">{{ data.principal_name }}<br>मुख्याध्यापक</div></div>
             </div>
         </div>
-        
-        <div class="footer-info">
-            {{ data.school_name }} | Print Date: {{ data.print_date }}
-        </div>
+
+        <div class="footer-info">{{ data.school_name }} &nbsp;|&nbsp; Print Date: {{ data.print_date }}</div>
     </div>
     {% endfor %}
+
+    <script>
+        // Auto trigger print dialog on load
+        // window.onload = function() { window.print(); };
+    </script>
 </body>
 </html>
