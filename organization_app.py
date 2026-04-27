@@ -7937,9 +7937,29 @@ def class_progress_pdf():
     if not all_students_raw:
         return "विद्यार्थी डेटा सापडला नाही. कृपया प्रथम यादी upload करा.", 404
     
+    # ── Load Subject Management lists (same as individual progress card) ───────
+    def get_subject_list_for_term(term):
+        """Returns ordered Subject objects from Subject Management, or [] if not configured"""
+        if uses_akarik:
+            exam_type_q = f'अकारिक व संकलित - {"प्रथम" if term=="first" else "द्वितीय"} सत्र'
+        else:
+            exam_type_q = f'{"प्रथम" if term=="first" else "द्वितीय"} सत्र'
+        subjs = Subject.query.filter(
+            and_(Subject.standard==standard, Subject.division==division,
+                 Subject.exam_type==exam_type_q, Subject.department==dept_code,
+                 Subject.is_active==True)
+        ).order_by(Subject.id).all()
+        return subjs
+
+    first_subj_list  = get_subject_list_for_term('first')
+    second_subj_list = get_subject_list_for_term('second')
+
     # ── Batch-load marks for the whole class ──────────────────────────────────
     def batch_load_marks(term):
-        """Returns {roll_no(str): {subject: mark_value}}"""
+        """Returns {roll_no(str): {subject: value_or_dict}}
+           For akarik: value = {'marks': int, 'grade': str}
+           For 9-12th: value = int or 'A'
+        """
         result = {}
         try:
             if uses_akarik:
@@ -7952,7 +7972,10 @@ def class_progress_pdf():
                 for r in records:
                     roll = str(r.roll_no)
                     if roll not in result: result[roll] = {}
-                    result[roll][r.subject] = r.sankalit_total2 or 0
+                    result[roll][r.subject] = {
+                        'marks': r.sankalit_total2 or 0,
+                        'grade': r.grade or ''
+                    }
             else:
                 if term == 'first':
                     records = FirstTermMarks.query.filter(
@@ -7970,31 +7993,57 @@ def class_progress_pdf():
         except Exception as ex:
             print(f"❌ batch_load_marks error: {ex}")
         return result
-    
+
     first_marks_all  = batch_load_marks('first')
     second_marks_all = batch_load_marks('second')
-    
+
     # Grade-only subjects (evaluated by grade, not numeric marks)
     _grade_only = {'कला', 'कार्यानुभव', 'शा. शिक्षण', 'शारीरिक शिक्षण',
                    'Art', 'Work Experience', 'Physical Education'}
-    
-    def build_subjects(marks_dict):
+
+    def build_subjects(marks_dict, subj_list):
+        """Build subject list filtered & ordered by Subject Management.
+           Falls back to raw marks_dict if Subject Management not configured."""
         subjects = []
-        for subj, mv in marks_dict.items():
-            is_go = subj in _grade_only
-            if mv == 'A' or mv == -1:
-                grade = 'A'; mv = 'A'
-            elif isinstance(mv, (int, float)):
-                grade = get_grade(mv, 100)
-            else:
-                grade = 'N/A'
-            subjects.append({
-                'name': subj,
-                'max_marks': 100 if not is_go else 0,
-                'marks': mv,
-                'grade': grade,
-                'is_grade_only': is_go
-            })
+        if subj_list:
+            # Use Subject Management order & filter (same as individual card)
+            for subj_obj in subj_list:
+                subj_name = subj_obj.name
+                max_m     = subj_obj.max_marks or 100
+                is_go     = subj_name in _grade_only or max_m == 0
+                raw       = marks_dict.get(subj_name)
+                if raw is None:
+                    mv = 0; grade = get_grade(0, max_m)
+                elif isinstance(raw, dict):
+                    mv = raw.get('marks', 0)
+                    db_g = raw.get('grade', '')
+                    grade = convert_marathi_grade_to_english(db_g) if db_g else get_grade(mv, max_m)
+                elif raw == 'A' or raw == -1:
+                    mv = 'A'; grade = 'A'
+                else:
+                    mv = raw; grade = get_grade(mv, max_m)
+                subjects.append({
+                    'name': subj_name, 'max_marks': max_m if not is_go else 0,
+                    'marks': mv, 'grade': grade, 'is_grade_only': is_go
+                })
+        else:
+            # Fallback: show all marks from DB (when Subject Management not configured)
+            for subj, raw in marks_dict.items():
+                is_go = subj in _grade_only
+                if isinstance(raw, dict):
+                    mv = raw.get('marks', 0)
+                    db_g = raw.get('grade', '')
+                    grade = convert_marathi_grade_to_english(db_g) if db_g else get_grade(mv, 100)
+                elif raw == 'A' or raw == -1:
+                    mv = 'A'; grade = 'A'
+                elif isinstance(raw, (int, float)):
+                    mv = raw; grade = get_grade(mv, 100)
+                else:
+                    mv = 0; grade = 'N/A'
+                subjects.append({
+                    'name': subj, 'max_marks': 100 if not is_go else 0,
+                    'marks': mv, 'grade': grade, 'is_grade_only': is_go
+                })
         return subjects
     
     def compute_result(subjects):
@@ -8063,16 +8112,16 @@ def class_progress_pdf():
         
         # First term
         ft_marks   = first_marks_all.get(roll_no, {})
-        ft_subjs   = build_subjects(ft_marks)
+        ft_subjs   = build_subjects(ft_marks, first_subj_list)
         ft_total, ft_max, ft_pct, ft_pf, ft_div = compute_result(ft_subjs) if ft_subjs else (0,0,0,'N/A','N/A')
         student_first = dict(common, subjects=ft_subjs, exam_type='प्रथम सत्र परीक्षा',
                              total_marks=ft_total, max_total=ft_max, percentage=ft_pct,
                              pass_fail_result=ft_pf, division_result=ft_div,
                              grade=get_grade(ft_pct, 100))
-        
+
         # Second term
         st_marks   = second_marks_all.get(roll_no, {})
-        st_subjs   = build_subjects(st_marks)
+        st_subjs   = build_subjects(st_marks, second_subj_list)
         st_total, st_max, st_pct, st_pf, st_div = compute_result(st_subjs) if st_subjs else (0,0,0,'N/A','N/A')
         student_second = dict(common, subjects=st_subjs, exam_type='द्वितीय सत्र परीक्षा',
                               total_marks=st_total, max_total=st_max, percentage=st_pct,
