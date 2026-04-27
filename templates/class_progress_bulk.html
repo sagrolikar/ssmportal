@@ -7,9 +7,9 @@
     <style>
         * { margin:0; padding:0; box-sizing:border-box; -webkit-print-color-adjust:exact !important; print-color-adjust:exact !important; }
 
-        @page { size: A4 landscape; margin: 5mm; }
+        @page { size: A4 landscape; margin: 6mm; }
 
-        body { font-family: 'Noto Sans Devanagari', Arial, sans-serif; background: white; color: #000; font-size: 10px; line-height: 1.3; }
+        body { font-family: 'Noto Sans Devanagari', Arial, sans-serif; background: white; color: #000; font-size: 11px; line-height: 1.4; }
 
         .no-print { text-align:center; padding:10px; background:#f8f9fa; border-bottom:1px solid #ddd; }
         .no-print button { margin:0 6px; padding:8px 20px; border:none; border-radius:4px; cursor:pointer; font-size:13px; font-weight:600; }
@@ -23,44 +23,42 @@
             page-break-after: always;
             width: 100%;
             margin: 0;
-            height: 197mm;
         }
         .page-wrap:last-child { page-break-after: avoid; }
 
-        .outer-table { width: 100%; height: 197mm; border-collapse: separate; border-spacing: 2mm; }
-        .outer-table > tbody > tr > td { width: 50%; vertical-align: top; border: 2px solid #1e5ba8; background: white; padding: 0; height: 197mm; }
+        .outer-table { width: 100%; border-collapse: separate; border-spacing: 3mm; }
+        .outer-table > tbody > tr > td { width: 50%; vertical-align: top; border: 2px solid #1e5ba8; background: white; padding: 0; }
 
         /* ── Header ── */
-        .hdr { background: #1e5ba8; color: white; text-align: center; padding: 5px 6px; }
-        .hdr .org  { font-size: 11px; font-weight: 700; }
-        .hdr .name { font-size: 16px; font-weight: 800; }
-        .hdr .sub  { font-size: 6.5px; }
+        .hdr { background: #1e5ba8; color: white; text-align: center; padding: 6px 8px; }
+        .hdr .org  { font-size: 12px; font-weight: 700; }
+        .hdr .name { font-size: 18px; font-weight: 800; }
+        .hdr .sub  { font-size: 8px; }
 
         /* ── Report title ── */
-        .rpt-title { text-align: center; font-size: 8px; font-weight: 700; color: #c41e3a; padding: 3px 6px; border-bottom: 1px solid #ddd; background: #f8f9fa; }
+        .rpt-title { text-align: center; font-size: 10px; font-weight: 700; color: #c41e3a; padding: 4px 8px; border-bottom: 1px solid #ddd; background: #f8f9fa; }
 
         /* ── Student info ── */
-        .info-table { width: 100%; border-collapse: collapse; font-size: 7.5px; padding: 4px 6px; }
-        .info-table td { padding: 1px 3px; }
-        .info-label { font-weight: 600; color: #333; white-space: nowrap; width: 80px; }
+        .info-table { width: 100%; border-collapse: collapse; font-size: 9px; padding: 5px 8px; }
+        .info-table td { padding: 2px 4px; }
+        .info-label { font-weight: 700; color: #333; white-space: nowrap; width: 90px; }
         .info-value { border-bottom: 1px dotted #999; }
 
         /* ── Exam header ── */
-        .exam-hdr { text-align: center; border: 1.5px solid #1e5ba8; background: #f0f4f8; font-weight: 700; font-size: 9px; color: #1e5ba8; padding: 4px; margin: 3px 6px; }
+        .exam-hdr { text-align: center; border: 1.5px solid #1e5ba8; background: #f0f4f8; font-weight: 700; font-size: 10px; color: #1e5ba8; padding: 5px; margin: 4px 8px; }
 
         /* ── Marks table ── */
-        .marks-wrap { padding: 0 6px; }
-        .marks-tbl { width: 100%; border-collapse: collapse; font-size: 8.5px; }
+        .marks-wrap { padding: 0 8px; }
+        .marks-tbl { width: 100%; border-collapse: collapse; font-size: 9.5px; }
         .marks-tbl thead tr { background: #1e5ba8; color: white; }
-        .marks-tbl th { padding: 4px 3px; text-align: center; border: 1px solid #fff; font-size: 8.5px; }
-        .marks-tbl td { padding: 3px 4px; border: 1px solid #ddd; text-align: center; }
-        .marks-tbl .subj-name { text-align: left; font-weight: 500; padding-left: 6px; }
-        .marks-tbl .total-row { background: #e7f1ff; font-weight: 700; }
+        .marks-tbl th { padding: 5px 4px; text-align: center; border: 1px solid #fff; font-size: 9.5px; font-weight: 700; }
+        .marks-tbl td { padding: 4px 5px; border: 1px solid #ddd; text-align: center; }
+        .marks-tbl .subj-name { text-align: left; font-weight: 600; padding-left: 8px; }
         .marks-tbl tbody tr:nth-child(even) { background: #f8f9fa; }
-        .marks-tbl .total-row { background: #e7f1ff !important; }
+        .marks-tbl .total-row { background: #e7f1ff !important; font-weight: 700; }
 
         /* ── Grade badges ── */
-        .gb { display: inline-block; padding: 1px 5px; border-radius: 3px; font-weight: 600; font-size: 7px; color: white; }
+        .gb { display: inline-block; padding: 2px 6px; border-radius: 3px; font-weight: 700; font-size: 8.5px; color: white; }
         .gb-A1 { background: #28a745; }
         .gb-A2 { background: #5cb85c; }
         .gb-B1 { background: #17a2b8; }
@@ -70,29 +68,29 @@
         .gb-D  { background: #dc3545; }
 
         /* ── Result section ── */
-        .result-wrap { padding: 3px 6px; background: #f8f9fa; border-top: 1px solid #ddd; }
-        .result-title { font-weight: 700; font-size: 7.5px; color: #1e5ba8; margin-bottom: 2px; }
-        .result-tbl { width: 100%; border-collapse: collapse; font-size: 8.5px; }
-        .result-tbl td { padding: 2px 3px; border-bottom: 1px dotted #ddd; }
+        .result-wrap { padding: 4px 8px; background: #f8f9fa; border-top: 1px solid #ddd; }
+        .result-title { font-weight: 700; font-size: 9px; color: #1e5ba8; margin-bottom: 3px; }
+        .result-tbl { width: 100%; border-collapse: collapse; font-size: 9.5px; }
+        .result-tbl td { padding: 3px 4px; border-bottom: 1px dotted #ddd; }
         .result-tbl td:last-child { text-align: right; font-weight: 700; }
 
         /* ── Grade scale ── */
-        .grade-scale { font-size: 5.5px; font-weight: 600; padding: 2px 4px; background: #fff3cd; border: 1px solid #ffc107; border-radius: 2px; margin: 3px 0; }
-        .grade-scale span { margin-right: 4px; }
+        .grade-scale { font-size: 7px; font-weight: 600; padding: 3px 5px; background: #fff3cd; border: 1px solid #ffc107; border-radius: 2px; margin: 4px 0; }
+        .grade-scale span { margin-right: 5px; }
 
         /* ── Fee table ── */
-        .fee-tbl { width: 100%; border-collapse: collapse; font-size: 8.5px; margin-top: 4px; }
-        .fee-tbl td { padding: 3px 4px; border: 1px solid #bbb; }
+        .fee-tbl { width: 100%; border-collapse: collapse; font-size: 9.5px; margin-top: 5px; }
+        .fee-tbl td { padding: 4px 5px; border: 1px solid #bbb; }
         .fee-tbl td:first-child { font-weight: 600; width: 65%; }
 
         /* ── Signatures ── */
-        .sig-wrap { padding: 3px 6px; border-top: 1px solid #ddd; }
-        .sig-tbl { width: 100%; border-collapse: collapse; font-size: 6px; text-align: center; }
-        .sig-tbl td { padding: 0 4px; }
-        .sig-line { border-top: 1px solid #000; margin-top: 12px; padding-top: 2px; font-weight: 600; }
+        .sig-wrap { padding: 4px 8px; border-top: 1px solid #ddd; }
+        .sig-tbl { width: 100%; border-collapse: collapse; font-size: 8px; text-align: center; }
+        .sig-tbl td { padding: 0 5px; }
+        .sig-line { border-top: 1px solid #000; margin-top: 16px; padding-top: 3px; font-weight: 700; }
 
         /* ── Footer ── */
-        .footer-info { font-size: 5px; color: #888; text-align: center; padding: 1px 6px; }
+        .footer-info { font-size: 6.5px; color: #888; text-align: center; padding: 2px 8px; }
     </style>
 </head>
 <body>
