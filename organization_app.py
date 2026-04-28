@@ -6631,7 +6631,17 @@ def student_sanchaika(roll_no):
 
     # ── For 5th class: exclude spurious/corrupted subjects from संचयिका display ──
     if standard == '5th':
-        _5TH_EXCLUDE = {'हिंदी/संस्कृत', 'विज्ञान/परिसर अ.१', 'सा. शास्त्र/परिसर अ.२/v1/v3'}
+        _5TH_EXCLUDE = {'विज्ञान/परिसर अ.१', 'सा. शास्त्र/परिसर अ.२/v1/v3'}
+        # When both 'हिंदी/संस्कृत' and 'हिंदी' exist, keep whichever has real (>=30) marks
+        if 'हिंदी/संस्कृत' in subjects and 'हिंदी' in subjects:
+            hs_t2 = max(
+                first_marks_dict.get('हिंदी/संस्कृत', {}).get('sankalit_total2', 0),
+                second_marks_dict.get('हिंदी/संस्कृत', {}).get('sankalit_total2', 0)
+            )
+            if hs_t2 >= 30:
+                _5TH_EXCLUDE.add('हिंदी')          # हिंदी/संस्कृत is real → remove raw हिंदी
+            else:
+                _5TH_EXCLUDE.add('हिंदी/संस्कृत')  # हिंदी/संस्कृत is erroneous → remove it
         subjects = {s for s in subjects if s not in _5TH_EXCLUDE}
         for _ex in _5TH_EXCLUDE:
             first_marks_dict.pop(_ex, None)
@@ -6640,7 +6650,6 @@ def student_sanchaika(roll_no):
     # ── Combine परिसर अ.१ + परिसर अ.२ for 5th class (exact key match to avoid corruption) ──
     if standard == '5th':
         for md in [first_marks_dict, second_marks_dict]:
-            # Exact match first, then substring fallback
             k1 = 'परिसर अ.१' if 'परिसर अ.१' in md else next((k for k in md if k == 'परिसर अ.१'), None)
             k2 = 'परिसर अ.२' if 'परिसर अ.२' in md else next((k for k in md if k == 'परिसर अ.२'), None)
             if k1 or k2:
@@ -6653,22 +6662,29 @@ def student_sanchaika(roll_no):
             subjects = {s for s in subjects if s not in ('परिसर अ.१', 'परिसर अ.२')}
             subjects.add('परिसर अ.')
 
-    # ── Combine इतिहास + भूगोल → इतिहास व भूगोल for 6th-8th class ──
+    # ── Combine इतिहास + भूगोल → इतिहास व भूगोल for 6th-8th (also English: History+Geography) ──
     if 6 <= std_num <= 8:
-        print(f"🔍 [DEBUG sanchaika] class={teacher_class} std_num={std_num} first_dict_keys={list(first_marks_dict.keys())} second_dict_keys={list(second_marks_dict.keys())} subjects={subjects}")
         for md in [first_marks_dict, second_marks_dict]:
             itihas_m = md.pop('इतिहास', None)
             bhugol_m  = md.pop('भूगोल', None)
-            if itihas_m or bhugol_m:
+            # English variants (SCSSV)
+            hist_en = md.pop('HISTORY', md.pop('History', md.pop('history', None)))
+            geo_en  = md.pop('GEOGRAPHY', md.pop('Geography', md.pop('geography', None)))
+            if hist_en or geo_en:
+                md['History & Geography'] = _sum_mark_fields(hist_en or {}, geo_en or {})
+            elif itihas_m or bhugol_m:
                 md['इतिहास व भूगोल'] = _sum_mark_fields(itihas_m or {}, bhugol_m or {})
-            # Also rename 'सा. शास्त्र' → 'इतिहास व भूगोल' if stored that way and not already combined
             elif 'सा. शास्त्र' in md and 'इतिहास व भूगोल' not in md:
                 md['इतिहास व भूगोल'] = md.pop('सा. शास्त्र')
-        subjects = {s for s in subjects if s not in ('इतिहास', 'भूगोल', 'सा. शास्त्र')}
+        _hist_set = {'इतिहास', 'भूगोल', 'सा. शास्त्र', 'HISTORY', 'History', 'history',
+                     'GEOGRAPHY', 'Geography', 'geography'}
+        subjects = {s for s in subjects if s not in _hist_set}
         if any(k == 'इतिहास व भूगोल' for k in first_marks_dict) or \
            any(k == 'इतिहास व भूगोल' for k in second_marks_dict):
             subjects.add('इतिहास व भूगोल')
-        print(f"✅ [DEBUG sanchaika] after combining subjects={subjects}")
+        if any(k == 'History & Geography' for k in first_marks_dict) or \
+           any(k == 'History & Geography' for k in second_marks_dict):
+            subjects.add('History & Geography')
 
     # ── 8th C only: Combine हिंदी + संस्कृत → हिंदी/ संस्कृत (first term stored separately) ──
     if standard == '8th' and division == 'C':
