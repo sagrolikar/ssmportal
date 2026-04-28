@@ -96,6 +96,57 @@
 
         /* ── Footer ── */
         .footer-info { font-size: 6px; color: #888; text-align: center; padding: 1px 6px; }
+
+        /* ── 9th class motivational message box ── */
+        .motivation-td {
+            width: 50%;
+            vertical-align: top;
+            border: 2px solid #1e5ba8;
+            background: white;
+            padding: 0;
+        }
+        .motivation-inner {
+            display: flex;
+            flex-direction: column;
+            height: 196mm;
+            overflow: hidden;
+            padding: 10mm 8mm;
+            box-sizing: border-box;
+        }
+        .motivation-title {
+            font-size: 18px;
+            font-weight: 800;
+            color: #1e5ba8;
+            text-align: center;
+            margin-bottom: 8mm;
+            padding-bottom: 4mm;
+            border-bottom: 2px solid #1e5ba8;
+        }
+        .motivation-body {
+            font-size: 14px;
+            line-height: 2;
+            color: #1a1a1a;
+            flex: 1;
+        }
+        .motivation-body p {
+            margin-bottom: 4mm;
+        }
+        .motivation-body ol {
+            padding-left: 6mm;
+            margin: 0;
+        }
+        .motivation-body li {
+            margin-bottom: 3.5mm;
+        }
+        .motivation-footer {
+            font-size: 13px;
+            font-weight: 700;
+            color: #c41e3a;
+            text-align: center;
+            margin-top: 6mm;
+            padding-top: 4mm;
+            border-top: 1px solid #ddd;
+        }
     </style>
 </head>
 <body>
@@ -218,12 +269,32 @@
 </div>
 
 {% if second_term_only %}
-{# 9th class: 1 student per page, right side blank (like individual progress card) #}
+{# 9th class: 1 student per page, right side = motivational message box #}
 {% for pair in all_pairs %}
 <div class="page-wrap">
 <table class="outer-table"><tbody><tr>
 {{ render_card(pair.second) }}
-<td style="border:none !important; background:transparent !important;"></td>
+<td class="motivation-td">
+<div class="motivation-inner">
+    <div class="motivation-title">प्रिय विद्यार्थी मित्रांनो,</div>
+    <div class="motivation-body">
+        <p>तुम्ही आता दहावीच्या महत्त्वाच्या टप्प्यात प्रवेश करत आहात. हे वर्ष तुमच्या आयुष्याला नवी दिशा देणारे, स्वप्नांना आकार देणारे आणि भविष्यातील यशाचा मजबूत पाया घालणारे आहे. खालील मुद्द्यांचा गांभीर्याने विचार करून आत्मविश्वासाने पुढे वाटचाल करा.</p>
+        <ol>
+            <li>दहावी हे शैक्षणिक जीवनातील सर्वात महत्त्वाचे वर्ष आहे.</li>
+            <li>नियमित अभ्यासाची सवय लावून दररोज वेळापत्रकानुसार अभ्यास करा.</li>
+            <li>प्रत्येक विषयाला समान महत्त्व देऊन कठीण विषयांवर अधिक लक्ष केंद्रित करा.</li>
+            <li>फक्त पाठांतर न करता संकल्पना समजून अभ्यास करा.</li>
+            <li>मागील वर्षांच्या प्रश्नपत्रिका सोडवून लेखनाचा सराव वाढवा.</li>
+            <li>मोबाईल, टीव्ही व इतर विचलित करणाऱ्या गोष्टींपासून दूर राहा.</li>
+            <li>शिक्षकांचे मार्गदर्शन आणि पालकांचे सहकार्य यांचा योग्य उपयोग करा.</li>
+            <li>दहावीतील गुणांवर पुढील शिक्षण व करिअरच्या संधी अवलंबून असतात.</li>
+            <li>आरोग्य, पुरेशी झोप आणि सकारात्मक विचार यांनाही तितकेच महत्त्व द्या.</li>
+            <li>आत्मविश्वास, मेहनत आणि सातत्य यशाचे खरे सूत्र आहे.</li>
+        </ol>
+    </div>
+    <div class="motivation-footer">✦ शुभेच्छा — संस्कृती संवर्धन मंडळ ✦</div>
+</div>
+</td>
 </tr></tbody></table>
 </div>
 {% endfor %}
