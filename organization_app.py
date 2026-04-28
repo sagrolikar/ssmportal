@@ -999,12 +999,19 @@ def delete_student_from_main_data(student_id):
         temp_dir = 'temp_uploads'
         temp_file = os.path.join(temp_dir, f'students_{teacher_id}_{teacher_class_file}.json')
         
-        if not os.path.exists(temp_file):
-            return jsonify({'success': False, 'message': 'Student data file not found'}), 404
-        
-        with open(temp_file, 'r', encoding='utf-8') as f:
-            students = json.load(f)
-        
+        students = []
+        if os.path.exists(temp_file):
+            with open(temp_file, 'r', encoding='utf-8') as f:
+                students = json.load(f)
+        else:
+            # Load from DB if temp file missing
+            current_dept = session.get('teacher_department', 'SCSHS')
+            db_record = StudentData.query.filter_by(
+                teacher_username=teacher_id, class_name=teacher_class,
+                department=current_dept, is_active=True).first()
+            if db_record and db_record.student_json_data:
+                students = json.loads(db_record.student_json_data)
+
         # Find and delete student by index (student_id is row number)
         if student_id < 1 or student_id > len(students):
             return jsonify({'success': False, 'message': 'Student not found'}), 404
@@ -1078,7 +1085,15 @@ def add_student_to_class():
         if os.path.exists(temp_file):
             with open(temp_file, 'r', encoding='utf-8') as f:
                 students = json.load(f)
-        
+        else:
+            # Load from DB if temp file missing (prevents adding duplicates unknowingly)
+            current_dept = session.get('teacher_department', 'SCSHS')
+            db_rec = StudentData.query.filter_by(
+                teacher_username=teacher_id, class_name=teacher_class,
+                department=current_dept, is_active=True).first()
+            if db_rec and db_rec.student_json_data:
+                students = json.loads(db_rec.student_json_data)
+
         # Create new student record
         new_student = {
             'roll_number': data.get('roll_number', ''),
@@ -1190,12 +1205,19 @@ def edit_student_data(student_id):
         temp_dir = 'temp_uploads'
         temp_file = os.path.join(temp_dir, f'students_{teacher_id}_{teacher_class_file}.json')
         
-        if not os.path.exists(temp_file):
-            return jsonify({'success': False, 'message': 'Student data file not found'}), 404
-        
-        with open(temp_file, 'r', encoding='utf-8') as f:
-            students = json.load(f)
-        
+        students = []
+        if os.path.exists(temp_file):
+            with open(temp_file, 'r', encoding='utf-8') as f:
+                students = json.load(f)
+        else:
+            # Load from DB if temp file missing
+            current_dept = session.get('teacher_department', 'SCSHS')
+            db_record = StudentData.query.filter_by(
+                teacher_username=teacher_id, class_name=teacher_class,
+                department=current_dept, is_active=True).first()
+            if db_record and db_record.student_json_data:
+                students = json.loads(db_record.student_json_data)
+
         # Find student by index (student_id is row number)
         if student_id < 1 or student_id > len(students):
             return jsonify({'success': False, 'message': 'Student not found'}), 404
