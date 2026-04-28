@@ -6667,6 +6667,16 @@ def student_sanchaika(roll_no):
             subjects.add('इतिहास व भूगोल')
         print(f"✅ [DEBUG sanchaika] after combining subjects={subjects}")
 
+    # ── 8th C only: Combine हिंदी + संस्कृत → हिंदी/ संस्कृत (first term stored separately) ──
+    if standard == '8th' and division == 'C':
+        hindi_m  = first_marks_dict.pop('हिंदी', None)
+        sansk_m  = first_marks_dict.pop('संस्कृत', None)
+        if hindi_m or sansk_m:
+            first_marks_dict['हिंदी/ संस्कृत'] = _sum_mark_fields(hindi_m or {}, sansk_m or {})
+        subjects = {s for s in subjects if s not in ('हिंदी', 'संस्कृत')}
+        if 'हिंदी/ संस्कृत' in first_marks_dict or 'हिंदी/ संस्कृत' in second_marks_dict:
+            subjects.add('हिंदी/ संस्कृत')
+
     # Calculate totals — exclude 'हिंदी/संस्कृत' combined subject for 5th class
     _excl_5th = {'हिंदी/संस्कृत'} if standard == '5th' else set()
     first_total = sum(m.get('sankalit_total2', 0) for k, m in first_marks_dict.items() if k not in _excl_5th)
@@ -6906,6 +6916,16 @@ def sanchyika_all_pdf():
                 if any(k == 'इतिहास व भूगोल' for k in first_marks_dict) or \
                    any(k == 'इतिहास व भूगोल' for k in second_marks_dict):
                     subjects.add('इतिहास व भूगोल')
+
+            # ── 8th C only: Combine हिंदी + संस्कृत → हिंदी/ संस्कृत (first term stored separately) ──
+            if standard == '8th' and division == 'C':
+                hindi_m = first_marks_dict.pop('हिंदी', None)
+                sansk_m = first_marks_dict.pop('संस्कृत', None)
+                if hindi_m or sansk_m:
+                    first_marks_dict['हिंदी/ संस्कृत'] = _sum_mf(hindi_m or {}, sansk_m or {})
+                subjects = {s for s in subjects if s not in ('हिंदी', 'संस्कृत')}
+                if 'हिंदी/ संस्कृत' in first_marks_dict or 'हिंदी/ संस्कृत' in second_marks_dict:
+                    subjects.add('हिंदी/ संस्कृत')
 
             # Exclude 'हिंदी/संस्कृत' combined subject from 5th class total
             _excl_5 = {'हिंदी/संस्कृत'} if standard == '5th' else set()
