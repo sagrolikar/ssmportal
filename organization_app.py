@@ -8417,6 +8417,9 @@ def class_progress_pdf():
         ganit_1_d = None; ganit_2_d = None
         vidnyan_1_d = None; vidnyan_2_d = None
         hindi_d = None; sanskrit_d = None
+        # English medium (SCSSV) combining trackers for 9th-10th
+        eng_maths_1_d = None; eng_maths_2_d = None
+        eng_science_1_d = None; eng_science_2_d = None
 
         is_9_10 = standard in ('9th', '10th')
         _go_subjs = {'कला', 'कार्यानुभव', 'शा. शिक्षण', 'शारीरिक शिक्षण'}
@@ -8492,6 +8495,16 @@ def class_progress_pdf():
                     vidnyan_1_d = {'marks': mv_int, 'max_marks': max_m, 'grade': grade}; continue
                 elif is_9_10 and ('विज्ञान भाग २' in subj_name or 'विज्ञान भाग 2' in subj_name):
                     vidnyan_2_d = {'marks': mv_int, 'max_marks': max_m, 'grade': grade}; continue
+                # ── English medium (SCSSV) Maths I/II/1/2 combining (9th-10th) ──
+                elif is_9_10 and subj_name in ('Maths I', 'Maths 1', 'Math I', 'Math 1', 'Math-1', 'Maths-1', 'Math -1'):
+                    eng_maths_1_d = {'marks': mv_int, 'max_marks': max_m, 'grade': grade}; continue
+                elif is_9_10 and subj_name in ('Maths II', 'Maths 2', 'Math II', 'Math 2', 'Math-2', 'Maths-2', 'Math -2'):
+                    eng_maths_2_d = {'marks': mv_int, 'max_marks': max_m, 'grade': grade}; continue
+                # ── English medium (SCSSV) Science I/II/1/2 combining (9th-10th) ──
+                elif is_9_10 and subj_name in ('Science I', 'Science 1', 'Science-1', 'Science -1'):
+                    eng_science_1_d = {'marks': mv_int, 'max_marks': max_m, 'grade': grade}; continue
+                elif is_9_10 and subj_name in ('Science II', 'Science 2', 'Science-2', 'Science -2'):
+                    eng_science_2_d = {'marks': mv_int, 'max_marks': max_m, 'grade': grade}; continue
                 # ── हिंदी + संस्कृत combining (8th, 9th, 10th) ──
                 elif standard in ('8th', '9th', '10th') and subj_name == 'हिंदी':
                     hindi_d = {'marks': mv_int, 'max_marks': max_m, 'grade': grade}; continue
@@ -8539,6 +8552,16 @@ def class_progress_pdf():
                 cm = (vidnyan_1_d['marks'] if vidnyan_1_d else 0) + (vidnyan_2_d['marks'] if vidnyan_2_d else 0)
                 cmx = (vidnyan_1_d['max_marks'] if vidnyan_1_d else 0) + (vidnyan_2_d['max_marks'] if vidnyan_2_d else 0)
                 subjects.append({'name': 'विज्ञान', 'marks': cm, 'max_marks': cmx, 'grade': get_grade(cm, cmx), 'is_grade_only': False})
+            # ── Add combined Mathematics (English medium SCSSV 9th-10th) ──
+            if eng_maths_1_d or eng_maths_2_d:
+                cm = (eng_maths_1_d['marks'] if eng_maths_1_d else 0) + (eng_maths_2_d['marks'] if eng_maths_2_d else 0)
+                cmx = (eng_maths_1_d['max_marks'] if eng_maths_1_d else 0) + (eng_maths_2_d['max_marks'] if eng_maths_2_d else 0)
+                subjects.append({'name': 'Mathematics', 'marks': cm, 'max_marks': cmx, 'grade': get_grade(cm, cmx), 'is_grade_only': False})
+            # ── Add combined Science (English medium SCSSV 9th-10th) ──
+            if eng_science_1_d or eng_science_2_d:
+                cm = (eng_science_1_d['marks'] if eng_science_1_d else 0) + (eng_science_2_d['marks'] if eng_science_2_d else 0)
+                cmx = (eng_science_1_d['max_marks'] if eng_science_1_d else 0) + (eng_science_2_d['max_marks'] if eng_science_2_d else 0)
+                subjects.append({'name': 'Science', 'marks': cm, 'max_marks': cmx, 'grade': get_grade(cm, cmx), 'is_grade_only': False})
             # ── Add combined हिंदी/संस्कृत (9th-10th) ──
             if hindi_d or sanskrit_d:
                 cm = (hindi_d['marks'] if hindi_d else 0) + (sanskrit_d['marks'] if sanskrit_d else 0)
@@ -8568,6 +8591,8 @@ def class_progress_pdf():
             # For 9th-10th: apply same combining logic even in fallback
             fb_ganit_1 = None; fb_ganit_2 = None
             fb_vidnyan_1 = None; fb_vidnyan_2 = None
+            fb_eng_maths_1 = None; fb_eng_maths_2 = None
+            fb_eng_science_1 = None; fb_eng_science_2 = None
             fb_hindi = None; fb_sanskrit = None
             fb_itihas = None; fb_bhugol = None; fb_itihas_en = False
             fb_v1_lekhi = None; fb_v1_pratyakshik = None; fb_v1_base = None
@@ -8599,6 +8624,14 @@ def class_progress_pdf():
                     fb_vidnyan_1 = {'marks': mv_i, 'max_marks': 100, 'grade': grade}; continue
                 elif is_9_10 and ('विज्ञान भाग २' in subj or 'विज्ञान भाग 2' in subj):
                     fb_vidnyan_2 = {'marks': mv_i, 'max_marks': 100, 'grade': grade}; continue
+                elif is_9_10 and subj in ('Maths I', 'Maths 1', 'Math I', 'Math 1', 'Math-1', 'Maths-1', 'Math -1'):
+                    fb_eng_maths_1 = {'marks': mv_i, 'max_marks': 100, 'grade': grade}; continue
+                elif is_9_10 and subj in ('Maths II', 'Maths 2', 'Math II', 'Math 2', 'Math-2', 'Maths-2', 'Math -2'):
+                    fb_eng_maths_2 = {'marks': mv_i, 'max_marks': 100, 'grade': grade}; continue
+                elif is_9_10 and subj in ('Science I', 'Science 1', 'Science-1', 'Science -1'):
+                    fb_eng_science_1 = {'marks': mv_i, 'max_marks': 100, 'grade': grade}; continue
+                elif is_9_10 and subj in ('Science II', 'Science 2', 'Science-2', 'Science -2'):
+                    fb_eng_science_2 = {'marks': mv_i, 'max_marks': 100, 'grade': grade}; continue
                 elif standard in ('8th', '9th', '10th') and subj == 'हिंदी':
                     fb_hindi = {'marks': mv_i, 'max_marks': 100, 'grade': grade}; continue
                 elif standard in ('8th', '9th', '10th') and subj == 'संस्कृत':
@@ -8643,6 +8676,14 @@ def class_progress_pdf():
                 cm = (fb_vidnyan_1['marks'] if fb_vidnyan_1 else 0) + (fb_vidnyan_2['marks'] if fb_vidnyan_2 else 0)
                 cmx = (fb_vidnyan_1['max_marks'] if fb_vidnyan_1 else 0) + (fb_vidnyan_2['max_marks'] if fb_vidnyan_2 else 0)
                 subjects.append({'name': 'विज्ञान', 'marks': cm, 'max_marks': cmx, 'grade': get_grade(cm, cmx), 'is_grade_only': False})
+            if fb_eng_maths_1 or fb_eng_maths_2:
+                cm = (fb_eng_maths_1['marks'] if fb_eng_maths_1 else 0) + (fb_eng_maths_2['marks'] if fb_eng_maths_2 else 0)
+                cmx = (fb_eng_maths_1['max_marks'] if fb_eng_maths_1 else 0) + (fb_eng_maths_2['max_marks'] if fb_eng_maths_2 else 0)
+                subjects.append({'name': 'Mathematics', 'marks': cm, 'max_marks': cmx, 'grade': get_grade(cm, cmx), 'is_grade_only': False})
+            if fb_eng_science_1 or fb_eng_science_2:
+                cm = (fb_eng_science_1['marks'] if fb_eng_science_1 else 0) + (fb_eng_science_2['marks'] if fb_eng_science_2 else 0)
+                cmx = (fb_eng_science_1['max_marks'] if fb_eng_science_1 else 0) + (fb_eng_science_2['max_marks'] if fb_eng_science_2 else 0)
+                subjects.append({'name': 'Science', 'marks': cm, 'max_marks': cmx, 'grade': get_grade(cm, cmx), 'is_grade_only': False})
             if fb_hindi or fb_sanskrit:
                 cm = (fb_hindi['marks'] if fb_hindi else 0) + (fb_sanskrit['marks'] if fb_sanskrit else 0)
                 cmx = (fb_hindi['max_marks'] if fb_hindi else 0) + (fb_sanskrit['max_marks'] if fb_sanskrit else 0)
@@ -8701,7 +8742,7 @@ def class_progress_pdf():
     # School branding
     dept_school_names = {
         'JBS':   ('श्री छत्रपती शिवाजी जुनियर बेसिक स्कूल', 'Jr. Basic School, Sagroli', 'सागरोली ता. बिलोली जि. नांदेड 431731'),
-        'SCSSV': ('श्री छत्रपती शिवाजी सैनिक विद्यालय', 'Sainiki Vidyalaya, Sagroli', 'सागरोली ता. बिलोली जि. नांदेड 431731'),
+        'SCSSV': ('राजर्षी श्री छत्रपती शाहू सैनिकी विद्यालय', 'Rajarshi Shri Chhatrapati Shahu Sainiki Vidyalay Sagroli Tq.Biloli Dist.Nanded. 431731', 'सागरोली ता. बिलोली जि. नांदेड 431731'),
         'SCSHS': ('श्री छत्रपती शिवाजी हायस्कूल व ज्युनिअर कॉलेज', 'Highschool & Jr. College, Shardanagar Sagroli', 'शारदानगर सागरोली ता. बिलोली जि. नांदेड. 431731'),
     }
     school_name_marathi, school_inst_name, school_location = dept_school_names.get(dept_code, dept_school_names['SCSHS'])

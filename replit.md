@@ -65,3 +65,8 @@ CRITICAL: All student content, uploaded data, marks, and user information must r
 ### Domain Configuration
 - Primary access via: `https://ssmportal.net`
 - Backup URL: `https://sanskruti-educational-system-martandmayank12.replit.app`
+## April 28, 2026 Changes (Session 6)
+- Fixed SCSSV bulk progress card showing wrong school name: was 'श्री छत्रपती शिवाजी सैनिक विद्यालय', now correctly shows 'राजर्षी श्री छत्रपती शाहू सैनिकी विद्यालय' (matching bulk sanchyika). Also corrected English address in dept_school_names dict for SCSSV.
+- Fixed SCSSV 9th class bulk progress card: Maths I + Maths II → Mathematics, Science I + Science II → Science now combining correctly. Was not combining because build_subjects only had Marathi subject patterns (गणित भाग १/२, विज्ञान भाग १/२). Added English variants (Maths I/II/1/2, Science I/II/1/2) to both Subject Management path AND fallback path in build_subjects. Combined output: 'Mathematics' and 'Science'.
+- Fix is SCSSV 9th class only; no other department affected.
+- All fixes are code-only; no data was modified.
