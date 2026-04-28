@@ -6450,10 +6450,13 @@ def student_sanchaika(roll_no):
     dept_code = session.get('teacher_department') or session.get('logged_in_department', 'SCSHS')
     if dept_code == 'JBS':
         school_name = 'संस्कृति संवर्धन मंडळ'
-        school_address = 'श्री छत्रपति शिवाजी जुनिअर बेसिक स्कूल सागरोली ता. बिलोली जि. नांदेड. 431731'
-    else:
+        school_address = 'श्री छत्रपती शिवाजी जुनियर बेसिक स्कूल, सागरोळी ता. बिलोली जि. नांदेड 431731'
+    elif dept_code == 'SCSSV':
         school_name = 'संस्कृति संवर्धन मंडळ'
-        school_address = 'श्री छत्रपति शिवाजी हायस्कूल व ज्युनिअर कॉलेज शारदानगर सागरोली ता. बिलोली जि. नांदेड. 431731'
+        school_address = 'Shri Chhatrapati Shivaji Sainiki Vidyalaya, Sagroli Dist. Nanded 431731'
+    else:  # SCSHS
+        school_name = 'संस्कृति संवर्धन मंडळ'
+        school_address = 'श्री छत्रपती शिवाजी हायस्कूल व ज्युनिअर कॉलेज, शारदानगर सागरोळी ता. बिलोली जि. नांदेड 431731'
     
     # Load class profile for teacher/supervisor/principal names
     class_profile = {}
@@ -6677,10 +6680,9 @@ def student_sanchaika(roll_no):
         if 'हिंदी/ संस्कृत' in first_marks_dict or 'हिंदी/ संस्कृत' in second_marks_dict:
             subjects.add('हिंदी/ संस्कृत')
 
-    # Calculate totals — exclude 'हिंदी/संस्कृत' combined subject for 5th class
-    _excl_5th = {'हिंदी/संस्कृत'} if standard == '5th' else set()
-    first_total = sum(m.get('sankalit_total2', 0) for k, m in first_marks_dict.items() if k not in _excl_5th)
-    second_total = sum(m.get('sankalit_total2', 0) for k, m in second_marks_dict.items() if k not in _excl_5th)
+    # Calculate totals from subjects that are actually in the display set
+    first_total = sum(m.get('sankalit_total2', 0) for k, m in first_marks_dict.items() if k in subjects)
+    second_total = sum(m.get('sankalit_total2', 0) for k, m in second_marks_dict.items() if k in subjects)
     
     # Prepare data for template - only subjects with actual data
     sanchaika_data = {
@@ -6726,10 +6728,13 @@ def sanchyika_all_pdf():
     dept_code = session.get('teacher_department') or session.get('logged_in_department', 'SCSHS')
     if dept_code == 'JBS':
         school_name = 'संस्कृति संवर्धन मंडळ'
-        school_address = 'श्री छत्रपति शिवाजी जुनिअर बेसिक स्कूल सागरोली ता. बिलोली जि. नांदेड. 431731'
-    else:
+        school_address = 'श्री छत्रपती शिवाजी जुनियर बेसिक स्कूल, सागरोळी ता. बिलोली जि. नांदेड 431731'
+    elif dept_code == 'SCSSV':
         school_name = 'संस्कृति संवर्धन मंडळ'
-        school_address = 'श्री छत्रपति शिवाजी हायस्कूल व ज्युनिअर कॉलेज शारदानगर सागरोली ता. बिलोली जि. नांदेड. 431731'
+        school_address = 'Shri Chhatrapati Shivaji Sainiki Vidyalaya, Sagroli Dist. Nanded 431731'
+    else:  # SCSHS
+        school_name = 'संस्कृति संवर्धन मंडळ'
+        school_address = 'श्री छत्रपती शिवाजी हायस्कूल व ज्युनिअर कॉलेज, शारदानगर सागरोळी ता. बिलोली जि. नांदेड 431731'
     
     # Load class profile
     class_profile = {}
@@ -6880,7 +6885,10 @@ def sanchyika_all_pdf():
 
             # ── For 5th class: exclude spurious/corrupted subjects from संचयिका display ──
             if standard == '5th':
-                _5TH_EX = {'हिंदी/संस्कृत', 'विज्ञान/परिसर अ.१', 'सा. शास्त्र/परिसर अ.२/v1/v3'}
+                _5TH_EX = {'विज्ञान/परिसर अ.१', 'सा. शास्त्र/परिसर अ.२/v1/v3'}
+                # If combined 'हिंदी/संस्कृत' exists alongside raw 'हिंदी', keep combined and remove raw
+                if 'हिंदी/संस्कृत' in subjects and 'हिंदी' in subjects:
+                    _5TH_EX.add('हिंदी')
                 subjects = {s for s in subjects if s not in _5TH_EX}
                 for _ex in _5TH_EX:
                     first_marks_dict.pop(_ex, None)
@@ -6901,20 +6909,29 @@ def sanchyika_all_pdf():
                     subjects = {s for s in subjects if s not in ('परिसर अ.१', 'परिसर अ.२')}
                     subjects.add('परिसर अ.')
 
-            # ── Combine इतिहास + भूगोल → इतिहास व भूगोल for 6th-8th ──
+            # ── Combine इतिहास + भूगोल → इतिहास व भूगोल for 6th-8th (also English: History+Geography) ──
             if 6 <= std_n <= 8:
                 for md in [first_marks_dict, second_marks_dict]:
                     itihas_m = md.pop('इतिहास', None)
                     bhugol_m  = md.pop('भूगोल', None)
-                    if itihas_m or bhugol_m:
+                    # English variants (SCSSV uses English subject names)
+                    hist_en = md.pop('HISTORY', md.pop('History', md.pop('history', None)))
+                    geo_en  = md.pop('GEOGRAPHY', md.pop('Geography', md.pop('geography', None)))
+                    if hist_en or geo_en:
+                        md['History & Geography'] = _sum_mf(hist_en or {}, geo_en or {})
+                    elif itihas_m or bhugol_m:
                         md['इतिहास व भूगोल'] = _sum_mf(itihas_m or {}, bhugol_m or {})
-                    # Also rename 'सा. शास्त्र' → 'इतिहास व भूगोल' if stored that way
                     elif 'सा. शास्त्र' in md and 'इतिहास व भूगोल' not in md:
                         md['इतिहास व भूगोल'] = md.pop('सा. शास्त्र')
-                subjects = {s for s in subjects if s not in ('इतिहास', 'भूगोल', 'सा. शास्त्र')}
+                _hist_set = {'इतिहास', 'भूगोल', 'सा. शास्त्र', 'HISTORY', 'History', 'history',
+                             'GEOGRAPHY', 'Geography', 'geography'}
+                subjects = {s for s in subjects if s not in _hist_set}
                 if any(k == 'इतिहास व भूगोल' for k in first_marks_dict) or \
                    any(k == 'इतिहास व भूगोल' for k in second_marks_dict):
                     subjects.add('इतिहास व भूगोल')
+                if any(k == 'History & Geography' for k in first_marks_dict) or \
+                   any(k == 'History & Geography' for k in second_marks_dict):
+                    subjects.add('History & Geography')
 
             # ── 8th C only: Combine हिंदी + संस्कृत → हिंदी/ संस्कृत (first term stored separately) ──
             if standard == '8th' and division == 'C':
@@ -8282,7 +8299,7 @@ def class_progress_pdf():
            Falls back to raw marks_dict if Subject Management not configured."""
         subjects = []
         parisar_1 = None; parisar_2 = None
-        itihas_d  = None; bhugol_d  = None
+        itihas_d  = None; bhugol_d  = None; itihas_en = False
         # 9th-10th combining trackers
         ganit_1_d = None; ganit_2_d = None
         vidnyan_1_d = None; vidnyan_2_d = None
@@ -8322,7 +8339,7 @@ def class_progress_pdf():
                     if raw is not None:  # Only if DB record exists for this term
                         parisar_2 = {'marks': mv_int, 'max_marks': max_m, 'grade': grade}
                     continue
-                # ── इतिहास + भूगोल combining (6th-8th) ──
+                # ── इतिहास + भूगोल combining (6th-8th), incl. English names for SCSSV ──
                 elif subj_name == 'इतिहास':
                     if raw is not None:
                         itihas_d = {'marks': mv_int, 'max_marks': max_m, 'grade': grade}
@@ -8330,6 +8347,16 @@ def class_progress_pdf():
                 elif subj_name == 'भूगोल':
                     if raw is not None:
                         bhugol_d = {'marks': mv_int, 'max_marks': max_m, 'grade': grade}
+                    continue
+                elif subj_name.lower() in ('history', 'hist.'):
+                    if raw is not None:
+                        itihas_d = {'marks': mv_int, 'max_marks': max_m, 'grade': grade}
+                    itihas_en = True
+                    continue
+                elif subj_name.lower() in ('geography', 'geo.', 'geog.'):
+                    if raw is not None:
+                        bhugol_d = {'marks': mv_int, 'max_marks': max_m, 'grade': grade}
+                    itihas_en = True
                     continue
                 # ── गणित भाग १+२ combining (9th-10th) ──
                 elif is_9_10 and ('गणित भाग १' in subj_name or 'गणित भाग 1' in subj_name):
@@ -8372,11 +8399,12 @@ def class_progress_pdf():
                 subjects.append({'name': 'परिसर अ.', 'marks': parisar_1['marks'], 'max_marks': parisar_1['max_marks'], 'grade': parisar_1['grade'], 'is_grade_only': False})
             elif parisar_2:
                 subjects.append({'name': 'परिसर अ.', 'marks': parisar_2['marks'], 'max_marks': parisar_2['max_marks'], 'grade': parisar_2['grade'], 'is_grade_only': False})
-            # ── Add combined इतिहास व भूगोल (always combine even if only one exists) ──
+            # ── Add combined इतिहास व भूगोल / History & Geography ──
             if itihas_d or bhugol_d:
                 cm = (itihas_d['marks'] if itihas_d else 0) + (bhugol_d['marks'] if bhugol_d else 0)
                 cmx = (itihas_d['max_marks'] if itihas_d else 0) + (bhugol_d['max_marks'] if bhugol_d else 0)
-                subjects.append({'name': 'इतिहास व भूगोल', 'marks': cm, 'max_marks': cmx if cmx > 0 else 100, 'grade': get_grade(cm, cmx) if cmx > 0 else '-', 'is_grade_only': False})
+                _hist_name = 'History & Geography' if itihas_en else 'इतिहास व भूगोल'
+                subjects.append({'name': _hist_name, 'marks': cm, 'max_marks': cmx if cmx > 0 else 100, 'grade': get_grade(cm, cmx) if cmx > 0 else '-', 'is_grade_only': False})
             # ── Add combined गणित (9th-10th) ──
             if ganit_1_d or ganit_2_d:
                 cm = (ganit_1_d['marks'] if ganit_1_d else 0) + (ganit_2_d['marks'] if ganit_2_d else 0)
@@ -8417,7 +8445,7 @@ def class_progress_pdf():
             fb_ganit_1 = None; fb_ganit_2 = None
             fb_vidnyan_1 = None; fb_vidnyan_2 = None
             fb_hindi = None; fb_sanskrit = None
-            fb_itihas = None; fb_bhugol = None
+            fb_itihas = None; fb_bhugol = None; fb_itihas_en = False
             fb_v1_lekhi = None; fb_v1_pratyakshik = None; fb_v1_base = None
             fb_v3_lekhi = None; fb_v3_pratyakshik = None; fb_v3_base = None
 
@@ -8455,6 +8483,10 @@ def class_progress_pdf():
                     fb_itihas = {'marks': mv_i, 'max_marks': 100, 'grade': grade}; continue
                 elif subj == 'भूगोल':
                     fb_bhugol = {'marks': mv_i, 'max_marks': 100, 'grade': grade}; continue
+                elif subj.lower() in ('history', 'hist.'):
+                    fb_itihas = {'marks': mv_i, 'max_marks': 100, 'grade': grade}; fb_itihas_en = True; continue
+                elif subj.lower() in ('geography', 'geo.', 'geog.'):
+                    fb_bhugol = {'marks': mv_i, 'max_marks': 100, 'grade': grade}; fb_itihas_en = True; continue
                 elif 'V 1' in subj and 'लेखी' in subj:
                     if not fb_v1_base: fb_v1_base = subj.replace(' लेखी', '').strip()
                     fb_v1_lekhi = {'marks': mv_i, 'max_marks': 100, 'grade': grade}; continue
@@ -8495,7 +8527,8 @@ def class_progress_pdf():
             if fb_itihas or fb_bhugol:
                 cm = (fb_itihas['marks'] if fb_itihas else 0) + (fb_bhugol['marks'] if fb_bhugol else 0)
                 cmx = (fb_itihas['max_marks'] if fb_itihas else 0) + (fb_bhugol['max_marks'] if fb_bhugol else 0)
-                subjects.append({'name': 'इतिहास व भूगोल', 'marks': cm, 'max_marks': cmx if cmx > 0 else 100, 'grade': get_grade(cm, cmx) if cmx > 0 else '-', 'is_grade_only': False})
+                _fb_hist_name = 'History & Geography' if fb_itihas_en else 'इतिहास व भूगोल'
+                subjects.append({'name': _fb_hist_name, 'marks': cm, 'max_marks': cmx if cmx > 0 else 100, 'grade': get_grade(cm, cmx) if cmx > 0 else '-', 'is_grade_only': False})
             # ── V 1 vocational combining (fallback) ──
             if fb_v1_lekhi and fb_v1_pratyakshik and fb_v1_base:
                 cm = fb_v1_lekhi['marks'] + fb_v1_pratyakshik['marks']
