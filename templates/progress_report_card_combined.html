@@ -357,6 +357,7 @@
 <div class="page-container">
 
     {% for student in [student_first, student_second] %}
+    {% set is_9th = student.standard and '9th' in (student.standard | string) %}
     <div class="report-card">
 
         <div class="header-section">
@@ -364,18 +365,18 @@
             <img src="{{ student.profile_logo }}" alt="Logo" class="school-logo">
             {% endif %}
             <div class="school-name">
-                <span class="school-name-top">संस्कृती संवर्धन मंडळ</span>
-                <span class="school-name-bottom">{{ school_name_marathi or 'श्री छत्रपती शिवाजी हायस्कूल व ज्युनिअर कॉलेज' }}</span>
+                <span class="school-name-top" {% if is_9th %}style="font-size:16px;"{% endif %}>संस्कृती संवर्धन मंडळ</span>
+                <span class="school-name-bottom" {% if is_9th %}style="font-size:24px;"{% endif %}>{{ school_name_marathi or 'श्री छत्रपती शिवाजी हायस्कूल व ज्युनिअर कॉलेज' }}</span>
             </div>
-            <div class="school-inst-name">{{ school_inst_name or '' }}</div>
-            <div class="school-subtitle">{{ school_location or student.school_address }}</div>
+            <div class="school-inst-name" {% if is_9th %}style="font-size:12px;"{% endif %}>{{ school_inst_name or '' }}</div>
+            <div class="school-subtitle" {% if is_9th %}style="font-size:10px;"{% endif %}>{{ school_location or student.school_address }}</div>
         </div>
 
         <div class="report-title-section">
-            <div class="report-title">PROGRESS REPORT: {{ student.academic_year or '2025-26' }}</div>
+            <div class="report-title" {% if is_9th %}style="font-size:14px;"{% endif %}>PROGRESS REPORT: {{ student.academic_year or '2025-26' }}</div>
         </div>
 
-        <div class="student-info-section">
+        <div class="student-info-section" {% if is_9th %}style="font-size:13px;"{% endif %}>
             <div class="info-grid">
                 <div class="info-row">
                     <span class="info-label">Class:</span>
@@ -420,15 +421,14 @@
             </div>
         </div>
 
-        {% set is_9th = student.standard and '9th' in (student.standard | string) %}
         <div class="marks-section">
-            <div class="exam-header-box">
+            <div class="exam-header-box" {% if is_9th %}style="font-size:13px; padding:4px;"{% endif %}>
                 {% if student.exam_type == 'प्रथम सत्र परीक्षा' %}First Term Exam.
                 {% elif student.exam_type == 'द्वितीय सत्र परीक्षा' %}Second Term Exam.
                 {% else %}Term Exam.{% endif %}
             </div>
 
-            <table class="marks-table">
+            <table class="marks-table" {% if is_9th %}style="font-size:13px;"{% endif %}>
                 <thead>
                     <tr>
                         <th style="{% if is_9th %}width:50%;{% else %}width:42%;{% endif %}">Subject</th>

@@ -101,15 +101,16 @@
 <body>
 
 {% macro render_card(student) %}
+{% set is_9th = student.standard and '9th' in (student.standard | string) %}
 <td>
 <div class="card-inner">
     <div class="hdr">
-        <div class="org">संस्कृती संवर्धन मंडळ</div>
-        <div class="name">{{ school_name_marathi or 'श्री छत्रपती शिवाजी हायस्कूल व ज्युनिअर कॉलेज' }}</div>
-        <div class="sub">{{ school_location or student.school_address }}</div>
+        <div class="org" {% if is_9th %}style="font-size:14px;"{% endif %}>संस्कृती संवर्धन मंडळ</div>
+        <div class="name" {% if is_9th %}style="font-size:22px;"{% endif %}>{{ school_name_marathi or 'श्री छत्रपती शिवाजी हायस्कूल व ज्युनिअर कॉलेज' }}</div>
+        <div class="sub" {% if is_9th %}style="font-size:10px;"{% endif %}>{{ school_location or student.school_address }}</div>
     </div>
-    <div class="rpt-title">PROGRESS REPORT: {{ student.academic_year or '2025-26' }}</div>
-    <table class="info-table"><tbody>
+    <div class="rpt-title" {% if is_9th %}style="font-size:12px; padding:3px 6px;"{% endif %}>PROGRESS REPORT: {{ student.academic_year or '2025-26' }}</div>
+    <table class="info-table" {% if is_9th %}style="font-size:12px;"{% endif %}><tbody>
         <tr>
             <td><table><tbody>
                 <tr><td class="info-label">Class:</td><td class="info-value">{{ student.standard }}</td></tr>
@@ -127,14 +128,13 @@
             </tbody></table></td>
         </tr>
     </tbody></table>
-    <div class="exam-hdr">
+    <div class="exam-hdr" {% if is_9th %}style="font-size:12px; padding:3px;"{% endif %}>
         {% if student.exam_type == 'प्रथम सत्र परीक्षा' %}First Term Exam.
         {% elif student.exam_type == 'द्वितीय सत्र परीक्षा' %}Second Term Exam.
         {% else %}Term Exam.{% endif %}
     </div>
-    {% set is_9th = student.standard and '9th' in (student.standard | string) %}
     <div class="marks-wrap">
-    <table class="marks-tbl">
+    <table class="marks-tbl" {% if is_9th %}style="font-size:13px;"{% endif %}>
         <thead><tr>
             <th style="{% if is_9th %}width:50%;{% else %}width:42%;{% endif %} text-align:left; padding-left:6px;">Subject</th>
             <th style="{% if is_9th %}width:25%;{% else %}width:20%;{% endif %}">Max Marks</th>
