@@ -8448,6 +8448,10 @@ def class_progress_pdf():
     now = datetime.now()
     current_time = now.strftime('%d/%m/%Y, %I:%M:%S %p')
     
+    # 9th class: show only second term cards (2 students per page)
+    # Other classes: show both terms side by side (original layout)
+    second_term_only = (standard == '9th')
+
     html_content = render_template('class_progress_bulk.html',
                                    all_pairs=all_pairs,
                                    teacher_class=teacher_class,
@@ -8455,6 +8459,7 @@ def class_progress_pdf():
                                    school_inst_name=school_inst_name,
                                    school_location=school_location,
                                    current_time=current_time,
+                                   second_term_only=second_term_only,
                                    is_pdf=True)
     try:
         from weasyprint import HTML as WP_HTML

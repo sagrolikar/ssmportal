@@ -95,27 +95,14 @@
 </head>
 <body>
 
-<div class="no-print">
-    <button class="btn-print" onclick="window.print()">🖨️ Print — {{ all_pairs|length }} विद्यार्थी</button>
-    <button class="btn-close" onclick="window.close()">✕ Close</button>
-    <div style="margin-top:6px;font-size:12px;color:#555;">{{ teacher_class }} | एकूण: {{ all_pairs|length }} विद्यार्थी | फक्त द्वितीय सत्र</div>
-</div>
-
-{% for batch in all_pairs | batch(2) %}
-<div class="page-wrap">
-<table class="outer-table"><tbody><tr>
-
-{% for pair in batch %}
-{% set student = pair.second %}
+{% macro render_card(student) %}
 <td>
     <div class="hdr">
         <div class="org">संस्कृती संवर्धन मंडळ</div>
         <div class="name">{{ school_name_marathi or 'श्री छत्रपती शिवाजी हायस्कूल व ज्युनिअर कॉलेज' }}</div>
         <div class="sub">{{ school_location or student.school_address }}</div>
     </div>
-
     <div class="rpt-title">PROGRESS REPORT: {{ student.academic_year or '2025-26' }}</div>
-
     <table class="info-table"><tbody>
         <tr>
             <td><table><tbody>
@@ -134,13 +121,11 @@
             </tbody></table></td>
         </tr>
     </tbody></table>
-
     <div class="exam-hdr">
         {% if student.exam_type == 'प्रथम सत्र परीक्षा' %}First Term Exam.
         {% elif student.exam_type == 'द्वितीय सत्र परीक्षा' %}Second Term Exam.
         {% else %}Term Exam.{% endif %}
     </div>
-
     <div class="marks-wrap">
     <table class="marks-tbl">
         <thead><tr>
@@ -175,7 +160,6 @@
         </tbody>
     </table>
     </div>
-
     <div class="result-wrap">
         <div class="result-title">Result:
             {% if student.exam_type == 'प्रथम सत्र परीक्षा' %}First Term Exam.
@@ -199,7 +183,6 @@
             <tr><td>4) एकूण भरावयाची Fee :</td><td>&nbsp;</td></tr>
         </tbody></table>
     </div>
-
     <div class="sig-wrap">
         <table class="sig-tbl"><tbody><tr>
             <td><div class="sig-line">{{ student.teacher_name or 'Class Teacher' }} Sign.</div></td>
@@ -207,15 +190,37 @@
             <td><div class="sig-line">{{ student.principal_name or 'Principal' }} Sign &amp; Stamp</div></td>
         </tr></tbody></table>
     </div>
-
     <div class="footer-info">Generated: {{ current_time }} | @software CVR lab ssm Shitalkumar Joshi</div>
 </td>
-{% endfor %}
-{% if batch | length == 1 %}<td style="border:none !important; background:transparent !important;"></td>{% endif %}
+{% endmacro %}
 
+<div class="no-print">
+    <button class="btn-print" onclick="window.print()">🖨️ Print — {{ all_pairs|length }} विद्यार्थी</button>
+    <button class="btn-close" onclick="window.close()">✕ Close</button>
+    <div style="margin-top:6px;font-size:12px;color:#555;">{{ teacher_class }} | एकूण: {{ all_pairs|length }} विद्यार्थी{% if second_term_only %} | फक्त द्वितीय सत्र{% endif %}</div>
+</div>
+
+{% if second_term_only %}
+{# 9th class: 2 different students' Second Term cards per page #}
+{% for batch in all_pairs | batch(2) %}
+<div class="page-wrap">
+<table class="outer-table"><tbody><tr>
+{% for pair in batch %}{{ render_card(pair.second) }}{% endfor %}
+{% if batch | length == 1 %}<td style="border:none !important; background:transparent !important;"></td>{% endif %}
 </tr></tbody></table>
 </div>
 {% endfor %}
+
+{% else %}
+{# Other classes: First Term + Second Term side by side per student #}
+{% for pair in all_pairs %}
+<div class="page-wrap">
+<table class="outer-table"><tbody><tr>
+{% for student in [pair.first, pair.second] %}{{ render_card(student) }}{% endfor %}
+</tr></tbody></table>
+</div>
+{% endfor %}
+{% endif %}
 
 </body>
 </html>
