@@ -7188,8 +7188,8 @@ def progress_report_card(roll_no):
         school_address = 'Shri Chhatrapati Shivaji Junior Basic School Sagroli Tq.Biloli Dist.Nanded. 431731'
     elif dept_code == 'SCSSV':
         school_name = 'संस्कृति संवर्धन मंडळ'
-        school_name_marathi = 'राजर्षी श्री छत्रपती शाहू सैनिकी विद्यालय'
-        school_address = 'Rajarshi Shri Chhatrapati Shahu Sainiki Vidyalay Sagroli Tq.Biloli Dist.Nanded. 431731'
+        school_name_marathi = 'Rajarshi Shri Chhatrapati Shahu Sainiki Vidyalay'
+        school_address = 'Shardanagar, Sagroli Dist. Nanded 431731'
     else:
         school_name = 'संस्कृति संवर्धन मंडळ'
         school_name_marathi = 'श्री छत्रपती शिवाजी हायस्कूल व ज्युनिअर कॉलेज'
@@ -8042,9 +8042,9 @@ def progress_report_card_both(roll_no):
         school_address = f'{school_inst_name} {school_location}'
     elif dept_code == 'SCSSV':
         school_name = 'संस्कृति संवर्धन मंडळ'
-        school_name_marathi = 'राजर्षी श्री छत्रपती शाहू सैनिकी विद्यालय'
+        school_name_marathi = 'Rajarshi Shri Chhatrapati Shahu Sainiki Vidyalay'
         school_inst_name = 'Rajarshi Shri Chhatrapati Shahu Sainiki Vidyalay'
-        school_location = 'Sagroli Tq.Biloli Dist.Nanded. 431731'
+        school_location = 'Shardanagar, Sagroli Dist. Nanded 431731'
         school_address = f'{school_inst_name} {school_location}'
     else:
         school_name = 'संस्कृति संवर्धन मंडळ'
@@ -8742,7 +8742,7 @@ def class_progress_pdf():
     # School branding
     dept_school_names = {
         'JBS':   ('श्री छत्रपती शिवाजी जुनियर बेसिक स्कूल', 'Jr. Basic School, Sagroli', 'सागरोली ता. बिलोली जि. नांदेड 431731'),
-        'SCSSV': ('राजर्षी श्री छत्रपती शाहू सैनिकी विद्यालय', 'Rajarshi Shri Chhatrapati Shahu Sainiki Vidyalay Sagroli Tq.Biloli Dist.Nanded. 431731', 'सागरोली ता. बिलोली जि. नांदेड 431731'),
+        'SCSSV': ('Rajarshi Shri Chhatrapati Shahu Sainiki Vidyalay', 'Rajarshi Shri Chhatrapati Shahu Sainiki Vidyalay Shardanagar, Sagroli Dist. Nanded 431731', 'Shardanagar, Sagroli Dist. Nanded 431731'),
         'SCSHS': ('श्री छत्रपती शिवाजी हायस्कूल व ज्युनिअर कॉलेज', 'Highschool & Jr. College, Shardanagar Sagroli', 'शारदानगर सागरोली ता. बिलोली जि. नांदेड. 431731'),
     }
     school_name_marathi, school_inst_name, school_location = dept_school_names.get(dept_code, dept_school_names['SCSHS'])
