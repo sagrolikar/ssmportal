@@ -208,12 +208,12 @@
 </div>
 
 {% if second_term_only %}
-{# 9th class: 2 different students' Second Term cards per page #}
-{% for batch in all_pairs | batch(2) %}
+{# 9th class: 1 student per page, right side blank (like individual progress card) #}
+{% for pair in all_pairs %}
 <div class="page-wrap">
 <table class="outer-table"><tbody><tr>
-{% for pair in batch %}{{ render_card(pair.second) }}{% endfor %}
-{% if batch | length == 1 %}<td style="border:none !important; background:transparent !important;"></td>{% endif %}
+{{ render_card(pair.second) }}
+<td style="border:none !important; background:transparent !important;"></td>
 </tr></tbody></table>
 </div>
 {% endfor %}
