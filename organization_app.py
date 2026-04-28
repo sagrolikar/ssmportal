@@ -6586,8 +6586,9 @@ def student_sanchaika(roll_no):
                 'prakalp','chachani','swadhyay','itar','akarik_total',
                 'tondi','pratyakshik','pariksha','lekhi','sankalit_total1','sankalit_total2']
         r = {f: (d1.get(f) or 0) + (d2.get(f) or 0) for f in flds}
-        g1 = d1.get('grade', '-') or '-'; g2 = d2.get('grade', '-') or '-'
-        r['grade'] = _avg_grade(g1, g2) if (g1 != '-' and g2 != '-') else (g1 if g1 != '-' else g2)
+        # Compute grade from combined sankalit_total2 (treat combined as out-of-100 scale)
+        cst2 = r.get('sankalit_total2', 0)
+        r['grade'] = get_grade(cst2, 100) if cst2 > 0 else '-'
         return r
 
     _std_num_map = {'1st':1,'2nd':2,'3rd':3,'4th':4,'5th':5,'6th':6,'7th':7,'8th':8,'9th':9,'10th':10}
@@ -6811,11 +6812,8 @@ def sanchyika_all_pdf():
                         'prakalp','chachani','swadhyay','itar','akarik_total',
                         'tondi','pratyakshik','pariksha','lekhi','sankalit_total1','sankalit_total2']
                 r = {f: (d1.get(f) or 0) + (d2.get(f) or 0) for f in flds}
-                g1 = d1.get('grade', '-') or '-'; g2 = d2.get('grade', '-') or '-'
-                if g1 != '-' and g2 != '-':
-                    r['grade'] = _rg.get(round((_gr.get(g1,5) + _gr.get(g2,5)) / 2), g1)
-                else:
-                    r['grade'] = g1 if g1 != '-' else g2
+                cst2 = r.get('sankalit_total2', 0)
+                r['grade'] = get_grade(cst2, 100) if cst2 > 0 else '-'
                 return r
 
             _std_n = {'1st':1,'2nd':2,'3rd':3,'4th':4,'5th':5,'6th':6,'7th':7,'8th':8,'9th':9,'10th':10}
