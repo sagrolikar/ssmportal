@@ -6626,9 +6626,13 @@ def student_sanchaika(roll_no):
     _std_num_map = {'1st':1,'2nd':2,'3rd':3,'4th':4,'5th':5,'6th':6,'7th':7,'8th':8,'9th':9,'10th':10}
     std_num = _std_num_map.get(standard, 0)
 
-    # ── For 5th class: exclude 'हिंदी/संस्कृत' (combined/slash subject wrongly stored in DB) ──
+    # ── For 5th class: exclude spurious/corrupted subjects from संचयिका display ──
     if standard == '5th':
-        subjects = {s for s in subjects if s != 'हिंदी/संस्कृत'}
+        _5TH_EXCLUDE = {'हिंदी/संस्कृत', 'विज्ञान/परिसर अ.१', 'सा. शास्त्र/परिसर अ.२/v1/v3'}
+        subjects = {s for s in subjects if s not in _5TH_EXCLUDE}
+        for _ex in _5TH_EXCLUDE:
+            first_marks_dict.pop(_ex, None)
+            second_marks_dict.pop(_ex, None)
 
     # ── Combine परिसर अ.१ + परिसर अ.२ for 5th class (exact key match to avoid corruption) ──
     if standard == '5th':
@@ -6864,9 +6868,13 @@ def sanchyika_all_pdf():
             _std_n = {'1st':1,'2nd':2,'3rd':3,'4th':4,'5th':5,'6th':6,'7th':7,'8th':8,'9th':9,'10th':10}
             std_n = _std_n.get(standard, 0)
 
-            # ── For 5th class: exclude 'हिंदी/संस्कृत' (combined/slash subject wrongly stored in DB) ──
+            # ── For 5th class: exclude spurious/corrupted subjects from संचयिका display ──
             if standard == '5th':
-                subjects = {s for s in subjects if s != 'हिंदी/संस्कृत'}
+                _5TH_EX = {'हिंदी/संस्कृत', 'विज्ञान/परिसर अ.१', 'सा. शास्त्र/परिसर अ.२/v1/v3'}
+                subjects = {s for s in subjects if s not in _5TH_EX}
+                for _ex in _5TH_EX:
+                    first_marks_dict.pop(_ex, None)
+                    second_marks_dict.pop(_ex, None)
 
             # ── Combine परिसर अ.१ + परिसर अ.२ for 5th class (exact match to avoid corruption) ──
             if standard == '5th':
