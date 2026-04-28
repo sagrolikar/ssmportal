@@ -8310,8 +8310,13 @@ def class_progress_pdf():
                 elif subj == 'भूगोल':
                     fb_bhugol = {'marks': mv_i, 'max_marks': 100, 'grade': grade}; continue
 
-                # Grade-only: use 'A' marks
-                if is_go: mv = 'A'; grade = 'A'
+                # Grade-only: show '—' for marks but keep actual computed grade
+                if is_go:
+                    mv = 'A'
+                    # For 9th: use actual grade from averaged marks, not hardcoded 'A'
+                    # grade is already computed from _fb_entry(raw) above — keep it
+                    if not grade or grade in ('N/A', ''):
+                        grade = 'A'
                 subjects.append({'name': subj, 'max_marks': 100 if not is_go else 0,
                                  'marks': mv, 'grade': grade, 'is_grade_only': is_go})
 
@@ -8414,7 +8419,27 @@ def class_progress_pdf():
 
         # Second term
         st_marks   = second_marks_all.get(roll_no, {})
-        st_subjs   = build_subjects(st_marks, second_subj_list)
+
+        # 9th class: average first+second term (same as individual progress-report card)
+        # Also use प्रथम सत्र subject list if द्वितीय सत्र not configured
+        if standard == '9th':
+            st_avg = {}
+            all_subjs = set(list(ft_marks.keys()) + list(st_marks.keys()))
+            for _s in all_subjs:
+                fv = ft_marks.get(_s, 0)
+                sv = st_marks.get(_s, 0)
+                if isinstance(fv, (int, float)) and isinstance(sv, (int, float)) and sv != -1 and fv != -1:
+                    st_avg[_s] = int((fv + sv) / 2)
+                elif sv == -1 or fv == -1:
+                    st_avg[_s] = -1
+                else:
+                    st_avg[_s] = sv if sv else fv
+            st_marks = st_avg
+            effective_st_subj_list = second_subj_list if second_subj_list else first_subj_list
+        else:
+            effective_st_subj_list = second_subj_list
+
+        st_subjs   = build_subjects(st_marks, effective_st_subj_list)
         st_total, st_max, st_pct, st_pf, st_div = compute_result(st_subjs) if st_subjs else (0,0,0,'N/A','N/A')
         student_second = dict(common, subjects=st_subjs, exam_type='द्वितीय सत्र परीक्षा',
                               total_marks=st_total, max_total=st_max, percentage=st_pct,
