@@ -7045,9 +7045,12 @@ def sanchyika_all_pdf():
                 _hs_nospace = 'हिंदी/संस्कृत'
                 _hs_space   = 'हिंदी/ संस्कृत'
                 if _hs_nospace in subjects and _hs_space in subjects:
-                    # Keep only with-space version (canonical)
+                    # Merge no-space into with-space (no-space = first-term variant, with-space = canonical)
                     for md in [first_marks_dict, second_marks_dict]:
-                        md.pop(_hs_nospace, None)
+                        if _hs_nospace in md and _hs_space not in md:
+                            md[_hs_space] = md.pop(_hs_nospace)  # rename: preserve marks
+                        elif _hs_nospace in md:
+                            md.pop(_hs_nospace)  # same term has both — remove duplicate
                     subjects.discard(_hs_nospace)
                 elif _hs_nospace in subjects and _hs_space not in subjects:
                     # Rename no-space to with-space
