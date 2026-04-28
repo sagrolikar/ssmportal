@@ -6397,6 +6397,15 @@ _sanchaika_pref_order = [
     'इतिहास व भूगोल', 'इतिहास', 'भूगोल',
     'कला', 'कार्यानुभव', 'शा. शिक्षण', 'शारीरिक शिक्षण'
 ]
+# English grade → Marathi grade (for combined subject grade display in sanchaika)
+_GRADE_EN_TO_MAR = {
+    'A1': 'अ 1', 'A2': 'अ 2',
+    'B1': 'ब 1', 'B2': 'ब 2',
+    'C1': 'क 1', 'C2': 'क 2',
+    'D': 'ड', 'E': 'ड',
+    'N/A': '-', '-': '-',
+    'नापास': 'नापास'
+}
 
 @app.route('/school-reports/sanchaika/<int:roll_no>')
 def student_sanchaika(roll_no):
@@ -6586,9 +6595,10 @@ def student_sanchaika(roll_no):
                 'prakalp','chachani','swadhyay','itar','akarik_total',
                 'tondi','pratyakshik','pariksha','lekhi','sankalit_total1','sankalit_total2']
         r = {f: (d1.get(f) or 0) + (d2.get(f) or 0) for f in flds}
-        # Compute grade from combined sankalit_total2 (treat combined as out-of-100 scale)
+        # Compute Marathi grade from combined sankalit_total2 (treat combined as out-of-100 scale)
         cst2 = r.get('sankalit_total2', 0)
-        r['grade'] = get_grade(cst2, 100) if cst2 > 0 else '-'
+        eng_g = get_grade(cst2, 100) if cst2 > 0 else '-'
+        r['grade'] = _GRADE_EN_TO_MAR.get(eng_g, eng_g)
         return r
 
     _std_num_map = {'1st':1,'2nd':2,'3rd':3,'4th':4,'5th':5,'6th':6,'7th':7,'8th':8,'9th':9,'10th':10}
@@ -6813,7 +6823,8 @@ def sanchyika_all_pdf():
                         'tondi','pratyakshik','pariksha','lekhi','sankalit_total1','sankalit_total2']
                 r = {f: (d1.get(f) or 0) + (d2.get(f) or 0) for f in flds}
                 cst2 = r.get('sankalit_total2', 0)
-                r['grade'] = get_grade(cst2, 100) if cst2 > 0 else '-'
+                eng_g = get_grade(cst2, 100) if cst2 > 0 else '-'
+                r['grade'] = _GRADE_EN_TO_MAR.get(eng_g, eng_g)
                 return r
 
             _std_n = {'1st':1,'2nd':2,'3rd':3,'4th':4,'5th':5,'6th':6,'7th':7,'8th':8,'9th':9,'10th':10}
