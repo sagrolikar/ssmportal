@@ -8143,7 +8143,9 @@ def class_progress_pdf():
                         and_(SecondTermMarks.standard==standard, SecondTermMarks.division==division,
                              SecondTermMarks.department==dept_code)).all()
                 for r in records:
-                    roll = str(r.roll_no)
+                    roll_raw = str(r.roll_no)
+                    # Normalize: strip leading zeros so '001' → '1' to match student JSON roll_no
+                    roll = str(int(roll_raw)) if roll_raw.isdigit() else roll_raw
                     if roll not in result: result[roll] = {}
                     mv = 'A' if r.marks == -1 else r.marks
                     result[roll][r.subject] = mv
@@ -8380,8 +8382,10 @@ def class_progress_pdf():
     # ── Build all student pairs ─────────────────────────────────────────────────
     all_pairs = []
     for raw in all_students_raw:
-        roll_no = str(raw.get('roll_no', ''))
-        if not roll_no: continue
+        roll_no_raw = str(raw.get('roll_no', ''))
+        if not roll_no_raw: continue
+        # Normalize: strip leading zeros ('001' → '1') to match batch_load_marks keys
+        roll_no = str(int(roll_no_raw)) if roll_no_raw.isdigit() else roll_no_raw
         name = raw.get('marathi_name') or raw.get('english_name') or raw.get('name') or f'Student {roll_no}'
         address_raw = raw.get('address') or ''
         if not str(address_raw).strip() or str(address_raw).strip() in ('N/A','nan','None'):
@@ -8389,7 +8393,7 @@ def class_progress_pdf():
         dob_raw = raw.get('dob') or raw.get('date_of_birth') or ''
         
         common = {
-            'roll_no':       roll_no,
+            'roll_no':       roll_no_raw,  # display original format (with leading zeros if any)
             'name':          name,
             'standard':      f"{standard} {division}",
             'father_name':   raw.get('father_name_marathi') or raw.get('father_name_english') or 'N/A',
