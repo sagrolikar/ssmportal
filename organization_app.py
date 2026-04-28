@@ -8433,6 +8433,19 @@ def class_progress_pdf():
             if standard == '5th' and 'परिसर अ.१ व २' in marks_dict and 'परिसर अ.१' not in marks_dict:
                 marks_dict = dict(marks_dict)
                 marks_dict['परिसर अ.१'] = marks_dict['परिसर अ.१ व २']
+            # For 9th-10th: add bidirectional alias for Roman ↔ Arabic Science/Maths variants
+            # so SM subjects like 'Science 1' (Arabic) can find canonicalized 'Science I' (Roman) marks
+            if is_9_10:
+                marks_dict = dict(marks_dict)
+                _9_aliases = {
+                    'Science I': 'Science 1', 'Science 1': 'Science I',
+                    'Science II': 'Science 2', 'Science 2': 'Science II',
+                    'Maths I': 'Maths 1', 'Maths 1': 'Maths I',
+                    'Maths II': 'Maths 2', 'Maths 2': 'Maths II',
+                }
+                for _orig, _alias in _9_aliases.items():
+                    if _orig in marks_dict and _alias not in marks_dict:
+                        marks_dict[_alias] = marks_dict[_orig]
 
             for subj_obj in subj_list:
                 subj_name = subj_obj.name
@@ -8802,6 +8815,33 @@ def class_progress_pdf():
         # 9th class: average first+second term (same as individual progress-report card)
         # Also use प्रथम सत्र subject list if द्वितीय सत्र not configured
         if standard == '9th':
+            # Pre-canonicalize: rename English Science/Maths Arabic variants → Roman numerals
+            # so both terms use the SAME key name before averaging
+            # (first term often uses 'Science I'/'II', second term uses 'Science 1'/'2')
+            _sci1_alts = ('Science 1', 'Science-1', 'Science -1')
+            _sci2_alts = ('Science 2', 'Science-2', 'Science -2')
+            _math1_alts = ('Maths 1', 'Math 1', 'Math-1', 'Maths-1', 'Math -1', 'Math I')
+            _math2_alts = ('Maths 2', 'Math 2', 'Math-2', 'Maths-2', 'Math -2', 'Math II')
+
+            def _canon9(marks):
+                m = dict(marks)
+                for _a in _sci1_alts:
+                    if _a in m:
+                        m['Science I'] = (m.get('Science I') or 0) + (m.pop(_a) or 0)
+                for _a in _sci2_alts:
+                    if _a in m:
+                        m['Science II'] = (m.get('Science II') or 0) + (m.pop(_a) or 0)
+                for _a in _math1_alts:
+                    if _a in m:
+                        m['Maths I'] = (m.get('Maths I') or 0) + (m.pop(_a) or 0)
+                for _a in _math2_alts:
+                    if _a in m:
+                        m['Maths II'] = (m.get('Maths II') or 0) + (m.pop(_a) or 0)
+                return m
+
+            ft_marks = _canon9(ft_marks)
+            st_marks = _canon9(st_marks)
+
             st_avg = {}
             all_subjs = set(list(ft_marks.keys()) + list(st_marks.keys()))
             for _s in all_subjs:
