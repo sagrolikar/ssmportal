@@ -6661,6 +6661,16 @@ def student_sanchaika(roll_no):
         if p1_in or p2_in:
             subjects = {s for s in subjects if s not in ('परिसर अ.१', 'परिसर अ.२')}
             subjects.add('परिसर अ.')
+        # Handle 'परिसर अ.१ व २' (pre-combined variant stored in second term for some divisions)
+        for md in [first_marks_dict, second_marks_dict]:
+            if 'परिसर अ.१ व २' in md:
+                if 'परिसर अ.' not in md:
+                    md['परिसर अ.'] = md.pop('परिसर अ.१ व २')
+                else:
+                    md.pop('परिसर अ.१ व २')
+        if 'परिसर अ.१ व २' in subjects:
+            subjects.discard('परिसर अ.१ व २')
+            subjects.add('परिसर अ.')
 
     # ── Combine इतिहास + भूगोल → इतिहास व भूगोल for 6th-8th (also English: History+Geography) ──
     if 6 <= std_num <= 8:
@@ -6932,6 +6942,16 @@ def sanchyika_all_pdf():
                 if p1_in or p2_in:
                     subjects = {s for s in subjects if s not in ('परिसर अ.१', 'परिसर अ.२')}
                     subjects.add('परिसर अ.')
+                # Handle 'परिसर अ.१ व २' (pre-combined variant stored in second term for some divisions)
+                for md in [first_marks_dict, second_marks_dict]:
+                    if 'परिसर अ.१ व २' in md:
+                        if 'परिसर अ.' not in md:
+                            md['परिसर अ.'] = md.pop('परिसर अ.१ व २')
+                        else:
+                            md.pop('परिसर अ.१ व २')
+                if 'परिसर अ.१ व २' in subjects:
+                    subjects.discard('परिसर अ.१ व २')
+                    subjects.add('परिसर अ.')
 
             # ── Combine इतिहास + भूगोल → इतिहास व भूगोल for 6th-8th (also English: History+Geography) ──
             if 6 <= std_n <= 8:
@@ -7007,12 +7027,22 @@ def sanchyika_all_pdf():
 
             # ── For 5th class: additional cleanup (English subject names, duplicate formats) ──
             if standard == '5th':
-                _5th_also_remove = {'Marathi', 'परिसर अ.१ व २'}
+                _5th_also_remove = {'Marathi'}
                 for _bad in _5th_also_remove:
                     if _bad in subjects:
                         for md in [first_marks_dict, second_marks_dict]:
                             md.pop(_bad, None)
                         subjects.discard(_bad)
+                # 'परिसर अ.१ व २' is a pre-combined variant — rename to 'परिसर अ.' instead of removing
+                if 'परिसर अ.१ व २' in subjects:
+                    for md in [first_marks_dict, second_marks_dict]:
+                        if 'परिसर अ.१ व २' in md:
+                            if 'परिसर अ.' not in md:
+                                md['परिसर अ.'] = md.pop('परिसर अ.१ व २')
+                            else:
+                                md.pop('परिसर अ.१ व २')
+                    subjects.discard('परिसर अ.१ व २')
+                    subjects.add('परिसर अ.')
                 # Normalize 'शा.शिक्षण' → 'शा. शिक्षण'
                 if 'शा.शिक्षण' in subjects:
                     for md in [first_marks_dict, second_marks_dict]:
@@ -8019,6 +8049,11 @@ def progress_report_card_both(roll_no):
         itihas_data = None
         bhugol_data = None
 
+        # Pre-process marks_data: 'परिसर अ.१ व २' (pre-combined) → map to 'परिसर अ.१' so lookup works
+        if standard == '5th' and marks_data and 'परिसर अ.१ व २' in marks_data:
+            if 'परिसर अ.१' not in marks_data:
+                marks_data['परिसर अ.१'] = marks_data['परिसर अ.१ व २']
+
         for subject_obj in subject_list:
             subject_name = subject_obj.name
             subject_max_marks = subject_obj.max_marks or 100
@@ -8335,6 +8370,12 @@ def class_progress_pdf():
         v3_lekhi_d = None; v3_pratyakshik_d = None; v3_base = None
 
         if subj_list:
+            # Pre-process marks_dict: 'परिसर अ.१ व २' (pre-combined second-term variant) →
+            # map to 'परिसर अ.१' so the Subject Management lookup finds it
+            if standard == '5th' and 'परिसर अ.१ व २' in marks_dict and 'परिसर अ.१' not in marks_dict:
+                marks_dict = dict(marks_dict)
+                marks_dict['परिसर अ.१'] = marks_dict['परिसर अ.१ व २']
+
             for subj_obj in subj_list:
                 subj_name = subj_obj.name
                 max_m     = subj_obj.max_marks if subj_obj.max_marks is not None else 100
@@ -8361,6 +8402,11 @@ def class_progress_pdf():
                 elif standard == '5th' and 'परिसर अ.२' in subj_name:
                     if raw is not None:  # Only if DB record exists for this term
                         parisar_2 = {'marks': mv_int, 'max_marks': max_m, 'grade': grade}
+                    continue
+                elif standard == '5th' and subj_name == 'परिसर अ.१ व २':
+                    # Pre-combined variant (stored in second term for some divisions) — treat as parisar_1
+                    if raw is not None:
+                        parisar_1 = {'marks': mv_int, 'max_marks': max_m, 'grade': grade}
                     continue
                 # ── इतिहास + भूगोल combining (6th-8th), incl. English names for SCSSV ──
                 elif subj_name == 'इतिहास':

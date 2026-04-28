@@ -107,6 +107,17 @@ CRITICAL: All student content, uploaded data, marks, and user information must r
 - Removed verbose DEBUG print statements from sanchaika_all route (were flooding server logs)
 - All fixes are code-only; no data was modified
 
+## April 28, 2026 Changes (Session 4)
+- Fixed 'परिसर अ.१ व २' not showing in sanchyika and progress card for 5th A and 5th D
+- Root cause: second term for 5th A and 5th D stores परिसर as pre-combined 'परिसर अ.१ व २' (not as separate 'परिसर अ.१' and 'परिसर अ.२'). All combining logic only handled the separate variant.
+- Fix locations (5 places in organization_app.py, code-only, no data modified):
+  1. Individual sanchyika route: renamed 'परिसर अ.१ व २' → 'परिसर अ.' in marks dicts after existing combining block
+  2. Bulk sanchyika route: same rename fix
+  3. Individual progress card fallback path: changed from removing 'परिसर अ.१ व २' to renaming it 'परिसर अ.'
+  4. Bulk progress card build_subjects Subject Management path: pre-processes marks_dict to map 'परिसर अ.१ व २' → 'परिसर अ.१' before the subject loop
+  5. Bulk progress card build_subjects fallback path: added 'परिसर अ.१ व २' condition treating it as combined परिसर (parisar_1)
+- Same fix also covers build_subjects_for_term (individual progress card Subject Management path)
+
 ## April 28, 2026 Changes (Session 3)
 - Fixed SCSHS 5th B संचयिका total mismatch: DB has both 'हिंदी' (88) AND 'हिंदी/संस्कृत' (84); old code wrongly excluded 'हिंदी/संस्कृत' and kept 'हिंदी'. Now correctly: keep 'हिंदी/संस्कृत', remove raw 'हिंदी' when combined version exists.
 - Fixed sanchyika total calculation: Now sums only subjects that are actually in the display set (subjects variable), matching progress card totals exactly.
