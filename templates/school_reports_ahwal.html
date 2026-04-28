@@ -3535,7 +3535,8 @@
         // Load First Term Full Class Report
         async function loadFirstTermClassReport() {
             try {
-                const teacherClass = '{{ teacher_class }}' || '9th D';
+                const dropdown = document.getElementById('firstTermClass');
+                const teacherClass = (dropdown && dropdown.value) || window.teacherClass || '{{ teacher_class }}' || '6th A';
                 const [standard, division] = teacherClass.split(' ');
                 
                 // Fetch students data
@@ -4059,7 +4060,8 @@
         // Load Second Term Full Class Report
         async function loadSecondTermClassReport() {
             try {
-                const teacherClass = '{{ teacher_class }}' || '9th D';
+                const dropdown = document.getElementById('secondTermClass');
+                const teacherClass = (dropdown && dropdown.value) || window.teacherClass || '{{ teacher_class }}' || '6th A';
                 const [standard, division] = teacherClass.split(' ');
                 
                 // Fetch students data

@@ -6748,11 +6748,12 @@ def sanchyika_all_pdf():
         ).distinct().order_by(AkarikSankalitMarks.roll_no).all()
         
         for (roll_no,) in unique_rolls:
-            # Get student name
+            # Get student name — include division filter to prevent cross-division name mixing
             student_record = AkarikSankalitMarks.query.filter(
                 and_(
                     AkarikSankalitMarks.roll_no == roll_no,
                     AkarikSankalitMarks.standard.in_(standard_variants),
+                    AkarikSankalitMarks.division.in_(division_variants),
                     AkarikSankalitMarks.department == dept_code
                 )
             ).first()
