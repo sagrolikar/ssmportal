@@ -6575,12 +6575,19 @@ def student_sanchaika(roll_no):
     second_marks_dict = {m['subject']: m for m in second_term_marks}
 
     # ── Helper: sum all numeric mark fields across two mark dicts ──
+    _grade_rank = {'A1':1,'A2':2,'B1':3,'B2':4,'C1':5,'C2':6,'D':7,'E':8,'नापास':9}
+    _rank_grade = {v:k for k,v in _grade_rank.items()}
+    def _avg_grade(g1, g2):
+        r1 = _grade_rank.get(g1, 5); r2 = _grade_rank.get(g2, 5)
+        return _rank_grade.get(round((r1 + r2) / 2), g1 or g2 or '-')
+
     def _sum_mark_fields(d1, d2):
         flds = ['nirikshan','tondi_kam','pratyaksh_prayog','upkram_kruti',
                 'prakalp','chachani','swadhyay','itar','akarik_total',
                 'tondi','pratyakshik','pariksha','lekhi','sankalit_total1','sankalit_total2']
         r = {f: (d1.get(f) or 0) + (d2.get(f) or 0) for f in flds}
-        r['grade'] = d1.get('grade') or d2.get('grade') or '-'
+        g1 = d1.get('grade', '-') or '-'; g2 = d2.get('grade', '-') or '-'
+        r['grade'] = _avg_grade(g1, g2) if (g1 != '-' and g2 != '-') else (g1 if g1 != '-' else g2)
         return r
 
     _std_num_map = {'1st':1,'2nd':2,'3rd':3,'4th':4,'5th':5,'6th':6,'7th':7,'8th':8,'9th':9,'10th':10}
@@ -6797,12 +6804,18 @@ def sanchyika_all_pdf():
                 }
             
             # ── Helper for combining mark fields ──
+            _gr = {'A1':1,'A2':2,'B1':3,'B2':4,'C1':5,'C2':6,'D':7,'E':8,'नापास':9}
+            _rg = {v:k for k,v in _gr.items()}
             def _sum_mf(d1, d2):
                 flds = ['nirikshan','tondi_kam','pratyaksh_prayog','upkram_kruti',
                         'prakalp','chachani','swadhyay','itar','akarik_total',
                         'tondi','pratyakshik','pariksha','lekhi','sankalit_total1','sankalit_total2']
                 r = {f: (d1.get(f) or 0) + (d2.get(f) or 0) for f in flds}
-                r['grade'] = d1.get('grade') or d2.get('grade') or '-'
+                g1 = d1.get('grade', '-') or '-'; g2 = d2.get('grade', '-') or '-'
+                if g1 != '-' and g2 != '-':
+                    r['grade'] = _rg.get(round((_gr.get(g1,5) + _gr.get(g2,5)) / 2), g1)
+                else:
+                    r['grade'] = g1 if g1 != '-' else g2
                 return r
 
             _std_n = {'1st':1,'2nd':2,'3rd':3,'4th':4,'5th':5,'6th':6,'7th':7,'8th':8,'9th':9,'10th':10}
