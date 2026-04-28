@@ -6453,7 +6453,7 @@ def student_sanchaika(roll_no):
         school_address = 'श्री छत्रपती शिवाजी जुनियर बेसिक स्कूल, सागरोळी ता. बिलोली जि. नांदेड 431731'
     elif dept_code == 'SCSSV':
         school_name = 'संस्कृति संवर्धन मंडळ'
-        school_address = 'Shri Chhatrapati Shivaji Sainiki Vidyalaya, Sagroli Dist. Nanded 431731'
+        school_address = 'Rajarshi Shri Chhatrapati Shahu Sainiki Vidyalay Shardanagar, Sagroli Dist. Nanded 431731'
     else:  # SCSHS
         school_name = 'संस्कृति संवर्धन मंडळ'
         school_address = 'श्री छत्रपती शिवाजी हायस्कूल व ज्युनिअर कॉलेज, शारदानगर सागरोळी ता. बिलोली जि. नांदेड 431731'
@@ -6731,7 +6731,7 @@ def sanchyika_all_pdf():
         school_address = 'श्री छत्रपती शिवाजी जुनियर बेसिक स्कूल, सागरोळी ता. बिलोली जि. नांदेड 431731'
     elif dept_code == 'SCSSV':
         school_name = 'संस्कृति संवर्धन मंडळ'
-        school_address = 'Shri Chhatrapati Shivaji Sainiki Vidyalaya, Sagroli Dist. Nanded 431731'
+        school_address = 'Rajarshi Shri Chhatrapati Shahu Sainiki Vidyalay Shardanagar, Sagroli Dist. Nanded 431731'
     else:  # SCSHS
         school_name = 'संस्कृति संवर्धन मंडळ'
         school_address = 'श्री छत्रपती शिवाजी हायस्कूल व ज्युनिअर कॉलेज, शारदानगर सागरोळी ता. बिलोली जि. नांदेड 431731'
