@@ -132,57 +132,67 @@
         {% elif student.exam_type == 'द्वितीय सत्र परीक्षा' %}Second Term Exam.
         {% else %}Term Exam.{% endif %}
     </div>
+    {% set is_9th = student.standard and '9th' in (student.standard | string) %}
     <div class="marks-wrap">
     <table class="marks-tbl">
         <thead><tr>
-            <th style="width:42%; text-align:left; padding-left:6px;">Subject</th>
-            <th style="width:20%;">Max Marks</th>
-            <th style="width:20%;">Obtained</th>
-            <th style="width:18%;">Grade</th>
+            <th style="{% if is_9th %}width:50%;{% else %}width:42%;{% endif %} text-align:left; padding-left:6px;">Subject</th>
+            <th style="{% if is_9th %}width:25%;{% else %}width:20%;{% endif %}">Max Marks</th>
+            <th style="{% if is_9th %}width:25%;{% else %}width:20%;{% endif %}">Obtained</th>
+            {% if not is_9th %}<th style="width:18%;">Grade</th>{% endif %}
         </tr></thead>
         <tbody>
         {% for subject in student.subjects %}
         <tr>
             <td class="subj-name">{{ subject.name }}</td>
+            {% if is_9th and subject.is_grade_only %}
+            <td>Grade</td>
+            <td><strong>A</strong></td>
+            {% else %}
             <td>{{ '—' if subject.is_grade_only else subject.max_marks }}</td>
             <td><strong>{{ subject.grade if subject.is_grade_only else (subject.marks if subject.marks != 'A' else 'A') }}</strong></td>
+            {% endif %}
+            {% if not is_9th %}
             <td>
                 {% if subject.grade and subject.grade not in ('N/A', '-', '') %}
                 <span class="gb gb-{{ subject.grade }}">{{ subject.grade }}</span>
                 {% else %}-{% endif %}
             </td>
+            {% endif %}
         </tr>
         {% endfor %}
         <tr class="total-row">
             <td class="subj-name">Total</td>
             <td>{{ student.max_total }}</td>
             <td><strong>{{ student.total_marks }}</strong></td>
+            {% if not is_9th %}
             <td>
                 {% if student.grade and student.grade not in ('N/A', '-', '') %}
                 <span class="gb gb-{{ student.grade }}">{{ student.grade }}</span>
                 {% else %}-{% endif %}
             </td>
+            {% endif %}
         </tr>
         </tbody>
     </table>
     </div>
     <div class="result-wrap">
-        <div class="result-title">Result:
+        <div class="result-title" {% if is_9th %}style="font-size:14px; margin-bottom:6px;"{% endif %}>Result:
             {% if student.exam_type == 'प्रथम सत्र परीक्षा' %}First Term Exam.
             {% elif student.exam_type == 'द्वितीय सत्र परीक्षा' %}Second Term Exam.
             {% else %}Term Exam.{% endif %}
         </div>
-        <table class="result-tbl"><tbody>
+        <table class="result-tbl" {% if is_9th %}style="font-size:14px;"{% endif %}><tbody>
             <tr><td>Pass/Fail:</td><td>{{ student.pass_fail_result or 'N/A' }}</td></tr>
             <tr><td>Percentage:</td><td>{{ student.percentage }}%</td></tr>
             <tr><td>Division:</td><td>{{ student.division_result or 'N/A' }}</td></tr>
             <tr><td>Rank:</td><td>{{ student.rank or 'N/A' }}</td></tr>
         </tbody></table>
-        <div class="grade-scale">
+        <div class="grade-scale" {% if is_9th %}style="font-size:11px; margin:6px 0; padding:4px 6px;"{% endif %}>
             <span>A1: 91-100%</span><span>A2: 81-90%</span><span>B1: 71-80%</span>
             <span>B2: 61-70%</span><span>C1: 51-60%</span><span>C2: 41-50%</span><span>D: Below 41%</span>
         </div>
-        <table class="fee-tbl"><tbody>
+        <table class="fee-tbl" {% if is_9th %}style="font-size:14px; margin-top:10px;"{% endif %}><tbody>
             <tr><td>1) शाळा सुरू दिनांक :</td><td>15 जून 2026</td></tr>
             <tr><td>2) राहिलेली Fee :</td><td>&nbsp;</td></tr>
             <tr><td>3) मागील वर्गाची राहिलेली Fee :</td><td>&nbsp;</td></tr>
