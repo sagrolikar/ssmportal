@@ -7010,10 +7010,9 @@ def sanchyika_all_pdf():
                         md.pop('हिंदी', None)
                     subjects.discard('हिंदी')
 
-            # Exclude 'हिंदी/संस्कृत' combined subject from 5th class total
-            _excl_5 = {'हिंदी/संस्कृत'} if standard == '5th' else set()
-            first_total = sum(m.get('sankalit_total2', 0) for k, m in first_marks_dict.items() if k not in _excl_5)
-            second_total = sum(m.get('sankalit_total2', 0) for k, m in second_marks_dict.items() if k not in _excl_5)
+            # Calculate totals from subjects that are actually in the display set
+            first_total = sum(m.get('sankalit_total2', 0) for k, m in first_marks_dict.items() if k in subjects)
+            second_total = sum(m.get('sankalit_total2', 0) for k, m in second_marks_dict.items() if k in subjects)
             
             all_students_data.append({
                 'roll_no': roll_no,
