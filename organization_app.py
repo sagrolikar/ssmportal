@@ -6706,6 +6706,57 @@ def student_sanchaika(roll_no):
         if 'हिंदी/ संस्कृत' in first_marks_dict or 'हिंदी/ संस्कृत' in second_marks_dict:
             subjects.add('हिंदी/ संस्कृत')
 
+    # ── For 6th-8th: normalize हिंदी/संस्कृत variants → canonical 'हिंदी/ संस्कृत' (with-space) ──
+    if 6 <= std_num <= 8:
+        _hs_nospace = 'हिंदी/संस्कृत'
+        _hs_space   = 'हिंदी/ संस्कृत'
+        # Both no-space and with-space variants exist → remove no-space (keep with-space)
+        if _hs_nospace in subjects and _hs_space in subjects:
+            for md in [first_marks_dict, second_marks_dict]:
+                md.pop(_hs_nospace, None)
+            subjects.discard(_hs_nospace)
+        # Only no-space exists → rename to with-space
+        elif _hs_nospace in subjects and _hs_space not in subjects:
+            for md in [first_marks_dict, second_marks_dict]:
+                if _hs_nospace in md:
+                    md[_hs_space] = md.pop(_hs_nospace)
+            subjects.discard(_hs_nospace)
+            subjects.add(_hs_space)
+        # 'हिंदी' (raw, first-term only) alongside combined 'हिंदी/ संस्कृत' (second-term):
+        # RENAME to canonical combined (preserve marks) rather than deleting them
+        if 'हिंदी' in subjects and _hs_space in subjects:
+            for md in [first_marks_dict, second_marks_dict]:
+                if 'हिंदी' in md and _hs_space not in md:
+                    md[_hs_space] = md.pop('हिंदी')  # rename, preserving marks
+                elif 'हिंदी' in md:
+                    md.pop('हिंदी')  # combined exists in same term, remove raw
+            subjects.discard('हिंदी')
+        # Remove spurious subjects for 6th-8th
+        _6to8_remove = {'विज्ञान/परिसर अ.१', 'सा. शास्त्र/परिसर अ.२/v1/v3'}
+        for _bad in _6to8_remove:
+            if _bad in subjects:
+                for md in [first_marks_dict, second_marks_dict]:
+                    md.pop(_bad, None)
+                subjects.discard(_bad)
+        # Normalize 'शा.शिक्षण' → 'शा. शिक्षण' (missing space after dot)
+        if 'शा.शिक्षण' in subjects:
+            for md in [first_marks_dict, second_marks_dict]:
+                if 'शा.शिक्षण' in md and 'शा. शिक्षण' not in md:
+                    md['शा. शिक्षण'] = md.pop('शा.शिक्षण')
+                elif 'शा.शिक्षण' in md:
+                    md.pop('शा.शिक्षण')
+            subjects.discard('शा.शिक्षण')
+            subjects.add('शा. शिक्षण')
+
+    # ── For 5th class: remove spurious subjects not in Subject Management ──
+    if standard == '5th':
+        _5th_ind_remove = {'चित्रकला', 'Marathi'}
+        for _bad in _5th_ind_remove:
+            if _bad in subjects:
+                first_marks_dict.pop(_bad, None)
+                second_marks_dict.pop(_bad, None)
+                subjects.discard(_bad)
+
     # Calculate totals from subjects that are actually in the display set
     first_total = sum(m.get('sankalit_total2', 0) for k, m in first_marks_dict.items() if k in subjects)
     second_total = sum(m.get('sankalit_total2', 0) for k, m in second_marks_dict.items() if k in subjects)
@@ -7005,10 +7056,14 @@ def sanchyika_all_pdf():
                             md[_hs_space] = md.pop(_hs_nospace)
                     subjects.discard(_hs_nospace)
                     subjects.add(_hs_space)
-                # If 'हिंदी' (raw) also exists alongside 'हिंदी/ संस्कृत', remove 'हिंदी' (it's a first-term leftover)
+                # If 'हिंदी' (raw) also exists alongside 'हिंदी/ संस्कृत':
+                # RENAME to canonical combined (preserves first-term marks) rather than deleting them
                 if 'हिंदी' in subjects and _hs_space in subjects:
                     for md in [first_marks_dict, second_marks_dict]:
-                        md.pop('हिंदी', None)
+                        if 'हिंदी' in md and _hs_space not in md:
+                            md[_hs_space] = md.pop('हिंदी')  # rename, preserving marks
+                        elif 'हिंदी' in md:
+                            md.pop('हिंदी')  # combined already in same term, remove raw
                     subjects.discard('हिंदी')
                 # Remove other spurious subjects for 6th-8th
                 _6to8_remove = {'विज्ञान/परिसर अ.१', 'सा. शास्त्र/परिसर अ.२/v1/v3'}
@@ -7027,7 +7082,7 @@ def sanchyika_all_pdf():
 
             # ── For 5th class: additional cleanup (English subject names, duplicate formats) ──
             if standard == '5th':
-                _5th_also_remove = {'Marathi'}
+                _5th_also_remove = {'Marathi', 'चित्रकला'}
                 for _bad in _5th_also_remove:
                     if _bad in subjects:
                         for md in [first_marks_dict, second_marks_dict]:
