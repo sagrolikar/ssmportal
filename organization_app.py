@@ -6886,9 +6886,17 @@ def sanchyika_all_pdf():
             # ── For 5th class: exclude spurious/corrupted subjects from संचयिका display ──
             if standard == '5th':
                 _5TH_EX = {'विज्ञान/परिसर अ.१', 'सा. शास्त्र/परिसर अ.२/v1/v3'}
-                # If combined 'हिंदी/संस्कृत' exists alongside raw 'हिंदी', keep combined and remove raw
+                # When both 'हिंदी/संस्कृत' and 'हिंदी' exist, decide which is the real entry
+                # based on actual marks: keep whichever has real (>=30) marks
                 if 'हिंदी/संस्कृत' in subjects and 'हिंदी' in subjects:
-                    _5TH_EX.add('हिंदी')
+                    hs_t2 = max(
+                        first_marks_dict.get('हिंदी/संस्कृत', {}).get('sankalit_total2', 0),
+                        second_marks_dict.get('हिंदी/संस्कृत', {}).get('sankalit_total2', 0)
+                    )
+                    if hs_t2 >= 30:
+                        _5TH_EX.add('हिंदी')          # हिंदी/संस्कृत is real → remove raw हिंदी
+                    else:
+                        _5TH_EX.add('हिंदी/संस्कृत')  # हिंदी/संस्कृत is erroneous → remove it
                 subjects = {s for s in subjects if s not in _5TH_EX}
                 for _ex in _5TH_EX:
                     first_marks_dict.pop(_ex, None)
