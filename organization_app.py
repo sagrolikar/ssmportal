@@ -6417,7 +6417,12 @@ _sanchaika_pref_order = [
     'मराठी', 'हिंदी/संस्कृत', 'हिंदी/ संस्कृत', 'हिंदी', 'संस्कृत', 'इंग्रजी',
     'गणित', 'विज्ञान', 'सा. शास्त्र', 'परिसर अ.',
     'इतिहास व भूगोल', 'इतिहास', 'भूगोल',
-    'कला', 'कार्यानुभव', 'शा. शिक्षण', 'शारीरिक शिक्षण'
+    'कला', 'कार्यानुभव', 'शा. शिक्षण', 'शारीरिक शिक्षण',
+    # English medium (SCSSV) subject order
+    'Marathi', 'English', 'Hindi', 'Sanskrit',
+    'Mathematics', 'Science', 'EVS',
+    'History & Geography', 'History', 'Geography',
+    'Art', 'Work Experience', 'Physical Education',
 ]
 # English grade → Marathi grade (for combined subject grade display in sanchaika)
 _GRADE_EN_TO_MAR = {
@@ -6830,6 +6835,93 @@ def sanchyika_all_pdf():
     principal_name = class_profile.get('principal_name', '')
     profile_school_name = class_profile.get('school_name', school_address)
     
+    # ── Load StudentData for student details (name fallback, father, mother, gr_no) ──
+    _sd_lookup = {}   # roll_no (str) → {name, father_name, mother_name, gr_no}
+    try:
+        import json as _json
+        _sd_rec = StudentData.query.filter_by(
+            class_name=f"{standard} {division}", department=dept_code, is_active=True
+        ).first()
+        if not _sd_rec:
+            _sd_rec = StudentData.query.filter_by(class_name=f"{standard} {division}", is_active=True).first()
+        if _sd_rec and _sd_rec.student_json_data:
+            def __s(v): return str(v or '').strip()
+            for _stu in _json.loads(_sd_rec.student_json_data):
+                _rno = str(_stu.get('roll_no', '')).strip()
+                if not _rno: continue
+                _rno_norm = str(int(_rno)) if _rno.isdigit() else _rno
+                _sd_lookup[_rno_norm] = {
+                    'name':        __s(_stu.get('marathi_name')) or __s(_stu.get('english_name')) or __s(_stu.get('name')),
+                    'father_name': __s(_stu.get('father_name_marathi')) or __s(_stu.get('father_name_english')) or '',
+                    'mother_name': __s(_stu.get('mother_name_marathi')) or __s(_stu.get('mother_name_english')) or '',
+                    'gr_no':       __s(_stu.get('gr_no')) or __s(_stu.get('student_id')) or '',
+                }
+    except Exception as _e:
+        print(f"⚠️ sanchyika StudentData lookup failed: {_e}")
+
+    # ── SCSSV comprehensive subject normalisation helper ──
+    def _scssv_normalise_subjects(first_md, second_md, subjects_set, std_name):
+        """Normalise SCSSV English-medium subject names: ALL-CAPS→Title, typos, trailing dots, dedup."""
+        # Title-case map for ALL-CAPS variants
+        _caps_map = {
+            'ENGLISH': 'English', 'MARATHI': 'Marathi', 'HINDI': 'Hindi',
+            'MATHEMATICS': 'Mathematics', 'MATHS': 'Mathematics', 'MATH': 'Mathematics',
+            'SCIENCE': 'Science', 'HISTORY': 'History', 'GEOGRAPHY': 'Geography',
+            'SANSKRIT': 'Sanskrit', 'MARTHI': 'Marathi',
+        }
+        # Typo / alternate-spelling map (applied after caps normalisation)
+        _typo_map = {
+            'Mathmatics': 'Mathematics', 'Maths': 'Mathematics', 'Math': 'Mathematics',
+            'Marati': 'Marathi', 'Marthi': 'Marathi',
+        }
+
+        def _norm_key(k):
+            k = k.strip().rstrip('.')   # strip trailing dot (e.g. 'Hindi.')
+            return _caps_map.get(k, k)  # ALL-CAPS → Title
+
+        # Rename keys in both dicts
+        for md in [first_md, second_md]:
+            for old_k in list(md.keys()):
+                new_k = _norm_key(old_k)
+                new_k = _typo_map.get(new_k, new_k)   # apply typo fix
+                if new_k != old_k:
+                    if new_k not in md:
+                        md[new_k] = md.pop(old_k)
+                    else:
+                        # Merge: if canonical already exists from other term, keep it; discard duplicate
+                        md.pop(old_k)
+
+        # Rebuild subjects set with normalised keys
+        new_subj = set()
+        for s in subjects_set:
+            ns = _norm_key(s)
+            ns = _typo_map.get(ns, ns)
+            new_subj.add(ns)
+        subjects_set = new_subj
+
+        # 5th class: EVS1 + EVS2 → EVS  (English medium analogue of परिसर अ.१+२ → परिसर अ.)
+        if std_name == '5th':
+            for md in [first_md, second_md]:
+                evs1 = md.pop('EVS1', None)
+                evs2 = md.pop('EVS2', None)
+                if evs1 or evs2:
+                    if 'EVS' not in md:
+                        # Use whichever has marks (prefer combined)
+                        md['EVS'] = evs1 if evs1 else evs2
+            for _bad in ('EVS1', 'EVS2'):
+                subjects_set.discard(_bad)
+            if any('EVS' in md for md in [first_md, second_md]):
+                subjects_set.add('EVS')
+
+        # Dedup: remove any leftover ALL-CAPS key if Title-Case version now exists
+        for md in [first_md, second_md]:
+            for k in list(md.keys()):
+                if k.isupper() and k.title() in md:
+                    md.pop(k, None)
+        subjects_set = {s for s in subjects_set if not (s.isupper() and s.title() in subjects_set)}
+
+        return first_md, second_md, subjects_set
+
     # Get all students for this class from AkarikSankalitMarks
     all_students_data = []
     
@@ -6860,7 +6952,12 @@ def sanchyika_all_pdf():
                 )
             ).first()
             
-            student_name = student_record.name if student_record else f"विद्यार्थी {roll_no}"
+            # Strip whitespace — marks records often have leading spaces (truthy but blank-looking)
+            _marks_name = str(student_record.name or '').strip() if student_record else ''
+            # Fallback to StudentData if marks record has blank name
+            _rno_s = str(int(str(roll_no))) if str(roll_no).isdigit() else str(roll_no)
+            _sd_info = _sd_lookup.get(_rno_s, {})
+            student_name = _marks_name or _sd_info.get('name') or f"विद्यार्थी {roll_no}"
             
             # Get first term marks
             first_term_records = AkarikSankalitMarks.query.filter(
@@ -6960,18 +7057,11 @@ def sanchyika_all_pdf():
             _std_n = {'1st':1,'2nd':2,'3rd':3,'4th':4,'5th':5,'6th':6,'7th':7,'8th':8,'9th':9,'10th':10}
             std_n = _std_n.get(standard, 0)
 
-            # ── SCSSV English medium: normalize first-term subject name typos/aliases ──
-            # (e.g. 'Marati' typo in DB → 'Marathi'; 'Maths' → 'Mathematics')
+            # ── SCSSV English medium: comprehensive subject name normalisation ──
+            # Handles ALL-CAPS, trailing dots, typos (Mathmatics, Maths, Marati…), EVS combining
             if dept_code == 'SCSSV':
-                _scssv_renames = {'Marati': 'Marathi', 'Maths': 'Mathematics'}
-                for _old, _new in _scssv_renames.items():
-                    if _old in first_marks_dict and _new not in first_marks_dict:
-                        first_marks_dict[_new] = first_marks_dict.pop(_old)
-                        subjects.discard(_old)
-                        subjects.add(_new)
-                    elif _old in first_marks_dict:
-                        first_marks_dict.pop(_old)
-                        subjects.discard(_old)
+                first_marks_dict, second_marks_dict, subjects = \
+                    _scssv_normalise_subjects(first_marks_dict, second_marks_dict, subjects, standard)
 
             # ── For 5th class: exclude spurious/corrupted subjects from संचयिका display ──
             if standard == '5th':
@@ -7142,6 +7232,9 @@ def sanchyika_all_pdf():
             all_students_data.append({
                 'roll_no': roll_no,
                 'student_name': student_name,
+                'father_name': _sd_info.get('father_name', ''),
+                'mother_name': _sd_info.get('mother_name', ''),
+                'gr_no':       _sd_info.get('gr_no', ''),
                 'standard': standard,
                 'division': division,
                 'class_name': teacher_class,
@@ -8409,15 +8502,32 @@ def class_progress_pdf():
     first_marks_all  = batch_load_marks('first')
     second_marks_all = batch_load_marks('second')
 
-    # ── SCSSV English medium: normalize first-term subject name typos in all students' marks ──
+    # ── SCSSV English medium: comprehensive subject name normalisation (both terms) ──
     if dept_code == 'SCSSV':
-        _scssv_renames = {'Marati': 'Marathi', 'Maths': 'Mathematics'}
-        for _marks in first_marks_all.values():
-            for _old, _new in _scssv_renames.items():
-                if _old in _marks and _new not in _marks:
-                    _marks[_new] = _marks.pop(_old)
-                elif _old in _marks:
-                    _marks.pop(_old)
+        _pc_caps_map = {
+            'ENGLISH': 'English', 'MARATHI': 'Marathi', 'HINDI': 'Hindi',
+            'MATHEMATICS': 'Mathematics', 'MATHS': 'Mathematics', 'MATH': 'Mathematics',
+            'SCIENCE': 'Science', 'HISTORY': 'History', 'GEOGRAPHY': 'Geography',
+            'SANSKRIT': 'Sanskrit', 'MARTHI': 'Marathi',
+        }
+        _pc_typos = {
+            'Mathmatics': 'Mathematics', 'Maths': 'Mathematics', 'Math': 'Mathematics',
+            'Marati': 'Marathi', 'Marthi': 'Marathi',
+        }
+        def _pc_norm(k):
+            k = k.strip().rstrip('.')
+            k = _pc_caps_map.get(k, k)
+            k = _pc_typos.get(k, k)
+            return k
+        for _term_all in [first_marks_all, second_marks_all]:
+            for _roll_marks in _term_all.values():
+                for _old in list(_roll_marks.keys()):
+                    _new = _pc_norm(_old)
+                    if _new != _old:
+                        if _new not in _roll_marks:
+                            _roll_marks[_new] = _roll_marks.pop(_old)
+                        else:
+                            _roll_marks.pop(_old)
 
     # Grade-only subjects (evaluated by grade, not numeric marks)
     _grade_only = {'कला', 'कार्यानुभव', 'शा. शिक्षण', 'शारीरिक शिक्षण',
@@ -8429,7 +8539,12 @@ def class_progress_pdf():
         'गणित', 'गणित भाग १', 'गणित भाग २',
         'विज्ञान', 'विज्ञान भाग १', 'विज्ञान भाग २',
         'सा. शास्त्र', 'परिसर अ.', 'इतिहास व भूगोल', 'इतिहास', 'भूगोल',
-        'कला', 'कार्यानुभव', 'शा. शिक्षण', 'शारीरिक शिक्षण'
+        'कला', 'कार्यानुभव', 'शा. शिक्षण', 'शारीरिक शिक्षण',
+        # English medium (SCSSV) subjects
+        'Marathi', 'English', 'Hindi', 'Sanskrit',
+        'Mathematics', 'Science', 'EVS',
+        'History & Geography', 'History', 'Geography',
+        'Art', 'Work Experience', 'Physical Education',
     ]
 
     def build_subjects(marks_dict, subj_list):

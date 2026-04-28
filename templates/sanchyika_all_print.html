@@ -113,15 +113,17 @@
         .second-semester .semester-title { background: linear-gradient(135deg, #2196F3, #1565C0); }
 
         .student-info {
-            display: flex;
-            justify-content: space-between;
-            font-size: 13px;
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 0 6px;
+            font-size: 12px;
             font-weight: 600;
-            padding: 4px 8px;
+            padding: 3px 8px;
             background: #f0f4f8;
             border-top: 1px solid #ccc;
             border-bottom: 1px solid #ccc;
         }
+        .student-info span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
         /* ── Marks table fills remaining height ── */
         .table-wrap {
@@ -220,8 +222,11 @@
             <div class="semester-title">प्रथम सत्र</div>
             <div class="student-info">
                 <span>विद्यार्थी: {{ data.student_name }}</span>
+                <span>वडिलांचे नाव: {{ data.father_name or '' }}</span>
+                <span>हजेरी क्र.: {{ data.roll_no }}{% if data.gr_no %} | G.R.: {{ data.gr_no }}{% endif %}</span>
                 <span>इयत्ता: {{ data.standard }} {{ data.division }}</span>
-                <span>हजेरी क्र.: {{ data.roll_no }}</span>
+                <span>आईचे नाव: {{ data.mother_name or '' }}</span>
+                <span></span>
             </div>
             <div class="table-wrap">
             <table class="marks-table">
@@ -289,8 +294,11 @@
             <div class="semester-title">द्वितीय सत्र</div>
             <div class="student-info">
                 <span>विद्यार्थी: {{ data.student_name }}</span>
+                <span>वडिलांचे नाव: {{ data.father_name or '' }}</span>
+                <span>हजेरी क्र.: {{ data.roll_no }}{% if data.gr_no %} | G.R.: {{ data.gr_no }}{% endif %}</span>
                 <span>इयत्ता: {{ data.standard }} {{ data.division }}</span>
-                <span>हजेरी क्र.: {{ data.roll_no }}</span>
+                <span>आईचे नाव: {{ data.mother_name or '' }}</span>
+                <span></span>
             </div>
             <div class="table-wrap">
             <table class="marks-table">
