@@ -6630,19 +6630,20 @@ def student_sanchaika(roll_no):
     if standard == '5th':
         subjects = {s for s in subjects if s != 'हिंदी/संस्कृत'}
 
-    # ── Combine परिसर अ.१ + परिसर अ.२ for 5th class ──
+    # ── Combine परिसर अ.१ + परिसर अ.२ for 5th class (exact key match to avoid corruption) ──
     if standard == '5th':
         for md in [first_marks_dict, second_marks_dict]:
-            k1 = next((k for k in md if 'परिसर अ.१' in k), None)
-            k2 = next((k for k in md if 'परिसर अ.२' in k), None)
+            # Exact match first, then substring fallback
+            k1 = 'परिसर अ.१' if 'परिसर अ.१' in md else next((k for k in md if k == 'परिसर अ.१'), None)
+            k2 = 'परिसर अ.२' if 'परिसर अ.२' in md else next((k for k in md if k == 'परिसर अ.२'), None)
             if k1 or k2:
                 m1 = md.pop(k1, {}) if k1 else {}
                 m2 = md.pop(k2, {}) if k2 else {}
                 md['परिसर अ.'] = _sum_mark_fields(m1, m2) if (m1 and m2) else (m1 or m2)
-        p1_in = any('परिसर अ.१' in s for s in subjects)
-        p2_in = any('परिसर अ.२' in s for s in subjects)
+        p1_in = 'परिसर अ.१' in subjects
+        p2_in = 'परिसर अ.२' in subjects
         if p1_in or p2_in:
-            subjects = {s for s in subjects if 'परिसर अ.१' not in s and 'परिसर अ.२' not in s}
+            subjects = {s for s in subjects if s not in ('परिसर अ.१', 'परिसर अ.२')}
             subjects.add('परिसर अ.')
 
     # ── Combine इतिहास + भूगोल → इतिहास व भूगोल for 6th-8th class ──
@@ -6867,19 +6868,19 @@ def sanchyika_all_pdf():
             if standard == '5th':
                 subjects = {s for s in subjects if s != 'हिंदी/संस्कृत'}
 
-            # ── Combine परिसर अ.१ + परिसर अ.२ for 5th class ──
+            # ── Combine परिसर अ.१ + परिसर अ.२ for 5th class (exact match to avoid corruption) ──
             if standard == '5th':
                 for md in [first_marks_dict, second_marks_dict]:
-                    k1 = next((k for k in md if 'परिसर अ.१' in k), None)
-                    k2 = next((k for k in md if 'परिसर अ.२' in k), None)
+                    k1 = 'परिसर अ.१' if 'परिसर अ.१' in md else next((k for k in md if k == 'परिसर अ.१'), None)
+                    k2 = 'परिसर अ.२' if 'परिसर अ.२' in md else next((k for k in md if k == 'परिसर अ.२'), None)
                     if k1 or k2:
                         m1 = md.pop(k1, {}) if k1 else {}
                         m2 = md.pop(k2, {}) if k2 else {}
                         md['परिसर अ.'] = _sum_mf(m1, m2) if (m1 and m2) else (m1 or m2)
-                p1_in = any('परिसर अ.१' in s for s in subjects)
-                p2_in = any('परिसर अ.२' in s for s in subjects)
+                p1_in = 'परिसर अ.१' in subjects
+                p2_in = 'परिसर अ.२' in subjects
                 if p1_in or p2_in:
-                    subjects = {s for s in subjects if 'परिसर अ.१' not in s and 'परिसर अ.२' not in s}
+                    subjects = {s for s in subjects if s not in ('परिसर अ.१', 'परिसर अ.२')}
                     subjects.add('परिसर अ.')
 
             # ── Combine इतिहास + भूगोल → इतिहास व भूगोल for 6th-8th ──
