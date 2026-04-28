@@ -8800,21 +8800,25 @@ def class_progress_pdf():
         if not roll_no_raw: continue
         # Normalize: strip leading zeros ('001' → '1') to match batch_load_marks keys
         roll_no = str(int(roll_no_raw)) if roll_no_raw.isdigit() else roll_no_raw
-        name = raw.get('marathi_name') or raw.get('english_name') or raw.get('name') or f'Student {roll_no}'
-        address_raw = raw.get('address') or ''
-        if not str(address_raw).strip() or str(address_raw).strip() in ('N/A','nan','None'):
-            address_raw = ', '.join(p for p in [raw.get('village',''), raw.get('taluka',''), raw.get('district','')] if p and str(p).strip() not in ('','nan','None','N/A'))
-        dob_raw = raw.get('dob') or raw.get('date_of_birth') or ''
+
+        # Helper: strip whitespace — raw values often have leading spaces (truthy but blank-looking)
+        def _s(v): return str(v or '').strip()
+
+        name = _s(raw.get('marathi_name')) or _s(raw.get('english_name')) or _s(raw.get('name')) or f'Student {roll_no}'
+        address_raw = _s(raw.get('address'))
+        if not address_raw or address_raw in ('N/A','nan','None'):
+            address_raw = ', '.join(p for p in [_s(raw.get('village','')), _s(raw.get('taluka','')), _s(raw.get('district',''))] if p and p not in ('nan','None','N/A'))
+        dob_raw = _s(raw.get('dob')) or _s(raw.get('date_of_birth'))
         
         common = {
             'roll_no':       roll_no_raw,  # display original format (with leading zeros if any)
             'name':          name,
             'standard':      f"{standard} {division}",
-            'father_name':   raw.get('father_name_marathi') or raw.get('father_name_english') or 'N/A',
-            'mother_name':   raw.get('mother_name_marathi') or raw.get('mother_name_english') or 'N/A',
+            'father_name':   _s(raw.get('father_name_marathi')) or _s(raw.get('father_name_english')) or 'N/A',
+            'mother_name':   _s(raw.get('mother_name_marathi')) or _s(raw.get('mother_name_english')) or 'N/A',
             'academic_year': '2025-26',
-            'child_id':      raw.get('gr_no') or raw.get('student_id') or 'N/A',
-            'aadhar_no':     aadhar_mask(raw.get('aadhar_no') or raw.get('aadhar') or ''),
+            'child_id':      _s(raw.get('gr_no')) or _s(raw.get('student_id')) or 'N/A',
+            'aadhar_no':     aadhar_mask(_s(raw.get('aadhar_no')) or _s(raw.get('aadhar'))),
             'address':       address_raw,
             'dob':           dob_raw,
             'dob_word':      date_to_words(dob_raw),
