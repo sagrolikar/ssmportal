@@ -7864,19 +7864,23 @@ def progress_report_card_both(roll_no):
                 mark = 0
                 grade = get_grade(0, subject_max_marks)
 
-            # परिसर अ.१ + परिसर अ.२ combining (5th)
+            # परिसर अ.१ + परिसर अ.२ combining (5th) — only if DB record exists for this term
             if standard == '5th' and 'परिसर अ.१' in subject_name:
-                parisar_1_data = {'marks': mark if mark != -1 else 0, 'max_marks': subject_max_marks, 'grade': grade}
+                if marks_data and subject_name in marks_data:
+                    parisar_1_data = {'marks': mark if mark != -1 else 0, 'max_marks': subject_max_marks, 'grade': grade}
                 continue
             elif standard == '5th' and 'परिसर अ.२' in subject_name:
-                parisar_2_data = {'marks': mark if mark != -1 else 0, 'max_marks': subject_max_marks, 'grade': grade}
+                if marks_data and subject_name in marks_data:
+                    parisar_2_data = {'marks': mark if mark != -1 else 0, 'max_marks': subject_max_marks, 'grade': grade}
                 continue
-            # इतिहास + भूगोल combining (6th-8th)
+            # इतिहास + भूगोल combining (6th-8th) — only if DB record exists for this term
             elif subject_name == 'इतिहास':
-                itihas_data = {'marks': mark if mark != -1 else 0, 'max_marks': subject_max_marks, 'grade': grade}
+                if marks_data and subject_name in marks_data:
+                    itihas_data = {'marks': mark if mark != -1 else 0, 'max_marks': subject_max_marks, 'grade': grade}
                 continue
             elif subject_name == 'भूगोल':
-                bhugol_data = {'marks': mark if mark != -1 else 0, 'max_marks': subject_max_marks, 'grade': grade}
+                if marks_data and subject_name in marks_data:
+                    bhugol_data = {'marks': mark if mark != -1 else 0, 'max_marks': subject_max_marks, 'grade': grade}
                 continue
 
             _combined_grade_only = ['कला', 'कार्यानुभव', 'शा. शिक्षण']
@@ -8179,14 +8183,22 @@ def class_progress_pdf():
 
                 # ── परिसर combining (5th) ──
                 if standard == '5th' and 'परिसर अ.१' in subj_name:
-                    parisar_1 = {'marks': mv_int, 'max_marks': max_m, 'grade': grade}; continue
+                    if raw is not None:  # Only if DB record exists for this term
+                        parisar_1 = {'marks': mv_int, 'max_marks': max_m, 'grade': grade}
+                    continue
                 elif standard == '5th' and 'परिसर अ.२' in subj_name:
-                    parisar_2 = {'marks': mv_int, 'max_marks': max_m, 'grade': grade}; continue
+                    if raw is not None:  # Only if DB record exists for this term
+                        parisar_2 = {'marks': mv_int, 'max_marks': max_m, 'grade': grade}
+                    continue
                 # ── इतिहास + भूगोल combining (6th-8th) ──
                 elif subj_name == 'इतिहास':
-                    itihas_d = {'marks': mv_int, 'max_marks': max_m, 'grade': grade}; continue
+                    if raw is not None:
+                        itihas_d = {'marks': mv_int, 'max_marks': max_m, 'grade': grade}
+                    continue
                 elif subj_name == 'भूगोल':
-                    bhugol_d = {'marks': mv_int, 'max_marks': max_m, 'grade': grade}; continue
+                    if raw is not None:
+                        bhugol_d = {'marks': mv_int, 'max_marks': max_m, 'grade': grade}
+                    continue
                 # ── गणित भाग १+२ combining (9th-10th) ──
                 elif is_9_10 and ('गणित भाग १' in subj_name or 'गणित भाग 1' in subj_name):
                     ganit_1_d = {'marks': mv_int, 'max_marks': max_m, 'grade': grade}; continue
