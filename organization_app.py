@@ -8408,10 +8408,11 @@ def class_progress_pdf():
             elif fb_v3_pratyakshik and fb_v3_base:
                 subjects.append({'name': fb_v3_base, 'marks': fb_v3_pratyakshik['marks'], 'max_marks': fb_v3_pratyakshik['max_marks'], 'grade': fb_v3_pratyakshik['grade'], 'is_grade_only': False})
 
-        # Apply same prescribed sort order as progress_report_card_both
-        subjects.sort(key=lambda s: _pref_order.index(s['name']) if s['name'] in _pref_order
-                                    else len(_pref_order) - 4)
-        return subjects
+        # Keep original subject order; only move grade-only subjects (कला/कार्यानुभव/शा. शिक्षण) to the very end
+        _grade_only_names = {'कला', 'कार्यानुभव', 'शा. शिक्षण', 'शारीरिक शिक्षण'}
+        regular = [s for s in subjects if not (s.get('is_grade_only') or s['name'] in _grade_only_names)]
+        grade_only = [s for s in subjects if s.get('is_grade_only') or s['name'] in _grade_only_names]
+        return regular + grade_only
 
     def compute_result(subjects):
         total = sum(s['marks'] for s in subjects
