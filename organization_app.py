@@ -8440,6 +8440,28 @@ def class_progress_pdf():
             effective_st_subj_list = second_subj_list
 
         st_subjs   = build_subjects(st_marks, effective_st_subj_list)
+
+        # 9th class: always ensure कला/कार्यानुभव/शा. शिक्षण appear (even if Subject Mgmt or marks missing)
+        if standard == '9th':
+            _go_always = ['कला', 'कार्यानुभव', 'शा. शिक्षण']
+            _existing_names = {s['name'] for s in st_subjs}
+            for _go_name in _go_always:
+                if _go_name not in _existing_names:
+                    _raw = st_marks.get(_go_name)
+                    if isinstance(_raw, (int, float)) and _raw not in (-1, 0):
+                        _go_grade = get_grade(_raw, 100)
+                    elif _raw == -1 or _raw == 'A':
+                        _go_grade = 'A'
+                    else:
+                        _go_grade = 'A'
+                    st_subjs.append({
+                        'name': _go_name,
+                        'marks': 'A',
+                        'max_marks': 0,
+                        'grade': _go_grade,
+                        'is_grade_only': True
+                    })
+
         st_total, st_max, st_pct, st_pf, st_div = compute_result(st_subjs) if st_subjs else (0,0,0,'N/A','N/A')
         student_second = dict(common, subjects=st_subjs, exam_type='द्वितीय सत्र परीक्षा',
                               total_marks=st_total, max_total=st_max, percentage=st_pct,
