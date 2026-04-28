@@ -6643,15 +6643,20 @@ def student_sanchaika(roll_no):
 
     # ── Combine इतिहास + भूगोल → इतिहास व भूगोल for 6th-8th class ──
     if 6 <= std_num <= 8:
+        print(f"🔍 [DEBUG sanchaika] class={teacher_class} std_num={std_num} first_dict_keys={list(first_marks_dict.keys())} second_dict_keys={list(second_marks_dict.keys())} subjects={subjects}")
         for md in [first_marks_dict, second_marks_dict]:
             itihas_m = md.pop('इतिहास', None)
             bhugol_m  = md.pop('भूगोल', None)
             if itihas_m or bhugol_m:
                 md['इतिहास व भूगोल'] = _sum_mark_fields(itihas_m or {}, bhugol_m or {})
-        subjects = {s for s in subjects if s not in ('इतिहास', 'भूगोल')}
+            # Also rename 'सा. शास्त्र' → 'इतिहास व भूगोल' if stored that way and not already combined
+            elif 'सा. शास्त्र' in md and 'इतिहास व भूगोल' not in md:
+                md['इतिहास व भूगोल'] = md.pop('सा. शास्त्र')
+        subjects = {s for s in subjects if s not in ('इतिहास', 'भूगोल', 'सा. शास्त्र')}
         if any(k == 'इतिहास व भूगोल' for k in first_marks_dict) or \
            any(k == 'इतिहास व भूगोल' for k in second_marks_dict):
             subjects.add('इतिहास व भूगोल')
+        print(f"✅ [DEBUG sanchaika] after combining subjects={subjects}")
 
     # Calculate totals
     first_total = sum(m.get('sankalit_total2', 0) for m in first_marks_dict.values())
@@ -6869,12 +6874,16 @@ def sanchyika_all_pdf():
 
             # ── Combine इतिहास + भूगोल → इतिहास व भूगोल for 6th-8th ──
             if 6 <= std_n <= 8:
+                print(f"🔍 [DEBUG sanchaika_all] roll={roll_no} standard={standard} first_keys={list(first_marks_dict.keys())} subjects={subjects}")
                 for md in [first_marks_dict, second_marks_dict]:
                     itihas_m = md.pop('इतिहास', None)
                     bhugol_m  = md.pop('भूगोल', None)
                     if itihas_m or bhugol_m:
                         md['इतिहास व भूगोल'] = _sum_mf(itihas_m or {}, bhugol_m or {})
-                subjects = {s for s in subjects if s not in ('इतिहास', 'भूगोल')}
+                    # Also rename 'सा. शास्त्र' → 'इतिहास व भूगोल' if stored that way
+                    elif 'सा. शास्त्र' in md and 'इतिहास व भूगोल' not in md:
+                        md['इतिहास व भूगोल'] = md.pop('सा. शास्त्र')
+                subjects = {s for s in subjects if s not in ('इतिहास', 'भूगोल', 'सा. शास्त्र')}
                 if any(k == 'इतिहास व भूगोल' for k in first_marks_dict) or \
                    any(k == 'इतिहास व भूगोल' for k in second_marks_dict):
                     subjects.add('इतिहास व भूगोल')
@@ -7353,37 +7362,18 @@ def progress_report_card(roll_no):
                     'grade': parisar_2_data['grade']
                 })
             
-            # For 6th-8th: Combine इतिहास + भूगोल = सा. शास्त्र
-            if itihas_data and bhugol_data:
-                combined_marks = itihas_data['marks'] + bhugol_data['marks']
-                combined_max = itihas_data['max_marks'] + bhugol_data['max_marks']
-                
-                # Calculate grade for combined marks
-                combined_grade = get_grade(combined_marks, combined_max)
-                
+            # For 6th-8th: Combine इतिहास + भूगोल = इतिहास व भूगोल (always combine even if only one exists)
+            if itihas_data or bhugol_data:
+                combined_marks = (itihas_data['marks'] if itihas_data else 0) + (bhugol_data['marks'] if bhugol_data else 0)
+                combined_max = (itihas_data['max_marks'] if itihas_data else 0) + (bhugol_data['max_marks'] if bhugol_data else 0)
+                combined_grade = get_grade(combined_marks, combined_max) if combined_max > 0 else '-'
                 subjects.append({
-                    'name': 'सा. शास्त्र',
+                    'name': 'इतिहास व भूगोल',
                     'marks': combined_marks,
-                    'max_marks': combined_max,
+                    'max_marks': combined_max if combined_max > 0 else 100,
                     'grade': combined_grade
                 })
-                print(f"✅ [6th-8th] Combined इतिहास ({itihas_data['marks']}) + भूगोल ({bhugol_data['marks']}) = सा. शास्त्र ({combined_marks}/{combined_max}, {combined_grade})")
-            elif itihas_data:
-                # Only इतिहास exists
-                subjects.append({
-                    'name': 'सा. शास्त्र',
-                    'marks': itihas_data['marks'],
-                    'max_marks': itihas_data['max_marks'],
-                    'grade': itihas_data['grade']
-                })
-            elif bhugol_data:
-                # Only भूगोल exists
-                subjects.append({
-                    'name': 'सा. शास्त्र',
-                    'marks': bhugol_data['marks'],
-                    'max_marks': bhugol_data['max_marks'],
-                    'grade': bhugol_data['grade']
-                })
+                print(f"✅ [6th-8th] Combined इतिहास+भूगोल = इतिहास व भूगोल ({combined_marks}/{combined_max}, {combined_grade})")
             
             # Combine हिंदी + संस्कृत = हिंदी/संस्कृत (8th, 9th, 10th)
             if standard in ('8th', '9th', '10th') and (hindi_data or sanskrit_data):
@@ -7633,7 +7623,7 @@ def progress_report_card(roll_no):
             'मराठी', 'हिंदी/संस्कृत', 'हिंदी', 'संस्कृत', 'इंग्रजी',
             'गणित', 'गणित भाग १', 'गणित भाग २',
             'विज्ञान', 'विज्ञान भाग १', 'विज्ञान भाग २',
-            'सा. शास्त्र', 'इतिहास', 'भूगोल',
+            'सा. शास्त्र', 'इतिहास व भूगोल', 'इतिहास', 'भूगोल',
             'कला', 'कार्यानुभव', 'शा. शिक्षण'
         ]
         def _subject_sort_key(s):
@@ -7936,25 +7926,21 @@ def progress_report_card_both(roll_no):
             subjects.append({'name': 'परिसर अ.', 'marks': parisar_1_data['marks'], 'max_marks': parisar_1_data['max_marks'],
                              'grade': parisar_1_data['grade'], 'is_grade_only': False})
 
-        # Add combined इतिहास व भूगोल
-        if itihas_data and bhugol_data:
-            combined_marks = itihas_data['marks'] + bhugol_data['marks']
-            combined_max = itihas_data['max_marks'] + bhugol_data['max_marks']
-            subjects.append({'name': 'इतिहास व भूगोल', 'marks': combined_marks, 'max_marks': combined_max,
-                             'grade': get_grade(combined_marks, combined_max), 'is_grade_only': False})
-        elif itihas_data:
-            subjects.append({'name': 'इतिहास', 'marks': itihas_data['marks'], 'max_marks': itihas_data['max_marks'],
-                             'grade': itihas_data['grade'], 'is_grade_only': False})
-        elif bhugol_data:
-            subjects.append({'name': 'भूगोल', 'marks': bhugol_data['marks'], 'max_marks': bhugol_data['max_marks'],
-                             'grade': bhugol_data['grade'], 'is_grade_only': False})
+        # Add combined इतिहास व भूगोल (always combine even if only one exists for 6th-8th)
+        if itihas_data or bhugol_data:
+            combined_marks = (itihas_data['marks'] if itihas_data else 0) + (bhugol_data['marks'] if bhugol_data else 0)
+            combined_max = (itihas_data['max_marks'] if itihas_data else 0) + (bhugol_data['max_marks'] if bhugol_data else 0)
+            subjects.append({'name': 'इतिहास व भूगोल', 'marks': combined_marks,
+                             'max_marks': combined_max if combined_max > 0 else 100,
+                             'grade': get_grade(combined_marks, combined_max) if combined_max > 0 else '-',
+                             'is_grade_only': False})
 
         # Sort subjects in prescribed order (मराठी, हिंदी/संस्कृत, इंग्रजी, गणित, विज्ञान, कला, कार्यानुभव, शा. शिक्षण)
         _pref_order = [
             'मराठी', 'हिंदी/संस्कृत', 'हिंदी', 'संस्कृत', 'इंग्रजी',
             'गणित', 'गणित भाग १', 'गणित भाग २',
             'विज्ञान', 'विज्ञान भाग १', 'विज्ञान भाग २',
-            'सा. शास्त्र', 'इतिहास', 'भूगोल',
+            'सा. शास्त्र', 'इतिहास व भूगोल', 'इतिहास', 'भूगोल',
             'कला', 'कार्यानुभव', 'शा. शिक्षण'
         ]
         subjects.sort(key=lambda s: _pref_order.index(s['name']) if s['name'] in _pref_order else len(_pref_order) - 4)
@@ -8259,14 +8245,11 @@ def class_progress_pdf():
                 subjects.append({'name': 'परिसर अ.', 'marks': parisar_1['marks'], 'max_marks': parisar_1['max_marks'], 'grade': parisar_1['grade'], 'is_grade_only': False})
             elif parisar_2:
                 subjects.append({'name': 'परिसर अ.', 'marks': parisar_2['marks'], 'max_marks': parisar_2['max_marks'], 'grade': parisar_2['grade'], 'is_grade_only': False})
-            # ── Add combined इतिहास व भूगोल ──
-            if itihas_d and bhugol_d:
-                cm = itihas_d['marks'] + bhugol_d['marks']; cmx = itihas_d['max_marks'] + bhugol_d['max_marks']
-                subjects.append({'name': 'इतिहास व भूगोल', 'marks': cm, 'max_marks': cmx, 'grade': get_grade(cm, cmx), 'is_grade_only': False})
-            elif itihas_d:
-                subjects.append({'name': 'इतिहास', 'marks': itihas_d['marks'], 'max_marks': itihas_d['max_marks'], 'grade': itihas_d['grade'], 'is_grade_only': False})
-            elif bhugol_d:
-                subjects.append({'name': 'भूगोल', 'marks': bhugol_d['marks'], 'max_marks': bhugol_d['max_marks'], 'grade': bhugol_d['grade'], 'is_grade_only': False})
+            # ── Add combined इतिहास व भूगोल (always combine even if only one exists) ──
+            if itihas_d or bhugol_d:
+                cm = (itihas_d['marks'] if itihas_d else 0) + (bhugol_d['marks'] if bhugol_d else 0)
+                cmx = (itihas_d['max_marks'] if itihas_d else 0) + (bhugol_d['max_marks'] if bhugol_d else 0)
+                subjects.append({'name': 'इतिहास व भूगोल', 'marks': cm, 'max_marks': cmx if cmx > 0 else 100, 'grade': get_grade(cm, cmx) if cmx > 0 else '-', 'is_grade_only': False})
             # ── Add combined गणित (9th-10th) ──
             if ganit_1_d or ganit_2_d:
                 cm = (ganit_1_d['marks'] if ganit_1_d else 0) + (ganit_2_d['marks'] if ganit_2_d else 0)
@@ -8345,13 +8328,10 @@ def class_progress_pdf():
                 cmx = (fb_hindi['max_marks'] if fb_hindi else 0) + (fb_sanskrit['max_marks'] if fb_sanskrit else 0)
                 if cmx > 0:
                     subjects.append({'name': 'हिंदी/संस्कृत', 'marks': cm, 'max_marks': cmx, 'grade': get_grade(cm, cmx), 'is_grade_only': False})
-            if fb_itihas and fb_bhugol:
-                cm = fb_itihas['marks'] + fb_bhugol['marks']; cmx = fb_itihas['max_marks'] + fb_bhugol['max_marks']
-                subjects.append({'name': 'इतिहास व भूगोल', 'marks': cm, 'max_marks': cmx, 'grade': get_grade(cm, cmx), 'is_grade_only': False})
-            elif fb_itihas:
-                subjects.append({'name': 'इतिहास', 'marks': fb_itihas['marks'], 'max_marks': fb_itihas['max_marks'], 'grade': fb_itihas['grade'], 'is_grade_only': False})
-            elif fb_bhugol:
-                subjects.append({'name': 'भूगोल', 'marks': fb_bhugol['marks'], 'max_marks': fb_bhugol['max_marks'], 'grade': fb_bhugol['grade'], 'is_grade_only': False})
+            if fb_itihas or fb_bhugol:
+                cm = (fb_itihas['marks'] if fb_itihas else 0) + (fb_bhugol['marks'] if fb_bhugol else 0)
+                cmx = (fb_itihas['max_marks'] if fb_itihas else 0) + (fb_bhugol['max_marks'] if fb_bhugol else 0)
+                subjects.append({'name': 'इतिहास व भूगोल', 'marks': cm, 'max_marks': cmx if cmx > 0 else 100, 'grade': get_grade(cm, cmx) if cmx > 0 else '-', 'is_grade_only': False})
 
         # Apply same prescribed sort order as progress_report_card_both
         subjects.sort(key=lambda s: _pref_order.index(s['name']) if s['name'] in _pref_order
