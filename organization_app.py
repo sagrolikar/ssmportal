@@ -6626,6 +6626,20 @@ def student_sanchaika(roll_no):
     _std_num_map = {'1st':1,'2nd':2,'3rd':3,'4th':4,'5th':5,'6th':6,'7th':7,'8th':8,'9th':9,'10th':10}
     std_num = _std_num_map.get(standard, 0)
 
+    # ── For 5th class: remove हिंदी/संस्कृत if all marks are zero in both terms ──
+    if standard == '5th':
+        _hindi_skt_names = {'हिंदी', 'संस्कृत', 'हिंदी/संस्कृत'}
+        def _all_zero(subj):
+            m1 = first_marks_dict.get(subj, {})
+            m2 = second_marks_dict.get(subj, {})
+            num_flds = ['nirikshan','tondi_kam','pratyaksh_prayog','upkram_kruti',
+                        'prakalp','chachani','swadhyay','itar','akarik_total',
+                        'tondi','pratyakshik','pariksha','lekhi','sankalit_total1','sankalit_total2']
+            all1 = all((m1.get(f) or 0) == 0 for f in num_flds)
+            all2 = all((m2.get(f) or 0) == 0 for f in num_flds)
+            return all1 and all2
+        subjects = {s for s in subjects if s not in _hindi_skt_names or not _all_zero(s)}
+
     # ── Combine परिसर अ.१ + परिसर अ.२ for 5th class ──
     if standard == '5th':
         for md in [first_marks_dict, second_marks_dict]:
@@ -6857,6 +6871,18 @@ def sanchyika_all_pdf():
 
             _std_n = {'1st':1,'2nd':2,'3rd':3,'4th':4,'5th':5,'6th':6,'7th':7,'8th':8,'9th':9,'10th':10}
             std_n = _std_n.get(standard, 0)
+
+            # ── For 5th class: remove हिंदी/संस्कृत if all marks are zero in both terms ──
+            if standard == '5th':
+                _hsk = {'हिंदी', 'संस्कृत', 'हिंदी/संस्कृत'}
+                def _all_zero_bulk(subj):
+                    _flds = ['nirikshan','tondi_kam','pratyaksh_prayog','upkram_kruti',
+                             'prakalp','chachani','swadhyay','itar','akarik_total',
+                             'tondi','pratyakshik','pariksha','lekhi','sankalit_total1','sankalit_total2']
+                    m1 = first_marks_dict.get(subj, {})
+                    m2 = second_marks_dict.get(subj, {})
+                    return all((m1.get(f) or 0) == 0 for f in _flds) and all((m2.get(f) or 0) == 0 for f in _flds)
+                subjects = {s for s in subjects if s not in _hsk or not _all_zero_bulk(s)}
 
             # ── Combine परिसर अ.१ + परिसर अ.२ for 5th class ──
             if standard == '5th':
