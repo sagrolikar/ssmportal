@@ -6960,6 +6960,19 @@ def sanchyika_all_pdf():
             _std_n = {'1st':1,'2nd':2,'3rd':3,'4th':4,'5th':5,'6th':6,'7th':7,'8th':8,'9th':9,'10th':10}
             std_n = _std_n.get(standard, 0)
 
+            # ── SCSSV English medium: normalize first-term subject name typos/aliases ──
+            # (e.g. 'Marati' typo in DB → 'Marathi'; 'Maths' → 'Mathematics')
+            if dept_code == 'SCSSV':
+                _scssv_renames = {'Marati': 'Marathi', 'Maths': 'Mathematics'}
+                for _old, _new in _scssv_renames.items():
+                    if _old in first_marks_dict and _new not in first_marks_dict:
+                        first_marks_dict[_new] = first_marks_dict.pop(_old)
+                        subjects.discard(_old)
+                        subjects.add(_new)
+                    elif _old in first_marks_dict:
+                        first_marks_dict.pop(_old)
+                        subjects.discard(_old)
+
             # ── For 5th class: exclude spurious/corrupted subjects from संचयिका display ──
             if standard == '5th':
                 _5TH_EX = {'विज्ञान/परिसर अ.१', 'सा. शास्त्र/परिसर अ.२/v1/v3'}
@@ -8395,6 +8408,16 @@ def class_progress_pdf():
 
     first_marks_all  = batch_load_marks('first')
     second_marks_all = batch_load_marks('second')
+
+    # ── SCSSV English medium: normalize first-term subject name typos in all students' marks ──
+    if dept_code == 'SCSSV':
+        _scssv_renames = {'Marati': 'Marathi', 'Maths': 'Mathematics'}
+        for _marks in first_marks_all.values():
+            for _old, _new in _scssv_renames.items():
+                if _old in _marks and _new not in _marks:
+                    _marks[_new] = _marks.pop(_old)
+                elif _old in _marks:
+                    _marks.pop(_old)
 
     # Grade-only subjects (evaluated by grade, not numeric marks)
     _grade_only = {'कला', 'कार्यानुभव', 'शा. शिक्षण', 'शारीरिक शिक्षण',

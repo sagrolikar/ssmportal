@@ -65,6 +65,13 @@ CRITICAL: All student content, uploaded data, marks, and user information must r
 ### Domain Configuration
 - Primary access via: `https://ssmportal.net`
 - Backup URL: `https://sanskruti-educational-system-martandmayank12.replit.app`
+## April 28, 2026 Changes (Session 7)
+- SCSSV sanchyika 8th B first term all zeros fix: DB stores 'Marati' (typo) and 'Maths' in first term, 'Marathi' and 'Mathematics' in second term. Added SCSSV-specific normalization in both sanchyika route AND bulk progress card batch_load to rename these to canonical second-term names before display.
+- SCSHS 8th F sanchyika first term हिंदी/संस्कृत zeros fix: DB stores 'हिंदी/संस्कृत' (no space) in first term and 'हिंदी/ संस्कृत' (with space) in second term. Old code was deleting the no-space marks instead of renaming — fixed to merge/rename preserving first term marks.
+- Progress card bulk template: Increased font sizes in result/fee/signature sections to fill the gap below fee table (result-title 8.5→12px, result-tbl/fee-tbl 9→12px, grade-scale 7.5→10px, sig-tbl 8→11px, sig-line margin-top 10→16px).
+- SCSSV 9th class Science combining fixed: pre-canonicalize Science I/II ↔ Science 1/2 and Maths I/II ↔ Maths 1/2 before averaging; bidirectional alias in build_subjects SM lookup.
+- All fixes are code-only; no data modified.
+
 ## April 28, 2026 Changes (Session 6)
 - Fixed SCSSV bulk progress card showing wrong school name: was 'श्री छत्रपती शिवाजी सैनिक विद्यालय', now correctly shows 'राजर्षी श्री छत्रपती शाहू सैनिकी विद्यालय' (matching bulk sanchyika). Also corrected English address in dept_school_names dict for SCSSV.
 - Fixed SCSSV 9th class bulk progress card: Maths I + Maths II → Mathematics, Science I + Science II → Science now combining correctly. Was not combining because build_subjects only had Marathi subject patterns (गणित भाग १/२, विज्ञान भाग १/२). Added English variants (Maths I/II/1/2, Science I/II/1/2) to both Subject Management path AND fallback path in build_subjects. Combined output: 'Mathematics' and 'Science'.
