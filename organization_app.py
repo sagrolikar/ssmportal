@@ -8183,6 +8183,9 @@ def class_progress_pdf():
 
         is_9_10 = standard in ('9th', '10th')
         _go_subjs = {'कला', 'कार्यानुभव', 'शा. शिक्षण', 'शारीरिक शिक्षण'}
+        # V1/V3 vocational combining trackers (9th-12th)
+        v1_lekhi_d = None; v1_pratyakshik_d = None; v1_base = None
+        v3_lekhi_d = None; v3_pratyakshik_d = None; v3_base = None
 
         if subj_list:
             for subj_obj in subj_list:
@@ -8236,6 +8239,20 @@ def class_progress_pdf():
                     hindi_d = {'marks': mv_int, 'max_marks': max_m, 'grade': grade}; continue
                 elif standard in ('8th', '9th', '10th') and subj_name == 'संस्कृत':
                     sanskrit_d = {'marks': mv_int, 'max_marks': max_m, 'grade': grade}; continue
+                # ── V 1 vocational combining (10th, 9th-12th) ──
+                elif 'V 1' in subj_name and 'लेखी' in subj_name:
+                    if not v1_base: v1_base = subj_name.replace(' लेखी', '').strip()
+                    v1_lekhi_d = {'marks': mv_int, 'max_marks': max_m, 'grade': grade}; continue
+                elif 'V 1' in subj_name and ('प्रात्याक्षिक' in subj_name or 'प्रत्याक्षिक' in subj_name):
+                    if not v1_base: v1_base = subj_name.replace(' प्रात्याक्षिक', '').replace(' प्रत्याक्षिक', '').strip()
+                    v1_pratyakshik_d = {'marks': mv_int, 'max_marks': max_m, 'grade': grade}; continue
+                # ── V 3 vocational combining (9th-12th) ──
+                elif 'V 3' in subj_name and 'लेखी' in subj_name:
+                    if not v3_base: v3_base = subj_name.replace(' लेखी', '').strip()
+                    v3_lekhi_d = {'marks': mv_int, 'max_marks': max_m, 'grade': grade}; continue
+                elif 'V 3' in subj_name and ('प्रात्याक्षिक' in subj_name or 'प्रत्याक्षिक' in subj_name):
+                    if not v3_base: v3_base = subj_name.replace(' प्रात्याक्षिक', '').replace(' प्रत्याक्षिक', '').strip()
+                    v3_pratyakshik_d = {'marks': mv_int, 'max_marks': max_m, 'grade': grade}; continue
 
                 subjects.append({'name': subj_name, 'max_marks': max_m,
                                  'marks': mv, 'grade': grade, 'is_grade_only': is_go})
@@ -8269,6 +8286,24 @@ def class_progress_pdf():
                 cmx = (hindi_d['max_marks'] if hindi_d else 0) + (sanskrit_d['max_marks'] if sanskrit_d else 0)
                 if cmx > 0:
                     subjects.append({'name': 'हिंदी/संस्कृत', 'marks': cm, 'max_marks': cmx, 'grade': get_grade(cm, cmx), 'is_grade_only': False})
+            # ── Add combined V 1 vocational ──
+            if v1_lekhi_d and v1_pratyakshik_d and v1_base:
+                cm = v1_lekhi_d['marks'] + v1_pratyakshik_d['marks']
+                cmx = v1_lekhi_d['max_marks'] + v1_pratyakshik_d['max_marks']
+                subjects.append({'name': v1_base, 'marks': cm, 'max_marks': cmx, 'grade': get_grade(cm, cmx), 'is_grade_only': False})
+            elif v1_lekhi_d and v1_base:
+                subjects.append({'name': v1_base, 'marks': v1_lekhi_d['marks'], 'max_marks': v1_lekhi_d['max_marks'], 'grade': v1_lekhi_d['grade'], 'is_grade_only': False})
+            elif v1_pratyakshik_d and v1_base:
+                subjects.append({'name': v1_base, 'marks': v1_pratyakshik_d['marks'], 'max_marks': v1_pratyakshik_d['max_marks'], 'grade': v1_pratyakshik_d['grade'], 'is_grade_only': False})
+            # ── Add combined V 3 vocational ──
+            if v3_lekhi_d and v3_pratyakshik_d and v3_base:
+                cm = v3_lekhi_d['marks'] + v3_pratyakshik_d['marks']
+                cmx = v3_lekhi_d['max_marks'] + v3_pratyakshik_d['max_marks']
+                subjects.append({'name': v3_base, 'marks': cm, 'max_marks': cmx, 'grade': get_grade(cm, cmx), 'is_grade_only': False})
+            elif v3_lekhi_d and v3_base:
+                subjects.append({'name': v3_base, 'marks': v3_lekhi_d['marks'], 'max_marks': v3_lekhi_d['max_marks'], 'grade': v3_lekhi_d['grade'], 'is_grade_only': False})
+            elif v3_pratyakshik_d and v3_base:
+                subjects.append({'name': v3_base, 'marks': v3_pratyakshik_d['marks'], 'max_marks': v3_pratyakshik_d['max_marks'], 'grade': v3_pratyakshik_d['grade'], 'is_grade_only': False})
         else:
             # Fallback: show all marks from DB (when Subject Management not configured)
             # For 9th-10th: apply same combining logic even in fallback
@@ -8276,6 +8311,8 @@ def class_progress_pdf():
             fb_vidnyan_1 = None; fb_vidnyan_2 = None
             fb_hindi = None; fb_sanskrit = None
             fb_itihas = None; fb_bhugol = None
+            fb_v1_lekhi = None; fb_v1_pratyakshik = None; fb_v1_base = None
+            fb_v3_lekhi = None; fb_v3_pratyakshik = None; fb_v3_base = None
 
             def _fb_entry(raw_val):
                 if isinstance(raw_val, dict):
@@ -8311,6 +8348,18 @@ def class_progress_pdf():
                     fb_itihas = {'marks': mv_i, 'max_marks': 100, 'grade': grade}; continue
                 elif subj == 'भूगोल':
                     fb_bhugol = {'marks': mv_i, 'max_marks': 100, 'grade': grade}; continue
+                elif 'V 1' in subj and 'लेखी' in subj:
+                    if not fb_v1_base: fb_v1_base = subj.replace(' लेखी', '').strip()
+                    fb_v1_lekhi = {'marks': mv_i, 'max_marks': 100, 'grade': grade}; continue
+                elif 'V 1' in subj and ('प्रात्याक्षिक' in subj or 'प्रत्याक्षिक' in subj):
+                    if not fb_v1_base: fb_v1_base = subj.replace(' प्रात्याक्षिक', '').replace(' प्रत्याक्षिक', '').strip()
+                    fb_v1_pratyakshik = {'marks': mv_i, 'max_marks': 100, 'grade': grade}; continue
+                elif 'V 3' in subj and 'लेखी' in subj:
+                    if not fb_v3_base: fb_v3_base = subj.replace(' लेखी', '').strip()
+                    fb_v3_lekhi = {'marks': mv_i, 'max_marks': 100, 'grade': grade}; continue
+                elif 'V 3' in subj and ('प्रात्याक्षिक' in subj or 'प्रत्याक्षिक' in subj):
+                    if not fb_v3_base: fb_v3_base = subj.replace(' प्रात्याक्षिक', '').replace(' प्रत्याक्षिक', '').strip()
+                    fb_v3_pratyakshik = {'marks': mv_i, 'max_marks': 100, 'grade': grade}; continue
 
                 # Grade-only: show '—' for marks but keep actual computed grade
                 if is_go:
@@ -8340,6 +8389,24 @@ def class_progress_pdf():
                 cm = (fb_itihas['marks'] if fb_itihas else 0) + (fb_bhugol['marks'] if fb_bhugol else 0)
                 cmx = (fb_itihas['max_marks'] if fb_itihas else 0) + (fb_bhugol['max_marks'] if fb_bhugol else 0)
                 subjects.append({'name': 'इतिहास व भूगोल', 'marks': cm, 'max_marks': cmx if cmx > 0 else 100, 'grade': get_grade(cm, cmx) if cmx > 0 else '-', 'is_grade_only': False})
+            # ── V 1 vocational combining (fallback) ──
+            if fb_v1_lekhi and fb_v1_pratyakshik and fb_v1_base:
+                cm = fb_v1_lekhi['marks'] + fb_v1_pratyakshik['marks']
+                cmx = fb_v1_lekhi['max_marks'] + fb_v1_pratyakshik['max_marks']
+                subjects.append({'name': fb_v1_base, 'marks': cm, 'max_marks': cmx, 'grade': get_grade(cm, cmx), 'is_grade_only': False})
+            elif fb_v1_lekhi and fb_v1_base:
+                subjects.append({'name': fb_v1_base, 'marks': fb_v1_lekhi['marks'], 'max_marks': fb_v1_lekhi['max_marks'], 'grade': fb_v1_lekhi['grade'], 'is_grade_only': False})
+            elif fb_v1_pratyakshik and fb_v1_base:
+                subjects.append({'name': fb_v1_base, 'marks': fb_v1_pratyakshik['marks'], 'max_marks': fb_v1_pratyakshik['max_marks'], 'grade': fb_v1_pratyakshik['grade'], 'is_grade_only': False})
+            # ── V 3 vocational combining (fallback) ──
+            if fb_v3_lekhi and fb_v3_pratyakshik and fb_v3_base:
+                cm = fb_v3_lekhi['marks'] + fb_v3_pratyakshik['marks']
+                cmx = fb_v3_lekhi['max_marks'] + fb_v3_pratyakshik['max_marks']
+                subjects.append({'name': fb_v3_base, 'marks': cm, 'max_marks': cmx, 'grade': get_grade(cm, cmx), 'is_grade_only': False})
+            elif fb_v3_lekhi and fb_v3_base:
+                subjects.append({'name': fb_v3_base, 'marks': fb_v3_lekhi['marks'], 'max_marks': fb_v3_lekhi['max_marks'], 'grade': fb_v3_lekhi['grade'], 'is_grade_only': False})
+            elif fb_v3_pratyakshik and fb_v3_base:
+                subjects.append({'name': fb_v3_base, 'marks': fb_v3_pratyakshik['marks'], 'max_marks': fb_v3_pratyakshik['max_marks'], 'grade': fb_v3_pratyakshik['grade'], 'is_grade_only': False})
 
         # Apply same prescribed sort order as progress_report_card_both
         subjects.sort(key=lambda s: _pref_order.index(s['name']) if s['name'] in _pref_order
