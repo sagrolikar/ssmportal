@@ -6626,9 +6626,9 @@ def student_sanchaika(roll_no):
     _std_num_map = {'1st':1,'2nd':2,'3rd':3,'4th':4,'5th':5,'6th':6,'7th':7,'8th':8,'9th':9,'10th':10}
     std_num = _std_num_map.get(standard, 0)
 
-    # ── For 5th class: always exclude हिंदी/संस्कृत (not in 5th curriculum, inflates total) ──
+    # ── For 5th class: exclude 'हिंदी/संस्कृत' (combined/slash subject wrongly stored in DB) ──
     if standard == '5th':
-        subjects = {s for s in subjects if s not in ('हिंदी', 'संस्कृत', 'हिंदी/संस्कृत')}
+        subjects = {s for s in subjects if s != 'हिंदी/संस्कृत'}
 
     # ── Combine परिसर अ.१ + परिसर अ.२ for 5th class ──
     if standard == '5th':
@@ -6662,8 +6662,8 @@ def student_sanchaika(roll_no):
             subjects.add('इतिहास व भूगोल')
         print(f"✅ [DEBUG sanchaika] after combining subjects={subjects}")
 
-    # Calculate totals — exclude हिंदी/संस्कृत for 5th class (not in curriculum)
-    _excl_5th = {'हिंदी', 'संस्कृत', 'हिंदी/संस्कृत'} if standard == '5th' else set()
+    # Calculate totals — exclude 'हिंदी/संस्कृत' combined subject for 5th class
+    _excl_5th = {'हिंदी/संस्कृत'} if standard == '5th' else set()
     first_total = sum(m.get('sankalit_total2', 0) for k, m in first_marks_dict.items() if k not in _excl_5th)
     second_total = sum(m.get('sankalit_total2', 0) for k, m in second_marks_dict.items() if k not in _excl_5th)
     
@@ -6863,9 +6863,9 @@ def sanchyika_all_pdf():
             _std_n = {'1st':1,'2nd':2,'3rd':3,'4th':4,'5th':5,'6th':6,'7th':7,'8th':8,'9th':9,'10th':10}
             std_n = _std_n.get(standard, 0)
 
-            # ── For 5th class: always exclude हिंदी/संस्कृत (not in 5th curriculum, inflates total) ──
+            # ── For 5th class: exclude 'हिंदी/संस्कृत' (combined/slash subject wrongly stored in DB) ──
             if standard == '5th':
-                subjects = {s for s in subjects if s not in ('हिंदी', 'संस्कृत', 'हिंदी/संस्कृत')}
+                subjects = {s for s in subjects if s != 'हिंदी/संस्कृत'}
 
             # ── Combine परिसर अ.१ + परिसर अ.२ for 5th class ──
             if standard == '5th':
@@ -6898,8 +6898,8 @@ def sanchyika_all_pdf():
                    any(k == 'इतिहास व भूगोल' for k in second_marks_dict):
                     subjects.add('इतिहास व भूगोल')
 
-            # Exclude हिंदी/संस्कृत from 5th class total (not in curriculum)
-            _excl_5 = {'हिंदी', 'संस्कृत', 'हिंदी/संस्कृत'} if standard == '5th' else set()
+            # Exclude 'हिंदी/संस्कृत' combined subject from 5th class total
+            _excl_5 = {'हिंदी/संस्कृत'} if standard == '5th' else set()
             first_total = sum(m.get('sankalit_total2', 0) for k, m in first_marks_dict.items() if k not in _excl_5)
             second_total = sum(m.get('sankalit_total2', 0) for k, m in second_marks_dict.items() if k not in _excl_5)
             
@@ -7899,10 +7899,6 @@ def progress_report_card_both(roll_no):
                 mark = 0
                 grade = get_grade(0, subject_max_marks)
 
-            # ── 5th class: skip हिंदी/संस्कृत (not in 5th curriculum, inflates total) ──
-            if standard == '5th' and subject_name in ('हिंदी', 'संस्कृत', 'हिंदी/संस्कृत'):
-                continue
-
             # परिसर अ.१ + परिसर अ.२ combining (5th) — only if DB record exists for this term
             if standard == '5th' and 'परिसर अ.१' in subject_name:
                 if marks_data and subject_name in marks_data:
@@ -8221,10 +8217,6 @@ def class_progress_pdf():
 
                 mv_int = mv if mv != 'A' else 0
 
-                # ── 5th class: skip हिंदी/संस्कृत (not in 5th curriculum) ──
-                if standard == '5th' and subj_name in ('हिंदी', 'संस्कृत', 'हिंदी/संस्कृत'):
-                    continue
-
                 # ── परिसर combining (5th) ──
                 if standard == '5th' and 'परिसर अ.१' in subj_name:
                     if raw is not None:  # Only if DB record exists for this term
@@ -8347,9 +8339,6 @@ def class_progress_pdf():
                 return mv, gr
 
             for subj, raw in marks_dict.items():
-                # ── 5th class: skip हिंदी/संस्कृत in fallback too ──
-                if standard == '5th' and subj in ('हिंदी', 'संस्कृत', 'हिंदी/संस्कृत'):
-                    continue
                 is_go = is_9_10 and subj in _go_subjs
                 mv, grade = _fb_entry(raw)
                 mv_i = mv if mv != 'A' else 0
