@@ -6437,9 +6437,9 @@ def student_sanchaika(roll_no):
             print(f"❌ Error loading class profile: {e}")
     
     # Get profile values with fallbacks
-    teacher_name = class_profile.get('teacher_name', 'वर्गशिक्षक')
-    supervisor_name = class_profile.get('supervisor_name', 'पर्यवेक्षक')
-    principal_name = class_profile.get('principal_name', 'मुख्याध्यापक')
+    teacher_name = class_profile.get('teacher_name', '')
+    supervisor_name = class_profile.get('supervisor_name', '')
+    principal_name = class_profile.get('principal_name', '')
     profile_school_name = class_profile.get('school_name', school_address)
     
     student_data = None
@@ -6632,7 +6632,7 @@ def student_sanchaika(roll_no):
         'second_marks': second_marks_dict,
         'first_total': first_total,
         'second_total': second_total,
-        'print_date': datetime.now().strftime('%d-%m-%Y'),
+        'print_date': datetime.now().strftime('%d/%m/%Y, %-I:%M:%S %p'),
         'teacher_name': teacher_name,
         'supervisor_name': supervisor_name,
         'principal_name': principal_name
@@ -6678,9 +6678,9 @@ def sanchyika_all_pdf():
         except Exception as e:
             print(f"❌ Error loading class profile: {e}")
     
-    teacher_name = class_profile.get('teacher_name', 'वर्गशिक्षक')
-    supervisor_name = class_profile.get('supervisor_name', 'पर्यवेक्षक')
-    principal_name = class_profile.get('principal_name', 'मुख्याध्यापक')
+    teacher_name = class_profile.get('teacher_name', '')
+    supervisor_name = class_profile.get('supervisor_name', '')
+    principal_name = class_profile.get('principal_name', '')
     profile_school_name = class_profile.get('school_name', school_address)
     
     # Get all students for this class from AkarikSankalitMarks
@@ -6852,7 +6852,7 @@ def sanchyika_all_pdf():
                 'second_marks': second_marks_dict,
                 'first_total': first_total,
                 'second_total': second_total,
-                'print_date': datetime.now().strftime('%d-%m-%Y'),
+                'print_date': datetime.now().strftime('%d/%m/%Y, %-I:%M:%S %p'),
                 'teacher_name': teacher_name,
                 'supervisor_name': supervisor_name,
                 'principal_name': principal_name
