@@ -6711,9 +6711,9 @@ def sanchyika_all_pdf():
     """Generate combined PDF of all students' संचयीका for a class"""
     import json
     import os
+    import traceback
     from datetime import datetime
     from io import BytesIO
-    from weasyprint import HTML, CSS
     
     teacher_class = request.args.get('class') or session.get('teacher_class', '5th A')
     
@@ -6903,7 +6903,6 @@ def sanchyika_all_pdf():
 
             # ── Combine इतिहास + भूगोल → इतिहास व भूगोल for 6th-8th ──
             if 6 <= std_n <= 8:
-                print(f"🔍 [DEBUG sanchaika_all] roll={roll_no} standard={standard} first_keys={list(first_marks_dict.keys())} subjects={subjects}")
                 for md in [first_marks_dict, second_marks_dict]:
                     itihas_m = md.pop('इतिहास', None)
                     bhugol_m  = md.pop('भूगोल', None)
@@ -6926,6 +6925,73 @@ def sanchyika_all_pdf():
                 subjects = {s for s in subjects if s not in ('हिंदी', 'संस्कृत')}
                 if 'हिंदी/ संस्कृत' in first_marks_dict or 'हिंदी/ संस्कृत' in second_marks_dict:
                     subjects.add('हिंदी/ संस्कृत')
+
+            # ── For 6th-8th class: clean up spurious/duplicate subjects ──
+            if 6 <= std_n <= 8:
+                # If both 'हिंदी/ संस्कृत' (with space) AND 'हिंदी/संस्कृत' (no space) exist,
+                # merge no-space into with-space and remove the no-space version
+                _hs_nospace = 'हिंदी/संस्कृत'
+                _hs_space   = 'हिंदी/ संस्कृत'
+                if _hs_nospace in subjects and _hs_space in subjects:
+                    # Keep only with-space version (canonical)
+                    for md in [first_marks_dict, second_marks_dict]:
+                        md.pop(_hs_nospace, None)
+                    subjects.discard(_hs_nospace)
+                elif _hs_nospace in subjects and _hs_space not in subjects:
+                    # Rename no-space to with-space
+                    for md in [first_marks_dict, second_marks_dict]:
+                        if _hs_nospace in md:
+                            md[_hs_space] = md.pop(_hs_nospace)
+                    subjects.discard(_hs_nospace)
+                    subjects.add(_hs_space)
+                # If 'हिंदी' (raw) also exists alongside 'हिंदी/ संस्कृत', remove 'हिंदी' (it's a first-term leftover)
+                if 'हिंदी' in subjects and _hs_space in subjects:
+                    for md in [first_marks_dict, second_marks_dict]:
+                        md.pop('हिंदी', None)
+                    subjects.discard('हिंदी')
+                # Remove other spurious subjects for 6th-8th
+                _6to8_remove = {'विज्ञान/परिसर अ.१', 'सा. शास्त्र/परिसर अ.२/v1/v3'}
+                for _bad in _6to8_remove:
+                    if _bad in subjects:
+                        for md in [first_marks_dict, second_marks_dict]:
+                            md.pop(_bad, None)
+                        subjects.discard(_bad)
+                # Normalize 'शा.शिक्षण' → 'शा. शिक्षण' (missing space)
+                if 'शा.शिक्षण' in subjects:
+                    for md in [first_marks_dict, second_marks_dict]:
+                        if 'शा.शिक्षण' in md:
+                            md['शा. शिक्षण'] = md.pop('शा.शिक्षण')
+                    subjects.discard('शा.शिक्षण')
+                    subjects.add('शा. शिक्षण')
+
+            # ── For 5th class: additional cleanup (English subject names, duplicate formats) ──
+            if standard == '5th':
+                _5th_also_remove = {'Marathi', 'परिसर अ.१ व २'}
+                for _bad in _5th_also_remove:
+                    if _bad in subjects:
+                        for md in [first_marks_dict, second_marks_dict]:
+                            md.pop(_bad, None)
+                        subjects.discard(_bad)
+                # Normalize 'शा.शिक्षण' → 'शा. शिक्षण'
+                if 'शा.शिक्षण' in subjects:
+                    for md in [first_marks_dict, second_marks_dict]:
+                        if 'शा.शिक्षण' in md:
+                            md['शा. शिक्षण'] = md.pop('शा.शिक्षण')
+                    subjects.discard('शा.शिक्षण')
+                    subjects.add('शा. शिक्षण')
+
+            # ── For 6th class: if 'हिंदी/संस्कृत' (no-space) still exists as only variant, rename to with-space ──
+            if standard == '6th' and 'हिंदी/संस्कृत' in subjects and 'हिंदी/ संस्कृत' not in subjects:
+                for md in [first_marks_dict, second_marks_dict]:
+                    if 'हिंदी/संस्कृत' in md:
+                        md['हिंदी/ संस्कृत'] = md.pop('हिंदी/संस्कृत')
+                subjects.discard('हिंदी/संस्कृत')
+                subjects.add('हिंदी/ संस्कृत')
+                # Also remove standalone 'हिंदी' if it exists
+                if 'हिंदी' in subjects:
+                    for md in [first_marks_dict, second_marks_dict]:
+                        md.pop('हिंदी', None)
+                    subjects.discard('हिंदी')
 
             # Exclude 'हिंदी/संस्कृत' combined subject from 5th class total
             _excl_5 = {'हिंदी/संस्कृत'} if standard == '5th' else set()
@@ -6953,8 +7019,9 @@ def sanchyika_all_pdf():
             })
     
     except Exception as e:
-        print(f"❌ Error fetching students: {e}")
-        return f"Error: {str(e)}", 500
+        tb = traceback.format_exc()
+        print(f"❌ Error fetching students: {e}\n{tb}")
+        return f"Error: {str(e)}<br><pre>{tb}</pre>", 500
     
     if not all_students_data:
         return "या वर्गात कोणत्याही विद्यार्थ्याचे अकारिक संकलित गुण नाहीत.", 404
@@ -8092,7 +8159,7 @@ def progress_report_card_both(roll_no):
 @app.route('/school-reports/class-progress-pdf')
 def class_progress_pdf():
     """Generate bulk PDF of all students' progress cards (both terms) for a class"""
-    import json, glob as _glob
+    import json, glob as _glob, traceback
     from sqlalchemy import and_
     from flask import make_response
     
@@ -8488,8 +8555,10 @@ def class_progress_pdf():
     school_address_val = dept_school_names.get(dept_code, dept_school_names['SCSHS'])[2]
     
     # ── Build all student pairs ─────────────────────────────────────────────────
+    import traceback as _tb_mod
     all_pairs = []
-    for raw in all_students_raw:
+    try:
+     for raw in all_students_raw:
         roll_no_raw = str(raw.get('roll_no', ''))
         if not roll_no_raw: continue
         # Normalize: strip leading zeros ('001' → '1') to match batch_load_marks keys
@@ -8581,7 +8650,11 @@ def class_progress_pdf():
                               grade=get_grade(st_pct, 100))
         
         all_pairs.append({'first': student_first, 'second': student_second})
-    
+    except Exception as _cpdf_err:
+        _cpdf_tb = _tb_mod.format_exc()
+        print(f"❌ class_progress_pdf error: {_cpdf_err}\n{_cpdf_tb}")
+        return f"Progress card error: {str(_cpdf_err)}<br><pre>{_cpdf_tb}</pre>", 500
+
     if not all_pairs:
         return "विद्यार्थ्यांचा डेटा नाही", 404
     
@@ -8601,17 +8674,8 @@ def class_progress_pdf():
                                    current_time=current_time,
                                    second_term_only=second_term_only,
                                    is_pdf=True)
-    try:
-        from weasyprint import HTML as WP_HTML
-        pdf = WP_HTML(string=html_content, base_url=request.base_url).write_pdf()
-        response = make_response(pdf)
-        response.headers['Content-Type'] = 'application/pdf'
-        safe_class = teacher_class.replace(' ', '_')
-        response.headers['Content-Disposition'] = f'inline; filename="Progress_Cards_{safe_class}.pdf"'
-        return response
-    except Exception as ex:
-        print(f"❌ class_progress_pdf WeasyPrint error: {ex}")
-        return html_content  # Fallback: return HTML for viewing
+    # Return print-friendly HTML (avoids WeasyPrint timeout for large classes)
+    return html_content
 
 
 def is_class_name(text):

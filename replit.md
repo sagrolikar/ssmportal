@@ -98,3 +98,11 @@ CRITICAL: All student content, uploaded data, marks, and user information must r
 - Fixed SCSHS/SCSSV 9th class data crossing — added `department=current_dept` filter to 6 locations in organization_app.py: save_second_term_marks (save + check), delete_student_marks (tab-based and all-marks delete), get_second_term_marks API (single-subject and all-subjects), clear_tab_specific_marks, SecondTermMarks SMS sheet query
 - Fixed extra "Mathematics" column in SCSSV 9th B पूर्ण वर्गाचा आहवाल: Added defensive duplicate-prevention in both first-term and second-term report combining logic (template now removes existing 'Mathematics'/'Science'/'Social Science' from subjects before pushing combined name, preventing any duplicate)
 - Fixed server-side combining: Added skip conditions for raw 'Mathematics'/'Science'/'Social Science' subject names if they were already combined from parts (e.g., Maths 1+2 → Mathematics), preventing mark overwriting
+
+## April 28, 2026 Changes
+- Fixed "Internal Server Error" for bulk संचयिका and progress card downloads for classes: 5A, 5B, 5D, 6A, 7B, 7C, 7D, 8B, 8C, 8D, 8F
+- Root cause: class_progress_pdf route used WeasyPrint to generate PDF for 50+ students — took too long and caused gunicorn worker timeout → 500 error
+- Fix: class_progress_pdf now returns print-friendly HTML (like sanchyika does) instead of running WeasyPrint. Users can print from browser using the "Print" button.
+- Added proper try/except error handler around the main student loop in class_progress_pdf with detailed error reporting
+- Removed verbose DEBUG print statements from sanchaika_all route (were flooding server logs)
+- All fixes are code-only; no data was modified
