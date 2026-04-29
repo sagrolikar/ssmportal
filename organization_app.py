@@ -9118,6 +9118,7 @@ def class_progress_pdf():
                                    school_location=school_location,
                                    current_time=current_time,
                                    second_term_only=second_term_only,
+                                   dept_code=dept_code,
                                    is_pdf=True)
     # Return print-friendly HTML (avoids WeasyPrint timeout for large classes)
     return html_content
