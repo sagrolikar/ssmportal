@@ -9730,7 +9730,7 @@ def sankalit_combined_print():
     from sqlalchemy import and_
 
     # ── Subject max_marks from Subject Management ──
-    subj_recs = Subjects.query.filter_by(standard=standard, department=dept_code).all()
+    subj_recs = Subject.query.filter_by(standard=standard, department=dept_code).all()
     max_per_subj = {s.name: (s.max_marks or 100) for s in subj_recs}
 
     def _max(subj):
