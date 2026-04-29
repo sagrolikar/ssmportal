@@ -8552,7 +8552,7 @@ def class_progress_pdf():
            Applies same परिसर combining + sort as progress_report_card_both.
            Falls back to raw marks_dict if Subject Management not configured."""
         subjects = []
-        parisar_1 = None; parisar_2 = None
+        parisar_1 = None; parisar_2 = None; parisar_display_name = 'परिसर अ.'
         itihas_d  = None; bhugol_d  = None; itihas_en = False
         # 9th-10th combining trackers
         ganit_1_d = None; ganit_2_d = None
@@ -8574,6 +8574,19 @@ def class_progress_pdf():
             if standard == '5th' and 'परिसर अ.१ व २' in marks_dict and 'परिसर अ.१' not in marks_dict:
                 marks_dict = dict(marks_dict)
                 marks_dict['परिसर अ.१'] = marks_dict['परिसर अ.१ व २']
+            # Bidirectional alias: पर्यावरण अ. ↔ परिसर अ. (same subject, named differently in some divisions)
+            if standard == '5th':
+                marks_dict = dict(marks_dict)
+                _pv_pairs = [
+                    ('पर्यावरण अ.१', 'परिसर अ.१'), ('पर्यावरण अ.२', 'परिसर अ.२'),
+                    ('पर्यावरण अ.१ व २', 'परिसर अ.१ व २'),
+                    ('पर्यावरण अ.', 'परिसर अ.'),
+                ]
+                for _pv, _prs in _pv_pairs:
+                    if _pv in marks_dict and _prs not in marks_dict:
+                        marks_dict[_prs] = marks_dict[_pv]
+                    if _prs in marks_dict and _pv not in marks_dict:
+                        marks_dict[_pv] = marks_dict[_prs]
             # For 9th-10th: add bidirectional alias for Roman ↔ Arabic Science/Maths variants
             # so SM subjects like 'Science 1' (Arabic) can find canonicalized 'Science I' (Roman) marks
             if is_9_10:
@@ -8606,17 +8619,19 @@ def class_progress_pdf():
 
                 mv_int = mv if mv != 'A' else 0
 
-                # ── परिसर combining (5th) ──
-                if standard == '5th' and 'परिसर अ.१' in subj_name:
-                    if raw is not None:  # Only if DB record exists for this term
+                # ── परिसर / पर्यावरण combining (5th) — both names treated as same subject ──
+                if standard == '5th' and ('परिसर अ.१' in subj_name or 'पर्यावरण अ.१' in subj_name):
+                    if 'पर्यावरण' in subj_name: parisar_display_name = 'पर्यावरण अ.'
+                    if raw is not None:
                         parisar_1 = {'marks': mv_int, 'max_marks': max_m, 'grade': grade}
                     continue
-                elif standard == '5th' and 'परिसर अ.२' in subj_name:
-                    if raw is not None:  # Only if DB record exists for this term
+                elif standard == '5th' and ('परिसर अ.२' in subj_name or 'पर्यावरण अ.२' in subj_name):
+                    if 'पर्यावरण' in subj_name: parisar_display_name = 'पर्यावरण अ.'
+                    if raw is not None:
                         parisar_2 = {'marks': mv_int, 'max_marks': max_m, 'grade': grade}
                     continue
-                elif standard == '5th' and subj_name == 'परिसर अ.१ व २':
-                    # Pre-combined variant (stored in second term for some divisions) — treat as parisar_1
+                elif standard == '5th' and subj_name in ('परिसर अ.१ व २', 'पर्यावरण अ.१ व २'):
+                    if 'पर्यावरण' in subj_name: parisar_display_name = 'पर्यावरण अ.'
                     if raw is not None:
                         parisar_1 = {'marks': mv_int, 'max_marks': max_m, 'grade': grade}
                     continue
@@ -8682,14 +8697,14 @@ def class_progress_pdf():
                 subjects.append({'name': subj_name, 'max_marks': max_m,
                                  'marks': mv, 'grade': grade, 'is_grade_only': is_go})
 
-            # ── Add combined परिसर ──
+            # ── Add combined परिसर / पर्यावरण ──
             if parisar_1 and parisar_2:
                 cm = parisar_1['marks'] + parisar_2['marks']; cmx = parisar_1['max_marks'] + parisar_2['max_marks']
-                subjects.append({'name': 'परिसर अ.', 'marks': cm, 'max_marks': cmx, 'grade': get_grade(cm, cmx), 'is_grade_only': False})
+                subjects.append({'name': parisar_display_name, 'marks': cm, 'max_marks': cmx, 'grade': get_grade(cm, cmx), 'is_grade_only': False})
             elif parisar_1:
-                subjects.append({'name': 'परिसर अ.', 'marks': parisar_1['marks'], 'max_marks': parisar_1['max_marks'], 'grade': parisar_1['grade'], 'is_grade_only': False})
+                subjects.append({'name': parisar_display_name, 'marks': parisar_1['marks'], 'max_marks': parisar_1['max_marks'], 'grade': parisar_1['grade'], 'is_grade_only': False})
             elif parisar_2:
-                subjects.append({'name': 'परिसर अ.', 'marks': parisar_2['marks'], 'max_marks': parisar_2['max_marks'], 'grade': parisar_2['grade'], 'is_grade_only': False})
+                subjects.append({'name': parisar_display_name, 'marks': parisar_2['marks'], 'max_marks': parisar_2['max_marks'], 'grade': parisar_2['grade'], 'is_grade_only': False})
             # ── Add combined इतिहास व भूगोल / History & Geography ──
             if itihas_d or bhugol_d:
                 cm = (itihas_d['marks'] if itihas_d else 0) + (bhugol_d['marks'] if bhugol_d else 0)
