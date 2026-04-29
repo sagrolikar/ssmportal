@@ -8692,7 +8692,10 @@ def class_progress_pdf():
                     if _orig in marks_dict and _alias not in marks_dict:
                         marks_dict[_alias] = marks_dict[_orig]
 
-            # Grade-only subjects apply to ALL classes (5th–12th), not just 9th-10th
+            # Grade-only subjects:
+            #   SCSHS / JBS: कला, कार्यानुभव, शा. शिक्षण are grade-only for ALL classes (5th–12th)
+            #   SCSSV (RSCSSV): Art, Work Experience, Phy. Education are grade-only ONLY for 9th+
+            #                   For 5th–8th SCSSV they have actual numeric marks.
             _go_all = {'कला', 'कार्यानुभव', 'शा. शिक्षण', 'शारीरिक शिक्षण',
                        'Art', 'Work Experience', 'Physical Education', 'Phy. Education',
                        'Health & Physical Education', 'Health and Physical Education'}
@@ -8700,7 +8703,12 @@ def class_progress_pdf():
             for subj_obj in subj_list:
                 subj_name = subj_obj.name
                 max_m     = subj_obj.max_marks if subj_obj.max_marks is not None else 100
-                is_go     = subj_name in _go_all or (is_9_10 and subj_name in _go_subjs)
+                # SCSSV 5th–8th: these subjects have actual marks (NOT grade-only).
+                # Grade-only applies to SCSSV only from 9th class onwards.
+                if dept_code == 'SCSSV' and not is_9_10:
+                    is_go = False
+                else:
+                    is_go = subj_name in _go_all or (is_9_10 and subj_name in _go_subjs)
                 raw       = marks_dict.get(subj_name)
                 # Normalized fallback: try strip+lowercase match if exact match fails
                 if raw is None:
