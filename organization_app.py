@@ -9729,12 +9729,50 @@ def sankalit_combined_print():
 
     from sqlalchemy import and_
 
+    # ── Subject name normalisation (same as progress card _pc_norm for SCSSV) ──
+    if dept_code == 'SCSSV':
+        _sc_caps = {
+            'ENGLISH': 'English', 'MARATHI': 'Marathi', 'HINDI': 'Hindi',
+            'MATHEMATICS': 'Mathematics', 'MATHS': 'Mathematics', 'MATH': 'Mathematics',
+            'SCIENCE': 'Science', 'HISTORY': 'History', 'GEOGRAPHY': 'Geography',
+            'SANSKRIT': 'Sanskrit', 'MARTHI': 'Marathi',
+        }
+        _sc_typos = {
+            'Mathmatics': 'Mathematics', 'Maths': 'Mathematics', 'Math': 'Mathematics',
+            'Marati': 'Marathi', 'Marthi': 'Marathi',
+        }
+        _sc_mr_en = {
+            'मराठी': 'Marathi', 'हिंदी': 'Hindi', 'इंग्रजी': 'English',
+            'इंग्लिश': 'English', 'गणित': 'Mathematics', 'विज्ञान': 'Science',
+            'इतिहास': 'History', 'भूगोल': 'Geography', 'संस्कृत': 'Sanskrit',
+            'इतिहास व भूगोल': 'History & Geography',
+        }
+        def _snorm(k):
+            k = k.strip().rstrip('.')
+            k = _sc_mr_en.get(k, k)
+            k = _sc_caps.get(k.upper(), k) if k.upper() in _sc_caps else k
+            k = _sc_typos.get(k, k)
+            return k
+    else:
+        def _snorm(k):
+            return k.strip()
+
+    # Grade-only subjects — skip when computing numeric totals
+    _grade_only_subj = {'Art', 'Work Experience', 'Physical Education',
+                        'कला', 'कार्यानुभव', 'शा. शिक्षण', 'शारीरिक शिक्षण'}
+
     # ── Subject max_marks from Subject Management ──
     subj_recs = Subject.query.filter_by(standard=standard, department=dept_code).all()
-    max_per_subj = {s.name: (s.max_marks or 100) for s in subj_recs}
+    max_per_subj = {_snorm(s.name): (s.max_marks or 100) for s in subj_recs}
 
     def _max(subj):
-        return max_per_subj.get(subj, 100)
+        return max_per_subj.get(_snorm(subj), 100)
+
+    # ── Class-level total max (same for every student; from Subject table, skip grade-only) ──
+    class_max_from_sm = sum(
+        (s.max_marks or 100) for s in subj_recs
+        if _snorm(s.name) not in _grade_only_subj
+    ) or None  # None if no subjects defined in SM
 
     # ── Fetch term marks ──
     first_recs  = FirstTermMarks.query.filter(and_(
@@ -9763,6 +9801,8 @@ def sankalit_combined_print():
         return students[roll]
 
     for m in first_recs:
+        if _snorm(m.subject) in _grade_only_subj:
+            continue   # grade-only: skip from numeric total
         roll = str(int(m.roll_no)) if str(m.roll_no).isdigit() else str(m.roll_no)
         d = _get(roll, m.name or '')
         mx = _max(m.subject)
@@ -9771,6 +9811,8 @@ def sankalit_combined_print():
             d['first_sum'] += m.marks
 
     for m in second_recs:
+        if _snorm(m.subject) in _grade_only_subj:
+            continue   # grade-only: skip from numeric total
         roll = str(int(m.roll_no)) if str(m.roll_no).isdigit() else str(m.roll_no)
         d = _get(roll, m.name or '')
         mx = _max(m.subject)
@@ -9802,21 +9844,27 @@ def sankalit_combined_print():
         print(f"⚠️ sankalit_combined: StudentData lookup failed: {_e}")
 
     # ── Calculate actual marks / totals ──
+    # Use class-level fixed max from Subject Management if available;
+    # fallback to per-student max (now normalised so should be correct)
+    # For the denominator use each student's own per-term max (they're all equal in a class)
     rows = []
     for roll, d in students.items():
         first_marks  = round(d['first_sum'],  2)
         second_marks = round(d['second_sum'], 2)
-        total_max    = (d['first_max'] or 0) + (d['second_max'] or 0)
-        total        = round(first_marks + second_marks, 2)
-        avg          = round(total / total_max * 100, 2) if total_max > 0 else 0
+        # Use SM class max if defined; otherwise fall back to accumulated max
+        eff_first_max  = class_max_from_sm if class_max_from_sm else (d['first_max'] or 100)
+        eff_second_max = class_max_from_sm if class_max_from_sm else (d['second_max'] or 100)
+        total          = round(first_marks + second_marks, 2)
+        total_max      = eff_first_max + eff_second_max
+        avg            = round(total / total_max * 100, 2) if total_max > 0 else 0
         result = 'पास' if avg >= 35 else 'नापास'
         rows.append({
             'roll_no':     roll,
             'name':        d['name'],
             'first_pct':   first_marks,
             'second_pct':  second_marks,
-            'first_max':   d['first_max'],
-            'second_max':  d['second_max'],
+            'first_max':   eff_first_max,
+            'second_max':  eff_second_max,
             'total':       total,
             'total_max':   total_max,
             'avg':         avg,
@@ -9847,6 +9895,7 @@ def sankalit_combined_print():
         school_address = 'श्री छत्रपती शिवाजी हायस्कूल व ज्युनिअर कॉलेज, शारदानगर सागरोळी ता. बिलोली जि. नांदेड 431731'
 
     from datetime import datetime as _dt
+    _term_max = class_max_from_sm or (rows[0]['first_max'] if rows else 0)
     return render_template('sankalit_combined_print.html',
         students    = rows,
         class_name  = class_name,
@@ -9857,6 +9906,7 @@ def sankalit_combined_print():
         school_address = school_address,
         print_date  = _dt.now().strftime('%d/%m/%Y'),
         year        = '2025-26',
+        term_max    = _term_max,
     )
 
 
