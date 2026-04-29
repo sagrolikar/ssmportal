@@ -44,26 +44,26 @@
         .rpt-title { text-align: center; font-size: 9px; font-weight: 700; color: #c41e3a; padding: 2px 6px; border-bottom: 1px solid #ddd; background: #f8f9fa; }
 
         /* ── Student info ── */
-        .info-table { width: 100%; border-collapse: collapse; font-size: 11px; padding: 2px 6px; }
-        .info-table td { padding: 2px 3px; }
-        .info-label { font-weight: 700; color: #333; white-space: nowrap; width: 95px; }
+        .info-table { width: 100%; border-collapse: collapse; font-size: 10px; padding: 2px 6px; }
+        .info-table td { padding: 1.5px 3px; }
+        .info-label { font-weight: 700; color: #333; white-space: nowrap; width: 90px; }
         .info-value { border-bottom: 1px dotted #999; }
 
         /* ── Exam header ── */
-        .exam-hdr { text-align: center; border: 1.5px solid #1e5ba8; background: #f0f4f8; font-weight: 700; font-size: 11px; color: #1e5ba8; padding: 3px; margin: 2px 6px; }
+        .exam-hdr { text-align: center; border: 1.5px solid #1e5ba8; background: #f0f4f8; font-weight: 700; font-size: 10px; color: #1e5ba8; padding: 2px; margin: 2px 6px; }
 
         /* ── Marks table ── */
         .marks-wrap { padding: 0 6px; }
-        .marks-tbl { width: 100%; border-collapse: collapse; font-size: 11px; }
+        .marks-tbl { width: 100%; border-collapse: collapse; font-size: 10px; }
         .marks-tbl thead tr { background: #1e5ba8; color: white; }
-        .marks-tbl th { padding: 3px 2px; text-align: center; border: 1px solid #fff; font-size: 11px; font-weight: 700; }
-        .marks-tbl td { padding: 2px 4px; border: 1px solid #ddd; text-align: center; }
+        .marks-tbl th { padding: 2px 2px; text-align: center; border: 1px solid #fff; font-size: 10px; font-weight: 700; }
+        .marks-tbl td { padding: 1.5px 4px; border: 1px solid #ddd; text-align: center; }
         .marks-tbl .subj-name { text-align: left; font-weight: 600; padding-left: 6px; }
         .marks-tbl tbody tr:nth-child(even) { background: #f8f9fa; }
         .marks-tbl .total-row { background: #e7f1ff !important; font-weight: 700; }
 
         /* ── Grade badges ── */
-        .gb { display: inline-block; padding: 1px 4px; border-radius: 3px; font-weight: 700; font-size: 10px; color: white; }
+        .gb { display: inline-block; padding: 1px 4px; border-radius: 3px; font-weight: 700; font-size: 9px; color: white; }
         .gb-A1 { background: #28a745; }
         .gb-A2 { background: #5cb85c; }
         .gb-B1 { background: #17a2b8; }
@@ -160,8 +160,8 @@
         <div class="name" {% if is_9th %}style="font-size:22px;"{% endif %}>{{ school_name_marathi or 'श्री छत्रपती शिवाजी हायस्कूल व ज्युनिअर कॉलेज' }}</div>
         <div class="sub" {% if is_9th %}style="font-size:10px;"{% endif %}>{{ school_location or student.school_address }}</div>
     </div>
-    <div class="rpt-title" {% if is_9th %}style="font-size:13px; padding:3px 6px;"{% endif %}>PROGRESS REPORT: {{ student.academic_year or '2025-26' }}</div>
-    <table class="info-table" {% if is_9th %}style="font-size:13px;"{% endif %}><tbody>
+    <div class="rpt-title" {% if is_9th %}style="font-size:12px; padding:3px 6px;"{% endif %}>PROGRESS REPORT: {{ student.academic_year or '2025-26' }}</div>
+    <table class="info-table" {% if is_9th %}style="font-size:12px;"{% endif %}><tbody>
         <tr>
             <td><table><tbody>
                 <tr><td class="info-label">Class:</td><td class="info-value">{{ student.standard }}</td></tr>
@@ -179,7 +179,7 @@
             </tbody></table></td>
         </tr>
     </tbody></table>
-    <div class="exam-hdr" {% if is_9th %}style="font-size:13px; padding:3px;"{% endif %}>
+    <div class="exam-hdr" {% if is_9th %}style="font-size:12px; padding:3px;"{% endif %}>
         {% if student.exam_type == 'प्रथम सत्र परीक्षा' %}First Term Exam.
         {% elif student.exam_type == 'द्वितीय सत्र परीक्षा' %}Second Term Exam.
         {% else %}Term Exam.{% endif %}
