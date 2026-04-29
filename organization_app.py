@@ -8645,9 +8645,10 @@ def class_progress_pdf():
                 raw       = marks_dict.get(subj_name)
                 # Normalized fallback: try strip+lowercase match if exact match fails
                 if raw is None:
-                    _sn_norm = subj_name.strip().lower()
+                    # Normalized fallback: strip whitespace + trailing dots + lowercase
+                    _sn_norm = subj_name.strip().rstrip('.').lower()
                     for _mk, _mv in marks_dict.items():
-                        if _mk.strip().lower() == _sn_norm:
+                        if _mk.strip().rstrip('.').lower() == _sn_norm:
                             raw = _mv
                             break
                 if raw is None:
