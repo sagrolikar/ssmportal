@@ -9801,23 +9801,27 @@ def sankalit_combined_print():
     except Exception as _e:
         print(f"⚠️ sankalit_combined: StudentData lookup failed: {_e}")
 
-    # ── Calculate percentages / totals ──
+    # ── Calculate actual marks / totals ──
     rows = []
     for roll, d in students.items():
-        first_pct  = round(d['first_sum']  / d['first_max']  * 100, 2) if d['first_max']  > 0 else 0
-        second_pct = round(d['second_sum'] / d['second_max'] * 100, 2) if d['second_max'] > 0 else 0
-        total = round(first_pct + second_pct, 2)   # out of 200
-        avg   = round(total / 2, 2)                 # out of 100
+        first_marks  = round(d['first_sum'],  2)
+        second_marks = round(d['second_sum'], 2)
+        total_max    = (d['first_max'] or 0) + (d['second_max'] or 0)
+        total        = round(first_marks + second_marks, 2)
+        avg          = round(total / total_max * 100, 2) if total_max > 0 else 0
         result = 'पास' if avg >= 35 else 'नापास'
         rows.append({
-            'roll_no': roll,
-            'name':    d['name'],
-            'first_pct':  first_pct,
-            'second_pct': second_pct,
-            'total':  total,
-            'avg':    avg,
-            'result': result,
-            'rank':   0,
+            'roll_no':     roll,
+            'name':        d['name'],
+            'first_pct':   first_marks,
+            'second_pct':  second_marks,
+            'first_max':   d['first_max'],
+            'second_max':  d['second_max'],
+            'total':       total,
+            'total_max':   total_max,
+            'avg':         avg,
+            'result':      result,
+            'rank':        0,
         })
 
     # Sort by roll_no for display

@@ -14,7 +14,7 @@
             color: #000;
         }
         .print-controls {
-            background: #1a237e;
+            background: #444;
             color: #fff;
             padding: 10px 20px;
             display: flex;
@@ -23,8 +23,8 @@
         }
         .print-controls button {
             background: #fff;
-            color: #1a237e;
-            border: none;
+            color: #333;
+            border: 1px solid #ccc;
             border-radius: 6px;
             padding: 6px 18px;
             font-size: 14px;
@@ -32,19 +32,19 @@
             cursor: pointer;
             font-weight: 600;
         }
-        .print-controls button:hover { background: #e8eaf6; }
+        .print-controls button:hover { background: #e0e0e0; }
         .print-controls .title { font-size: 16px; font-weight: 700; flex: 1; text-align: center; }
 
         .page {
             width: 100%;
-            max-width: 960px;
+            max-width: 980px;
             margin: 18px auto;
             padding: 20px 28px;
             background: #fff;
         }
 
-        .header { text-align: center; margin-bottom: 14px; border-bottom: 2px solid #1a237e; padding-bottom: 10px; }
-        .header h2 { font-size: 17px; font-weight: 700; color: #1a237e; }
+        .header { text-align: center; margin-bottom: 14px; border-bottom: 2px solid #333; padding-bottom: 10px; }
+        .header h2 { font-size: 17px; font-weight: 700; color: #000; }
         .header .school-address { font-size: 13px; color: #333; margin: 3px 0; }
         .header h3 { font-size: 15px; font-weight: 700; margin-top: 6px; }
         .header .meta { font-size: 13px; margin-top: 4px; color: #444; }
@@ -61,35 +61,35 @@
             vertical-align: middle;
         }
         thead tr:first-child th {
-            background: #1a237e;
+            background: #555;
             color: #fff;
             font-size: 13px;
         }
         thead tr:last-child th {
-            background: #e8eaf6;
+            background: #ddd;
             font-size: 12px;
+            color: #000;
         }
         td.name-col { text-align: left; }
         tbody tr:nth-child(even) { background: #f5f5f5; }
-        tbody tr:hover { background: #e3f2fd; }
 
-        .pass  { color: #1b5e20; font-weight: 700; }
-        .fail  { color: #b71c1c; font-weight: 700; }
+        .pass  { color: #000; font-weight: 700; }
+        .fail  { color: #555; font-weight: 700; }
         .rank-badge {
             display: inline-block;
-            background: #1a237e;
+            background: #555;
             color: #fff;
             border-radius: 12px;
             padding: 1px 8px;
             font-size: 12px;
             font-weight: 700;
         }
-        .rank-1  { background: #f57f17; }
-        .rank-2  { background: #616161; }
-        .rank-3  { background: #4e342e; }
+        .rank-1  { background: #222; }
+        .rank-2  { background: #444; }
+        .rank-3  { background: #666; }
 
         tfoot td {
-            background: #e8eaf6;
+            background: #ddd;
             font-weight: 700;
             font-size: 13px;
         }
@@ -108,6 +108,11 @@
             .print-controls { display: none !important; }
             .page { margin: 0; padding: 14px 18px; max-width: 100%; }
             body { font-size: 12px; }
+            thead tr:first-child th { background: #555 !important; color: #fff !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+            thead tr:last-child th { background: #ddd !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+            tfoot td { background: #ddd !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+            tbody tr:nth-child(even) { background: #f5f5f5 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+            .rank-badge { background: #555 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
         }
     </style>
 </head>
@@ -132,15 +137,15 @@
             <tr>
                 <th rowspan="2">क्र.</th>
                 <th rowspan="2">विद्यार्थ्याचे नाव</th>
-                <th colspan="2">सत्र गुण (प्रत्येकी /१००)</th>
-                <th rowspan="2">अ+ब<br>एकूण<br>/२००</th>
-                <th rowspan="2">सरासरी<br>/१००</th>
+                <th colspan="2">सत्र एकूण प्राप्त गुण</th>
+                <th rowspan="2">अ+ब<br>एकूण</th>
+                <th rowspan="2">सरासरी<br>%</th>
                 <th rowspan="2">निकाल</th>
                 <th rowspan="2">क्रमांक<br>/ Rank</th>
             </tr>
             <tr>
-                <th>प्रथम सत्र (अ)</th>
-                <th>द्वितीय सत्र (ब)</th>
+                <th>प्रथम सत्र (अ)<br><small>/ {{ students[0].first_max if students else '' }}</small></th>
+                <th>द्वितीय सत्र (ब)<br><small>/ {{ students[0].second_max if students else '' }}</small></th>
             </tr>
         </thead>
         <tbody>
@@ -154,7 +159,7 @@
                 <td><strong>{{ s.avg }}</strong></td>
                 <td class="{{ 'pass' if s.result == 'पास' else 'fail' }}">{{ s.result }}</td>
                 <td>
-                    <span class="rank-badge rank-{{ s.rank }}">{{ s.rank }}</span>
+                    <span class="rank-badge {% if s.rank == 1 %}rank-1{% elif s.rank == 2 %}rank-2{% elif s.rank == 3 %}rank-3{% endif %}">{{ s.rank }}</span>
                 </td>
             </tr>
             {% endfor %}
