@@ -7216,7 +7216,12 @@ def sanchyika_all_pdf():
 
             # ── For 5th class: additional cleanup (English subject names, duplicate formats) ──
             if standard == '5th':
-                _5th_also_remove = {'Marathi', 'चित्रकला'}
+                # SCSSV is English medium — 'Marathi' IS the real subject name (do NOT remove it).
+                # SCSHS/JBS: 'Marathi' is a spurious English duplicate of the Marathi-script 'मराठी'.
+                if dept_code == 'SCSSV':
+                    _5th_also_remove = {'चित्रकला'}
+                else:
+                    _5th_also_remove = {'Marathi', 'चित्रकला'}
                 for _bad in _5th_also_remove:
                     if _bad in subjects:
                         for md in [first_marks_dict, second_marks_dict]:
