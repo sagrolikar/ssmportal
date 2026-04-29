@@ -8493,6 +8493,32 @@ def class_progress_pdf():
             key=lambda s: _first_name_order.get(s.name, len(_first_name_order))
         )
 
+    # ── SCSSV: remove English-named duplicates of Marathi grade-only subjects ──
+    # If Subject Management has both e.g. 'कला' AND 'Art', the template would
+    # translate कला→Art and show two identical rows. Remove the English one.
+    if dept_code == 'SCSSV':
+        _mr_en_pairs = {
+            'कला':           {'Art', 'art'},
+            'कार्यानुभव':    {'Work Experience', 'work experience'},
+            'शा. शिक्षण':    {'Phy. Education', 'Physical Education', 'PE',
+                              'phy. education', 'physical education'},
+            'शारीरिक शिक्षण':{'Phy. Education', 'Physical Education', 'PE',
+                              'phy. education', 'physical education'},
+        }
+        def _dedup_subj_list(sl):
+            if not sl:
+                return sl
+            names_present = {s.name for s in sl}
+            # Collect English names that should be suppressed because their
+            # Marathi counterpart is already in the list
+            suppress = set()
+            for mr, en_set in _mr_en_pairs.items():
+                if mr in names_present:
+                    suppress |= en_set
+            return [s for s in sl if s.name not in suppress]
+        first_subj_list  = _dedup_subj_list(first_subj_list)
+        second_subj_list = _dedup_subj_list(second_subj_list)
+
     # ── Batch-load marks for the whole class ──────────────────────────────────
     def batch_load_marks(term):
         """Returns {roll_no(str): {subject: value_or_dict}}
