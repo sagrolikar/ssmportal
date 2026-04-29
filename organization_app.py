@@ -6508,7 +6508,10 @@ def student_sanchaika(roll_no):
     supervisor_name = class_profile.get('supervisor_name', '')
     principal_name = class_profile.get('principal_name', '')
     profile_school_name = class_profile.get('school_name', school_address)
-    
+    # SCSSV: always show the fixed school address (not class-profile school_name override)
+    if dept_code == 'SCSSV':
+        profile_school_name = school_address
+
     student_data = None
     
     # Try to load student data from StudentData table first
@@ -6862,7 +6865,10 @@ def sanchyika_all_pdf():
     supervisor_name = class_profile.get('supervisor_name', '')
     principal_name = class_profile.get('principal_name', '')
     profile_school_name = class_profile.get('school_name', school_address)
-    
+    # SCSSV: always show the fixed school address (not class-profile school_name override)
+    if dept_code == 'SCSSV':
+        profile_school_name = school_address
+
     # ── Load StudentData for student details (name fallback, father, mother, gr_no) ──
     _sd_lookup = {}   # roll_no (str) → {name, father_name, mother_name, gr_no}
     try:
