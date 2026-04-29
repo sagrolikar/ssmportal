@@ -6902,10 +6902,38 @@ def sanchyika_all_pdf():
             'Mathmatics': 'Mathematics', 'Maths': 'Mathematics', 'Math': 'Mathematics',
             'Marati': 'Marathi', 'Marthi': 'Marathi',
         }
+        # Marathi-script → English canonical names for SCSSV English medium school
+        # (teacher may have entered marks using Marathi script even in an English-medium class)
+        _mr_to_en_s = {
+            'मराठी': 'Marathi', 'हिंदी': 'Hindi', 'इंग्रजी': 'English',
+            'इंग्लिश': 'English', 'गणित': 'Mathematics', 'विज्ञान': 'Science',
+            'इतिहास': 'History', 'भूगोल': 'Geography', 'संस्कृत': 'Sanskrit',
+            'इतिहास व भूगोल': 'History & Geography',
+            'सा. शास्त्र': 'Social Science',
+        }
+        # Grade-only subject pairs: if Marathi key exists keep English translation, drop Marathi.
+        # For SCSSV 5th–8th these subjects have numeric marks, so keep whichever has more marks.
+        _go_mr_en = {
+            'कला': 'Art', 'कार्यानुभव': 'Work Experience',
+            'शा. शिक्षण': 'Phy. Education', 'शारीरिक शिक्षण': 'Phy. Education',
+        }
 
         def _norm_key(k):
             k = k.strip().rstrip('.')   # strip trailing dot (e.g. 'Hindi.')
+            k = _mr_to_en_s.get(k, k)  # Marathi script → English (SCSSV)
             return _caps_map.get(k, k)  # ALL-CAPS → Title
+
+        def _merge_marks(d1, d2):
+            """Merge two AkarikSankalitMarks dicts: sum numeric fields, keep better grade."""
+            if not d1: return d2
+            if not d2: return d1
+            flds = ['nirikshan','tondi_kam','pratyaksh_prayog','upkram_kruti',
+                    'prakalp','chachani','swadhyay','akarik_total',
+                    'tondi','pratyakshik','pariksha','lekhi',
+                    'sankalit_total1','sankalit_total2']
+            r = {f: (d1.get(f) or 0) + (d2.get(f) or 0) for f in flds}
+            r['grade'] = d1.get('grade') or d2.get('grade') or '-'
+            return r
 
         # Rename keys in both dicts
         for md in [first_md, second_md]:
@@ -6916,8 +6944,8 @@ def sanchyika_all_pdf():
                     if new_k not in md:
                         md[new_k] = md.pop(old_k)
                     else:
-                        # Merge: if canonical already exists from other term, keep it; discard duplicate
-                        md.pop(old_k)
+                        # Merge: canonical already exists — combine marks, discard old key
+                        md[new_k] = _merge_marks(md[new_k], md.pop(old_k))
 
         # Rebuild subjects set with normalised keys
         new_subj = set()
@@ -6926,6 +6954,21 @@ def sanchyika_all_pdf():
             ns = _typo_map.get(ns, ns)
             new_subj.add(ns)
         subjects_set = new_subj
+
+        # Dedup grade-only subjects: if both Marathi name AND English name exist,
+        # merge marks into the English version and remove the Marathi key.
+        for mr_k, en_k in _go_mr_en.items():
+            for md in [first_md, second_md]:
+                if mr_k in md:
+                    if en_k in md:
+                        # Both exist → merge into English key
+                        md[en_k] = _merge_marks(md[en_k], md.pop(mr_k))
+                    else:
+                        # Only Marathi key → rename to English
+                        md[en_k] = md.pop(mr_k)
+            if mr_k in subjects_set:
+                subjects_set.discard(mr_k)
+                subjects_set.add(en_k)
 
         # 5th class: EVS1 + EVS2 → EVS  (English medium analogue of परिसर अ.१+२ → परिसर अ.)
         if std_name == '5th':
@@ -8707,6 +8750,11 @@ def class_progress_pdf():
 
             for subj_obj in subj_list:
                 subj_name = subj_obj.name
+                # ── SCSSV: normalize SM subject name to correct typos/ALL-CAPS ──
+                # e.g. 'Mathmatics'→'Mathematics', 'ENGLISH'→'English', 'Maths'→'Mathematics'
+                # marks_dict keys were already normalized by _pc_norm above; SM names may not be.
+                if dept_code == 'SCSSV':
+                    subj_name = _pc_norm(subj_name)
                 max_m     = subj_obj.max_marks if subj_obj.max_marks is not None else 100
                 # SCSSV 5th–8th: these subjects have actual marks (NOT grade-only).
                 # Grade-only applies to SCSSV only from 9th class onwards.
