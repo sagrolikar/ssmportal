@@ -87,6 +87,8 @@
         .fee-tbl { width: 100%; border-collapse: collapse; font-size: 14px; margin-top: 5px; }
         .fee-tbl td { padding: 7px 10px; border: 1px solid #bbb; }
         .fee-tbl td:first-child { font-weight: 600; width: 65%; }
+        /* 9th class fee table compact */
+        .fee-tbl-9th td { padding: 4px 8px !important; }
 
         /* ── Signatures ── */
         .sig-wrap { padding: 5px 8px; border-top: 1px solid #ddd; }
@@ -228,22 +230,22 @@
     </table>
     </div>
     <div class="result-wrap">
-        <div class="result-title" {% if is_9th %}style="font-size:16px; margin-bottom:6px;"{% endif %}>Result:
+        <div class="result-title" {% if is_9th %}style="font-size:14px; margin-bottom:4px;"{% endif %}>Result:
             {% if student.exam_type == 'प्रथम सत्र परीक्षा' %}First Term Exam.
             {% elif student.exam_type == 'द्वितीय सत्र परीक्षा' %}Second Term Exam.
             {% else %}Term Exam.{% endif %}
         </div>
-        <table class="result-tbl" {% if is_9th %}style="font-size:16px;"{% endif %}><tbody>
+        <table class="result-tbl" {% if is_9th %}style="font-size:14px;"{% endif %}><tbody>
             <tr><td>Pass/Fail:</td><td>{{ student.pass_fail_result or 'N/A' }}</td></tr>
             <tr><td>Percentage:</td><td>{{ student.percentage }}%</td></tr>
             <tr><td>Division:</td><td>{{ student.division_result or 'N/A' }}</td></tr>
             <tr><td>Rank:</td><td>{{ student.rank or 'N/A' }}</td></tr>
         </tbody></table>
-        <div class="grade-scale" {% if is_9th %}style="font-size:13px; margin:6px 0; padding:5px 8px;"{% endif %}>
+        <div class="grade-scale" {% if is_9th %}style="font-size:11px; margin:4px 0; padding:4px 6px;"{% endif %}>
             <span>A1: 91-100%</span><span>A2: 81-90%</span><span>B1: 71-80%</span>
             <span>B2: 61-70%</span><span>C1: 51-60%</span><span>C2: 41-50%</span><span>D: Below 41%</span>
         </div>
-        <table class="fee-tbl" {% if is_9th %}style="font-size:16px; margin-top:10px;"{% endif %}><tbody>
+        <table class="fee-tbl {% if is_9th %}fee-tbl-9th{% endif %}" {% if is_9th %}style="font-size:13px; margin-top:4px;"{% endif %}><tbody>
             <tr><td>1) शाळा सुरू दिनांक :</td><td>15 जून 2026</td></tr>
             <tr><td>2) राहिलेली Fee :</td><td>&nbsp;</td></tr>
             <tr><td>3) मागील वर्गाची राहिलेली Fee :</td><td>&nbsp;</td></tr>
