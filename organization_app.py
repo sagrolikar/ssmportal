@@ -6971,14 +6971,17 @@ def sanchyika_all_pdf():
                 subjects_set.add(en_k)
 
         # 5th class: EVS1 + EVS2 → EVS  (English medium analogue of परिसर अ.१+२ → परिसर अ.)
+        # Both EVS1 and EVS2 marks are SUMMED (same as progress card combining).
         if std_name == '5th':
             for md in [first_md, second_md]:
                 evs1 = md.pop('EVS1', None)
                 evs2 = md.pop('EVS2', None)
                 if evs1 or evs2:
-                    if 'EVS' not in md:
-                        # Use whichever has marks (prefer combined)
-                        md['EVS'] = evs1 if evs1 else evs2
+                    merged = _merge_marks(evs1, evs2)   # sum all mark columns from both parts
+                    if 'EVS' in md:
+                        md['EVS'] = _merge_marks(md['EVS'], merged)
+                    else:
+                        md['EVS'] = merged
             for _bad in ('EVS1', 'EVS2'):
                 subjects_set.discard(_bad)
             if any('EVS' in md for md in [first_md, second_md]):
