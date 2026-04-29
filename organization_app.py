@@ -9757,22 +9757,12 @@ def sankalit_combined_print():
         def _snorm(k):
             return k.strip()
 
-    # Grade-only subjects — skip when computing numeric totals
-    _grade_only_subj = {'Art', 'Work Experience', 'Physical Education',
-                        'कला', 'कार्यानुभव', 'शा. शिक्षण', 'शारीरिक शिक्षण'}
-
-    # ── Subject max_marks from Subject Management ──
+    # ── Subject max_marks from Subject Management (for per-subject lookup only) ──
     subj_recs = Subject.query.filter_by(standard=standard, department=dept_code).all()
     max_per_subj = {_snorm(s.name): (s.max_marks or 100) for s in subj_recs}
 
     def _max(subj):
         return max_per_subj.get(_snorm(subj), 100)
-
-    # ── Class-level total max (same for every student; from Subject table, skip grade-only) ──
-    class_max_from_sm = sum(
-        (s.max_marks or 100) for s in subj_recs
-        if _snorm(s.name) not in _grade_only_subj
-    ) or None  # None if no subjects defined in SM
 
     # ── Fetch term marks ──
     first_recs  = FirstTermMarks.query.filter(and_(
@@ -9801,8 +9791,6 @@ def sankalit_combined_print():
         return students[roll]
 
     for m in first_recs:
-        if _snorm(m.subject) in _grade_only_subj:
-            continue   # grade-only: skip from numeric total
         roll = str(int(m.roll_no)) if str(m.roll_no).isdigit() else str(m.roll_no)
         d = _get(roll, m.name or '')
         mx = _max(m.subject)
@@ -9811,8 +9799,6 @@ def sankalit_combined_print():
             d['first_sum'] += m.marks
 
     for m in second_recs:
-        if _snorm(m.subject) in _grade_only_subj:
-            continue   # grade-only: skip from numeric total
         roll = str(int(m.roll_no)) if str(m.roll_no).isdigit() else str(m.roll_no)
         d = _get(roll, m.name or '')
         mx = _max(m.subject)
@@ -9844,32 +9830,29 @@ def sankalit_combined_print():
         print(f"⚠️ sankalit_combined: StudentData lookup failed: {_e}")
 
     # ── Calculate actual marks / totals ──
-    # Use class-level fixed max from Subject Management if available;
-    # fallback to per-student max (now normalised so should be correct)
-    # For the denominator use each student's own per-term max (they're all equal in a class)
+    # average = (first_sum + second_sum) / 2  (as requested)
+    # pass if average >= 35% of term_max (per-student accumulated max)
     rows = []
     for roll, d in students.items():
         first_marks  = round(d['first_sum'],  2)
         second_marks = round(d['second_sum'], 2)
-        # Use SM class max if defined; otherwise fall back to accumulated max
-        eff_first_max  = class_max_from_sm if class_max_from_sm else (d['first_max'] or 100)
-        eff_second_max = class_max_from_sm if class_max_from_sm else (d['second_max'] or 100)
-        total          = round(first_marks + second_marks, 2)
-        total_max      = eff_first_max + eff_second_max
-        avg            = round(total / total_max * 100, 2) if total_max > 0 else 0
-        result = 'पास' if avg >= 35 else 'नापास'
+        term_max_stu = d['first_max'] or 100   # per-student term max (same for all students in class)
+        total        = round(first_marks + second_marks, 2)
+        avg          = round(total / 2, 2)     # divide by 2 as requested
+        # pass if avg >= 35% of term_max (e.g., term_max=600 → pass if avg >= 210)
+        pass_threshold = round(term_max_stu * 0.35, 2)
+        result = 'पास' if avg >= pass_threshold else 'नापास'
         rows.append({
-            'roll_no':     roll,
-            'name':        d['name'],
-            'first_pct':   first_marks,
-            'second_pct':  second_marks,
-            'first_max':   eff_first_max,
-            'second_max':  eff_second_max,
-            'total':       total,
-            'total_max':   total_max,
-            'avg':         avg,
-            'result':      result,
-            'rank':        0,
+            'roll_no':    roll,
+            'name':       d['name'],
+            'first_pct':  first_marks,
+            'second_pct': second_marks,
+            'first_max':  term_max_stu,
+            'second_max': d['second_max'] or 100,
+            'total':      total,
+            'avg':        avg,
+            'result':     result,
+            'rank':       0,
         })
 
     # Sort by roll_no for display
@@ -9895,7 +9878,9 @@ def sankalit_combined_print():
         school_address = 'श्री छत्रपती शिवाजी हायस्कूल व ज्युनिअर कॉलेज, शारदानगर सागरोळी ता. बिलोली जि. नांदेड 431731'
 
     from datetime import datetime as _dt
-    _term_max = class_max_from_sm or (rows[0]['first_max'] if rows else 0)
+    # term_max for column header: use the most common first_max across students
+    from collections import Counter as _Counter
+    _term_max = _Counter(r['first_max'] for r in rows).most_common(1)[0][0] if rows else 0
     return render_template('sankalit_combined_print.html',
         students    = rows,
         class_name  = class_name,
