@@ -544,6 +544,34 @@ class DefaultSubjectConfig(db.Model):
 with app.app_context():
     db.create_all()
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    # ── Migration: ensure _subject_unique_constraint includes 'department' ──────
+    # Old production DBs had the constraint without 'department', causing cross-school
+    # conflicts when two schools try to add the same subject name for the same class.
+    try:
+        from sqlalchemy import text
+        with db.engine.connect() as _conn:
+            # Check if constraint exists WITHOUT department by inspecting its columns
+            _chk = _conn.execute(text("""
+                SELECT COUNT(*) FROM information_schema.constraint_column_usage
+                WHERE constraint_name = '_subject_unique_constraint'
+                  AND column_name = 'department'
+                  AND table_name = 'subjects'
+            """)).scalar()
+            if _chk == 0:
+                # Constraint missing 'department' — drop and recreate
+                _conn.execute(text(
+                    "ALTER TABLE subjects DROP CONSTRAINT IF EXISTS _subject_unique_constraint"
+                ))
+                _conn.execute(text(
+                    "ALTER TABLE subjects ADD CONSTRAINT _subject_unique_constraint "
+                    "UNIQUE (name, standard, division, exam_type, department)"
+                ))
+                _conn.commit()
+                print("✅ subjects unique constraint migrated to include department")
+            else:
+                print("✅ subjects unique constraint already includes department")
+    except Exception as _mig_err:
+        print(f"⚠️  subjects constraint migration skipped: {_mig_err}")
 
 # AUTOMATIC BACKUP SYSTEM FUNCTIONS
 def trigger_auto_backup():
