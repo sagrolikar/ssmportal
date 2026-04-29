@@ -9712,6 +9712,150 @@ def sankalit_ahwal_print():
                          teacher_name=teacher_name,
                          school_name=school_name)
 
+@app.route('/school-reports/sankalit-combined-print')
+def sankalit_combined_print():
+    """संकलित अहवाल (Combined) — 9th/10th class: both terms total, average, result, rank"""
+    if not session.get('teacher_logged_in'):
+        return redirect('/teacher-login')
+
+    class_name = request.args.get('class', session.get('teacher_class', '9th A'))
+    dept_code  = session.get('teacher_department', 'SCSHS')
+
+    match = re.match(r'(\d+)(?:st|nd|rd|th)?\s*([A-Z])', class_name)
+    if not match:
+        return "Invalid class format", 400
+    standard = match.group(1) + 'th'
+    division  = match.group(2)
+
+    from sqlalchemy import and_
+
+    # ── Subject max_marks from Subject Management ──
+    subj_recs = Subjects.query.filter_by(standard=standard, department=dept_code).all()
+    max_per_subj = {s.name: (s.max_marks or 100) for s in subj_recs}
+
+    def _max(subj):
+        return max_per_subj.get(subj, 100)
+
+    # ── Fetch term marks ──
+    first_recs  = FirstTermMarks.query.filter(and_(
+        FirstTermMarks.standard == standard,
+        FirstTermMarks.division == division,
+        FirstTermMarks.department == dept_code
+    )).all()
+    second_recs = SecondTermMarks.query.filter(and_(
+        SecondTermMarks.standard == standard,
+        SecondTermMarks.division == division,
+        SecondTermMarks.department == dept_code
+    )).all()
+
+    # ── Build per-student aggregates ──
+    students = {}   # roll_no(str) → dict
+
+    def _get(roll, name=''):
+        if roll not in students:
+            students[roll] = {
+                'name': name or '',
+                'first_sum': 0, 'first_max': 0,
+                'second_sum': 0, 'second_max': 0,
+            }
+        if name and not students[roll]['name']:
+            students[roll]['name'] = name
+        return students[roll]
+
+    for m in first_recs:
+        roll = str(int(m.roll_no)) if str(m.roll_no).isdigit() else str(m.roll_no)
+        d = _get(roll, m.name or '')
+        mx = _max(m.subject)
+        d['first_max'] += mx
+        if m.marks is not None and m.marks != -1:
+            d['first_sum'] += m.marks
+
+    for m in second_recs:
+        roll = str(int(m.roll_no)) if str(m.roll_no).isdigit() else str(m.roll_no)
+        d = _get(roll, m.name or '')
+        mx = _max(m.subject)
+        d['second_max'] += mx
+        if m.marks is not None and m.marks != -1:
+            d['second_sum'] += m.marks
+
+    if not students:
+        return "या वर्गात कोणतेही गुण सापडले नाहीत.", 404
+
+    # ── Try to fill missing names from StudentData ──
+    try:
+        _sd_rec = StudentData.query.filter_by(
+            class_name=f"{standard} {division}", department=dept_code, is_active=True
+        ).first()
+        if not _sd_rec:
+            _sd_rec = StudentData.query.filter_by(class_name=f"{standard} {division}", is_active=True).first()
+        if _sd_rec and _sd_rec.student_json_data:
+            import json as _j
+            for stu in _j.loads(_sd_rec.student_json_data):
+                rno = str(stu.get('roll_no', '')).strip()
+                if not rno: continue
+                rno = str(int(rno)) if rno.isdigit() else rno
+                if rno in students and not students[rno]['name']:
+                    students[rno]['name'] = (
+                        stu.get('marathi_name') or stu.get('english_name') or stu.get('name') or ''
+                    )
+    except Exception as _e:
+        print(f"⚠️ sankalit_combined: StudentData lookup failed: {_e}")
+
+    # ── Calculate percentages / totals ──
+    rows = []
+    for roll, d in students.items():
+        first_pct  = round(d['first_sum']  / d['first_max']  * 100, 2) if d['first_max']  > 0 else 0
+        second_pct = round(d['second_sum'] / d['second_max'] * 100, 2) if d['second_max'] > 0 else 0
+        total = round(first_pct + second_pct, 2)   # out of 200
+        avg   = round(total / 2, 2)                 # out of 100
+        result = 'पास' if avg >= 35 else 'नापास'
+        rows.append({
+            'roll_no': roll,
+            'name':    d['name'],
+            'first_pct':  first_pct,
+            'second_pct': second_pct,
+            'total':  total,
+            'avg':    avg,
+            'result': result,
+            'rank':   0,
+        })
+
+    # Sort by roll_no for display
+    rows.sort(key=lambda x: int(x['roll_no']) if str(x['roll_no']).isdigit() else 999)
+
+    # ── Assign ranks (by avg descending; ties share same rank) ──
+    sorted_by_avg = sorted(rows, key=lambda x: x['avg'], reverse=True)
+    rank = 1
+    for i, r in enumerate(sorted_by_avg):
+        if i > 0 and r['avg'] < sorted_by_avg[i-1]['avg']:
+            rank = i + 1
+        r['rank'] = rank
+
+    # ── School info ──
+    if dept_code == 'SCSSV':
+        school_name    = 'संस्कृति संवर्धन मंडळ'
+        school_address = 'Rajarshi Shri Chhatrapati Shahu Sainiki Vidyalay Shardanagar, Sagroli Dist. Nanded 431731'
+    elif dept_code == 'JBS':
+        school_name    = 'संस्कृति संवर्धन मंडळ'
+        school_address = 'श्री छत्रपती शिवाजी जुनियर बेसिक स्कूल, सागरोळी ता. बिलोली जि. नांदेड 431731'
+    else:
+        school_name    = 'संस्कृति संवर्धन मंडळ'
+        school_address = 'श्री छत्रपती शिवाजी हायस्कूल व ज्युनिअर कॉलेज, शारदानगर सागरोळी ता. बिलोली जि. नांदेड 431731'
+
+    from datetime import datetime as _dt
+    return render_template('sankalit_combined_print.html',
+        students    = rows,
+        class_name  = class_name,
+        standard    = standard,
+        division    = division,
+        dept_code   = dept_code,
+        school_name    = school_name,
+        school_address = school_address,
+        print_date  = _dt.now().strftime('%d/%m/%Y'),
+        year        = '2025-26',
+    )
+
+
 @app.route('/school-reports/comprehensive-class-report-pdf')
 def generate_comprehensive_class_report():
     """Generate Comprehensive Class Report PDF like in user's screenshot"""

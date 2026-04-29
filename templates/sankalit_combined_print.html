@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="mr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>संकलित अहवाल - {{ class_name }}</title>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Noto Sans Devanagari', Arial, sans-serif;
+            font-size: 13px;
+            background: #fff;
+            color: #000;
+        }
+        .print-controls {
+            background: #1a237e;
+            color: #fff;
+            padding: 10px 20px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .print-controls button {
+            background: #fff;
+            color: #1a237e;
+            border: none;
+            border-radius: 6px;
+            padding: 6px 18px;
+            font-size: 14px;
+            font-family: inherit;
+            cursor: pointer;
+            font-weight: 600;
+        }
+        .print-controls button:hover { background: #e8eaf6; }
+        .print-controls .title { font-size: 16px; font-weight: 700; flex: 1; text-align: center; }
+
+        .page {
+            width: 100%;
+            max-width: 960px;
+            margin: 18px auto;
+            padding: 20px 28px;
+            background: #fff;
+        }
+
+        .header { text-align: center; margin-bottom: 14px; border-bottom: 2px solid #1a237e; padding-bottom: 10px; }
+        .header h2 { font-size: 17px; font-weight: 700; color: #1a237e; }
+        .header .school-address { font-size: 13px; color: #333; margin: 3px 0; }
+        .header h3 { font-size: 15px; font-weight: 700; margin-top: 6px; }
+        .header .meta { font-size: 13px; margin-top: 4px; color: #444; }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+        }
+        th, td {
+            border: 1px solid #555;
+            padding: 5px 7px;
+            text-align: center;
+            vertical-align: middle;
+        }
+        thead tr:first-child th {
+            background: #1a237e;
+            color: #fff;
+            font-size: 13px;
+        }
+        thead tr:last-child th {
+            background: #e8eaf6;
+            font-size: 12px;
+        }
+        td.name-col { text-align: left; }
+        tbody tr:nth-child(even) { background: #f5f5f5; }
+        tbody tr:hover { background: #e3f2fd; }
+
+        .pass  { color: #1b5e20; font-weight: 700; }
+        .fail  { color: #b71c1c; font-weight: 700; }
+        .rank-badge {
+            display: inline-block;
+            background: #1a237e;
+            color: #fff;
+            border-radius: 12px;
+            padding: 1px 8px;
+            font-size: 12px;
+            font-weight: 700;
+        }
+        .rank-1  { background: #f57f17; }
+        .rank-2  { background: #616161; }
+        .rank-3  { background: #4e342e; }
+
+        tfoot td {
+            background: #e8eaf6;
+            font-weight: 700;
+            font-size: 13px;
+        }
+
+        .signatures {
+            margin-top: 30px;
+            display: flex;
+            justify-content: space-between;
+        }
+        .sig-block { text-align: center; }
+        .sig-line { border-top: 1px solid #555; width: 160px; margin: 0 auto 4px auto; }
+
+        .print-date { text-align: right; font-size: 11px; color: #888; margin-top: 8px; }
+
+        @media print {
+            .print-controls { display: none !important; }
+            .page { margin: 0; padding: 14px 18px; max-width: 100%; }
+            body { font-size: 12px; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="print-controls no-print">
+    <button onclick="window.print()">🖨️ Print / PDF Save</button>
+    <span class="title">संकलित अहवाल — {{ class_name }}</span>
+    <button onclick="window.close()">✕ बंद करा</button>
+</div>
+
+<div class="page">
+    <div class="header">
+        <h2>{{ school_name }}</h2>
+        <div class="school-address">{{ school_address }}</div>
+        <h3>संकलित अहवाल — {{ year }} &nbsp;|&nbsp; वर्ग: {{ standard }} &nbsp; तुकडी: {{ division }}</h3>
+        <div class="meta">प्रथम सत्र + द्वितीय सत्र एकत्रित गुणपत्रक</div>
+    </div>
+
+    <table>
+        <thead>
+            <tr>
+                <th rowspan="2">क्र.</th>
+                <th rowspan="2">विद्यार्थ्याचे नाव</th>
+                <th colspan="2">सत्र गुण (प्रत्येकी /१००)</th>
+                <th rowspan="2">अ+ब<br>एकूण<br>/२००</th>
+                <th rowspan="2">सरासरी<br>/१००</th>
+                <th rowspan="2">निकाल</th>
+                <th rowspan="2">क्रमांक<br>/ Rank</th>
+            </tr>
+            <tr>
+                <th>प्रथम सत्र (अ)</th>
+                <th>द्वितीय सत्र (ब)</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for s in students %}
+            <tr>
+                <td>{{ loop.index }}</td>
+                <td class="name-col">{{ s.name }}</td>
+                <td>{{ s.first_pct }}</td>
+                <td>{{ s.second_pct }}</td>
+                <td><strong>{{ s.total }}</strong></td>
+                <td><strong>{{ s.avg }}</strong></td>
+                <td class="{{ 'pass' if s.result == 'पास' else 'fail' }}">{{ s.result }}</td>
+                <td>
+                    <span class="rank-badge rank-{{ s.rank }}">{{ s.rank }}</span>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+        <tfoot>
+            <tr>
+                <td colspan="2">एकूण विद्यार्थी: {{ students | length }}</td>
+                <td>—</td>
+                <td>—</td>
+                <td>—</td>
+                <td>—</td>
+                <td>
+                    पास: {{ students | selectattr('result', 'equalto', 'पास') | list | length }} /
+                    नापास: {{ students | selectattr('result', 'equalto', 'नापास') | list | length }}
+                </td>
+                <td>—</td>
+            </tr>
+        </tfoot>
+    </table>
+
+    <div class="signatures">
+        <div class="sig-block">
+            <div class="sig-line"></div>
+            <div>वर्ग शिक्षक</div>
+        </div>
+        <div class="sig-block">
+            <div class="sig-line"></div>
+            <div>पर्यवेक्षक</div>
+        </div>
+        <div class="sig-block">
+            <div class="sig-line"></div>
+            <div>मुख्याध्यापक</div>
+        </div>
+    </div>
+
+    <div class="print-date">Generated: {{ print_date }}</div>
+</div>
+
+</body>
+</html>

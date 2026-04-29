@@ -235,6 +235,11 @@
                                 <button class="btn btn-info btn-lg" onclick="openSankalitAhwal('first')">
                                     <i class="fas fa-file-pdf me-2"></i>संकलित अहवाल प्रथम सत्र
                                 </button>
+                                {% if teacher_class and (teacher_class.startswith('9th') or teacher_class.startswith('10th') or teacher_class.startswith('11th') or teacher_class.startswith('12th')) %}
+                                <button class="btn btn-dark btn-lg" onclick="openSankalitCombined()">
+                                    <i class="fas fa-chart-bar me-2"></i>संकलित अहवाल (अ+ब एकूण)
+                                </button>
+                                {% endif %}
                             </div>
                         </div>
                         
@@ -500,6 +505,11 @@
                                 <button class="btn btn-info btn-lg" onclick="openSankalitAhwal('second')">
                                     <i class="fas fa-file-pdf me-2"></i>संकलित अहवाल द्वितीय सत्र
                                 </button>
+                                {% if teacher_class and (teacher_class.startswith('9th') or teacher_class.startswith('10th') or teacher_class.startswith('11th') or teacher_class.startswith('12th')) %}
+                                <button class="btn btn-dark btn-lg" onclick="openSankalitCombined()">
+                                    <i class="fas fa-chart-bar me-2"></i>संकलित अहवाल (अ+ब एकूण)
+                                </button>
+                                {% endif %}
                             </div>
                         </div>
                         
@@ -1042,6 +1052,14 @@
             const url = `/school-reports/sankalit-ahwal-print?class=${encodeURIComponent(teacherClass)}&term=${term}`;
             window.open(url, '_blank');
             console.log(`✅ Opening संकलित अहवाल for ${term} term in new window`);
+        }
+
+        // Function to open combined संकलित अहवाल (अ+ब) — 9th/10th class both terms
+        function openSankalitCombined() {
+            const teacherClass = window.teacherClass || '{{ teacher_class }}';
+            const url = `/school-reports/sankalit-combined-print?class=${encodeURIComponent(teacherClass)}`;
+            window.open(url, '_blank');
+            console.log(`✅ Opening combined संकलित अहवाल (अ+ब) in new window`);
         }
         
         // REMOVED: Duplicate function definition
