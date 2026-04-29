@@ -8524,13 +8524,13 @@ def class_progress_pdf():
         }
         # Marathi script → English name mapping (marks may be stored in Marathi script
         # but Subject Management uses English names for RSCSSV English medium school)
+        # NOTE: कला/कार्यानुभव/शा.शिक्षण intentionally excluded — SM may use Marathi names
+        # for these grade-only subjects even in RSCSSV; renaming breaks the SM lookup.
         _mr_to_en = {
             'मराठी': 'Marathi', 'हिंदी': 'Hindi', 'इंग्रजी': 'English',
             'इंग्लिश': 'English', 'गणित': 'Mathematics', 'विज्ञान': 'Science',
             'इतिहास': 'History', 'भूगोल': 'Geography', 'संस्कृत': 'Sanskrit',
             'इतिहास व भूगोल': 'History & Geography',
-            'कला': 'Art', 'कार्यानुभव': 'Work Experience',
-            'शा. शिक्षण': 'Physical Education', 'शारीरिक शिक्षण': 'Physical Education',
         }
         def _pc_norm(k):
             k = k.strip().rstrip('.')
@@ -8638,10 +8638,15 @@ def class_progress_pdf():
                     if _orig in marks_dict and _alias not in marks_dict:
                         marks_dict[_alias] = marks_dict[_orig]
 
+            # Grade-only subjects apply to ALL classes (5th–12th), not just 9th-10th
+            _go_all = {'कला', 'कार्यानुभव', 'शा. शिक्षण', 'शारीरिक शिक्षण',
+                       'Art', 'Work Experience', 'Physical Education', 'Phy. Education',
+                       'Health & Physical Education', 'Health and Physical Education'}
+
             for subj_obj in subj_list:
                 subj_name = subj_obj.name
                 max_m     = subj_obj.max_marks if subj_obj.max_marks is not None else 100
-                is_go     = is_9_10 and subj_name in _go_subjs
+                is_go     = subj_name in _go_all or (is_9_10 and subj_name in _go_subjs)
                 raw       = marks_dict.get(subj_name)
                 # Normalized fallback: try strip+lowercase match if exact match fails
                 if raw is None:
