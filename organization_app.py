@@ -8457,6 +8457,14 @@ def class_progress_pdf():
     first_subj_list  = get_subject_list_for_term('first')
     second_subj_list = get_subject_list_for_term('second')
 
+    # ── Sort second_subj_list to match first_subj_list subject order ──────────
+    if first_subj_list and second_subj_list:
+        _first_name_order = {s.name: i for i, s in enumerate(first_subj_list)}
+        second_subj_list = sorted(
+            second_subj_list,
+            key=lambda s: _first_name_order.get(s.name, len(_first_name_order))
+        )
+
     # ── Batch-load marks for the whole class ──────────────────────────────────
     def batch_load_marks(term):
         """Returns {roll_no(str): {subject: value_or_dict}}
@@ -8570,10 +8578,15 @@ def class_progress_pdf():
 
         if subj_list:
             # Pre-process marks_dict: 'परिसर अ.१ व २' (pre-combined second-term variant) →
-            # map to 'परिसर अ.१' so the Subject Management lookup finds it
+            # map to 'परिसर अ.१' so the Subject Management lookup finds it.
+            # Also fill 'परिसर अ.२' = 0 so the combining formula (p1+p2) still runs
+            # and produces the correct combined max_marks from both SM entries.
             if standard == '5th' and 'परिसर अ.१ व २' in marks_dict and 'परिसर अ.१' not in marks_dict:
                 marks_dict = dict(marks_dict)
                 marks_dict['परिसर अ.१'] = marks_dict['परिसर अ.१ व २']
+                if 'परिसर अ.२' not in marks_dict:
+                    # Placeholder so parisar_2 is set → combined max_marks = p1_max + p2_max
+                    marks_dict['परिसर अ.२'] = {'marks': 0, 'grade': ''} if isinstance(marks_dict['परिसर अ.१'], dict) else 0
             # Bidirectional alias: पर्यावरण अ. ↔ परिसर अ. (same subject, named differently in some divisions)
             if standard == '5th':
                 marks_dict = dict(marks_dict)
@@ -8587,6 +8600,19 @@ def class_progress_pdf():
                         marks_dict[_prs] = marks_dict[_pv]
                     if _prs in marks_dict and _pv not in marks_dict:
                         marks_dict[_pv] = marks_dict[_prs]
+                # Cross-language aliases: EVS1/EVS2 ↔ परिसर अ.१/परिसर अ.२
+                # (Subject Management may use English names, DB may store Marathi or vice versa)
+                _evs_cross = [
+                    ('EVS1',  'परिसर अ.१'), ('EVS 1', 'परिसर अ.१'), ('EVS-1', 'परिसर अ.१'),
+                    ('EVS2',  'परिसर अ.२'), ('EVS 2', 'परिसर अ.२'), ('EVS-2', 'परिसर अ.२'),
+                    ('EVS1',  'पर्यावरण अ.१'), ('EVS 1', 'पर्यावरण अ.१'),
+                    ('EVS2',  'पर्यावरण अ.२'), ('EVS 2', 'पर्यावरण अ.२'),
+                ]
+                for _en, _mr in _evs_cross:
+                    if _en in marks_dict and _mr not in marks_dict:
+                        marks_dict[_mr] = marks_dict[_en]
+                    if _mr in marks_dict and _en not in marks_dict:
+                        marks_dict[_en] = marks_dict[_mr]
             # For 9th-10th: add bidirectional alias for Roman ↔ Arabic Science/Maths variants
             # so SM subjects like 'Science 1' (Arabic) can find canonicalized 'Science I' (Roman) marks
             if is_9_10:
@@ -8606,6 +8632,13 @@ def class_progress_pdf():
                 max_m     = subj_obj.max_marks if subj_obj.max_marks is not None else 100
                 is_go     = is_9_10 and subj_name in _go_subjs
                 raw       = marks_dict.get(subj_name)
+                # Normalized fallback: try strip+lowercase match if exact match fails
+                if raw is None:
+                    _sn_norm = subj_name.strip().lower()
+                    for _mk, _mv in marks_dict.items():
+                        if _mk.strip().lower() == _sn_norm:
+                            raw = _mv
+                            break
                 if raw is None:
                     mv = 0; grade = get_grade(0, max_m) if max_m > 0 else 'N/A'
                 elif isinstance(raw, dict):
@@ -8619,19 +8652,33 @@ def class_progress_pdf():
 
                 mv_int = mv if mv != 'A' else 0
 
-                # ── परिसर / पर्यावरण combining (5th) — both names treated as same subject ──
-                if standard == '5th' and ('परिसर अ.१' in subj_name or 'पर्यावरण अ.१' in subj_name):
+                # ── परिसर / पर्यावरण / EVS combining (5th) — all naming variants treated as same subject ──
+                _is_evs1 = standard == '5th' and (
+                    'परिसर अ.१' in subj_name or 'पर्यावरण अ.१' in subj_name
+                    or subj_name.strip() in ('EVS1', 'EVS 1', 'EVS-1', 'Evs1', 'Evs 1')
+                )
+                _is_evs2 = standard == '5th' and (
+                    'परिसर अ.२' in subj_name or 'पर्यावरण अ.२' in subj_name
+                    or subj_name.strip() in ('EVS2', 'EVS 2', 'EVS-2', 'Evs2', 'Evs 2')
+                )
+                _is_evs_combined = standard == '5th' and subj_name in (
+                    'परिसर अ.१ व २', 'पर्यावरण अ.१ व २', 'EVS', 'Evs'
+                )
+                if _is_evs1:
                     if 'पर्यावरण' in subj_name: parisar_display_name = 'पर्यावरण अ.'
+                    if subj_name.strip().upper().startswith('EVS'): parisar_display_name = 'EVS'
                     if raw is not None:
                         parisar_1 = {'marks': mv_int, 'max_marks': max_m, 'grade': grade}
                     continue
-                elif standard == '5th' and ('परिसर अ.२' in subj_name or 'पर्यावरण अ.२' in subj_name):
+                elif _is_evs2:
                     if 'पर्यावरण' in subj_name: parisar_display_name = 'पर्यावरण अ.'
+                    if subj_name.strip().upper().startswith('EVS'): parisar_display_name = 'EVS'
                     if raw is not None:
                         parisar_2 = {'marks': mv_int, 'max_marks': max_m, 'grade': grade}
                     continue
-                elif standard == '5th' and subj_name in ('परिसर अ.१ व २', 'पर्यावरण अ.१ व २'):
+                elif _is_evs_combined:
                     if 'पर्यावरण' in subj_name: parisar_display_name = 'पर्यावरण अ.'
+                    if subj_name.strip().upper() == 'EVS': parisar_display_name = 'EVS'
                     if raw is not None:
                         parisar_1 = {'marks': mv_int, 'max_marks': max_m, 'grade': grade}
                     continue

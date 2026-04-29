@@ -218,9 +218,10 @@
             {% if not is_9th %}<th style="width:18%;">Grade</th>{% endif %}
         </tr></thead>
         <tbody>
+        {% set _subj_en = {'कला': 'Art', 'कार्यानुभव': 'Work Experience', 'शा. शिक्षण': 'Phy. Education', 'शारीरिक शिक्षण': 'Phy. Education'} %}
         {% for subject in student.subjects %}
         <tr>
-            <td class="subj-name">{{ subject.name }}</td>
+            <td class="subj-name">{{ _subj_en[subject.name] if subject.name in _subj_en else subject.name }}</td>
             {% if is_9th and subject.is_grade_only %}
             <td>Grade</td>
             <td><strong>A</strong></td>
