@@ -8522,8 +8522,19 @@ def class_progress_pdf():
             'Mathmatics': 'Mathematics', 'Maths': 'Mathematics', 'Math': 'Mathematics',
             'Marati': 'Marathi', 'Marthi': 'Marathi',
         }
+        # Marathi script → English name mapping (marks may be stored in Marathi script
+        # but Subject Management uses English names for RSCSSV English medium school)
+        _mr_to_en = {
+            'मराठी': 'Marathi', 'हिंदी': 'Hindi', 'इंग्रजी': 'English',
+            'इंग्लिश': 'English', 'गणित': 'Mathematics', 'विज्ञान': 'Science',
+            'इतिहास': 'History', 'भूगोल': 'Geography', 'संस्कृत': 'Sanskrit',
+            'इतिहास व भूगोल': 'History & Geography',
+            'कला': 'Art', 'कार्यानुभव': 'Work Experience',
+            'शा. शिक्षण': 'Physical Education', 'शारीरिक शिक्षण': 'Physical Education',
+        }
         def _pc_norm(k):
             k = k.strip().rstrip('.')
+            k = _mr_to_en.get(k, k)   # Marathi script → English first
             k = _pc_caps_map.get(k, k)
             k = _pc_typos.get(k, k)
             return k
