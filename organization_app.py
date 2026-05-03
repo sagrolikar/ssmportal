@@ -9714,7 +9714,7 @@ def sankalit_ahwal_print():
 
 @app.route('/school-reports/sankalit-combined-print')
 def sankalit_combined_print():
-    """संकलित अहवाल (Combined) — 9th/10th class: both terms total, average, result, rank"""
+    """संकलित अहवाल — per-subject landscape format (प्रथम + द्वितीय सत्र प्रत्येक विषय)"""
     if not session.get('teacher_logged_in'):
         return redirect('/teacher-login')
 
@@ -9729,24 +9729,18 @@ def sankalit_combined_print():
 
     from sqlalchemy import and_
 
-    # ── Subject name normalisation (same as progress card _pc_norm for SCSSV) ──
+    # ── Subject name normalisation ──
     if dept_code == 'SCSSV':
-        _sc_caps = {
-            'ENGLISH': 'English', 'MARATHI': 'Marathi', 'HINDI': 'Hindi',
-            'MATHEMATICS': 'Mathematics', 'MATHS': 'Mathematics', 'MATH': 'Mathematics',
-            'SCIENCE': 'Science', 'HISTORY': 'History', 'GEOGRAPHY': 'Geography',
-            'SANSKRIT': 'Sanskrit', 'MARTHI': 'Marathi',
-        }
-        _sc_typos = {
-            'Mathmatics': 'Mathematics', 'Maths': 'Mathematics', 'Math': 'Mathematics',
-            'Marati': 'Marathi', 'Marthi': 'Marathi',
-        }
-        _sc_mr_en = {
-            'मराठी': 'Marathi', 'हिंदी': 'Hindi', 'इंग्रजी': 'English',
-            'इंग्लिश': 'English', 'गणित': 'Mathematics', 'विज्ञान': 'Science',
-            'इतिहास': 'History', 'भूगोल': 'Geography', 'संस्कृत': 'Sanskrit',
-            'इतिहास व भूगोल': 'History & Geography',
-        }
+        _sc_caps = {'ENGLISH':'English','MARATHI':'Marathi','HINDI':'Hindi',
+                    'MATHEMATICS':'Mathematics','MATHS':'Mathematics','MATH':'Mathematics',
+                    'SCIENCE':'Science','HISTORY':'History','GEOGRAPHY':'Geography',
+                    'SANSKRIT':'Sanskrit','MARTHI':'Marathi'}
+        _sc_typos = {'Mathmatics':'Mathematics','Maths':'Mathematics','Math':'Mathematics',
+                     'Marati':'Marathi','Marthi':'Marathi'}
+        _sc_mr_en = {'मराठी':'Marathi','हिंदी':'Hindi','इंग्रजी':'English',
+                     'इंग्लिश':'English','गणित':'Mathematics','विज्ञान':'Science',
+                     'इतिहास':'History','भूगोल':'Geography','संस्कृत':'Sanskrit',
+                     'इतिहास व भूगोल':'History & Geography'}
         def _snorm(k):
             k = k.strip().rstrip('.')
             k = _sc_mr_en.get(k, k)
@@ -9754,122 +9748,142 @@ def sankalit_combined_print():
             k = _sc_typos.get(k, k)
             return k
     else:
-        def _snorm(k):
-            return k.strip()
+        def _snorm(k): return k.strip()
 
-    # ── Subject max_marks from Subject Management (for per-subject lookup only) ──
+    # Grade-only subjects — show '-' instead of numeric marks
+    _grade_only = {'Art','Work Experience','Physical Education',
+                   'कला','कार्यानुभव','शा. शिक्षण','शारीरिक शिक्षण'}
+
+    # ── Subject max_marks ──
     subj_recs = Subject.query.filter_by(standard=standard, department=dept_code).all()
     max_per_subj = {_snorm(s.name): (s.max_marks or 100) for s in subj_recs}
-
-    def _max(subj):
-        return max_per_subj.get(_snorm(subj), 100)
+    def _max(subj): return max_per_subj.get(_snorm(subj), 100)
 
     # ── Fetch term marks ──
     first_recs  = FirstTermMarks.query.filter(and_(
-        FirstTermMarks.standard == standard,
-        FirstTermMarks.division == division,
-        FirstTermMarks.department == dept_code
-    )).all()
+        FirstTermMarks.standard==standard,
+        FirstTermMarks.division==division,
+        FirstTermMarks.department==dept_code)).all()
     second_recs = SecondTermMarks.query.filter(and_(
-        SecondTermMarks.standard == standard,
-        SecondTermMarks.division == division,
-        SecondTermMarks.department == dept_code
-    )).all()
+        SecondTermMarks.standard==standard,
+        SecondTermMarks.division==division,
+        SecondTermMarks.department==dept_code)).all()
 
-    # ── Build per-student aggregates ──
-    students = {}   # roll_no(str) → dict
+    # ── Build per-student per-subject data ──
+    stu_data    = {}   # roll → {name, subjects: {subj → {first, second}}}
+    all_subjects = set()
 
-    def _get(roll, name=''):
-        if roll not in students:
-            students[roll] = {
-                'name': name or '',
-                'first_sum': 0, 'first_max': 0,
-                'second_sum': 0, 'second_max': 0,
-            }
-        if name and not students[roll]['name']:
-            students[roll]['name'] = name
-        return students[roll]
+    def _stu(roll, name=''):
+        if roll not in stu_data:
+            stu_data[roll] = {'name': name or '', 'subjects': {}}
+        if name and not stu_data[roll]['name']:
+            stu_data[roll]['name'] = name
+        return stu_data[roll]
 
     for m in first_recs:
+        subj = _snorm(m.subject)
         roll = str(int(m.roll_no)) if str(m.roll_no).isdigit() else str(m.roll_no)
-        d = _get(roll, m.name or '')
-        mx = _max(m.subject)
-        d['first_max'] += mx
-        if m.marks is not None and m.marks != -1:
-            d['first_sum'] += m.marks
+        d = _stu(roll, m.name or '')
+        if subj not in d['subjects']:
+            d['subjects'][subj] = {'first': None, 'second': None}
+        d['subjects'][subj]['first'] = m.marks
+        all_subjects.add(subj)
 
     for m in second_recs:
+        subj = _snorm(m.subject)
         roll = str(int(m.roll_no)) if str(m.roll_no).isdigit() else str(m.roll_no)
-        d = _get(roll, m.name or '')
-        mx = _max(m.subject)
-        d['second_max'] += mx
-        if m.marks is not None and m.marks != -1:
-            d['second_sum'] += m.marks
+        d = _stu(roll, m.name or '')
+        if subj not in d['subjects']:
+            d['subjects'][subj] = {'first': None, 'second': None}
+        d['subjects'][subj]['second'] = m.marks
+        all_subjects.add(subj)
 
-    if not students:
+    if not stu_data:
         return "या वर्गात कोणतेही गुण सापडले नाहीत.", 404
 
-    # ── Try to fill missing names from StudentData ──
+    # ── Fill missing names ──
     try:
-        _sd_rec = StudentData.query.filter_by(
-            class_name=f"{standard} {division}", department=dept_code, is_active=True
-        ).first()
-        if not _sd_rec:
-            _sd_rec = StudentData.query.filter_by(class_name=f"{standard} {division}", is_active=True).first()
-        if _sd_rec and _sd_rec.student_json_data:
+        _sd = StudentData.query.filter_by(
+            class_name=f"{standard} {division}", department=dept_code, is_active=True).first()
+        if not _sd:
+            _sd = StudentData.query.filter_by(
+                class_name=f"{standard} {division}", is_active=True).first()
+        if _sd and _sd.student_json_data:
             import json as _j
-            for stu in _j.loads(_sd_rec.student_json_data):
-                rno = str(stu.get('roll_no', '')).strip()
+            for stu in _j.loads(_sd.student_json_data):
+                rno = str(stu.get('roll_no','')).strip()
                 if not rno: continue
                 rno = str(int(rno)) if rno.isdigit() else rno
-                if rno in students and not students[rno]['name']:
-                    students[rno]['name'] = (
-                        stu.get('marathi_name') or stu.get('english_name') or stu.get('name') or ''
-                    )
+                if rno in stu_data and not stu_data[rno]['name']:
+                    stu_data[rno]['name'] = (stu.get('marathi_name') or
+                                             stu.get('english_name') or
+                                             stu.get('name') or '')
     except Exception as _e:
-        print(f"⚠️ sankalit_combined: StudentData lookup failed: {_e}")
+        print(f"⚠️ sankalit_combined: StudentData failed: {_e}")
 
-    # ── Calculate actual marks / totals ──
-    # average = (first_sum + second_sum) / 2  (as requested)
-    # pass if average >= 35% of term_max (per-student accumulated max)
+    # ── Sort subjects by preferred order ──
+    subj_list = sorted(all_subjects,
+        key=lambda s: _sanchaika_pref_order.index(s)
+                      if s in _sanchaika_pref_order else len(_sanchaika_pref_order))
+
+    # ── Build rows ──
     rows = []
-    for roll, d in students.items():
-        first_marks  = round(d['first_sum'],  2)
-        second_marks = round(d['second_sum'], 2)
-        term_max_stu = d['first_max'] or 100   # per-student term max (same for all students in class)
-        total        = round(first_marks + second_marks, 2)
-        avg          = round(total / 2, 2)     # divide by 2 as requested
-        # pass if avg >= 35% of term_max (e.g., term_max=600 → pass if avg >= 210)
-        pass_threshold = round(term_max_stu * 0.35, 2)
-        result = 'पास' if avg >= pass_threshold else 'नापास'
+    for roll, d in stu_data.items():
+        subj_cells = []
+        grand_first = grand_second = grand_max = 0
+
+        for subj in subj_list:
+            sd  = d['subjects'].get(subj, {})
+            fm  = sd.get('first')
+            sm  = sd.get('second')
+            mx  = _max(subj)
+            is_go = (subj in _grade_only) or (fm == -1) or (sm == -1)
+
+            if is_go:
+                subj_cells.append({'first':'-','second':'-','total':'-','avg':'-','result':'-','grade_only':True})
+                continue
+
+            f = fm if (fm is not None and fm != -1) else 0
+            s = sm if (sm is not None and sm != -1) else 0
+            tot = f + s
+            avg = round(tot / 2, 1)
+            result = 'पास' if avg >= round(mx * 0.35, 1) else 'नापास'
+            subj_cells.append({'first':f,'second':s,'total':tot,'avg':avg,'result':result,'grade_only':False})
+            grand_first  += f
+            grand_second += s
+            grand_max    += mx
+
+        grand_total  = grand_first + grand_second
+        grand_avg    = round(grand_total / 2, 1)
+        grand_result = 'पास' if (grand_max == 0 or grand_avg >= round(grand_max * 0.35, 1)) else 'नापास'
+
         rows.append({
-            'roll_no':    roll,
-            'name':       d['name'],
-            'first_pct':  first_marks,
-            'second_pct': second_marks,
-            'first_max':  term_max_stu,
-            'second_max': d['second_max'] or 100,
-            'total':      total,
-            'avg':        avg,
-            'result':     result,
-            'rank':       0,
+            'roll_no':      roll,
+            'name':         d['name'],
+            'subjects':     subj_cells,
+            'grand_first':  grand_first,
+            'grand_second': grand_second,
+            'grand_total':  grand_total,
+            'grand_avg':    grand_avg,
+            'grand_max':    grand_max,
+            'grand_result': grand_result,
+            'rank':         0,
         })
 
-    # Sort by roll_no for display
     rows.sort(key=lambda x: int(x['roll_no']) if str(x['roll_no']).isdigit() else 999)
 
-    # ── Assign ranks (by avg descending; ties share same rank) ──
-    sorted_by_avg = sorted(rows, key=lambda x: x['avg'], reverse=True)
+    # ── Assign ranks (by grand_avg descending) ──
+    sorted_by_avg = sorted(rows, key=lambda x: x['grand_avg'], reverse=True)
     rank = 1
     for i, r in enumerate(sorted_by_avg):
-        if i > 0 and r['avg'] < sorted_by_avg[i-1]['avg']:
+        if i > 0 and r['grand_avg'] < sorted_by_avg[i-1]['grand_avg']:
             rank = i + 1
         r['rank'] = rank
 
     # ── School info ──
     if dept_code == 'SCSSV':
         school_name    = 'संस्कृति संवर्धन मंडळ'
-        school_address = 'Rajarshi Shri Chhatrapati Shahu Sainiki Vidyalay Shardanagar, Sagroli Dist. Nanded 431731'
+        school_address = 'Rajarshi Shri Chhatrapati Shahu Sainiki Vidyalay, Shardanagar, Sagroli Dist. Nanded 431731'
     elif dept_code == 'JBS':
         school_name    = 'संस्कृति संवर्धन मंडळ'
         school_address = 'श्री छत्रपती शिवाजी जुनियर बेसिक स्कूल, सागरोळी ता. बिलोली जि. नांदेड 431731'
@@ -9878,20 +9892,17 @@ def sankalit_combined_print():
         school_address = 'श्री छत्रपती शिवाजी हायस्कूल व ज्युनिअर कॉलेज, शारदानगर सागरोळी ता. बिलोली जि. नांदेड 431731'
 
     from datetime import datetime as _dt
-    # term_max for column header: use the most common first_max across students
-    from collections import Counter as _Counter
-    _term_max = _Counter(r['first_max'] for r in rows).most_common(1)[0][0] if rows else 0
     return render_template('sankalit_combined_print.html',
-        students    = rows,
-        class_name  = class_name,
-        standard    = standard,
-        division    = division,
-        dept_code   = dept_code,
+        students       = rows,
+        subjects       = subj_list,
+        class_name     = class_name,
+        standard       = standard,
+        division       = division,
+        dept_code      = dept_code,
         school_name    = school_name,
         school_address = school_address,
-        print_date  = _dt.now().strftime('%d/%m/%Y'),
-        year        = '2025-26',
-        term_max    = _term_max,
+        print_date     = _dt.now().strftime('%d/%m/%Y'),
+        year           = '2025-26',
     )
 
 
