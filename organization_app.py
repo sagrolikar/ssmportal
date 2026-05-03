@@ -9748,7 +9748,20 @@ def sankalit_combined_print():
             k = _sc_typos.get(k, k)
             return k
     else:
-        def _snorm(k): return k.strip()
+        # SCSHS / JBS — Marathi medium: map English subject names → Marathi canonical
+        _scshs_en_to_mr = {
+            'Marathi': 'मराठी', 'Hindi': 'हिंदी', 'English': 'इंग्रजी',
+            'Mathematics': 'गणित', 'Maths': 'गणित', 'Math': 'गणित',
+            'Science': 'विज्ञान', 'History': 'इतिहास', 'Geography': 'भूगोल',
+            'Sanskrit': 'संस्कृत', 'Social Science': 'सा. शास्त्र',
+            'History & Geography': 'इतिहास व भूगोल',
+            'History and Geography': 'इतिहास व भूगोल',
+            'EVS': 'परिसर अ.', 'Environmental Studies': 'परिसर अ.',
+            'Hindi/Sanskrit': 'हिंदी/संस्कृत', 'Hindi / Sanskrit': 'हिंदी/संस्कृत',
+        }
+        def _snorm(k):
+            k = k.strip().rstrip('.')
+            return _scshs_en_to_mr.get(k, k)
 
     # Grade-only subjects — completely excluded from this numeric report
     _grade_only = {'Art','Work Experience','Physical Education',
@@ -9759,14 +9772,9 @@ def sankalit_combined_print():
     import re as _re
     def _canon(k):
         k = k.strip()
-        # Normalize spaces around slash: 'हिंदी / संस्कृत' → 'हिंदी/संस्कृत'
-        k = _re.sub(r'\s*/\s*', '/', k)
-        # Collapse multiple spaces
-        k = _re.sub(r'\s+', ' ', k)
-        # Common SCSHS aliases → canonical name
+        k = _re.sub(r'\s*/\s*', '/', k)   # 'हिंदी / संस्कृत' → 'हिंदी/संस्कृत'
+        k = _re.sub(r'\s+', ' ', k)        # collapse multiple spaces
         _aliases = {
-            'हिंदी/संस्कृत': 'हिंदी/संस्कृत',
-            'हिंदी / संस्कृत': 'हिंदी/संस्कृत',
             'सामाजिक शास्त्र': 'सा. शास्त्र',
             'सा.शास्त्र': 'सा. शास्त्र',
             'सा. शास्त्र.': 'सा. शास्त्र',
