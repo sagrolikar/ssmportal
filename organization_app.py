@@ -9806,20 +9806,48 @@ def sankalit_combined_print():
         r'|\s*-\s*[123])$', _re.UNICODE)
     def _is_part(raw): return bool(_part_re.search(raw.strip().rstrip('.')))
 
-    # ── Subject max_marks ──
-    # Only ADD max for genuine "parts" (भाग १+२); for plain aliases take MAX
+    # Normalize a raw part suffix to a canonical part number ('1', '2', '3')
+    # Handles: गणित भाग १ / Math -1 / Maths II / Science I  → '1' / '2'
+    def _norm_part_id(raw):
+        r = raw.strip().rstrip('.')
+        if _re.search(r'[१]|-\s*1$|\sI$', r): return '1'
+        if _re.search(r'[२]|-\s*2$|\sII$', r): return '2'
+        if _re.search(r'[३]|-\s*3$|\sIII$', r): return '3'
+        m2 = _re.search(r'[१२३]|[Ii]{1,3}$|[123]$', r)
+        return m2.group(0) if m2 else None
+
+    # ── Subject max_marks (part-deduplication mirrors marks logic) ──
     subj_recs = Subject.query.filter_by(standard=standard, department=dept_code).all()
-    max_per_subj = {}
+    # _subj_parts_max[(norm_name, part_id)] → max of max_marks for that exact part
+    # _subj_plain_max[norm_name] → max of max_marks for plain (non-part) entries
+    _subj_parts_max = {}
+    _subj_plain_max = {}
     for _s in subj_recs:
-        _k = _norm_subj(_s.name)
-        _m = _s.max_marks or 100
-        if _k not in max_per_subj:
-            max_per_subj[_k] = _m
-        elif _is_part(_s.name):
-            max_per_subj[_k] += _m   # genuine part — add
+        _k  = _norm_subj(_s.name)
+        _m  = _s.max_marks or 100
+        if _is_part(_s.name):
+            _pid = _norm_part_id(_s.name) or _s.name
+            _pk  = (_k, _pid)
+            _subj_parts_max[_pk] = max(_subj_parts_max.get(_pk, 0), _m)
         else:
-            max_per_subj[_k] = max(max_per_subj[_k], _m)  # alias — keep max
-    def _max(subj): return max_per_subj.get(_norm_subj(subj), 100)
+            _subj_plain_max[_k] = max(_subj_plain_max.get(_k, 0), _m)
+
+    # _part_slots[normalized_subj] = set of canonical part ids seen in MARKS DATA
+    # Populated during the two-pass marks loop below; used in _max()
+    _part_slots = {}
+
+    def _max(subj):
+        _k   = _norm_subj(subj)
+        pids = _part_slots.get(_k, set())
+        if pids:
+            # Parts-based: sum max for each distinct part id seen in marks data
+            return sum(
+                _subj_parts_max.get((_k, pid),
+                    _subj_plain_max.get(_k, 100))   # fallback if part not in Subject table
+                for pid in pids
+            ) or 100
+        else:
+            return _subj_plain_max.get(_k, 100)
 
     # ── Fetch term marks ──
     first_recs  = FirstTermMarks.query.filter(and_(
@@ -9843,13 +9871,19 @@ def sankalit_combined_print():
         return stu_data[roll]
 
     # Two-pass approach:
-    # Pass 1 — collect raw records per (roll, subj, term)
-    # Structure: _raw[roll][subj][term] = {'parts': [marks...], 'plain': [marks...]}
+    # Pass 1 — collect raw records per (roll, subj, term) AND populate _part_slots
+    # Structure:
+    #   _raw[roll][subj][term]['parts'] = {part_id: best_marks}  ← dict, deduped by part id
+    #   _raw[roll][subj][term]['plain'] = [marks...]
     _raw = {}
-    def _raw_add(roll, subj, term, marks_val, is_p):
-        _raw.setdefault(roll, {}).setdefault(subj, {}).setdefault(term, {'parts': [], 'plain': []})
+    def _raw_add(roll, subj, term, marks_val, is_p, raw_subj):
+        _raw.setdefault(roll, {}).setdefault(subj, {}).setdefault(term, {'parts': {}, 'plain': []})
         if is_p:
-            _raw[roll][subj][term]['parts'].append(marks_val)
+            pid = _norm_part_id(raw_subj) or raw_subj   # canonical part id: '1','2','3'
+            _part_slots.setdefault(subj, set()).add(pid)
+            # Keep the max mark seen for this part (handles English+Marathi duplicates)
+            prev = _raw[roll][subj][term]['parts'].get(pid, 0)
+            _raw[roll][subj][term]['parts'][pid] = max(prev, marks_val)
         else:
             _raw[roll][subj][term]['plain'].append(marks_val)
 
@@ -9859,7 +9893,7 @@ def sankalit_combined_print():
             continue
         roll = str(int(m.roll_no)) if str(m.roll_no).isdigit() else str(m.roll_no)
         _stu(roll, m.name or '')
-        _raw_add(roll, subj, 'first', m.marks, _is_part(m.subject))
+        _raw_add(roll, subj, 'first', m.marks, _is_part(m.subject), m.subject)
         all_subjects.add(subj)
 
     for m in second_recs:
@@ -9868,7 +9902,7 @@ def sankalit_combined_print():
             continue
         roll = str(int(m.roll_no)) if str(m.roll_no).isdigit() else str(m.roll_no)
         _stu(roll, m.name or '')
-        _raw_add(roll, subj, 'second', m.marks, _is_part(m.subject))
+        _raw_add(roll, subj, 'second', m.marks, _is_part(m.subject), m.subject)
         all_subjects.add(subj)
 
     # Pass 2 — resolve per-student per-subject: parts take precedence over plain
@@ -9877,14 +9911,20 @@ def sankalit_combined_print():
             if subj not in stu_data[roll]['subjects']:
                 stu_data[roll]['subjects'][subj] = {'first': None, 'second': None}
             for term in ('first', 'second'):
-                td = term_map.get(term, {'parts': [], 'plain': []})
+                td = term_map.get(term, {'parts': {}, 'plain': []})
                 if td['parts']:
-                    # Sum all part records for this student+subject+term
-                    stu_data[roll]['subjects'][subj][term] = sum(td['parts'])
+                    # Sum deduped part marks (e.g. part '1' + part '2')
+                    stu_data[roll]['subjects'][subj][term] = sum(td['parts'].values())
                 elif td['plain']:
                     # No parts — use max of plain records (handles alias duplicates)
                     stu_data[roll]['subjects'][subj][term] = max(td['plain'])
-    print(f"🔍 SANKALIT DEBUG all_subjects: {all_subjects}")
+    # Debug: verify max and marks resolution
+    for _dn in ['गणित','विज्ञान']:
+        print(f"🔍 SANKALIT DEBUG _max({_dn})={_max(_dn)}  _part_slots={_part_slots.get(_dn,'none')}")
+    _first_roll2 = next(iter(stu_data), None)
+    if _first_roll2:
+        for _dn in ['गणित','विज्ञान']:
+            print(f"🔍 SANKALIT DEBUG roll={_first_roll2} {_dn}: {stu_data[_first_roll2]['subjects'].get(_dn)}")
 
     if not stu_data:
         return "या वर्गात कोणतेही गुण सापडले नाहीत.", 404
@@ -9909,18 +9949,6 @@ def sankalit_combined_print():
     except Exception as _e:
         print(f"⚠️ sankalit_combined: StudentData failed: {_e}")
 
-    # ── Debug: print max_marks and first student's marks ──
-    _debug_subjs = ['गणित','विज्ञान','Mathematics','Science']
-    for _ds in _debug_subjs:
-        _dn = _norm_subj(_ds)
-        print(f"🔍 SANKALIT DEBUG max_per_subj[{_dn}] = {max_per_subj.get(_dn,'NOT FOUND')}")
-    _first_roll = next(iter(stu_data), None)
-    if _first_roll:
-        for _ds in _debug_subjs:
-            _dn = _norm_subj(_ds)
-            _sd2 = stu_data[_first_roll]['subjects'].get(_dn)
-            if _sd2:
-                print(f"🔍 SANKALIT DEBUG roll={_first_roll} subj={_dn}: {_sd2}")
 
     # ── Sort subjects by preferred order ──
     subj_list = sorted(all_subjects,
