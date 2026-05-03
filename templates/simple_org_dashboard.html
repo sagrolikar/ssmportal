@@ -821,68 +821,68 @@
                     {% if department.code == 'SANTHA' %}
                     <!-- SANTHA: Ultra-compact department tabs with horizontal scrolling -->
                     <li class="nav-item" role="presentation">
-                        <button class="nav-link ultra-compact-tab" id="purchase-committee-tab" onclick="return checkSanthaPurchaseAccess(event)" type="button" role="tab">
+                        <button class="nav-link ultra-compact-tab" id="purchase-committee-tab" onclick="return checkSanthaPurchaseAccess(event)" type="button" role="tab" title="खरेदी समिती">
                             <i class="fas fa-shopping-cart"></i><br><small>खरेदी</small>
                         </button>
                     </li>
                     <li class="nav-item" role="presentation">
-                        <button class="nav-link ultra-compact-tab" id="construction-dept-tab" onclick="return checkSanthaTabAccess('construction', event)" type="button" role="tab">
+                        <button class="nav-link ultra-compact-tab" id="construction-dept-tab" onclick="return checkSanthaTabAccess('construction', event)" type="button" role="tab" title="बांधकाम विभाग">
                             <i class="fas fa-hard-hat"></i><br><small>बांधकाम</small>
                         </button>
                     </li>
                     <li class="nav-item" role="presentation">
-                        <button class="nav-link ultra-compact-tab" id="housing-dept-tab" onclick="return checkSanthaTabAccess('housing', event)" type="button" role="tab">
+                        <button class="nav-link ultra-compact-tab" id="housing-dept-tab" onclick="return checkSanthaTabAccess('housing', event)" type="button" role="tab" title="वसतीगृह विभाग">
                             <i class="fas fa-home"></i><br><small>वसतीगृह</small>
                         </button>
                     </li>
                     <li class="nav-item" role="presentation">
-                        <button class="nav-link ultra-compact-tab" id="kitchen-dept-tab" onclick="return checkSanthaTabAccess('kitchen', event)" type="button" role="tab">
+                        <button class="nav-link ultra-compact-tab" id="kitchen-dept-tab" onclick="return checkSanthaTabAccess('kitchen', event)" type="button" role="tab" title="भोजन व्यवस्था">
                             <i class="fas fa-utensils"></i><br><small>भोजन</small>
                         </button>
                     </li>
                     <li class="nav-item" role="presentation">
-                        <button class="nav-link ultra-compact-tab" id="hr-dept-tab" onclick="return checkSanthaTabAccess('hr', event)" type="button" role="tab">
+                        <button class="nav-link ultra-compact-tab" id="hr-dept-tab" onclick="return checkSanthaTabAccess('hr', event)" type="button" role="tab" title="मानव संसाधन विभाग">
                             <i class="fas fa-users"></i><br><small>मानव संसाधन</small>
                         </button>
                     </li>
                     <li class="nav-item" role="presentation">
-                        <button class="nav-link ultra-compact-tab" id="action-tracking-tab" onclick="return checkSanthaTabAccess('tracking', event)" type="button" role="tab" style="background-color: #e8f5e8; border: 2px solid #28a745;">
+                        <button class="nav-link ultra-compact-tab" id="action-tracking-tab" onclick="return checkSanthaTabAccess('tracking', event)" type="button" role="tab" style="background-color: #e8f5e8; border: 2px solid #28a745;" title="कार्य प्रगती">
                             <i class="fas fa-tasks"></i><br><small style="font-weight: bold;">कार्य प्रगती</small>
                         </button>
                     </li>
                     <li class="nav-item" role="presentation">
-                        <button class="nav-link ultra-compact-tab" id="vehicle-dept-tab" onclick="return checkSanthaTabAccess('vehicle', event)" type="button" role="tab">
+                        <button class="nav-link ultra-compact-tab" id="vehicle-dept-tab" onclick="return checkSanthaTabAccess('vehicle', event)" type="button" role="tab" title="वाहन व्यवस्थापन">
                             <i class="fas fa-car"></i><br><small>वाहन</small>
                         </button>
                     </li>
                     <li class="nav-item" role="presentation">
-                        <button class="nav-link ultra-compact-tab" id="kumar-store-tab" onclick="return checkSanthaTabAccess('store', event)" type="button" role="tab">
+                        <button class="nav-link ultra-compact-tab" id="kumar-store-tab" onclick="return checkSanthaTabAccess('store', event)" type="button" role="tab" title="कुमार वस्तू भांडार">
                             <i class="fas fa-store"></i><br><small>कुमार वस्तू</small>
                         </button>
                     </li>
                     <li class="nav-item" role="presentation">
-                        <button class="nav-link ultra-compact-tab" id="warehouse-tab" onclick="return checkSanthaTabAccess('warehouse', event)" type="button" role="tab">
+                        <button class="nav-link ultra-compact-tab" id="warehouse-tab" onclick="return checkSanthaTabAccess('warehouse', event)" type="button" role="tab" title="वेअर हाऊस साठा">
                             <i class="fas fa-warehouse"></i><br><small>वेअर हाऊस साठा</small>
                         </button>
                     </li>
                     <li class="nav-item" role="presentation">
-                        <button class="nav-link ultra-compact-tab" id="social-media-tab" onclick="return checkSocialMediaAccess('social-media', event)" type="button" role="tab">
+                        <button class="nav-link ultra-compact-tab" id="social-media-tab" onclick="return checkSocialMediaAccess('social-media', event)" type="button" role="tab" title="सोशल मीडिया">
                             <i class="fas fa-share-alt"></i><br><small>सोशल मीडिया</small>
                         </button>
                     </li>
                     <li class="nav-item" role="presentation">
-                        <button class="nav-link ultra-compact-tab" id="health-dept-tab" onclick="return checkSanthaTabAccess('health', event)" type="button" role="tab">
+                        <button class="nav-link ultra-compact-tab" id="health-dept-tab" onclick="return checkSanthaTabAccess('health', event)" type="button" role="tab" title="संजीवनी आरोग्य मंदिर">
                             <i class="fas fa-heartbeat"></i><br><small>संजीवनी आरोग्य मंदिर</small>
                         </button>
                     </li>
                     {% if department.code == 'SANTHA' %}
                     <li class="nav-item" role="presentation">
-                        <button class="nav-link ultra-compact-tab active" id="admin-info-tab" data-bs-toggle="tab" data-bs-target="#admin-info" type="button" role="tab" style="background: linear-gradient(135deg, #ff6b6b, #4ecdc4); border: 3px solid #fff; color: white; font-weight: bold; box-shadow: 0 4px 15px rgba(0,0,0,0.2);">
+                        <button class="nav-link ultra-compact-tab active" id="admin-info-tab" data-bs-toggle="tab" data-bs-target="#admin-info" type="button" role="tab" style="background: linear-gradient(135deg, #ff6b6b, #4ecdc4); border: 3px solid #fff; color: white; font-weight: bold; box-shadow: 0 4px 15px rgba(0,0,0,0.2);" title="Admin Control Center">
                             <i class="fas fa-cog text-white"></i><br><small class="text-white"><strong>Admin</strong></small>
                         </button>
                     </li>
                     <li class="nav-item" role="presentation">
-                        <a href="/my-alumni-search" class="nav-link ultra-compact-tab" style="background-color: #d4edda; border: 2px solid #28a745; text-decoration: none;">
+                        <a href="/my-alumni-search" class="nav-link ultra-compact-tab" style="background-color: #d4edda; border: 2px solid #28a745; text-decoration: none;" title="माझी विद्यार्थी व्यवस्थापन">
                             <i class="fas fa-search text-primary"></i><br><small class="text-success"><strong>माझी विद्यार्थी</strong></small>
                         </a>
                     </li>
