@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="mr">
+<head>
+    <meta charset="UTF-8">
+    <title>होमपेज माहिती संपादन | SSM Admin</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body { background: linear-gradient(135deg,#FF9933 0%,#FFFFFF 50%,#138808 100%); min-height:100vh; padding:20px; }
+        .card { box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
+        textarea.html-editor { font-family: monospace; font-size: 13px; min-height: 180px; }
+        .box-card { border-left: 5px solid #FF6B35; }
+        .preview-box { background:#fff; border:1px dashed #aaa; padding:10px; border-radius:6px; max-height:160px; overflow:auto; font-size:13px; }
+    </style>
+</head>
+<body>
+<div class="container-fluid" style="max-width:1300px;">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2><i class="fas fa-edit text-primary"></i> होमपेज माहिती बॉक्स संपादन</h2>
+        <div>
+            <a href="{{ url_for('index') }}" target="_blank" class="btn btn-outline-success btn-sm"><i class="fas fa-eye"></i> Front page पाहा</a>
+            <a href="{{ url_for('dashboard') }}" class="btn btn-outline-secondary btn-sm"><i class="fas fa-arrow-left"></i> Dashboard</a>
+        </div>
+    </div>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% for cat, msg in messages %}
+        <div class="alert alert-{{ cat }} alert-dismissible fade show">{{ msg }}<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
+      {% endfor %}
+    {% endwith %}
+
+    <ul class="nav nav-tabs mb-3" id="adminTabs">
+        <li class="nav-item"><a class="nav-link active" data-bs-toggle="tab" href="#tab-boxes"><i class="fas fa-th-large"></i> माहिती बॉक्स ({{ default_boxes|length }})</a></li>
+        <li class="nav-item"><a class="nav-link" data-bs-toggle="tab" href="#tab-scroll"><i class="fas fa-bullhorn"></i> Scrolling Notifications ({{ notices|length }})</a></li>
+    </ul>
+
+    <div class="tab-content">
+        <!-- BOXES TAB -->
+        <div class="tab-pane fade show active" id="tab-boxes">
+            <form method="POST">
+                <input type="hidden" name="action" value="save_boxes">
+                <div class="row">
+                {% for key, dtitle, dbody in default_boxes %}
+                    {% set b = boxes.get(key) %}
+                    <div class="col-md-6 mb-3">
+                        <div class="card box-card">
+                            <div class="card-header bg-light d-flex justify-content-between align-items-center">
+                                <strong><i class="fas fa-pen text-warning"></i> {{ dtitle }}</strong>
+                                <small class="text-muted">key: <code>{{ key }}</code></small>
+                            </div>
+                            <div class="card-body">
+                                <div class="mb-2">
+                                    <label class="form-label small mb-1">शीर्षक (Title)</label>
+                                    <input type="text" class="form-control form-control-sm" name="title_{{ key }}" value="{{ (b.title if b else dtitle) }}">
+                                </div>
+                                <div class="mb-2">
+                                    <label class="form-label small mb-1">कंटेंट (HTML allowed)</label>
+                                    <textarea class="form-control html-editor" name="body_{{ key }}">{{ b.body_html if b else dbody }}</textarea>
+                                </div>
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" name="active_{{ key }}" id="ac_{{ key }}" {% if (b is none) or b.is_active %}checked{% endif %}>
+                                    <label class="form-check-label" for="ac_{{ key }}">सक्रिय (front-page वर दिसेल)</label>
+                                </div>
+                                {% if b and b.updated_at %}
+                                  <small class="text-muted d-block mt-1"><i class="fas fa-clock"></i> शेवटचे अपडेट: {{ b.updated_at.strftime('%d-%m-%Y %H:%M') }} {% if b.updated_by %}({{ b.updated_by }}){% endif %}</small>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                {% endfor %}
+                </div>
+                <div class="text-center mb-4">
+                    <button type="submit" class="btn btn-success btn-lg"><i class="fas fa-save"></i> सर्व बॉक्स सेव्ह करा</button>
+                </div>
+            </form>
+
+            <div class="alert alert-info">
+                <i class="fas fa-info-circle"></i> <strong>टीप:</strong> कंटेंट box मध्ये HTML टॅग्ज (जसे <code>&lt;strong&gt;</code>, <code>&lt;br&gt;</code>, <code>&lt;small&gt;</code>) वापरता येतात. Bootstrap classes देखील allowed आहेत.
+            </div>
+        </div>
+
+        <!-- SCROLLING NOTIFICATIONS TAB -->
+        <div class="tab-pane fade" id="tab-scroll">
+            <div class="card mb-3">
+                <div class="card-header bg-warning"><strong><i class="fas fa-plus-circle"></i> नवीन Scrolling Notification जोडा</strong></div>
+                <div class="card-body">
+                    <form method="POST">
+                        <input type="hidden" name="action" value="add_notice">
+                        <div class="row g-2 align-items-end">
+                            <div class="col-md-7"><label class="form-label small">Notification मजकूर</label><input type="text" name="notice_text" class="form-control" placeholder="उदा: आज शाळा सुट्टी आहे" required></div>
+                            <div class="col-md-2"><label class="form-label small">रंग</label><input type="color" name="notice_color" class="form-control form-control-color" value="#d9534f"></div>
+                            <div class="col-md-1"><label class="form-label small">क्रम</label><input type="number" name="notice_sort_order" class="form-control" value="0"></div>
+                            <div class="col-md-2"><button type="submit" class="btn btn-warning w-100"><i class="fas fa-plus"></i> जोडा</button></div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header bg-light"><strong>सर्व Scrolling Notifications</strong></div>
+                <div class="card-body">
+                    {% if notices %}
+                    <form method="POST">
+                        <input type="hidden" name="action" value="update_notices">
+                        <table class="table table-sm align-middle">
+                            <thead><tr><th>क्रम</th><th>मजकूर</th><th>रंग</th><th>सक्रिय</th><th class="text-danger">डिलीट</th></tr></thead>
+                            <tbody>
+                            {% for n in notices %}
+                                <tr>
+                                    <td style="width:80px;"><input type="number" class="form-control form-control-sm" name="sort_{{ n.id }}" value="{{ n.sort_order }}"></td>
+                                    <td><input type="text" class="form-control form-control-sm" name="text_{{ n.id }}" value="{{ n.text }}"></td>
+                                    <td style="width:80px;"><input type="color" class="form-control form-control-color form-control-sm" name="color_{{ n.id }}" value="{{ n.color or '#d9534f' }}"></td>
+                                    <td style="width:80px;"><input type="checkbox" class="form-check-input" name="active_{{ n.id }}" {% if n.is_active %}checked{% endif %}></td>
+                                    <td style="width:80px;"><input type="checkbox" class="form-check-input" name="delete_{{ n.id }}"></td>
+                                </tr>
+                            {% endfor %}
+                            </tbody>
+                        </table>
+                        <button type="submit" class="btn btn-primary"><i class="fas fa-save"></i> Notifications अपडेट करा</button>
+                    </form>
+                    {% else %}
+                    <p class="text-muted text-center mb-0">अजून कोणतेही scrolling notifications नाहीत. वरील फॉर्म वापरून जोडा.</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

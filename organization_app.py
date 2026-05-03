@@ -377,6 +377,31 @@ class Announcement(db.Model):
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     expires_at = db.Column(db.DateTime)
 
+class HomepageBox(db.Model):
+    """Editable content boxes shown on the public homepage"""
+    __tablename__ = 'homepage_boxes'
+
+    id = db.Column(db.Integer, primary_key=True)
+    box_key = db.Column(db.String(64), unique=True, nullable=False)
+    title = db.Column(db.String(200))
+    body_html = db.Column(db.Text)
+    is_active = db.Column(db.Boolean, default=True)
+    updated_by = db.Column(db.String(80))
+    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+
+class ScrollingNotice(db.Model):
+    """Scrolling marquee notifications shown on the homepage"""
+    __tablename__ = 'scrolling_notices'
+
+    id = db.Column(db.Integer, primary_key=True)
+    text = db.Column(db.Text, nullable=False)
+    is_active = db.Column(db.Boolean, default=True)
+    sort_order = db.Column(db.Integer, default=0)
+    color = db.Column(db.String(20), default='#d9534f')
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+
 class Event(db.Model):
     """Events for different departments"""
     __tablename__ = 'events'
@@ -1468,9 +1493,23 @@ def index():
     # Debug: Print departments being passed to template
     # Department list ready
     
+    # Load editable homepage boxes & scrolling notices
+    try:
+        boxes = {b.box_key: b for b in HomepageBox.query.filter_by(is_active=True).all()}
+    except Exception as e:
+        print(f"HomepageBox load error: {e}")
+        boxes = {}
+    try:
+        scrolling_notices = ScrollingNotice.query.filter_by(is_active=True).order_by(ScrollingNotice.sort_order.asc(), ScrollingNotice.id.asc()).all()
+    except Exception as e:
+        print(f"ScrollingNotice load error: {e}")
+        scrolling_notices = []
+
     return render_template('organization_index.html', 
                          departments=departments,
                          announcements=recent_announcements,
+                         hp_boxes=boxes,
+                         scrolling_notices=scrolling_notices,
                          logged_in_department=session.get('logged_in_department'))
 
 @app.route('/department/<department_code>')
@@ -19105,6 +19144,90 @@ def edit_organization_info():
             flash(f'Error updating organization info: {str(e)}', 'danger')
     
     return render_template('edit_organization_info.html', org_info=org_info)
+
+DEFAULT_HOMEPAGE_BOXES = [
+    ('daily_announcements', 'आजच्या उद्घोषणा', '''<div class="announcement-item mb-2"><strong>सर्वर मेंटेनन्स:</strong> <small class="text-muted">23 July 2025</small><br><small>आज रात्री 11:00 ते 12:00 पर्यंत system maintenance असेल। कृपया त्या वेळी login करू नका.</small></div>
+<div class="announcement-item mb-2"><strong>नवीन फीचर्स:</strong> <small class="text-muted">22 July 2025</small><br><small>मुख्य वैशिष्ट्ये section removed केले आहे homepage वरून user feedback नुसार.</small></div>
+<div class="announcement-item mb-2"><strong>डेली बॅकअप:</strong> <small class="text-muted">Daily</small><br><small>प्रत्येक रात्री 2:00 वाजता automatic database backup होते. तुमचा डेटा सुरक्षित आहे.</small></div>'''),
+    ('system_guide', 'सिस्टम वापरण्याची माहिती', '''<div class="guide-item mb-3"><strong><i class="fas fa-file-pdf text-danger me-1"></i> Guidelines PDF:</strong> <a href="/static/system-guidelines.pdf" class="btn btn-sm btn-outline-danger ms-2" target="_blank"><i class="fas fa-download"></i> Download</a></div>
+<div class="guide-item mb-2"><strong>1. Login करण्यासाठी:</strong><br><small>वरील "सिस्टम Login" बटण वापरा किंवा department card वर click करा</small></div>
+<div class="guide-item mb-2"><strong>2. Cache समस्या:</strong><br><small>Browser cache clear करण्यासाठी "Force Refresh" बटण वापरा</small></div>
+<div class="guide-item mb-2"><strong>3. सपोर्ट:</strong><br><small>Technical support साठी admin@ssmportal.net वर संपर्क करा</small></div>'''),
+    ('coming_soon', 'New Coming Soon Features', '''<div class="row"><div class="col-md-6"><div class="d-flex align-items-center justify-content-center mb-3"><i class="fas fa-seedling fa-3x text-success me-3"></i><div class="text-start"><h6 class="mb-1">नवीन तंत्रज्ञान प्रकल्प</h6><small class="text-muted">AI powered कृषी तंत्रज्ञान with real-time farmer guidance</small></div></div></div>
+<div class="col-md-6"><div class="d-flex align-items-center justify-content-center mb-3"><i class="fas fa-mobile-alt fa-3x text-primary me-3"></i><div class="text-start"><h6 class="mb-1">मोबाईल ॲप्लिकेशन</h6><small class="text-muted">Android app with QR code based student management system</small></div></div></div></div>'''),
+    ('upcoming_banner', 'आगामी अपडेट', '<i class="fas fa-info-circle me-2"></i> आगामी अपडेट: व्यावसायिक प्रशिक्षण योजना, ऑनलाइन परीक्षा सिस्टम, डिजिटल प्रमाणपत्र व्यवस्थापन आणि आधुनिक ग्रंथालय व्यवस्थापन'),
+]
+
+
+def seed_homepage_boxes():
+    """Insert default homepage boxes if missing"""
+    try:
+        existing = {b.box_key for b in HomepageBox.query.all()}
+        for key, title, body in DEFAULT_HOMEPAGE_BOXES:
+            if key not in existing:
+                db.session.add(HomepageBox(box_key=key, title=title, body_html=body, is_active=True))
+        db.session.commit()
+    except Exception as e:
+        print(f"seed_homepage_boxes error: {e}")
+        db.session.rollback()
+
+
+@app.route('/admin/homepage-content', methods=['GET', 'POST'])
+@login_required
+def admin_homepage_content():
+    """Admin page to edit homepage info boxes & scrolling notices"""
+    if current_user.department != 'ADMIN' and current_user.role != 'admin':
+        flash('केवळ Admin users हा page access करू शकतात!', 'danger')
+        return redirect(url_for('dashboard'))
+
+    seed_homepage_boxes()
+
+    if request.method == 'POST':
+        action = request.form.get('action', 'save_boxes')
+        try:
+            if action == 'save_boxes':
+                for key, _t, _b in DEFAULT_HOMEPAGE_BOXES:
+                    box = HomepageBox.query.filter_by(box_key=key).first()
+                    if not box:
+                        box = HomepageBox(box_key=key)
+                        db.session.add(box)
+                    box.title = request.form.get(f'title_{key}', box.title)
+                    box.body_html = request.form.get(f'body_{key}', box.body_html)
+                    box.is_active = request.form.get(f'active_{key}') == 'on'
+                    box.updated_by = current_user.username
+                db.session.commit()
+                flash('होमपेज माहिती बॉक्स यशस्वीरित्या अपडेट केले!', 'success')
+            elif action == 'add_notice':
+                text = (request.form.get('notice_text') or '').strip()
+                if text:
+                    color = request.form.get('notice_color', '#d9534f')
+                    sort_order = int(request.form.get('notice_sort_order') or 0)
+                    db.session.add(ScrollingNotice(text=text, color=color, sort_order=sort_order, is_active=True))
+                    db.session.commit()
+                    flash('नवीन scrolling notification जोडले!', 'success')
+            elif action == 'update_notices':
+                for n in ScrollingNotice.query.all():
+                    if request.form.get(f'delete_{n.id}') == 'on':
+                        db.session.delete(n)
+                        continue
+                    n.text = request.form.get(f'text_{n.id}', n.text)
+                    n.color = request.form.get(f'color_{n.id}', n.color)
+                    n.sort_order = int(request.form.get(f'sort_{n.id}') or 0)
+                    n.is_active = request.form.get(f'active_{n.id}') == 'on'
+                db.session.commit()
+                flash('Scrolling notifications अपडेट केले!', 'success')
+        except Exception as e:
+            db.session.rollback()
+            flash(f'Error: {e}', 'danger')
+        return redirect(url_for('admin_homepage_content'))
+
+    boxes = {b.box_key: b for b in HomepageBox.query.all()}
+    notices = ScrollingNotice.query.order_by(ScrollingNotice.sort_order.asc(), ScrollingNotice.id.asc()).all()
+    return render_template('admin_homepage_content.html',
+                           boxes=boxes,
+                           default_boxes=DEFAULT_HOMEPAGE_BOXES,
+                           notices=notices)
+
 
 @app.route('/api/organization-info')
 def get_organization_info():

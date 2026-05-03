@@ -290,6 +290,31 @@
             </div>
         </div>
 
+        <!-- Scrolling Notification Marquee -->
+        {% if scrolling_notices %}
+        <div class="scrolling-notice-bar mb-3" style="background: linear-gradient(90deg,#fff8e1,#ffe0b2); border:2px solid #ff9800; border-radius:8px; padding:8px 12px; overflow:hidden; box-shadow:0 2px 6px rgba(0,0,0,0.08);">
+            <div style="display:flex; align-items:center; gap:10px;">
+                <span style="background:#ff5722; color:#fff; padding:4px 10px; border-radius:4px; font-weight:bold; font-size:13px; flex-shrink:0;"><i class="fas fa-bullhorn"></i> सूचना</span>
+                <div style="flex:1; overflow:hidden;">
+                    <div class="scrolling-track" style="display:inline-block; white-space:nowrap; padding-left:100%; animation: scrollNotice 40s linear infinite;">
+                        {% for n in scrolling_notices %}
+                            <span style="margin-right:60px; color:{{ n.color or '#d9534f' }}; font-weight:600; font-size:15px;">
+                                <i class="fas fa-circle" style="font-size:6px; vertical-align:middle; margin-right:6px;"></i>{{ n.text }}
+                            </span>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+        <style>
+            @keyframes scrollNotice {
+                0%   { transform: translateX(0); }
+                100% { transform: translateX(-100%); }
+            }
+            .scrolling-notice-bar:hover .scrolling-track { animation-play-state: paused; }
+        </style>
+        {% endif %}
+
         <!-- Statistics Row -->
         <div class="row mb-4">
             <div class="col-md-3">
@@ -846,51 +871,27 @@
                         <div class="card border-0 shadow-sm" style="background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);">
                             <div class="card-body p-4">
                                 <div class="row">
-                                    <!-- Daily Announcements -->
+                                    <!-- Daily Announcements (DB-driven) -->
                                     <div class="col-md-6">
                                         <h5 class="mb-3" style="color: #495057;">
-                                            <i class="fas fa-bullhorn text-warning me-2"></i>आजच्या उद्घोषणा
+                                            <i class="fas fa-bullhorn text-warning me-2"></i>{{ hp_boxes.daily_announcements.title if hp_boxes.daily_announcements else 'आजच्या उद्घोषणा' }}
                                         </h5>
                                         <div class="announcement-box p-3 rounded" style="background: rgba(255,193,7,0.1); border-left: 4px solid #ffc107; max-height: 200px; overflow-y: auto;">
-                                            <div class="announcement-item mb-2">
-                                                <strong>सर्वर मेंटेनन्स:</strong> <small class="text-muted">23 July 2025</small><br>
-                                                <small>आज रात्री 11:00 ते 12:00 पर्यंत system maintenance असेल। कृपया त्या वेळी login करू नका.</small>
-                                            </div>
-                                            <div class="announcement-item mb-2">
-                                                <strong>नवीन फीचर्स:</strong> <small class="text-muted">22 July 2025</small><br>
-                                                <small>मुख्य वैशिष्ट्ये section removed केले आहे homepage वरून user feedback नुसार.</small>
-                                            </div>
-                                            <div class="announcement-item mb-2">
-                                                <strong>डेली बॅकअप:</strong> <small class="text-muted">Daily</small><br>
-                                                <small>प्रत्येक रात्री 2:00 वाजता automatic database backup होते. तुमचा डेटा सुरक्षित आहे.</small>
-                                            </div>
+                                            {% if hp_boxes.daily_announcements and hp_boxes.daily_announcements.body_html %}
+                                                {{ hp_boxes.daily_announcements.body_html|safe }}
+                                            {% endif %}
                                         </div>
                                     </div>
 
-                                    <!-- System Usage Guide -->
+                                    <!-- System Usage Guide (DB-driven) -->
                                     <div class="col-md-6">
                                         <h5 class="mb-3" style="color: #495057;">
-                                            <i class="fas fa-question-circle text-info me-2"></i>सिस्टम वापरण्याची माहिती
+                                            <i class="fas fa-question-circle text-info me-2"></i>{{ hp_boxes.system_guide.title if hp_boxes.system_guide else 'सिस्टम वापरण्याची माहिती' }}
                                         </h5>
                                         <div class="guide-box p-3 rounded" style="background: rgba(13,202,240,0.1); border-left: 4px solid #0dcaf0; max-height: 200px; overflow-y: auto;">
-                                            <div class="guide-item mb-3">
-                                                <strong><i class="fas fa-file-pdf text-danger me-1"></i> Guidelines PDF:</strong>
-                                                <a href="/static/system-guidelines.pdf" class="btn btn-sm btn-outline-danger ms-2" target="_blank">
-                                                    <i class="fas fa-download"></i> Download
-                                                </a>
-                                            </div>
-                                            <div class="guide-item mb-2">
-                                                <strong>1. Login करण्यासाठी:</strong><br>
-                                                <small>वरील "सिस्टम Login" बटण वापरा किंवा department card वर click करा</small>
-                                            </div>
-                                            <div class="guide-item mb-2">
-                                                <strong>2. Cache समस्या:</strong><br>
-                                                <small>Browser cache clear करण्यासाठी "Force Refresh" बटण वापरा</small>
-                                            </div>
-                                            <div class="guide-item mb-2">
-                                                <strong>3. सपोर्ट:</strong><br>
-                                                <small>Technical support साठी admin@ssmportal.net वर संपर्क करा</small>
-                                            </div>
+                                            {% if hp_boxes.system_guide and hp_boxes.system_guide.body_html %}
+                                                {{ hp_boxes.system_guide.body_html|safe }}
+                                            {% endif %}
                                         </div>
                                     </div>
                                 </div>
@@ -907,32 +908,18 @@
                 <div class="card border-0 shadow-sm" style="background: linear-gradient(135deg, #e3f2fd 0%, #f3e5f5 100%);">
                     <div class="card-body text-center p-4">
                         <h4 class="mb-4" style="color: #1976d2;">
-                            <i class="fas fa-star"></i> New Coming Soon Features
+                            <i class="fas fa-star"></i> {{ hp_boxes.coming_soon.title if hp_boxes.coming_soon else 'New Coming Soon Features' }}
                         </h4>
-                        <div class="row">
-                            <div class="col-md-6">
-                                <div class="d-flex align-items-center justify-content-center mb-3">
-                                    <i class="fas fa-seedling fa-3x text-success me-3"></i>
-                                    <div class="text-start">
-                                        <h6 class="mb-1">नवीन तंत्रज्ञान प्रकल्प</h6>
-                                        <small class="text-muted">AI powered कृषी तंत्रज्ञान with real-time farmer guidance</small>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="col-md-6">
-                                <div class="d-flex align-items-center justify-content-center mb-3">
-                                    <i class="fas fa-mobile-alt fa-3x text-primary me-3"></i>
-                                    <div class="text-start">
-                                        <h6 class="mb-1">मोबाईल ॲप्लिकेशन</h6>
-                                        <small class="text-muted">Android app with QR code based student management system</small>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
+                        {% if hp_boxes.coming_soon and hp_boxes.coming_soon.body_html %}
+                            {{ hp_boxes.coming_soon.body_html|safe }}
+                        {% endif %}
                         <div class="mt-3 p-3 rounded" style="background: rgba(255,193,7,0.1); border-left: 4px solid #ffc107;">
                             <p class="mb-0" style="color: #e65100;">
-                                <i class="fas fa-info-circle me-2"></i>
-                                आगामी अपडेट: व्यावसायिक प्रशिक्षण योजना, ऑनलाइन परीक्षा सिस्टम, डिजिटल प्रमाणपत्र व्यवस्थापन आणि आधुनिक ग्रंथालय व्यवस्थापन
+                                {% if hp_boxes.upcoming_banner and hp_boxes.upcoming_banner.body_html %}
+                                    {{ hp_boxes.upcoming_banner.body_html|safe }}
+                                {% else %}
+                                    <i class="fas fa-info-circle me-2"></i> आगामी अपडेट: व्यावसायिक प्रशिक्षण योजना, ऑनलाइन परीक्षा सिस्टम, डिजिटल प्रमाणपत्र व्यवस्थापन आणि आधुनिक ग्रंथालय व्यवस्थापन
+                                {% endif %}
                             </p>
                         </div>
                     </div>
