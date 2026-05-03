@@ -1829,6 +1829,8 @@ def api_login_report():
                     'last_username': r.last_username if r else None,
                     'active': bool(r),
                 })
+            # Sort: active depts first (latest login on top), then inactive
+            entries.sort(key=lambda e: (1 if e['active'] else 0, e['last_login'] or ''), reverse=True)
             result[grp] = entries
 
         # Dynamic groups (teacher / sub-logins) — collect from DB
