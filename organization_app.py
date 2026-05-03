@@ -1557,6 +1557,16 @@ def login():
             except Exception as e:
                 print(f"⚠️ Could not auto-update profile: {e}")
             
+            # 🔐 Track this teacher login for Admin Report (parent dept + per-teacher entry)
+            try:
+                record_department_login(teacher_login.department, teacher_login.username)
+                # Also create a per-teacher entry under "शिक्षक / उप-लॉगिन" group
+                teacher_dept_code = f"TEACHER_{teacher_login.username}"
+                teacher_display = f"{teacher_login.name} ({teacher_login.class_assigned or '-'} / {teacher_login.subject or '-'}) [{teacher_login.department}]"
+                _record_teacher_login(teacher_dept_code, teacher_display, teacher_login.username, teacher_login.department)
+            except Exception as e:
+                print(f"⚠️ teacher login tracking failed: {e}")
+            
             next_page = request.args.get('next')
             flash(f'Teacher Login यशस्वी! स्वागत आहे, {teacher_login.name} sir/madam ({teacher_login.class_assigned} वर्गाचे शिक्षक)!', 'success')
             # 🔥 FIX: Redirect to teacher's actual department (not hardcoded SCSHS)
@@ -1722,6 +1732,37 @@ def _resolve_dept_meta(dept_code):
     return 'इतर', dept_code
 
 
+def _record_teacher_login(dept_code, display_name, username, parent_dept):
+    """Record a teacher / sub-login entry under the dynamic 'शिक्षक / उप-लॉगिन' group."""
+    try:
+        from datetime import datetime as _dt
+        log = DepartmentLoginLog.query.filter_by(dept_code=dept_code).first()
+        group = f'शिक्षक / उप-लॉगिन ({parent_dept})'
+        if log:
+            log.last_login = _dt.now()
+            log.login_count = (log.login_count or 0) + 1
+            log.last_username = username
+            log.dept_name = display_name
+            log.dept_group = group
+        else:
+            log = DepartmentLoginLog(
+                dept_code=dept_code,
+                dept_name=display_name,
+                dept_group=group,
+                last_login=_dt.now(),
+                login_count=1,
+                last_username=username,
+            )
+            db.session.add(log)
+        db.session.commit()
+    except Exception as e:
+        print(f"⚠️ _record_teacher_login failed: {e}")
+        try:
+            db.session.rollback()
+        except Exception:
+            pass
+
+
 def record_department_login(dept_code, username=None):
     """Insert/update last_login for a department. Safe no-op on errors."""
     if not dept_code:
@@ -1775,6 +1816,7 @@ def api_login_report():
         by_code = {r.dept_code: r for r in rows}
 
         result = {}
+        # Static groups (predefined departments)
         for grp, items in DEPT_GROUPS.items():
             entries = []
             for code, display in items.items():
@@ -1788,6 +1830,27 @@ def api_login_report():
                     'active': bool(r),
                 })
             result[grp] = entries
+
+        # Dynamic groups (teacher / sub-logins) — collect from DB
+        all_static_codes = {c for items in DEPT_GROUPS.values() for c in items.keys()}
+        dynamic_groups = {}
+        for r in rows:
+            if r.dept_code in all_static_codes:
+                continue
+            grp = r.dept_group or 'इतर'
+            dynamic_groups.setdefault(grp, []).append({
+                'dept_code': r.dept_code,
+                'dept_name': r.dept_name,
+                'last_login': r.last_login.strftime('%d-%m-%Y %H:%M:%S') if r.last_login else None,
+                'login_count': r.login_count or 0,
+                'last_username': r.last_username,
+                'active': True,
+            })
+        # Sort each dynamic group by most recent login first
+        for grp in dynamic_groups:
+            dynamic_groups[grp].sort(key=lambda e: e['last_login'] or '', reverse=True)
+            result[grp] = dynamic_groups[grp]
+
         return jsonify({'success': True, 'groups': result})
     except Exception as e:
         return jsonify({'success': False, 'error': str(e)}), 500
