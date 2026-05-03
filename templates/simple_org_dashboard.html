@@ -32595,12 +32595,22 @@ Check browser console for detailed logs.`);
         }
         
         // Load Department Login Report
-        function loadLoginReport() {
+        let _loginReportTimer = null;
+        function loadLoginReport(silent) {
             const container = document.getElementById('loginReportContainer');
             if (!container) return;
-            container.innerHTML = '<div class="text-center text-muted py-4"><i class="fas fa-spinner fa-spin"></i> Loading...</div>';
+            if (!silent) {
+                container.innerHTML = '<div class="text-center text-muted py-4"><i class="fas fa-spinner fa-spin"></i> Loading...</div>';
+            }
+            // Start auto-refresh timer (every 10s) the first time
+            if (!_loginReportTimer) {
+                _loginReportTimer = setInterval(() => {
+                    const c = document.getElementById('loginReportContainer');
+                    if (c && c.offsetParent !== null) loadLoginReport(true);
+                }, 10000);
+            }
 
-            fetch('/api/login-report')
+            fetch('/api/login-report?_=' + Date.now(), {cache: 'no-store'})
                 .then(r => r.json())
                 .then(data => {
                     if (!data.success) {
