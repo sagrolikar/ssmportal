@@ -9918,13 +9918,16 @@ def sankalit_combined_print():
                 elif td['plain']:
                     # No parts — use max of plain records (handles alias duplicates)
                     stu_data[roll]['subjects'][subj][term] = max(td['plain'])
-    # Debug: verify max and marks resolution
-    for _dn in ['गणित','विज्ञान']:
-        print(f"🔍 SANKALIT DEBUG _max({_dn})={_max(_dn)}  _part_slots={_part_slots.get(_dn,'none')}")
-    _first_roll2 = next(iter(stu_data), None)
-    if _first_roll2:
-        for _dn in ['गणित','विज्ञान']:
-            print(f"🔍 SANKALIT DEBUG roll={_first_roll2} {_dn}: {stu_data[_first_roll2]['subjects'].get(_dn)}")
+    # Filter out subjects where NO student has any non-zero marks
+    # (handles cases like 'हिंदी' entered as 0 for only 1-2 students)
+    all_subjects = {
+        s for s in all_subjects
+        if any(
+            (d['subjects'].get(s) or {}).get('first') or
+            (d['subjects'].get(s) or {}).get('second')
+            for d in stu_data.values()
+        )
+    }
 
     if not stu_data:
         return "या वर्गात कोणतेही गुण सापडले नाहीत.", 404
