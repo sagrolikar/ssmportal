@@ -9774,6 +9774,8 @@ def sankalit_combined_print():
         k = k.strip()
         k = _re.sub(r'\s*/\s*', '/', k)   # 'हिंदी / संस्कृत' → 'हिंदी/संस्कृत'
         k = _re.sub(r'\s+', ' ', k)        # collapse multiple spaces
+        # Strip part suffixes: 'गणित भाग १' → 'गणित', 'Science Part 1' → 'Science'
+        k = _re.sub(r'\s+(भाग|Part|part)\s*[१२३IViv12]+\.?$', '', k).strip()
         _aliases = {
             'सामाजिक शास्त्र': 'सा. शास्त्र',
             'सा.शास्त्र': 'सा. शास्त्र',
@@ -9790,7 +9792,10 @@ def sankalit_combined_print():
 
     # ── Subject max_marks ──
     subj_recs = Subject.query.filter_by(standard=standard, department=dept_code).all()
-    max_per_subj = {_norm_subj(s.name): (s.max_marks or 100) for s in subj_recs}
+    max_per_subj = {}
+    for _s in subj_recs:
+        _k = _norm_subj(_s.name)
+        max_per_subj[_k] = max_per_subj.get(_k, 0) + (_s.max_marks or 100)
     def _max(subj): return max_per_subj.get(_norm_subj(subj), 100)
 
     # ── Fetch term marks ──
@@ -9824,7 +9829,9 @@ def sankalit_combined_print():
         d = _stu(roll, m.name or '')
         if subj not in d['subjects']:
             d['subjects'][subj] = {'first': None, 'second': None}
-        d['subjects'][subj]['first'] = m.marks
+        # ADD marks (combines भाग १ + भाग २ into same subject)
+        prev = d['subjects'][subj]['first']
+        d['subjects'][subj]['first'] = (prev or 0) + m.marks
         all_subjects.add(subj)
 
     for m in second_recs:
@@ -9837,7 +9844,9 @@ def sankalit_combined_print():
         d = _stu(roll, m.name or '')
         if subj not in d['subjects']:
             d['subjects'][subj] = {'first': None, 'second': None}
-        d['subjects'][subj]['second'] = m.marks
+        # ADD marks (combines भाग १ + भाग २ into same subject)
+        prev = d['subjects'][subj]['second']
+        d['subjects'][subj]['second'] = (prev or 0) + m.marks
         all_subjects.add(subj)
 
     if not stu_data:
