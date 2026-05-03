@@ -216,7 +216,7 @@
                 {% for subj in subjects %}
                 <th colspan="5">{{ subj }}</th>
                 {% endfor %}
-                <th colspan="4" class="grand-col">एकूण</th>
+                <th colspan="5" class="grand-col">एकूण</th>
                 <th rowspan="3" class="grand-col">क्र.<br>/ Rank</th>
             </tr>
             <!-- Row 2: per-subject sub-headers -->
@@ -232,12 +232,14 @@
                 <th class="grand-col">द्वितीय<br>(ब)</th>
                 <th class="grand-col">अ+ब</th>
                 <th class="grand-col">सरासरी</th>
+                <th class="grand-col">%</th>
             </tr>
             <!-- Row 3: (empty placeholder for colspan alignment) -->
             <tr>
                 {% for subj in subjects %}
                 <th>—</th><th>—</th><th>—</th><th>—</th><th>—</th>
                 {% endfor %}
+                <th class="grand-col">—</th>
                 <th class="grand-col">—</th>
                 <th class="grand-col">—</th>
                 <th class="grand-col">—</th>
@@ -260,6 +262,7 @@
                 <td class="grand-col"><strong>{{ s.grand_second }}</strong></td>
                 <td class="grand-col"><strong>{{ s.grand_total }}</strong></td>
                 <td class="grand-col"><strong>{{ s.grand_avg }}</strong></td>
+                <td class="grand-col"><strong>{{ s.grand_pct }}%</strong></td>
                 <td class="grand-col">
                     <span class="rank-badge {% if s.rank == 1 %}rank-1{% elif s.rank == 2 %}rank-2{% elif s.rank == 3 %}rank-3{% endif %}">{{ s.rank }}</span>
                 </td>

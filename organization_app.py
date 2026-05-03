@@ -9981,6 +9981,7 @@ def sankalit_combined_print():
 
         grand_total  = grand_first + grand_second
         grand_avg    = round(grand_total / 2, 1)
+        grand_pct    = round(grand_avg / grand_max * 100, 2) if grand_max > 0 else 0.0
         grand_result = 'पास' if (grand_max == 0 or grand_avg >= round(grand_max * 0.35, 1)) else 'नापास'
 
         rows.append({
@@ -9991,6 +9992,7 @@ def sankalit_combined_print():
             'grand_second': grand_second,
             'grand_total':  grand_total,
             'grand_avg':    grand_avg,
+            'grand_pct':    grand_pct,
             'grand_max':    grand_max,
             'grand_result': grand_result,
             'rank':         0,
