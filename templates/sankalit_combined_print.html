@@ -250,19 +250,11 @@
                 <td class="sr-col">{{ loop.index }}</td>
                 <td class="name-col">{{ s.name }}</td>
                 {% for cell in s.subjects %}
-                {% if cell.grade_only %}
-                <td class="grade-cell">—</td>
-                <td class="grade-cell">—</td>
-                <td class="grade-cell">—</td>
-                <td class="grade-cell">—</td>
-                <td class="grade-cell">—</td>
-                {% else %}
                 <td>{{ cell.first }}</td>
                 <td>{{ cell.second }}</td>
                 <td><strong>{{ cell.total }}</strong></td>
                 <td>{{ cell.avg }}</td>
                 <td class="{{ 'pass' if cell.result == 'पास' else 'fail' }}">{{ cell.result }}</td>
-                {% endif %}
                 {% endfor %}
                 <td class="grand-col"><strong>{{ s.grand_first }}</strong></td>
                 <td class="grand-col"><strong>{{ s.grand_second }}</strong></td>

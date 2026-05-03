@@ -9750,14 +9750,40 @@ def sankalit_combined_print():
     else:
         def _snorm(k): return k.strip()
 
-    # Grade-only subjects — show '-' instead of numeric marks
+    # Grade-only subjects — completely excluded from this numeric report
     _grade_only = {'Art','Work Experience','Physical Education',
-                   'कला','कार्यानुभव','शा. शिक्षण','शारीरिक शिक्षण'}
+                   'कला','कार्यानुभव','शा. शिक्षण','शारीरिक शिक्षण',
+                   'Art & Craft','Sports','NCC','NSS'}
+
+    # ── Subject canonicalization (deduplication of aliases/spacing variants) ──
+    import re as _re
+    def _canon(k):
+        k = k.strip()
+        # Normalize spaces around slash: 'हिंदी / संस्कृत' → 'हिंदी/संस्कृत'
+        k = _re.sub(r'\s*/\s*', '/', k)
+        # Collapse multiple spaces
+        k = _re.sub(r'\s+', ' ', k)
+        # Common SCSHS aliases → canonical name
+        _aliases = {
+            'हिंदी/संस्कृत': 'हिंदी/संस्कृत',
+            'हिंदी / संस्कृत': 'हिंदी/संस्कृत',
+            'सामाजिक शास्त्र': 'सा. शास्त्र',
+            'सा.शास्त्र': 'सा. शास्त्र',
+            'सा. शास्त्र.': 'सा. शास्त्र',
+            'परिसर अभ्यास': 'परिसर अ.',
+            'परिसर अभ्यास.': 'परिसर अ.',
+            'इतिहास आणि भूगोल': 'इतिहास व भूगोल',
+            'History and Geography': 'History & Geography',
+        }
+        return _aliases.get(k, k)
+
+    def _norm_subj(raw):
+        return _canon(_snorm(raw))
 
     # ── Subject max_marks ──
     subj_recs = Subject.query.filter_by(standard=standard, department=dept_code).all()
-    max_per_subj = {_snorm(s.name): (s.max_marks or 100) for s in subj_recs}
-    def _max(subj): return max_per_subj.get(_snorm(subj), 100)
+    max_per_subj = {_norm_subj(s.name): (s.max_marks or 100) for s in subj_recs}
+    def _max(subj): return max_per_subj.get(_norm_subj(subj), 100)
 
     # ── Fetch term marks ──
     first_recs  = FirstTermMarks.query.filter(and_(
@@ -9781,7 +9807,11 @@ def sankalit_combined_print():
         return stu_data[roll]
 
     for m in first_recs:
-        subj = _snorm(m.subject)
+        subj = _norm_subj(m.subject)
+        if subj in _grade_only:        # skip grade-only completely
+            continue
+        if m.marks == -1:              # skip grade-only indicator
+            continue
         roll = str(int(m.roll_no)) if str(m.roll_no).isdigit() else str(m.roll_no)
         d = _stu(roll, m.name or '')
         if subj not in d['subjects']:
@@ -9790,7 +9820,11 @@ def sankalit_combined_print():
         all_subjects.add(subj)
 
     for m in second_recs:
-        subj = _snorm(m.subject)
+        subj = _norm_subj(m.subject)
+        if subj in _grade_only:        # skip grade-only completely
+            continue
+        if m.marks == -1:              # skip grade-only indicator
+            continue
         roll = str(int(m.roll_no)) if str(m.roll_no).isdigit() else str(m.roll_no)
         d = _stu(roll, m.name or '')
         if subj not in d['subjects']:
@@ -9837,18 +9871,12 @@ def sankalit_combined_print():
             fm  = sd.get('first')
             sm  = sd.get('second')
             mx  = _max(subj)
-            is_go = (subj in _grade_only) or (fm == -1) or (sm == -1)
-
-            if is_go:
-                subj_cells.append({'first':'-','second':'-','total':'-','avg':'-','result':'-','grade_only':True})
-                continue
-
             f = fm if (fm is not None and fm != -1) else 0
             s = sm if (sm is not None and sm != -1) else 0
             tot = f + s
             avg = round(tot / 2, 1)
             result = 'पास' if avg >= round(mx * 0.35, 1) else 'नापास'
-            subj_cells.append({'first':f,'second':s,'total':tot,'avg':avg,'result':result,'grade_only':False})
+            subj_cells.append({'first':f, 'second':s, 'total':tot, 'avg':avg, 'result':result})
             grand_first  += f
             grand_second += s
             grand_max    += mx
