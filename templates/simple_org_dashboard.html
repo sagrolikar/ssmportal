@@ -645,7 +645,6 @@
                     {% endif %}
                 </div>
                 <div class="col-md-4 text-end">
-                    <span class="badge bg-primary fs-6">{{ user.role.title() }} Access</span>
                     {% if admin_access or (user.username and 'admin_accessing_' in user.username) %}
                     <div class="mt-2">
                         <a href="/dashboard" class="btn btn-outline-warning btn-sm me-2" onclick="return handleMainPortalNavigation()">
