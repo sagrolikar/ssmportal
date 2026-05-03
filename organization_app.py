@@ -9842,35 +9842,49 @@ def sankalit_combined_print():
             stu_data[roll]['name'] = name
         return stu_data[roll]
 
+    # Two-pass approach:
+    # Pass 1 — collect raw records per (roll, subj, term)
+    # Structure: _raw[roll][subj][term] = {'parts': [marks...], 'plain': [marks...]}
+    _raw = {}
+    def _raw_add(roll, subj, term, marks_val, is_p):
+        _raw.setdefault(roll, {}).setdefault(subj, {}).setdefault(term, {'parts': [], 'plain': []})
+        if is_p:
+            _raw[roll][subj][term]['parts'].append(marks_val)
+        else:
+            _raw[roll][subj][term]['plain'].append(marks_val)
+
     for m in first_recs:
         subj = _norm_subj(m.subject)
-        if subj in _grade_only:        # skip grade-only completely
-            continue
-        if m.marks == -1:              # skip grade-only indicator
+        if subj in _grade_only or m.marks == -1:
             continue
         roll = str(int(m.roll_no)) if str(m.roll_no).isdigit() else str(m.roll_no)
-        d = _stu(roll, m.name or '')
-        if subj not in d['subjects']:
-            d['subjects'][subj] = {'first': None, 'second': None}
-        # ADD marks (combines भाग १ + भाग २ into same subject)
-        prev = d['subjects'][subj]['first']
-        d['subjects'][subj]['first'] = (prev or 0) + m.marks
+        _stu(roll, m.name or '')
+        _raw_add(roll, subj, 'first', m.marks, _is_part(m.subject))
         all_subjects.add(subj)
 
     for m in second_recs:
         subj = _norm_subj(m.subject)
-        if subj in _grade_only:        # skip grade-only completely
-            continue
-        if m.marks == -1:              # skip grade-only indicator
+        if subj in _grade_only or m.marks == -1:
             continue
         roll = str(int(m.roll_no)) if str(m.roll_no).isdigit() else str(m.roll_no)
-        d = _stu(roll, m.name or '')
-        if subj not in d['subjects']:
-            d['subjects'][subj] = {'first': None, 'second': None}
-        # ADD marks (combines भाग १ + भाग २ into same subject)
-        prev = d['subjects'][subj]['second']
-        d['subjects'][subj]['second'] = (prev or 0) + m.marks
+        _stu(roll, m.name or '')
+        _raw_add(roll, subj, 'second', m.marks, _is_part(m.subject))
         all_subjects.add(subj)
+
+    # Pass 2 — resolve per-student per-subject: parts take precedence over plain
+    for roll, subj_map in _raw.items():
+        for subj, term_map in subj_map.items():
+            if subj not in stu_data[roll]['subjects']:
+                stu_data[roll]['subjects'][subj] = {'first': None, 'second': None}
+            for term in ('first', 'second'):
+                td = term_map.get(term, {'parts': [], 'plain': []})
+                if td['parts']:
+                    # Sum all part records for this student+subject+term
+                    stu_data[roll]['subjects'][subj][term] = sum(td['parts'])
+                elif td['plain']:
+                    # No parts — use max of plain records (handles alias duplicates)
+                    stu_data[roll]['subjects'][subj][term] = max(td['plain'])
+    print(f"🔍 SANKALIT DEBUG all_subjects: {all_subjects}")
 
     if not stu_data:
         return "या वर्गात कोणतेही गुण सापडले नाहीत.", 404
@@ -9894,6 +9908,19 @@ def sankalit_combined_print():
                                              stu.get('name') or '')
     except Exception as _e:
         print(f"⚠️ sankalit_combined: StudentData failed: {_e}")
+
+    # ── Debug: print max_marks and first student's marks ──
+    _debug_subjs = ['गणित','विज्ञान','Mathematics','Science']
+    for _ds in _debug_subjs:
+        _dn = _norm_subj(_ds)
+        print(f"🔍 SANKALIT DEBUG max_per_subj[{_dn}] = {max_per_subj.get(_dn,'NOT FOUND')}")
+    _first_roll = next(iter(stu_data), None)
+    if _first_roll:
+        for _ds in _debug_subjs:
+            _dn = _norm_subj(_ds)
+            _sd2 = stu_data[_first_roll]['subjects'].get(_dn)
+            if _sd2:
+                print(f"🔍 SANKALIT DEBUG roll={_first_roll} subj={_dn}: {_sd2}")
 
     # ── Sort subjects by preferred order ──
     subj_list = sorted(all_subjects,
