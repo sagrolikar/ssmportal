@@ -19149,6 +19149,12 @@ def edit_organization_info():
     return render_template('edit_organization_info.html', org_info=org_info)
 
 DEFAULT_HOMEPAGE_BOXES = [
+    ('stat_1', '15 | विभाग | Departments', '15|||विभाग|||Departments'),
+    ('stat_2', '5 | सक्रिय शाळा | Active Schools', '5|||सक्रिय शाळा|||Active Schools'),
+    ('stat_3', 'CMS | शीट सिस्टम | Sheet System', 'CMS|||शीट सिस्टम|||Sheet System'),
+    ('stat_4', '2025 | शैक्षणिक वर्ष | Academic Year', '2025|||शैक्षणिक वर्ष|||Academic Year'),
+    ('latest_announcements', 'ताजी घोषणा (Latest Announcements)', '''<div class="alert alert-info mb-2"><h6 class="alert-heading mb-1"><i class="fas fa-bell"></i> स्वागत</h6><p class="mb-1 small">संस्कृति संवर्धन मंडळामध्ये तुमचे स्वागत आहे!</p><small class="text-muted"><i class="fas fa-calendar"></i> आज</small></div>
+<div class="alert alert-info mb-2"><h6 class="alert-heading mb-1"><i class="fas fa-bell"></i> नवीन शैक्षणिक वर्ष</h6><p class="mb-1 small">नवीन शैक्षणिक वर्ष 2025-26 सुरू होत आहे.</p><small class="text-muted"><i class="fas fa-calendar"></i> आज</small></div>'''),
     ('daily_announcements', 'आजच्या उद्घोषणा', '''<div class="announcement-item mb-2"><strong>सर्वर मेंटेनन्स:</strong> <small class="text-muted">23 July 2025</small><br><small>आज रात्री 11:00 ते 12:00 पर्यंत system maintenance असेल। कृपया त्या वेळी login करू नका.</small></div>
 <div class="announcement-item mb-2"><strong>नवीन फीचर्स:</strong> <small class="text-muted">22 July 2025</small><br><small>मुख्य वैशिष्ट्ये section removed केले आहे homepage वरून user feedback नुसार.</small></div>
 <div class="announcement-item mb-2"><strong>डेली बॅकअप:</strong> <small class="text-muted">Daily</small><br><small>प्रत्येक रात्री 2:00 वाजता automatic database backup होते. तुमचा डेटा सुरक्षित आहे.</small></div>'''),
@@ -19195,7 +19201,13 @@ def admin_homepage_content():
                         box = HomepageBox(box_key=key)
                         db.session.add(box)
                     box.title = request.form.get(f'title_{key}', box.title)
-                    box.body_html = request.form.get(f'body_{key}', box.body_html)
+                    if key.startswith('stat_'):
+                        n = (request.form.get(f'stat_num_{key}') or '').strip()
+                        m = (request.form.get(f'stat_mr_{key}') or '').strip()
+                        e = (request.form.get(f'stat_en_{key}') or '').strip()
+                        box.body_html = f"{n}|||{m}|||{e}"
+                    else:
+                        box.body_html = request.form.get(f'body_{key}', box.body_html)
                     box.is_active = request.form.get(f'active_{key}') == 'on'
                     box.updated_by = current_user.username
                 db.session.commit()
