@@ -80,6 +80,22 @@ def add_cache_headers(response):
     return response
 
 # Define Alumni model directly in organization_app.py to avoid circular imports
+class DepartmentLoginLog(db.Model):
+    """Track last login time per department / sub-department for admin reports."""
+    __tablename__ = 'department_login_logs'
+
+    id = db.Column(db.Integer, primary_key=True)
+    dept_code = db.Column(db.String(50), unique=True, nullable=False, index=True)
+    dept_name = db.Column(db.String(150), nullable=False)
+    dept_group = db.Column(db.String(50), nullable=False, default='OTHER')
+    last_login = db.Column(db.DateTime, default=datetime.now, nullable=False)
+    login_count = db.Column(db.Integer, default=0, nullable=False)
+    last_username = db.Column(db.String(100), nullable=True)
+
+    def __repr__(self):
+        return f"<DepartmentLoginLog {self.dept_code} @ {self.last_login}>"
+
+
 class Alumni(db.Model):
     """Model for Alumni Management System - QR Registration Data"""
     __tablename__ = 'alumni'
@@ -1592,6 +1608,7 @@ def login():
             session['logged_in_department'] = 'MASTER_ADMIN'
             session['login_timestamp'] = time.time()
             session['master_admin_access'] = True
+            record_department_login('MASTER_ADMIN', '2554')
             
             next_page = request.args.get('next')
             flash('🔑 मास्टर प्रवेश मंजूर! सर्व विभागांमध्ये पूर्ण प्रवेश आहे.', 'success')
@@ -1617,6 +1634,7 @@ def login():
             session['user_department'] = user.department  # Set department in session
             session['logged_in_department'] = user.department  # For tab visibility control
             session['login_timestamp'] = time.time()  # Track login time for multi-tab detection
+            record_department_login(user.department, username)
             print(f"🔐 LOGIN SUCCESS: User {username} logged in as department {user.department}")
             next_page = request.args.get('next')
             flash(f'स्वागत आहे, {user.full_name}!', 'success')
@@ -1654,6 +1672,125 @@ def logout():
     print(f"🔐 LOGOUT REDIRECT: Redirecting to main portal (all tabs visible)")
     # Always redirect to main portal where all departments are visible
     return redirect(url_for('index'))
+
+
+# ============================================================
+# DEPARTMENT LOGIN TRACKING (for Admin Report)
+# ============================================================
+DEPT_GROUPS = {
+    'शिक्षण विभाग': {
+        'SCSHS': 'श्री छत्रपति शिवाजी हायस्कूल (SCSHS)',
+        'SCSSV': 'राजश्री शाहू सैनिक विद्यालय (SCSSV / RSCSSV)',
+        'JBS': 'जुनियर बेसिक स्कूल (JBS)',
+        'MES': 'मिलेनियम एज्युकेशन स्कूल (MES)',
+        'IZEST': 'iZest जुनिअर कॉलेज',
+        'KVK': 'कृषी विज्ञान केंद्र (KVK)',
+        'TCS': 'कन्सेप्ट स्कूल (TCS)',
+    },
+    'संस्था प्रकल्प': {
+        'SANTHA': 'संस्कृति संवर्धन मंडळ - मुख्य',
+        'construction': 'बांधकाम विभाग',
+        'housing': 'वसतीगृह विभाग',
+        'kitchen': 'भोजन विभाग',
+        'hr': 'मानव संसाधन विभाग',
+        'tracking': 'कार्य प्रगती विभाग',
+        'vehicle': 'वाहन विभाग',
+        'store': 'कुमार वस्तू विभाग',
+        'warehouse': 'वेअर हाऊस साठा',
+        'health': 'संजीवनी आरोग्य मंदिर',
+        'purchase': 'खरेदी समिती',
+        'social': 'सोशल मीडिया विभाग',
+        'UTKARSH': 'उत्कर्ष ऍग्रो कंपनी',
+        'UDYAMITA': 'उद्यमिता विकास विभाग',
+    },
+    'संस्था मध्यवर्ती कार्यालय': {
+        'ADMIN': 'मुख्य व्यवस्थापक (Admin)',
+        'MASTER_ADMIN': 'मास्टर व्यवस्थापक',
+        'ACCOUNTS': 'लेखा विभाग',
+        'LIBRARY': 'ग्रंथालय',
+        'STOCK': 'स्टॉक विभाग',
+        'SKILLS': 'कौशल्य विकास विभाग',
+    },
+}
+
+
+def _resolve_dept_meta(dept_code):
+    """Return (group_name, display_name) for a dept code, or fallback."""
+    for grp, items in DEPT_GROUPS.items():
+        if dept_code in items:
+            return grp, items[dept_code]
+    return 'इतर', dept_code
+
+
+def record_department_login(dept_code, username=None):
+    """Insert/update last_login for a department. Safe no-op on errors."""
+    if not dept_code:
+        return
+    try:
+        from datetime import datetime as _dt
+        group, display = _resolve_dept_meta(dept_code)
+        log = DepartmentLoginLog.query.filter_by(dept_code=dept_code).first()
+        if log:
+            log.last_login = _dt.now()
+            log.login_count = (log.login_count or 0) + 1
+            log.dept_name = display
+            log.dept_group = group
+            if username:
+                log.last_username = username
+        else:
+            log = DepartmentLoginLog(
+                dept_code=dept_code,
+                dept_name=display,
+                dept_group=group,
+                last_login=_dt.now(),
+                login_count=1,
+                last_username=username,
+            )
+            db.session.add(log)
+        db.session.commit()
+    except Exception as e:
+        print(f"⚠️ record_department_login failed for {dept_code}: {e}")
+        try:
+            db.session.rollback()
+        except Exception:
+            pass
+
+
+@app.route('/api/track-dept-login', methods=['POST'])
+def api_track_dept_login():
+    """Called by JS when a SANTHA sub-department password is verified."""
+    data = request.get_json(silent=True) or {}
+    dept_code = (data.get('dept_code') or '').strip()
+    if not dept_code:
+        return jsonify({'success': False, 'error': 'dept_code required'}), 400
+    record_department_login(dept_code, data.get('username'))
+    return jsonify({'success': True})
+
+
+@app.route('/api/login-report', methods=['GET'])
+def api_login_report():
+    """Return last-login info per department, grouped, for Admin Report."""
+    try:
+        rows = DepartmentLoginLog.query.all()
+        by_code = {r.dept_code: r for r in rows}
+
+        result = {}
+        for grp, items in DEPT_GROUPS.items():
+            entries = []
+            for code, display in items.items():
+                r = by_code.get(code)
+                entries.append({
+                    'dept_code': code,
+                    'dept_name': display,
+                    'last_login': r.last_login.strftime('%d-%m-%Y %H:%M:%S') if r else None,
+                    'login_count': r.login_count if r else 0,
+                    'last_username': r.last_username if r else None,
+                    'active': bool(r),
+                })
+            result[grp] = entries
+        return jsonify({'success': True, 'groups': result})
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 500
 
 @app.route('/dashboard')
 def dashboard():

@@ -1895,6 +1895,34 @@
                                 </div>
                             </div>
 
+                            <!-- Department Login Report -->
+                            <div class="row mb-3">
+                                <div class="col-12">
+                                    <div class="card" style="border: none; border-radius: 15px; box-shadow: 0 8px 25px rgba(0,0,0,0.1);">
+                                        <div class="card-header text-center d-flex justify-content-between align-items-center" style="background: linear-gradient(135deg, #667eea, #764ba2); color: white; border-radius: 15px 15px 0 0;">
+                                            <h4 class="mb-0">
+                                                <i class="fas fa-clock me-2"></i>
+                                                Report - सर्व विभागांचे शेवटचे लॉगिन
+                                            </h4>
+                                            <button class="btn btn-light btn-sm" onclick="loadLoginReport()" title="Refresh report">
+                                                <i class="fas fa-sync-alt"></i> Refresh
+                                            </button>
+                                        </div>
+                                        <div class="card-body">
+                                            <p class="text-muted small mb-3">
+                                                <i class="fas fa-info-circle me-1"></i>
+                                                खाली प्रत्येक विभागाचे शेवटचे लॉगिन वेळ व दिनांक दिसेल. हिरवा रंग = सक्रिय, राखाडी = अद्याप एकही लॉगिन नाही.
+                                            </p>
+                                            <div id="loginReportContainer">
+                                                <div class="text-center text-muted py-4">
+                                                    <i class="fas fa-spinner fa-spin"></i> Loading report...
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
                             <!-- Tab Activation Management -->
                             <div class="row">
                                 <div class="col-12">
@@ -29749,6 +29777,18 @@ Check browser console for detailed logs.`);
             if (enteredPassword === correctPassword || isMasterAdmin) {
                 console.log(`✅ ${tabName} authentication successful`);
                 
+                // Track this sub-department login on the server (for Admin Report)
+                try {
+                    fetch('/api/track-dept-login', {
+                        method: 'POST',
+                        headers: {'Content-Type': 'application/json'},
+                        body: JSON.stringify({
+                            dept_code: tabName,
+                            username: isMasterAdmin ? '2554' : (tabName + '_user')
+                        })
+                    }).catch(e => console.log('track-dept-login failed:', e));
+                } catch (e) { console.log('track-dept-login error:', e); }
+                
                 // Set authentication flags
                 sessionStorage.setItem(`santha_${tabName}_authenticated`, 'true');
                 sessionStorage.setItem(`santha_${tabName}_exclusive`, 'true');
@@ -32529,6 +32569,8 @@ Check browser console for detailed logs.`);
                 loadDepartmentPasswords();
                 // Load tab controls
                 loadTabControls();
+                // Load login report
+                loadLoginReport();
                 
                 alert('✅ Admin login successful!');
             } else {
@@ -32552,6 +32594,71 @@ Check browser console for detailed logs.`);
             document.getElementById('adminPassword').value = '';
         }
         
+        // Load Department Login Report
+        function loadLoginReport() {
+            const container = document.getElementById('loginReportContainer');
+            if (!container) return;
+            container.innerHTML = '<div class="text-center text-muted py-4"><i class="fas fa-spinner fa-spin"></i> Loading...</div>';
+
+            fetch('/api/login-report')
+                .then(r => r.json())
+                .then(data => {
+                    if (!data.success) {
+                        container.innerHTML = '<div class="alert alert-danger">Error: ' + (data.error || 'Unknown') + '</div>';
+                        return;
+                    }
+                    const groupColors = {
+                        'शिक्षण विभाग': '#28a745',
+                        'संस्था प्रकल्प': '#fd7e14',
+                        'संस्था मध्यवर्ती कार्यालय': '#6f42c1'
+                    };
+                    let html = '';
+                    Object.keys(data.groups).forEach(grp => {
+                        const color = groupColors[grp] || '#6c757d';
+                        const entries = data.groups[grp];
+                        const activeCount = entries.filter(e => e.active).length;
+                        html += `
+                            <div class="mb-4">
+                                <h5 style="color: ${color}; border-bottom: 3px solid ${color}; padding-bottom: 6px;">
+                                    <i class="fas fa-building me-2"></i>${grp}
+                                    <span class="badge bg-secondary float-end">${activeCount} / ${entries.length} सक्रिय</span>
+                                </h5>
+                                <div class="table-responsive">
+                                    <table class="table table-sm table-hover mb-0">
+                                        <thead style="background: ${color}; color: white;">
+                                            <tr>
+                                                <th>विभाग</th>
+                                                <th>शेवटचे लॉगिन (दिनांक व वेळ)</th>
+                                                <th>एकूण लॉगिन</th>
+                                                <th>शेवटचा वापरकर्ता</th>
+                                                <th>स्थिती</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>`;
+                        entries.forEach(e => {
+                            const rowStyle = e.active ? '' : 'background: #f8f9fa; color: #888;';
+                            const lastLogin = e.last_login || '<span class="text-muted">— अद्याप लॉगिन नाही —</span>';
+                            const status = e.active
+                                ? '<span class="badge bg-success">सक्रिय</span>'
+                                : '<span class="badge bg-secondary">निष्क्रिय</span>';
+                            html += `
+                                <tr style="${rowStyle}">
+                                    <td><strong>${e.dept_name}</strong> <small class="text-muted">(${e.dept_code})</small></td>
+                                    <td>${lastLogin}</td>
+                                    <td>${e.login_count}</td>
+                                    <td>${e.last_username || '—'}</td>
+                                    <td>${status}</td>
+                                </tr>`;
+                        });
+                        html += `</tbody></table></div></div>`;
+                    });
+                    container.innerHTML = html;
+                })
+                .catch(err => {
+                    container.innerHTML = '<div class="alert alert-danger">Failed to load report: ' + err + '</div>';
+                });
+        }
+
         // Load Department Passwords
         function loadDepartmentPasswords() {
             const departments = [
