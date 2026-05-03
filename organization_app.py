@@ -9799,12 +9799,26 @@ def sankalit_combined_print():
         k = _canon(_snorm(raw))
         return _snorm(k)
 
+    # Detect if a raw subject name is a numbered "part" (भाग १, Part 1, -1, Roman I/II)
+    _part_re = _re.compile(
+        r'(\s+(भाग|Part|part)\s*[१२३IViv12]+\.?'
+        r'|\s+[Ii]{1,3}'
+        r'|\s*-\s*[123])$', _re.UNICODE)
+    def _is_part(raw): return bool(_part_re.search(raw.strip().rstrip('.')))
+
     # ── Subject max_marks ──
+    # Only ADD max for genuine "parts" (भाग १+२); for plain aliases take MAX
     subj_recs = Subject.query.filter_by(standard=standard, department=dept_code).all()
     max_per_subj = {}
     for _s in subj_recs:
         _k = _norm_subj(_s.name)
-        max_per_subj[_k] = max_per_subj.get(_k, 0) + (_s.max_marks or 100)
+        _m = _s.max_marks or 100
+        if _k not in max_per_subj:
+            max_per_subj[_k] = _m
+        elif _is_part(_s.name):
+            max_per_subj[_k] += _m   # genuine part — add
+        else:
+            max_per_subj[_k] = max(max_per_subj[_k], _m)  # alias — keep max
     def _max(subj): return max_per_subj.get(_norm_subj(subj), 100)
 
     # ── Fetch term marks ──
