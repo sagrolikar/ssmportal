@@ -9771,11 +9771,16 @@ def sankalit_combined_print():
     # ── Subject canonicalization (deduplication of aliases/spacing variants) ──
     import re as _re
     def _canon(k):
-        k = k.strip()
-        k = _re.sub(r'\s*/\s*', '/', k)   # 'हिंदी / संस्कृत' → 'हिंदी/संस्कृत'
-        k = _re.sub(r'\s+', ' ', k)        # collapse multiple spaces
-        # Strip part suffixes: 'गणित भाग १' → 'गणित', 'Science Part 1' → 'Science'
+        k = k.strip().rstrip('.')
+        k = _re.sub(r'\s*/\s*', '/', k)        # 'हिंदी / संस्कृत' → 'हिंदी/संस्कृत'
+        k = _re.sub(r'\s+', ' ', k)             # collapse multiple spaces
+        # Strip part suffixes — all formats:
+        # 'गणित भाग १/२' → 'गणित'
         k = _re.sub(r'\s+(भाग|Part|part)\s*[१२३IViv12]+\.?$', '', k).strip()
+        # 'Science I', 'Science II', 'Maths II' → 'Science', 'Maths'
+        k = _re.sub(r'\s+[Ii]{1,2}[Ii]?$', '', k).strip()
+        # 'Math -1', 'Math -2', 'Science-2' → 'Math', 'Science'
+        k = _re.sub(r'\s*-\s*[123]$', '', k).strip()
         _aliases = {
             'सामाजिक शास्त्र': 'सा. शास्त्र',
             'सा.शास्त्र': 'सा. शास्त्र',
@@ -9784,11 +9789,15 @@ def sankalit_combined_print():
             'परिसर अभ्यास.': 'परिसर अ.',
             'इतिहास आणि भूगोल': 'इतिहास व भूगोल',
             'History and Geography': 'History & Geography',
+            'Maths': 'Mathematics', 'Math': 'Mathematics',
         }
         return _aliases.get(k, k)
 
     def _norm_subj(raw):
-        return _canon(_snorm(raw))
+        # Apply _snorm twice: once before canon (dict lookup),
+        # once after (in case suffix stripping reveals a mappable base name)
+        k = _canon(_snorm(raw))
+        return _snorm(k)
 
     # ── Subject max_marks ──
     subj_recs = Subject.query.filter_by(standard=standard, department=dept_code).all()
