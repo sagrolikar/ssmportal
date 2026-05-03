@@ -19128,7 +19128,10 @@ def edit_organization_info():
             org_info.headquarters = request.form.get('headquarters', org_info.headquarters)
             org_info.phone = request.form.get('phone', org_info.phone)
             org_info.email = request.form.get('email', org_info.email)
-            org_info.website = request.form.get('website', org_info.website)
+            _w = (request.form.get('website') or '').strip()
+            if _w and not _w.lower().startswith(('http://', 'https://')):
+                _w = 'https://' + _w
+            org_info.website = _w or org_info.website
             org_info.total_departments = int(request.form.get('total_departments', org_info.total_departments))
             org_info.chairman_name = request.form.get('chairman_name', org_info.chairman_name)
             org_info.secretary_name = request.form.get('secretary_name', org_info.secretary_name)
