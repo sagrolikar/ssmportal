@@ -1482,20 +1482,28 @@
                         const m = bootstrap.Modal.getInstance(document.getElementById('newBatchModal'));
                         if(m) m.hide();
                         render();
+                        if(typeof window.refreshBatchDropdowns === 'function') window.refreshBatchDropdowns();
                         alert('नवीन बॅच यशस्वीरित्या नोंदवली गेली!');
                         return false;
                       };
                       document.addEventListener('DOMContentLoaded', function(){
                         render();
-                        const batchSelect = document.getElementById('studentBatchSelect');
-                        const studentFormBatchSelect = document.getElementById('studentFormBatchSelect');
-                        if(batchSelect || studentFormBatchSelect){
-                          const list = load();
-                          const options = '<option value="">बॅच निवडा</option>' + list.map((b,i)=>'<option value="'+(b.serial_no||i+1)+'">'+((b.serial_no||'')+' - '+(b.training_name||''))+'</option>').join('');
-                          if(batchSelect) batchSelect.innerHTML = options;
-                          if(studentFormBatchSelect) studentFormBatchSelect.innerHTML = options;
-                        }
                       });
+                      window.refreshBatchDropdowns = function(){
+                        const list = load();
+                        const options = list.map((b,i)=>'<option value="'+(b.serial_no||i+1)+'">'+((b.serial_no||'')+' - '+(b.training_name||''))+'</option>').join('');
+                        ['studentFormBatchSelect','studentViewBatchSelect'].forEach(function(id){
+                          var sel = document.getElementById(id);
+                          if(sel){
+                            var first = sel.options[0];
+                            sel.innerHTML = '';
+                            sel.appendChild(first);
+                            sel.insertAdjacentHTML('beforeend', options);
+                          }
+                        });
+                        var warn = document.getElementById('noBatchWarning');
+                        if(warn) warn.classList.toggle('d-none', list.length > 0);
+                      };
                       const rm = document.getElementById('batchReportModal');
                       if(rm) rm.addEventListener('show.bs.modal', render);
                     })();
@@ -1509,47 +1517,76 @@
                             <div class="system-card p-3">
                                 <h4><i class="fas fa-user-graduate text-success me-2"></i>विद्यार्थी नोंदणी</h4>
                                 <p class="text-muted mb-3">बॅच निवडून विद्यार्थ्यांची नोंदणी करा</p>
-
                                 <div class="row g-3">
                                     <!-- Left: Registration Form -->
-                                    <div class="col-md-6">
+                                    <div class="col-lg-6">
                                         <div class="card border-0 shadow-sm">
                                             <div class="card-header bg-success text-white py-2">
                                                 <strong><i class="fas fa-user-plus me-1"></i> विद्यार्थी नोंदणी फॉर्म</strong>
                                             </div>
                                             <div class="card-body">
-                                                <div class="mb-3">
-                                                    <label class="form-label fw-bold">बॅच निवडा <span class="text-danger">*</span></label>
-                                                    <select class="form-select" id="studentFormBatchSelect">
+                                                <div class="mb-2">
+                                                    <label class="form-label fw-bold mb-1">बॅच निवडा <span class="text-danger">*</span></label>
+                                                    <select class="form-select form-select-sm" id="studentFormBatchSelect">
                                                         <option value="">-- बॅच निवडा --</option>
                                                     </select>
                                                     <div class="form-text text-danger d-none" id="noBatchWarning">⚠️ आधी "बॅच नियोजन" मध्ये नवीन बॅच तयार करा.</div>
                                                 </div>
-                                                <div class="mb-3">
-                                                    <label class="form-label fw-bold">विद्यार्थ्याचे नाव <span class="text-danger">*</span></label>
-                                                    <input type="text" class="form-control" id="studentNameInput" placeholder="विद्यार्थ्याचे पूर्ण नाव">
+                                                <div class="row g-2 mb-2">
+                                                    <div class="col-md-6">
+                                                        <label class="form-label fw-bold mb-1">विद्यार्थ्याचे नाव <span class="text-danger">*</span></label>
+                                                        <input type="text" class="form-control form-control-sm" id="studentNameInput" placeholder="पूर्ण नाव">
+                                                    </div>
+                                                    <div class="col-md-6">
+                                                        <label class="form-label fw-bold mb-1">जन्मतारीख <span class="text-danger">*</span></label>
+                                                        <input type="date" class="form-control form-control-sm" id="studentDobInput">
+                                                    </div>
                                                 </div>
-                                                <div class="mb-3">
-                                                    <label class="form-label fw-bold">आधार क्रमांक <span class="text-danger">*</span></label>
-                                                    <input type="text" class="form-control" id="studentAadhaarInput" placeholder="12 अंकी आधार क्रमांक" maxlength="12" pattern="\d{12}">
+                                                <div class="row g-2 mb-2">
+                                                    <div class="col-md-6">
+                                                        <label class="form-label fw-bold mb-1">आधार क्रमांक <span class="text-danger">*</span></label>
+                                                        <input type="text" class="form-control form-control-sm" id="studentAadhaarInput" placeholder="12 अंकी आधार" maxlength="12">
+                                                    </div>
+                                                    <div class="col-md-6">
+                                                        <label class="form-label fw-bold mb-1">मोबाईल नंबर</label>
+                                                        <input type="tel" class="form-control form-control-sm" id="studentMobileInput" placeholder="10 अंकी मोबाईल" maxlength="10">
+                                                    </div>
                                                 </div>
-                                                <div class="mb-3">
-                                                    <label class="form-label fw-bold">मोबाईल नंबर</label>
-                                                    <input type="tel" class="form-control" id="studentMobileInput" placeholder="10 अंकी मोबाईल नंबर" maxlength="10">
+                                                <div class="mb-2">
+                                                    <label class="form-label fw-bold mb-1">पत्ता</label>
+                                                    <textarea class="form-control form-control-sm" id="studentAddressInput" rows="2" placeholder="राहण्याचा पत्ता"></textarea>
+                                                </div>
+                                                <div class="row g-2 mb-3">
+                                                    <div class="col-md-6">
+                                                        <label class="form-label fw-bold mb-1">व्यवसाय</label>
+                                                        <input type="text" class="form-control form-control-sm" id="studentOccupationInput" placeholder="सध्याचा व्यवसाय">
+                                                    </div>
+                                                    <div class="col-md-6">
+                                                        <label class="form-label fw-bold mb-1">शैक्षणिक पात्रता</label>
+                                                        <select class="form-select form-select-sm" id="studentEducationInput">
+                                                            <option value="">निवडा</option>
+                                                            <option>इयत्ता ८ वी</option>
+                                                            <option>इयत्ता १० वी (SSC)</option>
+                                                            <option>इयत्ता १२ वी (HSC)</option>
+                                                            <option>पदवी (Graduate)</option>
+                                                            <option>पदव्युत्तर (Post Graduate)</option>
+                                                            <option>ITI / Diploma</option>
+                                                            <option>इतर</option>
+                                                        </select>
+                                                    </div>
                                                 </div>
                                                 <button type="button" class="btn btn-success w-100" onclick="saveStudent()">
                                                     <i class="fas fa-save me-1"></i> नोंद जतन करा
                                                 </button>
-                                                <div id="studentSaveMsg" class="mt-2 d-none alert alert-success py-1"></div>
+                                                <div id="studentSaveMsg" class="mt-2 d-none alert alert-success py-1 text-center"></div>
                                             </div>
                                         </div>
                                     </div>
-
                                     <!-- Right: Student List + Print -->
-                                    <div class="col-md-6">
-                                        <div class="card border-0 shadow-sm h-100">
+                                    <div class="col-lg-6">
+                                        <div class="card border-0 shadow-sm">
                                             <div class="card-header bg-primary text-white py-2 d-flex justify-content-between align-items-center">
-                                                <strong><i class="fas fa-list me-1"></i> बॅचमधील विद्यार्थी</strong>
+                                                <strong><i class="fas fa-list me-1"></i> बॅचमधील विद्यार्थी यादी</strong>
                                                 <button class="btn btn-sm btn-light" onclick="printStudentReport()">
                                                     <i class="fas fa-print me-1"></i> Print
                                                 </button>
@@ -1557,16 +1594,16 @@
                                             <div class="card-body p-2">
                                                 <div class="mb-2">
                                                     <select class="form-select form-select-sm" id="studentViewBatchSelect" onchange="renderStudentTable()">
-                                                        <option value="">-- बॅच निवडून यादी पहा --</option>
+                                                        <option value="">-- सर्व बॅचेस --</option>
                                                     </select>
                                                 </div>
-                                                <div id="studentTableContainer">
-                                                    <table class="table table-sm table-bordered mb-0">
-                                                        <thead class="table-light">
-                                                            <tr><th>#</th><th>विद्यार्थ्याचे नाव</th><th>आधार</th><th>मोबाईल</th></tr>
+                                                <div style="overflow-x:auto;">
+                                                    <table class="table table-sm table-bordered mb-0" style="font-size:0.82rem;">
+                                                        <thead class="table-success">
+                                                            <tr><th>#</th><th>नाव</th><th>बॅच</th><th>जन्मतारीख</th><th>आधार</th><th>मोबाईल</th><th>व्यवसाय</th><th>पात्रता</th></tr>
                                                         </thead>
                                                         <tbody id="studentListBody">
-                                                            <tr><td colspan="4" class="text-center text-muted">अद्याप नोंदी नाहीत</td></tr>
+                                                            <tr><td colspan="8" class="text-center text-muted py-3">अद्याप नोंदी नाहीत</td></tr>
                                                         </tbody>
                                                     </table>
                                                 </div>
@@ -1581,99 +1618,85 @@
 
                 <script>
                 (function(){
+                    var STU_KEY = 'udyamita_students_v1';
                     var BATCH_KEY = 'udyamita_batches_v1';
-                    var STU_KEY   = 'udyamita_students_v1';
 
-                    function getBatches(){ try{ return JSON.parse(localStorage.getItem(BATCH_KEY)||'[]'); }catch(e){ return []; } }
                     function getStudents(){ try{ return JSON.parse(localStorage.getItem(STU_KEY)||'[]'); }catch(e){ return []; } }
+                    function getBatches(){ try{ return JSON.parse(localStorage.getItem(BATCH_KEY)||'[]'); }catch(e){ return []; } }
 
                     function populateBatchDropdowns(){
                         var batches = getBatches();
-                        var formSel  = document.getElementById('studentFormBatchSelect');
-                        var viewSel  = document.getElementById('studentViewBatchSelect');
-                        var warn     = document.getElementById('noBatchWarning');
-                        [formSel, viewSel].forEach(function(sel){
-                            var first = sel.options[0];
-                            sel.innerHTML = '';
-                            sel.appendChild(first);
-                            batches.forEach(function(b){
-                                var o = document.createElement('option');
-                                o.value = b.name || b.id || b['\u0905.\u0915\u094d\u0930.'] || '';
-                                o.textContent = (b['\u092a\u094d\u0930\u0936\u093f\u0915\u094d\u0937\u0923\u093e\u091a\u0947 \u0928\u093e\u0935'] || b.name || o.value);
-                                sel.appendChild(o);
-                            });
-                        });
+                        var opts = batches.map(function(b){ return '<option value="'+(b.serial_no||'')+' - '+(b.training_name||'')+'">'+((b.serial_no||'')+' - '+(b.training_name||''))+'</option>'; }).join('');
+                        var formSel = document.getElementById('studentFormBatchSelect');
+                        var viewSel = document.getElementById('studentViewBatchSelect');
+                        var warn    = document.getElementById('noBatchWarning');
+                        if(formSel){ formSel.innerHTML = '<option value="">-- बॅच निवडा --</option>' + opts; }
+                        if(viewSel){ viewSel.innerHTML = '<option value="">-- सर्व बॅचेस --</option>' + opts; }
                         if(warn){ warn.classList.toggle('d-none', batches.length > 0); }
                     }
 
                     window.saveStudent = function(){
-                        var batch  = document.getElementById('studentFormBatchSelect').value;
-                        var name   = document.getElementById('studentNameInput').value.trim();
-                        var aadhar = document.getElementById('studentAadhaarInput').value.trim();
-                        var mobile = document.getElementById('studentMobileInput').value.trim();
-                        var msg    = document.getElementById('studentSaveMsg');
+                        var batch     = document.getElementById('studentFormBatchSelect').value;
+                        var name      = document.getElementById('studentNameInput').value.trim();
+                        var dob       = document.getElementById('studentDobInput').value;
+                        var aadhar    = document.getElementById('studentAadhaarInput').value.trim();
+                        var mobile    = document.getElementById('studentMobileInput').value.trim();
+                        var address   = document.getElementById('studentAddressInput').value.trim();
+                        var occ       = document.getElementById('studentOccupationInput').value.trim();
+                        var edu       = document.getElementById('studentEducationInput').value;
+                        var msg       = document.getElementById('studentSaveMsg');
                         if(!batch){ alert('कृपया बॅच निवडा'); return; }
                         if(!name){ alert('कृपया विद्यार्थ्याचे नाव टाका'); return; }
-                        if(!aadhar || aadhar.length !== 12){ alert('12 अंकी आधार क्रमांक टाका'); return; }
+                        if(!dob){ alert('कृपया जन्मतारीख टाका'); return; }
+                        if(!aadhar || aadhar.length !== 12 || isNaN(aadhar)){ alert('12 अंकी आधार क्रमांक टाका'); return; }
                         var students = getStudents();
-                        students.push({ batch: batch, name: name, aadhar: aadhar, mobile: mobile, date: new Date().toLocaleDateString('mr-IN') });
+                        students.push({ batch:batch, name:name, dob:dob, aadhar:aadhar, mobile:mobile, address:address, occupation:occ, education:edu, saved_on:new Date().toLocaleDateString('mr-IN') });
                         localStorage.setItem(STU_KEY, JSON.stringify(students));
-                        document.getElementById('studentNameInput').value='';
-                        document.getElementById('studentAadhaarInput').value='';
-                        document.getElementById('studentMobileInput').value='';
-                        msg.textContent = '✅ ' + name + ' यांची नोंदणी यशस्वी!';
+                        ['studentNameInput','studentDobInput','studentAadhaarInput','studentMobileInput','studentAddressInput','studentOccupationInput'].forEach(function(id){ var el=document.getElementById(id); if(el) el.value=''; });
+                        document.getElementById('studentEducationInput').value='';
+                        msg.textContent = '✅ ' + name + ' यांची नोंदणी यशस्वी झाली!';
                         msg.classList.remove('d-none');
-                        setTimeout(function(){ msg.classList.add('d-none'); }, 3000);
+                        setTimeout(function(){ msg.classList.add('d-none'); }, 4000);
                         document.getElementById('studentViewBatchSelect').value = batch;
                         renderStudentTable();
                     };
 
                     window.renderStudentTable = function(){
-                        var batch = document.getElementById('studentViewBatchSelect').value;
-                        var tbody = document.getElementById('studentListBody');
-                        var students = getStudents().filter(function(s){ return !batch || s.batch === batch; });
-                        if(!students.length){
-                            tbody.innerHTML = '<tr><td colspan="4" class="text-center text-muted">अद्याप नोंदी नाहीत</td></tr>';
+                        var batch  = document.getElementById('studentViewBatchSelect').value;
+                        var tbody  = document.getElementById('studentListBody');
+                        var list   = getStudents().filter(function(s){ return !batch || s.batch === batch; });
+                        if(!list.length){
+                            tbody.innerHTML = '<tr><td colspan="8" class="text-center text-muted py-3">अद्याप नोंदी नाहीत</td></tr>';
                             return;
                         }
-                        tbody.innerHTML = students.map(function(s,i){
-                            return '<tr><td>'+(i+1)+'</td><td>'+s.name+'</td><td>'+s.aadhar+'</td><td>'+(s.mobile||'-')+'</td></tr>';
+                        tbody.innerHTML = list.map(function(s,i){
+                            return '<tr><td>'+(i+1)+'</td><td>'+s.name+'</td><td>'+s.batch+'</td><td>'+(s.dob||'-')+'</td><td>'+s.aadhar+'</td><td>'+(s.mobile||'-')+'</td><td>'+(s.occupation||'-')+'</td><td>'+(s.education||'-')+'</td></tr>';
                         }).join('');
                     };
 
                     window.printStudentReport = function(){
-                        var batch = document.getElementById('studentViewBatchSelect').value || 'सर्व बॅचेस';
-                        var students = getStudents().filter(function(s){ return batch==='सर्व बॅचेस' || s.batch===batch; });
-                        var rows = students.map(function(s,i){
-                            return '<tr><td>'+(i+1)+'</td><td>'+s.name+'</td><td>'+s.batch+'</td><td>'+s.aadhar+'</td><td>'+(s.mobile||'-')+'</td></tr>';
-                        }).join('') || '<tr><td colspan="5" style="text-align:center">नोंदी नाहीत</td></tr>';
+                        var batch   = document.getElementById('studentViewBatchSelect').value || 'सर्व बॅचेस';
+                        var list    = getStudents().filter(function(s){ return batch==='सर्व बॅचेस' || s.batch===batch; });
+                        var rows    = list.map(function(s,i){
+                            return '<tr><td>'+(i+1)+'</td><td>'+s.name+'</td><td>'+s.batch+'</td><td>'+(s.dob||'-')+'</td><td>'+s.aadhar+'</td><td>'+(s.mobile||'-')+'</td><td>'+(s.address||'-')+'</td><td>'+(s.occupation||'-')+'</td><td>'+(s.education||'-')+'</td></tr>';
+                        }).join('') || '<tr><td colspan="9" style="text-align:center">नोंदी नाहीत</td></tr>';
                         var w = window.open('','_blank');
-                        w.document.write('<html><head><title>विद्यार्थी यादी - '+batch+'</title><style>body{font-family:Arial;padding:20px} table{width:100%;border-collapse:collapse} th,td{border:1px solid #333;padding:6px 10px;text-align:left} th{background:#2e7d32;color:#fff} h2,h3{text-align:center} @media print{button{display:none}}</style></head><body>');
-                        w.document.write('<h2>उद्यमिता विकास केंद्र</h2>');
-                        w.document.write('<h3>विद्यार्थी नोंदणी यादी — बॅच: '+batch+'</h3>');
-                        w.document.write('<table><thead><tr><th>अ.क्र.</th><th>नाव</th><th>बॅच</th><th>आधार</th><th>मोबाईल</th></tr></thead><tbody>'+rows+'</tbody></table>');
-                        w.document.write('<br><p>दिनांक: '+new Date().toLocaleDateString('mr-IN')+'</p>');
-                        w.document.write('<button onclick="window.print()">🖨️ Print करा</button>');
+                        w.document.write('<!DOCTYPE html><html><head><meta charset="UTF-8"><title>विद्यार्थी यादी</title>');
+                        w.document.write('<style>body{font-family:Arial,sans-serif;padding:20px;font-size:12px}table{width:100%;border-collapse:collapse}th,td{border:1px solid #333;padding:5px 8px;text-align:left}th{background:#2e7d32;color:#fff}h2,h3{text-align:center;margin:4px 0}@media print{.no-print{display:none}}</style></head><body>');
+                        w.document.write('<h2>उद्यमिता विकास केंद्र — SANTHA</h2>');
+                        w.document.write('<h3>विद्यार्थी नोंदणी यादी &nbsp;|&nbsp; बॅच: '+batch+'</h3>');
+                        w.document.write('<p style="text-align:right">दिनांक: '+new Date().toLocaleDateString('mr-IN')+'</p>');
+                        w.document.write('<table><thead><tr><th>अ.क्र.</th><th>नाव</th><th>बॅच</th><th>जन्मतारीख</th><th>आधार</th><th>मोबाईल</th><th>पत्ता</th><th>व्यवसाय</th><th>शैक्षणिक पात्रता</th></tr></thead><tbody>'+rows+'</tbody></table>');
+                        w.document.write('<br><button class="no-print" onclick="window.print()" style="padding:8px 20px;background:#2e7d32;color:#fff;border:none;cursor:pointer;font-size:14px">🖨️ Print करा</button>');
                         w.document.write('</body></html>');
-                        w.document.close();
-                        w.focus();
+                        w.document.close(); w.focus();
                     };
 
-                    // Run on tab show
                     var tab = document.getElementById('trainee-hostel-tab');
-                    if(tab){
-                        tab.addEventListener('shown.bs.tab', function(){
-                            populateBatchDropdowns();
-                            renderStudentTable();
-                        });
-                    }
-                    // Also run on DOMContentLoaded in case tab is already active
+                    if(tab){ tab.addEventListener('shown.bs.tab', function(){ populateBatchDropdowns(); renderStudentTable(); }); }
                     if(document.readyState==='loading'){
                         document.addEventListener('DOMContentLoaded', function(){ populateBatchDropdowns(); renderStudentTable(); });
-                    } else {
-                        populateBatchDropdowns();
-                        renderStudentTable();
-                    }
+                    } else { populateBatchDropdowns(); renderStudentTable(); }
                 })();
                 </script>
                 
