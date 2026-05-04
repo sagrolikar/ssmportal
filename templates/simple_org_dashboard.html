@@ -901,7 +901,7 @@
                     </button>
                 </li>
                 <li class="nav-item" role="presentation">
-                    <button class="nav-link active compact-tab" id="batch-plan-tab" data-bs-toggle="tab" data-bs-target="#batch-plan" type="button" role="tab">
+                    <button class="nav-link compact-tab" id="batch-plan-tab" data-bs-toggle="tab" data-bs-target="#batch-plan" type="button" role="tab">
                         <i class="fas fa-calendar-check me-1"></i> बॅच नियोजन
                     </button>
                 </li>
@@ -1279,7 +1279,7 @@
                 </div>
                 
                 <!-- बॅच नियोजन Tab for UDYAMITA -->
-                <div class="tab-pane fade show active" id="batch-plan" role="tabpanel">
+                <div class="tab-pane fade" id="batch-plan" role="tabpanel">
                     <div class="row">
                         <div class="col-12">
                             <div class="system-card p-4">
@@ -1289,7 +1289,7 @@
                                 <div class="row">
                                     <div class="col-md-6">
                                         <div class="list-group">
-                                            <a href="#" class="list-group-item list-group-item-action">
+                                            <a href="#" data-bs-toggle="modal" data-bs-target="#newBatchModal" class="list-group-item list-group-item-action">
                                                 <i class="fas fa-plus-circle text-success"></i> नवीन बॅच सुरू करा
                                             </a>
                                             <a href="#" class="list-group-item list-group-item-action">
@@ -1297,9 +1297,6 @@
                                             </a>
                                             <a href="#" class="list-group-item list-group-item-action">
                                                 <i class="fas fa-calendar-alt text-warning"></i> बॅच शेड्यूल
-                                            </a>
-                                            <a href="#" class="list-group-item list-group-item-action">
-                                                <i class="fas fa-file-alt text-secondary"></i> बॅच पूर्णता अहवाल 901
                                             </a>
                                         </div>
                                     </div>
@@ -1311,7 +1308,7 @@
                                             <a href="#" class="list-group-item list-group-item-action">
                                                 <i class="fas fa-chart-line text-danger"></i> बॅच प्रगती ट्रॅकिंग
                                             </a>
-                                            <a href="#" class="list-group-item list-group-item-action">
+                                            <a href="#" data-bs-toggle="modal" data-bs-target="#batchReportModal" class="list-group-item list-group-item-action">
                                                 <i class="fas fa-graduation-cap text-secondary"></i> बॅच पूर्णता अहवाल 901
                                             </a>
                                         </div>
@@ -1350,6 +1347,134 @@
                             </div>
                         </div>
                     </div>
+
+                    <!-- नवीन बॅच Modal -->
+                    <div class="modal fade" id="newBatchModal" tabindex="-1" aria-hidden="true">
+                      <div class="modal-dialog modal-lg">
+                        <div class="modal-content">
+                          <div class="modal-header bg-primary text-white">
+                            <h5 class="modal-title"><i class="fas fa-plus-circle me-2"></i>नवीन बॅच नोंदणी</h5>
+                            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                          </div>
+                          <form id="newBatchForm" onsubmit="return saveNewBatch(event)">
+                            <div class="modal-body">
+                              <div class="row g-3">
+                                <div class="col-md-3">
+                                  <label class="form-label">अ.क्र. <span class="text-danger">*</span></label>
+                                  <input type="number" name="serial_no" class="form-control" required min="1">
+                                </div>
+                                <div class="col-md-9">
+                                  <label class="form-label">प्रशिक्षणाचे नाव <span class="text-danger">*</span></label>
+                                  <input type="text" name="training_name" class="form-control" required>
+                                </div>
+                                <div class="col-md-6">
+                                  <label class="form-label">कालावधी <span class="text-danger">*</span></label>
+                                  <input type="text" name="duration" class="form-control" placeholder="उदा. 30 दिवस / 01-05-2026 ते 30-05-2026" required>
+                                </div>
+                                <div class="col-md-6">
+                                  <label class="form-label">विभागाचे नाव <span class="text-danger">*</span></label>
+                                  <input type="text" name="department_name" class="form-control" required>
+                                </div>
+                                <div class="col-md-6">
+                                  <label class="form-label">प्रशिक्षक</label>
+                                  <input type="text" name="trainer" class="form-control">
+                                </div>
+                                <div class="col-md-6">
+                                  <label class="form-label">एकूण जागा</label>
+                                  <input type="number" name="seats" class="form-control" min="0">
+                                </div>
+                              </div>
+                              <div class="alert alert-info mt-3 mb-0 small">
+                                <i class="fas fa-info-circle"></i> <span class="text-danger">*</span> चिन्हांकित fields अनिवार्य आहेत.
+                              </div>
+                            </div>
+                            <div class="modal-footer">
+                              <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">रद्द करा</button>
+                              <button type="submit" class="btn btn-success"><i class="fas fa-save"></i> साठवा</button>
+                            </div>
+                          </form>
+                        </div>
+                      </div>
+                    </div>
+
+                    <!-- बॅच पूर्णता अहवाल 901 Modal -->
+                    <div class="modal fade" id="batchReportModal" tabindex="-1" aria-hidden="true">
+                      <div class="modal-dialog modal-xl">
+                        <div class="modal-content">
+                          <div class="modal-header bg-secondary text-white">
+                            <h5 class="modal-title"><i class="fas fa-file-alt me-2"></i>बॅच पूर्णता अहवाल 901</h5>
+                            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                          </div>
+                          <div class="modal-body">
+                            <div class="table-responsive">
+                              <table class="table table-bordered table-striped align-middle">
+                                <thead class="table-dark text-center">
+                                  <tr>
+                                    <th>अ.क्र.</th>
+                                    <th>प्रशिक्षणाचे नाव</th>
+                                    <th>कालावधी</th>
+                                    <th>विभागाचे नाव</th>
+                                    <th>प्रशिक्षक</th>
+                                    <th>एकूण जागा</th>
+                                  </tr>
+                                </thead>
+                                <tbody id="batchReportTbody">
+                                  <tr id="batchReportEmpty"><td colspan="6" class="text-center text-muted py-4">अद्याप कोणतीही बॅच नोंदवलेली नाही.</td></tr>
+                                </tbody>
+                              </table>
+                            </div>
+                          </div>
+                          <div class="modal-footer">
+                            <button type="button" class="btn btn-primary" onclick="window.print()"><i class="fas fa-print"></i> Print</button>
+                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">बंद करा</button>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    <script>
+                    (function(){
+                      const KEY = 'udyamita_batches_v1';
+                      function load(){ try { return JSON.parse(localStorage.getItem(KEY)||'[]'); } catch(e){ return []; } }
+                      function save(list){ localStorage.setItem(KEY, JSON.stringify(list)); }
+                      function render(){
+                        const tbody = document.getElementById('batchReportTbody');
+                        if(!tbody) return;
+                        const list = load();
+                        if(!list.length){
+                          tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted py-4">अद्याप कोणतीही बॅच नोंदवलेली नाही.</td></tr>';
+                          return;
+                        }
+                        tbody.innerHTML = list.map(b=>`<tr><td class="text-center">${b.serial_no||''}</td><td>${b.training_name||''}</td><td>${b.duration||''}</td><td>${b.department_name||''}</td><td>${b.trainer||'-'}</td><td class="text-center">${b.seats||'-'}</td></tr>`).join('');
+                      }
+                      window.saveNewBatch = function(e){
+                        e.preventDefault();
+                        const f = e.target;
+                        const data = {
+                          serial_no: f.serial_no.value.trim(),
+                          training_name: f.training_name.value.trim(),
+                          duration: f.duration.value.trim(),
+                          department_name: f.department_name.value.trim(),
+                          trainer: f.trainer.value.trim(),
+                          seats: f.seats.value.trim()
+                        };
+                        if(!data.serial_no || !data.training_name || !data.duration || !data.department_name){
+                          alert('कृपया सर्व अनिवार्य fields भरा.');
+                          return false;
+                        }
+                        const list = load(); list.push(data); save(list);
+                        f.reset();
+                        const m = bootstrap.Modal.getInstance(document.getElementById('newBatchModal'));
+                        if(m) m.hide();
+                        render();
+                        alert('नवीन बॅच यशस्वीरित्या नोंदवली गेली!');
+                        return false;
+                      };
+                      document.addEventListener('DOMContentLoaded', render);
+                      const rm = document.getElementById('batchReportModal');
+                      if(rm) rm.addEventListener('show.bs.modal', render);
+                    })();
+                    </script>
                 </div>
                 
                 <!-- Trainee Hostel Tab for UDYAMITA -->
