@@ -1211,7 +1211,7 @@
                 </div>
                 
                 <!-- Trainer Department Tab for UDYAMITA -->
-                <div class="tab-pane fade" id="trainer-dept" role="tabpanel">
+                <div class="tab-pane fade show active" id="trainer-dept" role="tabpanel">
                     <div class="row">
                         <div class="col-12">
                             <div class="system-card p-4">
@@ -1248,20 +1248,20 @@
                                 </div>
                                 
                                 <div class="row mt-4">
-                                    <div class="col-md-3">
-                                        <div class="text-center p-3" style="background: #e8f5e8; border-radius: 10px;">
+                                    <div class="col-6 col-md-3">
+                                        <div class="text-center p-2 p-md-2 h-100" style="background: #e8f5e8; border-radius: 10px;">
                                             <h3 class="text-success mb-1">15</h3>
                                             <small>एकूण प्रशिक्षक</small>
                                         </div>
                                     </div>
-                                    <div class="col-md-3">
-                                        <div class="text-center p-3" style="background: #e3f2fd; border-radius: 10px;">
+                                    <div class="col-6 col-md-3">
+                                        <div class="text-center p-2 p-md-2 h-100" style="background: #e3f2fd; border-radius: 10px;">
                                             <h3 class="text-primary mb-1">8</h3>
                                             <small>तंत्रज्ञान विशेषज्ञ</small>
                                         </div>
                                     </div>
-                                    <div class="col-md-3">
-                                        <div class="text-center p-3" style="background: #fff3cd; border-radius: 10px;">
+                                    <div class="col-6 col-md-3">
+                                        <div class="text-center p-2 p-md-2 h-100" style="background: #fff3cd; border-radius: 10px;">
                                             <h3 class="text-warning mb-1">5</h3>
                                             <small>व्यवसाय सल्लागार</small>
                                         </div>
@@ -1334,8 +1334,8 @@
                                             <small>नवीन प्रवेश</small>
                                         </div>
                                     </div>
-                                    <div class="col-md-3">
-                                        <div class="text-center p-3" style="background: #f3e5f5; border-radius: 10px;">
+                                    <div class="col-6 col-md-3">
+                                        <div class="text-center p-2 p-md-3 h-100" style="background: #f3e5f5; border-radius: 10px;">
                                             <h3 style="color: #9C27B0; margin-bottom: 4px;">92%</h3>
                                             <small>पूर्णता दर</small>
                                         </div>
@@ -1488,9 +1488,12 @@
                       document.addEventListener('DOMContentLoaded', function(){
                         render();
                         const batchSelect = document.getElementById('studentBatchSelect');
-                        if(batchSelect){
+                        const studentFormBatchSelect = document.getElementById('studentFormBatchSelect');
+                        if(batchSelect || studentFormBatchSelect){
                           const list = load();
-                          batchSelect.innerHTML = '<option value="">बॅच निवडा</option>' + list.map((b,i)=>'<option value="'+(b.serial_no||i+1)+'">'+((b.serial_no||'')+' - '+(b.training_name||''))+'</option>').join('');
+                          const options = '<option value="">बॅच निवडा</option>' + list.map((b,i)=>'<option value="'+(b.serial_no||i+1)+'">'+((b.serial_no||'')+' - '+(b.training_name||''))+'</option>').join('');
+                          if(batchSelect) batchSelect.innerHTML = options;
+                          if(studentFormBatchSelect) studentFormBatchSelect.innerHTML = options;
                         }
                       });
                       const rm = document.getElementById('batchReportModal');
@@ -1518,6 +1521,10 @@
                                         <div class="card border-0 shadow-sm h-100">
                                             <div class="card-body">
                                                 <h6 class="mb-3">विद्यार्थी नोंदणी फॉर्म</h6>
+                                                <div class="mb-3">
+                                                    <label class="form-label">बॅच *</label>
+                                                    <select class="form-select" id="studentFormBatchSelect"></select>
+                                                </div>
                                                 <div class="mb-3">
                                                     <label class="form-label">विद्यार्थ्याचे नाव *</label>
                                                     <input type="text" class="form-control" placeholder="विद्यार्थ्याचे नाव" required>
@@ -1634,8 +1641,8 @@
                                             <small>कुक स्टाफ</small>
                                         </div>
                                     </div>
-                                    <div class="col-md-3">
-                                        <div class="text-center p-3" style="background: #f3e5f5; border-radius: 10px;">
+                                    <div class="col-6 col-md-3">
+                                        <div class="text-center p-2 p-md-2 h-100" style="background: #f3e5f5; border-radius: 10px;">
                                             <h3 style="color: #9C27B0; margin-bottom: 4px;">4.5</h3>
                                             <small>भोजन गुणवत्ता रेटिंग</small>
                                         </div>
