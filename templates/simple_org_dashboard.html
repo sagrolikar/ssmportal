@@ -1441,11 +1441,14 @@
                                     <th>कालावधी</th>
                                     <th>विभागाचे नाव</th>
                                     <th>प्रशिक्षक</th>
-                                    <th>एकूण जागा</th><th>एकूण खर्च</th>
+                                    <th>प्रशिक्षक मोबाईल</th>
+                                    <th>एकूण जागा</th>
+                                    <th>एकूण फी जमा</th>
+                                    <th>एकूण खर्च</th>
                                   </tr>
                                 </thead>
                                 <tbody id="batchReportTbody">
-                                  <tr id="batchReportEmpty"><td colspan="7" class="text-center text-muted py-4">अद्याप कोणतीही बॅच नोंदवलेली नाही.</td></tr>
+                                  <tr id="batchReportEmpty"><td colspan="9" class="text-center text-muted py-4">अद्याप कोणतीही बॅच नोंदवलेली नाही.</td></tr>
                                 </tbody>
                               </table>
                             </div>
@@ -1470,11 +1473,11 @@
                         var tbody = document.getElementById('batchReportTbody');
                         if(!tbody) return;
                         if(!list.length){
-                          tbody.innerHTML = '<tr><td colspan="7" class="text-center text-muted py-4">अद्याप कोणतीही बॅच नोंदवलेली नाही.</td></tr>';
+                          tbody.innerHTML = '<tr><td colspan="9" class="text-center text-muted py-4">अद्याप कोणतीही बॅच नोंदवलेली नाही.</td></tr>';
                           return;
                         }
                         tbody.innerHTML = list.map(function(b){
-                          return '<tr><td class="text-center">'+(b.serial_no||'')+'</td><td>'+(b.training_name||'')+'</td><td>'+(b.start_date||'')+(b.end_date?' ते '+b.end_date:'')+(b.duration?' ('+b.duration+')':'')+'</td><td>'+(b.department_name||'')+'</td><td>'+(b.trainer||'-')+'</td><td class="text-center">'+(b.seats||'-')+'</td><td class="text-end">'+(b.batch_cost||'-')+'</td></tr>';
+                          return '<tr><td class="text-center">'+(b.serial_no||'')+'</td><td>'+(b.training_name||'')+'</td><td>'+(b.start_date||'')+(b.end_date?' ते '+b.end_date:'')+(b.duration?' ('+b.duration+')':'')+'</td><td>'+(b.department_name||'')+'</td><td>'+(b.trainer||'-')+'</td><td class="text-center">'+(b.trainer_mobile||'-')+'</td><td class="text-center">'+(b.seats||'-')+'</td><td class="text-end">'+(b.total_fee ? '₹'+b.total_fee : '-')+'</td><td class="text-end">'+(b.batch_cost ? '₹'+b.batch_cost : '-')+'</td></tr>';
                         }).join('');
                       }
 
@@ -1576,14 +1579,14 @@
                       window.printBatchReport901 = function(){
                         var list = _batches;
                         var rows = list.map(function(b,i){
-                          return '<tr><td style="text-align:center">'+(b.serial_no||i+1)+'</td><td>'+(b.training_name||'')+'</td><td>'+(b.start_date||'')+(b.end_date?' ते '+b.end_date:'')+(b.duration?' ('+b.duration+')':'')+'</td><td>'+(b.department_name||'')+'</td><td>'+(b.trainer||'-')+'</td><td style="text-align:center">'+(b.seats||'-')+'</td><td style="text-align:right">'+(b.batch_cost||'-')+'</td></tr>';
-                        }).join('') || '<tr><td colspan="7" style="text-align:center">नोंदी नाहीत</td></tr>';
+                          return '<tr><td style="text-align:center">'+(b.serial_no||i+1)+'</td><td>'+(b.training_name||'')+'</td><td>'+(b.start_date||'')+(b.end_date?' ते '+b.end_date:'')+(b.duration?' ('+b.duration+')':'')+'</td><td>'+(b.department_name||'')+'</td><td>'+(b.trainer||'-')+'</td><td style="text-align:center">'+(b.trainer_mobile||'-')+'</td><td style="text-align:center">'+(b.seats||'-')+'</td><td style="text-align:right">'+(b.total_fee ? '₹'+b.total_fee : '-')+'</td><td style="text-align:right">'+(b.batch_cost ? '₹'+b.batch_cost : '-')+'</td></tr>';
+                        }).join('') || '<tr><td colspan="9" style="text-align:center">नोंदी नाहीत</td></tr>';
                         var w = window.open('','_blank');
                         w.document.write('<!DOCTYPE html><html><head><meta charset="UTF-8"><title>बॅच पूर्णता अहवाल 901</title>');
                         w.document.write('<style>*{margin:0;padding:0;box-sizing:border-box}body{font-family:Arial,sans-serif;padding:20px;font-size:12px;background:#fff;color:#000}table{width:100%;border-collapse:collapse;margin-top:10px}th,td{border:1px solid #444;padding:5px 8px;text-align:left}th{background:#1a237e;color:#fff}.header{text-align:center;margin-bottom:12px}.header h2{font-size:16px;font-weight:bold;color:#1a237e}.header h3{font-size:13px;color:#333}.meta{text-align:right;font-size:11px;margin-bottom:6px}.no-print{margin-top:15px}@media print{.no-print{display:none!important}}</style></head><body>');
                         w.document.write('<div class="header"><h2>संस्कृती संवर्धन मंडळ, शारदानगर सगरोळी</h2><h3>उद्यमिता विकास केंद्र — बॅच पूर्णता अहवाल 901</h3></div>');
                         w.document.write('<div class="meta">दिनांक: '+new Date().toLocaleDateString('mr-IN')+'</div>');
-                        w.document.write('<table><thead><tr><th>अ.क्र.</th><th>प्रशिक्षणाचे नाव</th><th>कालावधी</th><th>विभागाचे नाव</th><th>प्रशिक्षक</th><th>एकूण जागा</th><th>एकूण खर्च</th></tr></thead><tbody>'+rows+'</tbody></table>');
+                        w.document.write('<table><thead><tr><th>अ.क्र.</th><th>प्रशिक्षणाचे नाव</th><th>कालावधी</th><th>विभागाचे नाव</th><th>प्रशिक्षक</th><th>प्रशिक्षक मोबाईल</th><th>एकूण जागा</th><th>एकूण फी जमा</th><th>एकूण खर्च</th></tr></thead><tbody>'+rows+'</tbody></table>');
                         w.document.write('<div class="no-print"><button onclick="window.print()" style="margin-top:12px;padding:8px 20px;background:#1a237e;color:#fff;border:none;cursor:pointer;font-size:13px;border-radius:4px">🖨️ Print करा</button></div>');
                         w.document.write('</body></html>');
                         w.document.close(); w.focus();
