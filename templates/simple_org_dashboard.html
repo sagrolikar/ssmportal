@@ -1452,23 +1452,54 @@
 
                     <script>
                     (function(){
-                      const KEY = 'udyamita_batches_v1';
-                      function load(){ try { return JSON.parse(localStorage.getItem(KEY)||'[]'); } catch(e){ return []; } }
-                      function save(list){ localStorage.setItem(KEY, JSON.stringify(list)); }
-                      function render(){
-                        const tbody = document.getElementById('batchReportTbody');
+                      var _batches = [];
+
+                      function apiFetch(url, opts){
+                        return fetch(url, opts).then(function(r){ return r.json(); });
+                      }
+
+                      function render(list){
+                        var tbody = document.getElementById('batchReportTbody');
                         if(!tbody) return;
-                        const list = load();
                         if(!list.length){
-                          tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted py-4">अद्याप कोणतीही बॅच नोंदवलेली नाही.</td></tr>';
+                          tbody.innerHTML = '<tr><td colspan="7" class="text-center text-muted py-4">अद्याप कोणतीही बॅच नोंदवलेली नाही.</td></tr>';
                           return;
                         }
-                        tbody.innerHTML = list.map(b=>`<tr><td class="text-center">${b.serial_no||''}</td><td>${b.training_name||''}</td><td>${b.start_date||''}${b.end_date ? ' ते ' + b.end_date : ''}${b.duration ? ' (' + b.duration + ')' : ''}</td><td>${b.department_name||''}</td><td>${b.trainer||'-'}</td><td class="text-center">${b.seats||'-'}</td><td class="text-end">${b.batch_cost||'-'}</td></tr>`).join('');
+                        tbody.innerHTML = list.map(function(b){
+                          return '<tr><td class="text-center">'+(b.serial_no||'')+'</td><td>'+(b.training_name||'')+'</td><td>'+(b.start_date||'')+(b.end_date?' ते '+b.end_date:'')+(b.duration?' ('+b.duration+')':'')+'</td><td>'+(b.department_name||'')+'</td><td>'+(b.trainer||'-')+'</td><td class="text-center">'+(b.seats||'-')+'</td><td class="text-end">'+(b.batch_cost||'-')+'</td></tr>';
+                        }).join('');
                       }
+
+                      function loadAndRender(){
+                        apiFetch('/api/udyamita/batches').then(function(list){
+                          _batches = list || [];
+                          render(_batches);
+                          window._refreshBatchOpts(_batches);
+                        }).catch(function(){ render([]); });
+                      }
+
+                      window._refreshBatchOpts = function(list){
+                        var opts = (list||_batches).map(function(b){
+                          var val = (b.serial_no||'')+' - '+(b.training_name||'');
+                          return '<option value="'+val+'">'+val+'</option>';
+                        }).join('');
+                        ['studentFormBatchSelect','studentViewBatchSelect'].forEach(function(id){
+                          var sel = document.getElementById(id);
+                          if(sel){
+                            var first = sel.options[0];
+                            sel.innerHTML = '';
+                            sel.appendChild(first);
+                            sel.insertAdjacentHTML('beforeend', opts);
+                          }
+                        });
+                        var warn = document.getElementById('noBatchWarning');
+                        if(warn) warn.classList.toggle('d-none', (list||_batches).length > 0);
+                      };
+
                       window.saveNewBatch = function(e){
                         e.preventDefault();
-                        const f = e.target;
-                        const data = {
+                        var f = e.target;
+                        var data = {
                           serial_no: f.serial_no.value.trim(),
                           training_name: f.training_name.value.trim(),
                           start_date: f.start_date.value.trim(),
@@ -1483,40 +1514,30 @@
                           alert('कृपया सर्व अनिवार्य fields भरा.');
                           return false;
                         }
-                        const list = load(); list.push(data); save(list);
-                        f.reset();
-                        const m = bootstrap.Modal.getInstance(document.getElementById('newBatchModal'));
-                        if(m) m.hide();
-                        render();
-                        if(typeof window.refreshBatchDropdowns === 'function') window.refreshBatchDropdowns();
-                        alert('नवीन बॅच यशस्वीरित्या नोंदवली गेली!');
+                        apiFetch('/api/udyamita/batches',{
+                          method:'POST',
+                          headers:{'Content-Type':'application/json'},
+                          body:JSON.stringify(data)
+                        }).then(function(res){
+                          if(res.success){
+                            f.reset();
+                            var m = bootstrap.Modal.getInstance(document.getElementById('newBatchModal'));
+                            if(m) m.hide();
+                            loadAndRender();
+                            alert('✅ नवीन बॅच यशस्वीरित्या नोंदवली गेली!');
+                          } else {
+                            alert('Error: '+(res.error||'Save failed'));
+                          }
+                        }).catch(function(err){ alert('Network error: '+err); });
                         return false;
                       };
-                      document.addEventListener('DOMContentLoaded', function(){
-                        render();
-                      });
-                      window.refreshBatchDropdowns = function(){
-                        const list = load();
-                        const options = list.map((b,i)=>'<option value="'+(b.serial_no||i+1)+'">'+((b.serial_no||'')+' - '+(b.training_name||''))+'</option>').join('');
-                        ['studentFormBatchSelect','studentViewBatchSelect'].forEach(function(id){
-                          var sel = document.getElementById(id);
-                          if(sel){
-                            var first = sel.options[0];
-                            sel.innerHTML = '';
-                            sel.appendChild(first);
-                            sel.insertAdjacentHTML('beforeend', options);
-                          }
-                        });
-                        var warn = document.getElementById('noBatchWarning');
-                        if(warn) warn.classList.toggle('d-none', list.length > 0);
-                      };
-                      const rm = document.getElementById('batchReportModal');
-                      if(rm) rm.addEventListener('show.bs.modal', render);
 
                       window.printBatchReport901 = function(){
-                        const list = load();
-                        const rows = list.map((b,i)=>`<tr><td style="text-align:center">${b.serial_no||i+1}</td><td>${b.training_name||''}</td><td>${b.start_date||''}${b.end_date?' ते '+b.end_date:''}${b.duration?' ('+b.duration+')':''}</td><td>${b.department_name||''}</td><td>${b.trainer||'-'}</td><td style="text-align:center">${b.seats||'-'}</td><td style="text-align:right">${b.batch_cost||'-'}</td></tr>`).join('') || '<tr><td colspan="7" style="text-align:center">नोंदी नाहीत</td></tr>';
-                        const w = window.open('','_blank');
+                        var list = _batches;
+                        var rows = list.map(function(b,i){
+                          return '<tr><td style="text-align:center">'+(b.serial_no||i+1)+'</td><td>'+(b.training_name||'')+'</td><td>'+(b.start_date||'')+(b.end_date?' ते '+b.end_date:'')+(b.duration?' ('+b.duration+')':'')+'</td><td>'+(b.department_name||'')+'</td><td>'+(b.trainer||'-')+'</td><td style="text-align:center">'+(b.seats||'-')+'</td><td style="text-align:right">'+(b.batch_cost||'-')+'</td></tr>';
+                        }).join('') || '<tr><td colspan="7" style="text-align:center">नोंदी नाहीत</td></tr>';
+                        var w = window.open('','_blank');
                         w.document.write('<!DOCTYPE html><html><head><meta charset="UTF-8"><title>बॅच पूर्णता अहवाल 901</title>');
                         w.document.write('<style>*{margin:0;padding:0;box-sizing:border-box}body{font-family:Arial,sans-serif;padding:20px;font-size:12px;background:#fff;color:#000}table{width:100%;border-collapse:collapse;margin-top:10px}th,td{border:1px solid #444;padding:5px 8px;text-align:left}th{background:#1a237e;color:#fff}.header{text-align:center;margin-bottom:12px}.header h2{font-size:16px;font-weight:bold;color:#1a237e}.header h3{font-size:13px;color:#333}.meta{text-align:right;font-size:11px;margin-bottom:6px}.no-print{margin-top:15px}@media print{.no-print{display:none!important}}</style></head><body>');
                         w.document.write('<div class="header"><h2>संस्कृती संवर्धन मंडळ, शारदानगर सगरोळी</h2><h3>उद्यमिता विकास केंद्र — बॅच पूर्णता अहवाल 901</h3></div>');
@@ -1526,6 +1547,10 @@
                         w.document.write('</body></html>');
                         w.document.close(); w.focus();
                       };
+
+                      var rm = document.getElementById('batchReportModal');
+                      if(rm) rm.addEventListener('show.bs.modal', loadAndRender);
+                      document.addEventListener('DOMContentLoaded', loadAndRender);
                     })();
                     </script>
                 </div>
@@ -1639,21 +1664,8 @@
 
                 <script>
                 (function(){
-                    var STU_KEY = 'udyamita_students_v1';
-                    var BATCH_KEY = 'udyamita_batches_v1';
-
-                    function getStudents(){ try{ return JSON.parse(localStorage.getItem(STU_KEY)||'[]'); }catch(e){ return []; } }
-                    function getBatches(){ try{ return JSON.parse(localStorage.getItem(BATCH_KEY)||'[]'); }catch(e){ return []; } }
-
-                    function populateBatchDropdowns(){
-                        var batches = getBatches();
-                        var opts = batches.map(function(b){ return '<option value="'+(b.serial_no||'')+' - '+(b.training_name||'')+'">'+((b.serial_no||'')+' - '+(b.training_name||''))+'</option>'; }).join('');
-                        var formSel = document.getElementById('studentFormBatchSelect');
-                        var viewSel = document.getElementById('studentViewBatchSelect');
-                        var warn    = document.getElementById('noBatchWarning');
-                        if(formSel){ formSel.innerHTML = '<option value="">-- बॅच निवडा --</option>' + opts; }
-                        if(viewSel){ viewSel.innerHTML = '<option value="">-- सर्व बॅचेस --</option>' + opts; }
-                        if(warn){ warn.classList.toggle('d-none', batches.length > 0); }
+                    function apiFetch(url, opts){
+                        return fetch(url, opts).then(function(r){ return r.json(); });
                     }
 
                     window.saveStudent = function(){
@@ -1673,47 +1685,61 @@
                         if(!dob){ alert('कृपया जन्मतारीख टाका'); return; }
                         if(!aadhar || aadhar.length !== 12 || isNaN(aadhar)){ alert('12 अंकी आधार क्रमांक टाका'); return; }
                         if(mobile && (mobile.length !== 10 || isNaN(mobile))){ alert('10 अंकी मोबाईल नंबर टाका'); return; }
-                        var students = getStudents();
-                        students.push({ batch:batch, name:name, dob:dob, aadhar:aadhar, mobile:mobile, address:address, occupation:occ, education:edu, saved_on:new Date().toLocaleDateString('mr-IN') });
-                        try { localStorage.setItem(STU_KEY, JSON.stringify(students)); } catch(e){ alert('Data save error: '+e.message); return; }
-                        ['studentNameInput','studentDobInput','studentAadhaarInput','studentMobileInput','studentAddressInput','studentOccupationInput','studentEducationOther'].forEach(function(id){ var el=document.getElementById(id); if(el) el.value=''; });
-                        document.getElementById('studentEducationInput').value='';
-                        document.getElementById('studentEducationOther').classList.add('d-none');
-                        msg.textContent = '✅ ' + name + ' यांची नोंदणी यशस्वी झाली!';
-                        msg.classList.remove('d-none');
-                        setTimeout(function(){ msg.classList.add('d-none'); }, 4000);
-                        document.getElementById('studentViewBatchSelect').value = batch;
-                        renderStudentTable();
+                        var data = { batch:batch, name:name, dob:dob, aadhar:aadhar, mobile:mobile, address:address, occupation:occ, education:edu, saved_on:new Date().toLocaleDateString('mr-IN') };
+                        apiFetch('/api/udyamita/students',{
+                            method:'POST',
+                            headers:{'Content-Type':'application/json'},
+                            body:JSON.stringify(data)
+                        }).then(function(res){
+                            if(res.success){
+                                ['studentNameInput','studentDobInput','studentAadhaarInput','studentMobileInput','studentAddressInput','studentOccupationInput','studentEducationOther'].forEach(function(id){ var el=document.getElementById(id); if(el) el.value=''; });
+                                document.getElementById('studentEducationInput').value='';
+                                document.getElementById('studentEducationOther').classList.add('d-none');
+                                msg.textContent = '✅ ' + name + ' यांची नोंदणी यशस्वी झाली!';
+                                msg.classList.remove('d-none');
+                                setTimeout(function(){ msg.classList.add('d-none'); }, 4000);
+                                document.getElementById('studentViewBatchSelect').value = batch;
+                                renderStudentTable();
+                            } else {
+                                alert('Error: '+(res.error||'Save failed'));
+                            }
+                        }).catch(function(err){ alert('Network error: '+err); });
                     };
 
                     window.renderStudentTable = function(){
                         var batch  = document.getElementById('studentViewBatchSelect').value;
                         var tbody  = document.getElementById('studentListBody');
-                        var list   = getStudents().filter(function(s){ return !batch || s.batch === batch; });
-                        if(!list.length){
-                            tbody.innerHTML = '<tr><td colspan="8" class="text-center text-muted py-3">अद्याप नोंदी नाहीत</td></tr>';
-                            return;
-                        }
-                        tbody.innerHTML = list.map(function(s,i){
-                            return '<tr><td>'+(i+1)+'</td><td>'+s.name+'</td><td>'+s.batch+'</td><td>'+(s.dob||'-')+'</td><td>'+s.aadhar+'</td><td>'+(s.mobile||'-')+'</td><td>'+(s.occupation||'-')+'</td><td>'+(s.education||'-')+'</td></tr>';
-                        }).join('');
+                        tbody.innerHTML = '<tr><td colspan="8" class="text-center text-muted py-3">लोड होत आहे...</td></tr>';
+                        var url = '/api/udyamita/students' + (batch ? '?batch='+encodeURIComponent(batch) : '');
+                        apiFetch(url).then(function(list){
+                            if(!list.length){
+                                tbody.innerHTML = '<tr><td colspan="8" class="text-center text-muted py-3">अद्याप नोंदी नाहीत</td></tr>';
+                                return;
+                            }
+                            tbody.innerHTML = list.map(function(s,i){
+                                return '<tr><td>'+(i+1)+'</td><td>'+s.name+'</td><td>'+s.batch+'</td><td>'+(s.dob||'-')+'</td><td>'+s.aadhar+'</td><td>'+(s.mobile||'-')+'</td><td>'+(s.occupation||'-')+'</td><td>'+(s.education||'-')+'</td></tr>';
+                            }).join('');
+                        }).catch(function(){ tbody.innerHTML = '<tr><td colspan="8" class="text-center text-danger">Load error</td></tr>'; });
                     };
 
                     window.printStudentReport = function(){
-                        var batch   = document.getElementById('studentViewBatchSelect').value || 'सर्व बॅचेस';
-                        var list    = getStudents().filter(function(s){ return batch==='सर्व बॅचेस' || s.batch===batch; });
-                        var rows    = list.map(function(s,i){
-                            return '<tr><td>'+(i+1)+'</td><td>'+s.name+'</td><td>'+s.batch+'</td><td>'+(s.dob||'-')+'</td><td>'+s.aadhar+'</td><td>'+(s.mobile||'-')+'</td><td>'+(s.address||'-')+'</td><td>'+(s.occupation||'-')+'</td><td>'+(s.education||'-')+'</td></tr>';
-                        }).join('') || '<tr><td colspan="9" style="text-align:center">नोंदी नाहीत</td></tr>';
-                        var w = window.open('','_blank');
-                        w.document.write('<!DOCTYPE html><html><head><meta charset="UTF-8"><title>विद्यार्थी यादी</title>');
-                        w.document.write('<style>*{margin:0;padding:0;box-sizing:border-box}body{font-family:Arial,sans-serif;padding:20px;font-size:11px;background:#fff;color:#000}table{width:100%;border-collapse:collapse;margin-top:8px}th,td{border:1px solid #333;padding:4px 7px;text-align:left;vertical-align:top}th{background:#2e7d32;color:#fff;font-size:11px}.header{text-align:center;margin-bottom:10px}.header h2{font-size:15px;font-weight:bold;color:#1a5c1a}.header h3{font-size:13px;font-weight:normal}.meta{text-align:right;font-size:11px;margin-bottom:6px}.no-print{margin-top:15px}@media print{.no-print{display:none!important}}</style></head><body>');
-                        w.document.write('<div class="header"><h2>संस्कृती संवर्धन मंडळ, शारदानगर सगरोळी</h2><h3>उद्यमिता विकास केंद्र — विद्यार्थी नोंदणी यादी</h3><p>बॅच: '+batch+'</p></div>');
-                        w.document.write('<div class="meta">दिनांक: '+new Date().toLocaleDateString('mr-IN')+'</div>');
-                        w.document.write('<table><thead><tr><th>अ.क्र.</th><th>नाव</th><th>बॅच</th><th>जन्मतारीख</th><th>आधार</th><th>मोबाईल</th><th>पत्ता</th><th>व्यवसाय</th><th>शैक्षणिक पात्रता</th></tr></thead><tbody>'+rows+'</tbody></table>');
-                        w.document.write('<div class="no-print"><button onclick="window.print()" style="padding:8px 20px;background:#2e7d32;color:#fff;border:none;cursor:pointer;font-size:13px;border-radius:4px">🖨️ Print करा</button></div>');
-                        w.document.write('</body></html>');
-                        w.document.close(); w.focus();
+                        var batch   = document.getElementById('studentViewBatchSelect').value || '';
+                        var batchLabel = batch || 'सर्व बॅचेस';
+                        var url = '/api/udyamita/students' + (batch ? '?batch='+encodeURIComponent(batch) : '');
+                        apiFetch(url).then(function(list){
+                            var rows = list.map(function(s,i){
+                                return '<tr><td>'+(i+1)+'</td><td>'+s.name+'</td><td>'+s.batch+'</td><td>'+(s.dob||'-')+'</td><td>'+s.aadhar+'</td><td>'+(s.mobile||'-')+'</td><td>'+(s.address||'-')+'</td><td>'+(s.occupation||'-')+'</td><td>'+(s.education||'-')+'</td></tr>';
+                            }).join('') || '<tr><td colspan="9" style="text-align:center">नोंदी नाहीत</td></tr>';
+                            var w = window.open('','_blank');
+                            w.document.write('<!DOCTYPE html><html><head><meta charset="UTF-8"><title>विद्यार्थी यादी</title>');
+                            w.document.write('<style>*{margin:0;padding:0;box-sizing:border-box}body{font-family:Arial,sans-serif;padding:20px;font-size:11px;background:#fff;color:#000}table{width:100%;border-collapse:collapse;margin-top:8px}th,td{border:1px solid #333;padding:4px 7px;text-align:left;vertical-align:top}th{background:#2e7d32;color:#fff;font-size:11px}.header{text-align:center;margin-bottom:10px}.header h2{font-size:15px;font-weight:bold;color:#1a5c1a}.header h3{font-size:13px;font-weight:normal}.meta{text-align:right;font-size:11px;margin-bottom:6px}.no-print{margin-top:15px}@media print{.no-print{display:none!important}}</style></head><body>');
+                            w.document.write('<div class="header"><h2>संस्कृती संवर्धन मंडळ, शारदानगर सगरोळी</h2><h3>उद्यमिता विकास केंद्र — विद्यार्थी नोंदणी यादी</h3><p>बॅच: '+batchLabel+'</p></div>');
+                            w.document.write('<div class="meta">दिनांक: '+new Date().toLocaleDateString('mr-IN')+'</div>');
+                            w.document.write('<table><thead><tr><th>अ.क्र.</th><th>नाव</th><th>बॅच</th><th>जन्मतारीख</th><th>आधार</th><th>मोबाईल</th><th>पत्ता</th><th>व्यवसाय</th><th>शैक्षणिक पात्रता</th></tr></thead><tbody>'+rows+'</tbody></table>');
+                            w.document.write('<div class="no-print"><button onclick="window.print()" style="padding:8px 20px;background:#2e7d32;color:#fff;border:none;cursor:pointer;font-size:13px;border-radius:4px">🖨️ Print करा</button></div>');
+                            w.document.write('</body></html>');
+                            w.document.close(); w.focus();
+                        });
                     };
 
                     window.toggleEduOther = function(sel){
@@ -1721,11 +1747,17 @@
                         if(other){ other.classList.toggle('d-none', sel.value !== 'इतर'); }
                     };
 
+                    function loadBatchDropdowns(){
+                        fetch('/api/udyamita/batches').then(function(r){ return r.json(); }).then(function(list){
+                            if(typeof window._refreshBatchOpts === 'function') window._refreshBatchOpts(list);
+                        }).catch(function(){});
+                    }
+
                     var tab = document.getElementById('trainee-hostel-tab');
-                    if(tab){ tab.addEventListener('shown.bs.tab', function(){ populateBatchDropdowns(); renderStudentTable(); }); }
+                    if(tab){ tab.addEventListener('shown.bs.tab', function(){ loadBatchDropdowns(); renderStudentTable(); }); }
                     if(document.readyState==='loading'){
-                        document.addEventListener('DOMContentLoaded', function(){ populateBatchDropdowns(); renderStudentTable(); });
-                    } else { populateBatchDropdowns(); renderStudentTable(); }
+                        document.addEventListener('DOMContentLoaded', function(){ loadBatchDropdowns(); renderStudentTable(); });
+                    } else { loadBatchDropdowns(); renderStudentTable(); }
                 })();
                 </script>
                 

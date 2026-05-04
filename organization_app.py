@@ -581,10 +581,39 @@ class DefaultSubjectConfig(db.Model):
     updated_at = db.Column(db.DateTime, default=datetime.utcnow)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
 
+class UdyamitaBatch(db.Model):
+    """UDYAMITA - Batch Planning"""
+    __tablename__ = 'udyamita_batches'
+    id          = db.Column(db.Integer, primary_key=True)
+    serial_no   = db.Column(db.String(20))
+    training_name   = db.Column(db.String(200), nullable=False)
+    start_date  = db.Column(db.String(20))
+    end_date    = db.Column(db.String(20))
+    duration    = db.Column(db.String(50))
+    department_name = db.Column(db.String(100))
+    batch_cost  = db.Column(db.String(30))
+    trainer     = db.Column(db.String(100))
+    seats       = db.Column(db.String(10))
+    created_at  = db.Column(db.DateTime, default=datetime.utcnow)
+
+class UdyamitaStudent(db.Model):
+    """UDYAMITA - Student Registration"""
+    __tablename__ = 'udyamita_students'
+    id          = db.Column(db.Integer, primary_key=True)
+    batch       = db.Column(db.String(200), nullable=False)
+    name        = db.Column(db.String(150), nullable=False)
+    dob         = db.Column(db.String(20))
+    aadhar      = db.Column(db.String(12), nullable=False)
+    mobile      = db.Column(db.String(10))
+    address     = db.Column(db.Text)
+    occupation  = db.Column(db.String(100))
+    education   = db.Column(db.String(150))
+    saved_on    = db.Column(db.String(30))
+    created_at  = db.Column(db.DateTime, default=datetime.utcnow)
+
 # Create database tables
 with app.app_context():
     db.create_all()
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
     # ── Migration: ensure _subject_unique_constraint includes 'department' ──────
     # Old production DBs had the constraint without 'department', causing cross-school
     # conflicts when two schools try to add the same subject name for the same class.
@@ -2983,6 +3012,61 @@ def kvk_direct_access():
     except Exception as e:
         flash('Login error occurred', 'error')
         return redirect('/login')
+
+@app.route('/api/udyamita/batches', methods=['GET'])
+def udyamita_get_batches():
+    batches = UdyamitaBatch.query.order_by(UdyamitaBatch.id).all()
+    return jsonify([{
+        'id': b.id, 'serial_no': b.serial_no, 'training_name': b.training_name,
+        'start_date': b.start_date, 'end_date': b.end_date, 'duration': b.duration,
+        'department_name': b.department_name, 'batch_cost': b.batch_cost,
+        'trainer': b.trainer, 'seats': b.seats
+    } for b in batches])
+
+@app.route('/api/udyamita/batches', methods=['POST'])
+def udyamita_save_batch():
+    d = request.get_json()
+    if not d or not d.get('training_name') or not d.get('serial_no') or not d.get('duration') or not d.get('department_name'):
+        return jsonify({'error': 'अनिवार्य fields नाहीत'}), 400
+    b = UdyamitaBatch(
+        serial_no=d.get('serial_no',''), training_name=d['training_name'],
+        start_date=d.get('start_date',''), end_date=d.get('end_date',''),
+        duration=d.get('duration',''), department_name=d.get('department_name',''),
+        batch_cost=d.get('batch_cost',''), trainer=d.get('trainer',''), seats=d.get('seats','')
+    )
+    db.session.add(b)
+    db.session.commit()
+    return jsonify({'success': True, 'id': b.id})
+
+@app.route('/api/udyamita/students', methods=['GET'])
+def udyamita_get_students():
+    batch = request.args.get('batch', '')
+    q = UdyamitaStudent.query
+    if batch:
+        q = q.filter_by(batch=batch)
+    students = q.order_by(UdyamitaStudent.id).all()
+    return jsonify([{
+        'id': s.id, 'batch': s.batch, 'name': s.name, 'dob': s.dob,
+        'aadhar': s.aadhar, 'mobile': s.mobile, 'address': s.address,
+        'occupation': s.occupation, 'education': s.education, 'saved_on': s.saved_on
+    } for s in students])
+
+@app.route('/api/udyamita/students', methods=['POST'])
+def udyamita_save_student():
+    d = request.get_json()
+    if not d or not d.get('name') or not d.get('aadhar') or not d.get('batch'):
+        return jsonify({'error': 'अनिवार्य fields नाहीत'}), 400
+    if len(d.get('aadhar','')) != 12:
+        return jsonify({'error': '12 अंकी आधार क्रमांक हवा'}), 400
+    s = UdyamitaStudent(
+        batch=d['batch'], name=d['name'], dob=d.get('dob',''),
+        aadhar=d['aadhar'], mobile=d.get('mobile',''), address=d.get('address',''),
+        occupation=d.get('occupation',''), education=d.get('education',''),
+        saved_on=d.get('saved_on','')
+    )
+    db.session.add(s)
+    db.session.commit()
+    return jsonify({'success': True, 'id': s.id})
 
 @app.route('/udyamita-direct')
 def udyamita_direct_access():
