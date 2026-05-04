@@ -584,17 +584,19 @@ class DefaultSubjectConfig(db.Model):
 class UdyamitaBatch(db.Model):
     """UDYAMITA - Batch Planning"""
     __tablename__ = 'udyamita_batches'
-    id          = db.Column(db.Integer, primary_key=True)
-    serial_no   = db.Column(db.String(20))
+    id              = db.Column(db.Integer, primary_key=True)
+    serial_no       = db.Column(db.String(20))
     training_name   = db.Column(db.String(200), nullable=False)
-    start_date  = db.Column(db.String(20))
-    end_date    = db.Column(db.String(20))
-    duration    = db.Column(db.String(50))
+    start_date      = db.Column(db.String(20))
+    end_date        = db.Column(db.String(20))
+    duration        = db.Column(db.String(50))
     department_name = db.Column(db.String(100))
-    batch_cost  = db.Column(db.String(30))
-    trainer     = db.Column(db.String(100))
-    seats       = db.Column(db.String(10))
-    created_at  = db.Column(db.DateTime, default=datetime.utcnow)
+    batch_cost      = db.Column(db.String(30))
+    total_fee       = db.Column(db.String(30))
+    trainer         = db.Column(db.String(100))
+    trainer_mobile  = db.Column(db.String(10))
+    seats           = db.Column(db.String(10))
+    created_at      = db.Column(db.DateTime, default=datetime.utcnow)
 
 class UdyamitaStudent(db.Model):
     """UDYAMITA - Student Registration"""
@@ -3020,8 +3022,14 @@ def udyamita_get_batches():
         'id': b.id, 'serial_no': b.serial_no, 'training_name': b.training_name,
         'start_date': b.start_date, 'end_date': b.end_date, 'duration': b.duration,
         'department_name': b.department_name, 'batch_cost': b.batch_cost,
-        'trainer': b.trainer, 'seats': b.seats
+        'total_fee': b.total_fee, 'trainer': b.trainer,
+        'trainer_mobile': b.trainer_mobile, 'seats': b.seats
     } for b in batches])
+
+@app.route('/api/udyamita/next-serial', methods=['GET'])
+def udyamita_next_serial():
+    count = UdyamitaBatch.query.count()
+    return jsonify({'serial': 'B{:03d}'.format(count + 1)})
 
 @app.route('/api/udyamita/batches', methods=['POST'])
 def udyamita_save_batch():
@@ -3032,7 +3040,9 @@ def udyamita_save_batch():
         serial_no=d.get('serial_no',''), training_name=d['training_name'],
         start_date=d.get('start_date',''), end_date=d.get('end_date',''),
         duration=d.get('duration',''), department_name=d.get('department_name',''),
-        batch_cost=d.get('batch_cost',''), trainer=d.get('trainer',''), seats=d.get('seats','')
+        batch_cost=d.get('batch_cost',''), total_fee=d.get('total_fee',''),
+        trainer=d.get('trainer',''), trainer_mobile=d.get('trainer_mobile',''),
+        seats=d.get('seats','')
     )
     db.session.add(b)
     db.session.commit()

@@ -1367,35 +1367,43 @@
                               <div class="row g-3">
                                 <div class="col-md-3">
                                   <label class="form-label">अ.क्र. <span class="text-danger">*</span></label>
-                                  <input type="number" name="serial_no" class="form-control" required min="1">
+                                  <input type="text" name="serial_no" id="batchSerialInput" class="form-control bg-light" readonly required placeholder="स्वयंचलित...">
                                 </div>
                                 <div class="col-md-9">
                                   <label class="form-label">प्रशिक्षणाचे नाव <span class="text-danger">*</span></label>
                                   <input type="text" name="training_name" class="form-control" required>
                                 </div>
                                 <div class="col-md-6">
-                                  <label class="form-label">कालावधी <span class="text-danger">*</span></label>
-                                  <input type="date" name="start_date" class="form-control" required>
+                                  <label class="form-label">कालावधी सुरुवात <span class="text-danger">*</span></label>
+                                  <input type="date" name="start_date" id="batchStartDate" class="form-control" required onchange="calcBatchDuration()">
                                 </div>
                                 <div class="col-md-6">
                                   <label class="form-label">कालावधी समाप्ती</label>
-                                  <input type="date" name="end_date" class="form-control">
+                                  <input type="date" name="end_date" id="batchEndDate" class="form-control" onchange="calcBatchDuration()">
                                 </div>
                                 <div class="col-md-6">
-                                  <label class="form-label">कालावधी / एकूण दिवस</label>
-                                  <input type="text" name="duration" class="form-control" placeholder="उदा. 30 दिवस" required>
+                                  <label class="form-label">कालावधी / एकूण दिवस <span class="text-danger">*</span></label>
+                                  <input type="text" name="duration" id="batchDurationInput" class="form-control" placeholder="तारखा निवडा — स्वयंचलित भरेल" required>
                                 </div>
                                 <div class="col-md-6">
-                                  <label class="form-label">बॅच एकूण खर्च</label>
-                                  <input type="number" name="batch_cost" class="form-control" min="0" step="0.01" required>
+                                  <label class="form-label">बॅच एकूण खर्च (₹)</label>
+                                  <input type="number" name="batch_cost" class="form-control" min="0" step="0.01">
+                                </div>
+                                <div class="col-md-6">
+                                  <label class="form-label">एकूण फी जमा (₹)</label>
+                                  <input type="number" name="total_fee" class="form-control" min="0" step="0.01">
                                 </div>
                                 <div class="col-md-6">
                                   <label class="form-label">विभागाचे नाव <span class="text-danger">*</span></label>
                                   <input type="text" name="department_name" class="form-control" required>
                                 </div>
                                 <div class="col-md-6">
-                                  <label class="form-label">प्रशिक्षक</label>
+                                  <label class="form-label">प्रशिक्षकाचे नाव</label>
                                   <input type="text" name="trainer" class="form-control">
+                                </div>
+                                <div class="col-md-6">
+                                  <label class="form-label">प्रशिक्षक मोबाईल नंबर</label>
+                                  <input type="text" name="trainer_mobile" class="form-control" maxlength="10" pattern="[0-9]{10}" placeholder="10 अंकी">
                                 </div>
                                 <div class="col-md-6">
                                   <label class="form-label">एकूण जागा</label>
@@ -1403,7 +1411,7 @@
                                 </div>
                               </div>
                               <div class="alert alert-info mt-3 mb-0 small">
-                                <i class="fas fa-info-circle"></i> <span class="text-danger">*</span> चिन्हांकित fields अनिवार्य आहेत.
+                                <i class="fas fa-info-circle"></i> <span class="text-danger">*</span> चिन्हांकित fields अनिवार्य आहेत. अ.क्र. स्वयंचलितपणे येतो.
                               </div>
                             </div>
                             <div class="modal-footer">
@@ -1496,9 +1504,39 @@
                         if(warn) warn.classList.toggle('d-none', (list||_batches).length > 0);
                       };
 
+                      window.calcBatchDuration = function(){
+                        var s = document.getElementById('batchStartDate').value;
+                        var e = document.getElementById('batchEndDate').value;
+                        var dur = document.getElementById('batchDurationInput');
+                        if(s && e){
+                          var diff = Math.round((new Date(e)-new Date(s))/(1000*60*60*24));
+                          if(diff >= 0) dur.value = diff + ' दिवस';
+                          else dur.value = '';
+                        }
+                      };
+
+                      function loadNextSerial(){
+                        apiFetch('/api/udyamita/next-serial').then(function(r){
+                          var el = document.getElementById('batchSerialInput');
+                          if(el) el.value = r.serial || '';
+                        }).catch(function(){});
+                      }
+
+                      var nbModal = document.getElementById('newBatchModal');
+                      if(nbModal) nbModal.addEventListener('show.bs.modal', function(){
+                        loadNextSerial();
+                        document.getElementById('batchDurationInput').value='';
+                        document.getElementById('batchStartDate').value='';
+                        document.getElementById('batchEndDate').value='';
+                      });
+
                       window.saveNewBatch = function(e){
                         e.preventDefault();
                         var f = e.target;
+                        var trainerMob = f.trainer_mobile.value.trim();
+                        if(trainerMob && (trainerMob.length !== 10 || isNaN(trainerMob))){
+                          alert('प्रशिक्षक मोबाईल नंबर 10 अंकी हवा'); return false;
+                        }
                         var data = {
                           serial_no: f.serial_no.value.trim(),
                           training_name: f.training_name.value.trim(),
@@ -1507,10 +1545,12 @@
                           duration: f.duration.value.trim(),
                           department_name: f.department_name.value.trim(),
                           batch_cost: f.batch_cost.value.trim(),
+                          total_fee: f.total_fee.value.trim(),
                           trainer: f.trainer.value.trim(),
+                          trainer_mobile: trainerMob,
                           seats: f.seats.value.trim()
                         };
-                        if(!data.serial_no || !data.training_name || !data.start_date || !data.duration || !data.department_name || !data.batch_cost){
+                        if(!data.serial_no || !data.training_name || !data.start_date || !data.duration || !data.department_name){
                           alert('कृपया सर्व अनिवार्य fields भरा.');
                           return false;
                         }
@@ -1521,6 +1561,7 @@
                         }).then(function(res){
                           if(res.success){
                             f.reset();
+                            document.getElementById('batchDurationInput').value='';
                             var m = bootstrap.Modal.getInstance(document.getElementById('newBatchModal'));
                             if(m) m.hide();
                             loadAndRender();
