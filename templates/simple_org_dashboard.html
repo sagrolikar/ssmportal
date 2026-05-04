@@ -1437,7 +1437,7 @@
                             </div>
                           </div>
                           <div class="modal-footer">
-                            <button type="button" class="btn btn-primary" onclick="window.print()"><i class="fas fa-print"></i> Print</button>
+                            <button type="button" class="btn btn-primary" onclick="printBatchReport901()"><i class="fas fa-print"></i> Print</button>
                             <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">बंद करा</button>
                           </div>
                         </div>
@@ -1506,6 +1506,20 @@
                       };
                       const rm = document.getElementById('batchReportModal');
                       if(rm) rm.addEventListener('show.bs.modal', render);
+
+                      window.printBatchReport901 = function(){
+                        const list = load();
+                        const rows = list.map((b,i)=>`<tr><td style="text-align:center">${b.serial_no||i+1}</td><td>${b.training_name||''}</td><td>${b.start_date||''}${b.end_date?' ते '+b.end_date:''}${b.duration?' ('+b.duration+')':''}</td><td>${b.department_name||''}</td><td>${b.trainer||'-'}</td><td style="text-align:center">${b.seats||'-'}</td><td style="text-align:right">${b.batch_cost||'-'}</td></tr>`).join('') || '<tr><td colspan="7" style="text-align:center">नोंदी नाहीत</td></tr>';
+                        const w = window.open('','_blank');
+                        w.document.write('<!DOCTYPE html><html><head><meta charset="UTF-8"><title>बॅच पूर्णता अहवाल 901</title>');
+                        w.document.write('<style>*{margin:0;padding:0;box-sizing:border-box}body{font-family:Arial,sans-serif;padding:20px;font-size:12px;background:#fff;color:#000}table{width:100%;border-collapse:collapse;margin-top:10px}th,td{border:1px solid #444;padding:5px 8px;text-align:left}th{background:#1a237e;color:#fff}.header{text-align:center;margin-bottom:12px}.header h2{font-size:16px;font-weight:bold;color:#1a237e}.header h3{font-size:13px;color:#333}.meta{text-align:right;font-size:11px;margin-bottom:6px}.no-print{margin-top:15px}@media print{.no-print{display:none!important}}</style></head><body>');
+                        w.document.write('<div class="header"><h2>संस्कृती संवर्धन मंडळ, शारदानगर सगरोळी</h2><h3>उद्यमिता विकास केंद्र — बॅच पूर्णता अहवाल 901</h3></div>');
+                        w.document.write('<div class="meta">दिनांक: '+new Date().toLocaleDateString('mr-IN')+'</div>');
+                        w.document.write('<table><thead><tr><th>अ.क्र.</th><th>प्रशिक्षणाचे नाव</th><th>कालावधी</th><th>विभागाचे नाव</th><th>प्रशिक्षक</th><th>एकूण जागा</th><th>एकूण खर्च</th></tr></thead><tbody>'+rows+'</tbody></table>');
+                        w.document.write('<div class="no-print"><button onclick="window.print()" style="margin-top:12px;padding:8px 20px;background:#1a237e;color:#fff;border:none;cursor:pointer;font-size:13px;border-radius:4px">🖨️ Print करा</button></div>');
+                        w.document.write('</body></html>');
+                        w.document.close(); w.focus();
+                      };
                     })();
                     </script>
                 </div>
@@ -1563,7 +1577,7 @@
                                                     </div>
                                                     <div class="col-md-6">
                                                         <label class="form-label fw-bold mb-1">शैक्षणिक पात्रता</label>
-                                                        <select class="form-select form-select-sm" id="studentEducationInput">
+                                                        <select class="form-select form-select-sm" id="studentEducationInput" onchange="toggleEduOther(this)">
                                                             <option value="">निवडा</option>
                                                             <option>इयत्ता ८ वी</option>
                                                             <option>इयत्ता १० वी (SSC)</option>
@@ -1571,8 +1585,9 @@
                                                             <option>पदवी (Graduate)</option>
                                                             <option>पदव्युत्तर (Post Graduate)</option>
                                                             <option>ITI / Diploma</option>
-                                                            <option>इतर</option>
+                                                            <option value="इतर">इतर</option>
                                                         </select>
+                                                        <input type="text" class="form-control form-control-sm mt-1 d-none" id="studentEducationOther" placeholder="इतर पात्रता नमूद करा">
                                                     </div>
                                                 </div>
                                                 <button type="button" class="btn btn-success w-100" onclick="saveStudent()">
@@ -1643,17 +1658,21 @@
                         var mobile    = document.getElementById('studentMobileInput').value.trim();
                         var address   = document.getElementById('studentAddressInput').value.trim();
                         var occ       = document.getElementById('studentOccupationInput').value.trim();
-                        var edu       = document.getElementById('studentEducationInput').value;
+                        var eduSel    = document.getElementById('studentEducationInput').value;
+                        var eduOther  = document.getElementById('studentEducationOther').value.trim();
+                        var edu       = (eduSel === 'इतर' && eduOther) ? ('इतर: ' + eduOther) : eduSel;
                         var msg       = document.getElementById('studentSaveMsg');
                         if(!batch){ alert('कृपया बॅच निवडा'); return; }
                         if(!name){ alert('कृपया विद्यार्थ्याचे नाव टाका'); return; }
                         if(!dob){ alert('कृपया जन्मतारीख टाका'); return; }
                         if(!aadhar || aadhar.length !== 12 || isNaN(aadhar)){ alert('12 अंकी आधार क्रमांक टाका'); return; }
+                        if(mobile && (mobile.length !== 10 || isNaN(mobile))){ alert('10 अंकी मोबाईल नंबर टाका'); return; }
                         var students = getStudents();
                         students.push({ batch:batch, name:name, dob:dob, aadhar:aadhar, mobile:mobile, address:address, occupation:occ, education:edu, saved_on:new Date().toLocaleDateString('mr-IN') });
-                        localStorage.setItem(STU_KEY, JSON.stringify(students));
-                        ['studentNameInput','studentDobInput','studentAadhaarInput','studentMobileInput','studentAddressInput','studentOccupationInput'].forEach(function(id){ var el=document.getElementById(id); if(el) el.value=''; });
+                        try { localStorage.setItem(STU_KEY, JSON.stringify(students)); } catch(e){ alert('Data save error: '+e.message); return; }
+                        ['studentNameInput','studentDobInput','studentAadhaarInput','studentMobileInput','studentAddressInput','studentOccupationInput','studentEducationOther'].forEach(function(id){ var el=document.getElementById(id); if(el) el.value=''; });
                         document.getElementById('studentEducationInput').value='';
+                        document.getElementById('studentEducationOther').classList.add('d-none');
                         msg.textContent = '✅ ' + name + ' यांची नोंदणी यशस्वी झाली!';
                         msg.classList.remove('d-none');
                         setTimeout(function(){ msg.classList.add('d-none'); }, 4000);
@@ -1682,14 +1701,18 @@
                         }).join('') || '<tr><td colspan="9" style="text-align:center">नोंदी नाहीत</td></tr>';
                         var w = window.open('','_blank');
                         w.document.write('<!DOCTYPE html><html><head><meta charset="UTF-8"><title>विद्यार्थी यादी</title>');
-                        w.document.write('<style>body{font-family:Arial,sans-serif;padding:20px;font-size:12px}table{width:100%;border-collapse:collapse}th,td{border:1px solid #333;padding:5px 8px;text-align:left}th{background:#2e7d32;color:#fff}h2,h3{text-align:center;margin:4px 0}@media print{.no-print{display:none}}</style></head><body>');
-                        w.document.write('<h2>उद्यमिता विकास केंद्र — SANTHA</h2>');
-                        w.document.write('<h3>विद्यार्थी नोंदणी यादी &nbsp;|&nbsp; बॅच: '+batch+'</h3>');
-                        w.document.write('<p style="text-align:right">दिनांक: '+new Date().toLocaleDateString('mr-IN')+'</p>');
+                        w.document.write('<style>*{margin:0;padding:0;box-sizing:border-box}body{font-family:Arial,sans-serif;padding:20px;font-size:11px;background:#fff;color:#000}table{width:100%;border-collapse:collapse;margin-top:8px}th,td{border:1px solid #333;padding:4px 7px;text-align:left;vertical-align:top}th{background:#2e7d32;color:#fff;font-size:11px}.header{text-align:center;margin-bottom:10px}.header h2{font-size:15px;font-weight:bold;color:#1a5c1a}.header h3{font-size:13px;font-weight:normal}.meta{text-align:right;font-size:11px;margin-bottom:6px}.no-print{margin-top:15px}@media print{.no-print{display:none!important}}</style></head><body>');
+                        w.document.write('<div class="header"><h2>संस्कृती संवर्धन मंडळ, शारदानगर सगरोळी</h2><h3>उद्यमिता विकास केंद्र — विद्यार्थी नोंदणी यादी</h3><p>बॅच: '+batch+'</p></div>');
+                        w.document.write('<div class="meta">दिनांक: '+new Date().toLocaleDateString('mr-IN')+'</div>');
                         w.document.write('<table><thead><tr><th>अ.क्र.</th><th>नाव</th><th>बॅच</th><th>जन्मतारीख</th><th>आधार</th><th>मोबाईल</th><th>पत्ता</th><th>व्यवसाय</th><th>शैक्षणिक पात्रता</th></tr></thead><tbody>'+rows+'</tbody></table>');
-                        w.document.write('<br><button class="no-print" onclick="window.print()" style="padding:8px 20px;background:#2e7d32;color:#fff;border:none;cursor:pointer;font-size:14px">🖨️ Print करा</button>');
+                        w.document.write('<div class="no-print"><button onclick="window.print()" style="padding:8px 20px;background:#2e7d32;color:#fff;border:none;cursor:pointer;font-size:13px;border-radius:4px">🖨️ Print करा</button></div>');
                         w.document.write('</body></html>');
                         w.document.close(); w.focus();
+                    };
+
+                    window.toggleEduOther = function(sel){
+                        var other = document.getElementById('studentEducationOther');
+                        if(other){ other.classList.toggle('d-none', sel.value !== 'इतर'); }
                     };
 
                     var tab = document.getElementById('trainee-hostel-tab');
