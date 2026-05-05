@@ -235,7 +235,7 @@ def load_user(user_id):
         'mes_user': {'department': 'MES', 'full_name': 'मिलेनियम स्कूल संयोजक', 'role': 'user'},
         'mes_admin': {'department': 'MES', 'full_name': 'मिलेनियम स्कूल संयोजक', 'role': 'user'},
         'kvk_user': {'department': 'KVK', 'full_name': 'कृषी विज्ञान केंद्र', 'role': 'user'},
-        'udyamita_user': {'department': 'UDYAMITA', 'full_name': 'उद्यमिता विकास केंद्र', 'role': 'user'},
+        'udyamita_user': {'department': 'UDYAMITA', 'full_name': 'उद्यमिता लर्निंग सेंटर', 'role': 'user'},
         'tcs_user': {'department': 'TCS', 'full_name': 'कन्सेप्ट स्कूल संयोजक', 'role': 'user'},
         'tcs_admin': {'department': 'TCS', 'full_name': 'कन्सेप्ट स्कूल व्यवस्थापक', 'role': 'admin'},
         'utkarsh_user': {'department': 'UTKARSH', 'full_name': 'उत्कर्ष ऍग्रो कंपनी व्यवस्थापक', 'role': 'user'},
@@ -1496,7 +1496,7 @@ def index():
             FakeDept('TCS', 'कन्सेप्ट स्कूल', '#FD7E14', 'The Concept School'),
             FakeDept('SANTHA', 'संस्कृति संवर्धन मंडळ - संथा', '#7209B7', 'Santha Cultural Department'),
             FakeDept('KVV', 'कृषी विज्ञान केंद्र', '#28A745', 'Krishi Vigyan Kendra'),
-            FakeDept('UDYAMITA', 'उद्यमिता विकास केंद्र', '#6C757D', 'Entrepreneurship Development Center'),
+            FakeDept('UDYAMITA', 'उद्यमिता लर्निंग सेंटर', '#6C757D', 'Entrepreneurship Development Center'),
             FakeDept('UTKARSH', 'उत्कर्ष ऍग्रो कंपनी फूड प्रोसेसिंग युनिट', '#28A745', 'Utkarsh Agro Company Food Processing Unit'),
             FakeDept('ADMIN', 'प्रशासन विभाग', '#A0153E', 'Administration Department'),
             FakeDept('NIDHI', 'निधी संकलन विभाग', '#6f42c1', 'Fund Collection Department')
@@ -2008,7 +2008,7 @@ def dashboard():
             'ADMIN': {'name': 'Administration Department', 'marathi_name': 'प्रशासन विभाग'},
             'MES': {'name': 'Millennium School', 'marathi_name': 'मिलिनियम स्कूल'},
             'KVK': {'name': 'Krishi Vigyan Kendra', 'marathi_name': 'कृषी विज्ञान केंद्र'},
-            'UDYAMITA': {'name': 'Entrepreneurship Development Center', 'marathi_name': 'उद्यमिता विकास केंद्र'},
+            'UDYAMITA': {'name': 'Entrepreneurship Development Center', 'marathi_name': 'उद्यमिता लर्निंग सेंटर'},
             'TCS': {'name': 'The Concept School', 'marathi_name': 'कन्सेप्ट स्कूल'},
             'UTKARSH': {'name': 'Utkarsh Agro Company Food Processing Unit', 'marathi_name': 'उत्कर्ष ऍग्रो कंपनी फूड प्रोसेसिंग युनिट'}
         }
@@ -2797,7 +2797,7 @@ def get_department_name(dept_code):
         'MES': 'मिलिनियम एज्युकेशनल स्कूल',
         'SANTHA': 'सांस्कृतिक विभाग',
         'KVK': 'कृषी विज्ञान केंद्र',
-        'UDYAMITA': 'उद्यमिता विकास केंद्र',
+        'UDYAMITA': 'उद्यमिता लर्निंग सेंटर',
         'TCS': 'द कन्सेप्ट स्कूल',
         'ADMIN': 'प्रशासन विभाग'
     }
@@ -2876,7 +2876,7 @@ def create_default_data():
         {
             'code': 'UDYAMITA',
             'name': 'Udyamita Development Center',
-            'marathi_name': 'उद्यमिता विकास केंद्र',
+            'marathi_name': 'उद्यमिता लर्निंग सेंटर',
             'description': 'Entrepreneurship Development and Training Center',
             'established_year': 2000
         },
@@ -3104,14 +3104,14 @@ def udyamita_direct_access():
         # Create उद्यमिता user data
         udyamita_data = {
             'department': 'UDYAMITA', 
-            'full_name': 'उद्यमिता विकास केंद्र संयोजक', 
+            'full_name': 'उद्यमिता लर्निंग सेंटर संयोजक', 
             'role': 'user'
         }
         
         user = TempUser('udyamita_user', udyamita_data)
         login_user(user)
         
-        flash('उद्यमिता विकास केंद्र डॅशबोर्डमध्ये स्वागत!', 'success')
+        flash('उद्यमिता लर्निंग सेंटर डॅशबोर्डमध्ये स्वागत!', 'success')
         return redirect('/dashboard')
     
     except Exception as e:
@@ -18634,7 +18634,7 @@ def export_department_stock(department):
                 'JBS': 'JBS ज्ञान केंद्र',
                 'MES': 'MES शिक्षा संस्था',
                 'KVK': 'कृषी विज्ञान केंद्र',
-                'UVK': 'उद्यमिता विकास केंद्र',
+                'UVK': 'उद्यमिता लर्निंग सेंटर',
                 'UAC': 'उत्कर्ष ऍग्रो फूड',
                 'VSC': 'वेदायन सायन्स सेंटर',
                 'GHM': 'गेस्ट हाऊस मॅनेजमेंट',
@@ -21791,7 +21791,7 @@ def uvk_dashboard():
             def __init__(self):
                 self.code = 'UVK'
                 self.name = 'Entrepreneurship Development Center'
-                self.marathi_name = 'उद्यमिता विकास केंद्र'
+                self.marathi_name = 'उद्यमिता लर्निंग सेंटर'
                 self.description = 'Entrepreneurship Development Center'
                 self.color = '#FF9800'
         department = TempDept()
