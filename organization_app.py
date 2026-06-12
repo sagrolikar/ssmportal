@@ -613,6 +613,13 @@ class UdyamitaStudent(db.Model):
     saved_on    = db.Column(db.String(30))
     created_at  = db.Column(db.DateTime, default=datetime.utcnow)
 
+class StockUploadSetting(db.Model):
+    """Warehouse: per-department stock upload enable/disable setting"""
+    __tablename__ = 'stock_upload_settings'
+    department     = db.Column(db.String(50), primary_key=True)
+    upload_enabled = db.Column(db.Boolean, default=True, nullable=False)
+    updated_at     = db.Column(db.DateTime, default=datetime.utcnow)
+
 # Create database tables
 with app.app_context():
     db.create_all()
@@ -19091,6 +19098,47 @@ def get_stock_by_department(department):
         import traceback
         traceback.print_exc()
         return jsonify({'success': False, 'error': str(e), 'items': []})
+
+@app.route('/api/warehouse/upload-settings', methods=['GET'])
+def get_all_upload_settings():
+    """Get upload enabled/disabled status for all departments"""
+    try:
+        settings = StockUploadSetting.query.all()
+        result = {s.department: s.upload_enabled for s in settings}
+        return jsonify({'success': True, 'settings': result})
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)})
+
+@app.route('/api/warehouse/upload-settings/<department>', methods=['GET'])
+def get_upload_setting(department):
+    """Get upload setting for a single department (default: enabled)"""
+    try:
+        setting = StockUploadSetting.query.get(department)
+        enabled = setting.upload_enabled if setting else True
+        return jsonify({'success': True, 'department': department, 'upload_enabled': enabled})
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e), 'upload_enabled': True})
+
+@app.route('/api/warehouse/upload-settings/<department>', methods=['POST'])
+def set_upload_setting(department):
+    """Enable or disable stock upload for a department"""
+    try:
+        data = request.get_json()
+        enabled = data.get('upload_enabled', True)
+        setting = StockUploadSetting.query.get(department)
+        if setting:
+            setting.upload_enabled = enabled
+            setting.updated_at = datetime.utcnow()
+        else:
+            setting = StockUploadSetting(department=department, upload_enabled=enabled)
+            db.session.add(setting)
+        db.session.commit()
+        status = 'सक्रिय' if enabled else 'बंद'
+        print(f"✅ Upload {status} for department: {department}")
+        return jsonify({'success': True, 'department': department, 'upload_enabled': enabled})
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({'success': False, 'error': str(e)})
 
 @app.route('/api/stock/<department>/upload', methods=['POST'])
 def upload_stock_by_department(department):
