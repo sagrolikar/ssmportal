@@ -36099,8 +36099,8 @@ Check browser console for detailed logs.`);
                         html += '<td>' + (item.category || '-') + '</td>';
                         html += '<td>' + (item.quantity || 0) + '</td>';
                         html += '<td>' + (item.unit || 'पीस') + '</td>';
-                        html += '<td>₹' + (item.rate_per_unit || 0) + '</td>';
-                        html += '<td>₹' + (item.total_value || 0) + '</td>';
+                        html += '<td>₹' + mgmtFmtAmt(item.rate_per_unit) + '</td>';
+                        html += '<td>₹' + mgmtFmtAmt(item.total_value) + '</td>';
                         html += '<td>' + conditionBadge + '</td>';
                         html += '<td>' + (item.supplier_name || '-') + '</td>';
                         html += '<td><small>' + (item.purchase_date || '-') + '</small></td>';
@@ -39521,6 +39521,13 @@ Check browser console for detailed logs.`);
         }
         
         const MGMT_PAGE_SIZE = 40;
+        function mgmtFmtAmt(v) {
+            const n = parseFloat(v) || 0;
+            if (n === 0) return '0';
+            const t = Math.trunc(n * 100) / 100;
+            const s = t.toFixed(2);
+            return s.replace(/\.00$/, '').replace(/(\.\d)0$/, '$1');
+        }
         window.mgmtCurrentPage = 1;
         window.mgmtDisplayItems = [];
 
@@ -39590,8 +39597,8 @@ Check browser console for detailed logs.`);
                     '<td>' + (item.category || '-') + '</td>' +
                     '<td>' + (item.quantity || 0) + '</td>' +
                     '<td>' + (item.unit || '-') + '</td>' +
-                    '<td>₹' + (item.rate_per_unit || 0) + '</td>' +
-                    '<td>₹' + (item.total_value || 0) + '</td>' +
+                    '<td>₹' + mgmtFmtAmt(item.rate_per_unit) + '</td>' +
+                    '<td>₹' + mgmtFmtAmt(item.total_value) + '</td>' +
                     '<td>' + (item.supplier_name || '-') + '</td>' +
                     '<td>' + (item.condition_status || '-') + '</td>' +
                     '<td><small>' + (item.purchase_date || '-') + '</small></td>' +
@@ -40008,8 +40015,8 @@ Check browser console for detailed logs.`);
                         html += '<td>' + (item.category || '-') + '</td>';
                         html += '<td>' + (item.quantity || 0) + '</td>';
                         html += '<td>' + (item.unit || 'पीस') + '</td>';
-                        html += '<td>₹' + (item.rate_per_unit || 0) + '</td>';
-                        html += '<td>₹' + (item.total_value || 0) + '</td>';
+                        html += '<td>₹' + mgmtFmtAmt(item.rate_per_unit) + '</td>';
+                        html += '<td>₹' + mgmtFmtAmt(item.total_value) + '</td>';
                         html += '<td>' + conditionBadge + '</td>';
                         html += '<td>' + (item.supplier_name || '-') + '</td>';
                         html += '<td><small>' + (item.purchase_date || '-') + '</small></td>';
