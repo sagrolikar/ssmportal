@@ -6991,7 +6991,8 @@
                                         </div>
                                         <div class="col-md-3">
                                             <label class="form-label">वस्तू शोधा:</label>
-                                            <input type="text" class="form-control" id="mainStockSearch" placeholder="वस्तूचे नाव शोधा" onkeyup="filterMainStock()">
+                                            <input type="text" class="form-control" id="mainStockSearch" placeholder="नाव, श्रेणी, स्थान, पुरवठादार, टिप्पणी शोधा" oninput="deptStockSearch('main')">
+                                            <small class="text-muted" id="mainSearchCount"></small>
                                         </div>
                                         <div class="col-md-2">
                                             <label class="form-label">&nbsp;</label>
@@ -7040,6 +7041,10 @@
                                                 </tr>
                                             </tbody>
                                         </table>
+                                    </div>
+                                    <div class="d-flex justify-content-between align-items-center mt-2 flex-wrap gap-2">
+                                        <div id="mainPageInfo" class="text-muted small"></div>
+                                        <nav><ul class="pagination pagination-sm mb-0" id="mainPaginationLinks"></ul></nav>
                                     </div>
                                 </div>
                             </div>
@@ -40215,57 +40220,147 @@ Check browser console for detailed logs.`);
         // =============================================
         
         // Load stock data for any department with optional filter
+        // ── Generic department stock: search + 40/page pagination + read-only remark ──
+        const DEPT_PAGE_SIZE = 40;
+        window.__deptStock = window.__deptStock || {};
+
+        function deptStockSetup(key, items, opts) {
+            window.__deptStock[key] = { items: items || [], opts: opts, page: 1 };
+            deptStockSearch(key);
+        }
+
+        function deptStockSearch(key) {
+            const st = window.__deptStock[key];
+            if (!st) return;
+            const o = st.opts;
+            const searchEl = o.searchId ? document.getElementById(o.searchId) : null;
+            const q = (searchEl ? searchEl.value : '').trim().toLowerCase();
+            const items = st.items;
+            const filtered = q ? items.filter(function(it){
+                return ((it.item_name || it.name || '').toLowerCase().indexOf(q) !== -1)
+                    || ((it.category || '').toLowerCase().indexOf(q) !== -1)
+                    || ((it.location || '').toLowerCase().indexOf(q) !== -1)
+                    || ((it.sub_department || '').toLowerCase().indexOf(q) !== -1)
+                    || ((it.supplier_name || '').toLowerCase().indexOf(q) !== -1)
+                    || ((it.remarks || '').toLowerCase().indexOf(q) !== -1);
+            }) : items;
+            st.filtered = filtered;
+            const cntEl = o.searchCountId ? document.getElementById(o.searchCountId) : null;
+            if (cntEl) cntEl.textContent = q ? (filtered.length + ' वस्तू सापडल्या') : '';
+            deptStockRenderPage(key, 1);
+        }
+
+        function deptStockRenderPage(key, page) {
+            const st = window.__deptStock[key];
+            if (!st) return;
+            const o = st.opts;
+            const items = st.filtered || [];
+            const totalPages = Math.ceil(items.length / DEPT_PAGE_SIZE);
+            page = Math.max(1, Math.min(page, totalPages || 1));
+            st.page = page;
+            const start = (page - 1) * DEPT_PAGE_SIZE;
+            const end = Math.min(start + DEPT_PAGE_SIZE, items.length);
+            const tbody = document.getElementById(o.tableBodyId);
+            if (tbody) {
+                if (!items.length) {
+                    tbody.innerHTML = '<tr><td colspan="' + o.colspan + '" class="text-center text-muted"><i class="fas fa-box-open fa-2x mb-2"></i><br>कोणताही साठा आढळला नाही</td></tr>';
+                } else {
+                    let html = '';
+                    for (let i = 0; i < end - start; i++) {
+                        html += o.rowBuilder(items[start + i], start + i + 1);
+                    }
+                    tbody.innerHTML = html;
+                }
+            }
+            if (o.countId) { const c = document.getElementById(o.countId); if (c) c.textContent = st.items.length; }
+            if (o.pageInfoId) {
+                const pi = document.getElementById(o.pageInfoId);
+                if (pi) pi.textContent = items.length ? ('एकूण ' + items.length + ' वस्तू | दाखवत आहे ' + (start + 1) + ' ते ' + end) : 'एकूण 0 वस्तू';
+            }
+            deptStockRenderPagination(key, page, totalPages);
+        }
+
+        function deptStockRenderPagination(key, page, totalPages) {
+            const st = window.__deptStock[key];
+            const o = st.opts;
+            const el = o.paginationId ? document.getElementById(o.paginationId) : null;
+            if (!el) return;
+            el.innerHTML = '';
+            if (totalPages <= 1) return;
+            function mkLi(label, target, disabled, active) {
+                const li = document.createElement('li');
+                li.className = 'page-item' + (disabled ? ' disabled' : '') + (active ? ' active' : '');
+                li.innerHTML = '<a class="page-link" href="#" onclick="event.preventDefault(); deptStockGoToPage(\'' + key + '\',' + target + ')">' + label + '</a>';
+                return li;
+            }
+            el.appendChild(mkLi('‹', page - 1, page === 1, false));
+            let startP = Math.max(1, page - 3);
+            let endP = Math.min(totalPages, startP + 6);
+            if (endP - startP < 6) startP = Math.max(1, endP - 6);
+            if (startP > 1) {
+                el.appendChild(mkLi('1', 1, false, false));
+                if (startP > 2) { const d = document.createElement('li'); d.className = 'page-item disabled'; d.innerHTML = '<span class="page-link">…</span>'; el.appendChild(d); }
+            }
+            for (let p = startP; p <= endP; p++) el.appendChild(mkLi(p, p, false, p === page));
+            if (endP < totalPages) {
+                if (endP < totalPages - 1) { const d2 = document.createElement('li'); d2.className = 'page-item disabled'; d2.innerHTML = '<span class="page-link">…</span>'; el.appendChild(d2); }
+                el.appendChild(mkLi(totalPages, totalPages, false, false));
+            }
+            el.appendChild(mkLi('›', page + 1, page === totalPages, false));
+        }
+
+        function deptStockGoToPage(key, page) {
+            deptStockRenderPage(key, page);
+        }
+
         function loadUniversalStock(deptCode, tableBodyId, countId, filterSelectId) {
             const tableBody = document.getElementById(tableBodyId);
-            const countSpan = document.getElementById(countId);
             const filterValue = filterSelectId ? (document.getElementById(filterSelectId)?.value || '') : '';
-            
+
             if (tableBody) {
                 tableBody.innerHTML = '<tr><td colspan="13" class="text-center"><i class="fas fa-spinner fa-spin"></i> लोड होत आहे...</td></tr>';
             }
-            
+
             let url = '/api/stock/' + deptCode;
             if (filterValue) {
                 url += '?location=' + encodeURIComponent(filterValue);
             }
-            
+
             fetch(url)
             .then(response => response.json())
             .then(data => {
-                if (data.success && data.items && data.items.length > 0) {
-                    let html = '';
-                    data.items.forEach((item, idx) => {
-                        const conditionBadge = item.condition_status === 'चांगली' ? 
+                const items = (data.success && data.items) ? data.items : [];
+                deptStockSetup('main', items, {
+                    tableBodyId: tableBodyId,
+                    countId: countId,
+                    searchId: 'mainStockSearch',
+                    searchCountId: 'mainSearchCount',
+                    pageInfoId: 'mainPageInfo',
+                    paginationId: 'mainPaginationLinks',
+                    colspan: 13,
+                    rowBuilder: function(item, sr) {
+                        const conditionBadge = item.condition_status === 'चांगली' ?
                             '<span class="badge bg-success">चांगली</span>' :
-                            (item.condition_status === 'मध्यम' ? 
-                                '<span class="badge bg-warning">मध्यम</span>' : 
+                            (item.condition_status === 'मध्यम' ?
+                                '<span class="badge bg-warning">मध्यम</span>' :
                                 '<span class="badge bg-secondary">' + (item.condition_status || '-') + '</span>');
-                        
-                        html += '<tr>';
-                        html += '<td>' + (idx + 1) + '</td>';
-                        html += '<td>' + (item.item_name || '-') + '</td>';
-                        html += '<td>' + (item.category || '-') + '</td>';
-                        html += '<td>' + (item.quantity || 0) + '</td>';
-                        html += '<td>' + (item.unit || 'पीस') + '</td>';
-                        html += '<td>₹' + mgmtFmtAmt(item.rate_per_unit) + '</td>';
-                        html += '<td>₹' + mgmtFmtAmt(item.total_value) + '</td>';
-                        html += '<td>' + conditionBadge + '</td>';
-                        html += '<td>' + (item.supplier_name || '-') + '</td>';
-                        html += '<td><small>' + (item.purchase_date || '-') + '</small></td>';
-                        html += '<td>' + (item.location || '-') + '</td>';
-                        html += '<td><small>' + (item.remarks ? item.remarks : '-') + '</small></td>';
-                        html += '<td><small>' + (item.uploaded_at || '-') + '</small></td>';
-                        html += '</tr>';
-                    });
-                    
-                    if (tableBody) tableBody.innerHTML = html;
-                    if (countSpan) countSpan.textContent = data.items.length;
-                } else {
-                    if (tableBody) {
-                        tableBody.innerHTML = '<tr><td colspan="13" class="text-center text-muted"><i class="fas fa-box-open fa-2x mb-2"></i><br>कोणताही साठा आढळला नाही<br><small>Excel Upload करा</small></td></tr>';
+                        return '<tr>' +
+                            '<td>' + sr + '</td>' +
+                            '<td>' + (item.item_name || '-') + '</td>' +
+                            '<td>' + (item.category || '-') + '</td>' +
+                            '<td>' + (item.quantity || 0) + '</td>' +
+                            '<td>' + (item.unit || 'पीस') + '</td>' +
+                            '<td>₹' + mgmtFmtAmt(item.rate_per_unit) + '</td>' +
+                            '<td>₹' + mgmtFmtAmt(item.total_value) + '</td>' +
+                            '<td>' + conditionBadge + '</td>' +
+                            '<td>' + (item.supplier_name || '-') + '</td>' +
+                            '<td><small>' + (item.purchase_date || '-') + '</small></td>' +
+                            '<td>' + (item.location || '-') + '</td>' +
+                            '<td><small>' + (item.remarks ? item.remarks : '-') + '</small></td>' +
+                            '<td><small>' + (item.uploaded_at || '-') + '</small></td>' +
+                            '</tr>';
                     }
-                    if (countSpan) countSpan.textContent = '0';
-                }
+                });
             })
             .catch(error => {
                 console.error('Stock load error:', error);
