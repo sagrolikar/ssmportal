@@ -18580,10 +18580,10 @@ def export_department_stock(department):
         # Direct SQL query using organization_app's db
         from sqlalchemy import text
         if filter_location:
-            query = text("SELECT item_name, category, quantity, unit, rate_per_unit, total_value, supplier_name, condition_status, sub_department, location, to_char(uploaded_at, 'DD-MM-YYYY HH24:MI') as upload_date, purchase_date FROM stock_items WHERE department = :dept AND (sub_department = :loc OR location = :loc) ORDER BY uploaded_at DESC")
+            query = text("SELECT item_name, category, quantity, unit, rate_per_unit, total_value, supplier_name, condition_status, sub_department, location, to_char(uploaded_at, 'DD-MM-YYYY HH24:MI') as upload_date, purchase_date, remarks FROM stock_items WHERE department = :dept AND (sub_department = :loc OR location = :loc) ORDER BY uploaded_at DESC")
             result = db.session.execute(query, {'dept': department, 'loc': filter_location})
         else:
-            query = text("SELECT item_name, category, quantity, unit, rate_per_unit, total_value, supplier_name, condition_status, sub_department, location, to_char(uploaded_at, 'DD-MM-YYYY HH24:MI') as upload_date, purchase_date FROM stock_items WHERE department = :dept ORDER BY uploaded_at DESC")
+            query = text("SELECT item_name, category, quantity, unit, rate_per_unit, total_value, supplier_name, condition_status, sub_department, location, to_char(uploaded_at, 'DD-MM-YYYY HH24:MI') as upload_date, purchase_date, remarks FROM stock_items WHERE department = :dept ORDER BY uploaded_at DESC")
             result = db.session.execute(query, {'dept': department})
         items = result.fetchall()
         
@@ -18619,6 +18619,7 @@ def export_department_stock(department):
                 'स्थिती': item[7] or '',
                 'स्थान': item[9] or '',
                 'खरेदी दिनांक': purchase_date_str,
+                'टिप्पणी (Remark)': item[12] or '',
                 'अपलोड दिनांक': item[10] or ''
             })
         

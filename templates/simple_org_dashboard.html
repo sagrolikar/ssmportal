@@ -7026,12 +7026,13 @@
                                                     <th>पुरवठादार</th>
                                                     <th>खरेदी दिनांक</th>
                                                     <th>स्थान</th>
+                                                    <th>टिप्पणी</th>
                                                     <th>upload दिनांक</th>
                                                 </tr>
                                             </thead>
                                             <tbody id="mainStockTableBody">
                                                 <tr>
-                                                    <td colspan="12" class="text-center text-muted">
+                                                    <td colspan="13" class="text-center text-muted">
                                                         <i class="fas fa-box-open fa-2x mb-2"></i><br>
                                                         "सध्याची स्टॉक पहा" बटण क्लिक करा
                                                     </td>
@@ -40182,7 +40183,7 @@ Check browser console for detailed logs.`);
             const filterValue = filterSelectId ? (document.getElementById(filterSelectId)?.value || '') : '';
             
             if (tableBody) {
-                tableBody.innerHTML = '<tr><td colspan="12" class="text-center"><i class="fas fa-spinner fa-spin"></i> लोड होत आहे...</td></tr>';
+                tableBody.innerHTML = '<tr><td colspan="13" class="text-center"><i class="fas fa-spinner fa-spin"></i> लोड होत आहे...</td></tr>';
             }
             
             let url = '/api/stock/' + deptCode;
@@ -40214,6 +40215,7 @@ Check browser console for detailed logs.`);
                         html += '<td>' + (item.supplier_name || '-') + '</td>';
                         html += '<td><small>' + (item.purchase_date || '-') + '</small></td>';
                         html += '<td>' + (item.location || '-') + '</td>';
+                        html += '<td><small>' + (item.remarks ? item.remarks : '-') + '</small></td>';
                         html += '<td><small>' + (item.uploaded_at || '-') + '</small></td>';
                         html += '</tr>';
                     });
@@ -40222,7 +40224,7 @@ Check browser console for detailed logs.`);
                     if (countSpan) countSpan.textContent = data.items.length;
                 } else {
                     if (tableBody) {
-                        tableBody.innerHTML = '<tr><td colspan="12" class="text-center text-muted"><i class="fas fa-box-open fa-2x mb-2"></i><br>कोणताही साठा आढळला नाही<br><small>Excel Upload करा</small></td></tr>';
+                        tableBody.innerHTML = '<tr><td colspan="13" class="text-center text-muted"><i class="fas fa-box-open fa-2x mb-2"></i><br>कोणताही साठा आढळला नाही<br><small>Excel Upload करा</small></td></tr>';
                     }
                     if (countSpan) countSpan.textContent = '0';
                 }
@@ -40230,7 +40232,7 @@ Check browser console for detailed logs.`);
             .catch(error => {
                 console.error('Stock load error:', error);
                 if (tableBody) {
-                    tableBody.innerHTML = '<tr><td colspan="12" class="text-center text-danger">Error: ' + error + '</td></tr>';
+                    tableBody.innerHTML = '<tr><td colspan="13" class="text-center text-danger">Error: ' + error + '</td></tr>';
                 }
             });
         }
