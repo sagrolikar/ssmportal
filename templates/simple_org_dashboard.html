@@ -4316,6 +4316,15 @@
                                         
                                         <!-- Stock Items Table -->
                                         <div id="mgmtStockTableContainer" style="display: none;">
+                                            <!-- Search Box -->
+                                            <div class="mb-2 d-flex gap-2 align-items-center">
+                                                <div class="input-group" style="max-width:350px;">
+                                                    <span class="input-group-text"><i class="fas fa-search"></i></span>
+                                                    <input type="text" class="form-control" id="mgmtStockSearch" placeholder="वस्तू शोधा (नाव, श्रेणी, स्थान...)" oninput="mgmtSearchAndRender()" />
+                                                    <button class="btn btn-outline-secondary" onclick="document.getElementById('mgmtStockSearch').value=''; mgmtSearchAndRender();" title="Clear"><i class="fas fa-times"></i></button>
+                                                </div>
+                                                <small class="text-muted" id="mgmtSearchCount"></small>
+                                            </div>
                                             <div class="table-responsive">
                                                 <table class="table table-bordered table-hover">
                                                     <thead class="table-dark">
@@ -4341,6 +4350,11 @@
                                                         <!-- Data loaded by JavaScript -->
                                                     </tbody>
                                                 </table>
+                                            </div>
+                                            <!-- Pagination -->
+                                            <div id="mgmtPaginationContainer" class="d-flex justify-content-between align-items-center mt-2 flex-wrap gap-2">
+                                                <div id="mgmtPageInfo" class="text-muted small"></div>
+                                                <nav><ul class="pagination pagination-sm mb-0" id="mgmtPaginationLinks"></ul></nav>
                                             </div>
                                         </div>
                                         
@@ -39506,56 +39520,164 @@ Check browser console for detailed logs.`);
                 });
         }
         
+        const MGMT_PAGE_SIZE = 40;
+        window.mgmtCurrentPage = 1;
+        window.mgmtDisplayItems = [];
+
         function renderMgmtStockItems(items, summaryText) {
-            const dept = window.mgmtCurrentDept || '';
             const subDept = document.getElementById('mgmtSubDeptSelect') ? document.getElementById('mgmtSubDeptSelect').value : '';
+            
+            // Store full list & reset search + page
+            window.mgmtDisplayItems = items;
+            window.mgmtCurrentPage = 1;
+            const searchEl = document.getElementById('mgmtStockSearch');
+            if (searchEl) searchEl.value = '';
             
             // Update summary
             document.getElementById('mgmtSummaryText').textContent = summaryText;
             document.getElementById('mgmtStockSummary').style.display = 'block';
             
-            // Render items
-            const tbody = document.getElementById('mgmtStockTableBody');
-            tbody.innerHTML = '';
-            
             if (items.length > 0) {
-                items.forEach((item, index) => {
-                    const row = document.createElement('tr');
-                    row.innerHTML = '<td><input type="checkbox" class="mgmt-item-checkbox" data-id="' + item.id + '" onchange="updateMgmtSelectedCount()"></td>' +
-                        '<td>' + (index + 1) + '</td>' +
-                        '<td>' + item.item_name + '</td>' +
-                        '<td>' + (item.category || '-') + '</td>' +
-                        '<td>' + item.quantity + '</td>' +
-                        '<td>' + (item.unit || '-') + '</td>' +
-                        '<td>₹' + (item.rate_per_unit || 0) + '</td>' +
-                        '<td>₹' + (item.total_value || 0) + '</td>' +
-                        '<td>' + (item.supplier_name || '-') + '</td>' +
-                        '<td>' + (item.condition_status || '-') + '</td>' +
-                        '<td><small>' + (item.purchase_date || '-') + '</small></td>' +
-                        '<td>' + (item.location || '-') + '</td>' +
-                        '<td style="min-width:170px"><div class="d-flex gap-1 align-items-start">' +
-                            '<textarea class="form-control form-control-sm remark-input" id="remark_' + item.id + '" rows="2" style="font-size:12px;" placeholder="टिप्पणी लिहा...">' + (item.remarks || '') + '</textarea>' +
-                            '<button class="btn btn-success btn-sm flex-shrink-0" onclick="saveStockRemark(' + item.id + ',\'' + dept + '\')" title="टिप्पणी जतन करा"><i class="fas fa-save"></i></button>' +
-                        '</div></td>' +
-                        '<td><small>' + (item.uploaded_at || '-') + '</small></td>' +
-                        '<td class="text-nowrap">' +
-                            '<button class="btn btn-sm btn-warning me-1" onclick="editStockItem(' + item.id + ',\'' + dept + '\')"><i class="fas fa-edit"></i></button>' +
-                            '<button class="btn btn-sm btn-danger" onclick="deleteStockItem(' + item.id + ',\'' + dept + '\',\'' + (item.item_name || '').replace(/'/g, '') + '\')"><i class="fas fa-trash"></i></button>' +
-                        '</td>';
-                    tbody.appendChild(row);
-                });
-                
-                document.getElementById('mgmtSummaryText').textContent = summaryText;
-                document.getElementById('mgmtStockSummary').style.display = 'block';
                 document.getElementById('mgmtNoData').style.display = 'none';
                 document.getElementById('mgmtStockTableContainer').style.display = 'block';
                 document.getElementById('mgmtExportButtons').style.display = 'flex';
+                mgmtRenderPage(items, 1);
             } else {
                 document.getElementById('mgmtNoData').innerHTML = '<i class="fas fa-exclamation-circle"></i> ' + (subDept ? 'या उप-विभागात' : 'या विभागात') + ' कोणतीही वस्तू नाही';
                 document.getElementById('mgmtNoData').style.display = 'block';
                 document.getElementById('mgmtStockTableContainer').style.display = 'none';
                 document.getElementById('mgmtExportButtons').style.display = 'none';
             }
+        }
+
+        function mgmtSearchAndRender() {
+            const q = (document.getElementById('mgmtStockSearch').value || '').toLowerCase().trim();
+            const allItems = window.mgmtDisplayItems || [];
+            const filtered = q ? allItems.filter(item =>
+                (item.item_name || '').toLowerCase().includes(q) ||
+                (item.category || '').toLowerCase().includes(q) ||
+                (item.location || '').toLowerCase().includes(q) ||
+                (item.supplier_name || '').toLowerCase().includes(q) ||
+                (item.condition_status || '').toLowerCase().includes(q) ||
+                (item.remarks || '').toLowerCase().includes(q)
+            ) : allItems;
+            window.mgmtCurrentPage = 1;
+            const countEl = document.getElementById('mgmtSearchCount');
+            if (countEl) countEl.textContent = q ? filtered.length + ' वस्तू सापडल्या' : '';
+            mgmtRenderPage(filtered, 1);
+        }
+
+        function mgmtRenderPage(items, page) {
+            const dept = window.mgmtCurrentDept || '';
+            const totalPages = Math.ceil(items.length / MGMT_PAGE_SIZE);
+            page = Math.max(1, Math.min(page, totalPages || 1));
+            window.mgmtCurrentPage = page;
+            window.mgmtPagedItems = items;
+
+            const start = (page - 1) * MGMT_PAGE_SIZE;
+            const end = Math.min(start + MGMT_PAGE_SIZE, items.length);
+            const pageItems = items.slice(start, end);
+
+            const tbody = document.getElementById('mgmtStockTableBody');
+            tbody.innerHTML = '';
+
+            pageItems.forEach((item, idx) => {
+                const globalIdx = start + idx + 1;
+                const row = document.createElement('tr');
+                row.innerHTML = '<td><input type="checkbox" class="mgmt-item-checkbox" data-id="' + item.id + '" onchange="updateMgmtSelectedCount()"></td>' +
+                    '<td>' + globalIdx + '</td>' +
+                    '<td>' + (item.item_name || '') + '</td>' +
+                    '<td>' + (item.category || '-') + '</td>' +
+                    '<td>' + (item.quantity || 0) + '</td>' +
+                    '<td>' + (item.unit || '-') + '</td>' +
+                    '<td>₹' + (item.rate_per_unit || 0) + '</td>' +
+                    '<td>₹' + (item.total_value || 0) + '</td>' +
+                    '<td>' + (item.supplier_name || '-') + '</td>' +
+                    '<td>' + (item.condition_status || '-') + '</td>' +
+                    '<td><small>' + (item.purchase_date || '-') + '</small></td>' +
+                    '<td>' + (item.location || '-') + '</td>' +
+                    '<td style="min-width:170px"><div class="d-flex gap-1 align-items-start">' +
+                        '<textarea class="form-control form-control-sm remark-input" id="remark_' + item.id + '" rows="2" style="font-size:12px;" placeholder="टिप्पणी लिहा...">' + (item.remarks || '') + '</textarea>' +
+                        '<button class="btn btn-success btn-sm flex-shrink-0" onclick="saveStockRemark(' + item.id + ',\'' + dept + '\')" title="टिप्पणी जतन करा"><i class="fas fa-save"></i></button>' +
+                    '</div></td>' +
+                    '<td><small>' + (item.uploaded_at || '-') + '</small></td>' +
+                    '<td class="text-nowrap">' +
+                        '<button class="btn btn-sm btn-warning me-1" onclick="editStockItem(' + item.id + ',\'' + dept + '\')"><i class="fas fa-edit"></i></button>' +
+                        '<button class="btn btn-sm btn-danger" onclick="deleteStockItem(' + item.id + ',\'' + dept + '\',\'' + (item.item_name || '').replace(/'/g, '') + '\')"><i class="fas fa-trash"></i></button>' +
+                    '</td>';
+                tbody.appendChild(row);
+            });
+
+            // Page info
+            const pageInfoEl = document.getElementById('mgmtPageInfo');
+            if (pageInfoEl) {
+                pageInfoEl.textContent = 'एकूण ' + items.length + ' वस्तू | दाखवत आहे ' + (start + 1) + ' ते ' + end;
+            }
+
+            // Pagination links
+            const paginationEl = document.getElementById('mgmtPaginationLinks');
+            if (paginationEl) {
+                paginationEl.innerHTML = '';
+                if (totalPages <= 1) return;
+
+                // Prev
+                const prevLi = document.createElement('li');
+                prevLi.className = 'page-item' + (page === 1 ? ' disabled' : '');
+                prevLi.innerHTML = '<a class="page-link" href="#" onclick="event.preventDefault(); mgmtGoToPage(' + (page - 1) + ')">‹</a>';
+                paginationEl.appendChild(prevLi);
+
+                // Page numbers (show up to 7 around current)
+                let startP = Math.max(1, page - 3);
+                let endP = Math.min(totalPages, startP + 6);
+                if (endP - startP < 6) startP = Math.max(1, endP - 6);
+
+                if (startP > 1) {
+                    const li = document.createElement('li');
+                    li.className = 'page-item';
+                    li.innerHTML = '<a class="page-link" href="#" onclick="event.preventDefault(); mgmtGoToPage(1)">1</a>';
+                    paginationEl.appendChild(li);
+                    if (startP > 2) {
+                        const dots = document.createElement('li');
+                        dots.className = 'page-item disabled';
+                        dots.innerHTML = '<span class="page-link">…</span>';
+                        paginationEl.appendChild(dots);
+                    }
+                }
+
+                for (let p = startP; p <= endP; p++) {
+                    const li = document.createElement('li');
+                    li.className = 'page-item' + (p === page ? ' active' : '');
+                    li.innerHTML = '<a class="page-link" href="#" onclick="event.preventDefault(); mgmtGoToPage(' + p + ')">' + p + '</a>';
+                    paginationEl.appendChild(li);
+                }
+
+                if (endP < totalPages) {
+                    if (endP < totalPages - 1) {
+                        const dots = document.createElement('li');
+                        dots.className = 'page-item disabled';
+                        dots.innerHTML = '<span class="page-link">…</span>';
+                        paginationEl.appendChild(dots);
+                    }
+                    const li = document.createElement('li');
+                    li.className = 'page-item';
+                    li.innerHTML = '<a class="page-link" href="#" onclick="event.preventDefault(); mgmtGoToPage(' + totalPages + ')">' + totalPages + '</a>';
+                    paginationEl.appendChild(li);
+                }
+
+                // Next
+                const nextLi = document.createElement('li');
+                nextLi.className = 'page-item' + (page === totalPages ? ' disabled' : '');
+                nextLi.innerHTML = '<a class="page-link" href="#" onclick="event.preventDefault(); mgmtGoToPage(' + (page + 1) + ')">›</a>';
+                paginationEl.appendChild(nextLi);
+            }
+        }
+
+        function mgmtGoToPage(page) {
+            const items = window.mgmtPagedItems || window.mgmtDisplayItems || [];
+            mgmtRenderPage(items, page);
+            // Scroll to table top smoothly
+            const container = document.getElementById('mgmtStockTableContainer');
+            if (container) container.scrollIntoView({behavior: 'smooth', block: 'start'});
         }
         
         // Toggle select all checkboxes
