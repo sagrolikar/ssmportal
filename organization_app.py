@@ -19121,20 +19121,32 @@ def get_upload_setting(department):
 
 @app.route('/api/warehouse/upload-settings/<department>', methods=['POST'])
 def set_upload_setting(department):
-    """Enable or disable stock upload for a department"""
+    """Enable or disable stock upload for a department (or ALL)"""
     try:
         data = request.get_json()
         enabled = data.get('upload_enabled', True)
-        setting = StockUploadSetting.query.get(department)
-        if setting:
-            setting.upload_enabled = enabled
-            setting.updated_at = datetime.utcnow()
+        apply_to_all = data.get('apply_to_all', False)
+
+        if apply_to_all or department == 'ALL':
+            # Save as global 'ALL' key
+            setting = StockUploadSetting.query.get('ALL')
+            if setting:
+                setting.upload_enabled = enabled
+                setting.updated_at = datetime.utcnow()
+            else:
+                setting = StockUploadSetting(department='ALL', upload_enabled=enabled)
+                db.session.add(setting)
         else:
-            setting = StockUploadSetting(department=department, upload_enabled=enabled)
-            db.session.add(setting)
+            setting = StockUploadSetting.query.get(department)
+            if setting:
+                setting.upload_enabled = enabled
+                setting.updated_at = datetime.utcnow()
+            else:
+                setting = StockUploadSetting(department=department, upload_enabled=enabled)
+                db.session.add(setting)
         db.session.commit()
         status = 'सक्रिय' if enabled else 'बंद'
-        print(f"✅ Upload {status} for department: {department}")
+        print(f"✅ Upload {status} for {'ALL departments' if apply_to_all else department}")
         return jsonify({'success': True, 'department': department, 'upload_enabled': enabled})
     except Exception as e:
         db.session.rollback()

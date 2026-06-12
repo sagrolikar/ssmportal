@@ -6961,13 +6961,14 @@
                             (function() {
                                 var dept = '{{ logged_in_department }}';
                                 if (!dept) return;
-                                fetch('/api/warehouse/upload-settings/' + dept)
+                                // Check global ALL setting (set by SANTHA warehouse)
+                                fetch('/api/warehouse/upload-settings/ALL')
                                     .then(r => r.json())
                                     .then(d => {
                                         if (d.success && d.upload_enabled === false) {
                                             var sec = document.getElementById('stockUploadSection');
                                             if (sec) {
-                                                sec.innerHTML = '<div class="alert alert-warning text-center mb-0"><i class="fas fa-ban me-2"></i><strong>वेअर हाऊस व्यवस्थापनाने या विभागाचे stock upload तात्पुरते बंद केले आहे.</strong></div>';
+                                                sec.innerHTML = '<div class="alert alert-warning text-center mb-0"><i class="fas fa-ban me-2"></i><strong>वेअर हाऊस व्यवस्थापनाने सध्या सर्व विभागांचे stock upload तात्पुरते बंद केले आहे.</strong></div>';
                                             }
                                         }
                                     })
@@ -37916,6 +37917,11 @@ Check browser console for detailed logs.`);
                 targetTabPane.classList.add('active', 'show');
                 
                 console.log(`✅ SANTHA ${tabType} tab activated successfully`);
+
+                // Load upload settings when warehouse tab opens
+                if (tabType === 'warehouse') {
+                    setTimeout(function() { if (typeof loadUploadSettings === 'function') loadUploadSettings(); }, 200);
+                }
             }
         }
 
@@ -39798,102 +39804,69 @@ Check browser console for detailed logs.`);
             });
         }
         
-        // ── Upload Settings Toggle for SANTHA Warehouse ──────────────────────
-        const UPLOAD_DEPT_LIST = [
-            {code:'SCSHS',       name:'श्री छत्रपति शिवाजी हायस्कूल'},
-            {code:'BBA',         name:'बीबीए कॉलेज'},
-            {code:'TCS',         name:'कन्सेप्ट स्कूल'},
-            {code:'SCSSV',       name:'राजश्री श्री छत्रपति शाहू सैनिक विद्यालय'},
-            {code:'JBS',         name:'जुनिअर बेसिक स्कूल'},
-            {code:'MES',         name:'मिलिनियम स्कूल'},
-            {code:'KVK',         name:'कृषी विज्ञान केंद्र'},
-            {code:'UDYAMITA',    name:'उद्यमिता लर्निंग सेंटर'},
-            {code:'UAC',         name:'उत्कर्ष ऍग्रो फूड'},
-            {code:'VSC',         name:'वेदायन सायन्स सेंटर'},
-            {code:'GHM',         name:'गेस्ट हाऊस मॅनेजमेंट'},
-            {code:'SANTHA_HOSTEL',name:'वस्तीगृह विभाग'},
-            {code:'HEALTH',      name:'संजीवनी आरोग्य मंदिर'}
-        ];
-
+        // ── Upload Settings - Single Master Toggle for ALL departments ─────────
         function loadUploadSettings() {
             const container = document.getElementById('uploadSettingsContainer');
             if (!container) return;
-            fetch('/api/warehouse/upload-settings')
+            fetch('/api/warehouse/upload-settings/ALL')
                 .then(r => r.json())
-                .then(data => {
-                    const settings = data.settings || {};
-                    let html = '<div class="row g-2">';
-                    UPLOAD_DEPT_LIST.forEach(dept => {
-                        const enabled = settings[dept.code] !== false;
-                        const toggleId = 'uploadToggle_' + dept.code;
-                        const badgeClass = enabled ? 'bg-success' : 'bg-danger';
-                        const badgeText  = enabled ? 'चालू' : 'बंद';
-                        html += `
-                        <div class="col-md-4 col-sm-6">
-                            <div class="border rounded p-2 d-flex align-items-center justify-content-between" style="background:#f8f9fa;">
-                                <div>
-                                    <small class="fw-bold">${dept.name}</small><br>
-                                    <span class="badge ${badgeClass}" id="badge_${dept.code}">${badgeText}</span>
-                                </div>
-                                <div class="form-check form-switch mb-0 ms-2">
-                                    <input class="form-check-input" type="checkbox" role="switch"
-                                        id="${toggleId}" ${enabled ? 'checked' : ''}
-                                        onchange="toggleUploadSetting('${dept.code}', this.checked)"
-                                        style="width:2.5em; height:1.4em; cursor:pointer;">
-                                </div>
-                            </div>
-                        </div>`;
-                    });
-                    html += '</div>';
-                    container.innerHTML = html;
+                .then(d => {
+                    const enabled = d.upload_enabled !== false;
+                    renderUploadMasterToggle(enabled);
                 })
-                .catch(e => {
-                    if (container) container.innerHTML = '<div class="alert alert-danger">Settings लोड करताना त्रुटी</div>';
-                });
+                .catch(() => renderUploadMasterToggle(true));
         }
 
-        function toggleUploadSetting(deptCode, enabled) {
-            const badge = document.getElementById('badge_' + deptCode);
-            const toggle = document.getElementById('uploadToggle_' + deptCode);
-            if (badge) { badge.textContent = enabled ? 'जतन होत आहे...' : 'जतन होत आहे...'; badge.className = 'badge bg-secondary'; }
-            if (toggle) toggle.disabled = true;
-            fetch('/api/warehouse/upload-settings/' + deptCode, {
+        function renderUploadMasterToggle(enabled) {
+            const container = document.getElementById('uploadSettingsContainer');
+            if (!container) return;
+            container.innerHTML = `
+                <div class="d-flex align-items-center justify-content-between p-3 rounded border"
+                     style="background:${enabled ? '#d4edda' : '#f8d7da'}; max-width:500px;">
+                    <div>
+                        <strong style="font-size:1.1rem;">सर्व विभागांचे Stock Upload</strong><br>
+                        <span id="uploadMasterBadge" class="badge ${enabled ? 'bg-success' : 'bg-danger'} mt-1" style="font-size:1rem;">
+                            ${enabled ? '✅ चालू आहे' : '🚫 बंद आहे'}
+                        </span>
+                    </div>
+                    <div class="ms-4">
+                        <button id="uploadMasterBtn"
+                            class="btn ${enabled ? 'btn-danger' : 'btn-success'} btn-lg"
+                            onclick="toggleAllUploads(${!enabled})">
+                            <i class="fas fa-${enabled ? 'ban' : 'check-circle'} me-2"></i>
+                            ${enabled ? 'Upload बंद करा' : 'Upload चालू करा'}
+                        </button>
+                    </div>
+                </div>
+                <p class="text-muted mt-2 mb-0" style="font-size:0.85rem;">
+                    <i class="fas fa-info-circle me-1"></i>
+                    ${enabled ? 'सध्या सर्व विभागांना stock upload करता येते.' : 'सध्या सर्व विभागांचे stock upload बंद आहे.'}
+                </p>`;
+        }
+
+        function toggleAllUploads(enabled) {
+            const btn = document.getElementById('uploadMasterBtn');
+            if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>जतन होत आहे...'; }
+            fetch('/api/warehouse/upload-settings/ALL', {
                 method: 'POST',
                 headers: {'Content-Type': 'application/json'},
-                body: JSON.stringify({upload_enabled: enabled})
+                body: JSON.stringify({upload_enabled: enabled, apply_to_all: true})
             })
             .then(r => r.json())
             .then(d => {
                 if (d.success) {
-                    if (badge) { badge.textContent = enabled ? 'चालू' : 'बंद'; badge.className = enabled ? 'badge bg-success' : 'badge bg-danger'; }
+                    renderUploadMasterToggle(enabled);
                 } else {
-                    alert('❌ त्रुटी: ' + (d.error || 'काहीतरी चूक झाली'));
-                    if (toggle) toggle.checked = !enabled;
-                    if (badge) { badge.textContent = !enabled ? 'चालू' : 'बंद'; badge.className = !enabled ? 'badge bg-success' : 'badge bg-danger'; }
+                    alert('❌ ' + (d.error || 'काहीतरी चूक झाली'));
+                    if (btn) btn.disabled = false;
+                    loadUploadSettings();
                 }
             })
             .catch(e => {
                 alert('❌ Error: ' + e.message);
-                if (toggle) toggle.checked = !enabled;
-            })
-            .finally(() => { if (toggle) toggle.disabled = false; });
+                if (btn) btn.disabled = false;
+            });
         }
-
-        // Auto-load upload settings when warehouse tab is shown
-        document.addEventListener('DOMContentLoaded', function() {
-            const warehouseTab = document.getElementById('warehouse-dept');
-            if (warehouseTab) {
-                const observer = new MutationObserver(function(mutations) {
-                    mutations.forEach(function(m) {
-                        if (m.target.classList.contains('active') || m.target.classList.contains('show')) {
-                            if (document.getElementById('uploadSettingsContainer')) loadUploadSettings();
-                            observer.disconnect();
-                        }
-                    });
-                });
-                observer.observe(warehouseTab, {attributes: true, attributeFilter: ['class']});
-            }
-        });
 
         // Save stock remark (टिप्पणी) for a single item
         function saveStockRemark(itemId, dept) {
