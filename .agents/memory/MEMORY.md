@@ -1,0 +1,1 @@
+- [SANTHA stock upload control](stock-upload-control.md) — single master ON/OFF, default OFF; warehouse tab is password-gated so use a global setInterval poll, not tab events.

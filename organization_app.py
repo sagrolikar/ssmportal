@@ -19111,13 +19111,13 @@ def get_all_upload_settings():
 
 @app.route('/api/warehouse/upload-settings/<department>', methods=['GET'])
 def get_upload_setting(department):
-    """Get upload setting for a single department (default: enabled)"""
+    """Get upload setting for a single department (default: DISABLED until SANTHA enables)"""
     try:
         setting = StockUploadSetting.query.get(department)
-        enabled = setting.upload_enabled if setting else True
+        enabled = setting.upload_enabled if setting else False
         return jsonify({'success': True, 'department': department, 'upload_enabled': enabled})
     except Exception as e:
-        return jsonify({'success': False, 'error': str(e), 'upload_enabled': True})
+        return jsonify({'success': False, 'error': str(e), 'upload_enabled': False})
 
 @app.route('/api/warehouse/upload-settings/<department>', methods=['POST'])
 def set_upload_setting(department):
