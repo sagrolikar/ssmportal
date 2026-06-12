@@ -18812,6 +18812,27 @@ def update_stock_item(item_id):
         return jsonify({'success': False, 'error': str(e)})
 
 
+@app.route('/api/stock/save-remark/<int:item_id>', methods=['POST'])
+def save_stock_remark(item_id):
+    """Save remark/टिप्पणी for a stock item (warehouse supervisor)"""
+    try:
+        from sqlalchemy import text
+        data = request.get_json()
+        remarks = data.get('remarks', '')
+        
+        update_query = text("UPDATE stock_items SET remarks = :remarks WHERE id = :id")
+        db.session.execute(update_query, {'remarks': remarks, 'id': item_id})
+        db.session.commit()
+        
+        print(f"✅ Remark saved for stock item ID: {item_id}")
+        return jsonify({'success': True, 'message': 'टिप्पणी जतन झाली'})
+        
+    except Exception as e:
+        db.session.rollback()
+        print(f"❌ Remark save error: {str(e)}")
+        return jsonify({'success': False, 'error': str(e)})
+
+
 @app.route('/api/delete-stock-item/<int:item_id>', methods=['POST'])
 def delete_stock_item(item_id):
     """Delete a stock item (warehouse only)"""

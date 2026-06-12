@@ -4332,6 +4332,7 @@
                                                             <th>स्थिती</th>
                                                             <th>खरेदी दिनांक</th>
                                                             <th>स्थान</th>
+                                                            <th>टिप्पणी (Remark)</th>
                                                             <th>अपलोड दिनांक</th>
                                                             <th>कृती</th>
                                                         </tr>
@@ -39532,6 +39533,10 @@ Check browser console for detailed logs.`);
                         '<td>' + (item.condition_status || '-') + '</td>' +
                         '<td><small>' + (item.purchase_date || '-') + '</small></td>' +
                         '<td>' + (item.location || '-') + '</td>' +
+                        '<td style="min-width:170px"><div class="d-flex gap-1 align-items-start">' +
+                            '<textarea class="form-control form-control-sm remark-input" id="remark_' + item.id + '" rows="2" style="font-size:12px;" placeholder="टिप्पणी लिहा...">' + (item.remarks || '') + '</textarea>' +
+                            '<button class="btn btn-success btn-sm flex-shrink-0" onclick="saveStockRemark(' + item.id + ',\'' + dept + '\')" title="टिप्पणी जतन करा"><i class="fas fa-save"></i></button>' +
+                        '</div></td>' +
                         '<td><small>' + (item.uploaded_at || '-') + '</small></td>' +
                         '<td class="text-nowrap">' +
                             '<button class="btn btn-sm btn-warning me-1" onclick="editStockItem(' + item.id + ',\'' + dept + '\')"><i class="fas fa-edit"></i></button>' +
@@ -39629,6 +39634,44 @@ Check browser console for detailed logs.`);
             .finally(() => {
                 document.getElementById('mgmtBulkDeleteBtn').innerHTML = '<i class="fas fa-trash-alt me-1"></i>Delete Selected (<span id="mgmtSelectedCount">0</span>)';
                 updateMgmtSelectedCount();
+            });
+        }
+        
+        // Save stock remark (टिप्पणी) for a single item
+        function saveStockRemark(itemId, dept) {
+            const textarea = document.getElementById('remark_' + itemId);
+            if (!textarea) return;
+            const remark = textarea.value.trim();
+            const btn = textarea.nextElementSibling;
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+            fetch('/api/stock/save-remark/' + itemId, {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({remarks: remark})
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    btn.innerHTML = '<i class="fas fa-check"></i>';
+                    btn.classList.remove('btn-success');
+                    btn.classList.add('btn-primary');
+                    setTimeout(() => {
+                        btn.innerHTML = '<i class="fas fa-save"></i>';
+                        btn.classList.remove('btn-primary');
+                        btn.classList.add('btn-success');
+                        btn.disabled = false;
+                    }, 1500);
+                } else {
+                    alert('❌ टिप्पणी जतन करताना त्रुटी: ' + (data.error || 'चूक झाली'));
+                    btn.innerHTML = '<i class="fas fa-save"></i>';
+                    btn.disabled = false;
+                }
+            })
+            .catch(error => {
+                alert('❌ Error: ' + error.message);
+                btn.innerHTML = '<i class="fas fa-save"></i>';
+                btn.disabled = false;
             });
         }
         
