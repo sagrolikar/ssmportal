@@ -6961,33 +6961,52 @@
                             (function() {
                                 var dept = '{{ logged_in_department }}';
                                 if (!dept) return;
+                                // Default = DISABLED. Only active when SANTHA explicitly enables (upload_enabled === true)
+                                function disableUpload(reason) {
+                                    var fileInput = document.getElementById('stockExcelFile');
+                                    var subDeptSel = document.getElementById('subDepartmentSelect');
+                                    var uploadBtn = document.querySelector('#stockUploadSection button.btn-success');
+                                    if (fileInput) fileInput.disabled = true;
+                                    if (subDeptSel) subDeptSel.disabled = true;
+                                    if (uploadBtn) {
+                                        uploadBtn.disabled = true;
+                                        uploadBtn.innerHTML = '<i class="fas fa-ban me-2"></i>Upload बंद आहे';
+                                        uploadBtn.classList.remove('btn-success');
+                                        uploadBtn.classList.add('btn-secondary');
+                                    }
+                                    var form = document.getElementById('stockUploadForm');
+                                    if (form && !form.querySelector('.upload-ban-msg')) {
+                                        var warn = document.createElement('div');
+                                        warn.className = 'alert alert-warning py-2 mb-3 upload-ban-msg';
+                                        warn.innerHTML = '<i class="fas fa-ban me-2"></i><strong>वेअर हाऊस व्यवस्थापनाने सध्या Upload बंद केले आहे. परवानगीसाठी संपर्क करा.</strong>';
+                                        form.insertBefore(warn, form.firstChild);
+                                    }
+                                }
+                                // Disable immediately (default OFF)
+                                disableUpload();
+                                // Re-enable only if SANTHA explicitly set upload_enabled = true
                                 fetch('/api/warehouse/upload-settings/ALL')
                                     .then(r => r.json())
                                     .then(d => {
-                                        if (d.success && d.upload_enabled === false) {
-                                            // Disable upload button and file input only
+                                        if (d.success && d.upload_enabled === true) {
+                                            // SANTHA has turned ON — re-enable
                                             var fileInput = document.getElementById('stockExcelFile');
                                             var subDeptSel = document.getElementById('subDepartmentSelect');
-                                            var uploadBtn = document.querySelector('#stockUploadSection button.btn-success');
-                                            if (fileInput) fileInput.disabled = true;
-                                            if (subDeptSel) subDeptSel.disabled = true;
+                                            var uploadBtn = document.querySelector('#stockUploadSection button.btn-secondary');
+                                            if (fileInput) fileInput.disabled = false;
+                                            if (subDeptSel) subDeptSel.disabled = false;
                                             if (uploadBtn) {
-                                                uploadBtn.disabled = true;
-                                                uploadBtn.innerHTML = '<i class="fas fa-ban me-2"></i>Upload बंद आहे';
-                                                uploadBtn.classList.remove('btn-success');
-                                                uploadBtn.classList.add('btn-secondary');
+                                                uploadBtn.disabled = false;
+                                                uploadBtn.innerHTML = '<i class="fas fa-cloud-upload-alt me-2"></i>Upload करा';
+                                                uploadBtn.classList.remove('btn-secondary');
+                                                uploadBtn.classList.add('btn-success');
                                             }
-                                            // Add small warning above form
-                                            var form = document.getElementById('stockUploadForm');
-                                            if (form) {
-                                                var warn = document.createElement('div');
-                                                warn.className = 'alert alert-warning py-2 mb-3';
-                                                warn.innerHTML = '<i class="fas fa-ban me-2"></i><strong>वेअर हाऊस व्यवस्थापनाने सध्या Upload तात्पुरते बंद केले आहे.</strong>';
-                                                form.insertBefore(warn, form.firstChild);
-                                            }
+                                            var warn = document.querySelector('.upload-ban-msg');
+                                            if (warn) warn.remove();
                                         }
+                                        // If upload_enabled !== true (false OR not set) → stays disabled
                                     })
-                                    .catch(() => {});
+                                    .catch(() => { /* stays disabled on error */ });
                             })();
                             </script>
                         </div>
