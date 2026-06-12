@@ -1,1 +1,2 @@
 - [SANTHA stock upload control](stock-upload-control.md) — single master ON/OFF, default OFF; warehouse tab is password-gated so use a global setInterval poll, not tab events.
+- [Department stock-view UX](dept-stock-view-ux.md) — every dept stock tab shares one generic search+pagination helper (40/page, read-only टिप्पणी); SCSSV hostel ID-crossing gotcha.

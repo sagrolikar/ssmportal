@@ -3020,7 +3020,8 @@
                                                 <div class="row mb-3">
                                                     <div class="col-md-3">
                                                         <label class="form-label">वस्तू शोधा:</label>
-                                                        <input type="text" class="form-control" id="hostelStockSearch" placeholder="वस्तूचे नाव शोधा" onkeyup="filterHostelStock()">
+                                                        <input type="text" class="form-control" id="hostelStockSearch" placeholder="नाव, श्रेणी, स्थान, पुरवठादार, टिप्पणी शोधा" oninput="deptStockSearch('hostel')">
+                                                        <small class="text-muted" id="hostelSearchCount"></small>
                                                     </div>
                                                     <div class="col-md-3">
                                                         <label class="form-label">वसतीगृह निवडा:</label>
@@ -3066,6 +3067,8 @@
                                                                 <th>दर/एकक</th>
                                                                 <th>एकूण मूल्य</th>
                                                                 <th>स्थिती</th>
+                                                                <th>पुरवठादार</th>
+                                                                <th>खरेदी दिनांक</th>
                                                                 <th>वसतीगृह</th>
                                                                 <th>टिप्पणी</th>
                                                                 <th>upload दिनांक</th>
@@ -3081,6 +3084,10 @@
                                                             </tr>
                                                         </tbody>
                                                     </table>
+                                                    <div class="d-flex justify-content-between align-items-center mt-2 flex-wrap gap-2">
+                                                        <div id="hostelPageInfo" class="text-muted small"></div>
+                                                        <nav><ul class="pagination pagination-sm mb-0" id="hostelPaginationLinks"></ul></nav>
+                                                    </div>
                                                     <div id="hostelStockItemsCount" class="text-muted mt-2">
                                                         <strong>एकूण वस्तू:</strong> <span id="hostelTotalStockCount">0</span>
                                                     </div>
@@ -3281,6 +3288,10 @@
                                                 </div>
                                             </div>
                                             <div class="card-body">
+                                                <div class="mb-3">
+                                                    <input type="text" class="form-control" id="constructionStockSearch" placeholder="नाव, स्थान, टिप्पणी शोधा" oninput="deptStockSearch('construction')">
+                                                    <small class="text-muted" id="constructionSearchCount"></small>
+                                                </div>
                                                 <div class="table-responsive">
                                                     <table class="table table-striped table-sm" id="constructionStockTable">
                                                         <thead class="table-dark">
@@ -3292,12 +3303,17 @@
                                                                 <th>युनिट</th>
                                                                 <th>किंमत</th>
                                                                 <th>स्थिती</th>
+                                                                <th>टिप्पणी</th>
                                                             </tr>
                                                         </thead>
                                                         <tbody id="constructionStockTableBody">
-                                                            <tr><td colspan="7" class="text-center text-muted">डेटा लोड होत आहे...</td></tr>
+                                                            <tr><td colspan="8" class="text-center text-muted">डेटा लोड होत आहे...</td></tr>
                                                         </tbody>
                                                     </table>
+                                                    <div class="d-flex justify-content-between align-items-center mt-2 flex-wrap gap-2">
+                                                        <div id="constructionPageInfo" class="text-muted small"></div>
+                                                        <nav><ul class="pagination pagination-sm mb-0" id="constructionPaginationLinks"></ul></nav>
+                                                    </div>
                                                 </div>
                                             </div>
                                         </div>
@@ -5524,7 +5540,8 @@
                                                     </div>
                                                     <div class="col-md-3">
                                                         <label class="form-label">वस्तू शोधा:</label>
-                                                        <input type="text" class="form-control" id="healthStockSearch" placeholder="वस्तूचे नाव शोधा" onkeyup="searchHealthStock()">
+                                                        <input type="text" class="form-control" id="healthStockSearch" placeholder="नाव, श्रेणी, स्थान, टिप्पणी शोधा" oninput="deptStockSearch('health')">
+                                                        <small class="text-muted" id="healthSearchCount"></small>
                                                     </div>
                                                     <div class="col-md-2">
                                                         <label class="form-label">&nbsp;</label>
@@ -5553,17 +5570,24 @@
                                                                 <th>दर/एकक</th>
                                                                 <th>एकूण मूल्य</th>
                                                                 <th>स्थिती</th>
+                                                                <th>उप-विभाग</th>
+                                                                <th>खरेदी दिनांक</th>
                                                                 <th>स्थान</th>
+                                                                <th>टिप्पणी</th>
                                                                 <th>Upload दिनांक</th>
                                                             </tr>
                                                         </thead>
                                                         <tbody id="healthStockTableBody">
-                                                            <tr><td colspan="12" class="text-center text-muted">
+                                                            <tr><td colspan="13" class="text-center text-muted">
                                                                 <i class="fas fa-box-open fa-2x mb-2"></i><br>
                                                                 "सध्याची स्टॉक पहा" बटण क्लिक करा
                                                             </td></tr>
                                                         </tbody>
                                                     </table>
+                                                    <div class="d-flex justify-content-between align-items-center mt-2 flex-wrap gap-2">
+                                                        <div id="healthPageInfo" class="text-muted small"></div>
+                                                        <nav><ul class="pagination pagination-sm mb-0" id="healthPaginationLinks"></ul></nav>
+                                                    </div>
                                                 </div>
                                             </div>
                                         </div>
@@ -7887,7 +7911,7 @@
                                             <div class="card-header bg-warning text-dark d-flex justify-content-between">
                                                 <h5 class="mb-0"><i class="fas fa-bed me-2"></i>वस्तिगृह स्टॉक यादी</h5>
                                                 <div>
-                                                    <select class="form-select form-select-sm d-inline-block" style="width: auto;" id="hostelStockFilter" onchange="filterHostelStock(event)">
+                                                    <select class="form-select form-select-sm d-inline-block" style="width: auto;" id="hostelStockFilter" onchange="filterScSSVHostelStock()">
                                                         <option value="">सर्व स्थाने</option>
                                                         <option value="मुख्य वस्तिगृह">मुख्य वस्तिगृह</option>
                                                         <option value="बालक वस्तिगृह">बालक वस्तिगृह</option>
@@ -7897,6 +7921,10 @@
                                                 </div>
                                             </div>
                                             <div class="card-body">
+                                                <div class="mb-3">
+                                                    <input type="text" class="form-control" id="hostelStockSearch2" placeholder="नाव, स्थान, टिप्पणी शोधा" oninput="deptStockSearch('scssvhostel')">
+                                                    <small class="text-muted" id="hostelSearchCount2"></small>
+                                                </div>
                                                 <div class="table-responsive">
                                                     <table class="table table-striped table-sm" id="hostelStockTable2">
                                                         <thead class="table-dark">
@@ -7908,12 +7936,17 @@
                                                                 <th>युनिट</th>
                                                                 <th>किंमत</th>
                                                                 <th>स्थिती</th>
+                                                                <th>टिप्पणी</th>
                                                             </tr>
                                                         </thead>
                                                         <tbody id="hostelStockTableBody2">
-                                                            <tr><td colspan="7" class="text-center text-muted">डेटा लोड होत आहे...</td></tr>
+                                                            <tr><td colspan="8" class="text-center text-muted">डेटा लोड होत आहे...</td></tr>
                                                         </tbody>
                                                     </table>
+                                                    <div class="d-flex justify-content-between align-items-center mt-2 flex-wrap gap-2">
+                                                        <div id="hostelPageInfo2" class="text-muted small"></div>
+                                                        <nav><ul class="pagination pagination-sm mb-0" id="hostelPaginationLinks2"></ul></nav>
+                                                    </div>
                                                 </div>
                                             </div>
                                         </div>
@@ -35922,35 +35955,42 @@ Check browser console for detailed logs.`);
         }
         
         function viewHealthStock() {
+            const tbody = document.getElementById('healthStockTableBody');
+            if (tbody) tbody.innerHTML = '<tr><td colspan="13" class="text-center"><i class="fas fa-spinner fa-spin"></i> लोड होत आहे...</td></tr>';
             fetch('/api/stock/HEALTH')
             .then(response => response.json())
             .then(data => {
-                const tbody = document.getElementById('healthStockTableBody');
-                if (data.success && data.items && data.items.length > 0) {
-                    tbody.innerHTML = data.items.map((item, idx) => {
+                const items = (data.success && data.items) ? data.items : [];
+                deptStockSetup('health', items, {
+                    tableBodyId: 'healthStockTableBody',
+                    searchId: 'healthStockSearch',
+                    searchCountId: 'healthSearchCount',
+                    locationFilterId: 'healthStockFilter',
+                    pageInfoId: 'healthPageInfo',
+                    paginationId: 'healthPaginationLinks',
+                    colspan: 13,
+                    rowBuilder: function(item, sr) {
                         const ratePerUnit = parseFloat(item.rate_per_unit || 0);
                         const totalVal = parseFloat(item.total_value || 0);
                         const statusClass = parseInt(item.quantity) < 10 ? 'bg-danger' : 'bg-success';
                         const statusText = parseInt(item.quantity) < 10 ? 'कमी' : 'पुरेसे';
-                        return `
-                        <tr data-location="${item.location || item.sub_department || ''}" data-name="${item.item_name || item.name || ''}">
-                            <td>${idx + 1}</td>
-                            <td>${item.item_name || item.name || '-'}</td>
-                            <td>${item.category || '-'}</td>
-                            <td>${item.quantity || 0}</td>
-                            <td>${item.unit || '-'}</td>
-                            <td>₹${ratePerUnit.toFixed(2)}</td>
-                            <td>₹${totalVal.toFixed(2)}</td>
-                            <td><span class="badge ${statusClass}">${statusText}</span></td>
-                            <td>${item.sub_department || '-'}</td>
-                            <td><small>${item.purchase_date || '-'}</small></td>
-                            <td>${item.location || '-'}</td>
-                            <td><small>${item.uploaded_at || '-'}</small></td>
-                        </tr>
-                    `}).join('');
-                } else {
-                    tbody.innerHTML = '<tr><td colspan="12" class="text-center text-muted">अद्याप स्टॉक नाही. Excel upload करा.</td></tr>';
-                }
+                        return '<tr>' +
+                            '<td>' + sr + '</td>' +
+                            '<td>' + (item.item_name || item.name || '-') + '</td>' +
+                            '<td>' + (item.category || '-') + '</td>' +
+                            '<td>' + (item.quantity || 0) + '</td>' +
+                            '<td>' + (item.unit || '-') + '</td>' +
+                            '<td>₹' + ratePerUnit.toFixed(2) + '</td>' +
+                            '<td>₹' + totalVal.toFixed(2) + '</td>' +
+                            '<td><span class="badge ' + statusClass + '">' + statusText + '</span></td>' +
+                            '<td>' + (item.sub_department || '-') + '</td>' +
+                            '<td><small>' + (item.purchase_date || '-') + '</small></td>' +
+                            '<td>' + (item.location || '-') + '</td>' +
+                            '<td><small>' + (item.remarks ? item.remarks : '-') + '</small></td>' +
+                            '<td><small>' + (item.uploaded_at || '-') + '</small></td>' +
+                            '</tr>';
+                    }
+                });
             })
             .catch(err => {
                 console.error('Error loading health stock:', err);
@@ -35958,20 +35998,11 @@ Check browser console for detailed logs.`);
         }
         
         function filterHealthStock() {
-            const filter = document.getElementById('healthStockFilter').value.toLowerCase();
-            const searchText = (document.getElementById('healthStockSearch')?.value || '').toLowerCase();
-            const rows = document.querySelectorAll('#healthStockTableBody tr[data-location]');
-            rows.forEach(row => {
-                const location = (row.dataset.location || '').toLowerCase();
-                const name = (row.dataset.name || '').toLowerCase();
-                const matchFilter = !filter || location.includes(filter);
-                const matchSearch = !searchText || name.includes(searchText);
-                row.style.display = (matchFilter && matchSearch) ? '' : 'none';
-            });
+            deptStockSearch('health');
         }
         
         function searchHealthStock() {
-            filterHealthStock();
+            deptStockSearch('health');
         }
         
         function downloadHealthStockTemplate() {
@@ -36106,55 +36137,52 @@ Check browser console for detailed logs.`);
         // Load Hostel Stock Data
         function loadHostelStockData() {
             const tableBody = document.getElementById('hostelStockTableBody');
-            const countSpan = document.getElementById('hostelTotalStockCount');
             const filterDept = document.getElementById('hostelStockFilterDept')?.value || '';
-            
+
             if (tableBody) {
                 tableBody.innerHTML = '<tr><td colspan="13" class="text-center"><i class="fas fa-spinner fa-spin"></i> लोड होत आहे...</td></tr>';
             }
-            
+
             let url = '/api/stock/SANTHA_HOSTEL';
             if (filterDept) {
                 url += '?location=' + encodeURIComponent(filterDept);
             }
-            
+
             fetch(url)
             .then(response => response.json())
             .then(data => {
-                if (data.success && data.items && data.items.length > 0) {
-                    let html = '';
-                    data.items.forEach((item, idx) => {
-                        const conditionBadge = item.condition_status === 'चांगली' ? 
+                const items = (data.success && data.items) ? data.items : [];
+                deptStockSetup('hostel', items, {
+                    tableBodyId: 'hostelStockTableBody',
+                    countId: 'hostelTotalStockCount',
+                    searchId: 'hostelStockSearch',
+                    searchCountId: 'hostelSearchCount',
+                    pageInfoId: 'hostelPageInfo',
+                    paginationId: 'hostelPaginationLinks',
+                    colspan: 13,
+                    rowBuilder: function(item, sr) {
+                        const conditionBadge = item.condition_status === 'चांगली' ?
                             '<span class="badge bg-success">चांगली</span>' :
-                            (item.condition_status === 'मध्यम' ? 
-                                '<span class="badge bg-warning">मध्यम</span>' : 
+                            (item.condition_status === 'मध्यम' ?
+                                '<span class="badge bg-warning">मध्यम</span>' :
                                 '<span class="badge bg-secondary">' + (item.condition_status || '-') + '</span>');
-                        
-                        html += '<tr>';
-                        html += '<td>' + (idx + 1) + '</td>';
-                        html += '<td>' + (item.item_name || '-') + '</td>';
-                        html += '<td>' + (item.category || '-') + '</td>';
-                        html += '<td>' + (item.quantity || 0) + '</td>';
-                        html += '<td>' + (item.unit || 'पीस') + '</td>';
-                        html += '<td>₹' + mgmtFmtAmt(item.rate_per_unit) + '</td>';
-                        html += '<td>₹' + mgmtFmtAmt(item.total_value) + '</td>';
-                        html += '<td>' + conditionBadge + '</td>';
-                        html += '<td>' + (item.supplier_name || '-') + '</td>';
-                        html += '<td><small>' + (item.purchase_date || '-') + '</small></td>';
-                        html += '<td>' + (item.location || '-') + '</td>';
-                        html += '<td><small>' + (item.remarks ? item.remarks : '-') + '</small></td>';
-                        html += '<td><small>' + (item.uploaded_at || '-') + '</small></td>';
-                        html += '</tr>';
-                    });
-                    
-                    if (tableBody) tableBody.innerHTML = html;
-                    if (countSpan) countSpan.textContent = data.items.length;
-                } else {
-                    if (tableBody) {
-                        tableBody.innerHTML = '<tr><td colspan="13" class="text-center text-muted"><i class="fas fa-box-open fa-2x mb-2"></i><br>कोणताही साठा आढळला नाही<br><small>Excel Upload करा</small></td></tr>';
+                        return '<tr>' +
+                            '<td>' + sr + '</td>' +
+                            '<td>' + (item.item_name || '-') + '</td>' +
+                            '<td>' + (item.category || '-') + '</td>' +
+                            '<td>' + (item.quantity || 0) + '</td>' +
+                            '<td>' + (item.unit || 'पीस') + '</td>' +
+                            '<td>₹' + mgmtFmtAmt(item.rate_per_unit) + '</td>' +
+                            '<td>₹' + mgmtFmtAmt(item.total_value) + '</td>' +
+                            '<td>' + conditionBadge + '</td>' +
+                            '<td>' + (item.supplier_name || '-') + '</td>' +
+                            '<td><small>' + (item.purchase_date || '-') + '</small></td>' +
+                            '<td>' + (item.location || '-') + '</td>' +
+                            '<td><small>' + (item.remarks ? item.remarks : '-') + '</small></td>' +
+                            '<td><small>' + (item.uploaded_at || '-') + '</small></td>' +
+                            '</tr>';
                     }
-                    if (countSpan) countSpan.textContent = '0';
-                }
+                });
             })
             .catch(error => {
                 if (tableBody) {
@@ -36349,25 +36377,35 @@ Check browser console for detailed logs.`);
         }
         
         function viewConstructionStock() {
+            const tbody = document.getElementById('constructionStockTableBody');
+            if (tbody) tbody.innerHTML = '<tr><td colspan="8" class="text-center"><i class="fas fa-spinner fa-spin"></i> लोड होत आहे...</td></tr>';
             fetch('/api/stock/CONSTRUCTION')
             .then(response => response.json())
             .then(data => {
-                const tbody = document.getElementById('constructionStockTableBody');
-                if (data.success && data.items && data.items.length > 0) {
-                    tbody.innerHTML = data.items.map((item, idx) => `
-                        <tr data-location="${item.location || ''}">
-                            <td>${idx + 1}</td>
-                            <td>${item.item_name || item.name || '-'}</td>
-                            <td>${item.location || '-'}</td>
-                            <td>${item.quantity || 0}</td>
-                            <td>${item.unit || '-'}</td>
-                            <td>${item.price || '-'}</td>
-                            <td><span class="badge ${parseInt(item.quantity) < 10 ? 'bg-danger' : 'bg-success'}">${parseInt(item.quantity) < 10 ? 'कमी' : 'पुरेसे'}</span></td>
-                        </tr>
-                    `).join('');
-                } else {
-                    tbody.innerHTML = '<tr><td colspan="7" class="text-center text-muted">अद्याप स्टॉक नाही. Excel upload करा.</td></tr>';
-                }
+                const items = (data.success && data.items) ? data.items : [];
+                deptStockSetup('construction', items, {
+                    tableBodyId: 'constructionStockTableBody',
+                    searchId: 'constructionStockSearch',
+                    searchCountId: 'constructionSearchCount',
+                    locationFilterId: 'constructionStockFilter',
+                    pageInfoId: 'constructionPageInfo',
+                    paginationId: 'constructionPaginationLinks',
+                    colspan: 8,
+                    rowBuilder: function(item, sr) {
+                        const statusClass = parseInt(item.quantity) < 10 ? 'bg-danger' : 'bg-success';
+                        const statusText = parseInt(item.quantity) < 10 ? 'कमी' : 'पुरेसे';
+                        return '<tr>' +
+                            '<td>' + sr + '</td>' +
+                            '<td>' + (item.item_name || item.name || '-') + '</td>' +
+                            '<td>' + (item.location || '-') + '</td>' +
+                            '<td>' + (item.quantity || 0) + '</td>' +
+                            '<td>' + (item.unit || '-') + '</td>' +
+                            '<td>' + (item.price || '-') + '</td>' +
+                            '<td><span class="badge ' + statusClass + '">' + statusText + '</span></td>' +
+                            '<td><small>' + (item.remarks ? item.remarks : '-') + '</small></td>' +
+                            '</tr>';
+                    }
+                });
             })
             .catch(err => {
                 console.error('Error loading construction stock:', err);
@@ -36375,15 +36413,7 @@ Check browser console for detailed logs.`);
         }
         
         function filterConstructionStock() {
-            const filter = document.getElementById('constructionStockFilter').value;
-            const rows = document.querySelectorAll('#constructionStockTableBody tr[data-location]');
-            rows.forEach(row => {
-                if (!filter || row.dataset.location.includes(filter)) {
-                    row.style.display = '';
-                } else {
-                    row.style.display = 'none';
-                }
-            });
+            deptStockSearch('construction');
         }
         
         function downloadConstructionStockTemplate() {
@@ -36429,25 +36459,35 @@ Check browser console for detailed logs.`);
         }
         
         function viewHostelStock() {
+            const tbody = document.getElementById('hostelStockTableBody2');
+            if (tbody) tbody.innerHTML = '<tr><td colspan="8" class="text-center"><i class="fas fa-spinner fa-spin"></i> लोड होत आहे...</td></tr>';
             fetch('/api/stock/SCSSV')
             .then(response => response.json())
             .then(data => {
-                const tbody = document.getElementById('hostelStockTableBody');
-                if (data.success && data.items && data.items.length > 0) {
-                    tbody.innerHTML = data.items.map((item, idx) => `
-                        <tr data-location="${item.location || ''}">
-                            <td>${idx + 1}</td>
-                            <td>${item.item_name || item.name || '-'}</td>
-                            <td>${item.location || '-'}</td>
-                            <td>${item.quantity || 0}</td>
-                            <td>${item.unit || '-'}</td>
-                            <td>${item.price || '-'}</td>
-                            <td><span class="badge ${parseInt(item.quantity) < 10 ? 'bg-danger' : 'bg-success'}">${parseInt(item.quantity) < 10 ? 'कमी' : 'पुरेसे'}</span></td>
-                        </tr>
-                    `).join('');
-                } else {
-                    tbody.innerHTML = '<tr><td colspan="7" class="text-center text-muted">अद्याप स्टॉक नाही. Excel upload करा.</td></tr>';
-                }
+                const items = (data.success && data.items) ? data.items : [];
+                deptStockSetup('scssvhostel', items, {
+                    tableBodyId: 'hostelStockTableBody2',
+                    searchId: 'hostelStockSearch2',
+                    searchCountId: 'hostelSearchCount2',
+                    locationFilterId: 'hostelStockFilter',
+                    pageInfoId: 'hostelPageInfo2',
+                    paginationId: 'hostelPaginationLinks2',
+                    colspan: 8,
+                    rowBuilder: function(item, sr) {
+                        const statusClass = parseInt(item.quantity) < 10 ? 'bg-danger' : 'bg-success';
+                        const statusText = parseInt(item.quantity) < 10 ? 'कमी' : 'पुरेसे';
+                        return '<tr>' +
+                            '<td>' + sr + '</td>' +
+                            '<td>' + (item.item_name || item.name || '-') + '</td>' +
+                            '<td>' + (item.location || '-') + '</td>' +
+                            '<td>' + (item.quantity || 0) + '</td>' +
+                            '<td>' + (item.unit || '-') + '</td>' +
+                            '<td>' + (item.price || '-') + '</td>' +
+                            '<td><span class="badge ' + statusClass + '">' + statusText + '</span></td>' +
+                            '<td><small>' + (item.remarks ? item.remarks : '-') + '</small></td>' +
+                            '</tr>';
+                    }
+                });
             })
             .catch(err => {
                 console.error('Error loading hostel stock:', err);
@@ -36455,15 +36495,7 @@ Check browser console for detailed logs.`);
         }
         
         function filterScSSVHostelStock() {
-            const filter = document.getElementById('hostelStockFilter').value;
-            const rows = document.querySelectorAll('#hostelStockTableBody2 tr[data-location]');
-            rows.forEach(row => {
-                if (!filter || row.dataset.location.includes(filter)) {
-                    row.style.display = '';
-                } else {
-                    row.style.display = 'none';
-                }
-            });
+            deptStockSearch('scssvhostel');
         }
         
         function downloadHostelStockTemplate() {
@@ -40235,18 +40267,27 @@ Check browser console for detailed logs.`);
             const o = st.opts;
             const searchEl = o.searchId ? document.getElementById(o.searchId) : null;
             const q = (searchEl ? searchEl.value : '').trim().toLowerCase();
-            const items = st.items;
-            const filtered = q ? items.filter(function(it){
-                return ((it.item_name || it.name || '').toLowerCase().indexOf(q) !== -1)
-                    || ((it.category || '').toLowerCase().indexOf(q) !== -1)
-                    || ((it.location || '').toLowerCase().indexOf(q) !== -1)
-                    || ((it.sub_department || '').toLowerCase().indexOf(q) !== -1)
-                    || ((it.supplier_name || '').toLowerCase().indexOf(q) !== -1)
-                    || ((it.remarks || '').toLowerCase().indexOf(q) !== -1);
-            }) : items;
+            const locEl = o.locationFilterId ? document.getElementById(o.locationFilterId) : null;
+            const locVal = (locEl ? locEl.value : '').trim().toLowerCase();
+            let filtered = st.items;
+            if (locVal) {
+                filtered = filtered.filter(function(it){
+                    return (((it.location || '') + ' ' + (it.sub_department || '')).toLowerCase().indexOf(locVal) !== -1);
+                });
+            }
+            if (q) {
+                filtered = filtered.filter(function(it){
+                    return ((it.item_name || it.name || '').toLowerCase().indexOf(q) !== -1)
+                        || ((it.category || '').toLowerCase().indexOf(q) !== -1)
+                        || ((it.location || '').toLowerCase().indexOf(q) !== -1)
+                        || ((it.sub_department || '').toLowerCase().indexOf(q) !== -1)
+                        || ((it.supplier_name || '').toLowerCase().indexOf(q) !== -1)
+                        || ((it.remarks || '').toLowerCase().indexOf(q) !== -1);
+                });
+            }
             st.filtered = filtered;
             const cntEl = o.searchCountId ? document.getElementById(o.searchCountId) : null;
-            if (cntEl) cntEl.textContent = q ? (filtered.length + ' वस्तू सापडल्या') : '';
+            if (cntEl) cntEl.textContent = (q || locVal) ? (filtered.length + ' वस्तू सापडल्या') : '';
             deptStockRenderPage(key, 1);
         }
 
