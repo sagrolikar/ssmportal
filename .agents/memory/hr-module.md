@@ -32,8 +32,13 @@ HR tab exists in every department dashboard (3 sub-tabs: कर्मचार�
 
 ## Attendance is a monthly per-employee calendar (not a per-date table)
 - हजेरी (attendance) tab: pick employee + month → a calendar grid of that month renders. Click a day to toggle PRESENT (✓); leave empty = ABSENT. Save writes the WHOLE month: clicked days present, every other day absent.
+- Calendar weekday headers use FULL Marathi day names (रविवार…शनिवार), Sunday-first to match JS Date.getDay(). User rejected the short abbreviations (सो/मं) as unclear.
 - **Why:** user wanted to click each present date on a 1..N day calendar and leave absent days blank.
 - **Gotcha:** saving marks ALL unclicked days (incl. future days of the current month, Sundays, holidays) as absent → paybill deducts per-day for them. Intended workflow is to fill the calendar at/after month end. Flag to user if over-deduction shows up.
+
+## Department → central office paybill submission
+- In the Monthly Deductions table, each employee row has a checkbox; department ticks the employees whose pay bill to send and clicks "केंद्रीय कार्यालयाकडे पाठवा". This records a submission per emp+month (dept-isolated) so the central office (SANTHA accountant) knows which inputs are ready. A status badge (पाठवले/प्रलंबित) shows per row.
+- **Why:** division of labour — departments only enter input and SUBMIT; the central संस्था accountant generates the actual bill (see paybill accountant-only entry). Submission is just a "ready" flag, separate from saving the deduction values.
 
 **Why:** A code review flagged that HR trusted client-supplied dept/pk. Fixed isolation server-side. The reviewer also flagged that `/dashboard?dept=X` sets the session without authentication — but that is the **entire app's existing access model** (every route trusts session dept set by direct department access). HR deliberately follows the same model; hardening global direct-access auth is an app-wide concern, intentionally out of scope given the user's strict STABILITY / "don't touch existing behavior" rules.
 

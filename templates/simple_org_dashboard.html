@@ -15627,11 +15627,13 @@
                                 <input type="month" class="form-control" style="width:auto;" id="hrDedMonth">
                                 <button class="btn btn-primary btn-sm" onclick="hrLoadDeductions()"><i class="fas fa-search me-1"></i>दाखवा</button>
                                 <button class="btn btn-success btn-sm" onclick="hrSaveDeductions()"><i class="fas fa-save me-1"></i>वजावट जतन करा</button>
+                                <button class="btn btn-warning btn-sm fw-bold" onclick="hrSubmitPaybills()"><i class="fas fa-paper-plane me-1"></i>केंद्रीय कार्यालयाकडे पाठवा</button>
                             </div>
+                            <div class="small text-muted mb-2"><i class="fas fa-info-circle me-1"></i>ज्या कर्मचाऱ्यांचे पगार बिल केंद्रीय कार्यालयाकडे पाठवायचे आहे, त्यांच्या चेक बॉक्सवर क्लिक करा व "केंद्रीय कार्यालयाकडे पाठवा" दाबा.</div>
                             <div class="table-responsive">
                                 <table class="table table-bordered table-sm align-middle">
-                                    <thead class="table-dark"><tr><th>Emp ID</th><th>नाव</th><th>विभाग</th><th>EPF वजावट</th><th>NKN कर्ज</th><th>घरभाडे (HRA)</th><th>इतर वजावट</th><th>एकूण</th></tr></thead>
-                                    <tbody id="hrDedBody"><tr><td colspan="8" class="text-center text-muted">महिना निवडून "दाखवा" दाबा</td></tr></tbody>
+                                    <thead class="table-dark"><tr><th style="width:38px;"><input type="checkbox" id="hrDedSelectAll" onclick="hrDedToggleAll(this)" title="सर्व निवडा"></th><th>Emp ID</th><th>नाव</th><th>विभाग</th><th>EPF वजावट</th><th>NKN कर्ज</th><th>घरभाडे (HRA)</th><th>इतर वजावट</th><th>एकूण</th><th>स्थिती</th></tr></thead>
+                                    <tbody id="hrDedBody"><tr><td colspan="10" class="text-center text-muted">महिना निवडून "दाखवा" दाबा</td></tr></tbody>
                                 </table>
                             </div>
                         </div>
@@ -15766,20 +15768,45 @@
             const dept = HR_IS_ADMIN ? (f?f.value:'ALL') : HR_DEPT;
             fetch('/api/hr/deductions?department='+encodeURIComponent(dept)+'&month='+encodeURIComponent(month)).then(r=>r.json()).then(d=>{
                 const b=document.getElementById('hrDedBody');
-                if(!d.success){ b.innerHTML='<tr><td colspan="8" class="text-center text-danger">त्रुटी</td></tr>'; return; }
-                if(!d.rows.length){ b.innerHTML='<tr><td colspan="8" class="text-center text-muted">कर्मचारी नाही</td></tr>'; return; }
+                const sa=document.getElementById('hrDedSelectAll'); if(sa) sa.checked=false;
+                if(!d.success){ b.innerHTML='<tr><td colspan="10" class="text-center text-danger">त्रुटी</td></tr>'; return; }
+                if(!d.rows.length){ b.innerHTML='<tr><td colspan="10" class="text-center text-muted">कर्मचारी नाही</td></tr>'; return; }
                 b.innerHTML = d.rows.map(r=>{
                     const tot=(Number(r.epf)||0)+(Number(r.nkn_loan)||0)+(Number(r.hra)||0)+(Number(r.other)||0);
-                    return `<tr data-emp="${esc(r.emp_id)}" data-dept="${esc(r.department)}">
+                    const status = r.submitted
+                        ? '<span class="badge bg-success"><i class="fas fa-check me-1"></i>पाठवले</span>'
+                        : '<span class="badge bg-secondary">प्रलंबित</span>';
+                    return `<tr data-emp="${esc(r.emp_id)}" data-dept="${esc(r.department)}" data-submitted="${r.submitted?'1':'0'}">
+                        <td class="text-center"><input type="checkbox" class="hr-ded-pick" ${r.submitted?'checked':''}></td>
                         <td>${esc(r.emp_id)}</td><td>${esc(r.employee_name)}</td><td>${esc(deptLabel(r.department))}</td>
                         <td><input type="number" min="0" class="form-control form-control-sm hr-ded-epf" style="width:100px;" value="${r.epf||0}" oninput="hrDedRowTotal(this)"></td>
                         <td><input type="number" min="0" class="form-control form-control-sm hr-ded-nkn" style="width:100px;" value="${r.nkn_loan||0}" oninput="hrDedRowTotal(this)"></td>
                         <td><input type="number" min="0" class="form-control form-control-sm hr-ded-hra" style="width:100px;" value="${r.hra||0}" oninput="hrDedRowTotal(this)"></td>
                         <td><input type="number" min="0" class="form-control form-control-sm hr-ded-other" style="width:100px;" value="${r.other||0}" oninput="hrDedRowTotal(this)"></td>
                         <td class="hr-ded-total fw-bold">${fmtAmt(tot)}</td>
+                        <td class="hr-ded-status text-center">${status}</td>
                     </tr>`;
                 }).join('');
             });
+        };
+        window.hrDedToggleAll = function(master){
+            document.querySelectorAll('#hrDedBody .hr-ded-pick').forEach(cb=>{ cb.checked = master.checked; });
+        };
+        window.hrSubmitPaybills = function(){
+            const month=document.getElementById('hrDedMonth').value || new Date().toISOString().slice(0,7);
+            const emp_ids=[];
+            document.querySelectorAll('#hrDedBody tr[data-emp]').forEach(tr=>{
+                const cb=tr.querySelector('.hr-ded-pick');
+                if(cb && cb.checked) emp_ids.push(tr.dataset.emp);
+            });
+            if(!emp_ids.length){ alert('प्रथम कर्मचारी निवडा (चेक बॉक्स क्लिक करा)'); return; }
+            if(!confirm(emp_ids.length+' कर्मचाऱ्यांचे पगार बिल केंद्रीय कार्यालयाकडे पाठवायचे? आधी वजावट जतन केली असल्याची खात्री करा.')) return;
+            fetch('/api/hr/paybill/submit',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({month:month,emp_ids:emp_ids})})
+                .then(r=>r.json()).then(d=>{
+                    if(d.success){ alert('केंद्रीय कार्यालयाकडे पाठवले ('+d.submitted+' कर्मचारी)'); hrLoadDeductions(); }
+                    else alert(d.error||'त्रुटी');
+                })
+                .catch(()=>alert('पाठवता आले नाही'));
         };
         window.hrDedRowTotal = function(inp){
             const tr=inp.closest('tr'); if(!tr) return;
@@ -15900,10 +15927,10 @@
             }
         };
         function hrBuildCalendar(year, month0, daysInMonth, statuses){
-            const wd=['र','सो','मं','बु','गु','शु','श'];
+            const wd=['रविवार','सोमवार','मंगळवार','बुधवार','गुरुवार','शुक्रवार','शनिवार'];
             const first=new Date(year, month0, 1).getDay();
-            let html='<div style="display:grid;grid-template-columns:repeat(7,1fr);gap:6px;max-width:560px;">';
-            wd.forEach(d=> html+=`<div style="text-align:center;font-weight:bold;color:#667eea;padding:4px 0;">${d}</div>`);
+            let html='<div style="display:grid;grid-template-columns:repeat(7,1fr);gap:6px;max-width:640px;">';
+            wd.forEach(d=> html+=`<div style="text-align:center;font-weight:bold;color:#667eea;padding:4px 0;font-size:12px;">${d}</div>`);
             for(let i=0;i<first;i++) html+='<div></div>';
             for(let day=1; day<=daysInMonth; day++){
                 const present=(statuses[day]==='present');

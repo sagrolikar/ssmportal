@@ -448,6 +448,19 @@ class EmployeeMonthlyDeduction(db.Model):
 
     def total(self):
         return round((self.epf or 0) + (self.nkn_loan or 0) + (self.hra or 0) + (self.other or 0), 2)
+
+class EmployeePaybillSubmission(db.Model):
+    """Marks that a department has sent an employee's monthly paybill input to the
+    central office (मुख्य संस्था) for the accountant to generate the bill."""
+    __tablename__ = 'hr_paybill_submissions'
+
+    id = db.Column(db.Integer, primary_key=True)
+    emp_id = db.Column(db.String(20), nullable=False, index=True)
+    department = db.Column(db.String(30), nullable=False, index=True)
+    month = db.Column(db.String(7), nullable=False)  # YYYY-MM
+    status = db.Column(db.String(20), default='submitted')  # submitted
+    submitted_date = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    __table_args__ = (db.UniqueConstraint('emp_id', 'month', name='uq_hr_emp_month_submit'),)
 # ===== End HR Module Models =====
 
 class StudentData(db.Model):
@@ -23328,6 +23341,7 @@ def hr_get_deductions():
             q = q.filter_by(department=department)
         emps = q.order_by(Employee.id.asc()).all()
         ded_map = {d.emp_id: d for d in EmployeeMonthlyDeduction.query.filter_by(month=month).all()}
+        submitted_set = {s.emp_id for s in EmployeePaybillSubmission.query.filter_by(month=month, status='submitted').all()}
         rows = []
         for e in emps:
             d = ded_map.get(e.emp_id)
@@ -23340,6 +23354,7 @@ def hr_get_deductions():
                 'nkn_loan': (d.nkn_loan if d else 0) or 0,
                 'hra': (d.hra if d else 0) or 0,
                 'other': (d.other if d else 0) or 0,
+                'submitted': e.emp_id in submitted_set,
             })
         return jsonify({'success': True, 'month': month, 'rows': rows})
     except Exception as e:
@@ -23384,6 +23399,42 @@ def hr_save_deductions():
             saved += 1
         db.session.commit()
         return jsonify({'success': True, 'saved': saved})
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+@app.route('/api/hr/paybill/submit', methods=['POST'])
+def hr_submit_paybill():
+    """Department sends selected employees' monthly paybill input to the central
+    office (मुख्य संस्था). Body: {month, emp_ids:[...]}. Department-isolated."""
+    try:
+        caller_dept, is_admin = _hr_caller_context()
+        if not is_admin and not caller_dept:
+            return jsonify({'success': False, 'error': 'अधिकृत प्रवेश नाही'}), 403
+        data = request.get_json(force=True) or {}
+        month = (data.get('month') or datetime.now().strftime('%Y-%m')).strip()
+        emp_ids = data.get('emp_ids') or []
+        submitted = 0
+        for raw in emp_ids:
+            emp_id = (raw or '').strip()
+            if not emp_id:
+                continue
+            emp = Employee.query.filter_by(emp_id=emp_id).first()
+            if not emp:
+                continue
+            # Department isolation: non-admin can only submit own-department employees
+            if not is_admin and emp.department != caller_dept:
+                continue
+            existing = EmployeePaybillSubmission.query.filter_by(emp_id=emp_id, month=month).first()
+            if existing:
+                existing.department = emp.department
+                existing.status = 'submitted'
+            else:
+                db.session.add(EmployeePaybillSubmission(emp_id=emp_id, department=emp.department,
+                                                         month=month, status='submitted'))
+            submitted += 1
+        db.session.commit()
+        return jsonify({'success': True, 'submitted': submitted})
     except Exception as e:
         db.session.rollback()
         return jsonify({'success': False, 'error': str(e)}), 500
