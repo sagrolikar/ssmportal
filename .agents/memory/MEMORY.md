@@ -1,3 +1,3 @@
 - [SANTHA stock upload control](stock-upload-control.md) — single master ON/OFF, default OFF; warehouse tab is password-gated so use a global setInterval poll, not tab events.
 - [Department stock-view UX](dept-stock-view-ux.md) — every dept stock tab shares one generic search+pagination helper (40/page, read-only टिप्पणी); SCSSV hostel ID-crossing gotcha.
-- [HR module](hr-module.md) — /api/hr/* authority via _hr_caller_context(); non-admins forced to own dept; HR-tab login is UX-only; password change is dept-isolated; employee data is two-step (profile=personal, salary tab=employment/bank/salary); paybill subtracts monthly deductions.
+- [HR module](hr-module.md) — dept-isolated /api/hr/*; two-step employee data (profile=personal, salary tab=rest); pay bill is accountant/SANTHA-only; attendance is a monthly click-to-mark calendar.
