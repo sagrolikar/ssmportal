@@ -22917,8 +22917,24 @@ HR_DEFAULT_PASSWORD = '123'
 
 def _hr_caller_context():
     """Return (caller_department, is_admin) based on session/current_user.
-    Admin = SANTHA master view (can see/manage ALL departments)."""
-    dept = session.get('logged_in_department') or session.get('user_department')
+    Admin = SANTHA master view (can see/manage ALL departments).
+
+    The HR pages send an explicit X-HR-Dept header identifying the department
+    of the page making the call. This is preferred over the shared Flask
+    session cookie because users keep several department dashboards open in
+    separate browser tabs at once — opening another tab overwrites the single
+    session['logged_in_department'] value, which would otherwise make the
+    SANTHA central office look like a normal department and silently block its
+    edits to already-submitted pay-bill rows."""
+    dept = None
+    try:
+        hdr = (request.headers.get('X-HR-Dept') or '').strip()
+        if hdr:
+            dept = hdr
+    except Exception:
+        pass
+    if not dept:
+        dept = session.get('logged_in_department') or session.get('user_department')
     role = ''
     try:
         if current_user and getattr(current_user, 'is_authenticated', False):

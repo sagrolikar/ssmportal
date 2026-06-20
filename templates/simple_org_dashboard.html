@@ -15381,6 +15381,28 @@
         window.HR_DEPT = HR_DEPT;
         window.HR_IS_ADMIN = HR_IS_ADMIN;
 
+        // Identify every HR API call with THIS page's department. The Flask
+        // session cookie is shared across all open tabs, so opening another
+        // department dashboard would otherwise overwrite the active department
+        // and make the SANTHA central office unable to edit submitted pay-bill
+        // rows. Scoped strictly to /api/hr/ URLs; all other requests untouched.
+        if(!window._hrFetchPatched){
+            window._hrFetchPatched = true;
+            const _hrOrigFetch = window.fetch.bind(window);
+            window.fetch = function(input, init){
+                try{
+                    const u = (typeof input === 'string') ? input : (input && input.url) || '';
+                    if(HR_DEPT && u.indexOf('/api/hr/') !== -1){
+                        init = init || {};
+                        const h = new Headers(init.headers || {});
+                        if(!h.has('X-HR-Dept')) h.set('X-HR-Dept', HR_DEPT);
+                        init.headers = h;
+                    }
+                }catch(e){}
+                return _hrOrigFetch(input, init);
+            };
+        }
+
         const HR_DEPTS = [
             {code:'SCSHS', label:'श्री छत्रपति शिवाजी हायस्कूल'},
             {code:'SCSSV', label:'श्री छत्रपति शाहू सैनिक विद्यालय'},
