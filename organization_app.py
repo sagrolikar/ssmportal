@@ -338,6 +338,90 @@ class TeacherLogin(db.Model):
     created_by = db.Column(db.String(100), default='admin')
     is_active = db.Column(db.Boolean, default=True)
 
+# ===== HR (मानव संसाधन) Module Models =====
+class Employee(db.Model):
+    """Employee profile for HR module - per department, with passport photo"""
+    __tablename__ = 'hr_employees'
+
+    id = db.Column(db.Integer, primary_key=True)
+    emp_id = db.Column(db.String(20), unique=True, nullable=False)  # auto e.g. EMP007
+    employee_name = db.Column(db.String(150), nullable=False)
+    gender = db.Column(db.String(20))
+    dob = db.Column(db.String(20))
+    contact_number = db.Column(db.String(20))
+    email = db.Column(db.String(120))
+    current_address = db.Column(db.Text)
+    unit_location = db.Column(db.String(150))
+    department = db.Column(db.String(30), nullable=False, index=True)
+    designation = db.Column(db.String(100))
+    employment_type = db.Column(db.String(50))
+    employment_status = db.Column(db.String(50), default='Active')
+    date_of_joining = db.Column(db.String(20))
+    date_of_leaving = db.Column(db.String(20))
+    monthly_gross_salary = db.Column(db.Float, default=0)
+    bank_name = db.Column(db.String(120))
+    account_number = db.Column(db.String(40))
+    ifsc_code = db.Column(db.String(20))
+    aadhaar_number = db.Column(db.String(20))
+    pan = db.Column(db.String(20))
+    photo_path = db.Column(db.String(300))
+    extra_data = db.Column(db.Text)  # JSON dict for admin-added custom fields
+    created_date = db.Column(db.DateTime, default=datetime.utcnow)
+    is_active = db.Column(db.Boolean, default=True)
+
+    def to_dict(self):
+        try:
+            extra = json.loads(self.extra_data) if self.extra_data else {}
+        except Exception:
+            extra = {}
+        return {
+            'id': self.id,
+            'emp_id': self.emp_id,
+            'employee_name': self.employee_name,
+            'gender': self.gender or '',
+            'dob': self.dob or '',
+            'contact_number': self.contact_number or '',
+            'email': self.email or '',
+            'current_address': self.current_address or '',
+            'unit_location': self.unit_location or '',
+            'department': self.department,
+            'designation': self.designation or '',
+            'employment_type': self.employment_type or '',
+            'employment_status': self.employment_status or '',
+            'date_of_joining': self.date_of_joining or '',
+            'date_of_leaving': self.date_of_leaving or '',
+            'monthly_gross_salary': self.monthly_gross_salary or 0,
+            'bank_name': self.bank_name or '',
+            'account_number': self.account_number or '',
+            'ifsc_code': self.ifsc_code or '',
+            'aadhaar_number': self.aadhaar_number or '',
+            'pan': self.pan or '',
+            'photo_path': self.photo_path or '',
+            'extra': extra,
+        }
+
+class EmployeeAttendance(db.Model):
+    """Daily attendance records for employees"""
+    __tablename__ = 'hr_employee_attendance'
+
+    id = db.Column(db.Integer, primary_key=True)
+    emp_id = db.Column(db.String(20), nullable=False, index=True)
+    department = db.Column(db.String(30), nullable=False, index=True)
+    date = db.Column(db.String(20), nullable=False)  # YYYY-MM-DD
+    status = db.Column(db.String(20), default='present')  # present / absent / leave
+    created_date = db.Column(db.DateTime, default=datetime.utcnow)
+    __table_args__ = (db.UniqueConstraint('emp_id', 'date', name='uq_hr_emp_date'),)
+
+class HRCustomField(db.Model):
+    """Admin-defined custom fields added to the employee profile form (all departments)"""
+    __tablename__ = 'hr_custom_fields'
+
+    id = db.Column(db.Integer, primary_key=True)
+    field_key = db.Column(db.String(60), unique=True, nullable=False)
+    field_label = db.Column(db.String(120), nullable=False)
+    created_date = db.Column(db.DateTime, default=datetime.utcnow)
+# ===== End HR Module Models =====
+
 class StudentData(db.Model):
     """Model to permanently store all student data uploads - prevents data loss during deployments"""
     __tablename__ = 'student_data'
@@ -22702,6 +22786,368 @@ def get_akarik_results():
             'success': False,
             'error': str(e)
         }), 500
+
+# ========================= HR (मानव संसाधन) Module Routes =========================
+HR_PHOTO_DIR = os.path.join('static', 'uploads', 'employee_photos')
+HR_ALLOWED_PHOTO_EXT = {'.jpg', '.jpeg', '.png', '.webp', '.gif'}
+HR_ADMIN_DEPTS = {'SANTHA', 'MASTER_ADMIN', 'ADMIN'}
+
+def _hr_caller_context():
+    """Return (caller_department, is_admin) based on session/current_user.
+    Admin = SANTHA master view (can see/manage ALL departments)."""
+    dept = session.get('logged_in_department') or session.get('user_department')
+    role = ''
+    try:
+        if current_user and getattr(current_user, 'is_authenticated', False):
+            dept = dept or getattr(current_user, 'department', None)
+            role = (getattr(current_user, 'role', '') or '').lower()
+    except Exception:
+        pass
+    is_admin = (dept in HR_ADMIN_DEPTS) or (role == 'admin')
+    return dept, is_admin
+
+def _hr_next_emp_id():
+    """Generate next global Emp ID like EMP007 based on max existing numeric suffix."""
+    max_num = 0
+    for (eid,) in db.session.query(Employee.emp_id).all():
+        if not eid:
+            continue
+        m = re.search(r'(\d+)', str(eid))
+        if m:
+            try:
+                max_num = max(max_num, int(m.group(1)))
+            except Exception:
+                pass
+    return f"EMP{max_num + 1:03d}"
+
+@app.route('/api/hr/custom-fields', methods=['GET'])
+def hr_get_custom_fields():
+    try:
+        fields = HRCustomField.query.order_by(HRCustomField.id.asc()).all()
+        return jsonify({'success': True, 'fields': [
+            {'id': f.id, 'field_key': f.field_key, 'field_label': f.field_label} for f in fields
+        ]})
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+@app.route('/api/hr/custom-fields', methods=['POST'])
+def hr_add_custom_field():
+    try:
+        _, is_admin = _hr_caller_context()
+        if not is_admin:
+            return jsonify({'success': False, 'error': 'फक्त प्रशासक हे करू शकतात'}), 403
+        data = request.get_json(force=True) or {}
+        label = (data.get('field_label') or '').strip()
+        if not label:
+            return jsonify({'success': False, 'error': 'field_label आवश्यक आहे'}), 400
+        base = re.sub(r'[^a-z0-9]+', '_', label.lower()).strip('_') or 'field'
+        key = base
+        i = 1
+        while HRCustomField.query.filter_by(field_key=key).first():
+            i += 1
+            key = f"{base}_{i}"
+        f = HRCustomField(field_key=key, field_label=label)
+        db.session.add(f)
+        db.session.commit()
+        return jsonify({'success': True, 'id': f.id, 'field_key': f.field_key, 'field_label': f.field_label})
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+@app.route('/api/hr/custom-fields/<int:field_id>', methods=['DELETE'])
+def hr_delete_custom_field(field_id):
+    try:
+        _, is_admin = _hr_caller_context()
+        if not is_admin:
+            return jsonify({'success': False, 'error': 'फक्त प्रशासक हे करू शकतात'}), 403
+        f = HRCustomField.query.get(field_id)
+        if not f:
+            return jsonify({'success': False, 'error': 'सापडले नाही'}), 404
+        db.session.delete(f)
+        db.session.commit()
+        return jsonify({'success': True})
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+@app.route('/api/hr/employee/create', methods=['POST'])
+def hr_create_employee():
+    """Create an employee profile. Accepts multipart form-data (with optional photo)."""
+    try:
+        caller_dept, is_admin = _hr_caller_context()
+        form = request.form
+        name = (form.get('employee_name') or '').strip()
+        department = (form.get('department') or '').strip()
+        # Department isolation: non-admin users can only create in their own department
+        if not is_admin:
+            if not caller_dept:
+                return jsonify({'success': False, 'error': 'अधिकृत प्रवेश नाही'}), 403
+            department = caller_dept
+        if not name or not department:
+            return jsonify({'success': False, 'error': 'नाव व विभाग आवश्यक आहे'}), 400
+
+        emp_id = _hr_next_emp_id()
+
+        # collect custom field values
+        extra = {}
+        for f in HRCustomField.query.all():
+            val = form.get(f"custom_{f.field_key}")
+            if val is not None:
+                extra[f.field_key] = val
+
+        # handle photo upload
+        photo_path = ''
+        photo = request.files.get('photo')
+        if photo and photo.filename:
+            ext = os.path.splitext(secure_filename(photo.filename))[1].lower()
+            if ext not in HR_ALLOWED_PHOTO_EXT:
+                return jsonify({'success': False, 'error': 'फक्त प्रतिमा फाइल (jpg, png, webp, gif) चालेल'}), 400
+            os.makedirs(HR_PHOTO_DIR, exist_ok=True)
+            fname = f"{emp_id}_{int(time.time())}{ext}"
+            save_path = os.path.join(HR_PHOTO_DIR, fname)
+            photo.save(save_path)
+            photo_path = f"/static/uploads/employee_photos/{fname}"
+
+        def numf(v):
+            try:
+                return float(v)
+            except Exception:
+                return 0
+
+        emp = Employee(
+            emp_id=emp_id,
+            employee_name=name,
+            gender=form.get('gender', ''),
+            dob=form.get('dob', ''),
+            contact_number=form.get('contact_number', ''),
+            email=form.get('email', ''),
+            current_address=form.get('current_address', ''),
+            unit_location=form.get('unit_location', ''),
+            department=department,
+            designation=form.get('designation', ''),
+            employment_type=form.get('employment_type', ''),
+            employment_status=form.get('employment_status', 'Active'),
+            date_of_joining=form.get('date_of_joining', ''),
+            date_of_leaving=form.get('date_of_leaving', ''),
+            monthly_gross_salary=numf(form.get('monthly_gross_salary')),
+            bank_name=form.get('bank_name', ''),
+            account_number=form.get('account_number', ''),
+            ifsc_code=form.get('ifsc_code', ''),
+            aadhaar_number=form.get('aadhaar_number', ''),
+            pan=form.get('pan', ''),
+            photo_path=photo_path,
+            extra_data=json.dumps(extra, ensure_ascii=False) if extra else None,
+        )
+        db.session.add(emp)
+        db.session.commit()
+        return jsonify({'success': True, 'emp_id': emp_id, 'employee': emp.to_dict()})
+    except Exception as e:
+        db.session.rollback()
+        import traceback
+        traceback.print_exc()
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+@app.route('/api/hr/employees', methods=['GET'])
+def hr_list_employees():
+    """List employees. department param filters; 'ALL'/empty returns all (admin master view)."""
+    try:
+        caller_dept, is_admin = _hr_caller_context()
+        department = (request.args.get('department') or '').strip()
+        # Department isolation: non-admin users are restricted to their own department
+        if not is_admin:
+            if not caller_dept:
+                return jsonify({'success': False, 'error': 'अधिकृत प्रवेश नाही'}), 403
+            department = caller_dept
+        q = Employee.query.filter_by(is_active=True)
+        if department and department.upper() != 'ALL':
+            q = q.filter_by(department=department)
+        emps = q.order_by(Employee.id.asc()).all()
+        return jsonify({'success': True, 'employees': [e.to_dict() for e in emps]})
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+@app.route('/api/hr/employee/<int:emp_pk>', methods=['DELETE'])
+def hr_delete_employee(emp_pk):
+    try:
+        caller_dept, is_admin = _hr_caller_context()
+        # Employee deletion is an admin (SANTHA master view) action only
+        if not is_admin:
+            return jsonify({'success': False, 'error': 'फक्त प्रशासक कर्मचारी काढू शकतात'}), 403
+        emp = Employee.query.get(emp_pk)
+        if not emp:
+            return jsonify({'success': False, 'error': 'सापडले नाही'}), 404
+        db.session.delete(emp)
+        db.session.commit()
+        return jsonify({'success': True})
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+@app.route('/api/hr/employees/export', methods=['GET'])
+def hr_export_employees():
+    """Export employees to Excel. department param filters; ALL/empty = all."""
+    try:
+        import io
+        caller_dept, is_admin = _hr_caller_context()
+        department = (request.args.get('department') or '').strip()
+        if not is_admin:
+            if not caller_dept:
+                return jsonify({'success': False, 'error': 'अधिकृत प्रवेश नाही'}), 403
+            department = caller_dept
+        q = Employee.query.filter_by(is_active=True)
+        if department and department.upper() != 'ALL':
+            q = q.filter_by(department=department)
+        emps = q.order_by(Employee.department.asc(), Employee.id.asc()).all()
+
+        wb = openpyxl.Workbook()
+        ws = wb.active
+        ws.title = 'Employees'
+        headers = ['Emp ID', 'Employee Name', 'Gender', 'DOB', 'Contact Number', 'Email Address',
+                   'Current Address', 'Unit/Location', 'Department', 'Designation', 'Employment Type',
+                   'Employment Status', 'Date of Joining', 'Date of Leaving', 'Monthly Gross Salary',
+                   'Bank Name', 'Account Number', 'IFSC Code', 'Aadhaar Number', 'PAN']
+        ws.append(headers)
+        for e in emps:
+            ws.append([e.emp_id, e.employee_name, e.gender, e.dob, e.contact_number, e.email,
+                       e.current_address, e.unit_location, e.department, e.designation,
+                       e.employment_type, e.employment_status, e.date_of_joining, e.date_of_leaving,
+                       e.monthly_gross_salary, e.bank_name, e.account_number, e.ifsc_code,
+                       e.aadhaar_number, e.pan])
+        buf = io.BytesIO()
+        wb.save(buf)
+        buf.seek(0)
+        dept_label = department if (department and department.upper() != 'ALL') else 'all'
+        fname = f"employees_{dept_label}_{datetime.now().strftime('%Y%m%d')}.xlsx"
+        return send_file(buf, as_attachment=True, download_name=fname,
+                         mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+    except Exception as e:
+        import traceback
+        traceback.print_exc()
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+@app.route('/api/hr/attendance', methods=['GET'])
+def hr_get_attendance():
+    """Get employees of a department with attendance status for a given date."""
+    try:
+        caller_dept, is_admin = _hr_caller_context()
+        department = (request.args.get('department') or '').strip()
+        if not is_admin:
+            if not caller_dept:
+                return jsonify({'success': False, 'error': 'अधिकृत प्रवेश नाही'}), 403
+            department = caller_dept
+        date_str = (request.args.get('date') or datetime.now().strftime('%Y-%m-%d')).strip()
+        q = Employee.query.filter_by(is_active=True)
+        if department and department.upper() != 'ALL':
+            q = q.filter_by(department=department)
+        emps = q.order_by(Employee.id.asc()).all()
+        records = {r.emp_id: r.status for r in EmployeeAttendance.query.filter_by(date=date_str).all()}
+        rows = []
+        for e in emps:
+            rows.append({
+                'emp_id': e.emp_id,
+                'employee_name': e.employee_name,
+                'department': e.department,
+                'designation': e.designation or '',
+                'status': records.get(e.emp_id, '')
+            })
+        return jsonify({'success': True, 'date': date_str, 'rows': rows})
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+@app.route('/api/hr/attendance', methods=['POST'])
+def hr_save_attendance():
+    """Save/update attendance. Body: {date, records:[{emp_id, department, status}]}"""
+    try:
+        caller_dept, is_admin = _hr_caller_context()
+        if not is_admin and not caller_dept:
+            return jsonify({'success': False, 'error': 'अधिकृत प्रवेश नाही'}), 403
+        data = request.get_json(force=True) or {}
+        date_str = (data.get('date') or datetime.now().strftime('%Y-%m-%d')).strip()
+        records = data.get('records') or []
+        saved = 0
+        for rec in records:
+            emp_id = (rec.get('emp_id') or '').strip()
+            status = (rec.get('status') or '').strip()
+            dept = (rec.get('department') or '').strip()
+            if not emp_id or not status:
+                continue
+            # Department isolation: non-admin can only mark attendance for their own department employees
+            emp = Employee.query.filter_by(emp_id=emp_id).first()
+            if not emp:
+                continue
+            if not is_admin and emp.department != caller_dept:
+                continue
+            dept = emp.department
+            saved += 1
+            existing = EmployeeAttendance.query.filter_by(emp_id=emp_id, date=date_str).first()
+            if existing:
+                existing.status = status
+                if dept:
+                    existing.department = dept
+            else:
+                db.session.add(EmployeeAttendance(emp_id=emp_id, department=dept, date=date_str, status=status))
+        db.session.commit()
+        return jsonify({'success': True, 'saved': saved})
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+@app.route('/api/hr/paybill', methods=['GET'])
+def hr_paybill():
+    """Compute a monthly paybill for a department. month=YYYY-MM"""
+    try:
+        import calendar
+        caller_dept, is_admin = _hr_caller_context()
+        department = (request.args.get('department') or '').strip()
+        if not is_admin:
+            if not caller_dept:
+                return jsonify({'success': False, 'error': 'अधिकृत प्रवेश नाही'}), 403
+            department = caller_dept
+        month = (request.args.get('month') or datetime.now().strftime('%Y-%m')).strip()
+        try:
+            year_i, month_i = int(month[:4]), int(month[5:7])
+            days_in_month = calendar.monthrange(year_i, month_i)[1]
+        except Exception:
+            days_in_month = 30
+        q = Employee.query.filter_by(is_active=True)
+        if department and department.upper() != 'ALL':
+            q = q.filter_by(department=department)
+        emps = q.order_by(Employee.id.asc()).all()
+        rows = []
+        total_payable = 0
+        for e in emps:
+            month_recs = EmployeeAttendance.query.filter(
+                EmployeeAttendance.emp_id == e.emp_id,
+                EmployeeAttendance.date.like(f"{month}-%")
+            ).all()
+            present = sum(1 for r in month_recs if r.status == 'present')
+            absent = sum(1 for r in month_recs if r.status == 'absent')
+            leave = sum(1 for r in month_recs if r.status == 'leave')
+            gross = e.monthly_gross_salary or 0
+            per_day = (gross / days_in_month) if days_in_month else 0
+            deduction = round(per_day * absent, 2)
+            payable = round(gross - deduction, 2)
+            total_payable += payable
+            rows.append({
+                'emp_id': e.emp_id,
+                'employee_name': e.employee_name,
+                'department': e.department,
+                'designation': e.designation or '',
+                'gross': gross,
+                'present': present,
+                'absent': absent,
+                'leave': leave,
+                'deduction': deduction,
+                'payable': payable,
+                'bank_name': e.bank_name or '',
+                'account_number': e.account_number or '',
+                'ifsc_code': e.ifsc_code or '',
+            })
+        return jsonify({'success': True, 'month': month, 'days_in_month': days_in_month,
+                        'rows': rows, 'total_payable': round(total_payable, 2)})
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 500
+# ======================= End HR (मानव संसाधन) Module Routes =======================
 
 if __name__ == '__main__':
     with app.app_context():
