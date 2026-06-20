@@ -13,9 +13,18 @@ HR tab exists in every department dashboard (3 sub-tabs: कर्मचार�
 - Employee **delete** and **custom-field add/delete** are **admin-only** (return 403 otherwise). Photo upload restricted to jpg/jpeg/png/webp/gif.
 
 ## HR-tab login gate
-- Per-department HR-tab login: username is always `hr`; password is per-dept (table `hr_dept_auth`, default `123`); a global master password (`2554`, hardcoded by explicit user requirement) always works.
+- Per-department HR-tab login: username is always `hr`; password is per-dept (table `hr_dept_auth`, has a default); a global master password (hardcoded in app by explicit user requirement) always works. (Actual values live in code, not here — never copy credentials into memory.)
 - Login = UX gate only: frontend `hrEnter()` shows a login card (calls `/api/hr/login`), sets a `sessionStorage` flag, then builds the module. It is **deliberately not** enforced on the HR data routes, matching the app's unauthenticated-dashboard model (same reasoning as below). SANTHA HR tab uses `checkSanthaTabAccess`, not this gate.
-- Password change (`/api/hr/change-password`, surfaced as a card in each dept's प्रशासन tab) **must respect isolation**: non-admin callers can change only their OWN dept's password (403 on cross-dept); admin/SANTHA can change any. Master `2554` or the dept's current password authorizes the change.
+- Password change (`/api/hr/change-password`, surfaced as a card in each dept's प्रशासन tab) **must respect isolation**: non-admin callers can change only their OWN dept's password (403 on cross-dept); admin/SANTHA can change any. The master password or the dept's current password authorizes the change.
+
+## Employee data is two-step (user-confirmed workflow)
+- कर्मचारी प्रोफाईल (profile) tab add-form collects **personal info only** (name, dept, gender, dob, contact, email, address, photo, custom fields). It calls create.
+- नोकरी माहिती (Employment) + बँक व ओळख (Bank & Identity) + monthly gross salary are edited in the **पगार व्यवस्थापन (salary) tab** per-employee via an update endpoint (select employee → form populates from the loaded list → save). Create endpoint still tolerates/defaults those fields, so create never breaks if they are absent.
+- **Why:** user explicitly chose the two-step split (don't merge back into one create form).
+
+## Paybill deductions
+- Monthly per-employee deductions (EPF, NKN loan, HRA, other) are entered in the हजेरी (attendance) tab, stored one row per emp+month. Paybill final payable = gross − absence_deduction − (epf+nkn_loan+hra+other).
+- **Note:** HRA (घरभाडे) is treated as a *deduction that reduces* payable, per the user's literal instruction — not as an added allowance. Revisit if the user later says HRA should be added.
 
 **Why:** A code review flagged that HR trusted client-supplied dept/pk. Fixed isolation server-side. The reviewer also flagged that `/dashboard?dept=X` sets the session without authentication — but that is the **entire app's existing access model** (every route trusts session dept set by direct department access). HR deliberately follows the same model; hardening global direct-access auth is an app-wide concern, intentionally out of scope given the user's strict STABILITY / "don't touch existing behavior" rules.
 

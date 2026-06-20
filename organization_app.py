@@ -429,6 +429,25 @@ class HRDeptAuth(db.Model):
     department = db.Column(db.String(40), unique=True, nullable=False)
     password = db.Column(db.String(120), nullable=False, default='123')
     updated_date = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+class EmployeeMonthlyDeduction(db.Model):
+    """Per-employee, per-month deductions used in the salary paybill
+    (EPF, NKN loan, house rent allowance, other)."""
+    __tablename__ = 'hr_monthly_deductions'
+
+    id = db.Column(db.Integer, primary_key=True)
+    emp_id = db.Column(db.String(20), nullable=False, index=True)
+    department = db.Column(db.String(30), nullable=False, index=True)
+    month = db.Column(db.String(7), nullable=False)  # YYYY-MM
+    epf = db.Column(db.Float, default=0)
+    nkn_loan = db.Column(db.Float, default=0)
+    hra = db.Column(db.Float, default=0)
+    other = db.Column(db.Float, default=0)
+    updated_date = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    __table_args__ = (db.UniqueConstraint('emp_id', 'month', name='uq_hr_emp_month_ded'),)
+
+    def total(self):
+        return round((self.epf or 0) + (self.nkn_loan or 0) + (self.hra or 0) + (self.other or 0), 2)
 # ===== End HR Module Models =====
 
 class StudentData(db.Model):
@@ -23049,6 +23068,49 @@ def hr_delete_employee(emp_pk):
         db.session.rollback()
         return jsonify({'success': False, 'error': str(e)}), 500
 
+@app.route('/api/hr/employee/<int:emp_pk>/update', methods=['POST'])
+def hr_update_employee(emp_pk):
+    """Update an employee's Employment Information and Bank & Identity details.
+    Used by the पगार व्यवस्थापन (salary management) tab. Personal info is set at creation."""
+    try:
+        caller_dept, is_admin = _hr_caller_context()
+        emp = Employee.query.get(emp_pk)
+        if not emp:
+            return jsonify({'success': False, 'error': 'सापडले नाही'}), 404
+        # Department isolation: non-admin may update only their own department's employees
+        if not is_admin:
+            if not caller_dept:
+                return jsonify({'success': False, 'error': 'अधिकृत प्रवेश नाही'}), 403
+            if emp.department != caller_dept:
+                return jsonify({'success': False, 'error': 'फक्त स्वतःच्या विभागातील कर्मचारी बदलता येतो'}), 403
+        data = request.get_json(force=True) or {}
+
+        def numf(v):
+            try:
+                return float(v)
+            except Exception:
+                return 0
+
+        # Employment Information
+        emp.unit_location = (data.get('unit_location') or '').strip()
+        emp.designation = (data.get('designation') or '').strip()
+        emp.employment_type = (data.get('employment_type') or '').strip()
+        emp.employment_status = (data.get('employment_status') or 'Active').strip()
+        emp.date_of_joining = (data.get('date_of_joining') or '').strip()
+        emp.date_of_leaving = (data.get('date_of_leaving') or '').strip()
+        emp.monthly_gross_salary = numf(data.get('monthly_gross_salary'))
+        # Bank & Identity
+        emp.bank_name = (data.get('bank_name') or '').strip()
+        emp.account_number = (data.get('account_number') or '').strip()
+        emp.ifsc_code = (data.get('ifsc_code') or '').strip()
+        emp.aadhaar_number = (data.get('aadhaar_number') or '').strip()
+        emp.pan = (data.get('pan') or '').strip()
+        db.session.commit()
+        return jsonify({'success': True, 'employee': emp.to_dict()})
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({'success': False, 'error': str(e)}), 500
+
 @app.route('/api/hr/employees/export', methods=['GET'])
 def hr_export_employees():
     """Export employees to Excel. department param filters; ALL/empty = all."""
@@ -23158,6 +23220,82 @@ def hr_save_attendance():
         db.session.rollback()
         return jsonify({'success': False, 'error': str(e)}), 500
 
+@app.route('/api/hr/deductions', methods=['GET'])
+def hr_get_deductions():
+    """Get employees of a department with their monthly deductions for month=YYYY-MM."""
+    try:
+        caller_dept, is_admin = _hr_caller_context()
+        department = (request.args.get('department') or '').strip()
+        if not is_admin:
+            if not caller_dept:
+                return jsonify({'success': False, 'error': 'अधिकृत प्रवेश नाही'}), 403
+            department = caller_dept
+        month = (request.args.get('month') or datetime.now().strftime('%Y-%m')).strip()
+        q = Employee.query.filter_by(is_active=True)
+        if department and department.upper() != 'ALL':
+            q = q.filter_by(department=department)
+        emps = q.order_by(Employee.id.asc()).all()
+        ded_map = {d.emp_id: d for d in EmployeeMonthlyDeduction.query.filter_by(month=month).all()}
+        rows = []
+        for e in emps:
+            d = ded_map.get(e.emp_id)
+            rows.append({
+                'emp_id': e.emp_id,
+                'employee_name': e.employee_name,
+                'department': e.department,
+                'designation': e.designation or '',
+                'epf': (d.epf if d else 0) or 0,
+                'nkn_loan': (d.nkn_loan if d else 0) or 0,
+                'hra': (d.hra if d else 0) or 0,
+                'other': (d.other if d else 0) or 0,
+            })
+        return jsonify({'success': True, 'month': month, 'rows': rows})
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+@app.route('/api/hr/deductions', methods=['POST'])
+def hr_save_deductions():
+    """Save/update monthly deductions. Body: {month, records:[{emp_id, epf, nkn_loan, hra, other}]}"""
+    try:
+        caller_dept, is_admin = _hr_caller_context()
+        if not is_admin and not caller_dept:
+            return jsonify({'success': False, 'error': 'अधिकृत प्रवेश नाही'}), 403
+        data = request.get_json(force=True) or {}
+        month = (data.get('month') or datetime.now().strftime('%Y-%m')).strip()
+        records = data.get('records') or []
+
+        def numf(v):
+            try:
+                return float(v)
+            except Exception:
+                return 0
+
+        saved = 0
+        for rec in records:
+            emp_id = (rec.get('emp_id') or '').strip()
+            if not emp_id:
+                continue
+            emp = Employee.query.filter_by(emp_id=emp_id).first()
+            if not emp:
+                continue
+            # Department isolation: non-admin can only set deductions for own department employees
+            if not is_admin and emp.department != caller_dept:
+                continue
+            epf, nkn, hra, other = numf(rec.get('epf')), numf(rec.get('nkn_loan')), numf(rec.get('hra')), numf(rec.get('other'))
+            existing = EmployeeMonthlyDeduction.query.filter_by(emp_id=emp_id, month=month).first()
+            if existing:
+                existing.epf, existing.nkn_loan, existing.hra, existing.other = epf, nkn, hra, other
+                existing.department = emp.department
+            else:
+                db.session.add(EmployeeMonthlyDeduction(emp_id=emp_id, department=emp.department,
+                                                         month=month, epf=epf, nkn_loan=nkn, hra=hra, other=other))
+            saved += 1
+        db.session.commit()
+        return jsonify({'success': True, 'saved': saved})
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({'success': False, 'error': str(e)}), 500
+
 @app.route('/api/hr/paybill', methods=['GET'])
 def hr_paybill():
     """Compute a monthly paybill for a department. month=YYYY-MM"""
@@ -23179,6 +23317,7 @@ def hr_paybill():
         if department and department.upper() != 'ALL':
             q = q.filter_by(department=department)
         emps = q.order_by(Employee.id.asc()).all()
+        ded_map = {d.emp_id: d for d in EmployeeMonthlyDeduction.query.filter_by(month=month).all()}
         rows = []
         total_payable = 0
         for e in emps:
@@ -23191,7 +23330,14 @@ def hr_paybill():
             leave = sum(1 for r in month_recs if r.status == 'leave')
             gross = e.monthly_gross_salary or 0
             per_day = (gross / days_in_month) if days_in_month else 0
-            deduction = round(per_day * absent, 2)
+            absence_deduction = round(per_day * absent, 2)
+            d = ded_map.get(e.emp_id)
+            epf = (d.epf if d else 0) or 0
+            nkn_loan = (d.nkn_loan if d else 0) or 0
+            hra = (d.hra if d else 0) or 0
+            other = (d.other if d else 0) or 0
+            monthly_deduction = round(epf + nkn_loan + hra + other, 2)
+            deduction = round(absence_deduction + monthly_deduction, 2)
             payable = round(gross - deduction, 2)
             total_payable += payable
             rows.append({
@@ -23203,6 +23349,12 @@ def hr_paybill():
                 'present': present,
                 'absent': absent,
                 'leave': leave,
+                'absence_deduction': absence_deduction,
+                'epf': epf,
+                'nkn_loan': nkn_loan,
+                'hra': hra,
+                'other': other,
+                'monthly_deduction': monthly_deduction,
                 'deduction': deduction,
                 'payable': payable,
                 'bank_name': e.bank_name or '',

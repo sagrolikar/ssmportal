@@ -15522,24 +15522,7 @@
                             <div class="row">
                                 <div class="col-md-12"><div class="mb-3"><label class="form-label fw-semibold">सध्याचा पत्ता / Current Address</label><textarea class="form-control" id="hrAddress" rows="2"></textarea></div></div>
                             </div>
-                            <div class="hr-sec-head" style="display:flex;align-items:center;gap:8px;margin:6px 0 14px;padding:8px 12px;border-left:5px solid #11998e;background:#e7f7f4;border-radius:6px;"><i class="fas fa-briefcase" style="color:#11998e;"></i><strong style="color:#0c7268;">नोकरी माहिती / Employment Information</strong></div>
-                            <div class="row">
-                                <div class="col-md-4"><div class="mb-3"><label class="form-label fw-semibold">युनिट / स्थान / Unit / Location</label><input type="text" class="form-control" id="hrUnit"></div></div>
-                                <div class="col-md-4"><div class="mb-3"><label class="form-label fw-semibold">पदनाम / Designation</label><select class="form-control" id="hrDesignation"><option value="">निवडा / Select</option>${DESIGNATIONS.map(d=>`<option value="${d}">${d}</option>`).join('')}</select></div></div>
-                                <div class="col-md-4"><div class="mb-3"><label class="form-label fw-semibold">नोकरीचा प्रकार / Employment Type</label><select class="form-control" id="hrEmpType"><option value="">निवडा / Select</option><option value="Institutional">संस्था अंतर्गत कर्मचारी / Institutional</option><option value="Government Aided">शासन अनुदानित / Gov. Aided</option><option value="Project">प्रोजेक्ट / Project</option><option value="Contract">कंत्राटी / Contract</option><option value="Full-Time">पूर्ण वेळ / Full-Time</option><option value="Part-Time">पार्ट टाइम / Part-Time</option></select></div></div>
-                                <div class="col-md-4"><div class="mb-3"><label class="form-label fw-semibold">स्थिती / Status</label><select class="form-control" id="hrEmpStatus"><option value="Active">सक्रिय / Active</option><option value="Inactive">निष्क्रिय / Inactive</option></select></div></div>
-                                <div class="col-md-4"><div class="mb-3"><label class="form-label fw-semibold">रुजू दिनांक / DOJ</label><input type="date" class="form-control" id="hrDoj"></div></div>
-                                <div class="col-md-4"><div class="mb-3"><label class="form-label fw-semibold">सोडल्याचा दिनांक / DOL</label><input type="date" class="form-control" id="hrDoe"></div></div>
-                                <div class="col-md-4"><div class="mb-3"><label class="form-label fw-semibold">मासिक एकूण पगार (रु.) / Monthly Gross Salary</label><input type="number" class="form-control" id="hrSalary"></div></div>
-                            </div>
-                            <div class="hr-sec-head" style="display:flex;align-items:center;gap:8px;margin:6px 0 14px;padding:8px 12px;border-left:5px solid #f7971e;background:#fff5e6;border-radius:6px;"><i class="fas fa-university" style="color:#e08600;"></i><strong style="color:#b96b00;">बँक व ओळख / Bank & Identity</strong></div>
-                            <div class="row">
-                                <div class="col-md-4"><div class="mb-3"><label class="form-label fw-semibold">बँक नाव / Bank Name</label><input type="text" class="form-control" id="hrBankName"></div></div>
-                                <div class="col-md-4"><div class="mb-3"><label class="form-label fw-semibold">खाते क्रमांक / Account Number</label><input type="text" class="form-control" id="hrAccount"></div></div>
-                                <div class="col-md-4"><div class="mb-3"><label class="form-label fw-semibold">IFSC कोड / IFSC Code</label><input type="text" class="form-control" id="hrIfsc"></div></div>
-                                <div class="col-md-4"><div class="mb-3"><label class="form-label fw-semibold">आधार क्रमांक / Aadhaar Number</label><input type="text" class="form-control" id="hrAadhaar"></div></div>
-                                <div class="col-md-4"><div class="mb-3"><label class="form-label fw-semibold">PAN / PAN</label><input type="text" class="form-control" id="hrPan"></div></div>
-                            </div>
+                            <div class="alert alert-info py-2 mb-2" style="font-size:13px;"><i class="fas fa-info-circle me-1"></i>नोकरी माहिती, बँक व पगार माहिती <strong>पगार व्यवस्थापन</strong> टॅबमध्ये भरा / Fill Employment, Bank &amp; Salary details in the <strong>Salary Management</strong> tab.</div>
                             <div id="hrCustomFieldInputs" class="row"></div>
                             <div class="text-end">
                                 <button type="button" class="btn btn-secondary" onclick="hrToggle('hrFormBox')"><i class="fas fa-times"></i> रद्द / Cancel</button>
@@ -15560,6 +15543,43 @@
                 </div>
                 <!-- SALARY -->
                 <div class="tab-pane fade" id="hrSalaryPane" role="tabpanel">
+                    <!-- Employment & Bank details editor -->
+                    <div class="mb-4" style="border-radius:14px;overflow:hidden;box-shadow:0 8px 24px rgba(0,0,0,0.10);border:1px solid #e3e8f0;">
+                        <div style="background:linear-gradient(135deg,#11998e 0%,#0c7268 100%);color:#fff;padding:12px 18px;">
+                            <h6 class="mb-0"><i class="fas fa-briefcase me-2"></i>नोकरी, बँक व पगार माहिती / Employment, Bank &amp; Salary</h6>
+                        </div>
+                        <div style="background:#f8fffd;padding:18px;">
+                            <div class="d-flex align-items-center gap-2 mb-3 flex-wrap">
+                                ${isAdmin ? `<label class="form-label mb-0 fw-bold">विभाग:</label><select class="form-select" style="width:auto;" id="hrEditDeptFilter" onchange="hrPopulateSalaryEmployees()"><option value="ALL">सर्व विभाग</option>${deptOptions('')}</select>` : ''}
+                                <label class="form-label mb-0 fw-bold">कर्मचारी:</label>
+                                <select class="form-select" style="min-width:280px;width:auto;" id="hrSalaryEmpSelect" onchange="hrFillSalaryForm()"><option value="">कर्मचारी निवडा / Select employee</option></select>
+                            </div>
+                            <div id="hrSalaryEditFields" style="display:none;">
+                                <div class="hr-sec-head" style="display:flex;align-items:center;gap:8px;margin:6px 0 14px;padding:8px 12px;border-left:5px solid #11998e;background:#e7f7f4;border-radius:6px;"><i class="fas fa-briefcase" style="color:#11998e;"></i><strong style="color:#0c7268;">नोकरी माहिती / Employment Information</strong></div>
+                                <div class="row">
+                                    <div class="col-md-4"><div class="mb-3"><label class="form-label fw-semibold">युनिट / स्थान / Unit / Location</label><input type="text" class="form-control" id="hrUnit"></div></div>
+                                    <div class="col-md-4"><div class="mb-3"><label class="form-label fw-semibold">पदनाम / Designation</label><select class="form-control" id="hrDesignation"><option value="">निवडा / Select</option>${DESIGNATIONS.map(d=>`<option value="${d}">${d}</option>`).join('')}</select></div></div>
+                                    <div class="col-md-4"><div class="mb-3"><label class="form-label fw-semibold">नोकरीचा प्रकार / Employment Type</label><select class="form-control" id="hrEmpType"><option value="">निवडा / Select</option><option value="Institutional">संस्था अंतर्गत कर्मचारी / Institutional</option><option value="Government Aided">शासन अनुदानित / Gov. Aided</option><option value="Project">प्रोजेक्ट / Project</option><option value="Contract">कंत्राटी / Contract</option><option value="Full-Time">पूर्ण वेळ / Full-Time</option><option value="Part-Time">पार्ट टाइम / Part-Time</option></select></div></div>
+                                    <div class="col-md-4"><div class="mb-3"><label class="form-label fw-semibold">स्थिती / Status</label><select class="form-control" id="hrEmpStatus"><option value="Active">सक्रिय / Active</option><option value="Inactive">निष्क्रिय / Inactive</option></select></div></div>
+                                    <div class="col-md-4"><div class="mb-3"><label class="form-label fw-semibold">रुजू दिनांक / DOJ</label><input type="date" class="form-control" id="hrDoj"></div></div>
+                                    <div class="col-md-4"><div class="mb-3"><label class="form-label fw-semibold">सोडल्याचा दिनांक / DOL</label><input type="date" class="form-control" id="hrDoe"></div></div>
+                                    <div class="col-md-4"><div class="mb-3"><label class="form-label fw-semibold">मासिक एकूण पगार (रु.) / Monthly Gross Salary</label><input type="number" class="form-control" id="hrSalary"></div></div>
+                                </div>
+                                <div class="hr-sec-head" style="display:flex;align-items:center;gap:8px;margin:6px 0 14px;padding:8px 12px;border-left:5px solid #f7971e;background:#fff5e6;border-radius:6px;"><i class="fas fa-university" style="color:#e08600;"></i><strong style="color:#b96b00;">बँक व ओळख / Bank & Identity</strong></div>
+                                <div class="row">
+                                    <div class="col-md-4"><div class="mb-3"><label class="form-label fw-semibold">बँक नाव / Bank Name</label><input type="text" class="form-control" id="hrBankName"></div></div>
+                                    <div class="col-md-4"><div class="mb-3"><label class="form-label fw-semibold">खाते क्रमांक / Account Number</label><input type="text" class="form-control" id="hrAccount"></div></div>
+                                    <div class="col-md-4"><div class="mb-3"><label class="form-label fw-semibold">IFSC कोड / IFSC Code</label><input type="text" class="form-control" id="hrIfsc"></div></div>
+                                    <div class="col-md-4"><div class="mb-3"><label class="form-label fw-semibold">आधार क्रमांक / Aadhaar Number</label><input type="text" class="form-control" id="hrAadhaar"></div></div>
+                                    <div class="col-md-4"><div class="mb-3"><label class="form-label fw-semibold">PAN / PAN</label><input type="text" class="form-control" id="hrPan"></div></div>
+                                </div>
+                                <div class="text-end">
+                                    <button type="button" class="btn btn-success" onclick="hrSaveSalaryInfo()" style="background:linear-gradient(135deg,#11998e,#38ef7d);border:none;"><i class="fas fa-save"></i> माहिती जतन करा / Save</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- Paybill -->
                     <div class="d-flex align-items-center gap-2 mb-3 flex-wrap">
                         ${isAdmin ? `<label class="form-label mb-0 fw-bold">विभाग:</label><select class="form-select" style="width:auto;" id="hrSalaryDeptFilter"><option value="ALL">सर्व विभाग</option>${deptOptions('')}</select>` : ''}
                         <label class="form-label mb-0 fw-bold">महिना:</label>
@@ -15570,10 +15590,10 @@
                     <div class="table-responsive">
                         <table class="table table-bordered table-sm align-middle">
                             <thead class="table-dark"><tr>
-                                <th>Emp ID</th><th>नाव</th><th>विभाग</th><th>एकूण पगार</th><th>हजर</th><th>गैरहजर</th><th>वजावट</th><th>देय रक्कम</th><th>बँक</th><th>खाते</th>
+                                <th>Emp ID</th><th>नाव</th><th>विभाग</th><th>एकूण पगार</th><th>हजर</th><th>गैरहजर</th><th>गैरहजर वजावट</th><th>EPF</th><th>NKN कर्ज</th><th>घरभाडे</th><th>इतर</th><th>एकूण वजावट</th><th>देय रक्कम</th><th>बँक</th><th>खाते</th>
                             </tr></thead>
-                            <tbody id="hrPaybillBody"><tr><td colspan="10" class="text-center text-muted">महिना निवडून "पगार बिल तयार करा" दाबा</td></tr></tbody>
-                            <tfoot><tr class="table-warning fw-bold"><td colspan="7" class="text-end">एकूण देय:</td><td id="hrPaybillTotal">₹0</td><td colspan="2"></td></tr></tfoot>
+                            <tbody id="hrPaybillBody"><tr><td colspan="15" class="text-center text-muted">महिना निवडून "पगार बिल तयार करा" दाबा</td></tr></tbody>
+                            <tfoot><tr class="table-warning fw-bold"><td colspan="12" class="text-end">एकूण देय:</td><td id="hrPaybillTotal">₹0</td><td colspan="2"></td></tr></tfoot>
                         </table>
                     </div>
                 </div>
@@ -15592,6 +15612,27 @@
                             <tbody id="hrAttBody"><tr><td colspan="5" class="text-center text-muted">तारीख निवडून "हजेरी दाखवा" दाबा</td></tr></tbody>
                         </table>
                     </div>
+                    <!-- Monthly deductions -->
+                    <div class="mt-4" style="border-radius:14px;overflow:hidden;box-shadow:0 8px 24px rgba(0,0,0,0.10);border:1px solid #e3e8f0;">
+                        <div style="background:linear-gradient(135deg,#f7971e 0%,#b96b00 100%);color:#fff;padding:12px 18px;">
+                            <h6 class="mb-0"><i class="fas fa-money-bill-wave me-2"></i>या महिन्यातील वजावट / Monthly Deductions</h6>
+                        </div>
+                        <div style="background:#fffdf8;padding:18px;">
+                            <div class="d-flex align-items-center gap-2 mb-3 flex-wrap">
+                                ${isAdmin ? `<label class="form-label mb-0 fw-bold">विभाग:</label><select class="form-select" style="width:auto;" id="hrDedDeptFilter"><option value="ALL">सर्व विभाग</option>${deptOptions('')}</select>` : ''}
+                                <label class="form-label mb-0 fw-bold">महिना:</label>
+                                <input type="month" class="form-control" style="width:auto;" id="hrDedMonth">
+                                <button class="btn btn-primary btn-sm" onclick="hrLoadDeductions()"><i class="fas fa-search me-1"></i>दाखवा</button>
+                                <button class="btn btn-success btn-sm" onclick="hrSaveDeductions()"><i class="fas fa-save me-1"></i>वजावट जतन करा</button>
+                            </div>
+                            <div class="table-responsive">
+                                <table class="table table-bordered table-sm align-middle">
+                                    <thead class="table-dark"><tr><th>Emp ID</th><th>नाव</th><th>विभाग</th><th>EPF वजावट</th><th>NKN कर्ज</th><th>घरभाडे (HRA)</th><th>इतर वजावट</th><th>एकूण</th></tr></thead>
+                                    <tbody id="hrDedBody"><tr><td colspan="8" class="text-center text-muted">महिना निवडून "दाखवा" दाबा</td></tr></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
                 </div>
             </div>`;
 
@@ -15601,6 +15642,7 @@
             const ym = ymd.slice(0,7);
             const attDate = document.getElementById('hrAttDate'); if(attDate) attDate.value = ymd;
             const pm = document.getElementById('hrPaybillMonth'); if(pm) pm.value = ym;
+            const dm = document.getElementById('hrDedMonth'); if(dm) dm.value = ym;
 
             hrLoadCustomFields();
             hrLoadEmployees();
@@ -15652,7 +15694,111 @@
             fetch('/api/hr/employees?department='+encodeURIComponent(dept)).then(r=>r.json()).then(d=>{
                 HR_ROWS = (d.success && d.employees) ? d.employees : [];
                 hrRenderEmpTable(HR_ROWS);
+                hrPopulateSalaryEmployees();
             }).catch(()=>{ const b=document.getElementById('hrEmpTableBody'); if(b) b.innerHTML='<tr><td colspan="8" class="text-center text-danger">लोड करता आले नाही</td></tr>'; });
+        };
+
+        // ---------- salary: employment & bank editor ----------
+        window.hrPopulateSalaryEmployees = function(){
+            const sel = document.getElementById('hrSalaryEmpSelect');
+            if(!sel) return;
+            let rows = HR_ROWS;
+            const df = document.getElementById('hrEditDeptFilter');
+            if(df && df.value && df.value.toUpperCase() !== 'ALL'){
+                rows = HR_ROWS.filter(e=> e.department === df.value);
+            }
+            const prev = sel.value;
+            sel.innerHTML = '<option value="">कर्मचारी निवडा / Select employee</option>' +
+                rows.map(e=>`<option value="${esc(e.id)}">${esc(e.emp_id)} - ${esc(e.employee_name)} (${esc(deptLabel(e.department))})</option>`).join('');
+            if(prev && rows.some(e=> String(e.id)===String(prev))){ sel.value = prev; } else { hrFillSalaryForm(); }
+        };
+        function hrSetVal(id,v){ const el=document.getElementById(id); if(el) el.value = (v===null||v===undefined)?'':v; }
+        window.hrFillSalaryForm = function(){
+            const sel = document.getElementById('hrSalaryEmpSelect');
+            const box = document.getElementById('hrSalaryEditFields');
+            const e = HR_ROWS.find(x=> String(x.id)===String(sel && sel.value));
+            if(!e){ if(box) box.style.display='none'; return; }
+            if(box) box.style.display='block';
+            hrSetVal('hrUnit', e.unit_location);
+            hrSetVal('hrDesignation', e.designation);
+            hrSetVal('hrEmpType', e.employment_type);
+            hrSetVal('hrEmpStatus', e.employment_status || 'Active');
+            hrSetVal('hrDoj', e.date_of_joining);
+            hrSetVal('hrDoe', e.date_of_leaving);
+            hrSetVal('hrSalary', e.monthly_gross_salary);
+            hrSetVal('hrBankName', e.bank_name);
+            hrSetVal('hrAccount', e.account_number);
+            hrSetVal('hrIfsc', e.ifsc_code);
+            hrSetVal('hrAadhaar', e.aadhaar_number);
+            hrSetVal('hrPan', e.pan);
+        };
+        window.hrSaveSalaryInfo = function(){
+            const sel = document.getElementById('hrSalaryEmpSelect');
+            const id = sel && sel.value;
+            if(!id){ alert('प्रथम कर्मचारी निवडा'); return; }
+            const payload = {
+                unit_location: document.getElementById('hrUnit').value,
+                designation: document.getElementById('hrDesignation').value,
+                employment_type: document.getElementById('hrEmpType').value,
+                employment_status: document.getElementById('hrEmpStatus').value,
+                date_of_joining: document.getElementById('hrDoj').value,
+                date_of_leaving: document.getElementById('hrDoe').value,
+                monthly_gross_salary: document.getElementById('hrSalary').value,
+                bank_name: document.getElementById('hrBankName').value,
+                account_number: document.getElementById('hrAccount').value,
+                ifsc_code: document.getElementById('hrIfsc').value,
+                aadhaar_number: document.getElementById('hrAadhaar').value,
+                pan: document.getElementById('hrPan').value
+            };
+            fetch('/api/hr/employee/'+id+'/update',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)})
+                .then(r=>r.json()).then(d=>{ if(d.success){ alert('माहिती जतन झाली'); hrLoadEmployees(); } else alert(d.error||'त्रुटी'); })
+                .catch(()=>alert('सेव्ह करता आले नाही'));
+        };
+
+        // ---------- monthly deductions ----------
+        window.hrLoadDeductions = function(){
+            const month=document.getElementById('hrDedMonth').value || new Date().toISOString().slice(0,7);
+            const f=document.getElementById('hrDedDeptFilter');
+            const dept = HR_IS_ADMIN ? (f?f.value:'ALL') : HR_DEPT;
+            fetch('/api/hr/deductions?department='+encodeURIComponent(dept)+'&month='+encodeURIComponent(month)).then(r=>r.json()).then(d=>{
+                const b=document.getElementById('hrDedBody');
+                if(!d.success){ b.innerHTML='<tr><td colspan="8" class="text-center text-danger">त्रुटी</td></tr>'; return; }
+                if(!d.rows.length){ b.innerHTML='<tr><td colspan="8" class="text-center text-muted">कर्मचारी नाही</td></tr>'; return; }
+                b.innerHTML = d.rows.map(r=>{
+                    const tot=(Number(r.epf)||0)+(Number(r.nkn_loan)||0)+(Number(r.hra)||0)+(Number(r.other)||0);
+                    return `<tr data-emp="${esc(r.emp_id)}" data-dept="${esc(r.department)}">
+                        <td>${esc(r.emp_id)}</td><td>${esc(r.employee_name)}</td><td>${esc(deptLabel(r.department))}</td>
+                        <td><input type="number" min="0" class="form-control form-control-sm hr-ded-epf" style="width:100px;" value="${r.epf||0}" oninput="hrDedRowTotal(this)"></td>
+                        <td><input type="number" min="0" class="form-control form-control-sm hr-ded-nkn" style="width:100px;" value="${r.nkn_loan||0}" oninput="hrDedRowTotal(this)"></td>
+                        <td><input type="number" min="0" class="form-control form-control-sm hr-ded-hra" style="width:100px;" value="${r.hra||0}" oninput="hrDedRowTotal(this)"></td>
+                        <td><input type="number" min="0" class="form-control form-control-sm hr-ded-other" style="width:100px;" value="${r.other||0}" oninput="hrDedRowTotal(this)"></td>
+                        <td class="hr-ded-total fw-bold">${fmtAmt(tot)}</td>
+                    </tr>`;
+                }).join('');
+            });
+        };
+        window.hrDedRowTotal = function(inp){
+            const tr=inp.closest('tr'); if(!tr) return;
+            const v=c=>Number(tr.querySelector(c).value)||0;
+            const tot=v('.hr-ded-epf')+v('.hr-ded-nkn')+v('.hr-ded-hra')+v('.hr-ded-other');
+            const cell=tr.querySelector('.hr-ded-total'); if(cell) cell.textContent=fmtAmt(tot);
+        };
+        window.hrSaveDeductions = function(){
+            const month=document.getElementById('hrDedMonth').value || new Date().toISOString().slice(0,7);
+            const records=[];
+            document.querySelectorAll('#hrDedBody tr[data-emp]').forEach(tr=>{
+                records.push({
+                    emp_id: tr.dataset.emp,
+                    epf: Number(tr.querySelector('.hr-ded-epf').value)||0,
+                    nkn_loan: Number(tr.querySelector('.hr-ded-nkn').value)||0,
+                    hra: Number(tr.querySelector('.hr-ded-hra').value)||0,
+                    other: Number(tr.querySelector('.hr-ded-other').value)||0
+                });
+            });
+            if(!records.length){ alert('प्रथम वजावट दाखवा'); return; }
+            fetch('/api/hr/deductions',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({month:month,records:records})})
+                .then(r=>r.json()).then(d=>{ if(d.success) alert('वजावट जतन झाली ('+d.saved+' कर्मचारी)'); else alert(d.error||'त्रुटी'); })
+                .catch(()=>alert('सेव्ह करता आले नाही'));
         };
         function hrRenderEmpTable(rows){
             const b=document.getElementById('hrEmpTableBody');
@@ -15696,18 +15842,6 @@
             fd.append('contact_number', document.getElementById('hrContact').value);
             fd.append('email', document.getElementById('hrEmail').value);
             fd.append('current_address', document.getElementById('hrAddress').value);
-            fd.append('unit_location', document.getElementById('hrUnit').value);
-            fd.append('designation', document.getElementById('hrDesignation').value);
-            fd.append('employment_type', document.getElementById('hrEmpType').value);
-            fd.append('employment_status', document.getElementById('hrEmpStatus').value);
-            fd.append('date_of_joining', document.getElementById('hrDoj').value);
-            fd.append('date_of_leaving', document.getElementById('hrDoe').value);
-            fd.append('monthly_gross_salary', document.getElementById('hrSalary').value);
-            fd.append('bank_name', document.getElementById('hrBankName').value);
-            fd.append('account_number', document.getElementById('hrAccount').value);
-            fd.append('ifsc_code', document.getElementById('hrIfsc').value);
-            fd.append('aadhaar_number', document.getElementById('hrAadhaar').value);
-            fd.append('pan', document.getElementById('hrPan').value);
             document.querySelectorAll('.hr-custom-input').forEach(inp=>{ fd.append('custom_'+inp.dataset.key, inp.value); });
             const photo=document.getElementById('hrPhoto');
             if(photo.files && photo.files[0]) fd.append('photo', photo.files[0]);
@@ -15730,11 +15864,13 @@
             const dept = HR_IS_ADMIN ? (f?f.value:'ALL') : HR_DEPT;
             fetch('/api/hr/paybill?department='+encodeURIComponent(dept)+'&month='+encodeURIComponent(month)).then(r=>r.json()).then(d=>{
                 const b=document.getElementById('hrPaybillBody');
-                if(!d.success){ b.innerHTML='<tr><td colspan="10" class="text-center text-danger">त्रुटी</td></tr>'; return; }
-                if(!d.rows.length){ b.innerHTML='<tr><td colspan="10" class="text-center text-muted">कर्मचारी नाही</td></tr>'; document.getElementById('hrPaybillTotal').textContent='₹0'; return; }
+                if(!d.success){ b.innerHTML='<tr><td colspan="15" class="text-center text-danger">त्रुटी</td></tr>'; return; }
+                if(!d.rows.length){ b.innerHTML='<tr><td colspan="15" class="text-center text-muted">कर्मचारी नाही</td></tr>'; document.getElementById('hrPaybillTotal').textContent='₹0'; return; }
                 b.innerHTML = d.rows.map(r=>`<tr>
                     <td>${esc(r.emp_id)}</td><td>${esc(r.employee_name)}</td><td>${esc(deptLabel(r.department))}</td>
-                    <td>${fmtAmt(r.gross)}</td><td>${r.present}</td><td>${r.absent}</td><td>${fmtAmt(r.deduction)}</td>
+                    <td>${fmtAmt(r.gross)}</td><td>${r.present}</td><td>${r.absent}</td><td>${fmtAmt(r.absence_deduction)}</td>
+                    <td>${fmtAmt(r.epf)}</td><td>${fmtAmt(r.nkn_loan)}</td><td>${fmtAmt(r.hra)}</td><td>${fmtAmt(r.other)}</td>
+                    <td>${fmtAmt(r.deduction)}</td>
                     <td><strong>${fmtAmt(r.payable)}</strong></td><td>${esc(r.bank_name)}</td><td>${esc(r.account_number)}</td>
                 </tr>`).join('');
                 document.getElementById('hrPaybillTotal').textContent = fmtAmt(d.total_payable);
