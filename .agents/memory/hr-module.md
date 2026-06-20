@@ -39,6 +39,8 @@ HR tab exists in every department dashboard (3 sub-tabs: कर्मचार�
 ## Department → central office paybill submission
 - In the Monthly Deductions table, each employee row has a checkbox; department ticks the employees whose pay bill to send and clicks "केंद्रीय कार्यालयाकडे पाठवा". This records a submission per emp+month (dept-isolated) so the central office (SANTHA accountant) knows which inputs are ready. A status badge (पाठवले/प्रलंबित) shows per row.
 - **Why:** division of labour — departments only enter input and SUBMIT; the central संस्था accountant generates the actual bill (see paybill accountant-only entry). Submission is just a "ready" flag, separate from saving the deduction values.
+- The submit checkbox + send button + select-all are HIDDEN for SANTHA/admin (they have full edit access and are the receiver, not the sender); the status column is shown to everyone.
+- **Submit = LOCK for departments:** once an emp+month is submitted, that employee's deduction inputs and attendance calendar become read-only for the department, and the deduction-save / attendance-save routes reject/skip it server-side. Admin (SANTHA) can always still edit. Enforced both client- and server-side (UI-disable alone is not enough).
 
 **Why:** A code review flagged that HR trusted client-supplied dept/pk. Fixed isolation server-side. The reviewer also flagged that `/dashboard?dept=X` sets the session without authentication — but that is the **entire app's existing access model** (every route trusts session dept set by direct department access). HR deliberately follows the same model; hardening global direct-access auth is an app-wide concern, intentionally out of scope given the user's strict STABILITY / "don't touch existing behavior" rules.
 

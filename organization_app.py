@@ -23264,9 +23264,12 @@ def hr_get_month_attendance():
                 statuses[int(r.date[8:10])] = r.status
             except Exception:
                 continue
+        submitted = EmployeePaybillSubmission.query.filter_by(
+            emp_id=emp_id, month=month, status='submitted').first() is not None
         return jsonify({'success': True, 'emp_id': emp_id, 'month': month,
                         'employee_name': emp.employee_name, 'department': emp.department,
-                        'days_in_month': days_in_month, 'statuses': statuses})
+                        'days_in_month': days_in_month, 'statuses': statuses,
+                        'submitted': submitted})
     except Exception as e:
         return jsonify({'success': False, 'error': str(e)}), 500
 
@@ -23289,6 +23292,11 @@ def hr_save_month_attendance():
             return jsonify({'success': False, 'error': 'कर्मचारी सापडला नाही'}), 404
         if not is_admin and (not caller_dept or emp.department != caller_dept):
             return jsonify({'success': False, 'error': 'अधिकृत प्रवेश नाही'}), 403
+        # Once a department submits an employee to the central office, that
+        # employee's input is locked for the department (admin can still edit).
+        if not is_admin and EmployeePaybillSubmission.query.filter_by(
+                emp_id=emp_id, month=month, status='submitted').first():
+            return jsonify({'success': False, 'error': 'हे कर्मचारी केंद्रीय कार्यालयाकडे पाठवले आहे — आता संपादन करता येणार नाही'}), 403
         try:
             year_i, month_i = int(month[:4]), int(month[5:7])
             days_in_month = calendar.monthrange(year_i, month_i)[1]
@@ -23387,6 +23395,10 @@ def hr_save_deductions():
                 continue
             # Department isolation: non-admin can only set deductions for own department employees
             if not is_admin and emp.department != caller_dept:
+                continue
+            # Locked once submitted to central office (admin can still edit)
+            if not is_admin and EmployeePaybillSubmission.query.filter_by(
+                    emp_id=emp_id, month=month, status='submitted').first():
                 continue
             epf, nkn, hra, other = numf(rec.get('epf')), numf(rec.get('nkn_loan')), numf(rec.get('hra')), numf(rec.get('other'))
             existing = EmployeeMonthlyDeduction.query.filter_by(emp_id=emp_id, month=month).first()

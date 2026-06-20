@@ -15627,12 +15627,12 @@
                                 <input type="month" class="form-control" style="width:auto;" id="hrDedMonth">
                                 <button class="btn btn-primary btn-sm" onclick="hrLoadDeductions()"><i class="fas fa-search me-1"></i>दाखवा</button>
                                 <button class="btn btn-success btn-sm" onclick="hrSaveDeductions()"><i class="fas fa-save me-1"></i>वजावट जतन करा</button>
-                                <button class="btn btn-warning btn-sm fw-bold" onclick="hrSubmitPaybills()"><i class="fas fa-paper-plane me-1"></i>केंद्रीय कार्यालयाकडे पाठवा</button>
+                                ${isAdmin ? '' : `<button class="btn btn-warning btn-sm fw-bold" onclick="hrSubmitPaybills()"><i class="fas fa-paper-plane me-1"></i>केंद्रीय कार्यालयाकडे पाठवा</button>`}
                             </div>
-                            <div class="small text-muted mb-2"><i class="fas fa-info-circle me-1"></i>ज्या कर्मचाऱ्यांचे पगार बिल केंद्रीय कार्यालयाकडे पाठवायचे आहे, त्यांच्या चेक बॉक्सवर क्लिक करा व "केंद्रीय कार्यालयाकडे पाठवा" दाबा.</div>
+                            ${isAdmin ? '' : `<div class="small text-muted mb-2"><i class="fas fa-info-circle me-1"></i>ज्या कर्मचाऱ्यांचे पगार बिल केंद्रीय कार्यालयाकडे पाठवायचे आहे, त्यांच्या चेक बॉक्सवर क्लिक करा व "केंद्रीय कार्यालयाकडे पाठवा" दाबा. एकदा पाठवल्यावर त्या कर्मचाऱ्याची माहिती संपादित करता येणार नाही.</div>`}
                             <div class="table-responsive">
                                 <table class="table table-bordered table-sm align-middle">
-                                    <thead class="table-dark"><tr><th style="width:38px;"><input type="checkbox" id="hrDedSelectAll" onclick="hrDedToggleAll(this)" title="सर्व निवडा"></th><th>Emp ID</th><th>नाव</th><th>विभाग</th><th>EPF वजावट</th><th>NKN कर्ज</th><th>घरभाडे (HRA)</th><th>इतर वजावट</th><th>एकूण</th><th>स्थिती</th></tr></thead>
+                                    <thead class="table-dark"><tr>${isAdmin ? '' : `<th style="width:38px;"><input type="checkbox" id="hrDedSelectAll" onclick="hrDedToggleAll(this)" title="सर्व निवडा"></th>`}<th>Emp ID</th><th>नाव</th><th>विभाग</th><th>EPF वजावट</th><th>NKN कर्ज</th><th>घरभाडे (HRA)</th><th>इतर वजावट</th><th>एकूण</th><th>स्थिती</th></tr></thead>
                                     <tbody id="hrDedBody"><tr><td colspan="10" class="text-center text-muted">महिना निवडून "दाखवा" दाबा</td></tr></tbody>
                                 </table>
                             </div>
@@ -15768,21 +15768,26 @@
             const dept = HR_IS_ADMIN ? (f?f.value:'ALL') : HR_DEPT;
             fetch('/api/hr/deductions?department='+encodeURIComponent(dept)+'&month='+encodeURIComponent(month)).then(r=>r.json()).then(d=>{
                 const b=document.getElementById('hrDedBody');
+                const isAdmin = !!HR_IS_ADMIN;
+                const cols = isAdmin ? 9 : 10;
                 const sa=document.getElementById('hrDedSelectAll'); if(sa) sa.checked=false;
-                if(!d.success){ b.innerHTML='<tr><td colspan="10" class="text-center text-danger">त्रुटी</td></tr>'; return; }
-                if(!d.rows.length){ b.innerHTML='<tr><td colspan="10" class="text-center text-muted">कर्मचारी नाही</td></tr>'; return; }
+                if(!d.success){ b.innerHTML='<tr><td colspan="'+cols+'" class="text-center text-danger">त्रुटी</td></tr>'; return; }
+                if(!d.rows.length){ b.innerHTML='<tr><td colspan="'+cols+'" class="text-center text-muted">कर्मचारी नाही</td></tr>'; return; }
                 b.innerHTML = d.rows.map(r=>{
                     const tot=(Number(r.epf)||0)+(Number(r.nkn_loan)||0)+(Number(r.hra)||0)+(Number(r.other)||0);
                     const status = r.submitted
                         ? '<span class="badge bg-success"><i class="fas fa-check me-1"></i>पाठवले</span>'
                         : '<span class="badge bg-secondary">प्रलंबित</span>';
+                    // Department can no longer edit once submitted; admin can always edit.
+                    const lock = (!isAdmin && r.submitted) ? 'disabled' : '';
+                    const pickCell = isAdmin ? '' : `<td class="text-center"><input type="checkbox" class="hr-ded-pick" ${r.submitted?'checked disabled':''}></td>`;
                     return `<tr data-emp="${esc(r.emp_id)}" data-dept="${esc(r.department)}" data-submitted="${r.submitted?'1':'0'}">
-                        <td class="text-center"><input type="checkbox" class="hr-ded-pick" ${r.submitted?'checked':''}></td>
+                        ${pickCell}
                         <td>${esc(r.emp_id)}</td><td>${esc(r.employee_name)}</td><td>${esc(deptLabel(r.department))}</td>
-                        <td><input type="number" min="0" class="form-control form-control-sm hr-ded-epf" style="width:100px;" value="${r.epf||0}" oninput="hrDedRowTotal(this)"></td>
-                        <td><input type="number" min="0" class="form-control form-control-sm hr-ded-nkn" style="width:100px;" value="${r.nkn_loan||0}" oninput="hrDedRowTotal(this)"></td>
-                        <td><input type="number" min="0" class="form-control form-control-sm hr-ded-hra" style="width:100px;" value="${r.hra||0}" oninput="hrDedRowTotal(this)"></td>
-                        <td><input type="number" min="0" class="form-control form-control-sm hr-ded-other" style="width:100px;" value="${r.other||0}" oninput="hrDedRowTotal(this)"></td>
+                        <td><input type="number" min="0" class="form-control form-control-sm hr-ded-epf" style="width:100px;" value="${r.epf||0}" oninput="hrDedRowTotal(this)" ${lock}></td>
+                        <td><input type="number" min="0" class="form-control form-control-sm hr-ded-nkn" style="width:100px;" value="${r.nkn_loan||0}" oninput="hrDedRowTotal(this)" ${lock}></td>
+                        <td><input type="number" min="0" class="form-control form-control-sm hr-ded-hra" style="width:100px;" value="${r.hra||0}" oninput="hrDedRowTotal(this)" ${lock}></td>
+                        <td><input type="number" min="0" class="form-control form-control-sm hr-ded-other" style="width:100px;" value="${r.other||0}" oninput="hrDedRowTotal(this)" ${lock}></td>
                         <td class="hr-ded-total fw-bold">${fmtAmt(tot)}</td>
                         <td class="hr-ded-status text-center">${status}</td>
                     </tr>`;
@@ -15949,6 +15954,7 @@
             if(el) el.textContent='हजर: '+present+'    गैरहजर: '+(cells.length-present)+'    एकूण दिवस: '+cells.length;
         }
         window.hrToggleDay = function(cell){
+            if(window._hrAttLocked){ return; }
             const on = cell.dataset.on==='1';
             const mark = cell.querySelector('.hr-cal-mark');
             if(on){ cell.dataset.on='0'; cell.style.background='#fff'; cell.style.borderColor='#ccc'; if(mark) mark.textContent=''; }
@@ -15966,8 +15972,13 @@
             fetch('/api/hr/attendance/month?emp_id='+encodeURIComponent(empId)+'&month='+encodeURIComponent(month)).then(r=>r.json()).then(d=>{
                 if(!d.success){ if(cal) cal.innerHTML='<div class="text-danger">'+(d.error||'त्रुटी')+'</div>'; if(box) box.style.display='none'; return; }
                 const y=parseInt(month.slice(0,4),10), m0=parseInt(month.slice(5,7),10)-1;
-                if(cal) cal.innerHTML = hrBuildCalendar(y, m0, d.days_in_month||30, d.statuses||{});
-                if(box) box.style.display='flex';
+                const locked = (!HR_IS_ADMIN && d.submitted);
+                window._hrAttLocked = locked;
+                let calHtml = '';
+                if(locked){ calHtml = '<div class="alert alert-warning py-2 mb-2"><i class="fas fa-lock me-1"></i>हे कर्मचारी केंद्रीय कार्यालयाकडे पाठवले आहे — हजेरी संपादित करता येणार नाही.</div>'; }
+                if(cal) cal.innerHTML = calHtml + hrBuildCalendar(y, m0, d.days_in_month||30, d.statuses||{});
+                if(locked && cal){ cal.querySelectorAll('.hr-cal-day').forEach(c=>{ c.style.cursor='not-allowed'; c.style.opacity='0.75'; }); }
+                if(box) box.style.display = locked ? 'none' : 'flex';
                 hrUpdateAttSummary();
             }).catch(()=>{ if(cal) cal.innerHTML='<div class="text-danger">लोड करता आले नाही</div>'; });
         };
