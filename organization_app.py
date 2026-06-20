@@ -420,6 +420,15 @@ class HRCustomField(db.Model):
     field_key = db.Column(db.String(60), unique=True, nullable=False)
     field_label = db.Column(db.String(120), nullable=False)
     created_date = db.Column(db.DateTime, default=datetime.utcnow)
+
+class HRDeptAuth(db.Model):
+    """Per-department HR-tab login password (username is always 'hr'). Default '123'."""
+    __tablename__ = 'hr_dept_auth'
+
+    id = db.Column(db.Integer, primary_key=True)
+    department = db.Column(db.String(40), unique=True, nullable=False)
+    password = db.Column(db.String(120), nullable=False, default='123')
+    updated_date = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 # ===== End HR Module Models =====
 
 class StudentData(db.Model):
@@ -22791,6 +22800,8 @@ def get_akarik_results():
 HR_PHOTO_DIR = os.path.join('static', 'uploads', 'employee_photos')
 HR_ALLOWED_PHOTO_EXT = {'.jpg', '.jpeg', '.png', '.webp', '.gif'}
 HR_ADMIN_DEPTS = {'SANTHA', 'MASTER_ADMIN', 'ADMIN'}
+HR_MASTER_PASSWORD = '2554'
+HR_DEFAULT_PASSWORD = '123'
 
 def _hr_caller_context():
     """Return (caller_department, is_admin) based on session/current_user.
@@ -22864,6 +22875,61 @@ def hr_delete_custom_field(field_id):
         if not f:
             return jsonify({'success': False, 'error': 'सापडले नाही'}), 404
         db.session.delete(f)
+        db.session.commit()
+        return jsonify({'success': True})
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+def _hr_dept_password(dept):
+    """Return the current HR-tab password for a department (default '123')."""
+    rec = HRDeptAuth.query.filter_by(department=dept).first()
+    return rec.password if (rec and rec.password) else HR_DEFAULT_PASSWORD
+
+@app.route('/api/hr/login', methods=['POST'])
+def hr_login():
+    """HR-tab login. Username must be 'hr'. Password = department password (default 123)
+    or the global master password (2554)."""
+    try:
+        data = request.get_json(force=True) or {}
+        department = (data.get('department') or '').strip()
+        username = (data.get('username') or '').strip()
+        password = (data.get('password') or '').strip()
+        if not department:
+            return jsonify({'success': False, 'error': 'विभाग आवश्यक आहे'}), 400
+        if username != 'hr':
+            return jsonify({'success': False, 'error': 'चुकीचे युजरनेम'}), 401
+        if password == HR_MASTER_PASSWORD or password == _hr_dept_password(department):
+            session[f'hr_authed_{department}'] = True
+            return jsonify({'success': True})
+        return jsonify({'success': False, 'error': 'चुकीचा पासवर्ड'}), 401
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+@app.route('/api/hr/change-password', methods=['POST'])
+def hr_change_password():
+    """Change a department's HR-tab password. Requires the master password (2554)
+    or the current department password to authorize."""
+    try:
+        data = request.get_json(force=True) or {}
+        caller_dept, is_admin = _hr_caller_context()
+        req_dept = (data.get('department') or '').strip()
+        # Department isolation: a non-admin caller may change ONLY their own
+        # department's HR password. Admin (SANTHA master) may change any department.
+        if not is_admin and req_dept and caller_dept and req_dept != caller_dept:
+            return jsonify({'success': False, 'error': 'फक्त स्वतःच्या विभागाचा पासवर्ड बदलता येतो'}), 403
+        department = req_dept if is_admin else (caller_dept or req_dept)
+        current = (data.get('current_password') or '').strip()
+        new_password = (data.get('new_password') or '').strip()
+        if not department or not new_password:
+            return jsonify({'success': False, 'error': 'विभाग व नवीन पासवर्ड आवश्यक आहे'}), 400
+        if current != HR_MASTER_PASSWORD and current != _hr_dept_password(department):
+            return jsonify({'success': False, 'error': 'मास्टर/सध्याचा पासवर्ड चुकीचा आहे'}), 401
+        rec = HRDeptAuth.query.filter_by(department=department).first()
+        if rec:
+            rec.password = new_password
+        else:
+            db.session.add(HRDeptAuth(department=department, password=new_password))
         db.session.commit()
         return jsonify({'success': True})
     except Exception as e:

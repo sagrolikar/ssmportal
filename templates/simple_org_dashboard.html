@@ -1091,7 +1091,7 @@
                 {% endif %}
                 {% if department.code != 'SANTHA' %}
                 <li class="nav-item" role="presentation">
-                    <button class="nav-link" id="hr-module-tab" data-bs-toggle="tab" data-bs-target="#hr-content" type="button" role="tab" onclick="hrBuildModule('hrRoot','dept')">
+                    <button class="nav-link" id="hr-module-tab" data-bs-toggle="tab" data-bs-target="#hr-content" type="button" role="tab" onclick="hrEnter('hrRoot','dept')">
                         <i class="fas fa-users-cog"></i> मानव संसाधन
                     </button>
                 </li>
@@ -8765,6 +8765,29 @@
                             </div>
                         </div>
 
+                        <!-- HR (मानव संसाधन) Password Management -->
+                        <div class="row mb-3">
+                            <div class="col-md-12">
+                                <div class="card">
+                                    <div class="card-header text-white py-2" style="background:linear-gradient(135deg,#667eea,#764ba2);">
+                                        <h6 class="mb-0" style="font-size: 0.9rem;"><i class="fas fa-users-cog me-2"></i>मानव संसाधन (HR) पासवर्ड व्यवस्थापन / HR Password</h6>
+                                    </div>
+                                    <div class="card-body py-2">
+                                        <div class="alert alert-info py-1 px-2" style="font-size: 0.8rem;">
+                                            <i class="fas fa-info-circle me-1"></i>
+                                            HR टॅब लॉगिन — युजरनेम: <strong>hr</strong>, डीफॉल्ट पासवर्ड: <strong>123</strong>. पासवर्ड बदलण्यासाठी मास्टर किंवा सध्याचा पासवर्ड टाका.
+                                        </div>
+                                        <div class="row g-2 align-items-center">
+                                            <div class="col-md-4"><input type="password" id="hrPwCurrent" class="form-control form-control-sm" placeholder="मास्टर/सध्याचा पासवर्ड"></div>
+                                            <div class="col-md-4"><input type="password" id="hrPwNew" class="form-control form-control-sm" placeholder="नवीन पासवर्ड"></div>
+                                            <div class="col-md-4"><button class="btn btn-sm w-100 text-white" style="background:linear-gradient(135deg,#667eea,#764ba2);border:none;" onclick="hrAdminChangePassword()"><i class="fas fa-key me-1"></i>HR पासवर्ड बदला</button></div>
+                                        </div>
+                                        <div id="hrPwMsg" class="mt-1" style="font-size: 0.8rem;"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
                         <div class="row mb-3">
                             <div class="col-md-6">
                                 <div class="card">
@@ -15379,6 +15402,58 @@
         }
         function deptLabel(code){ const d=HR_DEPTS.find(x=>x.code===code); return d?d.label:code; }
 
+        // ---------- HR tab login gate (non-admin departments) ----------
+        window.hrEnter = function(rootId, mode){
+            if(mode === 'admin'){ hrBuildModule(rootId, mode); return; }
+            if(sessionStorage.getItem('hr_authed_' + HR_DEPT) === '1'){ hrBuildModule(rootId, mode); return; }
+            hrRenderLogin(rootId, mode);
+        };
+        function hrRenderLogin(rootId, mode){
+            const root = document.getElementById(rootId);
+            if(!root) return;
+            root.innerHTML = `
+            <div class="d-flex justify-content-center py-4">
+              <div style="max-width:420px;width:100%;border-radius:16px;overflow:hidden;box-shadow:0 12px 35px rgba(0,0,0,0.15);border:1px solid #e3e8f0;">
+                <div style="background:linear-gradient(135deg,#667eea 0%,#764ba2 100%);color:#fff;padding:22px;text-align:center;">
+                    <i class="fas fa-users-cog fa-2x mb-2"></i>
+                    <h5 class="mb-0">मानव संसाधन लॉगिन / HR Login</h5>
+                    <small style="opacity:0.85;">${esc(deptLabel(HR_DEPT))}</small>
+                </div>
+                <div style="background:#fff;padding:24px;">
+                    <div class="mb-3"><label class="form-label fw-semibold">युजरनेम / Username</label><input type="text" class="form-control" id="hrLoginUser" placeholder="hr" autocomplete="off"></div>
+                    <div class="mb-3"><label class="form-label fw-semibold">पासवर्ड / Password</label><input type="password" class="form-control" id="hrLoginPass" placeholder="••••" onkeydown="if(event.key==='Enter'){hrDoLogin('${rootId}','${mode}');}"></div>
+                    <div id="hrLoginMsg" class="text-danger mb-2" style="font-size:0.85rem;"></div>
+                    <button class="btn w-100 text-white" style="background:linear-gradient(135deg,#667eea,#764ba2);border:none;" onclick="hrDoLogin('${rootId}','${mode}')"><i class="fas fa-sign-in-alt me-1"></i>प्रवेश करा / Login</button>
+                </div>
+              </div>
+            </div>`;
+        }
+        window.hrDoLogin = function(rootId, mode){
+            const u = (document.getElementById('hrLoginUser')||{}).value || '';
+            const p = (document.getElementById('hrLoginPass')||{}).value || '';
+            const msg = document.getElementById('hrLoginMsg');
+            fetch('/api/hr/login', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({department: HR_DEPT, username: u.trim(), password: p})})
+                .then(r=>r.json()).then(d=>{
+                    if(d.success){ sessionStorage.setItem('hr_authed_' + HR_DEPT, '1'); hrBuildModule(rootId, mode); }
+                    else if(msg){ msg.textContent = d.error || 'लॉगिन अयशस्वी'; }
+                }).catch(()=>{ if(msg) msg.textContent = 'लॉगिन करता आले नाही'; });
+        };
+        // Change a department's HR-tab password (from the प्रशासन tab)
+        window.hrAdminChangePassword = function(){
+            const cur = (document.getElementById('hrPwCurrent')||{}).value || '';
+            const nw = (document.getElementById('hrPwNew')||{}).value || '';
+            const msg = document.getElementById('hrPwMsg');
+            if(!nw.trim()){ if(msg){ msg.className='mt-1 text-danger'; msg.textContent='नवीन पासवर्ड टाका'; } return; }
+            fetch('/api/hr/change-password', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({department: window.HR_DEPT, current_password: cur, new_password: nw})})
+                .then(r=>r.json()).then(d=>{
+                    if(d.success){
+                        if(msg){ msg.className='mt-1 text-success'; msg.textContent='✅ HR पासवर्ड यशस्वीरित्या बदलला!'; }
+                        const c=document.getElementById('hrPwCurrent'), n=document.getElementById('hrPwNew');
+                        if(c) c.value=''; if(n) n.value='';
+                    } else if(msg){ msg.className='mt-1 text-danger'; msg.textContent = d.error || 'बदल अयशस्वी'; }
+                }).catch(()=>{ if(msg){ msg.className='mt-1 text-danger'; msg.textContent='बदल करता आले नाही'; } });
+        };
+
         // ---------- build the full module HTML into a root container ----------
         window.hrBuildModule = function(rootId, mode){
             const root = document.getElementById(rootId);
@@ -15418,48 +15493,60 @@
                 <!-- PROFILE -->
                 <div class="tab-pane fade show active" id="hrProfilePane" role="tabpanel">
                     ${adminFilterHtml}
-                    <button class="btn btn-primary mb-3" onclick="hrToggle('hrFormBox')"><i class="fas fa-user-plus me-1"></i>नवीन कर्मचारी नोंदवा</button>
-                    <div id="hrFormBox" class="card card-body mb-4" style="display:none;">
+                    <button class="btn btn-primary mb-3" onclick="hrToggle('hrFormBox')" style="background:linear-gradient(135deg,#667eea,#764ba2);border:none;box-shadow:0 4px 12px rgba(102,126,234,0.4);"><i class="fas fa-user-plus me-1"></i>नवीन कर्मचारी नोंदवा / Add Employee</button>
+                    <div id="hrFormBox" class="mb-4" style="display:none;border-radius:14px;overflow:hidden;box-shadow:0 10px 30px rgba(0,0,0,0.12);border:1px solid #e3e8f0;">
+                        <div style="background:linear-gradient(135deg,#667eea 0%,#764ba2 100%);color:#fff;padding:14px 20px;">
+                            <h5 class="mb-0"><i class="fas fa-id-card-alt me-2"></i>कर्मचारी नोंदणी फॉर्म / Employee Registration Form</h5>
+                        </div>
+                        <div style="background:linear-gradient(180deg,#f8f9ff 0%,#ffffff 100%);padding:22px;">
                         <form id="hrEmployeeForm" onsubmit="return false;">
+                            <div class="hr-sec-head" style="display:flex;align-items:center;gap:8px;margin-bottom:14px;padding:8px 12px;border-left:5px solid #667eea;background:#eef1ff;border-radius:6px;"><i class="fas fa-user text-primary"></i><strong style="color:#3b3b8f;">वैयक्तिक माहिती / Personal Information</strong></div>
                             <div class="row">
                                 <div class="col-md-3 text-center mb-3">
-                                    <label class="form-label d-block">पासपोर्ट फोटो</label>
-                                    <img id="hrPhotoPreview" src="" alt="फोटो" style="width:110px;height:130px;object-fit:cover;border:2px solid #ddd;border-radius:6px;background:#f8f9fa;display:block;margin:0 auto 8px;">
+                                    <label class="form-label d-block fw-bold" style="color:#5a3d9e;">पासपोर्ट फोटो / Photo</label>
+                                    <img id="hrPhotoPreview" src="" alt="फोटो" style="width:110px;height:130px;object-fit:cover;border:3px solid #667eea;border-radius:8px;background:#f0f2ff;display:block;margin:0 auto 8px;box-shadow:0 3px 8px rgba(102,126,234,0.3);">
                                     <input type="file" class="form-control form-control-sm" id="hrPhoto" accept="image/*" onchange="hrPreviewPhoto(this)">
-                                    <small class="text-muted">Emp ID आपोआप तयार होईल</small>
+                                    <small class="text-muted">Emp ID आपोआप तयार होईल / Auto-generated</small>
                                 </div>
                                 <div class="col-md-9">
                                     <div class="row">
-                                        <div class="col-md-6"><div class="mb-3"><label class="form-label">कर्मचाऱ्याचे नाव *</label><input type="text" class="form-control" id="hrEmployeeName" required></div></div>
+                                        <div class="col-md-6"><div class="mb-3"><label class="form-label fw-semibold">कर्मचाऱ्याचे नाव / Employee Name *</label><input type="text" class="form-control" id="hrEmployeeName" required></div></div>
                                         <div class="col-md-6">${deptFieldHtml}</div>
-                                        <div class="col-md-6"><div class="mb-3"><label class="form-label">लिंग</label><select class="form-control" id="hrGender"><option value="">निवडा</option><option value="Male">पुरुष</option><option value="Female">स्त्री</option><option value="Other">इतर</option></select></div></div>
-                                        <div class="col-md-6"><div class="mb-3"><label class="form-label">जन्मतारीख</label><input type="date" class="form-control" id="hrDob"></div></div>
-                                        <div class="col-md-6"><div class="mb-3"><label class="form-label">संपर्क क्रमांक</label><input type="tel" class="form-control" id="hrContact" placeholder="10 अंकी"></div></div>
-                                        <div class="col-md-6"><div class="mb-3"><label class="form-label">ई-मेल</label><input type="email" class="form-control" id="hrEmail"></div></div>
+                                        <div class="col-md-6"><div class="mb-3"><label class="form-label fw-semibold">लिंग / Gender</label><select class="form-control" id="hrGender"><option value="">निवडा / Select</option><option value="Male">पुरुष / Male</option><option value="Female">स्त्री / Female</option><option value="Other">इतर / Other</option></select></div></div>
+                                        <div class="col-md-6"><div class="mb-3"><label class="form-label fw-semibold">जन्मतारीख / DOB</label><input type="date" class="form-control" id="hrDob"></div></div>
+                                        <div class="col-md-6"><div class="mb-3"><label class="form-label fw-semibold">संपर्क क्रमांक / Contact Number</label><input type="tel" class="form-control" id="hrContact" placeholder="10 अंकी / 10 digits"></div></div>
+                                        <div class="col-md-6"><div class="mb-3"><label class="form-label fw-semibold">ई-मेल / Email</label><input type="email" class="form-control" id="hrEmail"></div></div>
                                     </div>
                                 </div>
                             </div>
                             <div class="row">
-                                <div class="col-md-12"><div class="mb-3"><label class="form-label">सध्याचा पत्ता</label><textarea class="form-control" id="hrAddress" rows="2"></textarea></div></div>
-                                <div class="col-md-4"><div class="mb-3"><label class="form-label">युनिट / स्थान</label><input type="text" class="form-control" id="hrUnit"></div></div>
-                                <div class="col-md-4"><div class="mb-3"><label class="form-label">पदनाम</label><select class="form-control" id="hrDesignation"><option value="">निवडा</option>${DESIGNATIONS.map(d=>`<option value="${d}">${d}</option>`).join('')}</select></div></div>
-                                <div class="col-md-4"><div class="mb-3"><label class="form-label">नोकरीचा प्रकार</label><select class="form-control" id="hrEmpType"><option value="">निवडा</option><option value="Full-Time">पूर्णवेळ</option><option value="Contract">कंत्राटी</option><option value="Part-Time">अर्धवेळ</option></select></div></div>
-                                <div class="col-md-4"><div class="mb-3"><label class="form-label">स्थिती</label><select class="form-control" id="hrEmpStatus"><option value="Active">सक्रिय</option><option value="Inactive">निष्क्रिय</option></select></div></div>
-                                <div class="col-md-4"><div class="mb-3"><label class="form-label">रुजू दिनांक (DOJ)</label><input type="date" class="form-control" id="hrDoj"></div></div>
-                                <div class="col-md-4"><div class="mb-3"><label class="form-label">सोडल्याचा दिनांक (DOE)</label><input type="date" class="form-control" id="hrDoe"></div></div>
-                                <div class="col-md-4"><div class="mb-3"><label class="form-label">मासिक एकूण पगार (रु.)</label><input type="number" class="form-control" id="hrSalary"></div></div>
-                                <div class="col-md-4"><div class="mb-3"><label class="form-label">बँक नाव</label><input type="text" class="form-control" id="hrBankName"></div></div>
-                                <div class="col-md-4"><div class="mb-3"><label class="form-label">खाते क्रमांक</label><input type="text" class="form-control" id="hrAccount"></div></div>
-                                <div class="col-md-4"><div class="mb-3"><label class="form-label">IFSC कोड</label><input type="text" class="form-control" id="hrIfsc"></div></div>
-                                <div class="col-md-4"><div class="mb-3"><label class="form-label">आधार क्रमांक</label><input type="text" class="form-control" id="hrAadhaar"></div></div>
-                                <div class="col-md-4"><div class="mb-3"><label class="form-label">PAN</label><input type="text" class="form-control" id="hrPan"></div></div>
+                                <div class="col-md-12"><div class="mb-3"><label class="form-label fw-semibold">सध्याचा पत्ता / Current Address</label><textarea class="form-control" id="hrAddress" rows="2"></textarea></div></div>
+                            </div>
+                            <div class="hr-sec-head" style="display:flex;align-items:center;gap:8px;margin:6px 0 14px;padding:8px 12px;border-left:5px solid #11998e;background:#e7f7f4;border-radius:6px;"><i class="fas fa-briefcase" style="color:#11998e;"></i><strong style="color:#0c7268;">नोकरी माहिती / Employment Information</strong></div>
+                            <div class="row">
+                                <div class="col-md-4"><div class="mb-3"><label class="form-label fw-semibold">युनिट / स्थान / Unit / Location</label><input type="text" class="form-control" id="hrUnit"></div></div>
+                                <div class="col-md-4"><div class="mb-3"><label class="form-label fw-semibold">पदनाम / Designation</label><select class="form-control" id="hrDesignation"><option value="">निवडा / Select</option>${DESIGNATIONS.map(d=>`<option value="${d}">${d}</option>`).join('')}</select></div></div>
+                                <div class="col-md-4"><div class="mb-3"><label class="form-label fw-semibold">नोकरीचा प्रकार / Employment Type</label><select class="form-control" id="hrEmpType"><option value="">निवडा / Select</option><option value="Institutional">संस्था अंतर्गत कर्मचारी / Institutional</option><option value="Government Aided">शासन अनुदानित / Gov. Aided</option><option value="Project">प्रोजेक्ट / Project</option><option value="Contract">कंत्राटी / Contract</option><option value="Full-Time">पूर्ण वेळ / Full-Time</option><option value="Part-Time">पार्ट टाइम / Part-Time</option></select></div></div>
+                                <div class="col-md-4"><div class="mb-3"><label class="form-label fw-semibold">स्थिती / Status</label><select class="form-control" id="hrEmpStatus"><option value="Active">सक्रिय / Active</option><option value="Inactive">निष्क्रिय / Inactive</option></select></div></div>
+                                <div class="col-md-4"><div class="mb-3"><label class="form-label fw-semibold">रुजू दिनांक / DOJ</label><input type="date" class="form-control" id="hrDoj"></div></div>
+                                <div class="col-md-4"><div class="mb-3"><label class="form-label fw-semibold">सोडल्याचा दिनांक / DOL</label><input type="date" class="form-control" id="hrDoe"></div></div>
+                                <div class="col-md-4"><div class="mb-3"><label class="form-label fw-semibold">मासिक एकूण पगार (रु.) / Monthly Gross Salary</label><input type="number" class="form-control" id="hrSalary"></div></div>
+                            </div>
+                            <div class="hr-sec-head" style="display:flex;align-items:center;gap:8px;margin:6px 0 14px;padding:8px 12px;border-left:5px solid #f7971e;background:#fff5e6;border-radius:6px;"><i class="fas fa-university" style="color:#e08600;"></i><strong style="color:#b96b00;">बँक व ओळख / Bank & Identity</strong></div>
+                            <div class="row">
+                                <div class="col-md-4"><div class="mb-3"><label class="form-label fw-semibold">बँक नाव / Bank Name</label><input type="text" class="form-control" id="hrBankName"></div></div>
+                                <div class="col-md-4"><div class="mb-3"><label class="form-label fw-semibold">खाते क्रमांक / Account Number</label><input type="text" class="form-control" id="hrAccount"></div></div>
+                                <div class="col-md-4"><div class="mb-3"><label class="form-label fw-semibold">IFSC कोड / IFSC Code</label><input type="text" class="form-control" id="hrIfsc"></div></div>
+                                <div class="col-md-4"><div class="mb-3"><label class="form-label fw-semibold">आधार क्रमांक / Aadhaar Number</label><input type="text" class="form-control" id="hrAadhaar"></div></div>
+                                <div class="col-md-4"><div class="mb-3"><label class="form-label fw-semibold">PAN / PAN</label><input type="text" class="form-control" id="hrPan"></div></div>
                             </div>
                             <div id="hrCustomFieldInputs" class="row"></div>
                             <div class="text-end">
-                                <button type="button" class="btn btn-secondary" onclick="hrToggle('hrFormBox')"><i class="fas fa-times"></i> रद्द</button>
-                                <button type="button" class="btn btn-success" onclick="hrSubmitEmployee()"><i class="fas fa-save"></i> कर्मचारी नोंदवा</button>
+                                <button type="button" class="btn btn-secondary" onclick="hrToggle('hrFormBox')"><i class="fas fa-times"></i> रद्द / Cancel</button>
+                                <button type="button" class="btn btn-success" onclick="hrSubmitEmployee()" style="background:linear-gradient(135deg,#11998e,#38ef7d);border:none;box-shadow:0 4px 12px rgba(17,153,142,0.4);"><i class="fas fa-save"></i> कर्मचारी नोंदवा / Save</button>
                             </div>
                         </form>
+                        </div>
                     </div>
                     <div class="mb-2"><input type="text" class="form-control" id="hrEmpSearch" placeholder="नाव / पदनाम / विभाग शोधा" oninput="hrFilterTable()"></div>
                     <div class="table-responsive">
