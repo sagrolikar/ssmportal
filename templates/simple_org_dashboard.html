@@ -846,7 +846,7 @@
                         </button>
                     </li>
                     <li class="nav-item" role="presentation">
-                        <button class="nav-link ultra-compact-tab" id="hr-dept-tab" onclick="var _r=checkSanthaTabAccess('hr', event); setTimeout(function(){try{hrBuildModule('hrRootAdmin','admin');}catch(e){}}, 200); return _r;" type="button" role="tab" title="मानव संसाधन विभाग">
+                        <button class="nav-link ultra-compact-tab" id="hr-dept-tab" onclick="var _r=checkSanthaTabAccess('hr', event); setTimeout(function(){try{ensureHrAdminBuilt(0);}catch(e){}}, 200); return _r;" type="button" role="tab" title="मानव संसाधन विभाग">
                             <i class="fas fa-users"></i><br><small>मानव संसाधन</small>
                         </button>
                     </li>
@@ -15484,10 +15484,10 @@
                 : '';
 
             root.innerHTML = `
-            <ul class="nav nav-pills mb-3 flex-wrap" role="tablist" style="font-size:14px;">
-                <li class="nav-item"><button class="nav-link active" data-bs-toggle="pill" data-bs-target="#hrProfilePane" type="button"><i class="fas fa-id-card me-1"></i>कर्मचारी प्रोफाईल</button></li>
-                <li class="nav-item"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#hrSalaryPane" type="button"><i class="fas fa-money-check-alt me-1"></i>पगार व्यवस्थापन</button></li>
-                <li class="nav-item"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#hrAttendancePane" type="button"><i class="fas fa-calendar-check me-1"></i>हजेरी व्यवस्थापन</button></li>
+            <ul class="nav nav-pills mb-3 flex-wrap hr-pane-tabs" role="tablist" style="font-size:14px;">
+                <li class="nav-item"><button class="nav-link active" type="button" onclick="hrSwitchPane('hrProfilePane', this)"><i class="fas fa-id-card me-1"></i>कर्मचारी प्रोफाईल</button></li>
+                <li class="nav-item"><button class="nav-link" type="button" onclick="hrSwitchPane('hrSalaryPane', this)"><i class="fas fa-money-check-alt me-1"></i>पगार व्यवस्थापन</button></li>
+                <li class="nav-item"><button class="nav-link" type="button" onclick="hrSwitchPane('hrAttendancePane', this)"><i class="fas fa-calendar-check me-1"></i>हजेरी व्यवस्थापन</button></li>
             </ul>
             <div class="tab-content">
                 <!-- PROFILE -->
@@ -15658,6 +15658,36 @@
             return HR_IS_ADMIN ? (f ? f.value : 'ALL') : HR_DEPT;
         }
         window.hrToggle = function(id){ const el=document.getElementById(id); if(el) el.style.display = (el.style.display==='none'||!el.style.display)?'block':'none'; };
+        // Explicit sub-tab (pane) switcher — does NOT rely on Bootstrap's data-API,
+        // which is unreliable on the dynamically-injected HR module HTML.
+        window.hrSwitchPane = function(paneId, btn){
+            const pane = document.getElementById(paneId);
+            if(!pane) return;
+            const content = pane.parentElement; // the .tab-content wrapper
+            if(content){
+                content.querySelectorAll(':scope > .tab-pane').forEach(p=>{ p.classList.remove('show','active'); });
+            }
+            pane.classList.add('show','active');
+            const ul = btn ? btn.closest('ul') : null;
+            if(ul){ ul.querySelectorAll('.nav-link').forEach(b=> b.classList.remove('active')); }
+            if(btn){ btn.classList.add('active'); }
+        };
+        // Deterministically build the SANTHA admin HR module into #hrRootAdmin.
+        // Retries briefly in case the container/dependencies aren't ready on first entry.
+        window.ensureHrAdminBuilt = function(attempt){
+            attempt = attempt || 0;
+            const root = document.getElementById('hrRootAdmin');
+            if(!root || typeof hrBuildModule !== 'function'){
+                if(attempt < 6) setTimeout(function(){ ensureHrAdminBuilt(attempt+1); }, 150);
+                return;
+            }
+            if(!root.innerHTML.trim()){
+                try { hrBuildModule('hrRootAdmin', 'admin'); } catch(e){}
+                if(!root.innerHTML.trim() && attempt < 6){
+                    setTimeout(function(){ ensureHrAdminBuilt(attempt+1); }, 150);
+                }
+            }
+        };
         window.hrPreviewPhoto = function(input){ const img=document.getElementById('hrPhotoPreview'); if(input.files&&input.files[0]){ img.src=URL.createObjectURL(input.files[0]); } };
 
         // ---------- custom fields ----------
@@ -37293,6 +37323,15 @@ Check browser console for detailed logs.`);
             // Activate clicked button
             if (button) {
                 button.classList.add('active');
+            }
+
+            // Safety: if the employee-management pane is shown but its HR admin
+            // module hasn't been built yet (timing race on first entry), build it now.
+            if (tabId === 'employee-content') {
+                const adminRoot = document.getElementById('hrRootAdmin');
+                if (adminRoot && !adminRoot.innerHTML.trim() && typeof hrBuildModule === 'function') {
+                    try { hrBuildModule('hrRootAdmin', 'admin'); } catch (e) {}
+                }
             }
             
             console.log('✅ SANTHA HR tab switched successfully');

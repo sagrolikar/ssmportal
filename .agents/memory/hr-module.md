@@ -45,3 +45,9 @@ HR tab exists in every department dashboard (3 sub-tabs: कर्मचार�
 **Why:** A code review flagged that HR trusted client-supplied dept/pk. Fixed isolation server-side. The reviewer also flagged that `/dashboard?dept=X` sets the session without authentication — but that is the **entire app's existing access model** (every route trusts session dept set by direct department access). HR deliberately follows the same model; hardening global direct-access auth is an app-wide concern, intentionally out of scope given the user's strict STABILITY / "don't touch existing behavior" rules.
 
 **How to apply:** When adding HR endpoints, always go through `_hr_caller_context()`, force dept for non-admins, and gate cross-dept/admin actions on `is_admin`. Do not invent a new auth scheme — match the existing session model.
+
+## SANTHA admin HR module is dynamically injected — gotchas
+- The admin module HTML (the 3 inner pane-tabs कर्मचारी प्रोफाईल / पगार व्यवस्थापन / हजेरी व्यवस्थापन) is built at runtime via `hrBuildModule('hrRootAdmin','admin')` into a static `#hrRootAdmin` div inside the SANTHA `employee-content` pane.
+- **Do NOT use Bootstrap `data-bs-toggle="pill"` for these injected inner tabs** — it's unreliable on dynamically-injected HTML and made the 3 sub-tabs intermittently inactive. Use explicit onclick `hrSwitchPane(paneId, btn)` (manual `.show/.active` toggle scoped via `:scope > .tab-pane`), matching the existing `switchHRTab` pattern.
+- Build is made deterministic via `ensureHrAdminBuilt()` (retries if container/deps not ready) wired into the main `#hr-dept-tab`, plus a fallback build in `switchHRTab` when `employee-content` is shown with an empty `#hrRootAdmin`.
+- **Why:** user saw the SANTHA HR sub-tabs as inactive and the module sometimes not rendering. The root cause was timing + Bootstrap data-API on injected DOM, not the backend.
