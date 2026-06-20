@@ -15579,7 +15579,8 @@
                             </div>
                         </div>
                     </div>
-                    <!-- Paybill -->
+                    <!-- Paybill (SANTHA / accountant only — departments only enter input) -->
+                    <div id="hrPaybillSection" style="${isAdmin ? '' : 'display:none;'}">
                     <div class="d-flex align-items-center gap-2 mb-3 flex-wrap">
                         ${isAdmin ? `<label class="form-label mb-0 fw-bold">विभाग:</label><select class="form-select" style="width:auto;" id="hrSalaryDeptFilter"><option value="ALL">सर्व विभाग</option>${deptOptions('')}</select>` : ''}
                         <label class="form-label mb-0 fw-bold">महिना:</label>
@@ -15596,21 +15597,23 @@
                             <tfoot><tr class="table-warning fw-bold"><td colspan="12" class="text-end">एकूण देय:</td><td id="hrPaybillTotal">₹0</td><td colspan="2"></td></tr></tfoot>
                         </table>
                     </div>
+                    </div>
                 </div>
                 <!-- ATTENDANCE -->
                 <div class="tab-pane fade" id="hrAttendancePane" role="tabpanel">
                     <div class="d-flex align-items-center gap-2 mb-3 flex-wrap">
-                        ${isAdmin ? `<label class="form-label mb-0 fw-bold">विभाग:</label><select class="form-select" style="width:auto;" id="hrAttDeptFilter"><option value="ALL">सर्व विभाग</option>${deptOptions('')}</select>` : ''}
-                        <label class="form-label mb-0 fw-bold">तारीख:</label>
-                        <input type="date" class="form-control" style="width:auto;" id="hrAttDate">
-                        <button class="btn btn-primary btn-sm" onclick="hrLoadAttendance()"><i class="fas fa-search me-1"></i>हजेरी दाखवा</button>
-                        <button class="btn btn-success btn-sm" onclick="hrSaveAttendance()"><i class="fas fa-save me-1"></i>हजेरी जतन करा</button>
+                        ${isAdmin ? `<label class="form-label mb-0 fw-bold">विभाग:</label><select class="form-select" style="width:auto;" id="hrAttDeptFilter" onchange="hrPopulateAttEmployees()"><option value="ALL">सर्व विभाग</option>${deptOptions('')}</select>` : ''}
+                        <label class="form-label mb-0 fw-bold">कर्मचारी:</label>
+                        <select class="form-select" style="min-width:260px;width:auto;" id="hrAttEmpSelect" onchange="hrLoadMonthAttendance()"><option value="">कर्मचारी निवडा / Select employee</option></select>
+                        <label class="form-label mb-0 fw-bold">महिना:</label>
+                        <input type="month" class="form-control" style="width:auto;" id="hrAttMonth" onchange="hrLoadMonthAttendance()">
+                        <button class="btn btn-primary btn-sm" onclick="hrLoadMonthAttendance()"><i class="fas fa-search me-1"></i>दाखवा</button>
                     </div>
-                    <div class="table-responsive">
-                        <table class="table table-striped table-sm align-middle">
-                            <thead class="table-dark"><tr><th>Emp ID</th><th>नाव</th><th>विभाग</th><th>पदनाम</th><th>हजेरी</th></tr></thead>
-                            <tbody id="hrAttBody"><tr><td colspan="5" class="text-center text-muted">तारीख निवडून "हजेरी दाखवा" दाबा</td></tr></tbody>
-                        </table>
+                    <div class="alert alert-info py-2" style="font-size:13px;"><i class="fas fa-info-circle me-1"></i>हजर असलेल्या दिवसावर क्लिक करा (✓ दिसेल). गैरहजर दिवस रिकामे सोडा. / Click present days (a ✓ appears); leave absent days empty.</div>
+                    <div id="hrAttCalendar" class="mb-2"><div class="text-muted">कर्मचारी व महिना निवडा.</div></div>
+                    <div id="hrAttSaveBox" class="align-items-center gap-3" style="display:none;">
+                        <span id="hrAttSummary" class="fw-bold text-success"></span>
+                        <button class="btn btn-success btn-sm" onclick="hrSaveMonthAttendance()"><i class="fas fa-save me-1"></i>हजेरी जतन करा</button>
                     </div>
                     <!-- Monthly deductions -->
                     <div class="mt-4" style="border-radius:14px;overflow:hidden;box-shadow:0 8px 24px rgba(0,0,0,0.10);border:1px solid #e3e8f0;">
@@ -15640,7 +15643,7 @@
             const today = new Date();
             const ymd = today.toISOString().slice(0,10);
             const ym = ymd.slice(0,7);
-            const attDate = document.getElementById('hrAttDate'); if(attDate) attDate.value = ymd;
+            const am = document.getElementById('hrAttMonth'); if(am) am.value = ym;
             const pm = document.getElementById('hrPaybillMonth'); if(pm) pm.value = ym;
             const dm = document.getElementById('hrDedMonth'); if(dm) dm.value = ym;
 
@@ -15695,6 +15698,7 @@
                 HR_ROWS = (d.success && d.employees) ? d.employees : [];
                 hrRenderEmpTable(HR_ROWS);
                 hrPopulateSalaryEmployees();
+                hrPopulateAttEmployees();
             }).catch(()=>{ const b=document.getElementById('hrEmpTableBody'); if(b) b.innerHTML='<tr><td colspan="8" class="text-center text-danger">लोड करता आले नाही</td></tr>'; });
         };
 
@@ -15877,38 +15881,79 @@
             });
         };
 
-        // ---------- attendance ----------
-        window.hrLoadAttendance = function(){
-            const date=document.getElementById('hrAttDate').value || new Date().toISOString().slice(0,10);
-            const f=document.getElementById('hrAttDeptFilter');
-            const dept = HR_IS_ADMIN ? (f?f.value:'ALL') : HR_DEPT;
-            fetch('/api/hr/attendance?department='+encodeURIComponent(dept)+'&date='+encodeURIComponent(date)).then(r=>r.json()).then(d=>{
-                const b=document.getElementById('hrAttBody');
-                if(!d.success){ b.innerHTML='<tr><td colspan="5" class="text-center text-danger">त्रुटी</td></tr>'; return; }
-                if(!d.rows.length){ b.innerHTML='<tr><td colspan="5" class="text-center text-muted">कर्मचारी नाही</td></tr>'; return; }
-                b.innerHTML = d.rows.map(r=>{
-                    const st = r.status || 'present';
-                    return `<tr data-emp="${esc(r.emp_id)}" data-dept="${esc(r.department)}">
-                        <td>${esc(r.emp_id)}</td><td>${esc(r.employee_name)}</td><td>${esc(deptLabel(r.department))}</td><td>${esc(r.designation)}</td>
-                        <td><select class="form-select form-select-sm hr-att-status" style="width:auto;">
-                            <option value="present" ${st==='present'?'selected':''}>हजर</option>
-                            <option value="absent" ${st==='absent'?'selected':''}>गैरहजर</option>
-                            <option value="leave" ${st==='leave'?'selected':''}>रजा</option>
-                        </select></td>
-                    </tr>`;
-                }).join('');
-            });
+        // ---------- attendance (monthly calendar per employee) ----------
+        window.hrPopulateAttEmployees = function(){
+            const sel = document.getElementById('hrAttEmpSelect');
+            if(!sel) return;
+            let rows = HR_ROWS;
+            const df = document.getElementById('hrAttDeptFilter');
+            if(df && df.value && df.value.toUpperCase() !== 'ALL'){
+                rows = HR_ROWS.filter(e=> e.department === df.value);
+            }
+            const prev = sel.value;
+            sel.innerHTML = '<option value="">कर्मचारी निवडा / Select employee</option>' +
+                rows.map(e=>`<option value="${esc(e.emp_id)}">${esc(e.emp_id)} - ${esc(e.employee_name)} (${esc(deptLabel(e.department))})</option>`).join('');
+            if(prev && rows.some(e=> String(e.emp_id)===String(prev))){ sel.value = prev; }
+            else {
+                const cal=document.getElementById('hrAttCalendar'); if(cal) cal.innerHTML='<div class="text-muted">कर्मचारी व महिना निवडा.</div>';
+                const box=document.getElementById('hrAttSaveBox'); if(box) box.style.display='none';
+            }
         };
-        window.hrSaveAttendance = function(){
-            const date=document.getElementById('hrAttDate').value || new Date().toISOString().slice(0,10);
-            const records=[];
-            document.querySelectorAll('#hrAttBody tr[data-emp]').forEach(tr=>{
-                const sel=tr.querySelector('.hr-att-status');
-                records.push({emp_id:tr.dataset.emp, department:tr.dataset.dept, status:sel?sel.value:'present'});
-            });
-            if(!records.length){ alert('प्रथम हजेरी दाखवा'); return; }
-            fetch('/api/hr/attendance',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({date:date,records:records})})
-                .then(r=>r.json()).then(d=>{ if(d.success) alert('हजेरी जतन झाली ('+d.saved+' कर्मचारी)'); else alert(d.error||'त्रुटी'); });
+        function hrBuildCalendar(year, month0, daysInMonth, statuses){
+            const wd=['र','सो','मं','बु','गु','शु','श'];
+            const first=new Date(year, month0, 1).getDay();
+            let html='<div style="display:grid;grid-template-columns:repeat(7,1fr);gap:6px;max-width:560px;">';
+            wd.forEach(d=> html+=`<div style="text-align:center;font-weight:bold;color:#667eea;padding:4px 0;">${d}</div>`);
+            for(let i=0;i<first;i++) html+='<div></div>';
+            for(let day=1; day<=daysInMonth; day++){
+                const present=(statuses[day]==='present');
+                html+=`<div class="hr-cal-day" data-day="${day}" data-on="${present?'1':'0'}" onclick="hrToggleDay(this)" style="cursor:pointer;border:1px solid ${present?'#11998e':'#ccc'};border-radius:8px;padding:8px 4px;text-align:center;user-select:none;background:${present?'#d4f7dd':'#fff'};">
+                    <div style="font-weight:bold;font-size:14px;">${day}</div>
+                    <div class="hr-cal-mark" style="font-size:16px;color:#11998e;min-height:20px;line-height:20px;">${present?'✓':''}</div>
+                </div>`;
+            }
+            html+='</div>';
+            return html;
+        }
+        function hrUpdateAttSummary(){
+            const cells=document.querySelectorAll('#hrAttCalendar .hr-cal-day');
+            let present=0; cells.forEach(c=>{ if(c.dataset.on==='1') present++; });
+            const el=document.getElementById('hrAttSummary');
+            if(el) el.textContent='हजर: '+present+'    गैरहजर: '+(cells.length-present)+'    एकूण दिवस: '+cells.length;
+        }
+        window.hrToggleDay = function(cell){
+            const on = cell.dataset.on==='1';
+            const mark = cell.querySelector('.hr-cal-mark');
+            if(on){ cell.dataset.on='0'; cell.style.background='#fff'; cell.style.borderColor='#ccc'; if(mark) mark.textContent=''; }
+            else { cell.dataset.on='1'; cell.style.background='#d4f7dd'; cell.style.borderColor='#11998e'; if(mark) mark.textContent='✓'; }
+            hrUpdateAttSummary();
+        };
+        window.hrLoadMonthAttendance = function(){
+            const sel=document.getElementById('hrAttEmpSelect');
+            const empId = sel && sel.value;
+            const cal=document.getElementById('hrAttCalendar');
+            const box=document.getElementById('hrAttSaveBox');
+            if(!empId){ if(cal) cal.innerHTML='<div class="text-muted">प्रथम कर्मचारी निवडा.</div>'; if(box) box.style.display='none'; return; }
+            const month=document.getElementById('hrAttMonth').value || new Date().toISOString().slice(0,7);
+            if(cal) cal.innerHTML='<div class="text-muted">लोड होत आहे...</div>';
+            fetch('/api/hr/attendance/month?emp_id='+encodeURIComponent(empId)+'&month='+encodeURIComponent(month)).then(r=>r.json()).then(d=>{
+                if(!d.success){ if(cal) cal.innerHTML='<div class="text-danger">'+(d.error||'त्रुटी')+'</div>'; if(box) box.style.display='none'; return; }
+                const y=parseInt(month.slice(0,4),10), m0=parseInt(month.slice(5,7),10)-1;
+                if(cal) cal.innerHTML = hrBuildCalendar(y, m0, d.days_in_month||30, d.statuses||{});
+                if(box) box.style.display='flex';
+                hrUpdateAttSummary();
+            }).catch(()=>{ if(cal) cal.innerHTML='<div class="text-danger">लोड करता आले नाही</div>'; });
+        };
+        window.hrSaveMonthAttendance = function(){
+            const sel=document.getElementById('hrAttEmpSelect');
+            const empId = sel && sel.value;
+            if(!empId){ alert('प्रथम कर्मचारी निवडा'); return; }
+            const month=document.getElementById('hrAttMonth').value || new Date().toISOString().slice(0,7);
+            const present_days=[];
+            document.querySelectorAll('#hrAttCalendar .hr-cal-day').forEach(c=>{ if(c.dataset.on==='1') present_days.push(parseInt(c.dataset.day,10)); });
+            fetch('/api/hr/attendance/month',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({emp_id:empId,month:month,present_days:present_days})})
+                .then(r=>r.json()).then(d=>{ if(d.success) alert('हजेरी जतन झाली (हजर: '+d.present+', गैरहजर: '+d.absent+')'); else alert(d.error||'त्रुटी'); })
+                .catch(()=>alert('सेव्ह करता आले नाही'));
         };
     })();
     </script>

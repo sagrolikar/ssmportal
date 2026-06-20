@@ -23220,6 +23220,98 @@ def hr_save_attendance():
         db.session.rollback()
         return jsonify({'success': False, 'error': str(e)}), 500
 
+@app.route('/api/hr/attendance/month', methods=['GET'])
+def hr_get_month_attendance():
+    """Get ONE employee's daily attendance for a whole month (calendar view).
+    Returns a {day:status} map plus days_in_month. Department-isolated."""
+    try:
+        import calendar
+        caller_dept, is_admin = _hr_caller_context()
+        emp_id = (request.args.get('emp_id') or '').strip()
+        month = (request.args.get('month') or datetime.now().strftime('%Y-%m')).strip()
+        if not emp_id:
+            return jsonify({'success': False, 'error': 'कर्मचारी निवडा'}), 400
+        emp = Employee.query.filter_by(emp_id=emp_id).first()
+        if not emp:
+            return jsonify({'success': False, 'error': 'कर्मचारी सापडला नाही'}), 404
+        if not is_admin and (not caller_dept or emp.department != caller_dept):
+            return jsonify({'success': False, 'error': 'अधिकृत प्रवेश नाही'}), 403
+        try:
+            year_i, month_i = int(month[:4]), int(month[5:7])
+            days_in_month = calendar.monthrange(year_i, month_i)[1]
+        except Exception:
+            days_in_month = 30
+        recs = EmployeeAttendance.query.filter(
+            EmployeeAttendance.emp_id == emp_id,
+            EmployeeAttendance.date.like(f"{month}-%")
+        ).all()
+        statuses = {}
+        for r in recs:
+            try:
+                statuses[int(r.date[8:10])] = r.status
+            except Exception:
+                continue
+        return jsonify({'success': True, 'emp_id': emp_id, 'month': month,
+                        'employee_name': emp.employee_name, 'department': emp.department,
+                        'days_in_month': days_in_month, 'statuses': statuses})
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+@app.route('/api/hr/attendance/month', methods=['POST'])
+def hr_save_month_attendance():
+    """Save ONE employee's full-month attendance from the calendar.
+    Body: {emp_id, month, present_days:[1,2,...]}. Listed days = present,
+    every other day of the month = absent. Department-isolated."""
+    try:
+        import calendar
+        caller_dept, is_admin = _hr_caller_context()
+        data = request.get_json(force=True) or {}
+        emp_id = (data.get('emp_id') or '').strip()
+        month = (data.get('month') or datetime.now().strftime('%Y-%m')).strip()
+        present_days = data.get('present_days') or []
+        if not emp_id:
+            return jsonify({'success': False, 'error': 'कर्मचारी निवडा'}), 400
+        emp = Employee.query.filter_by(emp_id=emp_id).first()
+        if not emp:
+            return jsonify({'success': False, 'error': 'कर्मचारी सापडला नाही'}), 404
+        if not is_admin and (not caller_dept or emp.department != caller_dept):
+            return jsonify({'success': False, 'error': 'अधिकृत प्रवेश नाही'}), 403
+        try:
+            year_i, month_i = int(month[:4]), int(month[5:7])
+            days_in_month = calendar.monthrange(year_i, month_i)[1]
+        except Exception:
+            return jsonify({'success': False, 'error': 'चुकीचा महिना'}), 400
+        present_set = set()
+        for d in present_days:
+            try:
+                present_set.add(int(d))
+            except Exception:
+                continue
+        existing = {}
+        for r in EmployeeAttendance.query.filter(
+            EmployeeAttendance.emp_id == emp_id,
+            EmployeeAttendance.date.like(f"{month}-%")
+        ).all():
+            try:
+                existing[int(r.date[8:10])] = r
+            except Exception:
+                continue
+        for day in range(1, days_in_month + 1):
+            status = 'present' if day in present_set else 'absent'
+            rec = existing.get(day)
+            if rec:
+                rec.status = status
+                rec.department = emp.department
+            else:
+                db.session.add(EmployeeAttendance(emp_id=emp_id, department=emp.department,
+                                                  date=f"{month}-{day:02d}", status=status))
+        db.session.commit()
+        return jsonify({'success': True, 'present': len(present_set),
+                        'absent': days_in_month - len(present_set)})
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({'success': False, 'error': str(e)}), 500
+
 @app.route('/api/hr/deductions', methods=['GET'])
 def hr_get_deductions():
     """Get employees of a department with their monthly deductions for month=YYYY-MM."""
@@ -23298,15 +23390,14 @@ def hr_save_deductions():
 
 @app.route('/api/hr/paybill', methods=['GET'])
 def hr_paybill():
-    """Compute a monthly paybill for a department. month=YYYY-MM"""
+    """Compute a monthly paybill. SANTHA / accountant only — departments only
+    enter input (attendance, deductions, salary); the central office generates the bill."""
     try:
         import calendar
         caller_dept, is_admin = _hr_caller_context()
-        department = (request.args.get('department') or '').strip()
         if not is_admin:
-            if not caller_dept:
-                return jsonify({'success': False, 'error': 'अधिकृत प्रवेश नाही'}), 403
-            department = caller_dept
+            return jsonify({'success': False, 'error': 'पगार बिल फक्त मुख्य संस्था (लेखापाल) तयार करू शकते'}), 403
+        department = (request.args.get('department') or '').strip()
         month = (request.args.get('month') or datetime.now().strftime('%Y-%m')).strip()
         try:
             year_i, month_i = int(month[:4]), int(month[5:7])

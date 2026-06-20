@@ -26,6 +26,15 @@ HR tab exists in every department dashboard (3 sub-tabs: कर्मचार�
 - Monthly per-employee deductions (EPF, NKN loan, HRA, other) are entered in the हजेरी (attendance) tab, stored one row per emp+month. Paybill final payable = gross − absence_deduction − (epf+nkn_loan+hra+other).
 - **Note:** HRA (घरभाडे) is treated as a *deduction that reduces* payable, per the user's literal instruction — not as an added allowance. Revisit if the user later says HRA should be added.
 
+## Paybill is accountant-only (SANTHA), departments only input
+- Pay-bill GENERATION belongs to the central संस्था (SANTHA) accountant only; departments just enter input (attendance, deductions, salary/employment/bank). Enforced **server-side** (paybill route 403s non-admins) AND hidden in the UI (paybill section only rendered for isAdmin).
+- **Why:** user: "विभाग फक्त input add करून submit करतात, मुख्य संस्था card मधील लेखापाल pay bill generate करतात." UI-hide alone is not enough — must 403 on the backend too (architect caught this).
+
+## Attendance is a monthly per-employee calendar (not a per-date table)
+- हजेरी (attendance) tab: pick employee + month → a calendar grid of that month renders. Click a day to toggle PRESENT (✓); leave empty = ABSENT. Save writes the WHOLE month: clicked days present, every other day absent.
+- **Why:** user wanted to click each present date on a 1..N day calendar and leave absent days blank.
+- **Gotcha:** saving marks ALL unclicked days (incl. future days of the current month, Sundays, holidays) as absent → paybill deducts per-day for them. Intended workflow is to fill the calendar at/after month end. Flag to user if over-deduction shows up.
+
 **Why:** A code review flagged that HR trusted client-supplied dept/pk. Fixed isolation server-side. The reviewer also flagged that `/dashboard?dept=X` sets the session without authentication — but that is the **entire app's existing access model** (every route trusts session dept set by direct department access). HR deliberately follows the same model; hardening global direct-access auth is an app-wide concern, intentionally out of scope given the user's strict STABILITY / "don't touch existing behavior" rules.
 
 **How to apply:** When adding HR endpoints, always go through `_hr_caller_context()`, force dept for non-admins, and gate cross-dept/admin actions on `is_admin`. Do not invent a new auth scheme — match the existing session model.
