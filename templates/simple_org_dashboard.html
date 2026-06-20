@@ -15565,6 +15565,19 @@
                                     <div class="col-md-4"><div class="mb-3"><label class="form-label fw-semibold">सोडल्याचा दिनांक / DOL</label><input type="date" class="form-control" id="hrDoe"></div></div>
                                     <div class="col-md-4"><div class="mb-3"><label class="form-label fw-semibold">मासिक एकूण पगार (रु.) / Monthly Gross Salary</label><input type="number" class="form-control" id="hrSalary"></div></div>
                                 </div>
+                                <div class="hr-sec-head" style="display:flex;align-items:center;gap:8px;margin:6px 0 14px;padding:8px 12px;border-left:5px solid #2a5298;background:#eef3fb;border-radius:6px;"><i class="fas fa-coins" style="color:#2a5298;"></i><strong style="color:#1e3c72;">पगार रचना (पगार बिलासाठी) / Salary Structure (for Pay Bill)</strong></div>
+                                <div class="alert alert-light border py-2 mb-2" style="font-size:12px;"><i class="fas fa-info-circle me-1 text-primary"></i>ही रक्कम एकदाच भरा — दर महिना तीच राहते. फक्त वजावट दर महिना बदलते. / Set once — same every month; only deductions change monthly.</div>
+                                <div class="row">
+                                    <div class="col-md-3"><div class="mb-3"><label class="form-label fw-semibold">मूळ पगार / Salary</label><input type="number" min="0" class="form-control hr-pay-comp" id="hrBasicSalary" oninput="hrUpdatePayTotal()"></div></div>
+                                    <div class="col-md-3"><div class="mb-3"><label class="form-label fw-semibold">घरभाडे भत्ता / HRA</label><input type="number" min="0" class="form-control hr-pay-comp" id="hrSalHra" oninput="hrUpdatePayTotal()"></div></div>
+                                    <div class="col-md-3"><div class="mb-3"><label class="form-label fw-semibold">प्रवास भत्ता / CA</label><input type="number" min="0" class="form-control hr-pay-comp" id="hrSalCa" oninput="hrUpdatePayTotal()"></div></div>
+                                    <div class="col-md-3"><div class="mb-3"><label class="form-label fw-semibold">वैद्यकीय भत्ता / MA</label><input type="number" min="0" class="form-control hr-pay-comp" id="hrSalMa" oninput="hrUpdatePayTotal()"></div></div>
+                                    <div class="col-md-3"><div class="mb-3"><label class="form-label fw-semibold">शिक्षण भत्ता / EA</label><input type="number" min="0" class="form-control hr-pay-comp" id="hrSalEa" oninput="hrUpdatePayTotal()"></div></div>
+                                    <div class="col-md-3"><div class="mb-3"><label class="form-label fw-semibold">PAY एकूण / PAY Total</label><input type="text" class="form-control fw-bold bg-light" id="hrPayTotal" readonly></div></div>
+                                    <div class="col-md-3"><div class="mb-3"><label class="form-label fw-semibold">मालक EPF / Employer EPF</label><input type="number" min="0" class="form-control" id="hrEmployerEpf"></div></div>
+                                    <div class="col-md-3"><div class="mb-3"><label class="form-label fw-semibold">Admin Charges</label><input type="number" min="0" class="form-control" id="hrAdminCharges"></div></div>
+                                    <div class="col-md-3"><div class="mb-3"><label class="form-label fw-semibold">प्रोत्साहन / Incentives</label><input type="number" min="0" class="form-control" id="hrIncentives"></div></div>
+                                </div>
                                 <div class="hr-sec-head" style="display:flex;align-items:center;gap:8px;margin:6px 0 14px;padding:8px 12px;border-left:5px solid #f7971e;background:#fff5e6;border-radius:6px;"><i class="fas fa-university" style="color:#e08600;"></i><strong style="color:#b96b00;">बँक व ओळख / Bank & Identity</strong></div>
                                 <div class="row">
                                     <div class="col-md-4"><div class="mb-3"><label class="form-label fw-semibold">बँक नाव / Bank Name</label><input type="text" class="form-control" id="hrBankName"></div></div>
@@ -15586,17 +15599,9 @@
                         <label class="form-label mb-0 fw-bold">महिना:</label>
                         <input type="month" class="form-control" style="width:auto;" id="hrPaybillMonth">
                         <button class="btn btn-primary btn-sm" onclick="hrLoadPaybill()"><i class="fas fa-file-invoice-dollar me-1"></i>पगार बिल तयार करा</button>
-                        <button class="btn btn-outline-secondary btn-sm" onclick="window.print()"><i class="fas fa-print me-1"></i>प्रिंट</button>
+                        <button class="btn btn-outline-secondary btn-sm" onclick="hrPrintPaybill()"><i class="fas fa-print me-1"></i>प्रिंट (A4 आडवा)</button>
                     </div>
-                    <div class="table-responsive">
-                        <table class="table table-bordered table-sm align-middle">
-                            <thead class="table-dark"><tr>
-                                <th>Emp ID</th><th>नाव</th><th>विभाग</th><th>एकूण पगार</th><th>हजर</th><th>गैरहजर</th><th>गैरहजर वजावट</th><th>EPF</th><th>NKN कर्ज</th><th>घरभाडे</th><th>इतर</th><th>एकूण वजावट</th><th>देय रक्कम</th><th>बँक</th><th>खाते</th>
-                            </tr></thead>
-                            <tbody id="hrPaybillBody"><tr><td colspan="15" class="text-center text-muted">महिना निवडून "पगार बिल तयार करा" दाबा</td></tr></tbody>
-                            <tfoot><tr class="table-warning fw-bold"><td colspan="12" class="text-end">एकूण देय:</td><td id="hrPaybillTotal">₹0</td><td colspan="2"></td></tr></tfoot>
-                        </table>
-                    </div>
+                    <div id="hrPaybillReport"><div class="text-center text-muted p-4">महिना निवडून "पगार बिल तयार करा" दाबा</div></div>
                     </div>
                 </div>
                 <!-- ATTENDANCE -->
@@ -15629,11 +15634,17 @@
                                 <button class="btn btn-success btn-sm" onclick="hrSaveDeductions()"><i class="fas fa-save me-1"></i>वजावट जतन करा</button>
                                 ${isAdmin ? '' : `<button class="btn btn-warning btn-sm fw-bold" onclick="hrSubmitPaybills()"><i class="fas fa-paper-plane me-1"></i>केंद्रीय कार्यालयाकडे पाठवा</button>`}
                             </div>
+                            ${isAdmin ? `<div class="d-flex align-items-center gap-2 mb-3 flex-wrap p-2" style="background:#eef3fb;border-radius:8px;">
+                                <span class="fw-bold text-primary" style="font-size:13px;"><i class="fas fa-plus-circle me-1"></i>प्रसंगिक वजावट कॉलम (Event deduction) :</span>
+                                <input type="text" class="form-control form-control-sm" style="width:auto;" id="hrDedFieldLabel" placeholder="उदा. बाबासाहेब निधी">
+                                <button class="btn btn-outline-primary btn-sm" onclick="hrAddDeductionField()"><i class="fas fa-plus me-1"></i>जोडा</button>
+                                <span id="hrDedFieldChips" class="d-flex gap-1 flex-wrap"></span>
+                            </div>` : ''}
                             ${isAdmin ? '' : `<div class="small text-muted mb-2"><i class="fas fa-info-circle me-1"></i>ज्या कर्मचाऱ्यांचे पगार बिल केंद्रीय कार्यालयाकडे पाठवायचे आहे, त्यांच्या चेक बॉक्सवर क्लिक करा व "केंद्रीय कार्यालयाकडे पाठवा" दाबा. एकदा पाठवल्यावर त्या कर्मचाऱ्याची माहिती संपादित करता येणार नाही.</div>`}
                             <div class="table-responsive">
-                                <table class="table table-bordered table-sm align-middle">
-                                    <thead class="table-dark"><tr>${isAdmin ? '' : `<th style="width:38px;"><input type="checkbox" id="hrDedSelectAll" onclick="hrDedToggleAll(this)" title="सर्व निवडा"></th>`}<th>Emp ID</th><th>नाव</th><th>विभाग</th><th>EPF वजावट</th><th>NKN कर्ज</th><th>घरभाडे (HRA)</th><th>इतर वजावट</th><th>एकूण</th><th>स्थिती</th></tr></thead>
-                                    <tbody id="hrDedBody"><tr><td colspan="10" class="text-center text-muted">महिना निवडून "दाखवा" दाबा</td></tr></tbody>
+                                <table class="table table-bordered table-sm align-middle" style="font-size:12px;white-space:nowrap;">
+                                    <thead class="table-dark" id="hrDedHead"></thead>
+                                    <tbody id="hrDedBody"><tr><td colspan="14" class="text-center text-muted">महिना निवडून "दाखवा" दाबा</td></tr></tbody>
                                 </table>
                             </div>
                         </div>
@@ -15762,11 +15773,25 @@
             hrSetVal('hrDoj', e.date_of_joining);
             hrSetVal('hrDoe', e.date_of_leaving);
             hrSetVal('hrSalary', e.monthly_gross_salary);
+            hrSetVal('hrBasicSalary', e.basic_salary);
+            hrSetVal('hrSalHra', e.sal_hra);
+            hrSetVal('hrSalCa', e.sal_ca);
+            hrSetVal('hrSalMa', e.sal_ma);
+            hrSetVal('hrSalEa', e.sal_ea);
+            hrSetVal('hrEmployerEpf', e.employer_epf);
+            hrSetVal('hrAdminCharges', e.admin_charges);
+            hrSetVal('hrIncentives', e.incentives);
             hrSetVal('hrBankName', e.bank_name);
             hrSetVal('hrAccount', e.account_number);
             hrSetVal('hrIfsc', e.ifsc_code);
             hrSetVal('hrAadhaar', e.aadhaar_number);
             hrSetVal('hrPan', e.pan);
+            hrUpdatePayTotal();
+        };
+        window.hrUpdatePayTotal = function(){
+            const v=id=>{ const el=document.getElementById(id); return el?(Number(el.value)||0):0; };
+            const t=v('hrBasicSalary')+v('hrSalHra')+v('hrSalCa')+v('hrSalMa')+v('hrSalEa');
+            const out=document.getElementById('hrPayTotal'); if(out) out.value=fmtAmt(t);
         };
         window.hrSaveSalaryInfo = function(){
             const sel = document.getElementById('hrSalaryEmpSelect');
@@ -15780,6 +15805,14 @@
                 date_of_joining: document.getElementById('hrDoj').value,
                 date_of_leaving: document.getElementById('hrDoe').value,
                 monthly_gross_salary: document.getElementById('hrSalary').value,
+                basic_salary: document.getElementById('hrBasicSalary').value,
+                sal_hra: document.getElementById('hrSalHra').value,
+                sal_ca: document.getElementById('hrSalCa').value,
+                sal_ma: document.getElementById('hrSalMa').value,
+                sal_ea: document.getElementById('hrSalEa').value,
+                employer_epf: document.getElementById('hrEmployerEpf').value,
+                admin_charges: document.getElementById('hrAdminCharges').value,
+                incentives: document.getElementById('hrIncentives').value,
                 bank_name: document.getElementById('hrBankName').value,
                 account_number: document.getElementById('hrAccount').value,
                 ifsc_code: document.getElementById('hrIfsc').value,
@@ -15792,32 +15825,78 @@
         };
 
         // ---------- monthly deductions ----------
+        // Standard deduction columns (order matches PAY BILL REPORT image)
+        const HR_DED_COLS = [
+            {key:'epf', label:'EPF'},
+            {key:'lic', label:'LIC'},
+            {key:'micro_lic', label:'Micro LIC'},
+            {key:'staff_advance', label:'Staff Advance'},
+            {key:'sam_charges', label:'SAM Charges'},
+            {key:'ssm_mess', label:'SSM Mess'},
+            {key:'calender', label:'Calender'},
+            {key:'nkn_loan', label:'KKN Loan'},
+            {key:'general_donation', label:'General Donation'},
+            {key:'pt', label:'P.T.'}
+        ];
+        let HR_DED_CUSTOM = [];   // [{field_key, field_label}]
+        window.hrLoadDeductionFieldChips = function(){
+            const box=document.getElementById('hrDedFieldChips'); if(!box) return;
+            box.innerHTML = HR_DED_CUSTOM.map(c=>`<span class="badge bg-primary d-inline-flex align-items-center" style="font-size:12px;">${esc(c.field_label)}<i class="fas fa-times ms-1" style="cursor:pointer;" onclick="hrDeleteDeductionField('${esc(c.field_key)}')"></i></span>`).join('');
+        };
+        window.hrAddDeductionField = function(){
+            const inp=document.getElementById('hrDedFieldLabel');
+            const label=(inp && inp.value || '').trim();
+            if(!label){ alert('कॉलमचे नाव टाका'); return; }
+            fetch('/api/hr/deduction-fields',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({field_label:label})})
+                .then(r=>r.json()).then(d=>{ if(d.success){ if(inp) inp.value=''; hrLoadDeductions(); } else alert(d.error||'त्रुटी'); })
+                .catch(()=>alert('जोडता आले नाही'));
+        };
+        window.hrDeleteDeductionField = function(key){
+            if(!confirm('हा प्रसंगिक वजावट कॉलम काढायचा?')) return;
+            fetch('/api/hr/deduction-fields/'+encodeURIComponent(key),{method:'DELETE'})
+                .then(r=>r.json()).then(d=>{ if(d.success){ hrLoadDeductions(); } else alert(d.error||'त्रुटी'); })
+                .catch(()=>alert('काढता आले नाही'));
+        };
         window.hrLoadDeductions = function(){
             const month=document.getElementById('hrDedMonth').value || new Date().toISOString().slice(0,7);
             const f=document.getElementById('hrDedDeptFilter');
             const dept = HR_IS_ADMIN ? (f?f.value:'ALL') : HR_DEPT;
             fetch('/api/hr/deductions?department='+encodeURIComponent(dept)+'&month='+encodeURIComponent(month)).then(r=>r.json()).then(d=>{
+                const head=document.getElementById('hrDedHead');
                 const b=document.getElementById('hrDedBody');
                 const isAdmin = !!HR_IS_ADMIN;
-                const cols = isAdmin ? 9 : 10;
+                HR_DED_CUSTOM = d.custom_fields || [];
+                hrLoadDeductionFieldChips();
+                const allCols = HR_DED_COLS.concat(HR_DED_CUSTOM.map(c=>({key:c.field_key, label:c.field_label, custom:true})));
+                const cols = (isAdmin?0:1) + 4 + allCols.length + 2;
+                // Build header
+                if(head){
+                    head.innerHTML = '<tr>'
+                        + (isAdmin?'':`<th style="width:34px;"><input type="checkbox" id="hrDedSelectAll" onclick="hrDedToggleAll(this)" title="सर्व निवडा"></th>`)
+                        + '<th>Emp ID</th><th>नाव</th><th>विभाग</th>'
+                        + allCols.map(c=>`<th>${esc(c.label)}</th>`).join('')
+                        + '<th>एकूण</th><th>स्थिती</th></tr>';
+                }
                 const sa=document.getElementById('hrDedSelectAll'); if(sa) sa.checked=false;
                 if(!d.success){ b.innerHTML='<tr><td colspan="'+cols+'" class="text-center text-danger">त्रुटी</td></tr>'; return; }
                 if(!d.rows.length){ b.innerHTML='<tr><td colspan="'+cols+'" class="text-center text-muted">कर्मचारी नाही</td></tr>'; return; }
                 b.innerHTML = d.rows.map(r=>{
-                    const tot=(Number(r.epf)||0)+(Number(r.nkn_loan)||0)+(Number(r.hra)||0)+(Number(r.other)||0);
+                    const extra = r.extra || {};
+                    let tot=0;
+                    allCols.forEach(c=>{ tot += Number(c.custom ? (extra[c.key]||0) : (r[c.key]||0))||0; });
                     const status = r.submitted
                         ? '<span class="badge bg-success"><i class="fas fa-check me-1"></i>पाठवले</span>'
                         : '<span class="badge bg-secondary">प्रलंबित</span>';
-                    // Department can no longer edit once submitted; admin can always edit.
                     const lock = (!isAdmin && r.submitted) ? 'disabled' : '';
                     const pickCell = isAdmin ? '' : `<td class="text-center"><input type="checkbox" class="hr-ded-pick" ${r.submitted?'checked disabled':''}></td>`;
+                    const inputs = allCols.map(c=>{
+                        const val = c.custom ? (extra[c.key]||0) : (r[c.key]||0);
+                        return `<td><input type="number" min="0" class="form-control form-control-sm hr-ded-in" data-key="${esc(c.key)}" data-custom="${c.custom?'1':'0'}" style="width:90px;" value="${val}" oninput="hrDedRowTotal(this)" ${lock}></td>`;
+                    }).join('');
                     return `<tr data-emp="${esc(r.emp_id)}" data-dept="${esc(r.department)}" data-submitted="${r.submitted?'1':'0'}">
                         ${pickCell}
                         <td>${esc(r.emp_id)}</td><td>${esc(r.employee_name)}</td><td>${esc(deptLabel(r.department))}</td>
-                        <td><input type="number" min="0" class="form-control form-control-sm hr-ded-epf" style="width:100px;" value="${r.epf||0}" oninput="hrDedRowTotal(this)" ${lock}></td>
-                        <td><input type="number" min="0" class="form-control form-control-sm hr-ded-nkn" style="width:100px;" value="${r.nkn_loan||0}" oninput="hrDedRowTotal(this)" ${lock}></td>
-                        <td><input type="number" min="0" class="form-control form-control-sm hr-ded-hra" style="width:100px;" value="${r.hra||0}" oninput="hrDedRowTotal(this)" ${lock}></td>
-                        <td><input type="number" min="0" class="form-control form-control-sm hr-ded-other" style="width:100px;" value="${r.other||0}" oninput="hrDedRowTotal(this)" ${lock}></td>
+                        ${inputs}
                         <td class="hr-ded-total fw-bold">${fmtAmt(tot)}</td>
                         <td class="hr-ded-status text-center">${status}</td>
                     </tr>`;
@@ -15825,14 +15904,14 @@
             });
         };
         window.hrDedToggleAll = function(master){
-            document.querySelectorAll('#hrDedBody .hr-ded-pick').forEach(cb=>{ cb.checked = master.checked; });
+            document.querySelectorAll('#hrDedBody .hr-ded-pick').forEach(cb=>{ if(!cb.disabled) cb.checked = master.checked; });
         };
         window.hrSubmitPaybills = function(){
             const month=document.getElementById('hrDedMonth').value || new Date().toISOString().slice(0,7);
             const emp_ids=[];
             document.querySelectorAll('#hrDedBody tr[data-emp]').forEach(tr=>{
                 const cb=tr.querySelector('.hr-ded-pick');
-                if(cb && cb.checked) emp_ids.push(tr.dataset.emp);
+                if(cb && cb.checked && !cb.disabled) emp_ids.push(tr.dataset.emp);
             });
             if(!emp_ids.length){ alert('प्रथम कर्मचारी निवडा (चेक बॉक्स क्लिक करा)'); return; }
             if(!confirm(emp_ids.length+' कर्मचाऱ्यांचे पगार बिल केंद्रीय कार्यालयाकडे पाठवायचे? आधी वजावट जतन केली असल्याची खात्री करा.')) return;
@@ -15845,21 +15924,20 @@
         };
         window.hrDedRowTotal = function(inp){
             const tr=inp.closest('tr'); if(!tr) return;
-            const v=c=>Number(tr.querySelector(c).value)||0;
-            const tot=v('.hr-ded-epf')+v('.hr-ded-nkn')+v('.hr-ded-hra')+v('.hr-ded-other');
+            let tot=0;
+            tr.querySelectorAll('.hr-ded-in').forEach(el=>{ tot += Number(el.value)||0; });
             const cell=tr.querySelector('.hr-ded-total'); if(cell) cell.textContent=fmtAmt(tot);
         };
         window.hrSaveDeductions = function(){
             const month=document.getElementById('hrDedMonth').value || new Date().toISOString().slice(0,7);
             const records=[];
             document.querySelectorAll('#hrDedBody tr[data-emp]').forEach(tr=>{
-                records.push({
-                    emp_id: tr.dataset.emp,
-                    epf: Number(tr.querySelector('.hr-ded-epf').value)||0,
-                    nkn_loan: Number(tr.querySelector('.hr-ded-nkn').value)||0,
-                    hra: Number(tr.querySelector('.hr-ded-hra').value)||0,
-                    other: Number(tr.querySelector('.hr-ded-other').value)||0
+                const rec={ emp_id: tr.dataset.emp, extra:{} };
+                tr.querySelectorAll('.hr-ded-in').forEach(el=>{
+                    const key=el.dataset.key, val=Number(el.value)||0;
+                    if(el.dataset.custom==='1') rec.extra[key]=val; else rec[key]=val;
                 });
+                records.push(rec);
             });
             if(!records.length){ alert('प्रथम वजावट दाखवा'); return; }
             fetch('/api/hr/deductions',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({month:month,records:records})})
@@ -15924,23 +16002,121 @@
         };
 
         // ---------- paybill ----------
+        const HR_PAY_COLS = [
+            {key:'salary', label:'Salary'}, {key:'hra', label:'HRA'}, {key:'ca', label:'CA'},
+            {key:'ma', label:'MA'}, {key:'ea', label:'EA'}, {key:'pay_total', label:'Total', strong:true}
+        ];
+        const HR_EMP_COLS = [
+            {key:'employer_epf', label:'Employer EPF'}, {key:'admin_charges', label:'Admin Charges'},
+            {key:'incentives', label:'Incentives'}, {key:'cost_total', label:'TOTAL', strong:true}
+        ];
         window.hrLoadPaybill = function(){
             const month=document.getElementById('hrPaybillMonth').value || new Date().toISOString().slice(0,7);
             const f=document.getElementById('hrSalaryDeptFilter');
             const dept = HR_IS_ADMIN ? (f?f.value:'ALL') : HR_DEPT;
+            const box=document.getElementById('hrPaybillReport');
+            box.innerHTML='<div class="text-center text-muted p-4"><i class="fas fa-spinner fa-spin me-2"></i>तयार करत आहे...</div>';
             fetch('/api/hr/paybill?department='+encodeURIComponent(dept)+'&month='+encodeURIComponent(month)).then(r=>r.json()).then(d=>{
-                const b=document.getElementById('hrPaybillBody');
-                if(!d.success){ b.innerHTML='<tr><td colspan="15" class="text-center text-danger">त्रुटी</td></tr>'; return; }
-                if(!d.rows.length){ b.innerHTML='<tr><td colspan="15" class="text-center text-muted">कर्मचारी नाही</td></tr>'; document.getElementById('hrPaybillTotal').textContent='₹0'; return; }
-                b.innerHTML = d.rows.map(r=>`<tr>
-                    <td>${esc(r.emp_id)}</td><td>${esc(r.employee_name)}</td><td>${esc(deptLabel(r.department))}</td>
-                    <td>${fmtAmt(r.gross)}</td><td>${r.present}</td><td>${r.absent}</td><td>${fmtAmt(r.absence_deduction)}</td>
-                    <td>${fmtAmt(r.epf)}</td><td>${fmtAmt(r.nkn_loan)}</td><td>${fmtAmt(r.hra)}</td><td>${fmtAmt(r.other)}</td>
-                    <td>${fmtAmt(r.deduction)}</td>
-                    <td><strong>${fmtAmt(r.payable)}</strong></td><td>${esc(r.bank_name)}</td><td>${esc(r.account_number)}</td>
-                </tr>`).join('');
-                document.getElementById('hrPaybillTotal').textContent = fmtAmt(d.total_payable);
-            });
+                if(!d.success){ box.innerHTML='<div class="text-center text-danger p-4">'+esc(d.error||'त्रुटी')+'</div>'; return; }
+                if(!d.rows.length){ box.innerHTML='<div class="text-center text-muted p-4">या महिन्यासाठी पाठवलेले पगार बिल नाही</div>'; return; }
+                box.innerHTML = hrBuildPaybillReport(d, month, dept);
+            }).catch(()=>{ box.innerHTML='<div class="text-center text-danger p-4">लोड करता आले नाही</div>'; });
+        };
+        function hrMonthLabel(ym){
+            const mn=['JANUARY','FEBRUARY','MARCH','APRIL','MAY','JUNE','JULY','AUGUST','SEPTEMBER','OCTOBER','NOVEMBER','DECEMBER'];
+            const p=(ym||'').split('-'); if(p.length<2) return ym||'';
+            return (mn[parseInt(p[1],10)-1]||'')+' '+p[0];
+        }
+        function hrBuildPaybillReport(d, month, dept){
+            const cf = d.custom_fields || [];
+            const dedCols = HR_DED_COLS.concat(cf.map(c=>({key:c.field_key, label:c.field_label, custom:true})));
+            const t = d.totals || {};
+            const deptName = (!dept || dept.toUpperCase()==='ALL') ? 'सर्व विभाग / ALL DEPARTMENTS' : deptLabel(dept);
+            // header groups
+            let head = '<thead>'
+                + '<tr>'
+                + '<th rowspan="2">Sr</th><th rowspan="2">Emp ID</th><th rowspan="2" class="hr-pb-name">Name of Employee</th>'
+                + `<th colspan="${HR_PAY_COLS.length}" class="hr-pb-grp">PAY</th>`
+                + `<th colspan="${HR_EMP_COLS.length}" class="hr-pb-grp">EMPLOYER CONTRIBUTION</th>`
+                + '<th rowspan="2">Total EPF</th>'
+                + `<th colspan="${dedCols.length}" class="hr-pb-grp">DEDUCTIONS</th>`
+                + '<th rowspan="2" class="hr-pb-grp">Deduction Total</th>'
+                + '<th rowspan="2" class="hr-pb-grp">NET PAYMENT</th>'
+                + '<th rowspan="2" class="hr-pb-sign">Signature</th>'
+                + '</tr><tr>'
+                + HR_PAY_COLS.map(c=>`<th>${esc(c.label)}</th>`).join('')
+                + HR_EMP_COLS.map(c=>`<th>${esc(c.label)}</th>`).join('')
+                + dedCols.map(c=>`<th>${esc(c.label)}</th>`).join('')
+                + '</tr></thead>';
+            let body = '<tbody>' + d.rows.map((r,i)=>{
+                const extra = r.extra || {};
+                return '<tr>'
+                    + `<td>${i+1}</td><td>${esc(r.emp_id)}</td><td class="hr-pb-name text-start">${esc(r.employee_name)}</td>`
+                    + HR_PAY_COLS.map(c=>`<td class="${c.strong?'fw-bold':''}">${fmtAmt(r[c.key]||0)}</td>`).join('')
+                    + HR_EMP_COLS.map(c=>`<td class="${c.strong?'fw-bold':''}">${fmtAmt(r[c.key]||0)}</td>`).join('')
+                    + `<td>${fmtAmt(r.total_epf||0)}</td>`
+                    + dedCols.map(c=>`<td>${fmtAmt(c.custom?(extra[c.key]||0):(r[c.key]||0))}</td>`).join('')
+                    + `<td class="fw-bold">${fmtAmt(r.ded_total||0)}</td>`
+                    + `<td class="fw-bold hr-pb-net">${fmtAmt(r.net_payment||0)}</td>`
+                    + '<td class="hr-pb-sign"></td>'
+                    + '</tr>';
+            }).join('') + '</tbody>';
+            const te = t.extra || {};
+            let foot = '<tfoot><tr class="hr-pb-totrow">'
+                + '<td colspan="3" class="text-end fw-bold">TOTAL</td>'
+                + HR_PAY_COLS.map(c=>`<td class="fw-bold">${fmtAmt(t[c.key]||0)}</td>`).join('')
+                + HR_EMP_COLS.map(c=>`<td class="fw-bold">${fmtAmt(t[c.key]||0)}</td>`).join('')
+                + `<td class="fw-bold">${fmtAmt(t.total_epf||0)}</td>`
+                + dedCols.map(c=>`<td class="fw-bold">${fmtAmt(c.custom?(te[c.key]||0):(t[c.key]||0))}</td>`).join('')
+                + `<td class="fw-bold">${fmtAmt(t.ded_total||0)}</td>`
+                + `<td class="fw-bold hr-pb-net">${fmtAmt(t.net_payment||0)}</td>`
+                + '<td class="hr-pb-sign"></td>'
+                + '</tr></tfoot>';
+            return `<div id="hrPaybillPrintArea" class="hr-pb-doc">
+                <div class="hr-pb-head">
+                    <div class="hr-pb-org">SANSKRITI SAMVARDHAN MANDAL, SHARADANAGAR-SAGROLI, DIST NANDED</div>
+                    <div class="hr-pb-dept">${esc(deptName)}</div>
+                    <div class="hr-pb-sub">PAY BILL REPORT &nbsp;&nbsp;|&nbsp;&nbsp; FOR THE MONTH OF ${esc(hrMonthLabel(month))}</div>
+                </div>
+                <div class="table-responsive">
+                    <table class="hr-pb-table">${head}${body}${foot}</table>
+                </div>
+                <div class="hr-pb-footer">
+                    <div>Prepared by: ____________________</div>
+                    <div>Checked by: ____________________</div>
+                    <div>Approved by: ____________________</div>
+                </div>
+            </div>`;
+        }
+        window.hrPrintPaybill = function(){
+            const area=document.getElementById('hrPaybillPrintArea');
+            if(!area){ alert('प्रथम पगार बिल तयार करा'); return; }
+            const w=window.open('','_blank');
+            w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Pay Bill Report</title>
+                <style>
+                @page { size: A4 landscape; margin: 8mm; }
+                *{ font-family:'Noto Sans Devanagari',Arial,sans-serif; box-sizing:border-box; }
+                body{ margin:0; color:#000; }
+                .hr-pb-head{ text-align:center; margin-bottom:8px; }
+                .hr-pb-org{ font-size:15px; font-weight:bold; }
+                .hr-pb-dept{ font-size:13px; font-weight:bold; margin-top:2px; }
+                .hr-pb-sub{ font-size:12px; margin-top:2px; }
+                table.hr-pb-table{ width:100%; border-collapse:collapse; font-size:9px; }
+                .hr-pb-table th,.hr-pb-table td{ border:1px solid #000; padding:2px 3px; text-align:center; }
+                .hr-pb-table th{ background:#e9e9e9; }
+                .hr-pb-grp{ background:#d0d8e8 !important; font-weight:bold; }
+                .hr-pb-name{ min-width:120px; }
+                .hr-pb-sign{ min-width:80px; }
+                .hr-pb-net{ background:#eaf7ea; }
+                .hr-pb-totrow td{ background:#fff3cd; }
+                .text-start{ text-align:left !important; }
+                .text-end{ text-align:right !important; }
+                .fw-bold{ font-weight:bold; }
+                .hr-pb-footer{ display:flex; justify-content:space-between; margin-top:24px; font-size:11px; }
+                </style></head><body>${area.outerHTML}</body></html>`);
+            w.document.close();
+            w.focus();
+            setTimeout(()=>{ w.print(); }, 400);
         };
 
         // ---------- attendance (monthly calendar per employee) ----------

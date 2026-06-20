@@ -359,6 +359,15 @@ class Employee(db.Model):
     date_of_joining = db.Column(db.String(20))
     date_of_leaving = db.Column(db.String(20))
     monthly_gross_salary = db.Column(db.Float, default=0)
+    # Salary structure (PAY components) — set once per employee, used by the pay bill
+    basic_salary = db.Column(db.Float, default=0)   # Salary
+    sal_hra = db.Column(db.Float, default=0)        # HRA
+    sal_ca = db.Column(db.Float, default=0)         # CA (Conveyance Allowance)
+    sal_ma = db.Column(db.Float, default=0)         # MA (Medical Allowance)
+    sal_ea = db.Column(db.Float, default=0)         # EA (Education Allowance)
+    employer_epf = db.Column(db.Float, default=0)   # Employer's Contribution to EPF
+    admin_charges = db.Column(db.Float, default=0)  # Admin Charges of EPF
+    incentives = db.Column(db.Float, default=0)     # Incentives if any
     bank_name = db.Column(db.String(120))
     account_number = db.Column(db.String(40))
     ifsc_code = db.Column(db.String(20))
@@ -391,6 +400,14 @@ class Employee(db.Model):
             'date_of_joining': self.date_of_joining or '',
             'date_of_leaving': self.date_of_leaving or '',
             'monthly_gross_salary': self.monthly_gross_salary or 0,
+            'basic_salary': self.basic_salary or 0,
+            'sal_hra': self.sal_hra or 0,
+            'sal_ca': self.sal_ca or 0,
+            'sal_ma': self.sal_ma or 0,
+            'sal_ea': self.sal_ea or 0,
+            'employer_epf': self.employer_epf or 0,
+            'admin_charges': self.admin_charges or 0,
+            'incentives': self.incentives or 0,
             'bank_name': self.bank_name or '',
             'account_number': self.account_number or '',
             'ifsc_code': self.ifsc_code or '',
@@ -431,8 +448,9 @@ class HRDeptAuth(db.Model):
     updated_date = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 
 class EmployeeMonthlyDeduction(db.Model):
-    """Per-employee, per-month deductions used in the salary paybill
-    (EPF, NKN loan, house rent allowance, other)."""
+    """Per-employee, per-month deductions used in the salary paybill.
+    Standard columns match the PAY BILL REPORT; nkn_loan stores KKN Loan.
+    extra_deductions holds central-office-added event fields (JSON: {field_key: amount})."""
     __tablename__ = 'hr_monthly_deductions'
 
     id = db.Column(db.Integer, primary_key=True)
@@ -440,14 +458,48 @@ class EmployeeMonthlyDeduction(db.Model):
     department = db.Column(db.String(30), nullable=False, index=True)
     month = db.Column(db.String(7), nullable=False)  # YYYY-MM
     epf = db.Column(db.Float, default=0)
-    nkn_loan = db.Column(db.Float, default=0)
-    hra = db.Column(db.Float, default=0)
-    other = db.Column(db.Float, default=0)
+    nkn_loan = db.Column(db.Float, default=0)        # KKN Loan
+    hra = db.Column(db.Float, default=0)             # legacy (kept, no longer used in bill)
+    other = db.Column(db.Float, default=0)           # legacy (kept, no longer used in bill)
+    lic = db.Column(db.Float, default=0)
+    micro_lic = db.Column(db.Float, default=0)
+    staff_advance = db.Column(db.Float, default=0)
+    sam_charges = db.Column(db.Float, default=0)
+    ssm_mess = db.Column(db.Float, default=0)
+    calender = db.Column(db.Float, default=0)
+    general_donation = db.Column(db.Float, default=0)
+    pt = db.Column(db.Float, default=0)              # P.T. (Professional Tax)
+    extra_deductions = db.Column(db.Text)            # JSON {field_key: amount} for event fields
     updated_date = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
     __table_args__ = (db.UniqueConstraint('emp_id', 'month', name='uq_hr_emp_month_ded'),)
 
+    def extra_dict(self):
+        try:
+            return json.loads(self.extra_deductions) if self.extra_deductions else {}
+        except Exception:
+            return {}
+
     def total(self):
-        return round((self.epf or 0) + (self.nkn_loan or 0) + (self.hra or 0) + (self.other or 0), 2)
+        std = ((self.epf or 0) + (self.nkn_loan or 0) + (self.lic or 0) + (self.micro_lic or 0)
+               + (self.staff_advance or 0) + (self.sam_charges or 0) + (self.ssm_mess or 0)
+               + (self.calender or 0) + (self.general_donation or 0) + (self.pt or 0))
+        extra = 0
+        for v in self.extra_dict().values():
+            try:
+                extra += float(v)
+            except Exception:
+                pass
+        return round(std + extra, 2)
+
+class HRDeductionField(db.Model):
+    """Central-office-defined event/occasional deduction fields (e.g. 'Babasaheb ...').
+    Departments fill these only when the central office has added them."""
+    __tablename__ = 'hr_deduction_fields'
+
+    id = db.Column(db.Integer, primary_key=True)
+    field_key = db.Column(db.String(60), unique=True, nullable=False)
+    field_label = db.Column(db.String(120), nullable=False)
+    created_date = db.Column(db.DateTime, default=datetime.utcnow)
 
 class EmployeePaybillSubmission(db.Model):
     """Marks that a department has sent an employee's monthly paybill input to the
@@ -776,6 +828,34 @@ with app.app_context():
                 print("✅ subjects unique constraint already includes department")
     except Exception as _mig_err:
         print(f"⚠️  subjects constraint migration skipped: {_mig_err}")
+
+    # ── Migration: HR pay-bill salary structure + expanded deduction columns ──
+    # Additive only (nullable, default 0). Safe for existing data — no deletion.
+    try:
+        from sqlalchemy import text as _text
+        _hr_cols = {
+            'hr_employees': [
+                'basic_salary', 'sal_hra', 'sal_ca', 'sal_ma', 'sal_ea',
+                'employer_epf', 'admin_charges', 'incentives',
+            ],
+            'hr_monthly_deductions': [
+                'lic', 'micro_lic', 'staff_advance', 'sam_charges', 'ssm_mess',
+                'calender', 'general_donation', 'pt',
+            ],
+        }
+        with db.engine.connect() as _conn:
+            for _tbl, _cols in _hr_cols.items():
+                for _c in _cols:
+                    _conn.execute(_text(
+                        f"ALTER TABLE {_tbl} ADD COLUMN IF NOT EXISTS {_c} DOUBLE PRECISION DEFAULT 0"
+                    ))
+            _conn.execute(_text(
+                "ALTER TABLE hr_monthly_deductions ADD COLUMN IF NOT EXISTS extra_deductions TEXT"
+            ))
+            _conn.commit()
+        print("✅ HR pay-bill salary/deduction columns ensured")
+    except Exception as _hr_mig_err:
+        print(f"⚠️  HR pay-bill migration skipped: {_hr_mig_err}")
 
 # AUTOMATIC BACKUP SYSTEM FUNCTIONS
 def trigger_auto_backup():
@@ -22913,6 +22993,60 @@ def hr_delete_custom_field(field_id):
         db.session.rollback()
         return jsonify({'success': False, 'error': str(e)}), 500
 
+@app.route('/api/hr/deduction-fields', methods=['GET'])
+def hr_get_deduction_fields():
+    """Central-office-defined event/occasional deduction fields (e.g. 'Babasaheb ...')."""
+    try:
+        fields = HRDeductionField.query.order_by(HRDeductionField.id.asc()).all()
+        return jsonify({'success': True, 'fields': [
+            {'id': f.id, 'field_key': f.field_key, 'field_label': f.field_label} for f in fields
+        ]})
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+@app.route('/api/hr/deduction-fields', methods=['POST'])
+def hr_add_deduction_field():
+    try:
+        _, is_admin = _hr_caller_context()
+        if not is_admin:
+            return jsonify({'success': False, 'error': 'फक्त मुख्य संस्था हे जोडू शकते'}), 403
+        data = request.get_json(force=True) or {}
+        label = (data.get('field_label') or '').strip()
+        if not label:
+            return jsonify({'success': False, 'error': 'field_label आवश्यक आहे'}), 400
+        base = re.sub(r'[^a-z0-9]+', '_', label.lower()).strip('_') or 'ded'
+        key = base
+        i = 1
+        while HRDeductionField.query.filter_by(field_key=key).first():
+            i += 1
+            key = f"{base}_{i}"
+        f = HRDeductionField(field_key=key, field_label=label)
+        db.session.add(f)
+        db.session.commit()
+        return jsonify({'success': True, 'id': f.id, 'field_key': f.field_key, 'field_label': f.field_label})
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+@app.route('/api/hr/deduction-fields/<field_key>', methods=['DELETE'])
+def hr_delete_deduction_field(field_key):
+    try:
+        _, is_admin = _hr_caller_context()
+        if not is_admin:
+            return jsonify({'success': False, 'error': 'फक्त मुख्य संस्था हे काढू शकते'}), 403
+        key = (field_key or '').strip()
+        f = HRDeductionField.query.filter_by(field_key=key).first()
+        if not f and key.isdigit():
+            f = HRDeductionField.query.get(int(key))
+        if not f:
+            return jsonify({'success': False, 'error': 'सापडले नाही'}), 404
+        db.session.delete(f)
+        db.session.commit()
+        return jsonify({'success': True})
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({'success': False, 'error': str(e)}), 500
+
 def _hr_dept_password(dept):
     """Return the current HR-tab password for a department (default '123')."""
     rec = HRDeptAuth.query.filter_by(department=dept).first()
@@ -23028,6 +23162,14 @@ def hr_create_employee():
             date_of_joining=form.get('date_of_joining', ''),
             date_of_leaving=form.get('date_of_leaving', ''),
             monthly_gross_salary=numf(form.get('monthly_gross_salary')),
+            basic_salary=numf(form.get('basic_salary')),
+            sal_hra=numf(form.get('sal_hra')),
+            sal_ca=numf(form.get('sal_ca')),
+            sal_ma=numf(form.get('sal_ma')),
+            sal_ea=numf(form.get('sal_ea')),
+            employer_epf=numf(form.get('employer_epf')),
+            admin_charges=numf(form.get('admin_charges')),
+            incentives=numf(form.get('incentives')),
             bank_name=form.get('bank_name', ''),
             account_number=form.get('account_number', ''),
             ifsc_code=form.get('ifsc_code', ''),
@@ -23112,6 +23254,15 @@ def hr_update_employee(emp_pk):
         emp.date_of_joining = (data.get('date_of_joining') or '').strip()
         emp.date_of_leaving = (data.get('date_of_leaving') or '').strip()
         emp.monthly_gross_salary = numf(data.get('monthly_gross_salary'))
+        # Salary structure (PAY components) — set once per employee
+        emp.basic_salary = numf(data.get('basic_salary'))
+        emp.sal_hra = numf(data.get('sal_hra'))
+        emp.sal_ca = numf(data.get('sal_ca'))
+        emp.sal_ma = numf(data.get('sal_ma'))
+        emp.sal_ea = numf(data.get('sal_ea'))
+        emp.employer_epf = numf(data.get('employer_epf'))
+        emp.admin_charges = numf(data.get('admin_charges'))
+        emp.incentives = numf(data.get('incentives'))
         # Bank & Identity
         emp.bank_name = (data.get('bank_name') or '').strip()
         emp.account_number = (data.get('account_number') or '').strip()
@@ -23350,21 +23501,25 @@ def hr_get_deductions():
         emps = q.order_by(Employee.id.asc()).all()
         ded_map = {d.emp_id: d for d in EmployeeMonthlyDeduction.query.filter_by(month=month).all()}
         submitted_set = {s.emp_id for s in EmployeePaybillSubmission.query.filter_by(month=month, status='submitted').all()}
+        custom_fields = [{'field_key': f.field_key, 'field_label': f.field_label}
+                         for f in HRDeductionField.query.order_by(HRDeductionField.id.asc()).all()]
+        std_keys = ['epf', 'lic', 'micro_lic', 'staff_advance', 'sam_charges',
+                    'ssm_mess', 'calender', 'nkn_loan', 'general_donation', 'pt']
         rows = []
         for e in emps:
             d = ded_map.get(e.emp_id)
-            rows.append({
+            row = {
                 'emp_id': e.emp_id,
                 'employee_name': e.employee_name,
                 'department': e.department,
                 'designation': e.designation or '',
-                'epf': (d.epf if d else 0) or 0,
-                'nkn_loan': (d.nkn_loan if d else 0) or 0,
-                'hra': (d.hra if d else 0) or 0,
-                'other': (d.other if d else 0) or 0,
                 'submitted': e.emp_id in submitted_set,
-            })
-        return jsonify({'success': True, 'month': month, 'rows': rows})
+            }
+            for k in std_keys:
+                row[k] = (getattr(d, k) if d else 0) or 0
+            row['extra'] = d.extra_dict() if d else {}
+            rows.append(row)
+        return jsonify({'success': True, 'month': month, 'rows': rows, 'custom_fields': custom_fields})
     except Exception as e:
         return jsonify({'success': False, 'error': str(e)}), 500
 
@@ -23400,14 +23555,25 @@ def hr_save_deductions():
             if not is_admin and EmployeePaybillSubmission.query.filter_by(
                     emp_id=emp_id, month=month, status='submitted').first():
                 continue
-            epf, nkn, hra, other = numf(rec.get('epf')), numf(rec.get('nkn_loan')), numf(rec.get('hra')), numf(rec.get('other'))
+            std_keys = ['epf', 'lic', 'micro_lic', 'staff_advance', 'sam_charges',
+                        'ssm_mess', 'calender', 'nkn_loan', 'general_donation', 'pt']
+            vals = {k: numf(rec.get(k)) for k in std_keys}
+            # custom event-field values (only keys defined by central office)
+            valid_keys = {f.field_key for f in HRDeductionField.query.all()}
+            extra_in = rec.get('extra') or {}
+            extra = {k: numf(v) for k, v in extra_in.items() if k in valid_keys}
             existing = EmployeeMonthlyDeduction.query.filter_by(emp_id=emp_id, month=month).first()
             if existing:
-                existing.epf, existing.nkn_loan, existing.hra, existing.other = epf, nkn, hra, other
+                for k, v in vals.items():
+                    setattr(existing, k, v)
+                existing.extra_deductions = json.dumps(extra, ensure_ascii=False) if extra else None
                 existing.department = emp.department
             else:
-                db.session.add(EmployeeMonthlyDeduction(emp_id=emp_id, department=emp.department,
-                                                         month=month, epf=epf, nkn_loan=nkn, hra=hra, other=other))
+                nd = EmployeeMonthlyDeduction(emp_id=emp_id, department=emp.department, month=month,
+                                              extra_deductions=json.dumps(extra, ensure_ascii=False) if extra else None)
+                for k, v in vals.items():
+                    setattr(nd, k, v)
+                db.session.add(nd)
             saved += 1
         db.session.commit()
         return jsonify({'success': True, 'saved': saved})
@@ -23467,56 +23633,91 @@ def hr_paybill():
             days_in_month = calendar.monthrange(year_i, month_i)[1]
         except Exception:
             days_in_month = 30
+        # By default the bill shows only employees the department has SUBMITTED to the
+        # central office. ?include_all=1 shows every active employee (preview).
+        include_all = (request.args.get('include_all') or '').strip() in ('1', 'true', 'yes')
         q = Employee.query.filter_by(is_active=True)
         if department and department.upper() != 'ALL':
             q = q.filter_by(department=department)
         emps = q.order_by(Employee.id.asc()).all()
         ded_map = {d.emp_id: d for d in EmployeeMonthlyDeduction.query.filter_by(month=month).all()}
+        submitted_set = {s.emp_id for s in EmployeePaybillSubmission.query.filter_by(
+            month=month, status='submitted').all()}
+        custom_fields = [{'field_key': f.field_key, 'field_label': f.field_label}
+                         for f in HRDeductionField.query.order_by(HRDeductionField.id.asc()).all()]
+        cf_keys = [c['field_key'] for c in custom_fields]
+        ded_keys = ['epf', 'lic', 'micro_lic', 'staff_advance', 'sam_charges',
+                    'ssm_mess', 'calender', 'nkn_loan', 'general_donation', 'pt']
+
+        def r2(x):
+            return round(float(x or 0), 2)
+
         rows = []
-        total_payable = 0
+        # running totals for the footer row
+        tot = {k: 0 for k in ['salary', 'hra', 'ca', 'ma', 'ea', 'pay_total',
+                              'employer_epf', 'admin_charges', 'incentives', 'cost_total',
+                              'total_epf', 'ded_total', 'net_payment']}
+        tot.update({k: 0 for k in ded_keys})
+        tot_extra = {k: 0 for k in cf_keys}
         for e in emps:
-            month_recs = EmployeeAttendance.query.filter(
-                EmployeeAttendance.emp_id == e.emp_id,
-                EmployeeAttendance.date.like(f"{month}-%")
-            ).all()
-            present = sum(1 for r in month_recs if r.status == 'present')
-            absent = sum(1 for r in month_recs if r.status == 'absent')
-            leave = sum(1 for r in month_recs if r.status == 'leave')
-            gross = e.monthly_gross_salary or 0
-            per_day = (gross / days_in_month) if days_in_month else 0
-            absence_deduction = round(per_day * absent, 2)
+            if not include_all and e.emp_id not in submitted_set:
+                continue
+            # PAY components (set once per employee); fall back to gross when unset
+            salary = r2(e.basic_salary)
+            hra_pay = r2(e.sal_hra)
+            ca = r2(e.sal_ca)
+            ma = r2(e.sal_ma)
+            ea = r2(e.sal_ea)
+            pay_total = r2(salary + hra_pay + ca + ma + ea)
+            if pay_total == 0 and (e.monthly_gross_salary or 0):
+                salary = r2(e.monthly_gross_salary)
+                pay_total = salary
+            employer_epf = r2(e.employer_epf)
+            admin_charges = r2(e.admin_charges)
+            incentives = r2(e.incentives)
+            cost_total = r2(pay_total + employer_epf + admin_charges + incentives)
+            # Deductions (entered monthly by department)
             d = ded_map.get(e.emp_id)
-            epf = (d.epf if d else 0) or 0
-            nkn_loan = (d.nkn_loan if d else 0) or 0
-            hra = (d.hra if d else 0) or 0
-            other = (d.other if d else 0) or 0
-            monthly_deduction = round(epf + nkn_loan + hra + other, 2)
-            deduction = round(absence_deduction + monthly_deduction, 2)
-            payable = round(gross - deduction, 2)
-            total_payable += payable
-            rows.append({
+            dvals = {k: r2(getattr(d, k)) if d else 0 for k in ded_keys}
+            extra = d.extra_dict() if d else {}
+            extra_vals = {k: r2(extra.get(k)) for k in cf_keys}
+            total_epf = r2(dvals['epf'] + employer_epf + admin_charges)  # informational
+            ded_total = r2(sum(dvals.values()) + sum(extra_vals.values()))
+            net_payment = r2(pay_total - ded_total)
+            row = {
                 'emp_id': e.emp_id,
                 'employee_name': e.employee_name,
                 'department': e.department,
                 'designation': e.designation or '',
-                'gross': gross,
-                'present': present,
-                'absent': absent,
-                'leave': leave,
-                'absence_deduction': absence_deduction,
-                'epf': epf,
-                'nkn_loan': nkn_loan,
-                'hra': hra,
-                'other': other,
-                'monthly_deduction': monthly_deduction,
-                'deduction': deduction,
-                'payable': payable,
+                'salary': salary, 'hra': hra_pay, 'ca': ca, 'ma': ma, 'ea': ea,
+                'pay_total': pay_total,
+                'employer_epf': employer_epf, 'admin_charges': admin_charges,
+                'incentives': incentives, 'cost_total': cost_total,
+                'total_epf': total_epf,
+                'ded_total': ded_total, 'net_payment': net_payment,
+                'extra': extra_vals,
                 'bank_name': e.bank_name or '',
                 'account_number': e.account_number or '',
                 'ifsc_code': e.ifsc_code or '',
-            })
-        return jsonify({'success': True, 'month': month, 'days_in_month': days_in_month,
-                        'rows': rows, 'total_payable': round(total_payable, 2)})
+            }
+            row.update(dvals)
+            rows.append(row)
+            # accumulate footer totals
+            tot['salary'] += salary; tot['hra'] += hra_pay; tot['ca'] += ca
+            tot['ma'] += ma; tot['ea'] += ea; tot['pay_total'] += pay_total
+            tot['employer_epf'] += employer_epf; tot['admin_charges'] += admin_charges
+            tot['incentives'] += incentives; tot['cost_total'] += cost_total
+            tot['total_epf'] += total_epf; tot['ded_total'] += ded_total
+            tot['net_payment'] += net_payment
+            for k in ded_keys:
+                tot[k] += dvals[k]
+            for k in cf_keys:
+                tot_extra[k] += extra_vals[k]
+        tot = {k: r2(v) for k, v in tot.items()}
+        tot['extra'] = {k: r2(v) for k, v in tot_extra.items()}
+        return jsonify({'success': True, 'month': month, 'department': department or 'ALL',
+                        'custom_fields': custom_fields, 'rows': rows, 'totals': tot,
+                        'total_payable': tot['net_payment']})
     except Exception as e:
         return jsonify({'success': False, 'error': str(e)}), 500
 # ======================= End HR (मानव संसाधन) Module Routes =======================

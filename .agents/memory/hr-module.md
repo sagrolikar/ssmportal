@@ -22,9 +22,13 @@ HR tab exists in every department dashboard (3 sub-tabs: कर्मचार�
 - नोकरी माहिती (Employment) + बँक व ओळख (Bank & Identity) + monthly gross salary are edited in the **पगार व्यवस्थापन (salary) tab** per-employee via an update endpoint (select employee → form populates from the loaded list → save). Create endpoint still tolerates/defaults those fields, so create never breaks if they are absent.
 - **Why:** user explicitly chose the two-step split (don't merge back into one create form).
 
-## Paybill deductions
-- Monthly per-employee deductions (EPF, NKN loan, HRA, other) are entered in the हजेरी (attendance) tab, stored one row per emp+month. Paybill final payable = gross − absence_deduction − (epf+nkn_loan+hra+other).
-- **Note:** HRA (घरभाडे) is treated as a *deduction that reduces* payable, per the user's literal instruction — not as an added allowance. Revisit if the user later says HRA should be added.
+## Pay bill structure (PAY BILL REPORT format)
+- Two kinds of money: (1) FIXED per-employee PAY structure set ONCE in the salary tab profile — Salary/HRA/CA/MA/EA + Employer EPF/Admin charges/Incentives; (2) DEDUCTIONS entered MONTHLY per emp+month by departments.
+- Standard monthly deduction columns (image order): EPF, LIC, Micro LIC, Staff Advance, SAM Charges, SSM Mess, Calender, KKN Loan (=`nkn_loan`), General Donation, P.T. Plus admin-defined "event" deduction columns (e.g. बाबासाहेब निधी) stored as JSON `extra_deductions` keyed by `field_key`.
+- Formulas (match the printed report): PAY Total = Salary+HRA+CA+MA+EA; Cost TOTAL = PAY Total + Employer EPF + Admin + Incentives; Total EPF (informational only) = emp EPF + Employer EPF + Admin; Deductions Total = sum(std + custom); **Net Payment = PAY Total − Deductions Total** (absence/attendance does NOT reduce net in this report).
+- **Why:** user confirmed PAY + employer amounts are fixed monthly (set once), only deductions change; HRA here is a PAY allowance (part of PAY Total), distinct from any deduction column.
+- Central report (`hrBuildPaybillReport`) is grouped-header (PAY | EMPLOYER | Total EPF | DEDUCTIONS | Deduction Total | NET | Signature), printed A4-landscape via `hrPrintPaybill` (new window). Header: "SANSKRITI SAMVARDHAN MANDAL, SHARADANAGAR-SAGROLI, DIST NANDED" + dept + "FOR THE MONTH OF".
+- **Contract gotcha:** deduction-field DELETE is keyed by `field_key` (the chips only carry field_key/label, not numeric id). Keep delete-by-key — frontend chips and backend route must agree on the identifier.
 
 ## Paybill is accountant-only (SANTHA), departments only input
 - Pay-bill GENERATION belongs to the central संस्था (SANTHA) accountant only; departments just enter input (attendance, deductions, salary/employment/bank). Enforced **server-side** (paybill route 403s non-admins) AND hidden in the UI (paybill section only rendered for isAdmin).
