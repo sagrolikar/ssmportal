@@ -16072,7 +16072,26 @@
                 + `<td class="fw-bold hr-pb-net">${fmtAmt(t.net_payment||0)}</td>`
                 + '<td class="hr-pb-sign"></td>'
                 + '</tr></tfoot>';
-            return `<div id="hrPaybillPrintArea" class="hr-pb-doc">
+            return `<style>
+                #hrPaybillPrintArea.hr-pb-doc{ border:2px solid #1e3c72; border-radius:8px; padding:16px; background:#fff; }
+                #hrPaybillPrintArea .hr-pb-head{ text-align:center; margin-bottom:10px; border-bottom:2px solid #1e3c72; padding-bottom:8px; }
+                #hrPaybillPrintArea .hr-pb-org{ font-size:16px; font-weight:bold; color:#1e3c72; }
+                #hrPaybillPrintArea .hr-pb-dept{ font-size:14px; font-weight:bold; margin-top:3px; }
+                #hrPaybillPrintArea .hr-pb-sub{ font-size:12px; margin-top:3px; color:#444; }
+                #hrPaybillPrintArea table.hr-pb-table{ width:100%; border-collapse:collapse; font-size:11px; }
+                #hrPaybillPrintArea .hr-pb-table th,#hrPaybillPrintArea .hr-pb-table td{ border:1px solid #444; padding:3px 5px; text-align:center; white-space:nowrap; }
+                #hrPaybillPrintArea .hr-pb-table th{ background:#e9eef7; color:#1e3c72; }
+                #hrPaybillPrintArea .hr-pb-grp{ background:#d0d8e8; font-weight:bold; }
+                #hrPaybillPrintArea .hr-pb-name{ min-width:130px; }
+                #hrPaybillPrintArea .hr-pb-sign{ min-width:90px; }
+                #hrPaybillPrintArea .hr-pb-net{ background:#eaf7ea; }
+                #hrPaybillPrintArea .hr-pb-totrow td{ background:#fff3cd; }
+                #hrPaybillPrintArea .text-start{ text-align:left !important; }
+                #hrPaybillPrintArea .text-end{ text-align:right !important; }
+                #hrPaybillPrintArea .fw-bold{ font-weight:bold; }
+                #hrPaybillPrintArea .hr-pb-footer{ display:flex; justify-content:space-between; margin-top:26px; font-size:12px; flex-wrap:wrap; gap:12px; }
+            </style>
+            <div id="hrPaybillPrintArea" class="hr-pb-doc">
                 <div class="hr-pb-head">
                     <div class="hr-pb-org">SANSKRITI SAMVARDHAN MANDAL, SHARADANAGAR-SAGROLI, DIST NANDED</div>
                     <div class="hr-pb-dept">${esc(deptName)}</div>
@@ -16086,6 +16105,9 @@
                     <div>Checked by: ____________________</div>
                     <div>Approved by: ____________________</div>
                 </div>
+            </div>
+            <div class="text-center mt-3 d-print-none">
+                <button class="btn btn-success" onclick="hrPrintPaybill()"><i class="fas fa-print me-2"></i>प्रिंट करा (A4 आडवा) / Print</button>
             </div>`;
         }
         window.hrPrintPaybill = function(){
