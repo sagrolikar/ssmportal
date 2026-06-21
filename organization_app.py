@@ -23546,7 +23546,17 @@ def hr_update_employee(emp_pk):
         emp.bank_name = (data.get('bank_name') or '').strip()
         emp.account_number = (data.get('account_number') or '').strip()
         emp.ifsc_code = (data.get('ifsc_code') or '').strip()
-        emp.aadhaar_number = (data.get('aadhaar_number') or '').strip()
+        aadhaar = (data.get('aadhaar_number') or '').strip()
+        if aadhaar:
+            if not re.fullmatch(r'\d{12}', aadhaar):
+                return jsonify({'success': False, 'error': 'आधार क्रमांक १२ अंकी असावा'}), 400
+            dup = Employee.query.filter(
+                Employee.aadhaar_number == aadhaar,
+                Employee.id != emp.id
+            ).first()
+            if dup:
+                return jsonify({'success': False, 'error': 'हा आधार क्रमांक आधीच नोंदवला आहे (' + (dup.emp_id or dup.employee_name or '') + ')'}), 400
+        emp.aadhaar_number = aadhaar
         emp.pan = (data.get('pan') or '').strip()
         db.session.commit()
         return jsonify({'success': True, 'employee': emp.to_dict()})

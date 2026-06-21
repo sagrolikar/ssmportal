@@ -15556,15 +15556,16 @@
                                     <div class="row">
                                         <div class="col-md-6"><div class="mb-3"><label class="form-label fw-semibold">कर्मचाऱ्याचे नाव / Employee Name *</label><input type="text" class="form-control" id="hrEmployeeName" required></div></div>
                                         <div class="col-md-6">${deptFieldHtml}</div>
-                                        <div class="col-md-6"><div class="mb-3"><label class="form-label fw-semibold">लिंग / Gender</label><select class="form-control" id="hrGender"><option value="">निवडा / Select</option><option value="Male">पुरुष / Male</option><option value="Female">स्त्री / Female</option><option value="Other">इतर / Other</option></select></div></div>
-                                        <div class="col-md-6"><div class="mb-3"><label class="form-label fw-semibold">जन्मतारीख / DOB</label><input type="date" class="form-control" id="hrDob"></div></div>
-                                        <div class="col-md-6"><div class="mb-3"><label class="form-label fw-semibold">संपर्क क्रमांक / Contact Number</label><input type="tel" class="form-control" id="hrContact" placeholder="10 अंकी / 10 digits"></div></div>
-                                        <div class="col-md-6"><div class="mb-3"><label class="form-label fw-semibold">ई-मेल / Email</label><input type="email" class="form-control" id="hrEmail"></div></div>
+                                        <div class="col-md-6"><div class="mb-3"><label class="form-label fw-semibold">लिंग / Gender *</label><select class="form-control" id="hrGender" required><option value="">निवडा / Select</option><option value="Male">पुरुष / Male</option><option value="Female">स्त्री / Female</option><option value="Other">इतर / Other</option></select></div></div>
+                                        <div class="col-md-6"><div class="mb-3"><label class="form-label fw-semibold">जन्मतारीख / DOB *</label><input type="date" class="form-control" id="hrDob" required onchange="hrCalcRetire()"><small id="hrDobMsg" class="text-danger" style="display:none;"></small></div></div>
+                                        <div class="col-md-6"><div class="mb-3"><label class="form-label fw-semibold">सेवानिवृत्ती दिनांक (वय ६० वर्षे) / Retirement</label><input type="date" class="form-control bg-light" id="hrRetire" readonly tabindex="-1"></div></div>
+                                        <div class="col-md-6"><div class="mb-3"><label class="form-label fw-semibold">संपर्क क्रमांक / Contact Number *</label><input type="tel" class="form-control" id="hrContact" maxlength="10" inputmode="numeric" placeholder="10 अंकी / 10 digits" oninput="this.value=this.value.replace(/[^0-9]/g,'').slice(0,10)"></div></div>
+                                        <div class="col-md-6"><div class="mb-3"><label class="form-label fw-semibold">ई-मेल / Email *</label><input type="email" class="form-control" id="hrEmail"></div></div>
                                     </div>
                                 </div>
                             </div>
                             <div class="row">
-                                <div class="col-md-12"><div class="mb-3"><label class="form-label fw-semibold">सध्याचा पत्ता / Current Address</label><textarea class="form-control" id="hrAddress" rows="2"></textarea></div></div>
+                                <div class="col-md-12"><div class="mb-3"><label class="form-label fw-semibold">सध्याचा पत्ता / Current Address *</label><textarea class="form-control" id="hrAddress" rows="2"></textarea></div></div>
                             </div>
                             <div class="alert alert-info py-2 mb-2" style="font-size:13px;"><i class="fas fa-info-circle me-1"></i>नोकरी माहिती, बँक व पगार माहिती <strong>पगार व्यवस्थापन</strong> टॅबमध्ये भरा / Fill Employment, Bank &amp; Salary details in the <strong>Salary Management</strong> tab.</div>
                             ${!isAdmin ? `
@@ -15646,7 +15647,7 @@
                                     <div class="col-md-4"><div class="mb-3"><label class="form-label fw-semibold">बँक नाव / Bank Name</label><input type="text" class="form-control" id="hrBankName"></div></div>
                                     <div class="col-md-4"><div class="mb-3"><label class="form-label fw-semibold">खाते क्रमांक / Account Number</label><input type="text" class="form-control" id="hrAccount"></div></div>
                                     <div class="col-md-4"><div class="mb-3"><label class="form-label fw-semibold">IFSC कोड / IFSC Code</label><input type="text" class="form-control" id="hrIfsc"></div></div>
-                                    <div class="col-md-4"><div class="mb-3"><label class="form-label fw-semibold">आधार क्रमांक / Aadhaar Number</label><input type="text" class="form-control" id="hrAadhaar"></div></div>
+                                    <div class="col-md-4"><div class="mb-3"><label class="form-label fw-semibold">आधार क्रमांक / Aadhaar Number</label><input type="text" class="form-control" id="hrAadhaar" maxlength="12" inputmode="numeric" placeholder="१२ अंकी / 12 digits" oninput="this.value=this.value.replace(/[^0-9]/g,'').slice(0,12)"></div></div>
                                     <div class="col-md-4"><div class="mb-3"><label class="form-label fw-semibold">PAN / PAN</label><input type="text" class="form-control" id="hrPan"></div></div>
                                 </div>
                                 <div class="text-end">
@@ -16047,7 +16048,7 @@
             hrSetVal('hrEmpType', e.employment_type);
             hrSetVal('hrEmpStatus', e.employment_status || 'Active');
             hrSetVal('hrDoj', e.date_of_joining);
-            hrSetVal('hrDoe', e.date_of_leaving);
+            hrSetVal('hrDoe', e.date_of_leaving || (e.dob ? hrRetireFromDob(e.dob) : ''));
             hrSetVal('hrSalary', e.monthly_gross_salary);
             hrSetVal('hrBasicSalary', e.basic_salary);
             hrSetVal('hrSalHra', e.sal_hra);
@@ -16073,6 +16074,8 @@
             const sel = document.getElementById('hrSalaryEmpSelect');
             const id = sel && sel.value;
             if(!id){ alert('प्रथम कर्मचारी निवडा'); return; }
+            const _aadhaar=(document.getElementById('hrAadhaar').value||'').trim();
+            if(_aadhaar && !/^[0-9]{12}$/.test(_aadhaar)){ alert('आधार क्रमांक १२ अंकी असावा'); return; }
             const payload = {
                 unit_location: document.getElementById('hrUnit').value,
                 sub_department: (document.getElementById('hrSubDept')||{}).value || '',
@@ -16317,19 +16320,59 @@
             if(!confirm('हा कर्मचारी प्रोफाईल कायमचा काढायचा?')) return;
             fetch('/api/hr/employee/'+id,{method:'DELETE'}).then(r=>r.json()).then(d=>{ if(d.success) hrLoadEmployees(); else alert(d.error||'त्रुटी'); });
         };
+        // Retirement date = DOB + 60 years (auto, employee retires at 60).
+        window.hrRetireFromDob = function(dob){
+            if(!dob) return '';
+            const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(dob).trim());
+            if(!m) return '';
+            return (parseInt(m[1],10)+60) + '-' + m[2] + '-' + m[3];
+        };
+        // Fill the read-only retirement date and validate DOB (not future, age >= 18 now).
+        window.hrCalcRetire = function(){
+            const dobEl=document.getElementById('hrDob');
+            const retEl=document.getElementById('hrRetire');
+            const msg=document.getElementById('hrDobMsg');
+            if(retEl) retEl.value='';
+            if(msg){ msg.style.display='none'; msg.textContent=''; }
+            const dob=dobEl?(dobEl.value||'').trim():'';
+            if(!dob) return false;
+            const d=new Date(dob+'T00:00:00'); if(isNaN(d.getTime())) return false;
+            const today=new Date(); today.setHours(0,0,0,0);
+            if(d.getTime()>today.getTime()){ if(msg){ msg.textContent='जन्मतारीख भविष्यातील असू शकत नाही'; msg.style.display='block'; } return false; }
+            if(retEl) retEl.value=hrRetireFromDob(dob);
+            let age=today.getFullYear()-d.getFullYear();
+            const md=today.getMonth()-d.getMonth();
+            if(md<0 || (md===0 && today.getDate()<d.getDate())) age--;
+            if(age<18){ if(msg){ msg.textContent='कर्मचाऱ्याचे वय किमान १८ वर्षे पूर्ण असावे (सध्याचे वय: '+age+' वर्षे)'; msg.style.display='block'; } return false; }
+            return true;
+        };
         window.hrSubmitEmployee = function(){
             const name=(document.getElementById('hrEmployeeName').value||'').trim();
             const dept=(document.getElementById('hrDepartment').value||'').trim();
+            const gender=(document.getElementById('hrGender').value||'').trim();
+            const dob=(document.getElementById('hrDob').value||'').trim();
+            const contact=(document.getElementById('hrContact').value||'').trim();
+            const email=(document.getElementById('hrEmail').value||'').trim();
+            const address=(document.getElementById('hrAddress').value||'').trim();
             if(!name){ alert('कर्मचाऱ्याचे नाव आवश्यक आहे'); return; }
             if(!dept){ alert('विभाग निवडा'); return; }
+            if(!gender){ alert('लिंग निवडा'); return; }
+            if(!dob){ alert('जन्मतारीख आवश्यक आहे'); return; }
+            if(!hrCalcRetire()){ const m=document.getElementById('hrDobMsg'); alert((m&&m.textContent)||'जन्मतारीख तपासा'); return; }
+            if(!/^[0-9]{10}$/.test(contact)){ alert('संपर्क क्रमांक १० अंकी असावा'); return; }
+            if(!email){ alert('ई-मेल आवश्यक आहे'); return; }
+            if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){ alert('वैध ई-मेल पत्ता टाका'); return; }
+            if(!address){ alert('सध्याचा पत्ता आवश्यक आहे'); return; }
             const fd=new FormData();
             fd.append('employee_name', name);
             fd.append('department', dept);
-            fd.append('gender', document.getElementById('hrGender').value);
-            fd.append('dob', document.getElementById('hrDob').value);
-            fd.append('contact_number', document.getElementById('hrContact').value);
-            fd.append('email', document.getElementById('hrEmail').value);
-            fd.append('current_address', document.getElementById('hrAddress').value);
+            fd.append('gender', gender);
+            fd.append('dob', dob);
+            fd.append('contact_number', contact);
+            fd.append('email', email);
+            fd.append('current_address', address);
+            const _ret=document.getElementById('hrRetire');
+            if(_ret && _ret.value) fd.append('date_of_leaving', _ret.value);
             document.querySelectorAll('.hr-custom-input').forEach(inp=>{ fd.append('custom_'+inp.dataset.key, inp.value); });
             const photo=document.getElementById('hrPhoto');
             if(photo.files && photo.files[0]) fd.append('photo', photo.files[0]);
