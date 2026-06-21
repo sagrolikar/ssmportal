@@ -57,3 +57,9 @@ HR tab exists in every department dashboard (3 sub-tabs: कर्मचार�
 - **Do NOT use Bootstrap `data-bs-toggle="pill"` for these injected inner tabs** — it's unreliable on dynamically-injected HTML and made the 3 sub-tabs intermittently inactive. Use explicit onclick `hrSwitchPane(paneId, btn)` (manual `.show/.active` toggle scoped via `:scope > .tab-pane`), matching the existing `switchHRTab` pattern.
 - Build is made deterministic via `ensureHrAdminBuilt()` (retries if container/deps not ready) wired into the main `#hr-dept-tab`, plus a fallback build in `switchHRTab` when `employee-content` is shown with an empty `#hrRootAdmin`.
 - **Why:** user saw the SANTHA HR sub-tabs as inactive and the module sometimes not rendering. The root cause was timing + Bootstrap data-API on injected DOM, not the backend.
+
+## Sub-department (उपविभाग) in pay bill
+- Each employee belongs to ONE sub-department, set ONCE in the पगार व्यवस्थापन (salary) profile (dropdown from `/api/get-sub-departments/<dept>`, returns `{sub_departments:[{sub_department_name}]}` — the same `sub_departments` table stock uses). Stored on the employee profile, not per month.
+- `/api/hr/deductions` and `/api/hr/paybill` accept an optional `?sub_department` filter, applied AFTER the non-admin dept-forcing so isolation is preserved. The deductions GET also returns the saved PAY fields per row so the deductions table shows Salary/HRA/CA/MA/EA/PAY as READ-ONLY columns (only deduction inputs stay editable).
+- Frontend: both the deductions table and the central paybill have a उपविभाग filter; admin's filter repopulates when the main-dept filter changes (`hrPopulateDedSubFilter`/`hrPopulatePbSubFilter`). Deductions-table colspan must count 4 leading cols (Emp ID/नाव/विभाग/उपविभाग) + payCols + allCols + 2.
+- User-facing label is "Deductions" (the Marathi "वजावट" was renamed to Deductions across the HR UI per user request; backend keys unchanged).

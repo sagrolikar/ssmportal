@@ -15580,6 +15580,7 @@
                                 <div class="hr-sec-head" style="display:flex;align-items:center;gap:8px;margin:6px 0 14px;padding:8px 12px;border-left:5px solid #11998e;background:#e7f7f4;border-radius:6px;"><i class="fas fa-briefcase" style="color:#11998e;"></i><strong style="color:#0c7268;">नोकरी माहिती / Employment Information</strong></div>
                                 <div class="row">
                                     <div class="col-md-4"><div class="mb-3"><label class="form-label fw-semibold">युनिट / स्थान / Unit / Location</label><input type="text" class="form-control" id="hrUnit"></div></div>
+                                    <div class="col-md-4"><div class="mb-3"><label class="form-label fw-semibold">उपविभाग / Sub-Department</label><select class="form-control" id="hrSubDept"><option value="">-- निवडा / Select --</option></select></div></div>
                                     <div class="col-md-4"><div class="mb-3"><label class="form-label fw-semibold">पदनाम / Designation</label><select class="form-control" id="hrDesignation"><option value="">निवडा / Select</option>${DESIGNATIONS.map(d=>`<option value="${d}">${d}</option>`).join('')}</select></div></div>
                                     <div class="col-md-4"><div class="mb-3"><label class="form-label fw-semibold">नोकरीचा प्रकार / Employment Type</label><select class="form-control" id="hrEmpType"><option value="">निवडा / Select</option><option value="Institutional">संस्था अंतर्गत कर्मचारी / Institutional</option><option value="Government Aided">शासन अनुदानित / Gov. Aided</option><option value="Project">प्रोजेक्ट / Project</option><option value="Contract">कंत्राटी / Contract</option><option value="Full-Time">पूर्ण वेळ / Full-Time</option><option value="Part-Time">पार्ट टाइम / Part-Time</option></select></div></div>
                                     <div class="col-md-4"><div class="mb-3"><label class="form-label fw-semibold">स्थिती / Status</label><select class="form-control" id="hrEmpStatus"><option value="Active">सक्रिय / Active</option><option value="Inactive">निष्क्रिय / Inactive</option></select></div></div>
@@ -15588,7 +15589,7 @@
                                     <div class="col-md-4"><div class="mb-3"><label class="form-label fw-semibold">मासिक एकूण पगार (रु.) / Monthly Gross Salary</label><input type="number" class="form-control" id="hrSalary"></div></div>
                                 </div>
                                 <div class="hr-sec-head" style="display:flex;align-items:center;gap:8px;margin:6px 0 14px;padding:8px 12px;border-left:5px solid #2a5298;background:#eef3fb;border-radius:6px;"><i class="fas fa-coins" style="color:#2a5298;"></i><strong style="color:#1e3c72;">पगार रचना (पगार बिलासाठी) / Salary Structure (for Pay Bill)</strong></div>
-                                <div class="alert alert-light border py-2 mb-2" style="font-size:12px;"><i class="fas fa-info-circle me-1 text-primary"></i>ही रक्कम एकदाच भरा — दर महिना तीच राहते. फक्त वजावट दर महिना बदलते. / Set once — same every month; only deductions change monthly.</div>
+                                <div class="alert alert-light border py-2 mb-2" style="font-size:12px;"><i class="fas fa-info-circle me-1 text-primary"></i>ही रक्कम एकदाच भरा — दर महिना तीच राहते. फक्त Deductions दर महिना बदलते. / Set once — same every month; only deductions change monthly.</div>
                                 <div class="row">
                                     <div class="col-md-3"><div class="mb-3"><label class="form-label fw-semibold">मूळ पगार / Salary</label><input type="number" min="0" class="form-control hr-pay-comp" id="hrBasicSalary" oninput="hrUpdatePayTotal()"></div></div>
                                     <div class="col-md-3"><div class="mb-3"><label class="form-label fw-semibold">घरभाडे भत्ता / HRA</label><input type="number" min="0" class="form-control hr-pay-comp" id="hrSalHra" oninput="hrUpdatePayTotal()"></div></div>
@@ -15617,7 +15618,8 @@
                     <!-- Paybill (SANTHA / accountant only — departments only enter input) -->
                     <div id="hrPaybillSection" style="${isAdmin ? '' : 'display:none;'}">
                     <div class="d-flex align-items-center gap-2 mb-3 flex-wrap">
-                        ${isAdmin ? `<label class="form-label mb-0 fw-bold">विभाग:</label><select class="form-select" style="width:auto;" id="hrSalaryDeptFilter"><option value="ALL">सर्व विभाग</option>${deptOptions('')}</select>` : ''}
+                        ${isAdmin ? `<label class="form-label mb-0 fw-bold">विभाग:</label><select class="form-select" style="width:auto;" id="hrSalaryDeptFilter" onchange="hrPopulatePbSubFilter()"><option value="ALL">सर्व विभाग</option>${deptOptions('')}</select>` : ''}
+                        <label class="form-label mb-0 fw-bold">उपविभाग:</label><select class="form-select" style="width:auto;" id="hrPbSubFilter"><option value="ALL">सर्व उपविभाग / All</option></select>
                         <label class="form-label mb-0 fw-bold">महिना:</label>
                         <input type="month" class="form-control" style="width:auto;" id="hrPaybillMonth">
                         <button class="btn btn-primary btn-sm" onclick="hrLoadPaybill()"><i class="fas fa-file-invoice-dollar me-1"></i>पगार बिल तयार करा</button>
@@ -15645,19 +15647,20 @@
                     <!-- Monthly deductions -->
                     <div class="mt-4" style="border-radius:14px;overflow:hidden;box-shadow:0 8px 24px rgba(0,0,0,0.10);border:1px solid #e3e8f0;">
                         <div style="background:linear-gradient(135deg,#f7971e 0%,#b96b00 100%);color:#fff;padding:12px 18px;">
-                            <h6 class="mb-0"><i class="fas fa-money-bill-wave me-2"></i>या महिन्यातील वजावट / Monthly Deductions</h6>
+                            <h6 class="mb-0"><i class="fas fa-money-bill-wave me-2"></i>या महिन्यातील Deductions / Monthly Deductions</h6>
                         </div>
                         <div style="background:#fffdf8;padding:18px;">
                             <div class="d-flex align-items-center gap-2 mb-3 flex-wrap">
-                                ${isAdmin ? `<label class="form-label mb-0 fw-bold">विभाग:</label><select class="form-select" style="width:auto;" id="hrDedDeptFilter"><option value="ALL">सर्व विभाग</option>${deptOptions('')}</select>` : ''}
+                                ${isAdmin ? `<label class="form-label mb-0 fw-bold">विभाग:</label><select class="form-select" style="width:auto;" id="hrDedDeptFilter" onchange="hrPopulateDedSubFilter()"><option value="ALL">सर्व विभाग</option>${deptOptions('')}</select>` : ''}
+                                <label class="form-label mb-0 fw-bold">उपविभाग:</label><select class="form-select" style="width:auto;" id="hrDedSubFilter"><option value="ALL">सर्व उपविभाग / All</option></select>
                                 <label class="form-label mb-0 fw-bold">महिना:</label>
                                 <input type="month" class="form-control" style="width:auto;" id="hrDedMonth">
                                 <button class="btn btn-primary btn-sm" onclick="hrLoadDeductions()"><i class="fas fa-search me-1"></i>दाखवा</button>
-                                <button class="btn btn-success btn-sm" onclick="hrSaveDeductions()"><i class="fas fa-save me-1"></i>वजावट जतन करा</button>
+                                <button class="btn btn-success btn-sm" onclick="hrSaveDeductions()"><i class="fas fa-save me-1"></i>Deductions जतन करा</button>
                                 ${isAdmin ? '' : `<button class="btn btn-warning btn-sm fw-bold" onclick="hrSubmitPaybills()"><i class="fas fa-paper-plane me-1"></i>केंद्रीय कार्यालयाकडे पाठवा</button>`}
                             </div>
                             ${isAdmin ? `<div class="d-flex align-items-center gap-2 mb-3 flex-wrap p-2" style="background:#eef3fb;border-radius:8px;">
-                                <span class="fw-bold text-primary" style="font-size:13px;"><i class="fas fa-plus-circle me-1"></i>प्रसंगिक वजावट कॉलम (Event deduction) :</span>
+                                <span class="fw-bold text-primary" style="font-size:13px;"><i class="fas fa-plus-circle me-1"></i>प्रसंगिक Deductions कॉलम (Event deduction) :</span>
                                 <input type="text" class="form-control form-control-sm" style="width:auto;" id="hrDedFieldLabel" placeholder="उदा. बाबासाहेब निधी">
                                 <button class="btn btn-outline-primary btn-sm" onclick="hrAddDeductionField()"><i class="fas fa-plus me-1"></i>जोडा</button>
                                 <span id="hrDedFieldChips" class="d-flex gap-1 flex-wrap"></span>
@@ -15682,6 +15685,8 @@
             const pm = document.getElementById('hrPaybillMonth'); if(pm) pm.value = ym;
             const dm = document.getElementById('hrDedMonth'); if(dm) dm.value = ym;
 
+            hrPopulateDedSubFilter();
+            hrPopulatePbSubFilter();
             hrLoadCustomFields();
             hrLoadEmployees();
         };
@@ -15782,6 +15787,39 @@
             if(prev && rows.some(e=> String(e.id)===String(prev))){ sel.value = prev; } else { hrFillSalaryForm(); }
         };
         function hrSetVal(id,v){ const el=document.getElementById(id); if(el) el.value = (v===null||v===undefined)?'':v; }
+        // Load उपविभाग / sub-department options for a given main department into a <select>.
+        window.hrLoadSubDeptOptions = function(deptCode, selectId, selectedVal, includeAll){
+            const sel = document.getElementById(selectId);
+            if(!sel) return;
+            const baseOpt = includeAll
+                ? '<option value="ALL">सर्व उपविभाग / All</option>'
+                : '<option value="">-- निवडा / Select --</option>';
+            if(!deptCode || deptCode==='ALL'){ sel.innerHTML = baseOpt; return; }
+            fetch('/api/get-sub-departments/'+encodeURIComponent(deptCode)).then(r=>r.json()).then(d=>{
+                let html = baseOpt;
+                const list = (d && (d.sub_departments || d.subdepartments)) || [];
+                list.forEach(sd=>{
+                    const nm = sd.sub_department_name || sd.name || '';
+                    if(nm) html += '<option value="'+esc(nm)+'">'+esc(nm)+'</option>';
+                });
+                sel.innerHTML = html;
+                if(selectedVal){ sel.value = selectedVal; }
+            }).catch(()=>{ sel.innerHTML = baseOpt; });
+        };
+        // Populate the उपविभाग filter on the Monthly Deductions table.
+        window.hrPopulateDedSubFilter = function(){
+            let dept;
+            if(HR_IS_ADMIN){ const f=document.getElementById('hrDedDeptFilter'); dept = f?f.value:'ALL'; }
+            else dept = HR_DEPT;
+            hrLoadSubDeptOptions(dept, 'hrDedSubFilter', '', true);
+        };
+        // Populate the उपविभाग filter on the central Paybill report.
+        window.hrPopulatePbSubFilter = function(){
+            let dept;
+            if(HR_IS_ADMIN){ const f=document.getElementById('hrSalaryDeptFilter'); dept = f?f.value:'ALL'; }
+            else dept = HR_DEPT;
+            hrLoadSubDeptOptions(dept, 'hrPbSubFilter', '', true);
+        };
         window.hrFillSalaryForm = function(){
             const sel = document.getElementById('hrSalaryEmpSelect');
             const box = document.getElementById('hrSalaryEditFields');
@@ -15789,6 +15827,7 @@
             if(!e){ if(box) box.style.display='none'; return; }
             if(box) box.style.display='block';
             hrSetVal('hrUnit', e.unit_location);
+            hrLoadSubDeptOptions(e.department, 'hrSubDept', e.sub_department || '', false);
             hrSetVal('hrDesignation', e.designation);
             hrSetVal('hrEmpType', e.employment_type);
             hrSetVal('hrEmpStatus', e.employment_status || 'Active');
@@ -15821,6 +15860,7 @@
             if(!id){ alert('प्रथम कर्मचारी निवडा'); return; }
             const payload = {
                 unit_location: document.getElementById('hrUnit').value,
+                sub_department: (document.getElementById('hrSubDept')||{}).value || '',
                 designation: document.getElementById('hrDesignation').value,
                 employment_type: document.getElementById('hrEmpType').value,
                 employment_status: document.getElementById('hrEmpStatus').value,
@@ -15874,7 +15914,7 @@
                 .catch(()=>alert('जोडता आले नाही'));
         };
         window.hrDeleteDeductionField = function(key){
-            if(!confirm('हा प्रसंगिक वजावट कॉलम काढायचा?')) return;
+            if(!confirm('हा प्रसंगिक Deductions कॉलम काढायचा?')) return;
             fetch('/api/hr/deduction-fields/'+encodeURIComponent(key),{method:'DELETE'})
                 .then(r=>r.json()).then(d=>{ if(d.success){ hrLoadDeductions(); } else alert(d.error||'त्रुटी'); })
                 .catch(()=>alert('काढता आले नाही'));
@@ -15883,19 +15923,28 @@
             const month=document.getElementById('hrDedMonth').value || new Date().toISOString().slice(0,7);
             const f=document.getElementById('hrDedDeptFilter');
             const dept = HR_IS_ADMIN ? (f?f.value:'ALL') : HR_DEPT;
-            fetch('/api/hr/deductions?department='+encodeURIComponent(dept)+'&month='+encodeURIComponent(month)).then(r=>r.json()).then(d=>{
+            const sf=document.getElementById('hrDedSubFilter');
+            const subDept = sf ? sf.value : 'ALL';
+            // Saved PAY columns (read-only — set once in पगार व्यवस्थापन profile)
+            const payCols = [
+                {key:'basic_salary', label:'Salary'}, {key:'sal_hra', label:'HRA'},
+                {key:'sal_ca', label:'CA'}, {key:'sal_ma', label:'MA'},
+                {key:'sal_ea', label:'EA'}, {key:'pay_total', label:'PAY', strong:true}
+            ];
+            fetch('/api/hr/deductions?department='+encodeURIComponent(dept)+'&month='+encodeURIComponent(month)+'&sub_department='+encodeURIComponent(subDept)).then(r=>r.json()).then(d=>{
                 const head=document.getElementById('hrDedHead');
                 const b=document.getElementById('hrDedBody');
                 const isAdmin = !!HR_IS_ADMIN;
                 HR_DED_CUSTOM = d.custom_fields || [];
                 hrLoadDeductionFieldChips();
                 const allCols = HR_DED_COLS.concat(HR_DED_CUSTOM.map(c=>({key:c.field_key, label:c.field_label, custom:true})));
-                const cols = (isAdmin?0:1) + 4 + allCols.length + 2;
+                const cols = (isAdmin?0:1) + 4 + payCols.length + allCols.length + 2;
                 // Build header
                 if(head){
                     head.innerHTML = '<tr>'
                         + (isAdmin?'':`<th style="width:34px;"><input type="checkbox" id="hrDedSelectAll" onclick="hrDedToggleAll(this)" title="सर्व निवडा"></th>`)
-                        + '<th>Emp ID</th><th>नाव</th><th>विभाग</th>'
+                        + '<th>Emp ID</th><th>नाव</th><th>विभाग</th><th>उपविभाग</th>'
+                        + payCols.map(c=>`<th style="background:#0b5345;">${esc(c.label)}</th>`).join('')
                         + allCols.map(c=>`<th>${esc(c.label)}</th>`).join('')
                         + '<th>एकूण</th><th>स्थिती</th></tr>';
                 }
@@ -15915,9 +15964,11 @@
                         const val = c.custom ? (extra[c.key]||0) : (r[c.key]||0);
                         return `<td><input type="number" min="0" class="form-control form-control-sm hr-ded-in" data-key="${esc(c.key)}" data-custom="${c.custom?'1':'0'}" style="width:90px;" value="${val}" oninput="hrDedRowTotal(this)" ${lock}></td>`;
                     }).join('');
+                    const payCells = payCols.map(c=>`<td class="text-end ${c.strong?'fw-bold':''}" style="background:#eafaf1;color:#0b5345;">${fmtAmt(r[c.key]||0)}</td>`).join('');
                     return `<tr data-emp="${esc(r.emp_id)}" data-dept="${esc(r.department)}" data-submitted="${r.submitted?'1':'0'}">
                         ${pickCell}
-                        <td>${esc(r.emp_id)}</td><td>${esc(r.employee_name)}</td><td>${esc(deptLabel(r.department))}</td>
+                        <td>${esc(r.emp_id)}</td><td>${esc(r.employee_name)}</td><td>${esc(deptLabel(r.department))}</td><td>${esc(r.sub_department||'-')}</td>
+                        ${payCells}
                         ${inputs}
                         <td class="hr-ded-total fw-bold">${fmtAmt(tot)}</td>
                         <td class="hr-ded-status text-center">${status}</td>
@@ -15936,7 +15987,7 @@
                 if(cb && cb.checked && !cb.disabled) emp_ids.push(tr.dataset.emp);
             });
             if(!emp_ids.length){ alert('प्रथम कर्मचारी निवडा (चेक बॉक्स क्लिक करा)'); return; }
-            if(!confirm(emp_ids.length+' कर्मचाऱ्यांचे पगार बिल केंद्रीय कार्यालयाकडे पाठवायचे? आधी वजावट जतन केली असल्याची खात्री करा.')) return;
+            if(!confirm(emp_ids.length+' कर्मचाऱ्यांचे पगार बिल केंद्रीय कार्यालयाकडे पाठवायचे? आधी Deductions जतन केली असल्याची खात्री करा.')) return;
             fetch('/api/hr/paybill/submit',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({month:month,emp_ids:emp_ids})})
                 .then(r=>r.json()).then(d=>{
                     if(d.success){ alert('केंद्रीय कार्यालयाकडे पाठवले ('+d.submitted+' कर्मचारी)'); hrLoadDeductions(); }
@@ -15961,9 +16012,9 @@
                 });
                 records.push(rec);
             });
-            if(!records.length){ alert('प्रथम वजावट दाखवा'); return; }
+            if(!records.length){ alert('प्रथम Deductions दाखवा'); return; }
             fetch('/api/hr/deductions',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({month:month,records:records})})
-                .then(r=>r.json()).then(d=>{ if(d.success) alert('वजावट जतन झाली ('+d.saved+' कर्मचारी)'); else alert(d.error||'त्रुटी'); })
+                .then(r=>r.json()).then(d=>{ if(d.success) alert('Deductions जतन झाली ('+d.saved+' कर्मचारी)'); else alert(d.error||'त्रुटी'); })
                 .catch(()=>alert('सेव्ह करता आले नाही'));
         };
         function hrRenderEmpTable(rows){
@@ -16036,9 +16087,11 @@
             const month=document.getElementById('hrPaybillMonth').value || new Date().toISOString().slice(0,7);
             const f=document.getElementById('hrSalaryDeptFilter');
             const dept = HR_IS_ADMIN ? (f?f.value:'ALL') : HR_DEPT;
+            const sf=document.getElementById('hrPbSubFilter');
+            const subDept = sf ? sf.value : 'ALL';
             const box=document.getElementById('hrPaybillReport');
             box.innerHTML='<div class="text-center text-muted p-4"><i class="fas fa-spinner fa-spin me-2"></i>तयार करत आहे...</div>';
-            fetch('/api/hr/paybill?department='+encodeURIComponent(dept)+'&month='+encodeURIComponent(month)).then(r=>r.json()).then(d=>{
+            fetch('/api/hr/paybill?department='+encodeURIComponent(dept)+'&month='+encodeURIComponent(month)+'&sub_department='+encodeURIComponent(subDept)).then(r=>r.json()).then(d=>{
                 if(!d.success){ box.innerHTML='<div class="text-center text-danger p-4">'+esc(d.error||'त्रुटी')+'</div>'; return; }
                 if(!d.rows.length){ box.innerHTML='<div class="text-center text-muted p-4">या महिन्यासाठी पाठवलेले पगार बिल नाही</div>'; return; }
                 box.innerHTML = hrBuildPaybillReport(d, month, dept);

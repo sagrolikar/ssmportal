@@ -353,6 +353,7 @@ class Employee(db.Model):
     current_address = db.Column(db.Text)
     unit_location = db.Column(db.String(150))
     department = db.Column(db.String(30), nullable=False, index=True)
+    sub_department = db.Column(db.String(120))  # उपविभाग — used to group/print the pay bill
     designation = db.Column(db.String(100))
     employment_type = db.Column(db.String(50))
     employment_status = db.Column(db.String(50), default='Active')
@@ -394,6 +395,7 @@ class Employee(db.Model):
             'current_address': self.current_address or '',
             'unit_location': self.unit_location or '',
             'department': self.department,
+            'sub_department': self.sub_department or '',
             'designation': self.designation or '',
             'employment_type': self.employment_type or '',
             'employment_status': self.employment_status or '',
@@ -851,6 +853,9 @@ with app.app_context():
                     ))
             _conn.execute(_text(
                 "ALTER TABLE hr_monthly_deductions ADD COLUMN IF NOT EXISTS extra_deductions TEXT"
+            ))
+            _conn.execute(_text(
+                "ALTER TABLE hr_employees ADD COLUMN IF NOT EXISTS sub_department VARCHAR(120)"
             ))
             _conn.commit()
         print("✅ HR pay-bill salary/deduction columns ensured")
@@ -23172,6 +23177,7 @@ def hr_create_employee():
             current_address=form.get('current_address', ''),
             unit_location=form.get('unit_location', ''),
             department=department,
+            sub_department=form.get('sub_department', ''),
             designation=form.get('designation', ''),
             employment_type=form.get('employment_type', ''),
             employment_status=form.get('employment_status', 'Active'),
@@ -23264,6 +23270,7 @@ def hr_update_employee(emp_pk):
 
         # Employment Information
         emp.unit_location = (data.get('unit_location') or '').strip()
+        emp.sub_department = (data.get('sub_department') or '').strip()
         emp.designation = (data.get('designation') or '').strip()
         emp.employment_type = (data.get('employment_type') or '').strip()
         emp.employment_status = (data.get('employment_status') or 'Active').strip()
@@ -23511,9 +23518,12 @@ def hr_get_deductions():
                 return jsonify({'success': False, 'error': 'अधिकृत प्रवेश नाही'}), 403
             department = caller_dept
         month = (request.args.get('month') or datetime.now().strftime('%Y-%m')).strip()
+        sub_dept = (request.args.get('sub_department') or '').strip()
         q = Employee.query.filter_by(is_active=True)
         if department and department.upper() != 'ALL':
             q = q.filter_by(department=department)
+        if sub_dept and sub_dept.upper() != 'ALL':
+            q = q.filter_by(sub_department=sub_dept)
         emps = q.order_by(Employee.id.asc()).all()
         ded_map = {d.emp_id: d for d in EmployeeMonthlyDeduction.query.filter_by(month=month).all()}
         submitted_set = {s.emp_id for s in EmployeePaybillSubmission.query.filter_by(month=month, status='submitted').all()}
@@ -23524,12 +23534,28 @@ def hr_get_deductions():
         rows = []
         for e in emps:
             d = ded_map.get(e.emp_id)
+            _bs = e.basic_salary or 0
+            _hra = e.sal_hra or 0
+            _ca = e.sal_ca or 0
+            _ma = e.sal_ma or 0
+            _ea = e.sal_ea or 0
+            _pay_total = _bs + _hra + _ca + _ma + _ea
+            if _pay_total == 0 and (e.monthly_gross_salary or 0):
+                _bs = e.monthly_gross_salary or 0
+                _pay_total = _bs
             row = {
                 'emp_id': e.emp_id,
                 'employee_name': e.employee_name,
                 'department': e.department,
+                'sub_department': e.sub_department or '',
                 'designation': e.designation or '',
                 'submitted': e.emp_id in submitted_set,
+                'basic_salary': round(_bs, 2),
+                'sal_hra': round(_hra, 2),
+                'sal_ca': round(_ca, 2),
+                'sal_ma': round(_ma, 2),
+                'sal_ea': round(_ea, 2),
+                'pay_total': round(_pay_total, 2),
             }
             for k in std_keys:
                 row[k] = (getattr(d, k) if d else 0) or 0
@@ -23652,9 +23678,12 @@ def hr_paybill():
         # By default the bill shows only employees the department has SUBMITTED to the
         # central office. ?include_all=1 shows every active employee (preview).
         include_all = (request.args.get('include_all') or '').strip() in ('1', 'true', 'yes')
+        sub_dept = (request.args.get('sub_department') or '').strip()
         q = Employee.query.filter_by(is_active=True)
         if department and department.upper() != 'ALL':
             q = q.filter_by(department=department)
+        if sub_dept and sub_dept.upper() != 'ALL':
+            q = q.filter_by(sub_department=sub_dept)
         emps = q.order_by(Employee.id.asc()).all()
         ded_map = {d.emp_id: d for d in EmployeeMonthlyDeduction.query.filter_by(month=month).all()}
         submitted_set = {s.emp_id for s in EmployeePaybillSubmission.query.filter_by(
