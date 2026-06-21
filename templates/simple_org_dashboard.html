@@ -15768,14 +15768,19 @@
         // Explicit sub-tab (pane) switcher — does NOT rely on Bootstrap's data-API,
         // which is unreliable on the dynamically-injected HR module HTML.
         window.hrSwitchPane = function(paneId, btn){
-            const pane = document.getElementById(paneId);
+            // Scope the pane lookup to the clicked module (hrRoot / hrRootAdmin)
+            // so the correct pane always switches even if pane IDs ever repeat
+            // across multiple HR modules on the page. Falls back to global lookup.
+            const ul = btn ? btn.closest('ul') : null;
+            const moduleRoot = ul ? ul.parentElement : null;
+            let pane = moduleRoot ? moduleRoot.querySelector('#' + paneId) : null;
+            if(!pane) pane = document.getElementById(paneId);
             if(!pane) return;
             const content = pane.parentElement; // the .tab-content wrapper
             if(content){
                 content.querySelectorAll(':scope > .tab-pane').forEach(p=>{ p.classList.remove('show','active'); });
             }
             pane.classList.add('show','active');
-            const ul = btn ? btn.closest('ul') : null;
             if(ul){ ul.querySelectorAll('.nav-link').forEach(b=> b.classList.remove('active')); }
             if(btn){ btn.classList.add('active'); }
         };
