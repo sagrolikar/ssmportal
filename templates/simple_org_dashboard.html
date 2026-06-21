@@ -16219,8 +16219,11 @@
             tr.querySelectorAll('.hr-ded-in').forEach(el=>{ tot += Number(el.value)||0; });
             const cell=tr.querySelector('.hr-ded-total'); if(cell) cell.textContent=fmtAmt(tot);
         };
-        window.hrSaveDeductions = function(){
-            const month=document.getElementById('hrDedMonth').value || new Date().toISOString().slice(0,7);
+        // Collect the currently-loaded Monthly Deductions table edits (month + records).
+        // Shared by the manual "Deductions जतन करा" button and the auto-save-on-generate.
+        window.hrCollectDedRecords = function(){
+            const dm=document.getElementById('hrDedMonth');
+            const month=(dm && dm.value) ? dm.value : new Date().toISOString().slice(0,7);
             const records=[];
             document.querySelectorAll('#hrDedBody tr[data-emp]').forEach(tr=>{
                 const rec={ emp_id: tr.dataset.emp, extra:{} };
@@ -16230,8 +16233,12 @@
                 });
                 records.push(rec);
             });
-            if(!records.length){ alert('प्रथम Deductions दाखवा'); return; }
-            fetch('/api/hr/deductions',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({month:month,records:records})})
+            return {month:month, records:records};
+        };
+        window.hrSaveDeductions = function(){
+            const col = hrCollectDedRecords();
+            if(!col.records.length){ alert('प्रथम Deductions दाखवा'); return; }
+            fetch('/api/hr/deductions',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(col)})
                 .then(r=>r.json()).then(d=>{ if(d.success) alert('Deductions जतन झाली ('+d.saved+' कर्मचारी)'); else alert(d.error||'त्रुटी'); })
                 .catch(()=>alert('सेव्ह करता आले नाही'));
         };
@@ -16314,11 +16321,31 @@
             const subDept = sf ? sf.value : 'ALL';
             const box=document.getElementById('hrPaybillReport');
             box.innerHTML='<div class="text-center text-muted p-4"><i class="fas fa-spinner fa-spin me-2"></i>तयार करत आहे...</div>';
-            fetch('/api/hr/paybill?department='+encodeURIComponent(dept)+'&month='+encodeURIComponent(month)+'&sub_department='+encodeURIComponent(subDept)).then(r=>r.json()).then(d=>{
-                if(!d.success){ box.innerHTML='<div class="text-center text-danger p-4">'+esc(d.error||'त्रुटी')+'</div>'; return; }
-                if(!d.rows.length){ box.innerHTML='<div class="text-center text-muted p-4">या महिन्यासाठी पाठवलेले पगार बिल नाही</div>'; return; }
-                box.innerHTML = hrBuildPaybillReport(d, month, dept);
-            }).catch(()=>{ box.innerHTML='<div class="text-center text-danger p-4">लोड करता आले नाही</div>'; });
+            const doGenerate = function(){
+                fetch('/api/hr/paybill?department='+encodeURIComponent(dept)+'&month='+encodeURIComponent(month)+'&sub_department='+encodeURIComponent(subDept)).then(r=>r.json()).then(d=>{
+                    if(!d.success){ box.innerHTML='<div class="text-center text-danger p-4">'+esc(d.error||'त्रुटी')+'</div>'; return; }
+                    if(!d.rows.length){ box.innerHTML='<div class="text-center text-muted p-4">या महिन्यासाठी पाठवलेले पगार बिल नाही</div>'; return; }
+                    box.innerHTML = hrBuildPaybillReport(d, month, dept);
+                }).catch(()=>{ box.innerHTML='<div class="text-center text-danger p-4">लोड करता आले नाही</div>'; });
+            };
+            // Central HR (admin) edits deduction values directly in the Monthly Deductions
+            // table (a different tab). Auto-save those edits for the SAME month before
+            // generating, so the bill always reflects the latest values — no separate
+            // "Deductions जतन करा" click needed. Only what is on screen is saved (backend
+            // updates only the keys sent), so this never wipes hidden-column data.
+            if(HR_IS_ADMIN){
+                const col = hrCollectDedRecords();
+                if(col.records.length && col.month === month){
+                    fetch('/api/hr/deductions',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(col)})
+                        .then(r=>r.json()).then(d=>{
+                            if(d && d.success){ doGenerate(); }
+                            else { box.innerHTML='<div class="text-center text-danger p-4">Deductions जतन करता आली नाहीत — बिल तयार केले नाही. ('+esc((d&&d.error)||'त्रुटी')+')</div>'; }
+                        })
+                        .catch(()=>{ box.innerHTML='<div class="text-center text-danger p-4">Deductions जतन करता आली नाहीत — बिल तयार केले नाही.</div>'; });
+                    return;
+                }
+            }
+            doGenerate();
         };
         function hrMonthLabel(ym){
             const mn=['JANUARY','FEBRUARY','MARCH','APRIL','MAY','JUNE','JULY','AUGUST','SEPTEMBER','OCTOBER','NOVEMBER','DECEMBER'];
