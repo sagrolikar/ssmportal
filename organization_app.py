@@ -378,6 +378,9 @@ class Employee(db.Model):
     extra_data = db.Column(db.Text)  # JSON dict for admin-added custom fields
     created_date = db.Column(db.DateTime, default=datetime.utcnow)
     is_active = db.Column(db.Boolean, default=True)
+    # Central HR approval workflow: 'pending' = awaiting Central HR (SANTHA) approval,
+    # 'approved' = usable for salary/attendance/paybill. Existing rows default 'approved'.
+    approval_status = db.Column(db.String(20), default='approved')
 
     def to_dict(self):
         try:
@@ -416,6 +419,7 @@ class Employee(db.Model):
             'aadhaar_number': self.aadhaar_number or '',
             'pan': self.pan or '',
             'photo_path': self.photo_path or '',
+            'approval_status': self.approval_status or 'approved',
             'extra': extra,
         }
 
@@ -867,6 +871,13 @@ with app.app_context():
             ))
             _conn.execute(_text(
                 "ALTER TABLE hr_employees ADD COLUMN IF NOT EXISTS sub_department VARCHAR(120)"
+            ))
+            _conn.execute(_text(
+                "ALTER TABLE hr_employees ADD COLUMN IF NOT EXISTS approval_status VARCHAR(20) DEFAULT 'approved'"
+            ))
+            # Existing employees stay visible/usable: any NULL approval_status → 'approved'.
+            _conn.execute(_text(
+                "UPDATE hr_employees SET approval_status='approved' WHERE approval_status IS NULL"
             ))
             _conn.commit()
         print("✅ HR pay-bill salary/deduction columns ensured")
@@ -23292,6 +23303,10 @@ def hr_create_employee():
             pan=form.get('pan', ''),
             photo_path=photo_path,
             extra_data=json.dumps(extra, ensure_ascii=False) if extra else None,
+            # Department-created employees await Central HR (SANTHA) approval before
+            # they flow into salary/attendance/paybill. Central admin's own adds are
+            # auto-approved (the admin is the approver).
+            approval_status=('approved' if is_admin else 'pending'),
         )
         # Retry on the rare race where two simultaneous creates compute the same
         # next emp_id: recompute and try again a few times before giving up.
@@ -23411,7 +23426,8 @@ def hr_export_employees():
             if not caller_dept:
                 return jsonify({'success': False, 'error': 'अधिकृत प्रवेश नाही'}), 403
             department = caller_dept
-        q = Employee.query.filter_by(is_active=True)
+        # Only Central-HR-approved employees flow into any export/report.
+        q = Employee.query.filter_by(is_active=True, approval_status='approved')
         if department and department.upper() != 'ALL':
             q = q.filter_by(department=department)
         emps = q.order_by(Employee.department.asc(), Employee.id.asc()).all()
@@ -23442,6 +23458,170 @@ def hr_export_employees():
         traceback.print_exc()
         return jsonify({'success': False, 'error': str(e)}), 500
 
+
+# ── Central HR approval workflow ──────────────────────────────────────────────
+@app.route('/api/hr/pending-approvals', methods=['GET'])
+def hr_pending_approvals():
+    """Central HR (SANTHA): list every employee awaiting approval, all departments."""
+    try:
+        caller_dept, is_admin = _hr_caller_context()
+        if not is_admin:
+            return jsonify({'success': False, 'error': 'फक्त मुख्य संस्था मंजुरी पाहू शकते'}), 403
+        emps = Employee.query.filter_by(is_active=True, approval_status='pending').order_by(
+            Employee.department.asc(), Employee.id.asc()).all()
+        return jsonify({'success': True, 'employees': [e.to_dict() for e in emps]})
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+@app.route('/api/hr/approve-employees', methods=['POST'])
+def hr_approve_employees():
+    """Central HR (SANTHA): approve one or more pending employees by primary key."""
+    try:
+        caller_dept, is_admin = _hr_caller_context()
+        if not is_admin:
+            return jsonify({'success': False, 'error': 'फक्त मुख्य संस्था मंजूर करू शकते'}), 403
+        data = request.get_json(silent=True) or {}
+        emp_ids = data.get('emp_ids') or []
+        if not emp_ids:
+            return jsonify({'success': False, 'error': 'कोणताही कर्मचारी निवडलेला नाही'}), 400
+        approved = 0
+        for pk in emp_ids:
+            emp = Employee.query.get(pk)
+            if emp and (emp.approval_status or 'approved') != 'approved':
+                emp.approval_status = 'approved'
+                approved += 1
+        db.session.commit()
+        return jsonify({'success': True, 'approved': approved})
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+# ── Central HR reports ────────────────────────────────────────────────────────
+HR_DEDUCTION_LABELS = [
+    ('epf', 'EPF'), ('lic', 'LIC'), ('micro_lic', 'Micro LIC'),
+    ('staff_advance', 'Staff Advance'), ('sam_charges', 'SAM Charges'),
+    ('ssm_mess', 'SSM Mess'), ('calender', 'Calender'), ('nkn_loan', 'KKN Loan'),
+    ('general_donation', 'General Donation'), ('pt', 'P.T.'),
+]
+
+
+@app.route('/api/hr/reports/deduction-types', methods=['GET'])
+def hr_report_deduction_types():
+    """Central HR: list deduction types (standard + custom) for the report picker."""
+    try:
+        caller_dept, is_admin = _hr_caller_context()
+        if not is_admin:
+            return jsonify({'success': False, 'error': 'फक्त मुख्य संस्था'}), 403
+        types = [{'key': k, 'label': lbl} for k, lbl in HR_DEDUCTION_LABELS]
+        for f in HRDeductionField.query.order_by(HRDeductionField.id.asc()).all():
+            types.append({'key': 'custom:' + f.field_key, 'label': f.field_label})
+        return jsonify({'success': True, 'types': types})
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+@app.route('/api/hr/reports/deduction-wise', methods=['GET'])
+def hr_report_deduction_wise():
+    """Central HR: Excel of one deduction (e.g. LIC) across ALL departments for a month,
+    so the office can cut a single consolidated cheque per deduction type."""
+    try:
+        import io
+        caller_dept, is_admin = _hr_caller_context()
+        if not is_admin:
+            return jsonify({'success': False, 'error': 'फक्त मुख्य संस्था'}), 403
+        ded = (request.args.get('deduction') or '').strip()
+        month = (request.args.get('month') or datetime.now().strftime('%Y-%m')).strip()
+        if not ded:
+            return jsonify({'success': False, 'error': 'वजावट प्रकार निवडा'}), 400
+        is_custom = ded.startswith('custom:')
+        ded_key = ded.split('custom:', 1)[1] if is_custom else ded
+        label = dict(HR_DEDUCTION_LABELS).get(ded_key, ded_key)
+        if is_custom:
+            f = HRDeductionField.query.filter_by(field_key=ded_key).first()
+            label = f.field_label if f else ded_key
+        emp_map = {e.emp_id: e for e in Employee.query.filter_by(
+            is_active=True, approval_status='approved').all()}
+        deds = EmployeeMonthlyDeduction.query.filter_by(month=month).all()
+        wb = openpyxl.Workbook()
+        ws = wb.active
+        ws.title = (label[:28] or 'Deduction')
+        ws.append(['विभाग / Department', 'Emp ID', 'कर्मचारी नाव / Name',
+                   'बँक / Bank', 'खाते क्र. / Account', 'IFSC', str(label) + ' / Amount'])
+        total = 0.0
+        out_rows = []
+        for d in deds:
+            e = emp_map.get(d.emp_id)
+            if not e:
+                continue
+            if is_custom:
+                amt = (d.extra_dict() or {}).get(ded_key, 0)
+            else:
+                amt = getattr(d, ded_key, 0)
+            try:
+                amt = float(amt or 0)
+            except Exception:
+                amt = 0
+            if amt <= 0:
+                continue
+            out_rows.append([e.department, e.emp_id, e.employee_name, e.bank_name or '',
+                             e.account_number or '', e.ifsc_code or '', round(amt, 2)])
+            total += amt
+        out_rows.sort(key=lambda r: ((r[0] or ''), (r[1] or '')))
+        for r in out_rows:
+            ws.append(r)
+        ws.append(['', '', '', '', '', 'एकूण / TOTAL', round(total, 2)])
+        buf = io.BytesIO()
+        wb.save(buf)
+        buf.seek(0)
+        fname = f"deduction_{ded_key}_{month}.xlsx"
+        return send_file(buf, as_attachment=True, download_name=fname,
+                         mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+    except Exception as e:
+        import traceback
+        traceback.print_exc()
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+@app.route('/api/hr/reports/full-export', methods=['GET'])
+def hr_report_full_export():
+    """Central HR: comprehensive organization Excel — every approved employee with full
+    profile + salary structure, ordered by department."""
+    try:
+        import io
+        caller_dept, is_admin = _hr_caller_context()
+        if not is_admin:
+            return jsonify({'success': False, 'error': 'फक्त मुख्य संस्था'}), 403
+        emps = Employee.query.filter_by(is_active=True, approval_status='approved').order_by(
+            Employee.department.asc(), Employee.id.asc()).all()
+        wb = openpyxl.Workbook()
+        ws = wb.active
+        ws.title = 'Organization'
+        headers = ['Department', 'Emp ID', 'Employee Name', 'Gender', 'DOB', 'Contact', 'Email',
+                   'Designation', 'Employment Type', 'Status', 'Date of Joining',
+                   'Sub Department', 'Monthly Gross', 'Salary (Basic)', 'HRA', 'CA', 'MA', 'EA',
+                   'Employer EPF', 'Admin Charges', 'Incentives',
+                   'Bank Name', 'Account Number', 'IFSC', 'Aadhaar', 'PAN']
+        ws.append(headers)
+        for e in emps:
+            ws.append([e.department, e.emp_id, e.employee_name, e.gender, e.dob, e.contact_number,
+                       e.email, e.designation, e.employment_type, e.employment_status,
+                       e.date_of_joining, e.sub_department, e.monthly_gross_salary,
+                       e.basic_salary, e.sal_hra, e.sal_ca, e.sal_ma, e.sal_ea,
+                       e.employer_epf, e.admin_charges, e.incentives,
+                       e.bank_name, e.account_number, e.ifsc_code, e.aadhaar_number, e.pan])
+        buf = io.BytesIO()
+        wb.save(buf)
+        buf.seek(0)
+        fname = f"organization_full_{datetime.now().strftime('%Y%m%d')}.xlsx"
+        return send_file(buf, as_attachment=True, download_name=fname,
+                         mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+    except Exception as e:
+        import traceback
+        traceback.print_exc()
+        return jsonify({'success': False, 'error': str(e)}), 500
+
 @app.route('/api/hr/attendance', methods=['GET'])
 def hr_get_attendance():
     """Get employees of a department with attendance status for a given date."""
@@ -23453,7 +23633,8 @@ def hr_get_attendance():
                 return jsonify({'success': False, 'error': 'अधिकृत प्रवेश नाही'}), 403
             department = caller_dept
         date_str = (request.args.get('date') or datetime.now().strftime('%Y-%m-%d')).strip()
-        q = Employee.query.filter_by(is_active=True)
+        # Only Central-HR-approved employees appear in attendance.
+        q = Employee.query.filter_by(is_active=True, approval_status='approved')
         if department and department.upper() != 'ALL':
             q = q.filter_by(department=department)
         emps = q.order_by(Employee.id.asc()).all()
@@ -23494,6 +23675,9 @@ def hr_save_attendance():
                 continue
             if not is_admin and emp.department != caller_dept:
                 continue
+            # Pending (un-approved) employees cannot be processed until Central HR approves.
+            if (emp.approval_status or 'approved') != 'approved':
+                continue
             dept = emp.department
             saved += 1
             existing = EmployeeAttendance.query.filter_by(emp_id=emp_id, date=date_str).first()
@@ -23525,6 +23709,8 @@ def hr_get_month_attendance():
             return jsonify({'success': False, 'error': 'कर्मचारी सापडला नाही'}), 404
         if not is_admin and (not caller_dept or emp.department != caller_dept):
             return jsonify({'success': False, 'error': 'अधिकृत प्रवेश नाही'}), 403
+        if (emp.approval_status or 'approved') != 'approved':
+            return jsonify({'success': False, 'error': 'हा कर्मचारी अद्याप मंजूर झालेला नाही'}), 403
         try:
             year_i, month_i = int(month[:4]), int(month[5:7])
             days_in_month = calendar.monthrange(year_i, month_i)[1]
@@ -23568,6 +23754,9 @@ def hr_save_month_attendance():
             return jsonify({'success': False, 'error': 'कर्मचारी सापडला नाही'}), 404
         if not is_admin and (not caller_dept or emp.department != caller_dept):
             return jsonify({'success': False, 'error': 'अधिकृत प्रवेश नाही'}), 403
+        # Pending (un-approved) employees cannot be processed until Central HR approves.
+        if (emp.approval_status or 'approved') != 'approved':
+            return jsonify({'success': False, 'error': 'हे कर्मचारी अद्याप मुख्य संस्थेकडून मंजूर झालेले नाहीत'}), 403
         # Once a department submits an employee to the central office, that
         # employee's input is locked for the department (admin can still edit).
         if not is_admin and EmployeePaybillSubmission.query.filter_by(
@@ -23621,7 +23810,8 @@ def hr_get_deductions():
             department = caller_dept
         month = (request.args.get('month') or datetime.now().strftime('%Y-%m')).strip()
         sub_dept = (request.args.get('sub_department') or '').strip()
-        q = Employee.query.filter_by(is_active=True)
+        # Only Central-HR-approved employees flow into the deductions/pay process.
+        q = Employee.query.filter_by(is_active=True, approval_status='approved')
         if department and department.upper() != 'ALL':
             q = q.filter_by(department=department)
         if sub_dept and sub_dept.upper() != 'ALL':
@@ -23694,6 +23884,9 @@ def hr_save_deductions():
                 continue
             # Department isolation: non-admin can only set deductions for own department employees
             if not is_admin and emp.department != caller_dept:
+                continue
+            # Pending (un-approved) employees cannot be processed until Central HR approves.
+            if (emp.approval_status or 'approved') != 'approved':
                 continue
             # Locked once submitted to central office (admin can still edit)
             if not is_admin and EmployeePaybillSubmission.query.filter_by(
@@ -23781,7 +23974,8 @@ def hr_paybill():
         # central office. ?include_all=1 shows every active employee (preview).
         include_all = (request.args.get('include_all') or '').strip() in ('1', 'true', 'yes')
         sub_dept = (request.args.get('sub_department') or '').strip()
-        q = Employee.query.filter_by(is_active=True)
+        # Only Central-HR-approved employees appear on the pay bill.
+        q = Employee.query.filter_by(is_active=True, approval_status='approved')
         if department and department.upper() != 'ALL':
             q = q.filter_by(department=department)
         if sub_dept and sub_dept.upper() != 'ALL':
