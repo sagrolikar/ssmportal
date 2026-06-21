@@ -2849,6 +2849,12 @@
                                                     <i class="fas fa-warehouse me-1"></i>साठा व्यवस्थापन
                                                 </button>
                                             </li>
+                                            <li class="nav-item" role="presentation">
+                                                <button class="nav-link" id="santha-hostel-hr-tab" type="button" onclick="switchSanthaHostelTab('santha-hostel-hr', this)"
+                                                        style="font-weight: 600; color: #495057; border: 1px solid #dee2e6; border-bottom: none;">
+                                                    <i class="fas fa-users-cog me-1"></i>मानव संसाधन
+                                                </button>
+                                            </li>
                                         </ul>
                                     </div>
                                 </div>
@@ -2941,6 +2947,12 @@
                                     <!-- End of Main Hostel Tab -->
                                     
                                     <!-- Stock Management Tab for SANTHA Hostel - Full SCSHS Style -->
+                                    <div class="tab-pane fade" id="santha-hostel-hr" role="tabpanel" style="display: none; min-height: 300px;">
+                                        <div class="system-card p-4">
+                                            <h4 class="mb-3"><i class="fas fa-users-cog me-2 text-primary"></i>मानव संसाधन व्यवस्थापन — वसतीगृह विभाग</h4>
+                                            <div id="hrRootHousing"></div>
+                                        </div>
+                                    </div>
                                     <div class="tab-pane fade" id="santha-hostel-stock" role="tabpanel" style="display: none; min-height: 300px;">
                                         
                                         <!-- Excel Upload Section -->
@@ -15380,6 +15392,12 @@
         const HR_IS_ADMIN = (HR_DEPT === 'SANTHA');
         window.HR_DEPT = HR_DEPT;
         window.HR_IS_ADMIN = HR_IS_ADMIN;
+        // Runtime department override: lets the SANTHA central page host an extra
+        // HR module scoped to one department (e.g. वसतीगृह) without affecting normal
+        // department pages, where the override stays null and behavior is unchanged.
+        window.HR_DEPT_OVERRIDE = null;
+        function hrEffDept(){ return window.HR_DEPT_OVERRIDE || HR_DEPT; }
+        function hrEffIsAdmin(){ return window.HR_DEPT_OVERRIDE ? false : HR_IS_ADMIN; }
 
         // Identify every HR API call with THIS page's department. The Flask
         // session cookie is shared across all open tabs, so opening another
@@ -15392,10 +15410,11 @@
             window.fetch = function(input, init){
                 try{
                     const u = (typeof input === 'string') ? input : (input && input.url) || '';
-                    if(HR_DEPT && u.indexOf('/api/hr/') !== -1){
+                    const _hrDeptHdr = hrEffDept();
+                    if(_hrDeptHdr && u.indexOf('/api/hr/') !== -1){
                         init = init || {};
                         const h = new Headers(init.headers || {});
-                        if(!h.has('X-HR-Dept')) h.set('X-HR-Dept', HR_DEPT);
+                        if(!h.has('X-HR-Dept')) h.set('X-HR-Dept', _hrDeptHdr);
                         init.headers = h;
                     }
                 }catch(e){}
@@ -15412,6 +15431,7 @@
             {code:'BBA', label:'बीबीए कॉलेज'},
             {code:'UDYAMITA', label:'उद्यमिता लर्निंग सेंटर'},
             {code:'KVK', label:'कृषी विज्ञान केंद्र'},
+            {code:'VASTIGRUHA', label:'वसतीगृह विभाग'},
             {code:'SANTHA', label:'संस्कृति संवर्धन मंडळ'},
             {code:'ADMIN', label:'प्रशासन विभाग'}
         ];
@@ -15427,7 +15447,7 @@
         // ---------- HR tab login gate (non-admin departments) ----------
         window.hrEnter = function(rootId, mode){
             if(mode === 'admin'){ hrBuildModule(rootId, mode); return; }
-            if(sessionStorage.getItem('hr_authed_' + HR_DEPT) === '1'){ hrBuildModule(rootId, mode); return; }
+            if(sessionStorage.getItem('hr_authed_' + hrEffDept()) === '1'){ hrBuildModule(rootId, mode); return; }
             hrRenderLogin(rootId, mode);
         };
         function hrRenderLogin(rootId, mode){
@@ -15439,7 +15459,7 @@
                 <div style="background:linear-gradient(135deg,#667eea 0%,#764ba2 100%);color:#fff;padding:22px;text-align:center;">
                     <i class="fas fa-users-cog fa-2x mb-2"></i>
                     <h5 class="mb-0">मानव संसाधन लॉगिन / HR Login</h5>
-                    <small style="opacity:0.85;">${esc(deptLabel(HR_DEPT))}</small>
+                    <small style="opacity:0.85;">${esc(deptLabel(hrEffDept()))}</small>
                 </div>
                 <div style="background:#fff;padding:24px;">
                     <div class="mb-3"><label class="form-label fw-semibold">युजरनेम / Username</label><input type="text" class="form-control" id="hrLoginUser" placeholder="hr" autocomplete="off"></div>
@@ -15454,9 +15474,9 @@
             const u = (document.getElementById('hrLoginUser')||{}).value || '';
             const p = (document.getElementById('hrLoginPass')||{}).value || '';
             const msg = document.getElementById('hrLoginMsg');
-            fetch('/api/hr/login', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({department: HR_DEPT, username: u.trim(), password: p})})
+            fetch('/api/hr/login', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({department: hrEffDept(), username: u.trim(), password: p})})
                 .then(r=>r.json()).then(d=>{
-                    if(d.success){ sessionStorage.setItem('hr_authed_' + HR_DEPT, '1'); hrBuildModule(rootId, mode); }
+                    if(d.success){ sessionStorage.setItem('hr_authed_' + hrEffDept(), '1'); hrBuildModule(rootId, mode); }
                     else if(msg){ msg.textContent = d.error || 'लॉगिन अयशस्वी'; }
                 }).catch(()=>{ if(msg) msg.textContent = 'लॉगिन करता आले नाही'; });
         };
@@ -15466,7 +15486,7 @@
             const nw = (document.getElementById('hrPwNew')||{}).value || '';
             const msg = document.getElementById('hrPwMsg');
             if(!nw.trim()){ if(msg){ msg.className='mt-1 text-danger'; msg.textContent='नवीन पासवर्ड टाका'; } return; }
-            fetch('/api/hr/change-password', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({department: window.HR_DEPT, current_password: cur, new_password: nw})})
+            fetch('/api/hr/change-password', {method:'POST', headers:{'Content-Type':'application/json','X-HR-Dept': (window.HR_DEPT||'')}, body: JSON.stringify({department: window.HR_DEPT, current_password: cur, new_password: nw})})
                 .then(r=>r.json()).then(d=>{
                     if(d.success){
                         if(msg){ msg.className='mt-1 text-success'; msg.textContent='✅ HR पासवर्ड यशस्वीरित्या बदलला!'; }
@@ -15484,7 +15504,7 @@
             window._hrIsAdmin = isAdmin;
             const deptFieldHtml = isAdmin
                 ? `<div class="mb-3"><label class="form-label">विभाग/शाळा *</label><select class="form-control" id="hrDepartment" required><option value="">निवडा</option>${deptOptions('')}</select></div>`
-                : `<input type="hidden" id="hrDepartment" value="${HR_DEPT}"><div class="mb-3"><label class="form-label">विभाग/शाळा</label><input type="text" class="form-control" value="${esc(deptLabel(HR_DEPT))}" readonly></div>`;
+                : `<input type="hidden" id="hrDepartment" value="${hrEffDept()}"><div class="mb-3"><label class="form-label">विभाग/शाळा</label><input type="text" class="form-control" value="${esc(deptLabel(hrEffDept()))}" readonly></div>`;
 
             const adminFilterHtml = isAdmin
                 ? `<div class="d-flex align-items-center gap-2 mb-3 flex-wrap">
@@ -15552,7 +15572,7 @@
                                <button type="button" class="btn btn-outline-primary btn-sm" onclick="hrToggle('hrCustomFieldBox')"><i class="fas fa-cog me-1"></i>अतिरिक्त field जोडा / Add extra field</button>
                             </div>
                             <div id="hrCustomFieldBox" class="card card-body bg-light mb-3" style="display:none;">
-                               <h6 class="mb-2"><i class="fas fa-list me-1"></i>तुमच्या विभागासाठी अतिरिक्त field (फक्त ${esc(deptLabel(HR_DEPT))} ला लागू)</h6>
+                               <h6 class="mb-2"><i class="fas fa-list me-1"></i>तुमच्या विभागासाठी अतिरिक्त field (फक्त ${esc(deptLabel(hrEffDept()))} ला लागू)</h6>
                                <div class="input-group mb-2" style="max-width:480px;">
                                    <input type="text" class="form-control" id="hrNewFieldLabel" placeholder="नवीन field चे नाव (उदा. रक्तगट)">
                                    <button type="button" class="btn btn-primary" onclick="hrAddCustomField()"><i class="fas fa-plus"></i> जोडा</button>
@@ -15775,7 +15795,7 @@
 
         function curListDept(){
             const f = document.getElementById('hrListDeptFilter');
-            return HR_IS_ADMIN ? (f ? f.value : 'ALL') : HR_DEPT;
+            return hrEffIsAdmin() ? (f ? f.value : 'ALL') : hrEffDept();
         }
         window.hrToggle = function(id){ const el=document.getElementById(id); if(el) el.style.display = (el.style.display==='none'||!el.style.display)?'block':'none'; };
         // Explicit sub-tab (pane) switcher — does NOT rely on Bootstrap's data-API,
@@ -15854,6 +15874,9 @@
         // Retries briefly in case the container/dependencies aren't ready on first entry.
         window.ensureHrAdminBuilt = function(attempt){
             attempt = attempt || 0;
+            window.HR_DEPT_OVERRIDE = null;
+            const _hrHousingRoot = document.getElementById('hrRootHousing');
+            if (_hrHousingRoot) _hrHousingRoot.innerHTML = '';
             const root = document.getElementById('hrRootAdmin');
             if(!root || typeof hrBuildModule !== 'function'){
                 if(attempt < 6) setTimeout(function(){ ensureHrAdminBuilt(attempt+1); }, 150);
@@ -15887,7 +15910,7 @@
             if(!box) return;
             if(!fields.length){ box.innerHTML='<span class="text-muted small">अद्याप कोणतेही अतिरिक्त field नाही.</span>'; return; }
             box.innerHTML = fields.map(f=>{
-                const canDelete = HR_IS_ADMIN || !f.is_global;
+                const canDelete = hrEffIsAdmin() || !f.is_global;
                 const badge = f.is_global ? 'bg-info' : 'bg-secondary';
                 const tag = f.is_global ? ' <small>(केंद्रीय)</small>' : '';
                 const del = canDelete ? ` <i class="fas fa-times ms-1" style="cursor:pointer;" onclick="hrDeleteCustomField(${f.id})"></i>` : '';
@@ -16000,15 +16023,15 @@
         // Populate the उपविभाग filter on the Monthly Deductions table.
         window.hrPopulateDedSubFilter = function(){
             let dept;
-            if(HR_IS_ADMIN){ const f=document.getElementById('hrDedDeptFilter'); dept = f?f.value:'ALL'; }
-            else dept = HR_DEPT;
+            if(hrEffIsAdmin()){ const f=document.getElementById('hrDedDeptFilter'); dept = f?f.value:'ALL'; }
+            else dept = hrEffDept();
             hrLoadSubDeptOptions(dept, 'hrDedSubFilter', '', true);
         };
         // Populate the उपविभाग filter on the central Paybill report.
         window.hrPopulatePbSubFilter = function(){
             let dept;
-            if(HR_IS_ADMIN){ const f=document.getElementById('hrSalaryDeptFilter'); dept = f?f.value:'ALL'; }
-            else dept = HR_DEPT;
+            if(hrEffIsAdmin()){ const f=document.getElementById('hrSalaryDeptFilter'); dept = f?f.value:'ALL'; }
+            else dept = hrEffDept();
             hrLoadSubDeptOptions(dept, 'hrPbSubFilter', '', true);
         };
         window.hrFillSalaryForm = function(){
@@ -16133,7 +16156,7 @@
         window.hrLoadDeductions = function(){
             const month=document.getElementById('hrDedMonth').value || new Date().toISOString().slice(0,7);
             const f=document.getElementById('hrDedDeptFilter');
-            const dept = HR_IS_ADMIN ? (f?f.value:'ALL') : HR_DEPT;
+            const dept = hrEffIsAdmin() ? (f?f.value:'ALL') : hrEffDept();
             const sf=document.getElementById('hrDedSubFilter');
             const subDept = sf ? sf.value : 'ALL';
             // Saved PAY columns (read-only — set once in पगार व्यवस्थापन profile)
@@ -16145,7 +16168,7 @@
             fetch('/api/hr/deductions?department='+encodeURIComponent(dept)+'&month='+encodeURIComponent(month)+'&sub_department='+encodeURIComponent(subDept)).then(r=>r.json()).then(d=>{
                 const head=document.getElementById('hrDedHead');
                 const b=document.getElementById('hrDedBody');
-                const isAdmin = !!HR_IS_ADMIN;
+                const isAdmin = !!hrEffIsAdmin();
                 HR_DED_CUSTOM = d.custom_fields || [];
                 HR_HIDDEN_STD = d.hidden_std || [];
                 hrLoadDeductionFieldChips();
@@ -16334,7 +16357,7 @@
         window.hrLoadPaybill = function(){
             const month=document.getElementById('hrPaybillMonth').value || new Date().toISOString().slice(0,7);
             const f=document.getElementById('hrSalaryDeptFilter');
-            const dept = HR_IS_ADMIN ? (f?f.value:'ALL') : HR_DEPT;
+            const dept = hrEffIsAdmin() ? (f?f.value:'ALL') : hrEffDept();
             const sf=document.getElementById('hrPbSubFilter');
             const subDept = sf ? sf.value : 'ALL';
             const box=document.getElementById('hrPaybillReport');
@@ -16351,7 +16374,7 @@
             // generating, so the bill always reflects the latest values — no separate
             // "Deductions जतन करा" click needed. Only what is on screen is saved (backend
             // updates only the keys sent), so this never wipes hidden-column data.
-            if(HR_IS_ADMIN){
+            if(hrEffIsAdmin()){
                 const col = hrCollectDedRecords();
                 if(col.records.length && col.month === month){
                     fetch('/api/hr/deductions',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(col)})
@@ -16545,7 +16568,7 @@
             fetch('/api/hr/attendance/month?emp_id='+encodeURIComponent(empId)+'&month='+encodeURIComponent(month)).then(r=>r.json()).then(d=>{
                 if(!d.success){ if(cal) cal.innerHTML='<div class="text-danger">'+(d.error||'त्रुटी')+'</div>'; if(box) box.style.display='none'; return; }
                 const y=parseInt(month.slice(0,4),10), m0=parseInt(month.slice(5,7),10)-1;
-                const locked = (!HR_IS_ADMIN && d.submitted);
+                const locked = (!hrEffIsAdmin() && d.submitted);
                 window._hrAttLocked = locked;
                 let calHtml = '';
                 if(locked){ calHtml = '<div class="alert alert-warning py-2 mb-2"><i class="fas fa-lock me-1"></i>हे कर्मचारी केंद्रीय कार्यालयाकडे पाठवले आहे — हजेरी संपादित करता येणार नाही.</div>'; }
@@ -37333,6 +37356,15 @@ Check browser console for detailed logs.`);
             // If switching to stock tab, load hostel sub-depts
             if (tabId === 'santha-hostel-stock') {
                 loadHostelSubDeptsDropdown();
+            }
+            if (tabId === 'santha-hostel-hr') {
+                window.HR_DEPT_OVERRIDE = 'VASTIGRUHA';
+                var _hrAdminRoot = document.getElementById('hrRootAdmin');
+                if (_hrAdminRoot) _hrAdminRoot.innerHTML = '';
+                try { hrEnter('hrRootHousing', 'dept'); } catch(e){}
+            } else if (window.HR_DEPT_OVERRIDE === 'VASTIGRUHA') {
+                // Leaving housing HR: drop the override so no other /api/hr call inherits VASTIGRUHA.
+                window.HR_DEPT_OVERRIDE = null;
             }
         }
         
