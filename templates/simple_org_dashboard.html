@@ -15580,7 +15580,13 @@
                                 <div class="hr-sec-head" style="display:flex;align-items:center;gap:8px;margin:6px 0 14px;padding:8px 12px;border-left:5px solid #11998e;background:#e7f7f4;border-radius:6px;"><i class="fas fa-briefcase" style="color:#11998e;"></i><strong style="color:#0c7268;">नोकरी माहिती / Employment Information</strong></div>
                                 <div class="row">
                                     <div class="col-md-4"><div class="mb-3"><label class="form-label fw-semibold">युनिट / स्थान / Unit / Location</label><input type="text" class="form-control" id="hrUnit"></div></div>
-                                    <div class="col-md-4"><div class="mb-3"><label class="form-label fw-semibold">उपविभाग / Sub-Department</label><select class="form-control" id="hrSubDept"><option value="">-- निवडा / Select --</option></select></div></div>
+                                    <div class="col-md-4"><div class="mb-3"><label class="form-label fw-semibold">उपविभाग / Sub-Department</label>
+                                        <div class="input-group">
+                                            <select class="form-select" id="hrSubDept"><option value="">-- निवडा / Select --</option></select>
+                                            <button class="btn btn-outline-success" type="button" onclick="hrAddSubDept()" title="नवीन उपविभाग जोडा / Add"><i class="fas fa-plus"></i></button>
+                                            <button class="btn btn-outline-danger" type="button" onclick="hrDeleteSubDept()" title="निवडलेला उपविभाग delete करा / Delete"><i class="fas fa-trash"></i></button>
+                                        </div>
+                                    </div></div>
                                     <div class="col-md-4"><div class="mb-3"><label class="form-label fw-semibold">पदनाम / Designation</label><select class="form-control" id="hrDesignation"><option value="">निवडा / Select</option>${DESIGNATIONS.map(d=>`<option value="${d}">${d}</option>`).join('')}</select></div></div>
                                     <div class="col-md-4"><div class="mb-3"><label class="form-label fw-semibold">नोकरीचा प्रकार / Employment Type</label><select class="form-control" id="hrEmpType"><option value="">निवडा / Select</option><option value="Institutional">संस्था अंतर्गत कर्मचारी / Institutional</option><option value="Government Aided">शासन अनुदानित / Gov. Aided</option><option value="Project">प्रोजेक्ट / Project</option><option value="Contract">कंत्राटी / Contract</option><option value="Full-Time">पूर्ण वेळ / Full-Time</option><option value="Part-Time">पार्ट टाइम / Part-Time</option></select></div></div>
                                     <div class="col-md-4"><div class="mb-3"><label class="form-label fw-semibold">स्थिती / Status</label><select class="form-control" id="hrEmpStatus"><option value="Active">सक्रिय / Active</option><option value="Inactive">निष्क्रिय / Inactive</option></select></div></div>
@@ -15800,11 +15806,46 @@
                 const list = (d && (d.sub_departments || d.subdepartments)) || [];
                 list.forEach(sd=>{
                     const nm = sd.sub_department_name || sd.name || '';
-                    if(nm) html += '<option value="'+esc(nm)+'">'+esc(nm)+'</option>';
+                    const sid = (sd.id!=null) ? sd.id : '';
+                    if(nm) html += '<option value="'+esc(nm)+'" data-id="'+esc(String(sid))+'">'+esc(nm)+'</option>';
                 });
                 sel.innerHTML = html;
                 if(selectedVal){ sel.value = selectedVal; }
             }).catch(()=>{ sel.innerHTML = baseOpt; });
+        };
+        // Department of the currently selected salary-profile employee.
+        function hrCurSalaryDept(){
+            const sel = document.getElementById('hrSalaryEmpSelect');
+            const e = HR_ROWS.find(x=> String(x.id)===String(sel && sel.value));
+            return e ? e.department : '';
+        }
+        // Add a new उपविभाग for the selected employee's department.
+        window.hrAddSubDept = function(){
+            const dept = hrCurSalaryDept();
+            if(!dept){ alert('प्रथम कर्मचारी निवडा / Select an employee first'); return; }
+            const name = (prompt('नवीन उपविभाग नाव / New Sub-Department name:')||'').trim();
+            if(!name) return;
+            fetch('/api/add-sub-department',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({department_code:dept, sub_department_name:name})})
+                .then(r=>r.json()).then(d=>{
+                    if(d.success){ hrLoadSubDeptOptions(dept,'hrSubDept',name,false); alert(d.message||'जोडले'); }
+                    else alert(d.error||'त्रुटी');
+                }).catch(()=>alert('जोडता आले नाही'));
+        };
+        // Delete the currently selected उपविभाग.
+        window.hrDeleteSubDept = function(){
+            const sel = document.getElementById('hrSubDept');
+            const dept = hrCurSalaryDept();
+            if(!dept){ alert('प्रथम कर्मचारी निवडा / Select an employee first'); return; }
+            if(!sel || !sel.value){ alert('प्रथम उपविभाग निवडा / Select a sub-department'); return; }
+            const opt = sel.options[sel.selectedIndex];
+            const sid = opt ? opt.getAttribute('data-id') : '';
+            if(!sid){ alert('हा उपविभाग delete करता येणार नाही'); return; }
+            if(!confirm('"'+sel.value+'" हा उपविभाग delete करायचा? / Delete this sub-department?')) return;
+            fetch('/api/delete-sub-department/'+encodeURIComponent(sid),{method:'DELETE'})
+                .then(r=>r.json()).then(d=>{
+                    if(d.success){ hrLoadSubDeptOptions(dept,'hrSubDept','',false); alert(d.message||'delete केले'); }
+                    else alert(d.error||'त्रुटी');
+                }).catch(()=>alert('delete करता आले नाही'));
         };
         // Populate the उपविभाग filter on the Monthly Deductions table.
         window.hrPopulateDedSubFilter = function(){
