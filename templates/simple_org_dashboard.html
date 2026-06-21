@@ -16151,7 +16151,7 @@
             // header groups
             let head = '<thead>'
                 + '<tr>'
-                + '<th rowspan="2">Sr</th><th rowspan="2">Emp ID</th><th rowspan="2" class="hr-pb-name">Name of Employee</th>'
+                + '<th rowspan="2">Sr</th><th rowspan="2">Emp ID</th><th rowspan="2" class="hr-pb-name">Name of Employee</th><th rowspan="2">उपविभाग / Sub-Dept</th>'
                 + `<th colspan="${HR_PAY_COLS.length}" class="hr-pb-grp">PAY</th>`
                 + `<th colspan="${HR_EMP_COLS.length}" class="hr-pb-grp">EMPLOYER CONTRIBUTION</th>`
                 + '<th rowspan="2">Total EPF</th>'
@@ -16167,7 +16167,7 @@
             let body = '<tbody>' + d.rows.map((r,i)=>{
                 const extra = r.extra || {};
                 return '<tr>'
-                    + `<td>${i+1}</td><td>${esc(r.emp_id)}</td><td class="hr-pb-name text-start">${esc(r.employee_name)}</td>`
+                    + `<td>${i+1}</td><td>${esc(r.emp_id)}</td><td class="hr-pb-name text-start">${esc(r.employee_name)}</td><td>${esc(r.sub_department||'-')}</td>`
                     + HR_PAY_COLS.map(c=>`<td class="${c.strong?'fw-bold':''}">${fmtAmt(r[c.key]||0)}</td>`).join('')
                     + HR_EMP_COLS.map(c=>`<td class="${c.strong?'fw-bold':''}">${fmtAmt(r[c.key]||0)}</td>`).join('')
                     + `<td>${fmtAmt(r.total_epf||0)}</td>`
@@ -16179,7 +16179,7 @@
             }).join('') + '</tbody>';
             const te = t.extra || {};
             let foot = '<tfoot><tr class="hr-pb-totrow">'
-                + '<td colspan="3" class="text-end fw-bold">TOTAL</td>'
+                + '<td colspan="4" class="text-end fw-bold">TOTAL</td>'
                 + HR_PAY_COLS.map(c=>`<td class="fw-bold">${fmtAmt(t[c.key]||0)}</td>`).join('')
                 + HR_EMP_COLS.map(c=>`<td class="fw-bold">${fmtAmt(t[c.key]||0)}</td>`).join('')
                 + `<td class="fw-bold">${fmtAmt(t.total_epf||0)}</td>`

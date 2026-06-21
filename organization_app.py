@@ -873,25 +873,9 @@ with app.app_context():
     except Exception as _hr_mig_err:
         print(f"⚠️  HR pay-bill migration skipped: {_hr_mig_err}")
 
-    # ── One-time seed: copy the existing sub-department list into the SEPARATE
-    # HR table so the dropdown isn't empty. After this, HR sub-departments are
-    # fully independent — HR add/delete never touches stock, and vice versa.
-    try:
-        from sqlalchemy import text as _text2
-        with db.engine.connect() as _c2:
-            _hr_cnt = _c2.execute(_text2("SELECT COUNT(*) FROM hr_sub_departments")).scalar() or 0
-            if _hr_cnt == 0:
-                try:
-                    _c2.execute(_text2(
-                        "INSERT INTO hr_sub_departments (department_code, sub_department_name) "
-                        "SELECT department_code, sub_department_name FROM sub_departments"
-                    ))
-                    _c2.commit()
-                    print("✅ HR sub-departments seeded from existing list (now independent of stock)")
-                except Exception as _seed_inner:
-                    print(f"ℹ️  HR sub-department seed skipped (no source list): {_seed_inner}")
-    except Exception as _hr_seed_err:
-        print(f"⚠️  HR sub-department seed skipped: {_hr_seed_err}")
+    # HR sub-departments (उपविभाग) are fully independent of stock and start EMPTY.
+    # The department itself adds its own pay-bill उपविभाग — they are NOT copied
+    # from the stock sub_departments list (HR & stock are unrelated).
 
 # AUTOMATIC BACKUP SYSTEM FUNCTIONS
 def trigger_auto_backup():
@@ -23830,6 +23814,7 @@ def hr_paybill():
                 'emp_id': e.emp_id,
                 'employee_name': e.employee_name,
                 'department': e.department,
+                'sub_department': e.sub_department or '',
                 'designation': e.designation or '',
                 'salary': salary, 'hra': hra_pay, 'ca': ca, 'ma': ma, 'ea': ea,
                 'pay_total': pay_total,
