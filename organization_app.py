@@ -530,6 +530,28 @@ class HRSubDepartment(db.Model):
     sub_department_name = db.Column(db.String(150), nullable=False)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     __table_args__ = (db.UniqueConstraint('department_code', 'sub_department_name', name='uq_hr_subdept'),)
+
+class HRHiddenDeductionCol(db.Model):
+    """Standard pay-bill deduction columns (EPF, LIC, ...) that the central office
+    (मुख्य संस्था) has chosen to HIDE from the deduction entry table and pay bill.
+    Global (applies to all departments). Hiding never deletes stored values —
+    it only removes the column from display and from the bill totals."""
+    __tablename__ = 'hr_hidden_deduction_cols'
+
+    id = db.Column(db.Integer, primary_key=True)
+    field_key = db.Column(db.String(60), unique=True, nullable=False)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+# Standard monthly deduction column keys (order matches the printed PAY BILL REPORT).
+HR_STD_DEDUCTION_KEYS = ['epf', 'lic', 'micro_lic', 'staff_advance', 'sam_charges',
+                         'ssm_mess', 'calender', 'nkn_loan', 'general_donation', 'pt']
+
+def _hr_hidden_std_keys():
+    """Return the list of standard deduction column keys the central office has hidden."""
+    try:
+        return [h.field_key for h in HRHiddenDeductionCol.query.all()]
+    except Exception:
+        return []
 # ===== End HR Module Models =====
 
 class StudentData(db.Model):
@@ -23160,6 +23182,13 @@ def hr_delete_deduction_field(field_key):
         if not is_admin:
             return jsonify({'success': False, 'error': 'फक्त मुख्य संस्था हे काढू शकते'}), 403
         key = (field_key or '').strip()
+        # Standard columns (EPF, LIC, ...) are HIDDEN, not deleted — stored values stay safe.
+        if key in HR_STD_DEDUCTION_KEYS:
+            if not HRHiddenDeductionCol.query.filter_by(field_key=key).first():
+                db.session.add(HRHiddenDeductionCol(field_key=key))
+                db.session.commit()
+            return jsonify({'success': True, 'hidden': True})
+        # Custom event columns are deleted as before.
         f = HRDeductionField.query.filter_by(field_key=key).first()
         if not f and key.isdigit():
             f = HRDeductionField.query.get(int(key))
@@ -23167,6 +23196,24 @@ def hr_delete_deduction_field(field_key):
             return jsonify({'success': False, 'error': 'सापडले नाही'}), 404
         db.session.delete(f)
         db.session.commit()
+        return jsonify({'success': True})
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+@app.route('/api/hr/deduction-fields/restore', methods=['POST'])
+def hr_restore_deduction_field():
+    """Un-hide a previously hidden standard deduction column (central office only)."""
+    try:
+        _, is_admin = _hr_caller_context()
+        if not is_admin:
+            return jsonify({'success': False, 'error': 'फक्त मुख्य संस्था हे करू शकते'}), 403
+        data = request.get_json(force=True) or {}
+        key = (data.get('field_key') or '').strip()
+        h = HRHiddenDeductionCol.query.filter_by(field_key=key).first()
+        if h:
+            db.session.delete(h)
+            db.session.commit()
         return jsonify({'success': True})
     except Exception as e:
         db.session.rollback()
@@ -23853,7 +23900,8 @@ def hr_get_deductions():
                 row[k] = (getattr(d, k) if d else 0) or 0
             row['extra'] = d.extra_dict() if d else {}
             rows.append(row)
-        return jsonify({'success': True, 'month': month, 'rows': rows, 'custom_fields': custom_fields})
+        return jsonify({'success': True, 'month': month, 'rows': rows, 'custom_fields': custom_fields,
+                        'hidden_std': _hr_hidden_std_keys()})
     except Exception as e:
         return jsonify({'success': False, 'error': str(e)}), 500
 
@@ -23892,9 +23940,10 @@ def hr_save_deductions():
             if not is_admin and EmployeePaybillSubmission.query.filter_by(
                     emp_id=emp_id, month=month, status='submitted').first():
                 continue
-            std_keys = ['epf', 'lic', 'micro_lic', 'staff_advance', 'sam_charges',
-                        'ssm_mess', 'calender', 'nkn_loan', 'general_donation', 'pt']
-            vals = {k: numf(rec.get(k)) for k in std_keys}
+            # Only update standard keys actually present in the request. Hidden columns
+            # are not sent by the UI, so missing keys must KEEP their stored value
+            # (never silently reset to 0) — protects data behind hidden columns.
+            vals = {k: numf(rec.get(k)) for k in HR_STD_DEDUCTION_KEYS if k in rec}
             # custom event-field values (only keys defined by central office)
             valid_keys = {f.field_key for f in HRDeductionField.query.all()}
             extra_in = rec.get('extra') or {}
@@ -23987,8 +24036,8 @@ def hr_paybill():
         custom_fields = [{'field_key': f.field_key, 'field_label': f.field_label}
                          for f in HRDeductionField.query.order_by(HRDeductionField.id.asc()).all()]
         cf_keys = [c['field_key'] for c in custom_fields]
-        ded_keys = ['epf', 'lic', 'micro_lic', 'staff_advance', 'sam_charges',
-                    'ssm_mess', 'calender', 'nkn_loan', 'general_donation', 'pt']
+        hidden_std = set(_hr_hidden_std_keys())
+        ded_keys = [k for k in HR_STD_DEDUCTION_KEYS if k not in hidden_std]
 
         def r2(x):
             return round(float(x or 0), 2)
@@ -24059,6 +24108,7 @@ def hr_paybill():
         tot['extra'] = {k: r2(v) for k, v in tot_extra.items()}
         return jsonify({'success': True, 'month': month, 'department': department or 'ALL',
                         'custom_fields': custom_fields, 'rows': rows, 'totals': tot,
+                        'hidden_std': list(hidden_std),
                         'total_payable': tot['net_payment']})
     except Exception as e:
         return jsonify({'success': False, 'error': str(e)}), 500

@@ -15584,7 +15584,7 @@
                                     <div class="col-md-4"><div class="mb-3"><label class="form-label fw-semibold">युनिट / स्थान / Unit / Location</label><input type="text" class="form-control" id="hrUnit"></div></div>
                                     <div class="col-md-4"><div class="mb-3"><label class="form-label fw-semibold">उपविभाग / Sub-Department</label>
                                         <div class="input-group">
-                                            <select class="form-select" id="hrSubDept"><option value="">-- निवडा / Select --</option></select>
+                                            <select class="form-select" id="hrSubDept" onchange="this.dataset.subdeptTouched='1'"><option value="">-- निवडा / Select --</option></select>
                                             <button class="btn btn-outline-success" type="button" onclick="hrAddSubDept()" title="नवीन उपविभाग जोडा / Add"><i class="fas fa-plus"></i></button>
                                             <button class="btn btn-outline-danger" type="button" onclick="hrDeleteSubDept()" title="निवडलेला उपविभाग delete करा / Delete"><i class="fas fa-trash"></i></button>
                                         </div>
@@ -15672,6 +15672,7 @@
                                 <input type="text" class="form-control form-control-sm" style="width:auto;" id="hrDedFieldLabel" placeholder="उदा. बाबासाहेब निधी">
                                 <button class="btn btn-outline-primary btn-sm" onclick="hrAddDeductionField()"><i class="fas fa-plus me-1"></i>जोडा</button>
                                 <span id="hrDedFieldChips" class="d-flex gap-1 flex-wrap"></span>
+                                <span id="hrDedHiddenChips" class="d-flex gap-1 flex-wrap align-items-center"></span>
                             </div>` : ''}
                             ${isAdmin ? '' : `<div class="small text-muted mb-2"><i class="fas fa-info-circle me-1"></i>ज्या कर्मचाऱ्यांचे पगार बिल केंद्रीय कार्यालयाकडे पाठवायचे आहे, त्यांच्या चेक बॉक्सवर क्लिक करा व "केंद्रीय कार्यालयाकडे पाठवा" दाबा. एकदा पाठवल्यावर त्या कर्मचाऱ्याची माहिती संपादित करता येणार नाही.</div>`}
                             <div class="table-responsive">
@@ -15922,7 +15923,13 @@
                 ? '<option value="ALL">सर्व उपविभाग / All</option>'
                 : '<option value="">-- निवडा / Select --</option>';
             if(!deptCode || deptCode==='ALL'){ sel.innerHTML = baseOpt; return; }
+            // Guard against a slow response overwriting a newer load (or the user's
+            // manual selection): only the most recent request for this <select> wins.
+            const token = (parseInt(sel.dataset.subdeptReq||'0',10) + 1);
+            sel.dataset.subdeptReq = String(token);
+            const userTouched = sel.dataset.subdeptTouched === '1';
             fetch('/api/hr/sub-departments/'+encodeURIComponent(deptCode)).then(r=>r.json()).then(d=>{
+                if(String(sel.dataset.subdeptReq) !== String(token)) return; // stale response
                 let html = baseOpt;
                 const list = (d && (d.sub_departments || d.subdepartments)) || [];
                 list.forEach(sd=>{
@@ -15931,8 +15938,12 @@
                     if(nm) html += '<option value="'+esc(nm)+'" data-id="'+esc(String(sid))+'">'+esc(nm)+'</option>';
                 });
                 sel.innerHTML = html;
-                if(selectedVal){ sel.value = selectedVal; }
-            }).catch(()=>{ sel.innerHTML = baseOpt; });
+                // Do not clobber a value the user changed while this request was in flight.
+                if(selectedVal && !(userTouched && sel.dataset.subdeptTouched==='1')){ sel.value = selectedVal; }
+            }).catch(()=>{
+                if(String(sel.dataset.subdeptReq) !== String(token)) return;
+                sel.innerHTML = baseOpt;
+            });
         };
         // Department of the currently selected salary-profile employee.
         function hrCurSalaryDept(){
@@ -15989,6 +16000,7 @@
             if(!e){ if(box) box.style.display='none'; return; }
             if(box) box.style.display='block';
             hrSetVal('hrUnit', e.unit_location);
+            const _sd=document.getElementById('hrSubDept'); if(_sd) _sd.dataset.subdeptTouched='0';
             hrLoadSubDeptOptions(e.department, 'hrSubDept', e.sub_department || '', false);
             hrSetVal('hrDesignation', e.designation);
             hrSetVal('hrEmpType', e.employment_type);
@@ -16063,9 +16075,28 @@
             {key:'pt', label:'P.T.'}
         ];
         let HR_DED_CUSTOM = [];   // [{field_key, field_label}]
+        let HR_HIDDEN_STD = [];   // standard column keys hidden by the central office
         window.hrLoadDeductionFieldChips = function(){
             const box=document.getElementById('hrDedFieldChips'); if(!box) return;
             box.innerHTML = HR_DED_CUSTOM.map(c=>`<span class="badge bg-primary d-inline-flex align-items-center" style="font-size:12px;">${esc(c.field_label)}<i class="fas fa-times ms-1" style="cursor:pointer;" onclick="hrDeleteDeductionField('${esc(c.field_key)}')"></i></span>`).join('');
+            const hbox=document.getElementById('hrDedHiddenChips');
+            if(hbox){
+                const hidden = HR_DED_COLS.filter(c=> HR_HIDDEN_STD.includes(c.key));
+                hbox.innerHTML = hidden.length
+                    ? '<span class="text-muted" style="font-size:12px;">लपवलेले कॉलम:</span>' + hidden.map(c=>`<span class="badge bg-secondary d-inline-flex align-items-center" style="font-size:12px;" title="परत आणण्यासाठी क्लिक करा">${esc(c.label)}<i class="fas fa-rotate-left ms-1" style="cursor:pointer;" onclick="hrRestoreDedColumn('${esc(c.key)}')"></i></span>`).join('')
+                    : '';
+            }
+        };
+        window.hrHideDedColumn = function(key){
+            if(!confirm('हा कॉलम पगार बिलामधून काढायचा? (माहिती सुरक्षित राहील, परत आणता येईल)')) return;
+            fetch('/api/hr/deduction-fields/'+encodeURIComponent(key),{method:'DELETE'})
+                .then(r=>r.json()).then(d=>{ if(d.success){ hrLoadDeductions(); } else alert(d.error||'त्रुटी'); })
+                .catch(()=>alert('काढता आले नाही'));
+        };
+        window.hrRestoreDedColumn = function(key){
+            fetch('/api/hr/deduction-fields/restore',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({field_key:key})})
+                .then(r=>r.json()).then(d=>{ if(d.success){ hrLoadDeductions(); } else alert(d.error||'त्रुटी'); })
+                .catch(()=>alert('परत आणता आले नाही'));
         };
         window.hrAddDeductionField = function(){
             const inp=document.getElementById('hrDedFieldLabel');
@@ -16098,8 +16129,10 @@
                 const b=document.getElementById('hrDedBody');
                 const isAdmin = !!HR_IS_ADMIN;
                 HR_DED_CUSTOM = d.custom_fields || [];
+                HR_HIDDEN_STD = d.hidden_std || [];
                 hrLoadDeductionFieldChips();
-                const allCols = HR_DED_COLS.concat(HR_DED_CUSTOM.map(c=>({key:c.field_key, label:c.field_label, custom:true})));
+                const visibleStd = HR_DED_COLS.filter(c=> !HR_HIDDEN_STD.includes(c.key));
+                const allCols = visibleStd.concat(HR_DED_CUSTOM.map(c=>({key:c.field_key, label:c.field_label, custom:true})));
                 const cols = (isAdmin?0:1) + 4 + payCols.length + allCols.length + 2;
                 // Build header
                 if(head){
@@ -16107,7 +16140,10 @@
                         + (isAdmin?'':`<th style="width:34px;"><input type="checkbox" id="hrDedSelectAll" onclick="hrDedToggleAll(this)" title="सर्व निवडा"></th>`)
                         + '<th>Emp ID</th><th>नाव</th><th>विभाग</th><th>उपविभाग</th>'
                         + payCols.map(c=>`<th style="background:#0b5345;">${esc(c.label)}</th>`).join('')
-                        + allCols.map(c=>`<th>${esc(c.label)}</th>`).join('')
+                        + allCols.map(c=>{
+                            const x = isAdmin ? ` <i class="fas fa-times-circle text-danger" style="cursor:pointer;" title="कॉलम काढा / Remove column" onclick="${c.custom?("hrDeleteDeductionField('"+esc(c.key)+"')"):("hrHideDedColumn('"+esc(c.key)+"')")}"></i>` : '';
+                            return `<th>${esc(c.label)}${x}</th>`;
+                        }).join('')
                         + '<th>एकूण</th><th>स्थिती</th></tr>';
                 }
                 const sa=document.getElementById('hrDedSelectAll'); if(sa) sa.checked=false;
@@ -16149,13 +16185,33 @@
                 if(cb && cb.checked && !cb.disabled) emp_ids.push(tr.dataset.emp);
             });
             if(!emp_ids.length){ alert('प्रथम कर्मचारी निवडा (चेक बॉक्स क्लिक करा)'); return; }
-            if(!confirm(emp_ids.length+' कर्मचाऱ्यांचे पगार बिल केंद्रीय कार्यालयाकडे पाठवायचे? आधी Deductions जतन केली असल्याची खात्री करा.')) return;
-            fetch('/api/hr/paybill/submit',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({month:month,emp_ids:emp_ids})})
+            if(!confirm(emp_ids.length+' कर्मचाऱ्यांचे पगार बिल केंद्रीय कार्यालयाकडे पाठवायचे? सध्याची Deductions आपोआप जतन होईल.')) return;
+            // First persist the currently entered deductions so the values stay visible
+            // (read-only) after sending — then mark the paybills as submitted.
+            const records=[];
+            document.querySelectorAll('#hrDedBody tr[data-emp]').forEach(tr=>{
+                if(emp_ids.indexOf(tr.dataset.emp) === -1) return;
+                const rec={ emp_id: tr.dataset.emp, extra:{} };
+                tr.querySelectorAll('.hr-ded-in').forEach(el=>{
+                    const key=el.dataset.key, val=Number(el.value)||0;
+                    if(el.dataset.custom==='1') rec.extra[key]=val; else rec[key]=val;
+                });
+                records.push(rec);
+            });
+            const doSubmit = ()=>{
+                fetch('/api/hr/paybill/submit',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({month:month,emp_ids:emp_ids})})
+                    .then(r=>r.json()).then(d=>{
+                        if(d.success){ alert('केंद्रीय कार्यालयाकडे पाठवले ('+d.submitted+' कर्मचारी)'); hrLoadDeductions(); }
+                        else alert(d.error||'त्रुटी');
+                    })
+                    .catch(()=>alert('पाठवता आले नाही'));
+            };
+            fetch('/api/hr/deductions',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({month:month,records:records})})
                 .then(r=>r.json()).then(d=>{
-                    if(d.success){ alert('केंद्रीय कार्यालयाकडे पाठवले ('+d.submitted+' कर्मचारी)'); hrLoadDeductions(); }
-                    else alert(d.error||'त्रुटी');
+                    if(d.success){ doSubmit(); }
+                    else alert(d.error||'Deductions जतन करता आली नाही');
                 })
-                .catch(()=>alert('पाठवता आले नाही'));
+                .catch(()=>alert('Deductions जतन करता आली नाही'));
         };
         window.hrDedRowTotal = function(inp){
             const tr=inp.closest('tr'); if(!tr) return;
@@ -16271,7 +16327,9 @@
         }
         function hrBuildPaybillReport(d, month, dept){
             const cf = d.custom_fields || [];
-            const dedCols = HR_DED_COLS.concat(cf.map(c=>({key:c.field_key, label:c.field_label, custom:true})));
+            const hiddenStd = d.hidden_std || [];
+            const stdCols = HR_DED_COLS.filter(c=> !hiddenStd.includes(c.key));
+            const dedCols = stdCols.concat(cf.map(c=>({key:c.field_key, label:c.field_label, custom:true})));
             const t = d.totals || {};
             const deptName = (!dept || dept.toUpperCase()==='ALL') ? 'सर्व विभाग / ALL DEPARTMENTS' : deptLabel(dept);
             // header groups
