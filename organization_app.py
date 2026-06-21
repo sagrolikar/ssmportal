@@ -23031,19 +23031,28 @@ def _hr_caller_context():
     is_admin = (dept in HR_ADMIN_DEPTS) or (role == 'admin')
     return dept, is_admin
 
-def _hr_next_emp_id():
-    """Generate next global Emp ID like EMP007 based on max existing numeric suffix."""
+def _hr_next_emp_id(department=None):
+    """Generate the next Emp ID prefixed with the DEPARTMENT code, e.g. SCSHS-001.
+
+    Each department is numbered independently (continues from that department's
+    own highest existing number), so employee IDs carry their department code and
+    never collide across departments when the whole organization is exported
+    together. Falls back to an 'EMP' prefix only when no department is given."""
+    prefix = re.sub(r'[^A-Za-z0-9]', '', (department or '')).upper() or 'EMP'
+    q = db.session.query(Employee.emp_id)
+    if department:
+        q = q.filter(Employee.department == department)
     max_num = 0
-    for (eid,) in db.session.query(Employee.emp_id).all():
+    for (eid,) in q.all():
         if not eid:
             continue
-        m = re.search(r'(\d+)', str(eid))
+        m = re.search(r'(\d+)\s*$', str(eid))
         if m:
             try:
                 max_num = max(max_num, int(m.group(1)))
             except Exception:
                 pass
-    return f"EMP{max_num + 1:03d}"
+    return f"{prefix}-{max_num + 1:03d}"
 
 @app.route('/api/hr/custom-fields', methods=['GET'])
 def hr_get_custom_fields():
@@ -23220,7 +23229,7 @@ def hr_create_employee():
         if not name or not department:
             return jsonify({'success': False, 'error': 'नाव व विभाग आवश्यक आहे'}), 400
 
-        emp_id = _hr_next_emp_id()
+        emp_id = _hr_next_emp_id(department)
 
         # collect custom field values
         extra = {}
