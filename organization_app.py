@@ -23039,11 +23039,14 @@ def _hr_next_emp_id(department=None):
     never collide across departments when the whole organization is exported
     together. Falls back to an 'EMP' prefix only when no department is given."""
     prefix = re.sub(r'[^A-Za-z0-9]', '', (department or '')).upper() or 'EMP'
-    q = db.session.query(Employee.emp_id)
-    if department:
-        q = q.filter(Employee.department == department)
+    # Base the counter on the exact PREFIX namespace (ids look like 'PREFIX-001').
+    # The hyphen delimiter means a shorter prefix can never match a longer one
+    # (e.g. 'SC-%' won't match 'SCSHS-001'), and two department codes that
+    # normalize to the same prefix safely share one sequence — so the generated
+    # emp_id is always unique by construction.
     max_num = 0
-    for (eid,) in q.all():
+    for (eid,) in db.session.query(Employee.emp_id).filter(
+            Employee.emp_id.like(f"{prefix}-%")).all():
         if not eid:
             continue
         m = re.search(r'(\d+)\s*$', str(eid))
@@ -23290,9 +23293,18 @@ def hr_create_employee():
             photo_path=photo_path,
             extra_data=json.dumps(extra, ensure_ascii=False) if extra else None,
         )
-        db.session.add(emp)
-        db.session.commit()
-        return jsonify({'success': True, 'emp_id': emp_id, 'employee': emp.to_dict()})
+        # Retry on the rare race where two simultaneous creates compute the same
+        # next emp_id: recompute and try again a few times before giving up.
+        from sqlalchemy.exc import IntegrityError
+        for _attempt in range(5):
+            try:
+                db.session.add(emp)
+                db.session.commit()
+                return jsonify({'success': True, 'emp_id': emp.emp_id, 'employee': emp.to_dict()})
+            except IntegrityError:
+                db.session.rollback()
+                emp.emp_id = _hr_next_emp_id(department)
+        return jsonify({'success': False, 'error': 'Emp ID तयार करता आला नाही, पुन्हा प्रयत्न करा'}), 409
     except Exception as e:
         db.session.rollback()
         import traceback
