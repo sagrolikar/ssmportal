@@ -71,6 +71,15 @@ HR tab exists in every department dashboard (3 sub-tabs: कर्मचार�
 - **Send-to-central must save deductions first:** "केंद्रीय कार्यालयाकडे पाठवा" (`hrSubmitPaybills`) only created submission flags — entered deduction values were never persisted, so after submit everything showed 0 (and rows lock read-only). It now POSTs the current inputs to `/api/hr/deductions` before `/api/hr/paybill/submit`.
 - **Two-tab edit→generate gap (admin):** the Monthly Deductions table (where Central HR edits values) lives in the हजेरी व्यवस्थापन pane, but "पगार बिल तयार करा" (`hrLoadPaybill`) lives in the पगार व्यवस्थापन pane and reads from saved DB. Editing without clicking "Deductions जतन करा" made the bill show stale values. Fix: `hrLoadPaybill` auto-saves the loaded deduction inputs (`hrCollectDedRecords`, admin-only, only when its month == paybill month) before generating, so admin edits always flow into the bill. Backend already lets admin edit submitted records and recomputes the bill live.
 
+## Custom employee fields (department-scoped)
+- HRCustomField now has a `department` column: NULL/''/'ALL' = GLOBAL (Central HR, shows for every dept); a dept code = private to that department. Existing rows stay NULL = global (backward compatible).
+- GET /api/hr/custom-fields returns global + caller-dept fields only (each with `is_global`), so one dept never sees another dept's private fields — keeps isolation. POST: admin → global, dept → own dept. DELETE: dept can only delete its own (never a global field).
+- Values live in `Employee.extra_data` (JSON keyed by field_key). Excel exports include custom columns: full-export = every field; employees export filtered to one dept = global + that dept's fields.
+- Frontend: page is per-dept (SANTHA=admin vs dept), so the dept "Add extra field" box reuses the SAME element IDs (hrCustomFieldBox/hrNewFieldLabel/hrCustomFieldList) as the admin box — only one is ever in the DOM, so the shared hrAddCustomField/hrDeleteCustomField/hrRenderCustomFieldList work unchanged.
+
+## HR Excel report headings
+- All HR Excel exports go through `_hr_xlsx_heading(ws,title,subtitle,ncols)` + `_hr_xlsx_header_row(ws,headers)`: org name, report title, dept/sub-dept or month subtitle, generated-on, then a shaded bold column-header row. Deduction report keeps its trailing एकूण/TOTAL summary row.
+
 ## Hiding standard deduction columns (central office)
 - Central HR can remove ANY deduction column, not just custom ones. Standard keys (`HR_STD_DEDUCTION_KEYS`) are HIDDEN (model `HRHiddenDeductionCol`, global), never deleted; custom fields are still deleted. `DELETE /api/hr/deduction-fields/<key>` hides if std else deletes custom; `POST /api/hr/deduction-fields/restore` un-hides. Both admin-only.
 - `hr_get_deductions` + `hr_paybill` return `hidden_std`; `hr_paybill` excludes hidden keys from `ded_keys`/totals; frontend filters `HR_DED_COLS` by it in both the entry table and `hrBuildPaybillReport` (keep all three in lockstep or you get empty columns / mismatched totals).

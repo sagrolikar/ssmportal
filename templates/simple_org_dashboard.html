@@ -15547,6 +15547,18 @@
                                 <div class="col-md-12"><div class="mb-3"><label class="form-label fw-semibold">सध्याचा पत्ता / Current Address</label><textarea class="form-control" id="hrAddress" rows="2"></textarea></div></div>
                             </div>
                             <div class="alert alert-info py-2 mb-2" style="font-size:13px;"><i class="fas fa-info-circle me-1"></i>नोकरी माहिती, बँक व पगार माहिती <strong>पगार व्यवस्थापन</strong> टॅबमध्ये भरा / Fill Employment, Bank &amp; Salary details in the <strong>Salary Management</strong> tab.</div>
+                            ${!isAdmin ? `
+                            <div class="mb-2">
+                               <button type="button" class="btn btn-outline-primary btn-sm" onclick="hrToggle('hrCustomFieldBox')"><i class="fas fa-cog me-1"></i>अतिरिक्त field जोडा / Add extra field</button>
+                            </div>
+                            <div id="hrCustomFieldBox" class="card card-body bg-light mb-3" style="display:none;">
+                               <h6 class="mb-2"><i class="fas fa-list me-1"></i>तुमच्या विभागासाठी अतिरिक्त field (फक्त ${esc(deptLabel(HR_DEPT))} ला लागू)</h6>
+                               <div class="input-group mb-2" style="max-width:480px;">
+                                   <input type="text" class="form-control" id="hrNewFieldLabel" placeholder="नवीन field चे नाव (उदा. रक्तगट)">
+                                   <button type="button" class="btn btn-primary" onclick="hrAddCustomField()"><i class="fas fa-plus"></i> जोडा</button>
+                               </div>
+                               <div id="hrCustomFieldList" class="d-flex flex-wrap gap-2"></div>
+                            </div>` : ''}
                             <div id="hrCustomFieldInputs" class="row"></div>
                             <div class="text-end">
                                 <button type="button" class="btn btn-secondary" onclick="hrToggle('hrFormBox')"><i class="fas fa-times"></i> रद्द / Cancel</button>
@@ -15874,7 +15886,13 @@
             const box=document.getElementById('hrCustomFieldList');
             if(!box) return;
             if(!fields.length){ box.innerHTML='<span class="text-muted small">अद्याप कोणतेही अतिरिक्त field नाही.</span>'; return; }
-            box.innerHTML = fields.map(f=>`<span class="badge bg-secondary p-2">${esc(f.field_label)} <i class="fas fa-times ms-1" style="cursor:pointer;" onclick="hrDeleteCustomField(${f.id})"></i></span>`).join('');
+            box.innerHTML = fields.map(f=>{
+                const canDelete = HR_IS_ADMIN || !f.is_global;
+                const badge = f.is_global ? 'bg-info' : 'bg-secondary';
+                const tag = f.is_global ? ' <small>(केंद्रीय)</small>' : '';
+                const del = canDelete ? ` <i class="fas fa-times ms-1" style="cursor:pointer;" onclick="hrDeleteCustomField(${f.id})"></i>` : '';
+                return `<span class="badge ${badge} p-2">${esc(f.field_label)}${tag}${del}</span>`;
+            }).join('');
         }
         window.hrAddCustomField = function(){
             const inp=document.getElementById('hrNewFieldLabel');

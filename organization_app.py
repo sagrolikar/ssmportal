@@ -436,12 +436,16 @@ class EmployeeAttendance(db.Model):
     __table_args__ = (db.UniqueConstraint('emp_id', 'date', name='uq_hr_emp_date'),)
 
 class HRCustomField(db.Model):
-    """Admin-defined custom fields added to the employee profile form (all departments)"""
+    """Custom fields added to the employee profile form.
+    department = NULL/'' (or 'ALL')  -> GLOBAL, created by Central HR, shows for every dept.
+    department = '<DEPT CODE>'        -> created by that department, shows ONLY in its form.
+    This keeps strict department isolation: one dept's extra fields never appear in another."""
     __tablename__ = 'hr_custom_fields'
 
     id = db.Column(db.Integer, primary_key=True)
     field_key = db.Column(db.String(60), unique=True, nullable=False)
     field_label = db.Column(db.String(120), nullable=False)
+    department = db.Column(db.String(40), nullable=True)  # NULL/''/'ALL' = global
     created_date = db.Column(db.DateTime, default=datetime.utcnow)
 
 class HRDeptAuth(db.Model):
@@ -900,6 +904,11 @@ with app.app_context():
             # Existing employees stay visible/usable: any NULL approval_status → 'approved'.
             _conn.execute(_text(
                 "UPDATE hr_employees SET approval_status='approved' WHERE approval_status IS NULL"
+            ))
+            # Department-scoped custom employee fields: NULL = global (Central HR), else the
+            # owning department. Existing fields keep NULL → stay global (backward compatible).
+            _conn.execute(_text(
+                "ALTER TABLE hr_custom_fields ADD COLUMN IF NOT EXISTS department VARCHAR(40)"
             ))
             _conn.commit()
         print("✅ HR pay-bill salary/deduction columns ensured")
@@ -23090,22 +23099,96 @@ def _hr_next_emp_id(department=None):
                 pass
     return f"{prefix}-{max_num + 1:03d}"
 
+def _hr_field_is_global(f):
+    """A custom field with no department (or 'ALL') is a Central-HR global field."""
+    d = (f.department or '').strip().upper()
+    return d == '' or d == 'ALL'
+
+# Department code -> readable name for Excel report headings (falls back to the code).
+_HR_DEPT_DISPLAY = {
+    'SANTHA': 'संस्कृति संवर्धन मंडळ (केंद्रीय कार्यालय)',
+    'JBS': 'श्री छत्रपती शिवाजी जुनियर बेसिक स्कूल',
+    'SCSSV': 'राजर्षी श्री छत्रपती शाहू सैनिकी विद्यालय',
+    'SCSHS': 'श्री छत्रपती शिवाजी हायस्कूल व ज्युनिअर कॉलेज',
+}
+
+def _hr_dept_display(code):
+    if not code:
+        return ''
+    return _HR_DEPT_DISPLAY.get(code, code)
+
+def _hr_extra_dict(emp):
+    """Parse an employee's custom-field values (extra_data JSON) safely."""
+    try:
+        return json.loads(emp.extra_data) if getattr(emp, 'extra_data', None) else {}
+    except Exception:
+        return {}
+
+def _hr_xlsx_heading(ws, title, subtitle, ncols):
+    """Write a heading block (org name, report title, subtitle, generated-on) merged
+    across ncols at the top of the sheet, then leave the next append at the header row."""
+    from openpyxl.styles import Font, Alignment
+    if ncols < 1:
+        ncols = 1
+    lines = [
+        ('संस्कृति संवर्धन मंडळ, सागरोली / Sanskruti Samvardhan Mandal', 13, True),
+        (title or '', 12, True),
+    ]
+    if subtitle:
+        lines.append((subtitle, 11, False))
+    lines.append(('तयार दिनांक / Generated: ' + datetime.now().strftime('%d-%m-%Y %H:%M'), 9, False))
+    for text, size, bold in lines:
+        ws.append([text])
+        r = ws.max_row
+        try:
+            ws.merge_cells(start_row=r, start_column=1, end_row=r, end_column=ncols)
+        except Exception:
+            pass
+        c = ws.cell(row=r, column=1)
+        c.font = Font(size=size, bold=bold)
+        c.alignment = Alignment(horizontal='center', vertical='center')
+    ws.append([])  # blank spacer row
+
+def _hr_xlsx_header_row(ws, headers):
+    """Append the bold, shaded column-header row."""
+    from openpyxl.styles import Font, PatternFill, Alignment
+    ws.append(headers)
+    r = ws.max_row
+    fill = PatternFill(start_color='2E8B57', end_color='2E8B57', fill_type='solid')
+    for col in range(1, len(headers) + 1):
+        c = ws.cell(row=r, column=col)
+        c.font = Font(bold=True, color='FFFFFF')
+        c.fill = fill
+        c.alignment = Alignment(horizontal='center', vertical='center', wrap_text=True)
+
 @app.route('/api/hr/custom-fields', methods=['GET'])
 def hr_get_custom_fields():
+    """Return the custom fields that apply to the caller: global fields (Central HR)
+    PLUS the caller department's own fields. Admin (SANTHA) sees global + SANTHA fields,
+    so other departments' private fields never leak into another department's form."""
     try:
+        caller_dept, is_admin = _hr_caller_context()
         fields = HRCustomField.query.order_by(HRCustomField.id.asc()).all()
-        return jsonify({'success': True, 'fields': [
-            {'id': f.id, 'field_key': f.field_key, 'field_label': f.field_label} for f in fields
-        ]})
+        out = []
+        for f in fields:
+            is_global = _hr_field_is_global(f)
+            if is_global or (caller_dept and (f.department or '') == caller_dept):
+                out.append({
+                    'id': f.id, 'field_key': f.field_key, 'field_label': f.field_label,
+                    'department': (f.department or ''), 'is_global': is_global,
+                })
+        return jsonify({'success': True, 'fields': out})
     except Exception as e:
         return jsonify({'success': False, 'error': str(e)}), 500
 
 @app.route('/api/hr/custom-fields', methods=['POST'])
 def hr_add_custom_field():
+    """Admin creates a GLOBAL field (all departments); a department creates a field
+    scoped to itself only."""
     try:
-        _, is_admin = _hr_caller_context()
-        if not is_admin:
-            return jsonify({'success': False, 'error': 'फक्त प्रशासक हे करू शकतात'}), 403
+        caller_dept, is_admin = _hr_caller_context()
+        if not is_admin and not caller_dept:
+            return jsonify({'success': False, 'error': 'अधिकृत प्रवेश नाही'}), 403
         data = request.get_json(force=True) or {}
         label = (data.get('field_label') or '').strip()
         if not label:
@@ -23116,23 +23199,31 @@ def hr_add_custom_field():
         while HRCustomField.query.filter_by(field_key=key).first():
             i += 1
             key = f"{base}_{i}"
-        f = HRCustomField(field_key=key, field_label=label)
+        # admin -> global (NULL); department -> its own department
+        owner_dept = None if is_admin else caller_dept
+        f = HRCustomField(field_key=key, field_label=label, department=owner_dept)
         db.session.add(f)
         db.session.commit()
-        return jsonify({'success': True, 'id': f.id, 'field_key': f.field_key, 'field_label': f.field_label})
+        return jsonify({'success': True, 'id': f.id, 'field_key': f.field_key,
+                        'field_label': f.field_label, 'department': (f.department or '')})
     except Exception as e:
         db.session.rollback()
         return jsonify({'success': False, 'error': str(e)}), 500
 
 @app.route('/api/hr/custom-fields/<int:field_id>', methods=['DELETE'])
 def hr_delete_custom_field(field_id):
+    """Admin may delete any field; a department may delete only its OWN field
+    (it can never delete a Central-HR global field or another department's field)."""
     try:
-        _, is_admin = _hr_caller_context()
-        if not is_admin:
-            return jsonify({'success': False, 'error': 'फक्त प्रशासक हे करू शकतात'}), 403
+        caller_dept, is_admin = _hr_caller_context()
         f = HRCustomField.query.get(field_id)
         if not f:
             return jsonify({'success': False, 'error': 'सापडले नाही'}), 404
+        if not is_admin:
+            if _hr_field_is_global(f):
+                return jsonify({'success': False, 'error': 'हे केंद्रीय field आहे, विभाग काढू शकत नाही'}), 403
+            if (f.department or '') != (caller_dept or ''):
+                return jsonify({'success': False, 'error': 'फक्त स्वतःचे field काढता येईल'}), 403
         db.session.delete(f)
         db.session.commit()
         return jsonify({'success': True})
@@ -23475,28 +23566,42 @@ def hr_export_employees():
             department = caller_dept
         # Only Central-HR-approved employees flow into any export/report.
         q = Employee.query.filter_by(is_active=True, approval_status='approved')
-        if department and department.upper() != 'ALL':
+        only_dept = department and department.upper() != 'ALL'
+        if only_dept:
             q = q.filter_by(department=department)
         emps = q.order_by(Employee.department.asc(), Employee.id.asc()).all()
+
+        # Custom-field columns: global (Central HR) + (when a single dept is exported)
+        # that department's own fields. For ALL-departments export, include every field.
+        cf_query = HRCustomField.query.order_by(HRCustomField.id.asc()).all()
+        if only_dept:
+            cf_fields = [f for f in cf_query if _hr_field_is_global(f) or (f.department or '') == department]
+        else:
+            cf_fields = cf_query
 
         wb = openpyxl.Workbook()
         ws = wb.active
         ws.title = 'Employees'
+        dept_label = department if only_dept else 'all'
+        _hr_xlsx_heading(ws, 'कर्मचारी यादी / Employee List',
+                         (only_dept and ('विभाग / Department: ' + _hr_dept_display(department))) or 'सर्व विभाग / All Departments',
+                         20 + len(cf_fields))
         headers = ['Emp ID', 'Employee Name', 'Gender', 'DOB', 'Contact Number', 'Email Address',
                    'Current Address', 'Unit/Location', 'Department', 'Designation', 'Employment Type',
                    'Employment Status', 'Date of Joining', 'Date of Leaving', 'Monthly Gross Salary',
                    'Bank Name', 'Account Number', 'IFSC Code', 'Aadhaar Number', 'PAN']
-        ws.append(headers)
+        headers += [f.field_label for f in cf_fields]
+        _hr_xlsx_header_row(ws, headers)
         for e in emps:
+            extra = _hr_extra_dict(e)
             ws.append([e.emp_id, e.employee_name, e.gender, e.dob, e.contact_number, e.email,
                        e.current_address, e.unit_location, e.department, e.designation,
                        e.employment_type, e.employment_status, e.date_of_joining, e.date_of_leaving,
                        e.monthly_gross_salary, e.bank_name, e.account_number, e.ifsc_code,
-                       e.aadhaar_number, e.pan])
+                       e.aadhaar_number, e.pan] + [extra.get(f.field_key, '') for f in cf_fields])
         buf = io.BytesIO()
         wb.save(buf)
         buf.seek(0)
-        dept_label = department if (department and department.upper() != 'ALL') else 'all'
         fname = f"employees_{dept_label}_{datetime.now().strftime('%Y%m%d')}.xlsx"
         return send_file(buf, as_attachment=True, download_name=fname,
                          mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
@@ -23594,8 +23699,15 @@ def hr_report_deduction_wise():
         wb = openpyxl.Workbook()
         ws = wb.active
         ws.title = (label[:28] or 'Deduction')
-        ws.append(['विभाग / Department', 'Emp ID', 'कर्मचारी नाव / Name',
-                   'बँक / Bank', 'खाते क्र. / Account', 'IFSC', str(label) + ' / Amount'])
+        ded_headers = ['विभाग / Department', 'Emp ID', 'कर्मचारी नाव / Name',
+                       'बँक / Bank', 'खाते क्र. / Account', 'IFSC', str(label) + ' / Amount']
+        try:
+            _mname = datetime.strptime(month, '%Y-%m').strftime('%B %Y')
+        except Exception:
+            _mname = month
+        _hr_xlsx_heading(ws, 'वजावट अहवाल / Deduction Report: ' + str(label),
+                         'महिना / Month: ' + _mname, len(ded_headers))
+        _hr_xlsx_header_row(ws, ded_headers)
         total = 0.0
         out_rows = []
         for d in deds:
@@ -23642,6 +23754,8 @@ def hr_report_full_export():
             return jsonify({'success': False, 'error': 'फक्त मुख्य संस्था'}), 403
         emps = Employee.query.filter_by(is_active=True, approval_status='approved').order_by(
             Employee.department.asc(), Employee.id.asc()).all()
+        # All custom fields across every department appear as columns in the org-wide export.
+        cf_fields = HRCustomField.query.order_by(HRCustomField.id.asc()).all()
         wb = openpyxl.Workbook()
         ws = wb.active
         ws.title = 'Organization'
@@ -23650,14 +23764,22 @@ def hr_report_full_export():
                    'Sub Department', 'Monthly Gross', 'Salary (Basic)', 'HRA', 'CA', 'MA', 'EA',
                    'Employer EPF', 'Admin Charges', 'Incentives',
                    'Bank Name', 'Account Number', 'IFSC', 'Aadhaar', 'PAN']
-        ws.append(headers)
+        # In the org-wide export, tag dept-private fields with their dept so two
+        # departments using the same label don't produce ambiguous duplicate columns.
+        headers += [(f.field_label if _hr_field_is_global(f)
+                     else f"{f.field_label} ({f.department})") for f in cf_fields]
+        _hr_xlsx_heading(ws, 'संपूर्ण संस्था कर्मचारी अहवाल / Organization Full Employee Report',
+                         'सर्व विभाग / All Departments', len(headers))
+        _hr_xlsx_header_row(ws, headers)
         for e in emps:
+            extra = _hr_extra_dict(e)
             ws.append([e.department, e.emp_id, e.employee_name, e.gender, e.dob, e.contact_number,
                        e.email, e.designation, e.employment_type, e.employment_status,
                        e.date_of_joining, e.sub_department, e.monthly_gross_salary,
                        e.basic_salary, e.sal_hra, e.sal_ca, e.sal_ma, e.sal_ea,
                        e.employer_epf, e.admin_charges, e.incentives,
-                       e.bank_name, e.account_number, e.ifsc_code, e.aadhaar_number, e.pan])
+                       e.bank_name, e.account_number, e.ifsc_code, e.aadhaar_number, e.pan]
+                      + [extra.get(f.field_key, '') for f in cf_fields])
         buf = io.BytesIO()
         wb.save(buf)
         buf.seek(0)
