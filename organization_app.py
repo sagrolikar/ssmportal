@@ -24071,7 +24071,10 @@ def hr_paybill():
             dvals = {k: r2(getattr(d, k)) if d else 0 for k in ded_keys}
             extra = d.extra_dict() if d else {}
             extra_vals = {k: r2(extra.get(k)) for k in cf_keys}
-            total_epf = r2(dvals['epf'] + employer_epf + admin_charges)  # informational
+            # Read epf straight from the record (not dvals) so total_epf is correct
+            # even when the EPF deduction column is hidden (and absent from ded_keys).
+            emp_epf = r2(getattr(d, 'epf', 0)) if d else 0
+            total_epf = r2(emp_epf + employer_epf + admin_charges)  # informational
             ded_total = r2(sum(dvals.values()) + sum(extra_vals.values()))
             net_payment = r2(pay_total - ded_total)
             row = {
