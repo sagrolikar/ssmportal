@@ -515,6 +515,17 @@ class EmployeePaybillSubmission(db.Model):
     status = db.Column(db.String(20), default='submitted')  # submitted
     submitted_date = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
     __table_args__ = (db.UniqueConstraint('emp_id', 'month', name='uq_hr_emp_month_submit'),)
+
+class HRSubDepartment(db.Model):
+    """उपविभाग for the HR pay bill — kept COMPLETELY SEPARATE from the stock
+    sub_departments table so HR add/delete never affects stock and vice versa."""
+    __tablename__ = 'hr_sub_departments'
+
+    id = db.Column(db.Integer, primary_key=True)
+    department_code = db.Column(db.String(30), nullable=False, index=True)
+    sub_department_name = db.Column(db.String(150), nullable=False)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    __table_args__ = (db.UniqueConstraint('department_code', 'sub_department_name', name='uq_hr_subdept'),)
 # ===== End HR Module Models =====
 
 class StudentData(db.Model):
@@ -861,6 +872,26 @@ with app.app_context():
         print("✅ HR pay-bill salary/deduction columns ensured")
     except Exception as _hr_mig_err:
         print(f"⚠️  HR pay-bill migration skipped: {_hr_mig_err}")
+
+    # ── One-time seed: copy the existing sub-department list into the SEPARATE
+    # HR table so the dropdown isn't empty. After this, HR sub-departments are
+    # fully independent — HR add/delete never touches stock, and vice versa.
+    try:
+        from sqlalchemy import text as _text2
+        with db.engine.connect() as _c2:
+            _hr_cnt = _c2.execute(_text2("SELECT COUNT(*) FROM hr_sub_departments")).scalar() or 0
+            if _hr_cnt == 0:
+                try:
+                    _c2.execute(_text2(
+                        "INSERT INTO hr_sub_departments (department_code, sub_department_name) "
+                        "SELECT department_code, sub_department_name FROM sub_departments"
+                    ))
+                    _c2.commit()
+                    print("✅ HR sub-departments seeded from existing list (now independent of stock)")
+                except Exception as _seed_inner:
+                    print(f"ℹ️  HR sub-department seed skipped (no source list): {_seed_inner}")
+    except Exception as _hr_seed_err:
+        print(f"⚠️  HR sub-department seed skipped: {_hr_seed_err}")
 
 # AUTOMATIC BACKUP SYSTEM FUNCTIONS
 def trigger_auto_backup():
@@ -18516,6 +18547,72 @@ def get_sub_departments(dept_code):
     except Exception as e:
         print(f"Error fetching sub-departments: {e}")
         return jsonify({'success': False, 'error': str(e)}), 500
+
+@app.route('/api/hr/sub-departments/<dept_code>', methods=['GET'])
+def hr_get_sub_departments(dept_code):
+    """HR pay-bill उपविभाग list — reads ONLY the separate hr_sub_departments table."""
+    try:
+        caller_dept, is_admin = _hr_caller_context()
+        if not is_admin:
+            if not caller_dept:
+                return jsonify({'success': False, 'error': 'अधिकृत प्रवेश नाही'}), 403
+            dept_code = caller_dept  # non-admin can only see their own department
+        rows = HRSubDepartment.query.filter_by(department_code=dept_code)\
+            .order_by(HRSubDepartment.sub_department_name).all()
+        sub_depts = [{'id': r.id, 'department_code': r.department_code,
+                      'sub_department_name': r.sub_department_name} for r in rows]
+        return jsonify({'success': True, 'sub_departments': sub_depts})
+    except Exception as e:
+        print(f"Error fetching HR sub-departments: {e}")
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+@app.route('/api/hr/add-sub-department', methods=['POST'])
+def hr_add_sub_department():
+    """Add an HR उपविभाग — writes ONLY to hr_sub_departments (stock untouched)."""
+    try:
+        caller_dept, is_admin = _hr_caller_context()
+        data = request.get_json() or {}
+        dept_code = (data.get('department_code') or '').strip()
+        sub_dept_name = (data.get('sub_department_name') or '').strip()
+        if not is_admin:
+            if not caller_dept:
+                return jsonify({'success': False, 'error': 'अधिकृत प्रवेश नाही'}), 403
+            dept_code = caller_dept  # non-admin can only add to their own department
+        if not dept_code or not sub_dept_name:
+            return jsonify({'success': False, 'error': 'विभाग व उपविभाग नाव आवश्यक आहे'}), 400
+        existing = HRSubDepartment.query.filter_by(
+            department_code=dept_code, sub_department_name=sub_dept_name).first()
+        if existing:
+            return jsonify({'success': False, 'error': 'हे उपविभाग नाव आधीच अस्तित्वात आहे!'}), 409
+        db.session.add(HRSubDepartment(department_code=dept_code, sub_department_name=sub_dept_name))
+        db.session.commit()
+        return jsonify({'success': True, 'message': f'उपविभाग "{sub_dept_name}" जोडला गेला!'})
+    except Exception as e:
+        db.session.rollback()
+        print(f"Error adding HR sub-department: {e}")
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+@app.route('/api/hr/delete-sub-department/<int:sub_dept_id>', methods=['DELETE'])
+def hr_delete_sub_department(sub_dept_id):
+    """Delete an HR उपविभाग — removes ONLY from hr_sub_departments. No stock check.
+    Employees keep their saved sub_department text (no employee data is deleted)."""
+    try:
+        caller_dept, is_admin = _hr_caller_context()
+        sd = HRSubDepartment.query.get(sub_dept_id)
+        if not sd:
+            return jsonify({'success': False, 'error': 'उपविभाग सापडला नाही'}), 404
+        if not is_admin and sd.department_code != caller_dept:
+            return jsonify({'success': False, 'error': 'अधिकृत प्रवेश नाही'}), 403
+        db.session.delete(sd)
+        db.session.commit()
+        return jsonify({'success': True, 'message': 'उपविभाग delete केला!'})
+    except Exception as e:
+        db.session.rollback()
+        print(f"Error deleting HR sub-department: {e}")
+        return jsonify({'success': False, 'error': str(e)}), 500
+
 
 @app.route('/api/add-sub-department', methods=['POST'])
 def add_sub_department():

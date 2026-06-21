@@ -15801,7 +15801,7 @@
                 ? '<option value="ALL">सर्व उपविभाग / All</option>'
                 : '<option value="">-- निवडा / Select --</option>';
             if(!deptCode || deptCode==='ALL'){ sel.innerHTML = baseOpt; return; }
-            fetch('/api/get-sub-departments/'+encodeURIComponent(deptCode)).then(r=>r.json()).then(d=>{
+            fetch('/api/hr/sub-departments/'+encodeURIComponent(deptCode)).then(r=>r.json()).then(d=>{
                 let html = baseOpt;
                 const list = (d && (d.sub_departments || d.subdepartments)) || [];
                 list.forEach(sd=>{
@@ -15825,7 +15825,7 @@
             if(!dept){ alert('प्रथम कर्मचारी निवडा / Select an employee first'); return; }
             const name = (prompt('नवीन उपविभाग नाव / New Sub-Department name:')||'').trim();
             if(!name) return;
-            fetch('/api/add-sub-department',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({department_code:dept, sub_department_name:name})})
+            fetch('/api/hr/add-sub-department',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({department_code:dept, sub_department_name:name})})
                 .then(r=>r.json()).then(d=>{
                     if(d.success){ hrLoadSubDeptOptions(dept,'hrSubDept',name,false); alert(d.message||'जोडले'); }
                     else alert(d.error||'त्रुटी');
@@ -15841,7 +15841,7 @@
             const sid = opt ? opt.getAttribute('data-id') : '';
             if(!sid){ alert('हा उपविभाग delete करता येणार नाही'); return; }
             if(!confirm('"'+sel.value+'" हा उपविभाग delete करायचा? / Delete this sub-department?')) return;
-            fetch('/api/delete-sub-department/'+encodeURIComponent(sid),{method:'DELETE'})
+            fetch('/api/hr/delete-sub-department/'+encodeURIComponent(sid),{method:'DELETE'})
                 .then(r=>r.json()).then(d=>{
                     if(d.success){ hrLoadSubDeptOptions(dept,'hrSubDept','',false); alert(d.message||'delete केले'); }
                     else alert(d.error||'त्रुटी');
