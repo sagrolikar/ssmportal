@@ -15547,10 +15547,10 @@
                             <div class="hr-sec-head" style="display:flex;align-items:center;gap:8px;margin-bottom:14px;padding:8px 12px;border-left:5px solid #667eea;background:#eef1ff;border-radius:6px;"><i class="fas fa-user text-primary"></i><strong style="color:#3b3b8f;">वैयक्तिक माहिती / Personal Information</strong></div>
                             <div class="row">
                                 <div class="col-md-3 text-center mb-3">
-                                    <label class="form-label d-block fw-bold" style="color:#5a3d9e;">पासपोर्ट फोटो / Photo</label>
+                                    <label class="form-label d-block fw-bold" style="color:#5a3d9e;">पासपोर्ट फोटो / Photo *</label>
                                     <img id="hrPhotoPreview" src="" alt="फोटो" style="width:110px;height:130px;object-fit:cover;border:3px solid #667eea;border-radius:8px;background:#f0f2ff;display:block;margin:0 auto 8px;box-shadow:0 3px 8px rgba(102,126,234,0.3);">
                                     <input type="file" class="form-control form-control-sm" id="hrPhoto" accept="image/*" onchange="hrPreviewPhoto(this)">
-                                    <small class="text-muted">Emp ID आपोआप तयार होईल / Auto-generated</small>
+                                    <small class="text-muted">Emp ID = विभाग + आधार क्रमांक / Auto-generated</small>
                                 </div>
                                 <div class="col-md-9">
                                     <div class="row">
@@ -15561,6 +15561,7 @@
                                         <div class="col-md-6"><div class="mb-3"><label class="form-label fw-semibold">सेवानिवृत्ती दिनांक (वय ६० वर्षे) / Retirement</label><input type="date" class="form-control bg-light" id="hrRetire" readonly tabindex="-1"></div></div>
                                         <div class="col-md-6"><div class="mb-3"><label class="form-label fw-semibold">संपर्क क्रमांक / Contact Number *</label><input type="tel" class="form-control" id="hrContact" maxlength="10" inputmode="numeric" placeholder="10 अंकी / 10 digits" oninput="this.value=this.value.replace(/[^0-9]/g,'').slice(0,10)"></div></div>
                                         <div class="col-md-6"><div class="mb-3"><label class="form-label fw-semibold">ई-मेल / Email *</label><input type="email" class="form-control" id="hrEmail"></div></div>
+                                        <div class="col-md-6"><div class="mb-3"><label class="form-label fw-semibold">आधार क्रमांक / Aadhaar Number *</label><input type="text" class="form-control" id="hrCreateAadhaar" maxlength="12" inputmode="numeric" placeholder="१२ अंकी / 12 digits" oninput="this.value=this.value.replace(/[^0-9]/g,'').slice(0,12)"><small class="text-muted">Emp ID यावरून तयार होईल</small></div></div>
                                     </div>
                                 </div>
                             </div>
@@ -15679,7 +15680,7 @@
                         <input type="month" class="form-control" style="width:auto;" id="hrAttMonth" onchange="hrLoadMonthAttendance()">
                         <button class="btn btn-primary btn-sm" onclick="hrLoadMonthAttendance()"><i class="fas fa-search me-1"></i>दाखवा</button>
                     </div>
-                    <div class="alert alert-info py-2" style="font-size:13px;"><i class="fas fa-info-circle me-1"></i>हजर असलेल्या दिवसावर क्लिक करा (✓ दिसेल). गैरहजर दिवस रिकामे सोडा. / Click present days (a ✓ appears); leave absent days empty.</div>
+                    <div class="alert alert-info py-2" style="font-size:13px;"><i class="fas fa-info-circle me-1"></i>डिफॉल्ट सर्व दिवस <b>हजर</b> (हिरवे ✓) आहेत. ज्या दिवशी कर्मचारी गैरहजर होता फक्त त्या दिवसावर क्लिक करून ✓ काढा. / All days are present (green ✓) by default — click only the absent days to remove the ✓.</div>
                     <div id="hrAttCalendar" class="mb-2"><div class="text-muted">कर्मचारी व महिना निवडा.</div></div>
                     <div id="hrAttSaveBox" class="align-items-center gap-3" style="display:none;">
                         <span id="hrAttSummary" class="fw-bold text-success"></span>
@@ -15832,7 +15833,7 @@
                 body.innerHTML = HR_PENDING.map(e=>`<tr>
                     <td><input type="checkbox" class="hr-appr-chk" value="${esc(e.id)}"></td>
                     <td><strong>${esc(e.emp_id)}</strong></td>
-                    <td>${esc(e.employee_name)}</td>
+                    <td><a href="#" onclick="hrViewPending(${esc(e.id)});return false;" style="color:#0d6efd;text-decoration:underline;cursor:pointer;" title="संपूर्ण माहिती पहा"><i class="fas fa-eye me-1"></i>${esc(e.employee_name)}</a></td>
                     <td><span class="badge bg-info">${esc(deptLabel(e.department))}</span></td>
                     <td>${esc(e.designation)}</td>
                     <td>${esc(e.contact_number)}</td>
@@ -15850,6 +15851,60 @@
                 .then(r=>r.json()).then(d=>{
                     if(d && d.success){ alert((d.approved||ids.length) + ' कर्मचारी मंजूर झाले'); hrLoadPendingApprovals(); if(typeof hrLoadEmployees==='function') hrLoadEmployees(); }
                     else alert((d && d.error) || 'मंजूर करता आले नाही');
+                }).catch(()=>alert('मंजूर करता आले नाही'));
+        };
+        // Show ALL info a department submitted for one pending employee, then approve.
+        window.hrViewPending = function(id){
+            const e = HR_PENDING.find(x=> String(x.id)===String(id));
+            if(!e){ alert('माहिती सापडली नाही'); return; }
+            const body=document.getElementById('hrPendingViewBody');
+            const row=(label,val)=>`<tr><th style="width:42%;background:#f6f8ff;font-weight:600;">${label}</th><td>${esc(val||'-')}</td></tr>`;
+            let html='';
+            if(e.photo_path){ html += `<div class="text-center mb-3"><img src="${esc(e.photo_path)}" style="width:110px;height:130px;object-fit:cover;border:2px solid #667eea;border-radius:8px;"></div>`; }
+            html += '<div class="fw-bold text-primary mb-2"><i class="fas fa-user me-1"></i>वैयक्तिक माहिती / Personal Information</div>';
+            html += '<table class="table table-bordered table-sm align-middle mb-3">';
+            html += row('Emp ID', e.emp_id);
+            html += row('नाव / Name', e.employee_name);
+            html += row('विभाग / Department', deptLabel(e.department));
+            html += row('लिंग / Gender', e.gender);
+            html += row('जन्मतारीख / DOB', e.dob);
+            html += row('सेवानिवृत्ती / Retirement', e.date_of_leaving);
+            html += row('संपर्क क्रमांक / Contact', e.contact_number);
+            html += row('ई-मेल / Email', e.email);
+            html += row('आधार क्रमांक / Aadhaar', e.aadhaar_number);
+            html += row('पत्ता / Address', e.current_address);
+            html += '</table>';
+            html += '<div class="fw-bold text-primary mb-2"><i class="fas fa-briefcase me-1"></i>नोकरी माहिती / Employment</div>';
+            html += '<table class="table table-bordered table-sm align-middle mb-2">';
+            html += row('युनिट / स्थान / Unit', e.unit_location);
+            html += row('उपविभाग / Sub-Department', e.sub_department);
+            html += row('पदनाम / Designation', e.designation);
+            html += row('नोकरी प्रकार / Type', e.employment_type);
+            html += row('रुजू दिनांक / DOJ', e.date_of_joining);
+            html += '</table>';
+            if(e.extra && Object.keys(e.extra).length){
+                html += '<div class="fw-bold text-primary mb-2"><i class="fas fa-list me-1"></i>अतिरिक्त माहिती / Extra</div>';
+                html += '<table class="table table-bordered table-sm align-middle mb-2">';
+                Object.keys(e.extra).forEach(k=>{ html += row(esc(k), e.extra[k]); });
+                html += '</table>';
+            }
+            if(body) body.innerHTML = html;
+            const btn=document.getElementById('hrPendingApproveBtn');
+            if(btn){ btn.onclick = function(){ hrApproveOne(e.id); }; }
+            const mEl=document.getElementById('hrPendingViewModal');
+            if(mEl && window.bootstrap){ bootstrap.Modal.getOrCreateInstance(mEl).show(); }
+        };
+        window.hrApproveOne = function(id){
+            if(!confirm('हा कर्मचारी मंजूर करायचा?')) return;
+            fetch('/api/hr/approve-employees',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({emp_ids:[id]})})
+                .then(r=>r.json()).then(d=>{
+                    if(d && d.success){
+                        const mEl=document.getElementById('hrPendingViewModal');
+                        if(mEl && window.bootstrap){ const m=bootstrap.Modal.getInstance(mEl); if(m) m.hide(); }
+                        alert('कर्मचारी मंजूर झाला');
+                        hrLoadPendingApprovals();
+                        if(typeof hrLoadEmployees==='function') hrLoadEmployees();
+                    } else alert((d && d.error) || 'मंजूर करता आले नाही');
                 }).catch(()=>alert('मंजूर करता आले नाही'));
         };
         // ---------- Central HR: reports (admin only) ----------
@@ -16041,7 +16096,7 @@
             const e = HR_ROWS.find(x=> String(x.id)===String(sel && sel.value));
             if(!e){ if(box) box.style.display='none'; return; }
             if(box) box.style.display='block';
-            hrSetVal('hrUnit', e.unit_location);
+            hrSetVal('hrUnit', e.unit_location || deptLabel(e.department));
             const _sd=document.getElementById('hrSubDept'); if(_sd) _sd.dataset.subdeptTouched='0';
             hrLoadSubDeptOptions(e.department, 'hrSubDept', e.sub_department || '', false);
             hrSetVal('hrDesignation', e.designation);
@@ -16354,6 +16409,8 @@
             const contact=(document.getElementById('hrContact').value||'').trim();
             const email=(document.getElementById('hrEmail').value||'').trim();
             const address=(document.getElementById('hrAddress').value||'').trim();
+            const aadhaar=(document.getElementById('hrCreateAadhaar').value||'').trim();
+            const photo=document.getElementById('hrPhoto');
             if(!name){ alert('कर्मचाऱ्याचे नाव आवश्यक आहे'); return; }
             if(!dept){ alert('विभाग निवडा'); return; }
             if(!gender){ alert('लिंग निवडा'); return; }
@@ -16363,6 +16420,8 @@
             if(!email){ alert('ई-मेल आवश्यक आहे'); return; }
             if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){ alert('वैध ई-मेल पत्ता टाका'); return; }
             if(!address){ alert('सध्याचा पत्ता आवश्यक आहे'); return; }
+            if(!/^[0-9]{12}$/.test(aadhaar)){ alert('आधार क्रमांक १२ अंकी असावा'); return; }
+            if(!photo || !photo.files || !photo.files[0]){ alert('पासपोर्ट फोटो आवश्यक आहे'); return; }
             const fd=new FormData();
             fd.append('employee_name', name);
             fd.append('department', dept);
@@ -16371,10 +16430,10 @@
             fd.append('contact_number', contact);
             fd.append('email', email);
             fd.append('current_address', address);
+            fd.append('aadhaar_number', aadhaar);
             const _ret=document.getElementById('hrRetire');
             if(_ret && _ret.value) fd.append('date_of_leaving', _ret.value);
             document.querySelectorAll('.hr-custom-input').forEach(inp=>{ fd.append('custom_'+inp.dataset.key, inp.value); });
-            const photo=document.getElementById('hrPhoto');
             if(photo.files && photo.files[0]) fd.append('photo', photo.files[0]);
             fetch('/api/hr/employee/create',{method:'POST',body:fd}).then(r=>r.json()).then(d=>{
                 if(d.success){ alert('कर्मचारी नोंदवला! Emp ID: '+d.emp_id); document.getElementById('hrEmployeeForm').reset(); document.getElementById('hrPhotoPreview').src=''; hrToggle('hrFormBox'); hrLoadEmployees(); }
@@ -16572,12 +16631,15 @@
         };
         function hrBuildCalendar(year, month0, daysInMonth, statuses){
             const wd=['रविवार','सोमवार','मंगळवार','बुधवार','गुरुवार','शुक्रवार','शनिवार'];
+            // Default = every day PRESENT (green ✓). Only when this month already has
+            // saved records do we honour the stored present/absent values.
+            const hasData = statuses && Object.keys(statuses).length > 0;
             const first=new Date(year, month0, 1).getDay();
             let html='<div style="display:grid;grid-template-columns:repeat(7,1fr);gap:6px;max-width:640px;">';
             wd.forEach(d=> html+=`<div style="text-align:center;font-weight:bold;color:#667eea;padding:4px 0;font-size:12px;">${d}</div>`);
             for(let i=0;i<first;i++) html+='<div></div>';
             for(let day=1; day<=daysInMonth; day++){
-                const present=(statuses[day]==='present');
+                const present = hasData ? (statuses[day]==='present') : true;
                 html+=`<div class="hr-cal-day" data-day="${day}" data-on="${present?'1':'0'}" onclick="hrToggleDay(this)" style="cursor:pointer;border:1px solid ${present?'#11998e':'#ccc'};border-radius:8px;padding:8px 4px;text-align:center;user-select:none;background:${present?'#d4f7dd':'#fff'};">
                     <div style="font-weight:bold;font-size:14px;">${day}</div>
                     <div class="hr-cal-mark" style="font-size:16px;color:#11998e;min-height:20px;line-height:20px;">${present?'✓':''}</div>
@@ -16635,6 +16697,23 @@
     })();
     </script>
     <!-- ===================== End HR Module shared script ===================== -->
+
+    <!-- Central HR: pending-employee detail view (read submitted info, then approve) -->
+    <div class="modal fade" id="hrPendingViewModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header" style="background:linear-gradient(135deg,#667eea,#11998e);color:#fff;">
+                    <h5 class="modal-title"><i class="fas fa-id-card me-2"></i>कर्मचारी माहिती / Employee Details</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body" id="hrPendingViewBody"></div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal"><i class="fas fa-times me-1"></i>बंद करा / Close</button>
+                    <button type="button" class="btn btn-success" id="hrPendingApproveBtn"><i class="fas fa-check me-1"></i>मंजूर करा / Approve</button>
+                </div>
+            </div>
+        </div>
+    </div>
 
     <div class="modal fade" id="newEmployeeModal" tabindex="-1" aria-labelledby="newEmployeeModalLabel" aria-hidden="true">
         <div class="modal-dialog modal-xl">

@@ -344,7 +344,7 @@ class Employee(db.Model):
     __tablename__ = 'hr_employees'
 
     id = db.Column(db.Integer, primary_key=True)
-    emp_id = db.Column(db.String(20), unique=True, nullable=False)  # auto e.g. EMP007
+    emp_id = db.Column(db.String(32), unique=True, nullable=False)  # auto e.g. SCSHS465486341105
     employee_name = db.Column(db.String(150), nullable=False)
     gender = db.Column(db.String(20))
     dob = db.Column(db.String(20))
@@ -428,7 +428,7 @@ class EmployeeAttendance(db.Model):
     __tablename__ = 'hr_employee_attendance'
 
     id = db.Column(db.Integer, primary_key=True)
-    emp_id = db.Column(db.String(20), nullable=False, index=True)
+    emp_id = db.Column(db.String(32), nullable=False, index=True)
     department = db.Column(db.String(30), nullable=False, index=True)
     date = db.Column(db.String(20), nullable=False)  # YYYY-MM-DD
     status = db.Column(db.String(20), default='present')  # present / absent / leave
@@ -464,7 +464,7 @@ class EmployeeMonthlyDeduction(db.Model):
     __tablename__ = 'hr_monthly_deductions'
 
     id = db.Column(db.Integer, primary_key=True)
-    emp_id = db.Column(db.String(20), nullable=False, index=True)
+    emp_id = db.Column(db.String(32), nullable=False, index=True)
     department = db.Column(db.String(30), nullable=False, index=True)
     month = db.Column(db.String(7), nullable=False)  # YYYY-MM
     epf = db.Column(db.Float, default=0)
@@ -517,7 +517,7 @@ class EmployeePaybillSubmission(db.Model):
     __tablename__ = 'hr_paybill_submissions'
 
     id = db.Column(db.Integer, primary_key=True)
-    emp_id = db.Column(db.String(20), nullable=False, index=True)
+    emp_id = db.Column(db.String(32), nullable=False, index=True)
     department = db.Column(db.String(30), nullable=False, index=True)
     month = db.Column(db.String(7), nullable=False)  # YYYY-MM
     status = db.Column(db.String(20), default='submitted')  # submitted
@@ -910,6 +910,17 @@ with app.app_context():
             _conn.execute(_text(
                 "ALTER TABLE hr_custom_fields ADD COLUMN IF NOT EXISTS department VARCHAR(40)"
             ))
+            # Emp ID is now DEPTCODE + 12-digit Aadhaar (e.g. SCSHS465486341105). Long
+            # department codes (VASTIGRUHA) need more than the original 20 chars, so widen
+            # the emp_id columns on every HR table that stores it (Postgres-only ALTER).
+            for _empid_tbl in ('hr_employees', 'hr_employee_attendance',
+                               'hr_monthly_deductions', 'hr_paybill_submissions'):
+                try:
+                    _conn.execute(_text(
+                        f"ALTER TABLE {_empid_tbl} ALTER COLUMN emp_id TYPE VARCHAR(32)"
+                    ))
+                except Exception as _empid_err:
+                    print(f"⚠️  emp_id widen skipped for {_empid_tbl}: {_empid_err}")
             _conn.commit()
         print("✅ HR pay-bill salary/deduction columns ensured")
     except Exception as _hr_mig_err:
@@ -23382,7 +23393,15 @@ def hr_create_employee():
         if not name or not department:
             return jsonify({'success': False, 'error': 'नाव व विभाग आवश्यक आहे'}), 400
 
-        emp_id = _hr_next_emp_id(department)
+        # Aadhaar is mandatory and forms the Emp ID (DEPTCODE + Aadhaar, e.g. SCSHS465486341105).
+        aadhaar = (form.get('aadhaar_number') or '').strip()
+        if not re.fullmatch(r'\d{12}', aadhaar):
+            return jsonify({'success': False, 'error': 'आधार क्रमांक १२ अंकी असावा'}), 400
+        dup = Employee.query.filter(Employee.aadhaar_number == aadhaar).first()
+        if dup:
+            return jsonify({'success': False, 'error': 'हा आधार क्रमांक आधीच नोंदवला आहे (' + (dup.emp_id or dup.employee_name or '') + ')'}), 400
+        prefix = re.sub(r'[^A-Za-z0-9]', '', department).upper() or 'EMP'
+        emp_id = f"{prefix}{aadhaar}"
 
         # collect custom field values
         extra = {}
@@ -23391,9 +23410,11 @@ def hr_create_employee():
             if val is not None:
                 extra[f.field_key] = val
 
-        # handle photo upload
+        # handle photo upload (passport photo is mandatory for new registrations)
         photo_path = ''
         photo = request.files.get('photo')
+        if not (photo and photo.filename):
+            return jsonify({'success': False, 'error': 'पासपोर्ट फोटो आवश्यक आहे'}), 400
         if photo and photo.filename:
             ext = os.path.splitext(secure_filename(photo.filename))[1].lower()
             if ext not in HR_ALLOWED_PHOTO_EXT:
@@ -23447,18 +23468,16 @@ def hr_create_employee():
             # auto-approved (the admin is the approver).
             approval_status=('approved' if is_admin else 'pending'),
         )
-        # Retry on the rare race where two simultaneous creates compute the same
-        # next emp_id: recompute and try again a few times before giving up.
+        # Emp ID is built from the (already-checked-unique) Aadhaar, so an
+        # IntegrityError here means the Aadhaar / Emp ID is a duplicate.
         from sqlalchemy.exc import IntegrityError
-        for _attempt in range(5):
-            try:
-                db.session.add(emp)
-                db.session.commit()
-                return jsonify({'success': True, 'emp_id': emp.emp_id, 'employee': emp.to_dict()})
-            except IntegrityError:
-                db.session.rollback()
-                emp.emp_id = _hr_next_emp_id(department)
-        return jsonify({'success': False, 'error': 'Emp ID तयार करता आला नाही, पुन्हा प्रयत्न करा'}), 409
+        try:
+            db.session.add(emp)
+            db.session.commit()
+            return jsonify({'success': True, 'emp_id': emp.emp_id, 'employee': emp.to_dict()})
+        except IntegrityError:
+            db.session.rollback()
+            return jsonify({'success': False, 'error': 'हा आधार क्रमांक आधीच नोंदवला आहे'}), 400
     except Exception as e:
         db.session.rollback()
         import traceback
