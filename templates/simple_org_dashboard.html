@@ -24802,7 +24802,18 @@ Save करायचा का?`;
             } else {
                 dashView.style.display = 'none';
                 secView.style.display = 'block';
-                setSkillText('skillSectionTitle', label || 'विभाग');
+                if (section === 'admission-form') {
+                    renderSkillStudentForm();
+                } else if (section === 'student-list') {
+                    renderSkillStudentList();
+                } else if (section === 'teacher-profile') {
+                    renderSkillTrainerSection();
+                } else {
+                    secView.innerHTML = '<div class="system-card p-5 text-center">' +
+                        '<i class="fas fa-tools fa-3x text-warning mb-3"></i>' +
+                        '<h5>' + (label || 'विभाग') + '</h5>' +
+                        '<p class="text-muted mb-0">हा विभाग पुढील टप्प्यात तयार केला जाईल.</p></div>';
+                }
             }
         }
         function loadSkillDashboard() {
@@ -24853,6 +24864,200 @@ Save करायचा का?`;
                     options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
                 });
             }
+        }
+
+        // ===== Skill Development — Student & Trainer management (Phase 2) =====
+        var skillCoursesCache = [];
+
+        function skillEsc(s) {
+            return String(s == null ? '' : s)
+                .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+        function skillField(label, input, col) {
+            return '<div class="col-md-' + (col || 6) + '"><label class="form-label fw-bold">' + label + '</label>' + input + '</div>';
+        }
+        function skillVal(id) { var el = document.getElementById(id); return el ? el.value.trim() : ''; }
+        function skillMsg(id, text, ok) {
+            var el = document.getElementById(id);
+            if (!el) return;
+            el.innerHTML = '<div class="alert alert-' + (ok ? 'success' : 'danger') + ' py-2 mb-3">' + skillEsc(text) + '</div>';
+            if (ok) setTimeout(function(){ if (el) el.innerHTML = ''; }, 4000);
+        }
+
+        function loadSkillCourses(selectId, selected) {
+            return fetch('/api/skill-development/skills')
+                .then(function(r) { return r.json(); })
+                .then(function(d) {
+                    skillCoursesCache = (d && d.skills) ? d.skills : [];
+                    var sel = document.getElementById(selectId);
+                    if (!sel) return;
+                    var html = '<option value="">-- कौशल्य निवडा --</option>';
+                    skillCoursesCache.forEach(function(s) {
+                        var on = (selected && selected === s.name) ? ' selected' : '';
+                        html += '<option value="' + skillEsc(s.name) + '"' + on + '>' + skillEsc(s.name) + '</option>';
+                    });
+                    sel.innerHTML = html;
+                })
+                .catch(function(e) { console.error('load skills error', e); });
+        }
+        function addNewSkillCourse(selectId) {
+            var name = prompt('नवीन कौशल्याचे नाव टाका:');
+            if (!name || !name.trim()) return;
+            fetch('/api/skill-development/skills', {
+                method: 'POST', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ name: name.trim() })
+            })
+            .then(function(r) { return r.json(); })
+            .then(function(d) {
+                if (d && d.success) { loadSkillCourses(selectId, d.name); }
+                else { alert((d && d.message) || 'कौशल्य जोडता आले नाही'); }
+            })
+            .catch(function(e) { alert('त्रुटी: ' + e); });
+        }
+
+        function renderSkillStudentForm() {
+            var secView = document.getElementById('skillSectionView');
+            if (!secView) return;
+            var h = '<div class="system-card p-4">';
+            h += '<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap"><h5 class="mb-0"><i class="fas fa-user-graduate text-primary me-2"></i>विद्यार्थी नोंदणी (प्रवेश अर्ज)</h5><div class="mt-2 mt-sm-0">';
+            h += '<a href="/api/skill-development/students/template" class="btn btn-outline-success btn-sm me-2"><i class="fas fa-file-excel me-1"></i>एक्सेल टेम्पलेट</a>';
+            h += '<label class="btn btn-outline-primary btn-sm mb-0"><i class="fas fa-upload me-1"></i>एक्सेल अपलोड<input type="file" id="skillStudentExcel" accept=".xlsx,.xls" style="display:none;" onchange="uploadSkillStudentExcel(this)"></label>';
+            h += '</div></div><div id="skillStudentMsg"></div><div class="row g-3">';
+            h += skillField('विद्यार्थ्याचे नाव', '<input type="text" id="ssName" class="form-control">', 6);
+            h += skillField('आधार क्रमांक', '<input type="text" id="ssAadhaar" class="form-control" maxlength="12">', 6);
+            h += skillField('वर्ग', '<input type="text" id="ssClass" class="form-control">', 3);
+            h += skillField('तुकडी', '<input type="text" id="ssDivision" class="form-control">', 3);
+            h += skillField('जात', '<input type="text" id="ssCaste" class="form-control">', 6);
+            h += '<div class="col-md-6"><label class="form-label fw-bold">निवडलेले कौशल्य</label><div class="input-group"><select id="ssSkill" class="form-select"><option value="">-- कौशल्य निवडा --</option></select><button class="btn btn-success" type="button" onclick="addNewSkillCourse(\'ssSkill\')" title="नवीन कौशल्य जोडा"><i class="fas fa-plus"></i></button></div></div>';
+            h += skillField('भरलेली फी', '<input type="number" id="ssFeePaid" class="form-control">', 6);
+            h += skillField('राहिलेली फी', '<input type="number" id="ssFeeRemaining" class="form-control">', 6);
+            h += skillField('मोबाईल क्रमांक', '<input type="text" id="ssMobile" class="form-control" maxlength="10">', 6);
+            h += skillField('पत्ता', '<textarea id="ssAddress" class="form-control" rows="2"></textarea>', 6);
+            h += '</div><div class="mt-3"><button class="btn btn-primary" onclick="saveSkillStudent()"><i class="fas fa-plus-circle me-1"></i>विद्यार्थी जोडा</button><button class="btn btn-outline-secondary ms-2" onclick="showSkillSection(\'student-list\',\'विद्यार्थी यादी\')"><i class="fas fa-list me-1"></i>विद्यार्थी यादी पहा</button></div></div>';
+            secView.innerHTML = h;
+            loadSkillCourses('ssSkill', '');
+        }
+        function saveSkillStudent() {
+            var name = skillVal('ssName');
+            if (!name) { skillMsg('skillStudentMsg', 'विद्यार्थ्याचे नाव आवश्यक आहे', false); return; }
+            var payload = {
+                name: name, aadhaar: skillVal('ssAadhaar'), student_class: skillVal('ssClass'),
+                division: skillVal('ssDivision'), caste: skillVal('ssCaste'), skill: skillVal('ssSkill'),
+                fee_paid: skillVal('ssFeePaid'), fee_remaining: skillVal('ssFeeRemaining'),
+                mobile: skillVal('ssMobile'), address: skillVal('ssAddress')
+            };
+            fetch('/api/skill-development/students', {
+                method: 'POST', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            })
+            .then(function(r) { return r.json(); })
+            .then(function(d) {
+                if (d && d.success) {
+                    skillMsg('skillStudentMsg', d.message || 'विद्यार्थी जोडला', true);
+                    ['ssName','ssAadhaar','ssClass','ssDivision','ssCaste','ssFeePaid','ssFeeRemaining','ssMobile','ssAddress'].forEach(function(id){ var e = document.getElementById(id); if (e) e.value = ''; });
+                    var sk = document.getElementById('ssSkill'); if (sk) sk.selectedIndex = 0;
+                } else { skillMsg('skillStudentMsg', (d && d.message) || 'सेव्ह करता आले नाही', false); }
+            })
+            .catch(function(e) { skillMsg('skillStudentMsg', 'त्रुटी: ' + e, false); });
+        }
+        function uploadSkillStudentExcel(input) {
+            if (!input.files || !input.files[0]) return;
+            var fd = new FormData();
+            fd.append('file', input.files[0]);
+            skillMsg('skillStudentMsg', 'अपलोड होत आहे...', true);
+            fetch('/api/skill-development/students/upload', { method: 'POST', body: fd })
+            .then(function(r) { return r.json(); })
+            .then(function(d) {
+                if (d && d.success) { skillMsg('skillStudentMsg', d.message || 'अपलोड यशस्वी', true); }
+                else { skillMsg('skillStudentMsg', (d && d.message) || 'अपलोड अयशस्वी', false); }
+                input.value = '';
+            })
+            .catch(function(e) { skillMsg('skillStudentMsg', 'त्रुटी: ' + e, false); input.value = ''; });
+        }
+        function renderSkillStudentList() {
+            var secView = document.getElementById('skillSectionView');
+            if (!secView) return;
+            secView.innerHTML = '<div class="system-card p-4"><div class="d-flex justify-content-between align-items-center mb-3"><h5 class="mb-0"><i class="fas fa-list text-primary me-2"></i>विद्यार्थी यादी</h5><button class="btn btn-primary btn-sm" onclick="showSkillSection(\'admission-form\',\'प्रवेश अर्ज\')"><i class="fas fa-plus me-1"></i>नवीन विद्यार्थी</button></div><div id="skillStudentListBody">लोड होत आहे...</div></div>';
+            fetch('/api/skill-development/students')
+            .then(function(r) { return r.json(); })
+            .then(function(d) {
+                var body = document.getElementById('skillStudentListBody');
+                if (!body) return;
+                var list = (d && d.students) ? d.students : [];
+                if (list.length === 0) { body.innerHTML = '<p class="text-muted text-center py-4">अद्याप विद्यार्थी नोंदलेले नाहीत.</p>'; return; }
+                var t = '<div class="table-responsive"><table class="table table-bordered table-hover align-middle"><thead class="table-light"><tr>';
+                ['#','नाव','आधार','वर्ग','तुकडी','जात','कौशल्य','भरलेली फी','राहिलेली फी','मोबाईल','पत्ता'].forEach(function(hh){ t += '<th>' + hh + '</th>'; });
+                t += '</tr></thead><tbody>';
+                list.forEach(function(s, i) {
+                    t += '<tr><td>' + (i+1) + '</td><td>' + skillEsc(s.name) + '</td><td>' + skillEsc(s.aadhaar) + '</td><td>' + skillEsc(s.student_class) + '</td><td>' + skillEsc(s.division) + '</td><td>' + skillEsc(s.caste) + '</td><td>' + skillEsc(s.skill) + '</td><td>' + skillEsc(s.fee_paid) + '</td><td>' + skillEsc(s.fee_remaining) + '</td><td>' + skillEsc(s.mobile) + '</td><td>' + skillEsc(s.address) + '</td></tr>';
+                });
+                t += '</tbody></table></div><p class="text-muted small mb-0">एकूण: ' + list.length + ' विद्यार्थी</p>';
+                body.innerHTML = t;
+            })
+            .catch(function(e) { var body = document.getElementById('skillStudentListBody'); if (body) body.innerHTML = '<p class="text-danger">त्रुटी: ' + e + '</p>'; });
+        }
+
+        function renderSkillTrainerSection() {
+            var secView = document.getElementById('skillSectionView');
+            if (!secView) return;
+            var h = '<div class="system-card p-4"><h5 class="mb-3"><i class="fas fa-chalkboard-teacher text-info me-2"></i>प्रशिक्षक नोंदणी</h5><div id="skillTrainerMsg"></div><div class="row g-3">';
+            h += skillField('प्रशिक्षकाचे नाव', '<input type="text" id="stName" class="form-control">', 6);
+            h += skillField('मोबाईल क्रमांक', '<input type="text" id="stMobile" class="form-control" maxlength="10">', 6);
+            h += skillField('पत्ता', '<textarea id="stAddress" class="form-control" rows="2"></textarea>', 6);
+            h += skillField('सध्या राहण्याचे ठिकाण', '<input type="text" id="stResidence" class="form-control">', 6);
+            h += skillField('कुठली कौशल्य शिकवतात', '<input type="text" id="stSkills" class="form-control">', 6);
+            h += skillField('अनुभव (वर्षे)', '<input type="text" id="stExp" class="form-control">', 6);
+            h += skillField('जॉइनिंग डेट', '<input type="date" id="stJoin" class="form-control">', 6);
+            h += skillField('जन्मतारीख', '<input type="date" id="stDob" class="form-control">', 6);
+            h += skillField('आधार नंबर', '<input type="text" id="stAadhaar" class="form-control" maxlength="12">', 6);
+            h += skillField('एकूण पगार', '<input type="number" id="stSalary" class="form-control">', 6);
+            h += '</div><div class="mt-3"><button class="btn btn-info text-white" onclick="saveSkillTrainer()"><i class="fas fa-plus-circle me-1"></i>प्रशिक्षक जोडा</button></div>';
+            h += '<hr><h6 class="mt-3"><i class="fas fa-list me-2"></i>प्रशिक्षक यादी</h6><div id="skillTrainerListBody">लोड होत आहे...</div></div>';
+            secView.innerHTML = h;
+            loadSkillTrainers();
+        }
+        function saveSkillTrainer() {
+            var name = skillVal('stName');
+            if (!name) { skillMsg('skillTrainerMsg', 'प्रशिक्षकाचे नाव आवश्यक आहे', false); return; }
+            var payload = {
+                name: name, mobile: skillVal('stMobile'), address: skillVal('stAddress'),
+                current_residence: skillVal('stResidence'), skills_taught: skillVal('stSkills'),
+                experience_years: skillVal('stExp'), joining_date: skillVal('stJoin'),
+                dob: skillVal('stDob'), aadhaar: skillVal('stAadhaar'), total_salary: skillVal('stSalary')
+            };
+            fetch('/api/skill-development/trainers', {
+                method: 'POST', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            })
+            .then(function(r) { return r.json(); })
+            .then(function(d) {
+                if (d && d.success) {
+                    skillMsg('skillTrainerMsg', d.message || 'प्रशिक्षक जोडला', true);
+                    ['stName','stMobile','stAddress','stResidence','stSkills','stExp','stJoin','stDob','stAadhaar','stSalary'].forEach(function(id){ var e = document.getElementById(id); if (e) e.value = ''; });
+                    loadSkillTrainers();
+                } else { skillMsg('skillTrainerMsg', (d && d.message) || 'सेव्ह करता आले नाही', false); }
+            })
+            .catch(function(e) { skillMsg('skillTrainerMsg', 'त्रुटी: ' + e, false); });
+        }
+        function loadSkillTrainers() {
+            fetch('/api/skill-development/trainers')
+            .then(function(r) { return r.json(); })
+            .then(function(d) {
+                var body = document.getElementById('skillTrainerListBody');
+                if (!body) return;
+                var list = (d && d.trainers) ? d.trainers : [];
+                if (list.length === 0) { body.innerHTML = '<p class="text-muted text-center py-3">अद्याप प्रशिक्षक नोंदलेले नाहीत.</p>'; return; }
+                var t = '<div class="table-responsive"><table class="table table-bordered table-hover align-middle"><thead class="table-light"><tr>';
+                ['#','नाव','मोबाईल','पत्ता','राहण्याचे ठिकाण','कौशल्य','अनुभव','जॉइनिंग','जन्मतारीख','आधार','पगार'].forEach(function(hh){ t += '<th>' + hh + '</th>'; });
+                t += '</tr></thead><tbody>';
+                list.forEach(function(s, i) {
+                    t += '<tr><td>' + (i+1) + '</td><td>' + skillEsc(s.name) + '</td><td>' + skillEsc(s.mobile) + '</td><td>' + skillEsc(s.address) + '</td><td>' + skillEsc(s.current_residence) + '</td><td>' + skillEsc(s.skills_taught) + '</td><td>' + skillEsc(s.experience_years) + '</td><td>' + skillEsc(s.joining_date) + '</td><td>' + skillEsc(s.dob) + '</td><td>' + skillEsc(s.aadhaar) + '</td><td>' + skillEsc(s.total_salary) + '</td></tr>';
+                });
+                t += '</tbody></table></div><p class="text-muted small mb-0">एकूण: ' + list.length + ' प्रशिक्षक</p>';
+                body.innerHTML = t;
+            })
+            .catch(function(e) { var body = document.getElementById('skillTrainerListBody'); if (body) body.innerHTML = '<p class="text-danger">त्रुटी: ' + e + '</p>'; });
         }
 
         // Social Media Management Functions

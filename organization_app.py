@@ -848,6 +848,50 @@ class EnvProjectDept(db.Model):
     name = db.Column(db.String(200), unique=True, nullable=False)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
 
+class SkillCourse(db.Model):
+    """SCSHS Skill Development: master list of skills/courses used by the
+    student-registration skill dropdown. The '+' button appends here."""
+    __tablename__ = 'skill_courses'
+    id = db.Column(db.Integer, primary_key=True)
+    department = db.Column(db.String(50), default='SCSHS', nullable=False)
+    name = db.Column(db.String(200), nullable=False)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    __table_args__ = (db.UniqueConstraint('department', 'name', name='_skill_course_dept_name_uc'),)
+
+class SkillStudent(db.Model):
+    """SCSHS Skill Development: student registration record."""
+    __tablename__ = 'skill_students'
+    id            = db.Column(db.Integer, primary_key=True)
+    department    = db.Column(db.String(50), default='SCSHS', nullable=False)
+    name          = db.Column(db.String(200), nullable=False)
+    aadhaar       = db.Column(db.String(20))
+    student_class = db.Column(db.String(30))
+    division      = db.Column(db.String(30))
+    caste         = db.Column(db.String(100))
+    skill         = db.Column(db.String(200))
+    fee_paid      = db.Column(db.String(30))
+    fee_remaining = db.Column(db.String(30))
+    mobile        = db.Column(db.String(15))
+    address       = db.Column(db.Text)
+    created_at    = db.Column(db.DateTime, default=datetime.utcnow)
+
+class SkillTrainer(db.Model):
+    """SCSHS Skill Development: trainer / instructor profile."""
+    __tablename__ = 'skill_trainers'
+    id                = db.Column(db.Integer, primary_key=True)
+    department        = db.Column(db.String(50), default='SCSHS', nullable=False)
+    name              = db.Column(db.String(200), nullable=False)
+    address           = db.Column(db.Text)
+    mobile            = db.Column(db.String(15))
+    current_residence = db.Column(db.String(200))
+    skills_taught     = db.Column(db.String(300))
+    experience_years  = db.Column(db.String(30))
+    joining_date      = db.Column(db.String(20))
+    dob               = db.Column(db.String(20))
+    aadhaar           = db.Column(db.String(20))
+    total_salary      = db.Column(db.String(30))
+    created_at        = db.Column(db.DateTime, default=datetime.utcnow)
+
 # Create database tables
 with app.app_context():
     db.create_all()
@@ -18210,48 +18254,325 @@ def env_add_project_dept():
         print(f"Error adding env project dept: {e}")
         return jsonify({'success': False, 'message': f'त्रुटी: {str(e)}'}), 500
 
+SKILL_DEPT = 'SCSHS'
+
+def _skill_dev_authorized():
+    """Authorize Skill Development API access. The Skill Development tab lives only
+    in SCSHS, so callers must be authenticated AND acting within the SCSHS context:
+    either a direct SCSHS department login, or an admin using centralized access.
+    Returns True if allowed, else False."""
+    try:
+        if not current_user.is_authenticated:
+            return False
+    except Exception:
+        return False
+    # Admin / master admin (centralized access)
+    if getattr(current_user, 'department', '') in ('ADMIN', 'MASTER_ADMIN'):
+        return True
+    if getattr(current_user, 'role', '') == 'admin':
+        return True
+    # Direct department users must be in the SCSHS context
+    if session.get('admin_accessing_dept') == SKILL_DEPT:
+        return True
+    if session.get('logged_in_department') == SKILL_DEPT:
+        return True
+    if session.get('user_department') == SKILL_DEPT:
+        return True
+    return False
+
+
 @app.route('/api/skill-development/dashboard', methods=['GET'])
 def skill_development_dashboard():
     """KPI + chart data for the SCSHS Skill Development dashboard.
 
-    Phase 1: the Skill Development data-entry sections (students, courses,
-    attendance, exams, etc.) are not built yet, so the underlying tables do
-    not exist. We return honest zero/empty values with real month labels so
-    the dashboard shows accurate empty states. As later phases add the data
-    models, this endpoint should be extended to query them.
+    Reads the real SkillStudent/SkillCourse tables for KPIs, skill-wise
+    breakdown, and a 6-month registration trend with real month labels.
+    Returns honest zeros/empty arrays when there is no data yet.
     """
+    if not _skill_dev_authorized():
+        return jsonify({'success': False, 'message': 'अनधिकृत प्रवेश'}), 403
     try:
         from datetime import datetime
-        # Real month labels for the last 6 months (data filled in later phases)
+        # Real month labels for the last 6 months
         months_mr = ['जाने', 'फेब्रु', 'मार्च', 'एप्रिल', 'मे', 'जून',
                      'जुलै', 'ऑग', 'सप्टें', 'ऑक्टो', 'नोव्हें', 'डिसें']
         now = datetime.now()
         trend_labels = []
+        trend_months = []  # (year, month) pairs aligned with trend_labels
         for i in range(5, -1, -1):
-            m = (now.month - 1 - i) % 12
-            trend_labels.append(months_mr[m])
+            total_months = (now.year * 12 + (now.month - 1)) - i
+            yy, mm = divmod(total_months, 12)
+            trend_labels.append(months_mr[mm])
+            trend_months.append((yy, mm + 1))
 
+        dept = 'SCSHS'
+        students = SkillStudent.query.filter_by(department=dept).all()
+        courses_count = SkillCourse.query.filter_by(department=dept).count()
+
+        def _num(v):
+            try:
+                return float(str(v).replace(',', '').strip() or 0)
+            except (ValueError, TypeError):
+                return 0.0
+
+        fees_collection = int(sum(_num(s.fee_paid) for s in students))
+
+        # Skill-wise admission breakdown
+        skill_counts = {}
+        for s in students:
+            key = (s.skill or '').strip() or 'इतर'
+            skill_counts[key] = skill_counts.get(key, 0) + 1
+        skill_items = sorted(skill_counts.items(), key=lambda kv: kv[1], reverse=True)
+        skill_wise = {
+            'labels': [k for k, _ in skill_items],
+            'data': [v for _, v in skill_items],
+        }
+
+        # Monthly admission trend (by created_at) for the last 6 months
+        month_counts = {ym: 0 for ym in trend_months}
+        for s in students:
+            if s.created_at:
+                ym = (s.created_at.year, s.created_at.month)
+                if ym in month_counts:
+                    month_counts[ym] += 1
+        trend_data = [month_counts[ym] for ym in trend_months]
+
+        total_students = len(students)
         data = {
             'success': True,
-            'data_available': False,
+            'data_available': total_students > 0 or courses_count > 0,
             'kpis': {
-                'total_admission': 0,
-                'active_students': 0,
-                'courses': 0,
-                'fees_collection': 0,
+                'total_admission': total_students,
+                'active_students': total_students,
+                'courses': courses_count,
+                'fees_collection': fees_collection,
                 'student_attendance_pct': 0,
                 'teacher_attendance_pct': 0,
                 'pending_certificates': 0,
                 'pending_leaves': 0,
             },
-            'skill_wise': {'labels': [], 'data': []},
-            'monthly_trend': {'labels': trend_labels, 'data': [0, 0, 0, 0, 0, 0]},
+            'skill_wise': skill_wise,
+            'monthly_trend': {'labels': trend_labels, 'data': trend_data},
             'upcoming_activities': [],
             'notifications': [],
         }
         return jsonify(data)
     except Exception as e:
         print(f"Error building skill development dashboard: {e}")
+        return jsonify({'success': False, 'message': f'त्रुटी: {str(e)}'}), 500
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# SCSHS Skill Development — Phase 2: Student & Trainer management APIs
+# All data is SCSHS-scoped (department='SCSHS'); strictly additive, no deletes.
+# Every endpoint is guarded by _skill_dev_authorized() (SCSHS context only).
+# ─────────────────────────────────────────────────────────────────────────────
+
+@app.route('/api/skill-development/skills', methods=['GET'])
+def skill_courses_list():
+    """List skill/course names for the registration dropdown."""
+    if not _skill_dev_authorized():
+        return jsonify({'success': False, 'message': 'अनधिकृत प्रवेश'}), 403
+    try:
+        rows = SkillCourse.query.filter_by(department=SKILL_DEPT).order_by(SkillCourse.name).all()
+        return jsonify({'success': True, 'skills': [{'id': r.id, 'name': r.name} for r in rows]})
+    except Exception as e:
+        print(f"Error listing skill courses: {e}")
+        return jsonify({'success': False, 'message': f'त्रुटी: {str(e)}'}), 500
+
+@app.route('/api/skill-development/skills', methods=['POST'])
+def skill_courses_add():
+    """Add a new skill/course (the '+' button beside the dropdown)."""
+    if not _skill_dev_authorized():
+        return jsonify({'success': False, 'message': 'अनधिकृत प्रवेश'}), 403
+    try:
+        data = request.get_json(silent=True) or {}
+        name = (data.get('name') or '').strip()
+        if not name:
+            return jsonify({'success': False, 'message': 'कौशल्याचे नाव आवश्यक आहे'}), 400
+        existing = SkillCourse.query.filter_by(department=SKILL_DEPT, name=name).first()
+        if existing:
+            return jsonify({'success': True, 'id': existing.id, 'name': existing.name, 'message': 'कौशल्य आधीच अस्तित्वात आहे'})
+        course = SkillCourse(department=SKILL_DEPT, name=name)
+        db.session.add(course)
+        db.session.commit()
+        return jsonify({'success': True, 'id': course.id, 'name': course.name, 'message': 'नवीन कौशल्य जोडले'})
+    except Exception as e:
+        db.session.rollback()
+        print(f"Error adding skill course: {e}")
+        return jsonify({'success': False, 'message': f'त्रुटी: {str(e)}'}), 500
+
+@app.route('/api/skill-development/students', methods=['GET'])
+def skill_students_list():
+    """List registered students."""
+    if not _skill_dev_authorized():
+        return jsonify({'success': False, 'message': 'अनधिकृत प्रवेश'}), 403
+    try:
+        rows = SkillStudent.query.filter_by(department=SKILL_DEPT).order_by(SkillStudent.created_at.desc()).all()
+        students = [{
+            'id': r.id, 'name': r.name, 'aadhaar': r.aadhaar or '',
+            'student_class': r.student_class or '', 'division': r.division or '',
+            'caste': r.caste or '', 'skill': r.skill or '',
+            'fee_paid': r.fee_paid or '', 'fee_remaining': r.fee_remaining or '',
+            'mobile': r.mobile or '', 'address': r.address or '',
+        } for r in rows]
+        return jsonify({'success': True, 'students': students, 'count': len(students)})
+    except Exception as e:
+        print(f"Error listing skill students: {e}")
+        return jsonify({'success': False, 'message': f'त्रुटी: {str(e)}'}), 500
+
+@app.route('/api/skill-development/students', methods=['POST'])
+def skill_students_add():
+    """Register a new student."""
+    if not _skill_dev_authorized():
+        return jsonify({'success': False, 'message': 'अनधिकृत प्रवेश'}), 403
+    try:
+        data = request.get_json(silent=True) or {}
+        name = (data.get('name') or '').strip()
+        if not name:
+            return jsonify({'success': False, 'message': 'विद्यार्थ्याचे नाव आवश्यक आहे'}), 400
+        student = SkillStudent(
+            department=SKILL_DEPT,
+            name=name,
+            aadhaar=(data.get('aadhaar') or '').strip(),
+            student_class=(data.get('student_class') or '').strip(),
+            division=(data.get('division') or '').strip(),
+            caste=(data.get('caste') or '').strip(),
+            skill=(data.get('skill') or '').strip(),
+            fee_paid=(data.get('fee_paid') or '').strip(),
+            fee_remaining=(data.get('fee_remaining') or '').strip(),
+            mobile=(data.get('mobile') or '').strip(),
+            address=(data.get('address') or '').strip(),
+        )
+        db.session.add(student)
+        db.session.commit()
+        return jsonify({'success': True, 'id': student.id, 'message': 'विद्यार्थी नोंदणी यशस्वी'})
+    except Exception as e:
+        db.session.rollback()
+        print(f"Error adding skill student: {e}")
+        return jsonify({'success': False, 'message': f'त्रुटी: {str(e)}'}), 500
+
+@app.route('/api/skill-development/students/template', methods=['GET'])
+def skill_students_template():
+    """Download an Excel sample template for bulk student upload."""
+    if not _skill_dev_authorized():
+        return jsonify({'success': False, 'message': 'अनधिकृत प्रवेश'}), 403
+    try:
+        from io import BytesIO
+        wb = openpyxl.Workbook()
+        ws = wb.active
+        ws.title = 'विद्यार्थी'
+        headers = ['नाव', 'आधार क्रमांक', 'वर्ग', 'तुकडी', 'जात', 'कौशल्य',
+                   'भरलेली फी', 'राहिलेली फी', 'मोबाईल क्रमांक', 'पत्ता']
+        ws.append(headers)
+        ws.append(['उदा. राम पाटील', '123412341234', '8', 'अ', 'खुला', 'संगणक',
+                   '500', '0', '9876543210', 'मु.पो. गाव'])
+        try:
+            from openpyxl.styles import Font, PatternFill
+            for col in range(1, len(headers) + 1):
+                c = ws.cell(row=1, column=col)
+                c.font = Font(bold=True, color='FFFFFF')
+                c.fill = PatternFill(start_color='4e73df', end_color='4e73df', fill_type='solid')
+                ws.column_dimensions[openpyxl.utils.get_column_letter(col)].width = 16
+        except Exception:
+            pass
+        output = BytesIO()
+        wb.save(output)
+        output.seek(0)
+        return send_file(output, as_attachment=True,
+                         download_name='skill_student_template.xlsx',
+                         mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+    except Exception as e:
+        print(f"Error building student template: {e}")
+        return jsonify({'success': False, 'message': f'त्रुटी: {str(e)}'}), 500
+
+@app.route('/api/skill-development/students/upload', methods=['POST'])
+def skill_students_upload():
+    """Bulk-upload students from a filled Excel template."""
+    if not _skill_dev_authorized():
+        return jsonify({'success': False, 'message': 'अनधिकृत प्रवेश'}), 403
+    try:
+        if 'file' not in request.files:
+            return jsonify({'success': False, 'message': 'फाईल मिळाली नाही'}), 400
+        f = request.files['file']
+        if not f or not f.filename:
+            return jsonify({'success': False, 'message': 'फाईल निवडा'}), 400
+        wb = openpyxl.load_workbook(f, data_only=True)
+        ws = wb.active
+        added = 0
+        for idx, row in enumerate(ws.iter_rows(min_row=2, values_only=True)):
+            if not row:
+                continue
+            cells = list(row) + [''] * (10 - len(row))
+            name = (str(cells[0]).strip() if cells[0] is not None else '')
+            if not name or name.lower() == 'none':
+                continue
+            # Skip the example/sample row shipped in the template
+            if name.startswith('उदा.') or name == 'नाव':
+                continue
+            def cv(i):
+                return (str(cells[i]).strip() if cells[i] is not None else '')
+            db.session.add(SkillStudent(
+                department=SKILL_DEPT, name=name, aadhaar=cv(1),
+                student_class=cv(2), division=cv(3), caste=cv(4), skill=cv(5),
+                fee_paid=cv(6), fee_remaining=cv(7), mobile=cv(8), address=cv(9),
+            ))
+            added += 1
+        db.session.commit()
+        return jsonify({'success': True, 'added': added, 'message': f'{added} विद्यार्थी जोडले'})
+    except Exception as e:
+        db.session.rollback()
+        print(f"Error uploading skill students: {e}")
+        return jsonify({'success': False, 'message': f'त्रुटी: {str(e)}'}), 500
+
+@app.route('/api/skill-development/trainers', methods=['GET'])
+def skill_trainers_list():
+    """List trainers/instructors."""
+    if not _skill_dev_authorized():
+        return jsonify({'success': False, 'message': 'अनधिकृत प्रवेश'}), 403
+    try:
+        rows = SkillTrainer.query.filter_by(department=SKILL_DEPT).order_by(SkillTrainer.created_at.desc()).all()
+        trainers = [{
+            'id': r.id, 'name': r.name, 'address': r.address or '',
+            'mobile': r.mobile or '', 'current_residence': r.current_residence or '',
+            'skills_taught': r.skills_taught or '', 'experience_years': r.experience_years or '',
+            'joining_date': r.joining_date or '', 'dob': r.dob or '',
+            'aadhaar': r.aadhaar or '', 'total_salary': r.total_salary or '',
+        } for r in rows]
+        return jsonify({'success': True, 'trainers': trainers, 'count': len(trainers)})
+    except Exception as e:
+        print(f"Error listing skill trainers: {e}")
+        return jsonify({'success': False, 'message': f'त्रुटी: {str(e)}'}), 500
+
+@app.route('/api/skill-development/trainers', methods=['POST'])
+def skill_trainers_add():
+    """Add a trainer/instructor profile."""
+    if not _skill_dev_authorized():
+        return jsonify({'success': False, 'message': 'अनधिकृत प्रवेश'}), 403
+    try:
+        data = request.get_json(silent=True) or {}
+        name = (data.get('name') or '').strip()
+        if not name:
+            return jsonify({'success': False, 'message': 'प्रशिक्षकाचे नाव आवश्यक आहे'}), 400
+        trainer = SkillTrainer(
+            department=SKILL_DEPT,
+            name=name,
+            address=(data.get('address') or '').strip(),
+            mobile=(data.get('mobile') or '').strip(),
+            current_residence=(data.get('current_residence') or '').strip(),
+            skills_taught=(data.get('skills_taught') or '').strip(),
+            experience_years=(data.get('experience_years') or '').strip(),
+            joining_date=(data.get('joining_date') or '').strip(),
+            dob=(data.get('dob') or '').strip(),
+            aadhaar=(data.get('aadhaar') or '').strip(),
+            total_salary=(data.get('total_salary') or '').strip(),
+        )
+        db.session.add(trainer)
+        db.session.commit()
+        return jsonify({'success': True, 'id': trainer.id, 'message': 'प्रशिक्षक नोंदणी यशस्वी'})
+    except Exception as e:
+        db.session.rollback()
+        print(f"Error adding skill trainer: {e}")
         return jsonify({'success': False, 'message': f'त्रुटी: {str(e)}'}), 500
 
 @app.route('/api/submit-department-demand', methods=['POST'])
