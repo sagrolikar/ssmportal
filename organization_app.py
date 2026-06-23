@@ -18210,6 +18210,50 @@ def env_add_project_dept():
         print(f"Error adding env project dept: {e}")
         return jsonify({'success': False, 'message': f'त्रुटी: {str(e)}'}), 500
 
+@app.route('/api/skill-development/dashboard', methods=['GET'])
+def skill_development_dashboard():
+    """KPI + chart data for the SCSHS Skill Development dashboard.
+
+    Phase 1: the Skill Development data-entry sections (students, courses,
+    attendance, exams, etc.) are not built yet, so the underlying tables do
+    not exist. We return honest zero/empty values with real month labels so
+    the dashboard shows accurate empty states. As later phases add the data
+    models, this endpoint should be extended to query them.
+    """
+    try:
+        from datetime import datetime
+        # Real month labels for the last 6 months (data filled in later phases)
+        months_mr = ['जाने', 'फेब्रु', 'मार्च', 'एप्रिल', 'मे', 'जून',
+                     'जुलै', 'ऑग', 'सप्टें', 'ऑक्टो', 'नोव्हें', 'डिसें']
+        now = datetime.now()
+        trend_labels = []
+        for i in range(5, -1, -1):
+            m = (now.month - 1 - i) % 12
+            trend_labels.append(months_mr[m])
+
+        data = {
+            'success': True,
+            'data_available': False,
+            'kpis': {
+                'total_admission': 0,
+                'active_students': 0,
+                'courses': 0,
+                'fees_collection': 0,
+                'student_attendance_pct': 0,
+                'teacher_attendance_pct': 0,
+                'pending_certificates': 0,
+                'pending_leaves': 0,
+            },
+            'skill_wise': {'labels': [], 'data': []},
+            'monthly_trend': {'labels': trend_labels, 'data': [0, 0, 0, 0, 0, 0]},
+            'upcoming_activities': [],
+            'notifications': [],
+        }
+        return jsonify(data)
+    except Exception as e:
+        print(f"Error building skill development dashboard: {e}")
+        return jsonify({'success': False, 'message': f'त्रुटी: {str(e)}'}), 500
+
 @app.route('/api/submit-department-demand', methods=['POST'])
 def submit_department_demand():
     """Submit demand from department to SANTHA purchase committee"""

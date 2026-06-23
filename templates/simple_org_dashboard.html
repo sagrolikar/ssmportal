@@ -6245,127 +6245,204 @@
 
                 <!-- Skills Development Department - SCSHS Only -->
                 <div class="tab-pane fade" id="skills-development" role="tabpanel">
-                    <div class="row">
-                        <div class="col-12">
-                            <div class="system-card p-4">
-                                <div class="d-flex justify-content-between align-items-center mb-3">
-                                    <h4><i class="fas fa-tools text-warning me-2"></i>कौशल्य विकास व्यवस्थापन</h4>
-                                    <button class="btn btn-outline-danger btn-sm" onclick="universalLogout('skills', 'कौशल्य विकास')">
-                                        <i class="fas fa-sign-out-alt"></i> Logout
-                                    </button>
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h4 class="mb-0"><i class="fas fa-tools text-warning me-2"></i>कौशल्य विकास व्यवस्थापन</h4>
+                        <button class="btn btn-outline-danger btn-sm" onclick="universalLogout('skills', 'कौशल्य विकास')">
+                            <i class="fas fa-sign-out-alt"></i> Logout
+                        </button>
+                    </div>
+                    <div class="row g-3">
+                        <!-- Left sidebar menu -->
+                        <div class="col-lg-3">
+                            <div class="system-card p-0" style="overflow:hidden;">
+                                <div class="p-3" style="background:linear-gradient(135deg,#667eea,#764ba2);color:#fff;">
+                                    <h6 class="mb-0"><i class="fas fa-bars me-2"></i>मेनू</h6>
                                 </div>
-                                <p class="text-muted mb-4">चार नंतरचे कौशल्य कार्यक्रम, विद्यार्थी नोंदणी आणि फी व्यवस्थापन</p>
-                                
-                                <!-- Skills Statistics -->
-                                <div class="row mb-4">
-                                    <div class="col-md-3">
-                                        <div class="text-center p-3" style="background: #e8f5e8; border-radius: 10px;">
-                                            <h3 class="text-success mb-1">12</h3>
-                                            <small>एकूण कौशल्य प्रकार</small>
+                                <div class="accordion accordion-flush" id="skillMenuAccordion">
+                                    <a href="#" class="list-group-item list-group-item-action active fw-bold" id="skillMenu-dashboard" onclick="showSkillSection('dashboard','डॅशबोर्ड'); return false;" style="display:block;padding:12px 16px;border:0;border-bottom:1px solid #eee;">
+                                        <i class="fas fa-tachometer-alt text-primary me-2"></i>डॅशबोर्ड
+                                    </a>
+                                    <div class="accordion-item">
+                                        <h2 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#skm-student"><i class="fas fa-user-graduate text-success me-2"></i>विद्यार्थी व्यवस्थापन</button></h2>
+                                        <div id="skm-student" class="accordion-collapse collapse" data-bs-parent="#skillMenuAccordion"><div class="list-group list-group-flush">
+                                            <a href="#" class="list-group-item list-group-item-action" onclick="showSkillSection('admission-form','प्रवेश अर्ज'); return false;">प्रवेश अर्ज</a>
+                                            <a href="#" class="list-group-item list-group-item-action" onclick="showSkillSection('student-list','विद्यार्थी यादी'); return false;">विद्यार्थी यादी</a>
+                                            <a href="#" class="list-group-item list-group-item-action" onclick="showSkillSection('student-attendance','दैनिक उपस्थिती'); return false;">दैनिक उपस्थिती</a>
+                                            <a href="#" class="list-group-item list-group-item-action" onclick="showSkillSection('parent-details','पालक माहिती'); return false;">पालक माहिती</a>
+                                            <a href="#" class="list-group-item list-group-item-action" onclick="showSkillSection('fee-details','फी माहिती'); return false;">फी माहिती</a>
+                                        </div></div>
+                                    </div>
+                                    <div class="accordion-item">
+                                        <h2 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#skm-course"><i class="fas fa-book text-info me-2"></i>कोर्स व अभ्यासक्रम</button></h2>
+                                        <div id="skm-course" class="accordion-collapse collapse" data-bs-parent="#skillMenuAccordion"><div class="list-group list-group-flush">
+                                            <a href="#" class="list-group-item list-group-item-action" onclick="showSkillSection('skill-courses','कौशल्य कोर्सेस'); return false;">कौशल्य कोर्सेस</a>
+                                            <a href="#" class="list-group-item list-group-item-action" onclick="showSkillSection('curriculum-planning','वार्षिक अभ्यासक्रम नियोजन'); return false;">वार्षिक अभ्यासक्रम नियोजन</a>
+                                            <a href="#" class="list-group-item list-group-item-action" onclick="showSkillSection('lesson-plan','शिक्षक दैनिक पाठ नियोजन'); return false;">शिक्षक दैनिक पाठ नियोजन</a>
+                                            <a href="#" class="list-group-item list-group-item-action" onclick="showSkillSection('development-plan','विकास आराखडा'); return false;">विकास आराखडा</a>
+                                            <a href="#" class="list-group-item list-group-item-action" onclick="showSkillSection('activity-calendar','वार्षिक उपक्रम दिनदर्शिका'); return false;">वार्षिक उपक्रम दिनदर्शिका</a>
+                                        </div></div>
+                                    </div>
+                                    <div class="accordion-item">
+                                        <h2 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#skm-teacher"><i class="fas fa-chalkboard-teacher text-warning me-2"></i>शिक्षक व्यवस्थापन</button></h2>
+                                        <div id="skm-teacher" class="accordion-collapse collapse" data-bs-parent="#skillMenuAccordion"><div class="list-group list-group-flush">
+                                            <a href="#" class="list-group-item list-group-item-action" onclick="showSkillSection('teacher-profile','शिक्षक प्रोफाइल'); return false;">शिक्षक प्रोफाइल</a>
+                                            <a href="#" class="list-group-item list-group-item-action" onclick="showSkillSection('teacher-attendance','दैनिक उपस्थिती'); return false;">दैनिक उपस्थिती</a>
+                                            <a href="#" class="list-group-item list-group-item-action" onclick="showSkillSection('leave-request','रजा अर्ज'); return false;">रजा अर्ज</a>
+                                            <a href="#" class="list-group-item list-group-item-action" onclick="showSkillSection('leave-granted','मंजूर रजा'); return false;">मंजूर रजा</a>
+                                            <a href="#" class="list-group-item list-group-item-action" onclick="showSkillSection('teacher-training','प्रशिक्षण व व्यावसायिक विकास'); return false;">प्रशिक्षण व व्यावसायिक विकास</a>
+                                        </div></div>
+                                    </div>
+                                    <div class="accordion-item">
+                                        <h2 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#skm-exam"><i class="fas fa-file-alt text-danger me-2"></i>परीक्षा</button></h2>
+                                        <div id="skm-exam" class="accordion-collapse collapse" data-bs-parent="#skillMenuAccordion"><div class="list-group list-group-flush">
+                                            <a href="#" class="list-group-item list-group-item-action" onclick="showSkillSection('exam-schedule','परीक्षा वेळापत्रक'); return false;">परीक्षा वेळापत्रक</a>
+                                            <a href="#" class="list-group-item list-group-item-action" onclick="showSkillSection('marks-entry','गुण नोंद'); return false;">गुण नोंद</a>
+                                            <a href="#" class="list-group-item list-group-item-action" onclick="showSkillSection('result-management','निकाल व्यवस्थापन'); return false;">निकाल व्यवस्थापन</a>
+                                            <a href="#" class="list-group-item list-group-item-action" onclick="showSkillSection('certificate-management','प्रमाणपत्र व्यवस्थापन'); return false;">प्रमाणपत्र व्यवस्थापन</a>
+                                        </div></div>
+                                    </div>
+                                    <div class="accordion-item">
+                                        <h2 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#skm-comp"><i class="fas fa-trophy text-warning me-2"></i>स्पर्धा</button></h2>
+                                        <div id="skm-comp" class="accordion-collapse collapse" data-bs-parent="#skillMenuAccordion"><div class="list-group list-group-flush">
+                                            <a href="#" class="list-group-item list-group-item-action" onclick="showSkillSection('participation-record','सहभाग नोंद'); return false;">सहभाग नोंद</a>
+                                            <a href="#" class="list-group-item list-group-item-action" onclick="showSkillSection('achievement-record','यश नोंद'); return false;">यश नोंद</a>
+                                            <a href="#" class="list-group-item list-group-item-action" onclick="showSkillSection('upload-certificates','प्रमाणपत्र अपलोड'); return false;">प्रमाणपत्र अपलोड</a>
+                                        </div></div>
+                                    </div>
+                                    <div class="accordion-item">
+                                        <h2 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#skm-comm"><i class="fas fa-comments text-info me-2"></i>संवाद</button></h2>
+                                        <div id="skm-comm" class="accordion-collapse collapse" data-bs-parent="#skillMenuAccordion"><div class="list-group list-group-flush">
+                                            <a href="#" class="list-group-item list-group-item-action" onclick="showSkillSection('parent-communication','पालक संवाद'); return false;">पालक संवाद</a>
+                                            <a href="#" class="list-group-item list-group-item-action" onclick="showSkillSection('guest-remarks','पाहुणे अभिप्राय'); return false;">पाहुणे अभिप्राय</a>
+                                            <a href="#" class="list-group-item list-group-item-action" onclick="showSkillSection('feedback','अभिप्राय'); return false;">अभिप्राय</a>
+                                            <a href="#" class="list-group-item list-group-item-action" onclick="showSkillSection('notifications','सूचना'); return false;">सूचना</a>
+                                        </div></div>
+                                    </div>
+                                    <div class="accordion-item">
+                                        <h2 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#skm-reports"><i class="fas fa-chart-bar text-secondary me-2"></i>अहवाल</button></h2>
+                                        <div id="skm-reports" class="accordion-collapse collapse" data-bs-parent="#skillMenuAccordion"><div class="list-group list-group-flush">
+                                            <a href="#" class="list-group-item list-group-item-action" onclick="showSkillSection('admission-report','प्रवेश अहवाल'); return false;">प्रवेश अहवाल</a>
+                                            <a href="#" class="list-group-item list-group-item-action" onclick="showSkillSection('attendance-report','उपस्थिती अहवाल'); return false;">उपस्थिती अहवाल</a>
+                                            <a href="#" class="list-group-item list-group-item-action" onclick="showSkillSection('fee-report','फी त्रैमासिक अहवाल'); return false;">फी त्रैमासिक अहवाल</a>
+                                            <a href="#" class="list-group-item list-group-item-action" onclick="showSkillSection('media-report','मीडिया अहवाल'); return false;">मीडिया अहवाल</a>
+                                            <a href="#" class="list-group-item list-group-item-action" onclick="showSkillSection('monitoring-report','संनियंत्रण अहवाल'); return false;">संनियंत्रण अहवाल</a>
+                                            <a href="#" class="list-group-item list-group-item-action" onclick="showSkillSection('admin-dashboard','प्रशासकीय डॅशबोर्ड'); return false;">प्रशासकीय डॅशबोर्ड</a>
+                                        </div></div>
+                                    </div>
+                                    <a href="#" class="list-group-item list-group-item-action" onclick="showSkillSection('media-gallery','मीडिया गॅलरी'); return false;" style="display:block;padding:12px 16px;border:0;border-bottom:1px solid #eee;">
+                                        <i class="fas fa-images text-success me-2"></i>मीडिया गॅलरी
+                                    </a>
+                                    <div class="accordion-item">
+                                        <h2 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#skm-indent"><i class="fas fa-file-invoice text-primary me-2"></i>मागणी पत्र</button></h2>
+                                        <div id="skm-indent" class="accordion-collapse collapse" data-bs-parent="#skillMenuAccordion"><div class="list-group list-group-flush">
+                                            <a href="#" class="list-group-item list-group-item-action" onclick="showSkillSection('new-indent','नवीन मागणी'); return false;">नवीन मागणी</a>
+                                            <a href="#" class="list-group-item list-group-item-action" onclick="showSkillSection('approval-status','मंजुरी स्थिती'); return false;">मंजुरी स्थिती</a>
+                                        </div></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <!-- Right content area -->
+                        <div class="col-lg-9">
+                            <!-- DASHBOARD VIEW -->
+                            <div id="skillDashboardView">
+                                <h5 class="mb-3"><i class="fas fa-tachometer-alt text-primary me-2"></i>डॅशबोर्ड</h5>
+                                <!-- KPI cards row 1 -->
+                                <div class="row g-3 mb-1">
+                                    <div class="col-6 col-md-3">
+                                        <div class="system-card p-3 d-flex justify-content-between align-items-center" style="border-left:4px solid #4e73df;">
+                                            <div><div class="text-muted small">एकूण प्रवेश</div><h3 class="mb-0" id="skTotalAdmission">0</h3></div>
+                                            <i class="fas fa-user-graduate fa-2x" style="color:#4e73df;opacity:.4;"></i>
                                         </div>
                                     </div>
-                                    <div class="col-md-3">
-                                        <div class="text-center p-3" style="background: #e3f2fd; border-radius: 10px;">
-                                            <h3 class="text-primary mb-1">185</h3>
-                                            <small>नोंदणी झालेले विद्यार्थी</small>
+                                    <div class="col-6 col-md-3">
+                                        <div class="system-card p-3 d-flex justify-content-between align-items-center" style="border-left:4px solid #1cc88a;">
+                                            <div><div class="text-muted small">सक्रिय विद्यार्थी</div><h3 class="mb-0" id="skActiveStudents">0</h3></div>
+                                            <i class="fas fa-users fa-2x" style="color:#1cc88a;opacity:.4;"></i>
                                         </div>
                                     </div>
-                                    <div class="col-md-3">
-                                        <div class="text-center p-3" style="background: #fff3cd; border-radius: 10px;">
-                                            <h3 class="text-warning mb-1">₹2,85,000</h3>
-                                            <small>एकूण फी संकलन</small>
+                                    <div class="col-6 col-md-3">
+                                        <div class="system-card p-3 d-flex justify-content-between align-items-center" style="border-left:4px solid #36b9cc;">
+                                            <div><div class="text-muted small">कोर्सेस / कौशल्ये</div><h3 class="mb-0" id="skCourses">0</h3></div>
+                                            <i class="fas fa-book fa-2x" style="color:#36b9cc;opacity:.4;"></i>
                                         </div>
                                     </div>
-                                    <div class="col-md-3">
-                                        <div class="text-center p-3" style="background: #f8d7da; border-radius: 10px;">
-                                            <h3 class="text-danger mb-1">15</h3>
-                                            <small>फी बाकी विद्यार्थी</small>
+                                    <div class="col-6 col-md-3">
+                                        <div class="system-card p-3 d-flex justify-content-between align-items-center" style="border-left:4px solid #f6c23e;">
+                                            <div><div class="text-muted small">एकूण फी संकलन</div><h3 class="mb-0" id="skFees">₹0</h3></div>
+                                            <i class="fas fa-rupee-sign fa-2x" style="color:#f6c23e;opacity:.4;"></i>
                                         </div>
                                     </div>
                                 </div>
-
-                                <!-- Skills Management Actions -->
-                                <div class="row">
+                                <!-- KPI cards row 2 -->
+                                <div class="row g-3 mb-3">
+                                    <div class="col-6 col-md-3">
+                                        <div class="system-card p-3 d-flex justify-content-between align-items-center" style="border-left:4px solid #6f42c1;">
+                                            <div><div class="text-muted small">आजची विद्यार्थी उपस्थिती</div><h3 class="mb-0" id="skStudentAtt">0%</h3></div>
+                                            <i class="fas fa-calendar-check fa-2x" style="color:#6f42c1;opacity:.4;"></i>
+                                        </div>
+                                    </div>
+                                    <div class="col-6 col-md-3">
+                                        <div class="system-card p-3 d-flex justify-content-between align-items-center" style="border-left:4px solid #20c997;">
+                                            <div><div class="text-muted small">शिक्षक उपस्थिती</div><h3 class="mb-0" id="skTeacherAtt">0%</h3></div>
+                                            <i class="fas fa-chalkboard-teacher fa-2x" style="color:#20c997;opacity:.4;"></i>
+                                        </div>
+                                    </div>
+                                    <div class="col-6 col-md-3">
+                                        <div class="system-card p-3 d-flex justify-content-between align-items-center" style="border-left:4px solid #e74a3b;">
+                                            <div><div class="text-muted small">प्रलंबित प्रमाणपत्रे</div><h3 class="mb-0" id="skCerts">0</h3></div>
+                                            <i class="fas fa-certificate fa-2x" style="color:#e74a3b;opacity:.4;"></i>
+                                        </div>
+                                    </div>
+                                    <div class="col-6 col-md-3">
+                                        <div class="system-card p-3 d-flex justify-content-between align-items-center" style="border-left:4px solid #fd7e14;">
+                                            <div><div class="text-muted small">प्रलंबित रजा अर्ज</div><h3 class="mb-0" id="skLeaves">0</h3></div>
+                                            <i class="fas fa-envelope-open-text fa-2x" style="color:#fd7e14;opacity:.4;"></i>
+                                        </div>
+                                    </div>
+                                </div>
+                                <!-- Charts -->
+                                <div class="row g-3 mb-3">
                                     <div class="col-md-6">
-                                        <div class="list-group">
-                                            <a href="#" class="list-group-item list-group-item-action" onclick="showSkillsEnrollment()">
-                                                <i class="fas fa-user-plus text-success"></i> नवीन विद्यार्थी नोंदणी
-                                            </a>
-                                            <a href="#" class="list-group-item list-group-item-action" onclick="showSkillsStudents()">
-                                                <i class="fas fa-list text-primary"></i> कौशल्यवार विद्यार्थी यादी
-                                            </a>
-                                            <a href="#" class="list-group-item list-group-item-action" onclick="showSkillsFeeCollection()">
-                                                <i class="fas fa-money-bill text-warning"></i> फी संकलन
-                                            </a>
-                                            <a href="#" class="list-group-item list-group-item-action" onclick="showSkillsAttendance()">
-                                                <i class="fas fa-calendar-check text-info"></i> उपस्थिती व्यवस्थापन
-                                            </a>
+                                        <div class="system-card p-3">
+                                            <h6 class="mb-3"><i class="fas fa-chart-bar text-primary me-2"></i>कौशल्यानुसार प्रवेश</h6>
+                                            <div style="position:relative;height:260px;">
+                                                <canvas id="skillWiseChart"></canvas>
+                                                <div id="skillWiseEmpty" class="text-center text-muted" style="display:none;position:absolute;top:45%;left:0;right:0;">अद्याप डेटा नाही</div>
+                                            </div>
                                         </div>
                                     </div>
                                     <div class="col-md-6">
-                                        <div class="list-group">
-                                            <a href="#" class="list-group-item list-group-item-action" onclick="showSkillsReports()">
-                                                <i class="fas fa-chart-bar text-secondary"></i> कौशल्य अहवाल
-                                            </a>
-                                            <a href="#" class="list-group-item list-group-item-action" onclick="showSkillsCertificates()">
-                                                <i class="fas fa-certificate text-danger"></i> प्रमाणपत्र व्यवस्थापन
-                                            </a>
-                                            <a href="#" class="list-group-item list-group-item-action" onclick="downloadSkillsData()">
-                                                <i class="fas fa-download text-dark"></i> Excel Download
-                                            </a>
-                                            <a href="#" class="list-group-item list-group-item-action" onclick="uploadSkillsData()">
-                                                <i class="fas fa-upload text-success"></i> Excel Upload
-                                            </a>
+                                        <div class="system-card p-3">
+                                            <h6 class="mb-3"><i class="fas fa-chart-line text-success me-2"></i>मासिक प्रवेश कल</h6>
+                                            <div style="position:relative;height:260px;">
+                                                <canvas id="monthlyTrendChart"></canvas>
+                                            </div>
                                         </div>
                                     </div>
                                 </div>
-
-                                <!-- Skills Categories -->
-                                <div class="row mt-4">
-                                    <div class="col-12">
-                                        <h5><i class="fas fa-list text-primary me-2"></i>उपलब्ध कौशल्य कार्यक्रम</h5>
-                                        <div class="row">
-                                            <div class="col-md-4">
-                                                <div class="card mb-3" style="border-left: 4px solid #28a745;">
-                                                    <div class="card-body">
-                                                        <h6 class="card-title text-success">तंत्रज्ञान कौशल्य</h6>
-                                                        <ul class="list-unstyled mb-0">
-                                                            <li><i class="fas fa-laptop text-primary"></i> संगणक कोर्सेस (₹2000)</li>
-                                                            <li><i class="fas fa-language text-info"></i> स्पोकन इंग्लिश (₹2000)</li>
-                                                            <li><i class="fas fa-graduation-cap text-warning"></i> अटल कोर्सेस (₹1500)</li>
-                                                        </ul>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                            <div class="col-md-4">
-                                                <div class="card mb-3" style="border-left: 4px solid #dc3545;">
-                                                    <div class="card-body">
-                                                        <h6 class="card-title text-danger">क्रीडा कौशल्य</h6>
-                                                        <ul class="list-unstyled mb-0">
-                                                            <li><i class="fas fa-running text-success"></i> क्रीडा बेसिक (₹1000)</li>
-                                                            <li><i class="fas fa-swimmer text-primary"></i> जलतरण (₹1800)</li>
-                                                            <li><i class="fas fa-futbol text-warning"></i> फुटबॉल (₹1200)</li>
-                                                            <li><i class="fas fa-volleyball-ball text-info"></i> हॉलीबॉल (₹1000)</li>
-                                                            <li><i class="fas fa-fist-raised text-danger"></i> कराटे (₹1500)</li>
-                                                        </ul>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                            <div class="col-md-4">
-                                                <div class="card mb-3" style="border-left: 4px solid #ffc107;">
-                                                    <div class="card-body">
-                                                        <h6 class="card-title text-warning">कला कौशल्य</h6>
-                                                        <ul class="list-unstyled mb-0">
-                                                            <li><i class="fas fa-palette text-primary"></i> चित्रकला शिल्प (₹1200)</li>
-                                                            <li><i class="fas fa-music text-success"></i> संगीत गायन वादन (₹1500)</li>
-                                                            <li><i class="fas fa-theater-masks text-danger"></i> लोकनृत्य (₹1600)</li>
-                                                            <li><i class="fas fa-dumbbell text-info"></i> मल्लखांब योगा (₹1000)</li>
-                                                        </ul>
-                                                    </div>
-                                                </div>
-                                            </div>
+                                <!-- Lists -->
+                                <div class="row g-3">
+                                    <div class="col-md-6">
+                                        <div class="system-card p-3">
+                                            <h6 class="mb-3"><i class="fas fa-calendar-alt text-warning me-2"></i>आगामी उपक्रम</h6>
+                                            <div id="upcomingActivitiesList"><p class="text-muted mb-0">अद्याप कोणतेही आगामी उपक्रम नाहीत.</p></div>
                                         </div>
                                     </div>
+                                    <div class="col-md-6">
+                                        <div class="system-card p-3">
+                                            <h6 class="mb-3"><i class="fas fa-bell text-danger me-2"></i>अलीकडील सूचना</h6>
+                                            <div id="recentNotificationsList"><p class="text-muted mb-0">अद्याप कोणत्याही सूचना नाहीत.</p></div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <!-- SECTION (coming soon) VIEW -->
+                            <div id="skillSectionView" style="display:none;">
+                                <div class="system-card p-5 text-center">
+                                    <i class="fas fa-tools fa-3x text-warning mb-3"></i>
+                                    <h5 id="skillSectionTitle">विभाग</h5>
+                                    <p class="text-muted mb-0">हा विभाग पुढील टप्प्यात तयार केला जाईल.</p>
                                 </div>
                             </div>
                         </div>
@@ -10486,6 +10563,8 @@
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     <!-- SheetJS library for Excel export -->
     <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <!-- Chart.js for Skill Development dashboard -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
     <script>
         document.addEventListener('DOMContentLoaded', function() {
             console.log('Page loaded with cache buster');
@@ -24695,6 +24774,87 @@ Save करायचा का?`;
             alert('📤 Excel Upload\n\n📋 नवीन विद्यार्थी डेटा upload करा:\n\n• Excel template डाऊनलोड करा\n• विद्यार्थी माहिती भरा\n• कौशल्य आणि फी माहिती द्या\n• File upload करा');
         }
 
+        // ===== Skill Development Dashboard (Phase 1) =====
+        var skillChartObjs = {};
+        function setSkillText(id, val) {
+            var el = document.getElementById(id);
+            if (el) el.textContent = val;
+        }
+        function showSkillSection(section, label) {
+            // Highlight active menu item
+            try {
+                document.querySelectorAll('#skillMenuAccordion .list-group-item').forEach(function(a) {
+                    a.classList.remove('active', 'fw-bold');
+                });
+                if (event && event.currentTarget && event.currentTarget.classList) {
+                    event.currentTarget.classList.add('active');
+                }
+            } catch (e) {}
+            var dashView = document.getElementById('skillDashboardView');
+            var secView = document.getElementById('skillSectionView');
+            if (!dashView || !secView) return;
+            if (section === 'dashboard') {
+                secView.style.display = 'none';
+                dashView.style.display = 'block';
+                var dm = document.getElementById('skillMenu-dashboard');
+                if (dm) dm.classList.add('active', 'fw-bold');
+                loadSkillDashboard();
+            } else {
+                dashView.style.display = 'none';
+                secView.style.display = 'block';
+                setSkillText('skillSectionTitle', label || 'विभाग');
+            }
+        }
+        function loadSkillDashboard() {
+            fetch('/api/skill-development/dashboard')
+                .then(function(r) { return r.json(); })
+                .then(function(d) {
+                    if (!d || !d.success) { return; }
+                    var k = d.kpis || {};
+                    setSkillText('skTotalAdmission', (k.total_admission || 0).toLocaleString('en-IN'));
+                    setSkillText('skActiveStudents', (k.active_students || 0).toLocaleString('en-IN'));
+                    setSkillText('skCourses', (k.courses || 0).toLocaleString('en-IN'));
+                    setSkillText('skFees', '₹' + (k.fees_collection || 0).toLocaleString('en-IN'));
+                    setSkillText('skStudentAtt', (k.student_attendance_pct || 0) + '%');
+                    setSkillText('skTeacherAtt', (k.teacher_attendance_pct || 0) + '%');
+                    setSkillText('skCerts', (k.pending_certificates || 0).toLocaleString('en-IN'));
+                    setSkillText('skLeaves', (k.pending_leaves || 0).toLocaleString('en-IN'));
+                    renderSkillCharts(d);
+                })
+                .catch(function(e) { console.error('skill dashboard fetch error', e); });
+        }
+        function renderSkillCharts(d) {
+            if (typeof Chart === 'undefined') return;
+            // Skill-wise admissions bar chart
+            var sw = d.skill_wise || { labels: [], data: [] };
+            var swEmpty = document.getElementById('skillWiseEmpty');
+            var swCanvas = document.getElementById('skillWiseChart');
+            if (swCanvas) {
+                if (skillChartObjs.skillWise) { skillChartObjs.skillWise.destroy(); }
+                if (!sw.labels || sw.labels.length === 0) {
+                    if (swEmpty) swEmpty.style.display = 'block';
+                } else {
+                    if (swEmpty) swEmpty.style.display = 'none';
+                    skillChartObjs.skillWise = new Chart(swCanvas, {
+                        type: 'bar',
+                        data: { labels: sw.labels, datasets: [{ label: 'प्रवेश', data: sw.data, backgroundColor: '#4e73df' }] },
+                        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+                    });
+                }
+            }
+            // Monthly admission trend line chart
+            var mt = d.monthly_trend || { labels: [], data: [] };
+            var mtCanvas = document.getElementById('monthlyTrendChart');
+            if (mtCanvas) {
+                if (skillChartObjs.monthly) { skillChartObjs.monthly.destroy(); }
+                skillChartObjs.monthly = new Chart(mtCanvas, {
+                    type: 'line',
+                    data: { labels: mt.labels, datasets: [{ label: 'प्रवेश', data: mt.data, borderColor: '#1cc88a', backgroundColor: 'rgba(28,200,138,0.1)', fill: true, tension: 0.3 }] },
+                    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
+                });
+            }
+        }
+
         // Social Media Management Functions
         function showVidyaVrat() {
             // Create modal for Vidya Vrat activity submission
@@ -32954,6 +33114,7 @@ Check browser console for detailed logs.`);
                 skillsTab.setAttribute('aria-selected', 'true');
                 skillsPane.classList.add('active', 'show');
                 console.log('✅ Skills Development tab IMMEDIATELY activated');
+                try { showSkillSection('dashboard', 'डॅशबोर्ड'); } catch (e) { console.error('skill dashboard init failed', e); }
             } else {
                 console.error('❌ Skills tab or pane not found');
             }
