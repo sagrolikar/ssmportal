@@ -181,6 +181,11 @@
                     <i class="fas fa-users"></i> समुदाय संघटना
                 </button>
             </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="stock-demand-tab" data-bs-toggle="tab" data-bs-target="#stock-demand" type="button">
+                    <i class="fas fa-shopping-cart"></i> स्टॉक / मागणी
+                </button>
+            </li>
         </ul>
 
         <!-- Tab Content -->
@@ -377,6 +382,23 @@
                     </div>
                 </div>
             </div>
+
+            <!-- Stock / Demand Tab -->
+            <div class="tab-pane fade" id="stock-demand" role="tabpanel">
+                <h3><i class="fas fa-shopping-cart text-success"></i> स्टॉक / मागणी (खरेदी समिती)</h3>
+                <p class="text-muted">वस्तूंची मागणी थेट SANTHA खरेदी समितीकडे पाठवा. मागणी फॉर्ममध्ये प्रकल्पातील विभागाचे नाव निवडा किंवा <strong>+</strong> बटणाने नवीन नाव जोडा.</p>
+                <div class="row justify-content-center">
+                    <div class="col-md-8">
+                        <div class="feature-card text-center">
+                            <h5><i class="fas fa-paper-plane text-success"></i> नवी मागणी नोंदवा</h5>
+                            <p>संगणक, साहित्य, शेती उपकरणे इत्यादींची मागणी येथून खरेदी समितीकडे पाठवा.</p>
+                            <button class="btn btn-env mt-2" onclick="openEnvDemandModal()">
+                                <i class="fas fa-plus"></i> नवी मागणी नोंदवा
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
         </div>
 
         <!-- Download Section -->
@@ -415,9 +437,179 @@
         </div>
     </div>
 
+    <!-- Environment Demand Modal -->
+    <div class="modal fade" id="envDemandModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header" style="background: linear-gradient(135deg, #228B22, #32CD32); color: white;">
+                    <h5 class="modal-title"><i class="fas fa-shopping-cart me-2"></i>नवी मागणी - पर्यावरण व ग्रामीण विकास</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="envDemandForm">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label class="form-label">प्रकल्पातील विभागाचे नाव *</label>
+                                    <div class="input-group">
+                                        <select class="form-select" id="envDemandDept" required></select>
+                                        <button class="btn btn-success" type="button" onclick="envAddProjectDept()" title="नवीन विभाग नाव जोडा">
+                                            <i class="fas fa-plus"></i>
+                                        </button>
+                                    </div>
+                                    <small class="text-muted">+ बटणाने अजून प्रकल्प विभागाचे नाव जोडा (मुखेड/नायगाव/बिलोली इ.)</small>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">वस्तूचे नाव * <small class="text-muted">(अनेक वस्तू एका वेळी)</small></label>
+                                    <textarea class="form-control" id="envItemName" rows="4" placeholder="उदा.&#10;1. संगणक - 2 नग&#10;2. ड्रिप संच - 10" required></textarea>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">अंदाजित किमत *</label>
+                                    <input type="number" class="form-control" id="envEstimatedCost" placeholder="रुपयांमध्ये" required>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">वस्तू वापर माहिती *</label>
+                                    <textarea class="form-control" id="envUsageInfo" rows="3" placeholder="या वस्तूचा वापर कशासाठी होणार?" required></textarea>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label class="form-label">प्राधान्यता *</label>
+                                    <select class="form-select" id="envPriority" required>
+                                        <option value="">निवडा</option>
+                                        <option value="उच्च">उच्च</option>
+                                        <option value="मध्यम">मध्यम</option>
+                                        <option value="कमी">कमी</option>
+                                    </select>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">मागणी करणारा *</label>
+                                    <input type="text" class="form-control" id="envRequester" placeholder="उदा. प्रकल्प अधिकारी" required>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">मागणी दिनांक *</label>
+                                    <input type="date" class="form-control" id="envDemandDate" required>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">आवश्यक दिनांक *</label>
+                                    <input type="date" class="form-control" id="envRequiredDate" required>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">कंत्राटदार</label>
+                                    <input type="text" class="form-control" id="envContractor" placeholder="ऐच्छिक">
+                                </div>
+                            </div>
+                        </div>
+                        <div class="alert alert-info py-2 mb-0">
+                            <i class="fas fa-info-circle"></i> तुमची मागणी SANTHA खरेदी समितीकडे मंजुरीसाठी पाठवली जाईल.
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal"><i class="fas fa-times"></i> रद्द करा</button>
+                    <button type="button" class="btn btn-env" onclick="submitEnvDemand()"><i class="fas fa-paper-plane"></i> मागणी सबमिट करा</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     <script>
         // Environment Department Functions
+
+        // ===== Stock / Demand (खरेदी समिती) =====
+        const ENV_DEFAULT_DEPT = 'पर्यावरण व ग्रामीण विकास विभाग';
+
+        function envLoadProjectDepts(selectName) {
+            const sel = document.getElementById('envDemandDept');
+            if (!sel) return;
+            fetch('/api/env/project-depts')
+                .then(r => r.json())
+                .then(d => {
+                    const names = (d && d.success && Array.isArray(d.names) && d.names.length) ? d.names : [ENV_DEFAULT_DEPT];
+                    sel.innerHTML = names.map(n => '<option value="' + n + '">' + n + '</option>').join('');
+                    if (selectName) sel.value = selectName;
+                })
+                .catch(() => {
+                    sel.innerHTML = '<option value="' + ENV_DEFAULT_DEPT + '">' + ENV_DEFAULT_DEPT + '</option>';
+                });
+        }
+
+        function envAddProjectDept() {
+            const name = (prompt('नवीन प्रकल्प विभागाचे नाव टाका:', '') || '').trim();
+            if (!name) return;
+            fetch('/api/env/add-project-dept', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ name: name })
+            })
+            .then(r => r.json())
+            .then(d => {
+                if (d && d.success) {
+                    envLoadProjectDepts(name);
+                } else {
+                    alert(d && d.message ? d.message : 'नाव जोडता आले नाही');
+                }
+            })
+            .catch(() => alert('नाव जोडताना त्रुटी आली'));
+        }
+
+        function openEnvDemandModal() {
+            envLoadProjectDepts();
+            const today = new Date().toISOString().split('T')[0];
+            const dd = document.getElementById('envDemandDate');
+            if (dd && !dd.value) dd.value = today;
+            const m = new bootstrap.Modal(document.getElementById('envDemandModal'));
+            m.show();
+        }
+
+        function submitEnvDemand() {
+            const get = id => (document.getElementById(id).value || '').trim();
+            const deptName = get('envDemandDept');
+            const itemName = get('envItemName');
+            const cost = get('envEstimatedCost');
+            const usage = get('envUsageInfo');
+            const priority = get('envPriority');
+            const requester = get('envRequester');
+            const demandDate = get('envDemandDate');
+            const requiredDate = get('envRequiredDate');
+            const contractor = get('envContractor');
+
+            if (!deptName || !itemName || !cost || !usage || !priority || !requester || !demandDate || !requiredDate) {
+                alert('कृपया सर्व आवश्यक (*) माहिती भरा');
+                return;
+            }
+            const payload = {
+                dept_code: 'ENV',
+                dept_name: deptName,
+                item_name: itemName,
+                estimated_cost: cost,
+                usage_info: usage,
+                priority: priority,
+                requester: requester,
+                demand_date: demandDate,
+                required_date: requiredDate,
+                contractor: contractor
+            };
+            fetch('/api/submit-department-demand', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify(payload)
+            })
+            .then(r => r.json())
+            .then(d => {
+                if (d && d.success) {
+                    alert('✅ ' + (d.message || 'मागणी नोंदवली गेली!'));
+                    document.getElementById('envDemandForm').reset();
+                    const mEl = document.getElementById('envDemandModal');
+                    const m = bootstrap.Modal.getInstance(mEl);
+                    if (m) m.hide();
+                } else {
+                    alert('❌ ' + (d && d.message ? d.message : 'मागणी नोंदवता आली नाही'));
+                }
+            })
+            .catch(() => alert('❌ मागणी पाठवताना त्रुटी आली'));
+        }
         
         // Soil & Water Conservation Functions
         function openNewProjectForm() {

@@ -840,6 +840,14 @@ class StockUploadSetting(db.Model):
     upload_enabled = db.Column(db.Boolean, default=True, nullable=False)
     updated_at     = db.Column(db.DateTime, default=datetime.utcnow)
 
+class EnvProjectDept(db.Model):
+    """पर्यावरण व ग्रामीण विकास demand form: selectable project department /
+    sub-project names. The '+' button on the ENV demand form appends here."""
+    __tablename__ = 'env_project_depts'
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(200), unique=True, nullable=False)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
 # Create database tables
 with app.app_context():
     db.create_all()
@@ -18165,6 +18173,43 @@ def download_demands_excel():
         flash('Excel file तयार करताना त्रुटी झाली', 'error')
         return redirect(url_for('demand_management'))
 
+ENV_DEFAULT_PROJECT_DEPT = 'पर्यावरण व ग्रामीण विकास विभाग'
+
+@app.route('/api/env/project-depts')
+def env_project_depts():
+    """List पर्यावरण project department names for the ENV demand form (+ button)."""
+    try:
+        rows = EnvProjectDept.query.order_by(EnvProjectDept.id.asc()).all()
+        names = [r.name for r in rows]
+        if ENV_DEFAULT_PROJECT_DEPT not in names:
+            names = [ENV_DEFAULT_PROJECT_DEPT] + names
+        return jsonify({'success': True, 'names': names})
+    except Exception as e:
+        print(f"Error listing env project depts: {e}")
+        return jsonify({'success': True, 'names': [ENV_DEFAULT_PROJECT_DEPT]})
+
+@app.route('/api/env/add-project-dept', methods=['POST'])
+def env_add_project_dept():
+    """Add a new पर्यावरण project department name (ENV demand form '+' button)."""
+    try:
+        data = request.get_json() or {}
+        name = (data.get('name') or '').strip()
+        if not name:
+            return jsonify({'success': False, 'message': 'नाव रिकामे आहे'}), 400
+        if len(name) > 150:
+            return jsonify({'success': False, 'message': 'नाव खूप मोठे आहे (कमाल १५० अक्षरे)'}), 400
+        if EnvProjectDept.query.count() >= 100:
+            return jsonify({'success': False, 'message': 'जास्तीत जास्त नावे जोडली गेली आहेत'}), 400
+        if name == ENV_DEFAULT_PROJECT_DEPT or EnvProjectDept.query.filter_by(name=name).first():
+            return jsonify({'success': True, 'message': 'नाव आधीच आहे'})
+        db.session.add(EnvProjectDept(name=name))
+        db.session.commit()
+        return jsonify({'success': True, 'message': 'नाव जोडले गेले'})
+    except Exception as e:
+        db.session.rollback()
+        print(f"Error adding env project dept: {e}")
+        return jsonify({'success': False, 'message': f'त्रुटी: {str(e)}'}), 500
+
 @app.route('/api/submit-department-demand', methods=['POST'])
 def submit_department_demand():
     """Submit demand from department to SANTHA purchase committee"""
@@ -18196,6 +18241,10 @@ def submit_department_demand():
         elif data.get('dept_code') == 'HEALTH':
             # Health department demands - use HEALTH code
             dept_code = 'HEALTH'
+        elif data.get('dept_code') == 'ENV':
+            # पर्यावरण व ग्रामीण विकास: store the chosen project department name
+            # directly so the purchase committee sees exactly which project it is for.
+            dept_code = data.get('dept_name') or 'ENV'
         else:
             dept_code = dept_name_to_code.get(data.get('dept_name'), user_dept)
         

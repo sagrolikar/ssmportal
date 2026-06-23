@@ -1,3 +1,4 @@
 - [SANTHA stock upload control](stock-upload-control.md) — single master ON/OFF, default OFF; warehouse tab is password-gated so use a global setInterval poll, not tab events.
 - [Department stock-view UX](dept-stock-view-ux.md) — every dept stock tab shares one generic search+pagination helper (40/page, read-only टिप्पणी); SCSSV hostel ID-crossing gotcha.
 - [HR module](hr-module.md) — dept-isolated /api/hr/*; two-step employee data (profile=personal, salary tab=rest); pay bill is accountant/SANTHA-only; attendance is monthly click-to-mark; new dept hires default 'pending' until SANTHA approves (gate ALL read+write+export paths).
+- [ENV dashboard](env-dashboard.md) — पर्यावरण uses its OWN standalone env_dashboard.html (/env-direct, no session gate); demand flow stores chosen project name directly so SANTHA committee sees it.
