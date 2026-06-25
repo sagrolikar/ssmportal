@@ -15549,6 +15549,13 @@
               </div>
             </div>`;
         }
+        // Log out of the HR module (non-admin departments + VASTIGRUHA): clear the
+        // session flag for THIS department and show the HR login screen again.
+        window.hrLogout = function(rootId, mode){
+            if(!confirm('HR मधून बाहेर पडायचे? / Logout from HR?')) return;
+            try{ sessionStorage.removeItem('hr_authed_' + hrEffDept()); }catch(e){}
+            hrRenderLogin(rootId, mode);
+        };
         window.hrDoLogin = function(rootId, mode){
             const u = (document.getElementById('hrLoginUser')||{}).value || '';
             const p = (document.getElementById('hrLoginPass')||{}).value || '';
@@ -15611,6 +15618,7 @@
                 <li class="nav-item"><button class="nav-link" type="button" onclick="hrSwitchPane('hrAttendancePane', this)"><i class="fas fa-calendar-check me-1"></i>हजेरी व्यवस्थापन</button></li>
                 ${isAdmin ? `<li class="nav-item"><button class="nav-link" type="button" onclick="hrSwitchPane('hrApprovalPane', this); hrLoadPendingApprovals();"><i class="fas fa-user-check me-1"></i>अप्रुव्हल <span id="hrApprovalCount" class="badge bg-danger ms-1" style="display:none;">0</span></button></li>` : ''}
                 ${isAdmin ? `<li class="nav-item"><button class="nav-link" type="button" onclick="hrSwitchPane('hrReportPane', this); hrInitReportPane();"><i class="fas fa-file-excel me-1"></i>रिपोर्ट</button></li>` : ''}
+                ${!isAdmin ? `<li class="nav-item ms-auto"><button class="nav-link text-danger" type="button" onclick="hrLogout('${rootId}','${mode}')" title="HR मधून बाहेर पडा / Logout"><i class="fas fa-sign-out-alt me-1"></i>HR Logout</button></li>` : ''}
             </ul>
             <div class="tab-content">
                 <!-- PROFILE -->
