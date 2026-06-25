@@ -535,6 +535,19 @@ class HRSubDepartment(db.Model):
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     __table_args__ = (db.UniqueConstraint('department_code', 'sub_department_name', name='uq_hr_subdept'),)
 
+class HRDesignation(db.Model):
+    """Custom पदनाम / Designation options a department adds to the HR salary form
+    (e.g. रोजंदारी कर्मचारी / per-day-wise). The BASE designations stay in the
+    frontend; this table only holds the EXTRA ones. Department-scoped so one
+    department's custom designation never appears in another's dropdown."""
+    __tablename__ = 'hr_designations'
+
+    id = db.Column(db.Integer, primary_key=True)
+    department_code = db.Column(db.String(30), nullable=False, index=True)
+    name = db.Column(db.String(150), nullable=False)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    __table_args__ = (db.UniqueConstraint('department_code', 'name', name='uq_hr_designation'),)
+
 class HRHiddenDeductionCol(db.Model):
     """Standard pay-bill deduction columns (EPF, LIC, ...) that the central office
     (मुख्य संस्था) has chosen to HIDE from the deduction entry table and pay bill.
@@ -19065,6 +19078,70 @@ def hr_delete_sub_department(sub_dept_id):
         return jsonify({'success': False, 'error': str(e)}), 500
 
 
+@app.route('/api/hr/designations/<dept_code>', methods=['GET'])
+def hr_get_designations(dept_code):
+    """Custom पदनाम list for a department (base designations live in the frontend)."""
+    try:
+        caller_dept, is_admin = _hr_caller_context()
+        if not is_admin:
+            if not caller_dept:
+                return jsonify({'success': False, 'error': 'अधिकृत प्रवेश नाही'}), 403
+            dept_code = caller_dept  # non-admin can only see their own department
+        rows = HRDesignation.query.filter_by(department_code=dept_code)\
+            .order_by(HRDesignation.name).all()
+        designations = [{'id': r.id, 'name': r.name} for r in rows]
+        return jsonify({'success': True, 'designations': designations})
+    except Exception as e:
+        print(f"Error fetching HR designations: {e}")
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+@app.route('/api/hr/add-designation', methods=['POST'])
+def hr_add_designation():
+    """Add a custom पदनाम for a department (the '+' beside the Designation dropdown)."""
+    try:
+        caller_dept, is_admin = _hr_caller_context()
+        data = request.get_json() or {}
+        dept_code = (data.get('department_code') or '').strip()
+        name = (data.get('name') or '').strip()
+        if not is_admin:
+            if not caller_dept:
+                return jsonify({'success': False, 'error': 'अधिकृत प्रवेश नाही'}), 403
+            dept_code = caller_dept  # non-admin can only add to their own department
+        if not dept_code or not name:
+            return jsonify({'success': False, 'error': 'विभाग व पदनाम नाव आवश्यक आहे'}), 400
+        existing = HRDesignation.query.filter_by(department_code=dept_code, name=name).first()
+        if existing:
+            return jsonify({'success': False, 'error': 'हे पदनाम आधीच अस्तित्वात आहे!'}), 409
+        db.session.add(HRDesignation(department_code=dept_code, name=name))
+        db.session.commit()
+        return jsonify({'success': True, 'message': f'पदनाम "{name}" जोडले गेले!'})
+    except Exception as e:
+        db.session.rollback()
+        print(f"Error adding HR designation: {e}")
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+@app.route('/api/hr/delete-designation/<int:designation_id>', methods=['DELETE'])
+def hr_delete_designation(designation_id):
+    """Delete a custom पदनाम — removes ONLY from hr_designations.
+    Employees keep their saved designation text (no employee data is deleted)."""
+    try:
+        caller_dept, is_admin = _hr_caller_context()
+        dg = HRDesignation.query.get(designation_id)
+        if not dg:
+            return jsonify({'success': False, 'error': 'पदनाम सापडले नाही'}), 404
+        if not is_admin and dg.department_code != caller_dept:
+            return jsonify({'success': False, 'error': 'अधिकृत प्रवेश नाही'}), 403
+        db.session.delete(dg)
+        db.session.commit()
+        return jsonify({'success': True, 'message': 'पदनाम delete केले!'})
+    except Exception as e:
+        db.session.rollback()
+        print(f"Error deleting HR designation: {e}")
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
 @app.route('/api/add-sub-department', methods=['POST'])
 def add_sub_department():
     """Add a new sub-department"""
@@ -24431,6 +24508,18 @@ def hr_get_deductions():
             q = q.filter_by(sub_department=sub_dept)
         emps = q.order_by(Employee.id.asc()).all()
         ded_map = {d.emp_id: d for d in EmployeeMonthlyDeduction.query.filter_by(month=month).all()}
+        # Pre-fill: if an employee has NO saved deduction for this month, carry over
+        # their most recent EARLIER month's values (departments enter the same
+        # deductions every month). month is 'YYYY-MM' so string compare is correct.
+        emp_id_list = [e.emp_id for e in emps]
+        prev_map = {}
+        if emp_id_list:
+            prev_rows = EmployeeMonthlyDeduction.query.filter(
+                EmployeeMonthlyDeduction.emp_id.in_(emp_id_list),
+                EmployeeMonthlyDeduction.month < month
+            ).order_by(EmployeeMonthlyDeduction.month.asc()).all()
+            for pr in prev_rows:
+                prev_map[pr.emp_id] = pr  # ascending → last write kept = latest month
         submitted_set = {s.emp_id for s in EmployeePaybillSubmission.query.filter_by(month=month, status='submitted').all()}
         custom_fields = [{'field_key': f.field_key, 'field_label': f.field_label}
                          for f in HRDeductionField.query.order_by(HRDeductionField.id.asc()).all()]
@@ -24462,9 +24551,12 @@ def hr_get_deductions():
                 'sal_ea': round(_ea, 2),
                 'pay_total': round(_pay_total, 2),
             }
+            # Use this month's saved record, else carry over the latest earlier month.
+            src = d if d else prev_map.get(e.emp_id)
             for k in std_keys:
-                row[k] = (getattr(d, k) if d else 0) or 0
-            row['extra'] = d.extra_dict() if d else {}
+                row[k] = (getattr(src, k) if src else 0) or 0
+            row['extra'] = src.extra_dict() if src else {}
+            row['carried_over'] = (d is None and src is not None)
             rows.append(row)
         return jsonify({'success': True, 'month': month, 'rows': rows, 'custom_fields': custom_fields,
                         'hidden_std': _hr_hidden_std_keys()})

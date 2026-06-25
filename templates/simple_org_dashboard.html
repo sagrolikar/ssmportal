@@ -15702,7 +15702,13 @@
                                             <button class="btn btn-outline-danger" type="button" onclick="hrDeleteSubDept()" title="निवडलेला उपविभाग delete करा / Delete"><i class="fas fa-trash"></i></button>
                                         </div>
                                     </div></div>
-                                    <div class="col-md-4"><div class="mb-3"><label class="form-label fw-semibold">पदनाम / Designation</label><select class="form-control" id="hrDesignation"><option value="">निवडा / Select</option>${DESIGNATIONS.map(d=>`<option value="${d}">${d}</option>`).join('')}</select></div></div>
+                                    <div class="col-md-4"><div class="mb-3"><label class="form-label fw-semibold">पदनाम / Designation</label>
+                                        <div class="input-group">
+                                            <select class="form-select" id="hrDesignation"><option value="">निवडा / Select</option>${DESIGNATIONS.map(d=>`<option value="${d}">${d}</option>`).join('')}</select>
+                                            <button class="btn btn-outline-success" type="button" onclick="hrAddDesignation()" title="नवीन पदनाम जोडा / Add"><i class="fas fa-plus"></i></button>
+                                            <button class="btn btn-outline-danger" type="button" onclick="hrDeleteDesignation()" title="निवडलेले पदनाम delete करा / Delete"><i class="fas fa-trash"></i></button>
+                                        </div>
+                                    </div></div>
                                     <div class="col-md-4"><div class="mb-3"><label class="form-label fw-semibold">नोकरीचा प्रकार / Employment Type</label><select class="form-control" id="hrEmpType"><option value="">निवडा / Select</option><option value="Institutional">संस्था अंतर्गत कर्मचारी / Institutional</option><option value="Government Aided">शासन अनुदानित / Gov. Aided</option><option value="Project">प्रोजेक्ट / Project</option><option value="Contract">कंत्राटी / Contract</option><option value="Full-Time">पूर्ण वेळ / Full-Time</option><option value="Part-Time">पार्ट टाइम / Part-Time</option></select></div></div>
                                     <div class="col-md-4"><div class="mb-3"><label class="form-label fw-semibold">स्थिती / Status</label><select class="form-control" id="hrEmpStatus"><option value="Active">सक्रिय / Active</option><option value="Inactive">निष्क्रिय / Inactive</option></select></div></div>
                                     <div class="col-md-4"><div class="mb-3"><label class="form-label fw-semibold">रुजू दिनांक / DOJ</label><input type="date" class="form-control" id="hrDoj"></div></div>
@@ -16155,6 +16161,59 @@
                     else alert(d.error||'त्रुटी');
                 }).catch(()=>alert('delete करता आले नाही'));
         };
+        // Build the पदनाम dropdown = base DESIGNATIONS + the department's custom ones.
+        window.hrLoadDesignationOptions = function(deptCode, selectId, selectedVal){
+            const sel = document.getElementById(selectId);
+            if(!sel) return;
+            const buildOpts = (customList)=>{
+                const seen = {};
+                let html = '<option value="">निवडा / Select</option>';
+                DESIGNATIONS.forEach(nm=>{ if(nm && !seen[nm]){ seen[nm]=1; html += '<option value="'+esc(nm)+'">'+esc(nm)+'</option>'; } });
+                (customList||[]).forEach(c=>{
+                    const nm = c.name || ''; const cid = (c.id!=null)?c.id:'';
+                    if(nm && !seen[nm]){ seen[nm]=1; html += '<option value="'+esc(nm)+'" data-id="'+esc(String(cid))+'">'+esc(nm)+'</option>'; }
+                });
+                // An old employee's saved designation may not be in either list — keep it.
+                if(selectedVal && !seen[selectedVal]){ html += '<option value="'+esc(selectedVal)+'">'+esc(selectedVal)+'</option>'; }
+                sel.innerHTML = html;
+                if(selectedVal) sel.value = selectedVal;
+            };
+            if(!deptCode || deptCode==='ALL'){ buildOpts([]); return; }
+            const token = (parseInt(sel.dataset.desigReq||'0',10) + 1);
+            sel.dataset.desigReq = String(token);
+            fetch('/api/hr/designations/'+encodeURIComponent(deptCode)).then(r=>r.json()).then(d=>{
+                if(String(sel.dataset.desigReq) !== String(token)) return; // stale response
+                buildOpts((d && d.designations) || []);
+            }).catch(()=>{ if(String(sel.dataset.desigReq)===String(token)) buildOpts([]); });
+        };
+        // Add a custom पदनाम for the selected employee's department.
+        window.hrAddDesignation = function(){
+            const dept = hrCurSalaryDept();
+            if(!dept){ alert('प्रथम कर्मचारी निवडा / Select an employee first'); return; }
+            const name = (prompt('नवीन पदनाम नाव / New Designation (उदा. रोजंदारी कर्मचारी / per day wise):')||'').trim();
+            if(!name) return;
+            fetch('/api/hr/add-designation',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({department_code:dept, name:name})})
+                .then(r=>r.json()).then(d=>{
+                    if(d.success){ hrLoadDesignationOptions(dept,'hrDesignation',name); alert(d.message||'जोडले'); }
+                    else alert(d.error||'त्रुटी');
+                }).catch(()=>alert('जोडता आले नाही'));
+        };
+        // Delete the currently selected custom पदनाम (base designations can't be deleted).
+        window.hrDeleteDesignation = function(){
+            const sel = document.getElementById('hrDesignation');
+            const dept = hrCurSalaryDept();
+            if(!dept){ alert('प्रथम कर्मचारी निवडा / Select an employee first'); return; }
+            if(!sel || !sel.value){ alert('प्रथम पदनाम निवडा / Select a designation'); return; }
+            const opt = sel.options[sel.selectedIndex];
+            const did = opt ? opt.getAttribute('data-id') : '';
+            if(!did){ alert('हे पदनाम delete करता येणार नाही (मूळ यादीतील आहे)'); return; }
+            if(!confirm('"'+sel.value+'" हे पदनाम delete करायचे? / Delete this designation?')) return;
+            fetch('/api/hr/delete-designation/'+encodeURIComponent(did),{method:'DELETE'})
+                .then(r=>r.json()).then(d=>{
+                    if(d.success){ hrLoadDesignationOptions(dept,'hrDesignation',''); alert(d.message||'delete केले'); }
+                    else alert(d.error||'त्रुटी');
+                }).catch(()=>alert('delete करता आले नाही'));
+        };
         // Populate the उपविभाग filter on the Monthly Deductions table.
         window.hrPopulateDedSubFilter = function(){
             let dept;
@@ -16178,7 +16237,7 @@
             hrSetVal('hrUnit', e.unit_location || deptLabel(e.department));
             const _sd=document.getElementById('hrSubDept'); if(_sd) _sd.dataset.subdeptTouched='0';
             hrLoadSubDeptOptions(e.department, 'hrSubDept', e.sub_department || '', false);
-            hrSetVal('hrDesignation', e.designation);
+            hrLoadDesignationOptions(e.department, 'hrDesignation', e.designation || '');
             hrSetVal('hrEmpType', e.employment_type);
             hrSetVal('hrEmpStatus', e.employment_status || 'Active');
             hrSetVal('hrDoj', e.date_of_joining);
@@ -16334,6 +16393,9 @@
                     const status = r.submitted
                         ? '<span class="badge bg-success"><i class="fas fa-check me-1"></i>पाठवले</span>'
                         : '<span class="badge bg-secondary">प्रलंबित</span>';
+                    const carried = (r.carried_over && !r.submitted)
+                        ? '<div class="text-warning" style="font-size:10px;margin-top:2px;" title="मागील महिन्याची Deductions आपोआप भरली आहेत — गरज असल्यास बदला व जतन करा">मागील महिन्यावरून</div>'
+                        : '';
                     const lock = (!isAdmin && r.submitted) ? 'disabled' : '';
                     const pickCell = isAdmin ? '' : `<td class="text-center"><input type="checkbox" class="hr-ded-pick" ${r.submitted?'checked disabled':''}></td>`;
                     const inputs = allCols.map(c=>{
@@ -16347,7 +16409,7 @@
                         ${payCells}
                         ${inputs}
                         <td class="hr-ded-total fw-bold">${fmtAmt(tot)}</td>
-                        <td class="hr-ded-status text-center">${status}</td>
+                        <td class="hr-ded-status text-center">${status}${carried}</td>
                     </tr>`;
                 }).join('');
             });
