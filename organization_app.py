@@ -548,6 +548,55 @@ class HRDesignation(db.Model):
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     __table_args__ = (db.UniqueConstraint('department_code', 'name', name='uq_hr_designation'),)
 
+class KKNLoan(db.Model):
+    """KKN Loan record managed by the central office (मुख्य संस्था / SANTHA HR).
+    The loan's EMI is automatically deducted in the KKN Loan (nkn_loan) column of
+    each department's monthly deduction table until the loan is fully repaid, after
+    which the auto-deduction becomes 0. emp_id links the loan to an employee so the
+    deduction column can be auto-filled; it is resolved from the Aadhaar at create."""
+    __tablename__ = 'hr_kkn_loans'
+
+    id = db.Column(db.Integer, primary_key=True)
+    emp_id = db.Column(db.String(32), index=True)        # resolved from aadhaar; links to deductions
+    employee_name = db.Column(db.String(150), nullable=False)
+    aadhaar_number = db.Column(db.String(20), index=True)
+    pan = db.Column(db.String(20))
+    mobile = db.Column(db.String(20))
+    address = db.Column(db.Text)
+    department = db.Column(db.String(30), index=True)     # main department
+    sub_department = db.Column(db.String(120))
+    dob = db.Column(db.String(20))
+    guarantors = db.Column(db.Text)                       # JSON list: [{name,mobile,department,address}]
+    loan_amount = db.Column(db.Float, default=0)
+    emi = db.Column(db.Float, default=0)
+    start_month = db.Column(db.String(7))                 # YYYY-MM, auto = creation month
+    extra_data = db.Column(db.Text)                       # JSON dict for admin-added custom fields
+    is_active = db.Column(db.Boolean, default=True)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+    def guarantor_list(self):
+        try:
+            v = json.loads(self.guarantors) if self.guarantors else []
+            return v if isinstance(v, list) else []
+        except Exception:
+            return []
+
+    def extra_dict(self):
+        try:
+            return json.loads(self.extra_data) if self.extra_data else {}
+        except Exception:
+            return {}
+
+class KKNLoanField(db.Model):
+    """Central-office-defined custom fields added to the KKN Loan form via the '+'
+    button. Global (the loan form is admin-only on the SANTHA dashboard)."""
+    __tablename__ = 'hr_kkn_loan_fields'
+
+    id = db.Column(db.Integer, primary_key=True)
+    field_key = db.Column(db.String(60), unique=True, nullable=False)
+    field_label = db.Column(db.String(120), nullable=False)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
 class HRHiddenDeductionCol(db.Model):
     """Standard pay-bill deduction columns (EPF, LIC, ...) that the central office
     (मुख्य संस्था) has chosen to HIDE from the deduction entry table and pay bill.
@@ -19146,6 +19195,260 @@ def hr_delete_designation(designation_id):
         return jsonify({'success': False, 'error': str(e)}), 500
 
 
+# ── KKN Loan (central HR / SANTHA only) ──────────────────────────────────────
+def _kkn_loan_for_emp(emp):
+    """Return the active KKN loan linked to an employee (by emp_id, else Aadhaar),
+    or None. Used to auto-fill the KKN Loan deduction column."""
+    try:
+        loan = None
+        if emp.emp_id:
+            loan = KKNLoan.query.filter_by(emp_id=emp.emp_id, is_active=True)\
+                .order_by(KKNLoan.id.desc()).first()
+        if not loan and getattr(emp, 'aadhaar_number', None):
+            loan = KKNLoan.query.filter_by(aadhaar_number=emp.aadhaar_number, is_active=True)\
+                .order_by(KKNLoan.id.desc()).first()
+        return loan
+    except Exception:
+        return None
+
+
+def _kkn_emi_due(loan, emp_id, target_month, paid_before=None):
+    """Compute the EMI to deduct for `target_month` for `loan`.
+    paid_before = sum of nkn_loan already deducted in months [start_month, target_month).
+    Returns the EMI (capped to the remaining balance) or 0.0 once fully repaid."""
+    if not loan:
+        return None
+    try:
+        start = loan.start_month or '0000-00'
+        if paid_before is None:
+            from sqlalchemy import func as _f
+            paid_before = db.session.query(
+                _f.coalesce(_f.sum(EmployeeMonthlyDeduction.nkn_loan), 0)
+            ).filter(
+                EmployeeMonthlyDeduction.emp_id == emp_id,
+                EmployeeMonthlyDeduction.month >= start,
+                EmployeeMonthlyDeduction.month < target_month
+            ).scalar() or 0
+        remaining = round((loan.loan_amount or 0) - (paid_before or 0), 2)
+        if remaining <= 0:
+            return 0.0
+        return round(min(loan.emi or 0, remaining), 2)
+    except Exception:
+        return 0.0
+
+
+def _kkn_loan_to_dict(loan):
+    """Serialize a loan with a live remaining/status (no stored balance to drift)."""
+    paid = 0
+    try:
+        from sqlalchemy import func as _f
+        if loan.emp_id:
+            paid = db.session.query(
+                _f.coalesce(_f.sum(EmployeeMonthlyDeduction.nkn_loan), 0)
+            ).filter(
+                EmployeeMonthlyDeduction.emp_id == loan.emp_id,
+                EmployeeMonthlyDeduction.month >= (loan.start_month or '0000-00')
+            ).scalar() or 0
+    except Exception:
+        paid = 0
+    remaining = round((loan.loan_amount or 0) - (paid or 0), 2)
+    if remaining < 0:
+        remaining = 0.0
+    return {
+        'id': loan.id,
+        'emp_id': loan.emp_id or '',
+        'employee_name': loan.employee_name,
+        'aadhaar_number': loan.aadhaar_number or '',
+        'pan': loan.pan or '',
+        'mobile': loan.mobile or '',
+        'address': loan.address or '',
+        'department': loan.department or '',
+        'sub_department': loan.sub_department or '',
+        'dob': loan.dob or '',
+        'guarantors': loan.guarantor_list(),
+        'loan_amount': loan.loan_amount or 0,
+        'emi': loan.emi or 0,
+        'start_month': loan.start_month or '',
+        'paid': round(paid or 0, 2),
+        'remaining': remaining,
+        'status': 'बंद / Closed' if remaining <= 0 else 'सुरू / Active',
+        'extra': loan.extra_dict(),
+    }
+
+
+@app.route('/api/hr/loans/kkn', methods=['GET'])
+def hr_kkn_loans_list():
+    """List all KKN loans (central HR only)."""
+    try:
+        caller_dept, is_admin = _hr_caller_context()
+        if not is_admin:
+            return jsonify({'success': False, 'error': 'फक्त मुख्य संस्था'}), 403
+        loans = KKNLoan.query.order_by(KKNLoan.id.desc()).all()
+        return jsonify({'success': True, 'loans': [_kkn_loan_to_dict(l) for l in loans]})
+    except Exception as e:
+        print(f"Error listing KKN loans: {e}")
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+@app.route('/api/hr/loans/kkn/add', methods=['POST'])
+def hr_kkn_loan_add():
+    """Create a KKN loan (central HR only). emp_id is resolved from the Aadhaar so the
+    EMI can auto-fill the employee's KKN Loan deduction column."""
+    try:
+        caller_dept, is_admin = _hr_caller_context()
+        if not is_admin:
+            return jsonify({'success': False, 'error': 'फक्त मुख्य संस्था'}), 403
+        data = request.get_json(force=True) or {}
+        name = (data.get('employee_name') or '').strip()
+        if not name:
+            return jsonify({'success': False, 'error': 'कर्मचाऱ्याचे नाव आवश्यक आहे'}), 400
+
+        def numf(v):
+            try:
+                return float(v)
+            except Exception:
+                return 0.0
+
+        aadhaar = (data.get('aadhaar_number') or '').strip()
+        department = (data.get('department') or '').strip()
+        # Resolve emp_id (link to deductions) from Aadhaar, preferring same department.
+        emp_id = ''
+        if aadhaar:
+            emp = Employee.query.filter_by(aadhaar_number=aadhaar, department=department).first() \
+                if department else None
+            if not emp:
+                emp = Employee.query.filter_by(aadhaar_number=aadhaar).first()
+            if emp:
+                emp_id = emp.emp_id
+                if not department:
+                    department = emp.department
+
+        # One active loan per employee — reject duplicates so the auto-deduction
+        # stays deterministic. Matches by emp_id (preferred) else Aadhaar.
+        existing_active = None
+        if emp_id:
+            existing_active = KKNLoan.query.filter_by(emp_id=emp_id, is_active=True).first()
+        if not existing_active and aadhaar:
+            existing_active = KKNLoan.query.filter_by(aadhaar_number=aadhaar, is_active=True).first()
+        if existing_active:
+            return jsonify({'success': False, 'error': 'या कर्मचाऱ्याचे आधीच सुरू असलेले KKN लोन आहे. आधीचे लोन पूर्ण/काढल्यावर नवीन नोंदवा.'}), 400
+
+        guarantors = data.get('guarantors')
+        if not isinstance(guarantors, list):
+            guarantors = []
+        extra = data.get('extra')
+        if not isinstance(extra, dict):
+            extra = {}
+
+        loan = KKNLoan(
+            emp_id=emp_id,
+            employee_name=name,
+            aadhaar_number=aadhaar,
+            pan=(data.get('pan') or '').strip(),
+            mobile=(data.get('mobile') or '').strip(),
+            address=(data.get('address') or '').strip(),
+            department=department,
+            sub_department=(data.get('sub_department') or '').strip(),
+            dob=(data.get('dob') or '').strip(),
+            guarantors=json.dumps(guarantors, ensure_ascii=False),
+            loan_amount=numf(data.get('loan_amount')),
+            emi=numf(data.get('emi')),
+            start_month=(data.get('start_month') or datetime.now().strftime('%Y-%m')).strip(),
+            extra_data=json.dumps(extra, ensure_ascii=False),
+            is_active=True,
+        )
+        db.session.add(loan)
+        db.session.commit()
+        msg = 'KKN लोन नोंदवले!'
+        if aadhaar and not emp_id:
+            msg += ' (टीप: या आधार क्रमांकाचा कर्मचारी सापडला नाही — EMI auto वजावट होणार नाही)'
+        return jsonify({'success': True, 'message': msg, 'loan': _kkn_loan_to_dict(loan)})
+    except Exception as e:
+        db.session.rollback()
+        print(f"Error adding KKN loan: {e}")
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+@app.route('/api/hr/loans/kkn/delete/<int:loan_id>', methods=['DELETE'])
+def hr_kkn_loan_delete(loan_id):
+    """Delete a KKN loan (central HR only). Does NOT touch any saved deduction values."""
+    try:
+        caller_dept, is_admin = _hr_caller_context()
+        if not is_admin:
+            return jsonify({'success': False, 'error': 'फक्त मुख्य संस्था'}), 403
+        loan = KKNLoan.query.get(loan_id)
+        if not loan:
+            return jsonify({'success': False, 'error': 'लोन सापडले नाही'}), 404
+        db.session.delete(loan)
+        db.session.commit()
+        return jsonify({'success': True, 'message': 'लोन delete केले!'})
+    except Exception as e:
+        db.session.rollback()
+        print(f"Error deleting KKN loan: {e}")
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+@app.route('/api/hr/loans/kkn/fields', methods=['GET'])
+def hr_kkn_loan_fields_list():
+    """List custom KKN-loan form fields (central HR only)."""
+    try:
+        caller_dept, is_admin = _hr_caller_context()
+        if not is_admin:
+            return jsonify({'success': False, 'error': 'फक्त मुख्य संस्था'}), 403
+        fields = [{'field_key': f.field_key, 'field_label': f.field_label}
+                  for f in KKNLoanField.query.order_by(KKNLoanField.id.asc()).all()]
+        return jsonify({'success': True, 'fields': fields})
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+@app.route('/api/hr/loans/kkn/fields/add', methods=['POST'])
+def hr_kkn_loan_field_add():
+    """Add a custom field to the KKN-loan form (central HR only)."""
+    try:
+        caller_dept, is_admin = _hr_caller_context()
+        if not is_admin:
+            return jsonify({'success': False, 'error': 'फक्त मुख्य संस्था'}), 403
+        data = request.get_json(force=True) or {}
+        label = (data.get('field_label') or '').strip()
+        if not label:
+            return jsonify({'success': False, 'error': 'field चे नाव आवश्यक आहे'}), 400
+        import re as _re
+        base = _re.sub(r'[^a-z0-9]+', '_', label.lower()).strip('_') or 'field'
+        key = base
+        i = 1
+        while KKNLoanField.query.filter_by(field_key=key).first():
+            i += 1
+            key = f"{base}_{i}"
+        f = KKNLoanField(field_key=key, field_label=label)
+        db.session.add(f)
+        db.session.commit()
+        return jsonify({'success': True, 'message': 'field जोडले!', 'field_key': key, 'field_label': label})
+    except Exception as e:
+        db.session.rollback()
+        print(f"Error adding KKN loan field: {e}")
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+@app.route('/api/hr/loans/kkn/fields/delete/<field_key>', methods=['DELETE'])
+def hr_kkn_loan_field_delete(field_key):
+    """Delete a custom KKN-loan form field (central HR only)."""
+    try:
+        caller_dept, is_admin = _hr_caller_context()
+        if not is_admin:
+            return jsonify({'success': False, 'error': 'फक्त मुख्य संस्था'}), 403
+        f = KKNLoanField.query.filter_by(field_key=field_key).first()
+        if not f:
+            return jsonify({'success': False, 'error': 'field सापडले नाही'}), 404
+        db.session.delete(f)
+        db.session.commit()
+        return jsonify({'success': True, 'message': 'field delete केले!'})
+    except Exception as e:
+        db.session.rollback()
+        print(f"Error deleting KKN loan field: {e}")
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
 @app.route('/api/add-sub-department', methods=['POST'])
 def add_sub_department():
     """Add a new sub-department"""
@@ -24529,6 +24832,27 @@ def hr_get_deductions():
                          for f in HRDeductionField.query.order_by(HRDeductionField.id.asc()).all()]
         std_keys = ['epf', 'lic', 'micro_lic', 'staff_advance', 'sam_charges',
                     'ssm_mess', 'calender', 'nkn_loan', 'general_donation', 'pt']
+        # KKN Loan auto-deduction: for any employee with an active loan, the KKN Loan
+        # (nkn_loan) column is computed from the loan schedule (EMI until repaid, then 0)
+        # and locked for editing. Pre-sum each loan's earlier-month nkn_loan once.
+        loan_for_emp = {}
+        if emp_id_list:
+            active_loans = {l.emp_id: l for l in KKNLoan.query.filter(
+                KKNLoan.is_active == True, KKNLoan.emp_id.in_(emp_id_list)
+            ).order_by(KKNLoan.id.asc()).all() if l.emp_id}  # asc → newest (highest id) wins
+            if active_loans:
+                paid_rows = EmployeeMonthlyDeduction.query.filter(
+                    EmployeeMonthlyDeduction.emp_id.in_(list(active_loans.keys())),
+                    EmployeeMonthlyDeduction.month < month).all()
+                paid_sum = {}
+                for pr in paid_rows:
+                    ln = active_loans.get(pr.emp_id)
+                    if ln and (pr.month or '') >= (ln.start_month or '0000-00'):
+                        paid_sum[pr.emp_id] = paid_sum.get(pr.emp_id, 0) + (pr.nkn_loan or 0)
+                for eid, ln in active_loans.items():
+                    due = _kkn_emi_due(ln, eid, month, paid_before=paid_sum.get(eid, 0))
+                    remaining = round((ln.loan_amount or 0) - (paid_sum.get(eid, 0) or 0), 2)
+                    loan_for_emp[eid] = {'due': due or 0, 'remaining': max(remaining, 0.0)}
         rows = []
         for e in emps:
             d = ded_map.get(e.emp_id)
@@ -24561,6 +24885,12 @@ def hr_get_deductions():
                 row[k] = (getattr(src, k) if src else 0) or 0
             row['extra'] = src.extra_dict() if src else {}
             row['carried_over'] = (d is None and src is not None)
+            # KKN Loan: override + lock the nkn_loan column for loan employees.
+            li = loan_for_emp.get(e.emp_id)
+            if li:
+                row['nkn_loan'] = li['due']
+                row['loan_locked'] = True
+                row['loan_remaining'] = li['remaining']
             rows.append(row)
         return jsonify({'success': True, 'month': month, 'rows': rows, 'custom_fields': custom_fields,
                         'hidden_std': _hr_hidden_std_keys()})
@@ -24606,6 +24936,12 @@ def hr_save_deductions():
             # are not sent by the UI, so missing keys must KEEP their stored value
             # (never silently reset to 0) — protects data behind hidden columns.
             vals = {k: numf(rec.get(k)) for k in HR_STD_DEDUCTION_KEYS if k in rec}
+            # KKN Loan auto-deduction: if this employee has an active loan, the KKN Loan
+            # (nkn_loan) column is server-computed from the loan schedule and the client
+            # value is ignored — guarantees EMI until repaid, then 0.
+            _loan = _kkn_loan_for_emp(emp)
+            if _loan:
+                vals['nkn_loan'] = _kkn_emi_due(_loan, emp_id, month) or 0.0
             # custom event-field values (only keys defined by central office)
             valid_keys = {f.field_key for f in HRDeductionField.query.all()}
             extra_in = rec.get('extra') or {}

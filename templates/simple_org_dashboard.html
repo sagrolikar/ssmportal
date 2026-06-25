@@ -15618,6 +15618,7 @@
                 <li class="nav-item"><button class="nav-link" type="button" onclick="hrSwitchPane('hrAttendancePane', this)"><i class="fas fa-calendar-check me-1"></i>हजेरी व्यवस्थापन</button></li>
                 ${isAdmin ? `<li class="nav-item"><button class="nav-link" type="button" onclick="hrSwitchPane('hrApprovalPane', this); hrLoadPendingApprovals();"><i class="fas fa-user-check me-1"></i>अप्रुव्हल <span id="hrApprovalCount" class="badge bg-danger ms-1" style="display:none;">0</span></button></li>` : ''}
                 ${isAdmin ? `<li class="nav-item"><button class="nav-link" type="button" onclick="hrSwitchPane('hrReportPane', this); hrInitReportPane();"><i class="fas fa-file-excel me-1"></i>रिपोर्ट</button></li>` : ''}
+                ${isAdmin ? `<li class="nav-item"><button class="nav-link" type="button" onclick="hrSwitchPane('hrLonePane', this); hrInitLonePane();"><i class="fas fa-hand-holding-usd me-1"></i>लोन</button></li>` : ''}
                 ${!isAdmin ? `<li class="nav-item ms-auto"><button class="nav-link text-danger" type="button" onclick="hrLogout('${rootId}','${mode}')" title="HR मधून बाहेर पडा / Logout"><i class="fas fa-sign-out-alt me-1"></i>HR Logout</button></li>` : ''}
             </ul>
             <div class="tab-content">
@@ -15872,6 +15873,37 @@
                         </div>
                     </div>
                 </div>` : ''}
+                ${isAdmin ? `<div class="tab-pane fade" id="hrLonePane" role="tabpanel">
+                    <h6 class="mb-3 text-primary"><i class="fas fa-hand-holding-usd me-2"></i>लोन व्यवस्थापन / Loan</h6>
+                    <ul class="nav nav-pills mb-3" style="gap:6px;">
+                        <li class="nav-item"><button class="nav-link active" type="button" onclick="hrSwitchPane('hrKknLonePane', this)"><i class="fas fa-file-invoice-dollar me-1"></i>KKN Lone</button></li>
+                    </ul>
+                    <div class="tab-content">
+                        <div class="tab-pane fade show active" id="hrKknLonePane" role="tabpanel">
+                            <div class="row g-3">
+                                <div class="col-lg-5">
+                                    <div class="card card-body">
+                                        <h6 class="mb-3"><i class="fas fa-plus-circle me-1 text-success"></i>नवीन KKN लोन नोंदणी</h6>
+                                        <div id="hrKknLoanFormFields"></div>
+                                        <div class="d-flex gap-2 mt-2">
+                                            <button class="btn btn-success btn-sm" type="button" onclick="hrAddKknLoan()"><i class="fas fa-save me-1"></i>लोन नोंदवा</button>
+                                            <button class="btn btn-outline-secondary btn-sm" type="button" onclick="hrAddKknLoanField()"><i class="fas fa-plus me-1"></i>नवीन फील्ड (+)</button>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-lg-7">
+                                    <div class="card card-body">
+                                        <div class="d-flex justify-content-between align-items-center mb-2">
+                                            <h6 class="mb-0"><i class="fas fa-list me-1"></i>नोंदवलेली KKN लोन</h6>
+                                            <button class="btn btn-outline-secondary btn-sm" type="button" onclick="hrLoadKknLoans()"><i class="fas fa-sync me-1"></i>रिफ्रेश</button>
+                                        </div>
+                                        <div id="hrKknLoanList" class="table-responsive"><div class="text-muted small">लोड होत आहे...</div></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>` : ''}
             </div>`;
 
             // defaults
@@ -16018,6 +16050,117 @@
             const month = document.getElementById('hrRepDedMonth').value || new Date().toISOString().slice(0,7);
             if(!ded){ alert('वजावट प्रकार निवडा'); return; }
             window.location = '/api/hr/reports/deduction-wise?deduction=' + encodeURIComponent(ded) + '&month=' + encodeURIComponent(month);
+        };
+        // ---------- Central HR: KKN Loan (admin only) ----------
+        let HR_KKN_FIELDS = [];
+        let HR_LONE_INIT = false;
+        function hrKknDeptOpts(){ return '<option value="">--निवडा--</option>' + (HR_DEPTS||[]).map(d=>`<option value="${esc(d.code)}">${esc(d.label)}</option>`).join(''); }
+        window.hrRenderKknLoanForm = function(){
+            const c = document.getElementById('hrKknLoanFormFields');
+            if(!c) return;
+            const tf = (id,label,type,ph)=>`<div class="mb-2"><label class="form-label small mb-1">${label}</label><input id="${id}" type="${type||'text'}" class="form-control form-control-sm" placeholder="${ph||''}"></div>`;
+            let g = '';
+            for(let i=1;i<=3;i++){
+                g += `<div class="border rounded p-2 mb-2"><div class="small fw-bold text-secondary mb-1">जामीनदार ${i} / Guarantor ${i}</div>
+                    <div class="row g-1">
+                        <div class="col-6"><input id="hrKknG${i}Name" class="form-control form-control-sm" placeholder="नाव / Name"></div>
+                        <div class="col-6"><input id="hrKknG${i}Mobile" class="form-control form-control-sm" placeholder="मोबाईल / Mobile"></div>
+                        <div class="col-6 mt-1"><select id="hrKknG${i}Dept" class="form-select form-select-sm">${hrKknDeptOpts()}</select></div>
+                        <div class="col-6 mt-1"><input id="hrKknG${i}Addr" class="form-control form-control-sm" placeholder="पत्ता / Address"></div>
+                    </div></div>`;
+            }
+            let custom = '';
+            HR_KKN_FIELDS.forEach(f=>{
+                custom += `<div class="mb-2"><label class="form-label small mb-1 d-flex justify-content-between align-items-center"><span>${esc(f.field_label)}</span><button type="button" class="btn btn-link btn-sm text-danger p-0" title="फील्ड काढा" onclick="hrDeleteKknLoanField('${esc(f.field_key)}')"><i class="fas fa-times"></i></button></label><input id="hrKknX_${esc(f.field_key)}" class="form-control form-control-sm" data-fkey="${esc(f.field_key)}"></div>`;
+            });
+            c.innerHTML =
+                tf('hrKknName','कर्मचाऱ्याचे नाव / Name','text') +
+                tf('hrKknAadhaar','आधार क्रमांक / Aadhaar','text') +
+                tf('hrKknPan','पॅन / PAN','text') +
+                tf('hrKknMobile','मोबाईल / Mobile','text') +
+                `<div class="mb-2"><label class="form-label small mb-1">पत्ता / Address</label><textarea id="hrKknAddress" class="form-control form-control-sm" rows="2"></textarea></div>` +
+                `<div class="mb-2"><label class="form-label small mb-1">मुख्य विभाग / Department</label><select id="hrKknDept" class="form-select form-select-sm">${hrKknDeptOpts()}</select></div>` +
+                tf('hrKknSubDept','उप-विभाग / Sub Dept','text') +
+                tf('hrKknDob','जन्मतारीख / DOB','date') +
+                `<div class="small fw-bold text-primary mt-2 mb-1">जामीनदार / Guarantors</div>` + g +
+                tf('hrKknAmount','लोन रक्कम / Loan Amount','number') +
+                tf('hrKknEmi','EMI (मासिक हप्ता)','number') +
+                (custom ? `<div class="small fw-bold text-primary mt-2 mb-1">अतिरिक्त माहिती</div>` + custom : '');
+        };
+        window.hrInitLonePane = function(){
+            if(HR_LONE_INIT){ hrLoadKknLoans(); return; }
+            HR_LONE_INIT = true;
+            hrLoadKknLoanFields();
+        };
+        window.hrLoadKknLoanFields = function(){
+            fetch('/api/hr/loans/kkn/fields').then(r=>r.json()).then(d=>{
+                HR_KKN_FIELDS = (d && d.success && Array.isArray(d.fields)) ? d.fields : [];
+                hrRenderKknLoanForm();
+                hrLoadKknLoans();
+            }).catch(()=>{ HR_KKN_FIELDS=[]; hrRenderKknLoanForm(); });
+        };
+        window.hrAddKknLoanField = function(){
+            const label = prompt('नवीन फील्डचे नाव टाका / New field label:');
+            if(!label || !label.trim()) return;
+            fetch('/api/hr/loans/kkn/fields/add',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({field_label:label.trim()})})
+                .then(r=>r.json()).then(d=>{ if(d&&d.success){ hrLoadKknLoanFields(); } else { alert((d&&d.error)||'त्रुटी'); } })
+                .catch(()=>alert('त्रुटी'));
+        };
+        window.hrDeleteKknLoanField = function(key){
+            if(!confirm('हे फील्ड काढायचे? (जुन्या नोंदी सुरक्षित राहतील)')) return;
+            fetch('/api/hr/loans/kkn/fields/delete/'+encodeURIComponent(key),{method:'DELETE'})
+                .then(r=>r.json()).then(d=>{ if(d&&d.success){ hrLoadKknLoanFields(); } else { alert((d&&d.error)||'त्रुटी'); } })
+                .catch(()=>alert('त्रुटी'));
+        };
+        window.hrAddKknLoan = function(){
+            const val = id => { const el=document.getElementById(id); return el?el.value.trim():''; };
+            const name = val('hrKknName');
+            if(!name){ alert('कर्मचाऱ्याचे नाव आवश्यक आहे'); return; }
+            const guarantors = [];
+            for(let i=1;i<=3;i++){
+                const gn=val('hrKknG'+i+'Name'), gm=val('hrKknG'+i+'Mobile'), gd=val('hrKknG'+i+'Dept'), ga=val('hrKknG'+i+'Addr');
+                if(gn||gm||gd||ga){ guarantors.push({name:gn,mobile:gm,department:gd,address:ga}); }
+            }
+            const extra = {};
+            HR_KKN_FIELDS.forEach(f=>{ extra[f.field_key] = val('hrKknX_'+f.field_key); });
+            const payload = {
+                employee_name:name, aadhaar_number:val('hrKknAadhaar'), pan:val('hrKknPan'),
+                mobile:val('hrKknMobile'), address:val('hrKknAddress'), department:val('hrKknDept'),
+                sub_department:val('hrKknSubDept'), dob:val('hrKknDob'),
+                guarantors:guarantors, loan_amount:val('hrKknAmount'), emi:val('hrKknEmi'), extra:extra
+            };
+            fetch('/api/hr/loans/kkn/add',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)})
+                .then(r=>r.json()).then(d=>{ if(d&&d.success){ alert(d.message||'नोंदवले'); hrRenderKknLoanForm(); hrLoadKknLoans(); } else { alert((d&&d.error)||'त्रुटी'); } })
+                .catch(()=>alert('त्रुटी'));
+        };
+        window.hrLoadKknLoans = function(){
+            const box = document.getElementById('hrKknLoanList');
+            if(!box) return;
+            fetch('/api/hr/loans/kkn').then(r=>r.json()).then(d=>{
+                if(!d || !d.success){ box.innerHTML = `<div class="text-danger small">${esc((d&&d.error)||'त्रुटी')}</div>`; return; }
+                const loans = d.loans||[];
+                if(!loans.length){ box.innerHTML = '<div class="text-muted small">अद्याप लोन नाही.</div>'; return; }
+                let h = '<table class="table table-sm table-bordered align-middle mb-0"><thead class="table-light"><tr>'+
+                    '<th>नाव</th><th>विभाग</th><th class="text-end">रक्कम</th><th class="text-end">EMI</th><th class="text-end">भरले</th><th class="text-end">शिल्लक</th><th>स्थिती</th><th></th></tr></thead><tbody>';
+                loans.forEach(l=>{
+                    const linked = l.emp_id ? '' : ' <i class="fas fa-unlink text-warning" title="कर्मचारी लिंक नाही — auto वजावट होणार नाही"></i>';
+                    h += `<tr><td>${esc(l.employee_name)}${linked}</td><td>${esc(deptLabel(l.department))}${l.sub_department?'<br><span class="text-muted small">'+esc(l.sub_department)+'</span>':''}</td>`+
+                        `<td class="text-end">${(l.loan_amount||0).toLocaleString('en-IN')}</td>`+
+                        `<td class="text-end">${(l.emi||0).toLocaleString('en-IN')}</td>`+
+                        `<td class="text-end">${(l.paid||0).toLocaleString('en-IN')}</td>`+
+                        `<td class="text-end">${(l.remaining||0).toLocaleString('en-IN')}</td>`+
+                        `<td><span class="badge ${l.remaining<=0?'bg-success':'bg-primary'}">${esc(l.status)}</span></td>`+
+                        `<td><button class="btn btn-outline-danger btn-sm" type="button" onclick="hrDeleteKknLoan(${l.id})" title="काढा"><i class="fas fa-trash"></i></button></td></tr>`;
+                });
+                h += '</tbody></table>';
+                box.innerHTML = h;
+            }).catch(()=>{ box.innerHTML = '<div class="text-danger small">लोड करता आले नाही.</div>'; });
+        };
+        window.hrDeleteKknLoan = function(id){
+            if(!confirm('हे लोन काढायचे? (भरलेल्या वजावटी सुरक्षित राहतील)')) return;
+            fetch('/api/hr/loans/kkn/delete/'+id,{method:'DELETE'})
+                .then(r=>r.json()).then(d=>{ if(d&&d.success){ hrLoadKknLoans(); } else { alert((d&&d.error)||'त्रुटी'); } })
+                .catch(()=>alert('त्रुटी'));
         };
         // Deterministically build the SANTHA admin HR module into #hrRootAdmin.
         // Retries briefly in case the container/dependencies aren't ready on first entry.
@@ -16408,6 +16551,11 @@
                     const pickCell = isAdmin ? '' : `<td class="text-center"><input type="checkbox" class="hr-ded-pick" ${r.submitted?'checked disabled':''}></td>`;
                     const inputs = allCols.map(c=>{
                         const val = c.custom ? (extra[c.key]||0) : (r[c.key]||0);
+                        // KKN Loan: auto-driven by the loan schedule — read-only for loan employees.
+                        if(c.key==='nkn_loan' && r.loan_locked){
+                            const ttl = 'KKN लोन EMI — आपोआप (शिल्लक: ' + (Number(r.loan_remaining||0)).toLocaleString('en-IN') + ')';
+                            return `<td><input type="number" class="form-control form-control-sm hr-ded-in" data-key="${esc(c.key)}" data-custom="0" style="width:90px;background:#fff3cd;" value="${val}" title="${ttl}" readonly><div style="font-size:9px;color:#856404;" title="${ttl}">लोन EMI (auto)</div></td>`;
+                        }
                         return `<td><input type="number" min="0" class="form-control form-control-sm hr-ded-in" data-key="${esc(c.key)}" data-custom="${c.custom?'1':'0'}" style="width:90px;" value="${val}" oninput="hrDedRowTotal(this)" ${lock}></td>`;
                     }).join('');
                     const payCells = payCols.map(c=>`<td class="text-end ${c.strong?'fw-bold':''}" style="background:#eafaf1;color:#0b5345;">${fmtAmt(r[c.key]||0)}</td>`).join('');
