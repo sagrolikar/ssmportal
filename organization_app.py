@@ -18271,26 +18271,30 @@ SKILL_DEPT = 'SCSHS'
 
 def _skill_dev_authorized():
     """Authorize Skill Development API access. The Skill Development tab lives only
-    in SCSHS, so callers must be authenticated AND acting within the SCSHS context:
-    either a direct SCSHS department login, or an admin using centralized access.
+    in SCSHS, so callers must be acting within the SCSHS context. This follows the
+    app's standard direct-dashboard access model: /scshs-dashboard sets
+    session['logged_in_department']='SCSHS' WITHOUT a Flask-Login session, so the
+    session-based SCSHS context is checked first (it is what real users have).
+    An authenticated admin using centralized access is also allowed.
     Returns True if allowed, else False."""
-    try:
-        if not current_user.is_authenticated:
-            return False
-    except Exception:
-        return False
-    # Admin / master admin (centralized access)
-    if getattr(current_user, 'department', '') in ('ADMIN', 'MASTER_ADMIN'):
-        return True
-    if getattr(current_user, 'role', '') == 'admin':
-        return True
-    # Direct department users must be in the SCSHS context
+    # Direct SCSHS department context (the access model real users actually use).
     if session.get('admin_accessing_dept') == SKILL_DEPT:
         return True
     if session.get('logged_in_department') == SKILL_DEPT:
         return True
     if session.get('user_department') == SKILL_DEPT:
         return True
+    # Authenticated admin / master admin (centralized access)
+    try:
+        if current_user.is_authenticated:
+            if getattr(current_user, 'department', '') in ('ADMIN', 'MASTER_ADMIN'):
+                return True
+            if getattr(current_user, 'role', '') == 'admin':
+                return True
+            if getattr(current_user, 'department', '') == SKILL_DEPT:
+                return True
+    except Exception:
+        pass
     return False
 
 
