@@ -382,7 +382,29 @@
             color: white;
             box-shadow: 0 4px 15px rgba(19,136,8,0.3);
         }
-        
+
+        /* ===== HR module left sidebar layout ===== */
+        .hr-shell{ display:flex; gap:18px; align-items:flex-start; }
+        .hr-sidebar{ flex:0 0 252px; width:252px; list-style:none; margin:0; padding:12px 10px; background:linear-gradient(180deg,#0d2b4e,#13497f); border-radius:14px; box-shadow:0 6px 20px rgba(0,0,0,.15); position:sticky; top:10px; max-height:calc(100vh - 20px); overflow-y:auto; }
+        .hr-sidebar li{ list-style:none; }
+        .hr-sidebar .hr-side-title{ color:#fff; font-weight:700; font-size:14px; padding:6px 10px 12px; border-bottom:1px solid rgba(255,255,255,.15); margin-bottom:8px; display:flex; align-items:center; gap:8px; }
+        .hr-sidebar .hr-side-title small{ display:block; font-weight:400; opacity:.65; font-size:10.5px; }
+        .hr-sidebar .nav-link{ display:flex; align-items:center; gap:10px; width:100%; text-align:left; border:none; border-radius:10px; background:transparent; color:#dbe7f5; padding:9px 12px; margin:2px 0; font-weight:500; font-size:13.5px; box-shadow:none; transition:background .2s, color .2s; line-height:1.15; }
+        .hr-sidebar .nav-link i{ width:18px; flex:0 0 18px; text-align:center; font-size:14px; opacity:.9; }
+        .hr-sidebar .nav-link span{ display:flex; flex-direction:column; }
+        .hr-sidebar .nav-link small{ font-size:10px; opacity:.6; font-weight:400; }
+        .hr-sidebar .nav-link:hover{ background:rgba(255,255,255,.10); color:#fff; transform:none; }
+        .hr-sidebar .nav-link.active{ background:linear-gradient(135deg,#FF9933,#ff8c1a); color:#fff; box-shadow:0 4px 12px rgba(255,153,51,.30); }
+        .hr-sidebar .nav-link.active small{ opacity:.85; }
+        .hr-sidebar .hr-side-sep{ height:1px; background:rgba(255,255,255,.14); margin:8px 6px; }
+        .hr-content-area{ flex:1 1 auto; min-width:0; }
+        @media (max-width:992px){
+            .hr-shell{ flex-direction:column; }
+            .hr-sidebar{ width:100%; flex:1 1 auto; position:static; max-height:none; display:flex; flex-wrap:wrap; gap:4px; }
+            .hr-sidebar .hr-side-title{ width:100%; }
+            .hr-sidebar .nav-link{ width:auto; }
+        }
+
         /* Ultra-compact tabs for SANTHA department with enhanced styling */
         .ultra-compact-tab {
             padding: 12px 14px !important;
@@ -15647,17 +15669,47 @@
                    </div>`
                 : '';
 
+            const hrSoonCard = (mr, en, desc, icon) => `
+                <div class="text-center py-5">
+                    <div class="mb-3"><i class="fas ${icon}" style="font-size:54px;color:#13497f;opacity:.85;"></i></div>
+                    <h4 class="fw-bold mb-1" style="color:#0d2b4e;">${mr}</h4>
+                    <div class="text-muted mb-3">${en}</div>
+                    <p class="text-muted mx-auto" style="max-width:540px;">${desc}</p>
+                    <span class="badge bg-warning text-dark px-3 py-2"><i class="fas fa-clock me-1"></i>लवकरच उपलब्ध / Coming soon</span>
+                </div>`;
+
             root.innerHTML = `
-            <ul class="nav nav-pills mb-3 flex-wrap hr-pane-tabs" role="tablist" style="font-size:14px;">
-                ${isAdmin ? `<li class="nav-item"><button class="nav-link active" type="button" onclick="hrSwitchPane('hrDashboardPane', this); loadHrDashboard();"><i class="fas fa-tachometer-alt me-1"></i>डॅशबोर्ड</button></li>` : ''}
-                <li class="nav-item"><button class="nav-link ${isAdmin ? '' : 'active'}" type="button" onclick="hrSwitchPane('hrProfilePane', this)"><i class="fas fa-id-card me-1"></i>कर्मचारी प्रोफाईल</button></li>
-                <li class="nav-item"><button class="nav-link" type="button" onclick="hrSwitchPane('hrSalaryPane', this)"><i class="fas fa-money-check-alt me-1"></i>पगार व्यवस्थापन</button></li>
-                <li class="nav-item"><button class="nav-link" type="button" onclick="hrSwitchPane('hrAttendancePane', this)"><i class="fas fa-calendar-check me-1"></i>हजेरी व्यवस्थापन</button></li>
-                ${isAdmin ? `<li class="nav-item"><button class="nav-link" type="button" onclick="hrSwitchPane('hrApprovalPane', this); hrLoadPendingApprovals();"><i class="fas fa-user-check me-1"></i>अप्रुव्हल <span id="hrApprovalCount" class="badge bg-danger ms-1" style="display:none;">0</span></button></li>` : ''}
-                ${isAdmin ? `<li class="nav-item"><button class="nav-link" type="button" onclick="hrSwitchPane('hrReportPane', this); hrInitReportPane();"><i class="fas fa-file-excel me-1"></i>रिपोर्ट</button></li>` : ''}
-                ${isAdmin ? `<li class="nav-item"><button class="nav-link" type="button" onclick="hrSwitchPane('hrLonePane', this); hrInitLonePane();"><i class="fas fa-hand-holding-usd me-1"></i>लोन</button></li>` : ''}
-                ${!isAdmin ? `<li class="nav-item ms-auto"><button class="nav-link text-danger" type="button" onclick="hrLogout('${rootId}','${mode}')" title="HR मधून बाहेर पडा / Logout"><i class="fas fa-sign-out-alt me-1"></i>HR Logout</button></li>` : ''}
+            <div class="hr-shell">
+            <ul class="hr-sidebar hr-pane-tabs" role="tablist">
+                <li class="hr-side-title"><i class="fas fa-users-cog"></i><span>मानव संसाधन<small>Human Resources</small></span></li>
+                ${isAdmin ? `
+                <li><button class="nav-link active" type="button" onclick="hrSwitchPane('hrDashboardPane', this); loadHrDashboard();"><i class="fas fa-tachometer-alt"></i><span>डॅशबोर्ड<small>Dashboard</small></span></button></li>
+                <li><button class="nav-link" type="button" onclick="hrSwitchPane('hrProfilePane', this)"><i class="fas fa-users"></i><span>कर्मचारी व्यवस्थापन<small>Employee Management</small></span></button></li>
+                <li><button class="nav-link" type="button" onclick="hrSwitchPane('hrAttendancePane', this)"><i class="fas fa-calendar-check"></i><span>हजेरी व्यवस्थापन<small>Attendance Management</small></span></button></li>
+                <li><button class="nav-link" type="button" onclick="hrSwitchPane('hrSalaryPane', this)"><i class="fas fa-money-check-alt"></i><span>पगार व भत्ते<small>Salary &amp; Allowances</small></span></button></li>
+                <li><button class="nav-link" type="button" onclick="hrSwitchPane('hrVacancyPane', this)"><i class="fas fa-user-plus"></i><span>रिक्त पदे<small>Vacant Positions</small></span></button></li>
+                <li><button class="nav-link" type="button" onclick="hrSwitchPane('hrDeptEmpPane', this); hrLoadDeptEmpTable();"><i class="fas fa-sitemap"></i><span>विभागनिहाय कर्मचारी<small>Department-wise Employees</small></span></button></li>
+                <li><button class="nav-link" type="button" onclick="hrSwitchPane('hrPaybillMgmtPane', this); hrLoadPaybillMgmt();"><i class="fas fa-file-invoice-dollar"></i><span>पे बिल व्यवस्थापन<small>Pay Bill Management</small></span></button></li>
+                <li><button class="nav-link" type="button" onclick="hrSwitchPane('hrLeavePane', this)"><i class="fas fa-plane-departure"></i><span>रजा व्यवस्थापन<small>Leave Management</small></span></button></li>
+                <li><button class="nav-link" type="button" onclick="hrSwitchPane('hrServiceBookPane', this)"><i class="fas fa-book"></i><span>सेवा पुस्तिका<small>Service Book</small></span></button></li>
+                <li><button class="nav-link" type="button" onclick="hrSwitchPane('hrTrainingPane', this)"><i class="fas fa-chalkboard-teacher"></i><span>प्रशिक्षण व विकास<small>Training &amp; Development</small></span></button></li>
+                <li><button class="nav-link" type="button" onclick="hrSwitchPane('hrPerformancePane', this)"><i class="fas fa-chart-line"></i><span>कामगिरी मूल्यांकन<small>Performance Evaluation</small></span></button></li>
+                <li><button class="nav-link" type="button" onclick="hrSwitchPane('hrGrievancePane', this)"><i class="fas fa-comments"></i><span>तक्रार निवारण<small>Grievance Redressal</small></span></button></li>
+                <li><button class="nav-link" type="button" onclick="hrSwitchPane('hrDocumentPane', this)"><i class="fas fa-folder-open"></i><span>दस्तऐवज व्यवस्थापन<small>Document Management</small></span></button></li>
+                <li><button class="nav-link" type="button" onclick="hrSwitchPane('hrReportPane', this); hrInitReportPane();"><i class="fas fa-file-excel"></i><span>अहवाल व विश्लेषण<small>Reports &amp; Analytics</small></span></button></li>
+                <li><button class="nav-link" type="button" onclick="hrSwitchPane('hrSettingsPane', this)"><i class="fas fa-cog"></i><span>सेटिंग्स<small>Settings</small></span></button></li>
+                <li class="hr-side-sep"></li>
+                <li><button class="nav-link" type="button" onclick="hrSwitchPane('hrApprovalPane', this); hrLoadPendingApprovals();"><i class="fas fa-user-check"></i><span>अप्रुव्हल<small>Approval</small></span> <span id="hrApprovalCount" class="badge bg-danger ms-1" style="display:none;">0</span></button></li>
+                <li><button class="nav-link" type="button" onclick="hrSwitchPane('hrLonePane', this); hrInitLonePane();"><i class="fas fa-hand-holding-usd"></i><span>लोन<small>Loan</small></span></button></li>
+                ` : `
+                <li><button class="nav-link active" type="button" onclick="hrSwitchPane('hrProfilePane', this)"><i class="fas fa-users"></i><span>कर्मचारी व्यवस्थापन<small>Employee Management</small></span></button></li>
+                <li><button class="nav-link" type="button" onclick="hrSwitchPane('hrSalaryPane', this)"><i class="fas fa-money-check-alt"></i><span>पगार व भत्ते<small>Salary &amp; Allowances</small></span></button></li>
+                <li><button class="nav-link" type="button" onclick="hrSwitchPane('hrAttendancePane', this)"><i class="fas fa-calendar-check"></i><span>हजेरी व्यवस्थापन<small>Attendance Management</small></span></button></li>
+                <li class="hr-side-sep"></li>
+                <li><button class="nav-link text-danger" type="button" onclick="hrLogout('${rootId}','${mode}')" title="HR मधून बाहेर पडा / Logout"><i class="fas fa-sign-out-alt"></i><span>HR Logout<small>बाहेर पडा</small></span></button></li>
+                `}
             </ul>
+            <div class="hr-content-area">
             <div class="tab-content">
                 ${isAdmin ? `<!-- DASHBOARD (admin/SANTHA only) -->
                 <div class="tab-pane fade show active" id="hrDashboardPane" role="tabpanel">
@@ -16014,6 +16066,33 @@
                         </div>
                     </div>
                 </div>` : ''}
+                ${isAdmin ? `
+                <!-- ===== NEW HR MODULES (admin / SANTHA) ===== -->
+                <div class="tab-pane fade" id="hrVacancyPane" role="tabpanel">${hrSoonCard('रिक्त पदे','Vacant Positions','विभागनिहाय रिक्त पदांची नोंद, मंजूर पदे व भरती प्रक्रिया व्यवस्थापन येथे उपलब्ध होईल.','fa-user-plus')}</div>
+                <div class="tab-pane fade" id="hrDeptEmpPane" role="tabpanel">
+                    <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+                        <div><h5 class="fw-bold mb-0" style="color:#0d2b4e;"><i class="fas fa-sitemap me-2"></i>विभागनिहाय कर्मचारी</h5><div class="text-muted small">Department-wise Employees</div></div>
+                        <button class="btn btn-outline-primary btn-sm" type="button" onclick="hrLoadDeptEmpTable()"><i class="fas fa-sync me-1"></i>रिफ्रेश</button>
+                    </div>
+                    <div class="card card-body"><div id="hrDeptEmpTableBox"><div class="text-muted small">लोड होत आहे...</div></div></div>
+                </div>
+                <div class="tab-pane fade" id="hrPaybillMgmtPane" role="tabpanel">
+                    <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+                        <div><h5 class="fw-bold mb-0" style="color:#0d2b4e;"><i class="fas fa-file-invoice-dollar me-2"></i>पे बिल व्यवस्थापन</h5><div class="text-muted small">Pay Bill Management</div></div>
+                        <button class="btn btn-outline-primary btn-sm" type="button" onclick="hrLoadPaybillMgmt()"><i class="fas fa-sync me-1"></i>रिफ्रेश</button>
+                    </div>
+                    <div class="card card-body"><div id="hrPaybillMgmtBox"><div class="text-muted small">लोड होत आहे...</div></div></div>
+                </div>
+                <div class="tab-pane fade" id="hrLeavePane" role="tabpanel">${hrSoonCard('रजा व्यवस्थापन','Leave Management','कर्मचाऱ्यांचे रजा अर्ज, मंजुरी व शिल्लक रजा यांचे व्यवस्थापन येथे उपलब्ध होईल.','fa-plane-departure')}</div>
+                <div class="tab-pane fade" id="hrServiceBookPane" role="tabpanel">${hrSoonCard('सेवा पुस्तिका','Service Book','कर्मचाऱ्यांची सेवा नोंद, बढती व सेवाविषयक इतिहास येथे उपलब्ध होईल.','fa-book')}</div>
+                <div class="tab-pane fade" id="hrTrainingPane" role="tabpanel">${hrSoonCard('प्रशिक्षण व विकास','Training & Development','प्रशिक्षण कार्यक्रम, उपस्थिती व प्रमाणपत्रे यांचे व्यवस्थापन येथे उपलब्ध होईल.','fa-chalkboard-teacher')}</div>
+                <div class="tab-pane fade" id="hrPerformancePane" role="tabpanel">${hrSoonCard('कामगिरी मूल्यांकन','Performance Evaluation','कर्मचाऱ्यांचे वार्षिक मूल्यांकन व कामगिरी अहवाल येथे उपलब्ध होईल.','fa-chart-line')}</div>
+                <div class="tab-pane fade" id="hrGrievancePane" role="tabpanel">${hrSoonCard('तक्रार निवारण','Grievance Redressal','कर्मचाऱ्यांच्या तक्रारी नोंदवणे व निवारण प्रक्रिया येथे उपलब्ध होईल.','fa-comments')}</div>
+                <div class="tab-pane fade" id="hrDocumentPane" role="tabpanel">${hrSoonCard('दस्तऐवज व्यवस्थापन','Document Management','कर्मचाऱ्यांची कागदपत्रे अपलोड व संग्रहण येथे उपलब्ध होईल.','fa-folder-open')}</div>
+                <div class="tab-pane fade" id="hrSettingsPane" role="tabpanel">${hrSoonCard('सेटिंग्स','Settings','HR मॉड्यूलची सामान्य सेटिंग्ज व कॉन्फिगरेशन येथे उपलब्ध होईल.','fa-cog')}</div>
+                ` : ''}
+            </div>
+            </div>
             </div>`;
 
             // defaults
@@ -25163,6 +25242,33 @@ Save करायचा का?`;
             box.innerHTML = html;
         }
         function hrDeptLabelSafe(code){ try{ return deptLabel(code); }catch(e){ return code; } }
+        function hrLoadDeptEmpTable(){
+            var box=document.getElementById('hrDeptEmpTableBox'); if(!box) return;
+            box.innerHTML='<div class="text-muted small">लोड होत आहे...</div>';
+            fetch('/api/hr/dashboard').then(function(r){return r.json();}).then(function(d){
+                if(!d||!d.success){ box.innerHTML='<div class="text-danger small">लोड करता आले नाही</div>'; return; }
+                var rows=d.dept_employee||[]; var total=0; rows.forEach(function(x){ total+=Number(x.count||0); });
+                if(!rows.length){ box.innerHTML='<div class="text-muted">कोणताही कर्मचारी नाही</div>'; return; }
+                var h='<div class="table-responsive"><table class="table table-bordered table-hover align-middle mb-0"><thead class="table-light"><tr><th>#</th><th>विभाग / Department</th><th class="text-end">कर्मचारी संख्या</th><th class="text-end">टक्केवारी</th></tr></thead><tbody>';
+                rows.forEach(function(x,i){ var pct= total ? (Number(x.count||0)*100/total) : 0; h+='<tr><td>'+(i+1)+'</td><td>'+hrDeptLabelSafe(x.code)+'</td><td class="text-end">'+Number(x.count||0).toLocaleString('en-IN')+'</td><td class="text-end">'+pct.toFixed(1)+'%</td></tr>'; });
+                h+='</tbody><tfoot><tr class="fw-bold table-light"><td></td><td>एकूण / Total</td><td class="text-end">'+total.toLocaleString('en-IN')+'</td><td class="text-end">100%</td></tr></tfoot></table></div>';
+                box.innerHTML=h;
+            }).catch(function(){ box.innerHTML='<div class="text-danger small">लोड करता आले नाही</div>'; });
+        }
+        function hrLoadPaybillMgmt(){
+            var box=document.getElementById('hrPaybillMgmtBox'); if(!box) return;
+            box.innerHTML='<div class="text-muted small">लोड होत आहे...</div>';
+            fetch('/api/hr/dashboard').then(function(r){return r.json();}).then(function(d){
+                if(!d||!d.success){ box.innerHTML='<div class="text-danger small">लोड करता आले नाही</div>'; return; }
+                var rows=d.dept_paybill||[]; var ml=d.month_label||'';
+                if(!rows.length){ box.innerHTML='<div class="text-muted">या महिन्यात कोणतेही पे बिल सबमिट झालेले नाही</div>'; return; }
+                var ts=0, ta=0; rows.forEach(function(x){ ts+=Number(x.submitted||0); ta+=Number(x.amount||0); });
+                var h='<div class="small text-muted mb-2"><i class="fas fa-calendar me-1"></i>'+ml+'</div><div class="table-responsive"><table class="table table-bordered table-hover align-middle mb-0"><thead class="table-light"><tr><th>#</th><th>विभाग / Department</th><th class="text-end">सबमिट संख्या</th><th class="text-end">रक्कम</th></tr></thead><tbody>';
+                rows.forEach(function(x,i){ h+='<tr><td>'+(i+1)+'</td><td>'+hrDeptLabelSafe(x.code)+'</td><td class="text-end">'+Number(x.submitted||0).toLocaleString('en-IN')+'</td><td class="text-end">'+hrInr(x.amount)+'</td></tr>'; });
+                h+='</tbody><tfoot><tr class="fw-bold table-light"><td></td><td>एकूण / Total</td><td class="text-end">'+ts.toLocaleString('en-IN')+'</td><td class="text-end">'+hrInr(ta)+'</td></tr></tfoot></table></div>';
+                box.innerHTML=h;
+            }).catch(function(){ box.innerHTML='<div class="text-danger small">लोड करता आले नाही</div>'; });
+        }
         function hrRenderDashCharts(d){
             if(typeof Chart === 'undefined') return;
             // Department-wise employee doughnut
