@@ -15649,7 +15649,8 @@
 
             root.innerHTML = `
             <ul class="nav nav-pills mb-3 flex-wrap hr-pane-tabs" role="tablist" style="font-size:14px;">
-                <li class="nav-item"><button class="nav-link active" type="button" onclick="hrSwitchPane('hrProfilePane', this)"><i class="fas fa-id-card me-1"></i>कर्मचारी प्रोफाईल</button></li>
+                ${isAdmin ? `<li class="nav-item"><button class="nav-link active" type="button" onclick="hrSwitchPane('hrDashboardPane', this); loadHrDashboard();"><i class="fas fa-tachometer-alt me-1"></i>डॅशबोर्ड</button></li>` : ''}
+                <li class="nav-item"><button class="nav-link ${isAdmin ? '' : 'active'}" type="button" onclick="hrSwitchPane('hrProfilePane', this)"><i class="fas fa-id-card me-1"></i>कर्मचारी प्रोफाईल</button></li>
                 <li class="nav-item"><button class="nav-link" type="button" onclick="hrSwitchPane('hrSalaryPane', this)"><i class="fas fa-money-check-alt me-1"></i>पगार व्यवस्थापन</button></li>
                 <li class="nav-item"><button class="nav-link" type="button" onclick="hrSwitchPane('hrAttendancePane', this)"><i class="fas fa-calendar-check me-1"></i>हजेरी व्यवस्थापन</button></li>
                 ${isAdmin ? `<li class="nav-item"><button class="nav-link" type="button" onclick="hrSwitchPane('hrApprovalPane', this); hrLoadPendingApprovals();"><i class="fas fa-user-check me-1"></i>अप्रुव्हल <span id="hrApprovalCount" class="badge bg-danger ms-1" style="display:none;">0</span></button></li>` : ''}
@@ -15658,8 +15659,81 @@
                 ${!isAdmin ? `<li class="nav-item ms-auto"><button class="nav-link text-danger" type="button" onclick="hrLogout('${rootId}','${mode}')" title="HR मधून बाहेर पडा / Logout"><i class="fas fa-sign-out-alt me-1"></i>HR Logout</button></li>` : ''}
             </ul>
             <div class="tab-content">
+                ${isAdmin ? `<!-- DASHBOARD (admin/SANTHA only) -->
+                <div class="tab-pane fade show active" id="hrDashboardPane" role="tabpanel">
+                    <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+                        <div>
+                            <h5 class="mb-0"><i class="fas fa-tachometer-alt text-primary me-2"></i>HR डॅशबोर्ड</h5>
+                            <small class="text-muted">संस्कृती संवर्धन मंडळ — सर्व विभागांचा मानव संसाधन आढावा</small>
+                        </div>
+                        <button class="btn btn-outline-primary btn-sm" type="button" onclick="loadHrDashboard()"><i class="fas fa-sync-alt me-1"></i>रिफ्रेश</button>
+                    </div>
+                    <!-- KPI cards -->
+                    <div class="row row-cols-2 row-cols-md-3 row-cols-xl-5 g-3 mb-3">
+                        <div class="col"><div class="system-card p-3" style="border-left:4px solid #4e73df;">
+                            <div class="d-flex justify-content-between align-items-center"><div><div class="text-muted small">एकूण कर्मचारी</div><h3 class="mb-0" id="hrKpiTotal">0</h3></div><i class="fas fa-users fa-2x" style="color:#4e73df;opacity:.35;"></i></div>
+                            <div class="small text-success mt-1" id="hrKpiActiveSub">&nbsp;</div>
+                        </div></div>
+                        <div class="col"><div class="system-card p-3" style="border-left:4px solid #1cc88a;">
+                            <div class="d-flex justify-content-between align-items-center"><div><div class="text-muted small">पुरुष कर्मचारी</div><h3 class="mb-0" id="hrKpiMale">0</h3></div><i class="fas fa-male fa-2x" style="color:#1cc88a;opacity:.35;"></i></div>
+                            <div class="small text-muted mt-1" id="hrKpiMaleSub">&nbsp;</div>
+                        </div></div>
+                        <div class="col"><div class="system-card p-3" style="border-left:4px solid #e83e8c;">
+                            <div class="d-flex justify-content-between align-items-center"><div><div class="text-muted small">महिला कर्मचारी</div><h3 class="mb-0" id="hrKpiFemale">0</h3></div><i class="fas fa-female fa-2x" style="color:#e83e8c;opacity:.35;"></i></div>
+                            <div class="small text-muted mt-1" id="hrKpiFemaleSub">&nbsp;</div>
+                        </div></div>
+                        <div class="col"><div class="system-card p-3" style="border-left:4px solid #f6c23e;">
+                            <div class="d-flex justify-content-between align-items-center"><div><div class="text-muted small">एकूण विभाग</div><h3 class="mb-0" id="hrKpiDepts">0</h3></div><i class="fas fa-building fa-2x" style="color:#f6c23e;opacity:.35;"></i></div>
+                            <div class="small text-muted mt-1">सक्रिय विभाग</div>
+                        </div></div>
+                        <div class="col"><div class="system-card p-3" style="border-left:4px solid #36b9cc;">
+                            <div class="d-flex justify-content-between align-items-center"><div><div class="text-muted small">एकूण पगारी खर्च (वार्षिक)</div><h3 class="mb-0" id="hrKpiAnnual" style="font-size:1.4rem;">₹0</h3></div><i class="fas fa-coins fa-2x" style="color:#36b9cc;opacity:.35;"></i></div>
+                            <div class="small text-muted mt-1" id="hrKpiMonthlySub">&nbsp;</div>
+                        </div></div>
+                    </div>
+                    <!-- Charts row 1 -->
+                    <div class="row g-3 mb-3">
+                        <div class="col-lg-6"><div class="system-card p-3">
+                            <h6 class="mb-3"><i class="fas fa-chart-pie text-primary me-2"></i>विभागनिहाय कर्मचारी टक्केवारी</h6>
+                            <div style="position:relative;height:300px;"><canvas id="hrDeptEmpChart"></canvas>
+                                <div id="hrDeptEmpEmpty" class="text-center text-muted" style="display:none;position:absolute;top:45%;left:0;right:0;">अद्याप डेटा नाही</div>
+                            </div>
+                        </div></div>
+                        <div class="col-lg-6"><div class="system-card p-3">
+                            <h6 class="mb-3"><i class="fas fa-chart-bar text-success me-2"></i>विभागनिहाय पे बिल सबमिट स्थिती <small class="text-muted" id="hrPaybillMonth"></small></h6>
+                            <div style="position:relative;height:300px;"><canvas id="hrPaybillChart"></canvas>
+                                <div id="hrPaybillEmpty" class="text-center text-muted" style="display:none;position:absolute;top:45%;left:0;right:0;">या महिन्यात अद्याप कोणतेही पे बिल सबमिट झालेले नाही</div>
+                            </div>
+                        </div></div>
+                    </div>
+                    <!-- Charts row 2 -->
+                    <div class="row g-3 mb-3">
+                        <div class="col-lg-7"><div class="system-card p-3">
+                            <h6 class="mb-3"><i class="fas fa-money-bill-wave text-warning me-2"></i>विभागनिहाय पगारी खर्च (वार्षिक)</h6>
+                            <div id="hrDeptSalaryBars"><p class="text-muted mb-0">लोड होत आहे...</p></div>
+                        </div></div>
+                        <div class="col-lg-5"><div class="system-card p-3">
+                            <h6 class="mb-3"><i class="fas fa-user-check text-info me-2"></i>कर्मचारी स्थिती</h6>
+                            <div style="position:relative;height:240px;"><canvas id="hrStatusChart"></canvas></div>
+                        </div></div>
+                    </div>
+                    <!-- Quick actions -->
+                    <div class="system-card p-3">
+                        <h6 class="mb-3"><i class="fas fa-bolt text-warning me-2"></i>त्वरित प्रवेश (Quick Actions)</h6>
+                        <div class="row row-cols-2 row-cols-md-4 g-3">
+                            <div class="col"><button class="btn btn-light w-100 py-3 border" type="button" onclick="hrDashGo('hrProfilePane'); setTimeout(function(){try{hrToggle('hrFormBox');}catch(e){}},150);"><i class="fas fa-user-plus fa-lg text-primary d-block mb-2"></i>नवीन कर्मचारी</button></div>
+                            <div class="col"><button class="btn btn-light w-100 py-3 border" type="button" onclick="hrDashGo('hrAttendancePane')"><i class="fas fa-calendar-check fa-lg text-success d-block mb-2"></i>हजेरी नोंद</button></div>
+                            <div class="col"><button class="btn btn-light w-100 py-3 border" type="button" onclick="hrDashGo('hrSalaryPane')"><i class="fas fa-money-check-alt fa-lg text-info d-block mb-2"></i>पे बिल तयार करा</button></div>
+                            <div class="col"><button class="btn btn-light w-100 py-3 border" type="button" onclick="hrDashGo('hrApprovalPane')"><i class="fas fa-user-check fa-lg text-danger d-block mb-2"></i>अप्रुव्हल</button></div>
+                            <div class="col"><button class="btn btn-light w-100 py-3 border" type="button" onclick="hrDashGo('hrReportPane')"><i class="fas fa-chart-bar fa-lg text-secondary d-block mb-2"></i>अहवाल पाहा</button></div>
+                            <div class="col"><button class="btn btn-light w-100 py-3 border" type="button" onclick="hrDashGo('hrLonePane')"><i class="fas fa-hand-holding-usd fa-lg text-warning d-block mb-2"></i>लोन व्यवस्थापन</button></div>
+                            <div class="col"><button class="btn btn-light w-100 py-3 border" type="button" onclick="hrDashGo('hrProfilePane')"><i class="fas fa-id-card fa-lg text-primary d-block mb-2"></i>कर्मचारी यादी</button></div>
+                            <div class="col"><button class="btn btn-light w-100 py-3 border" type="button" onclick="loadHrDashboard()"><i class="fas fa-sync-alt fa-lg text-success d-block mb-2"></i>रिफ्रेश</button></div>
+                        </div>
+                    </div>
+                </div>` : ''}
                 <!-- PROFILE -->
-                <div class="tab-pane fade show active" id="hrProfilePane" role="tabpanel">
+                <div class="tab-pane fade ${isAdmin ? '' : 'show active'}" id="hrProfilePane" role="tabpanel">
                     ${adminFilterHtml}
                     <button class="btn btn-primary mb-3" onclick="hrToggle('hrFormBox')" style="background:linear-gradient(135deg,#667eea,#764ba2);border:none;box-shadow:0 4px 12px rgba(102,126,234,0.4);"><i class="fas fa-user-plus me-1"></i>नवीन कर्मचारी नोंदवा / Add Employee</button>
                     <div id="hrFormBox" class="mb-4" style="display:none;border-radius:14px;overflow:hidden;box-shadow:0 10px 30px rgba(0,0,0,0.12);border:1px solid #e3e8f0;">
@@ -15954,6 +16028,7 @@
             hrPopulatePbSubFilter();
             hrLoadCustomFields();
             hrLoadEmployees();
+            if(isAdmin){ try{ loadHrDashboard(); }catch(e){} }
         };
 
         function curListDept(){
@@ -25028,7 +25103,126 @@ Save करायचा का?`;
             alert('📤 Excel Upload\n\n📋 नवीन विद्यार्थी डेटा upload करा:\n\n• Excel template डाऊनलोड करा\n• विद्यार्थी माहिती भरा\n• कौशल्य आणि फी माहिती द्या\n• File upload करा');
         }
 
-        // ===== Skill Development Dashboard (Phase 1) =====
+        // ===== Central HR (SANTHA) dashboard =====
+        var hrChartObjs = {};
+        var HR_DASH_PALETTE = ['#4e73df','#1cc88a','#36b9cc','#f6c23e','#e74a3b','#6f42c1','#fd7e14','#20c997','#e83e8c','#858796','#5a5c69','#2c9faf','#17a673','#dda20a','#be2617'];
+        function hrSetText(id, val){ var el=document.getElementById(id); if(el) el.textContent = val; }
+        function hrInr(n){ return '₹' + Number(n||0).toLocaleString('en-IN'); }
+        function hrDashGo(paneId){
+            try{
+                var btns = document.querySelectorAll('#hrRootAdmin .hr-pane-tabs .nav-link');
+                for(var i=0;i<btns.length;i++){
+                    var oc = btns[i].getAttribute('onclick')||'';
+                    if(oc.indexOf("'"+paneId+"'")>-1){ btns[i].click(); return; }
+                }
+                hrSwitchPane(paneId, null);
+            }catch(e){ try{ hrSwitchPane(paneId, null); }catch(e2){} }
+        }
+        function loadHrDashboard(){
+            fetch('/api/hr/dashboard')
+                .then(function(r){ return r.json(); })
+                .then(function(d){
+                    if(!d || !d.success){ return; }
+                    var k = d.kpis || {};
+                    hrSetText('hrKpiTotal', Number(k.total_employees||0).toLocaleString('en-IN'));
+                    hrSetText('hrKpiMale', Number(k.male||0).toLocaleString('en-IN'));
+                    hrSetText('hrKpiFemale', Number(k.female||0).toLocaleString('en-IN'));
+                    hrSetText('hrKpiDepts', Number(k.departments||0).toLocaleString('en-IN'));
+                    hrSetText('hrKpiAnnual', hrInr(k.annual_cost));
+                    var st = d.status || {};
+                    var act = Number(st.active||0);
+                    var tot = Number(k.total_employees||0);
+                    var pct = tot>0 ? ((act/tot)*100).toFixed(1) : '0';
+                    hrSetText('hrKpiActiveSub', 'सक्रिय: ' + act.toLocaleString('en-IN') + ' (' + pct + '%)');
+                    hrSetText('hrKpiMaleSub', tot>0 ? ((k.male/tot*100).toFixed(1)+'%') : ' ');
+                    hrSetText('hrKpiFemaleSub', tot>0 ? ((k.female/tot*100).toFixed(1)+'%') : ' ');
+                    hrSetText('hrKpiMonthlySub', 'मासिक: ' + hrInr(k.monthly_cost));
+                    var pm = document.getElementById('hrPaybillMonth');
+                    if(pm) pm.textContent = d.month_label ? '('+d.month_label+')' : '';
+                    hrRenderDashCharts(d);
+                    hrRenderDeptSalaryBars(d.dept_salary || [], k.annual_cost || 0);
+                })
+                .catch(function(e){ console.error('HR dashboard fetch error', e); });
+        }
+        function hrRenderDeptSalaryBars(items, totalAnnual){
+            var box = document.getElementById('hrDeptSalaryBars');
+            if(!box) return;
+            if(!items.length){ box.innerHTML = '<p class="text-muted mb-0">अद्याप पगारी डेटा नाही.</p>'; return; }
+            var grand = items.reduce(function(s,x){ return s + Number(x.annual||0); }, 0) || totalAnnual || 1;
+            var html = '';
+            items.slice(0,8).forEach(function(it, idx){
+                var pct = grand>0 ? (Number(it.annual||0)/grand*100) : 0;
+                var color = HR_DASH_PALETTE[idx % HR_DASH_PALETTE.length];
+                html += '<div class="mb-2">'
+                    + '<div class="d-flex justify-content-between small mb-1"><span>'+ hrDeptLabelSafe(it.code) +'</span>'
+                    + '<span class="text-muted">'+ hrInr(it.annual) +' &nbsp;('+ pct.toFixed(1) +'%)</span></div>'
+                    + '<div class="progress" style="height:10px;"><div class="progress-bar" role="progressbar" style="width:'+ pct.toFixed(1) +'%;background:'+ color +';"></div></div>'
+                    + '</div>';
+            });
+            html += '<div class="d-flex justify-content-between fw-bold mt-2 pt-2 border-top"><span>एकूण खर्च</span><span>'+ hrInr(grand) +'</span></div>';
+            box.innerHTML = html;
+        }
+        function hrDeptLabelSafe(code){ try{ return deptLabel(code); }catch(e){ return code; } }
+        function hrRenderDashCharts(d){
+            if(typeof Chart === 'undefined') return;
+            // Department-wise employee doughnut
+            var de = d.dept_employee || [];
+            var deCanvas = document.getElementById('hrDeptEmpChart');
+            var deEmpty = document.getElementById('hrDeptEmpEmpty');
+            if(deCanvas){
+                if(hrChartObjs.deptEmp){ hrChartObjs.deptEmp.destroy(); }
+                if(!de.length){ if(deEmpty) deEmpty.style.display='block'; }
+                else {
+                    if(deEmpty) deEmpty.style.display='none';
+                    hrChartObjs.deptEmp = new Chart(deCanvas, {
+                        type:'doughnut',
+                        data:{ labels: de.map(function(x){ return hrDeptLabelSafe(x.code); }),
+                               datasets:[{ data: de.map(function(x){ return x.count; }),
+                                           backgroundColor: de.map(function(_,i){ return HR_DASH_PALETTE[i%HR_DASH_PALETTE.length]; }) }] },
+                        options:{ responsive:true, maintainAspectRatio:false, cutout:'58%',
+                                  plugins:{ legend:{ position:'right', labels:{ boxWidth:12, font:{ size:11 } } } } }
+                    });
+                }
+            }
+            // Department-wise paybill submit status (bar = count, line = amount)
+            var pb = d.dept_paybill || [];
+            var pbCanvas = document.getElementById('hrPaybillChart');
+            var pbEmpty = document.getElementById('hrPaybillEmpty');
+            var pbHas = pb.some(function(x){ return Number(x.submitted||0) > 0; });
+            if(pbCanvas){
+                if(hrChartObjs.paybill){ hrChartObjs.paybill.destroy(); }
+                if(!pbHas){ if(pbEmpty) pbEmpty.style.display='block'; if(hrChartObjs.paybill){ hrChartObjs.paybill=null; } }
+                else {
+                    if(pbEmpty) pbEmpty.style.display='none';
+                    hrChartObjs.paybill = new Chart(pbCanvas, {
+                        data:{ labels: pb.map(function(x){ return hrDeptLabelSafe(x.code); }),
+                               datasets:[
+                                   { type:'bar', label:'सबमिट केलेले पे बिल', data: pb.map(function(x){ return x.submitted; }), backgroundColor:'#4e73df', yAxisID:'y', order:2 },
+                                   { type:'line', label:'एकूण रक्कम (₹)', data: pb.map(function(x){ return x.amount; }), borderColor:'#1cc88a', backgroundColor:'rgba(28,200,138,0.15)', fill:true, tension:0.3, yAxisID:'y1', order:1 }
+                               ] },
+                        options:{ responsive:true, maintainAspectRatio:false,
+                                  plugins:{ legend:{ position:'top', labels:{ boxWidth:12, font:{ size:11 } } } },
+                                  scales:{ y:{ beginAtZero:true, position:'left', title:{ display:true, text:'पे बिल संख्या' }, ticks:{ precision:0 } },
+                                           y1:{ beginAtZero:true, position:'right', grid:{ drawOnChartArea:false }, title:{ display:true, text:'रक्कम (₹)' } } } }
+                    });
+                }
+            }
+            // Employee status doughnut
+            var st = d.status || {};
+            var stCanvas = document.getElementById('hrStatusChart');
+            if(stCanvas){
+                if(hrChartObjs.status){ hrChartObjs.status.destroy(); }
+                hrChartObjs.status = new Chart(stCanvas, {
+                    type:'doughnut',
+                    data:{ labels:['सक्रिय','सेवानिवृत्त / सोडले','प्रलंबित मंजुरी','निष्क्रिय'],
+                           datasets:[{ data:[Number(st.active||0), Number(st.retired||0), Number(st.pending||0), Number(st.inactive||0)],
+                                       backgroundColor:['#1cc88a','#858796','#f6c23e','#e74a3b'] }] },
+                    options:{ responsive:true, maintainAspectRatio:false, cutout:'60%',
+                              plugins:{ legend:{ position:'bottom', labels:{ boxWidth:12, font:{ size:11 } } } } }
+                });
+            }
+        }
+
         var skillChartObjs = {};
         function setSkillText(id, val) {
             var el = document.getElementById(id);

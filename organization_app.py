@@ -19065,6 +19065,131 @@ def get_sub_departments(dept_code):
         print(f"Error fetching sub-departments: {e}")
         return jsonify({'success': False, 'error': str(e)}), 500
 
+@app.route('/api/hr/dashboard', methods=['GET'])
+def hr_dashboard():
+    """KPI + chart data for the Central HR (SANTHA) dashboard.
+
+    Admin-only (SANTHA master view). Reads the real hr_employees and
+    hr_paybill_submissions tables — every number is computed from live data,
+    no fake/placeholder values. Returns honest zeros/empty arrays when there
+    is no data yet. Strictly read-only.
+    """
+    caller_dept, is_admin = _hr_caller_context()
+    if not is_admin:
+        return jsonify({'success': False, 'message': 'अनधिकृत प्रवेश'}), 403
+    try:
+        from datetime import datetime
+
+        def _num(v):
+            try:
+                return float(v or 0)
+            except (ValueError, TypeError):
+                return 0.0
+
+        def _emp_monthly_cost(e):
+            pay_total = (_num(e.basic_salary) + _num(e.sal_hra) + _num(e.sal_ca)
+                         + _num(e.sal_ma) + _num(e.sal_ea))
+            if pay_total > 0:
+                return pay_total + _num(e.employer_epf) + _num(e.admin_charges) + _num(e.incentives)
+            return _num(e.monthly_gross_salary)
+
+        today = datetime.now().strftime('%Y-%m-%d')
+        cur_month = datetime.now().strftime('%Y-%m')
+        months_mr = ['जानेवारी', 'फेब्रुवारी', 'मार्च', 'एप्रिल', 'मे', 'जून',
+                     'जुलै', 'ऑगस्ट', 'सप्टेंबर', 'ऑक्टोबर', 'नोव्हेंबर', 'डिसेंबर']
+        now = datetime.now()
+        month_label = months_mr[now.month - 1] + ' ' + str(now.year)
+
+        employees = Employee.query.filter(
+            (Employee.is_active == True) | (Employee.is_active.is_(None))
+        ).all()
+
+        male_vals = {'male', 'm', 'पुरुष'}
+        female_vals = {'female', 'f', 'स्त्री', 'महिला'}
+
+        total = len(employees)
+        male = female = 0
+        active = retired = pending = inactive = 0
+        monthly_cost = 0.0
+        dept_emp = {}      # code -> count
+        dept_cost = {}     # code -> annual cost
+
+        for e in employees:
+            g = (e.gender or '').strip().lower()
+            if g in male_vals:
+                male += 1
+            elif g in female_vals:
+                female += 1
+
+            code = (e.department or 'इतर').strip() or 'इतर'
+            dept_emp[code] = dept_emp.get(code, 0) + 1
+
+            mc = _emp_monthly_cost(e)
+            monthly_cost += mc
+            dept_cost[code] = dept_cost.get(code, 0.0) + mc
+
+            # Status bucketing — each employee in exactly ONE bucket (priority order)
+            dol = (e.date_of_leaving or '').strip()
+            appr = (e.approval_status or 'approved').strip().lower()
+            est = (e.employment_status or 'Active').strip().lower()
+            if appr == 'pending':
+                pending += 1
+            elif dol and len(dol) == 10 and dol <= today:
+                retired += 1
+            elif est not in ('active', ''):
+                inactive += 1
+            else:
+                active += 1
+
+        # Pay bill submission status for the CURRENT month, per department
+        subs = EmployeePaybillSubmission.query.filter_by(month=cur_month).all()
+        emp_cost_by_id = {e.emp_id: _emp_monthly_cost(e) for e in employees}
+        dept_sub_count = {}
+        dept_sub_amount = {}
+        for s in subs:
+            code = (s.department or 'इतर').strip() or 'इतर'
+            dept_sub_count[code] = dept_sub_count.get(code, 0) + 1
+            dept_sub_amount[code] = dept_sub_amount.get(code, 0.0) + emp_cost_by_id.get(s.emp_id, 0.0)
+
+        emp_items = sorted(dept_emp.items(), key=lambda kv: kv[1], reverse=True)
+        cost_items = sorted(dept_cost.items(), key=lambda kv: kv[1], reverse=True)
+        # Pay-bill chart covers every dept that has employees OR submissions this
+        # month (so a dept that submitted but has no active staff still shows),
+        # ordered by submitted count then department code.
+        pb_all = set(dept_emp.keys()) | set(dept_sub_count.keys())
+        pb_codes = sorted(pb_all, key=lambda c: (-dept_sub_count.get(c, 0), c))
+
+        data = {
+            'success': True,
+            'data_available': total > 0,
+            'month_label': month_label,
+            'kpis': {
+                'total_employees': total,
+                'male': male,
+                'female': female,
+                'departments': len(dept_emp),
+                'monthly_cost': int(round(monthly_cost)),
+                'annual_cost': int(round(monthly_cost * 12)),
+            },
+            'dept_employee': [{'code': c, 'count': n} for c, n in emp_items],
+            'dept_salary': [{'code': c, 'annual': int(round(v * 12))} for c, v in cost_items],
+            'dept_paybill': [{
+                'code': c,
+                'submitted': dept_sub_count.get(c, 0),
+                'amount': int(round(dept_sub_amount.get(c, 0.0))),
+            } for c in pb_codes],
+            'status': {
+                'active': active,
+                'retired': retired,
+                'pending': pending,
+                'inactive': inactive,
+            },
+        }
+        return jsonify(data)
+    except Exception as e:
+        print(f"Error building HR dashboard: {e}")
+        return jsonify({'success': False, 'message': f'त्रुटी: {str(e)}'}), 500
+
 @app.route('/api/hr/sub-departments/<dept_code>', methods=['GET'])
 def hr_get_sub_departments(dept_code):
     """HR pay-bill उपविभाग list — reads ONLY the separate hr_sub_departments table."""
