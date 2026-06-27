@@ -1,3 +1,5 @@
+- [org_app db instance gotcha](org-app-db.md) — organization_app.py has its own db; Model.query (from models.py) raises "app not registered"; use db.session.execute(text(...)).
+- [Stock item barcode/QR](stock-barcode.md) — SANTHA warehouse barcode col → QR encodes public /stock-item/<id> detail page; scan shows read-only item info.
 - [SANTHA stock upload control](stock-upload-control.md) — single master ON/OFF, default OFF; warehouse tab is password-gated so use a global setInterval poll, not tab events.
 - [Department stock-view UX](dept-stock-view-ux.md) — every dept stock tab shares one generic search+pagination helper (40/page, read-only टिप्पणी); SCSSV hostel ID-crossing gotcha.
 - [HR module](hr-module.md) — dept-isolated /api/hr/*; two-step employee data (profile=personal, salary tab=rest); pay bill is accountant/SANTHA-only; attendance is monthly click-to-mark; new dept hires default 'pending' until SANTHA approves (gate ALL read+write+export paths).

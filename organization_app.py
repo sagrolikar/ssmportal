@@ -19918,6 +19918,80 @@ def get_stock_item(item_id):
         return jsonify({'success': False, 'error': str(e)})
 
 
+@app.route('/api/stock/barcode/<int:item_id>')
+def stock_item_barcode(item_id):
+    """Generate a scannable QR/barcode PNG for a stock item.
+    The code encodes the public detail-page URL so scanning it shows the item's info."""
+    try:
+        import qrcode
+        from io import BytesIO
+        detail_url = url_for('stock_item_detail', item_id=item_id, _external=True)
+        qr = qrcode.QRCode(
+            version=None,
+            error_correction=qrcode.constants.ERROR_CORRECT_M,
+            box_size=10,
+            border=4,
+        )
+        qr.add_data(detail_url)
+        qr.make(fit=True)
+        img = qr.make_image(fill_color="black", back_color="white")
+        buf = BytesIO()
+        img.save(buf, format="PNG")
+        buf.seek(0)
+        download = request.args.get('download')
+        return send_file(
+            buf,
+            mimetype='image/png',
+            as_attachment=bool(download),
+            download_name=f'barcode_stock_{item_id}.png'
+        )
+    except Exception as e:
+        print(f"❌ Error generating stock barcode: {str(e)}")
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+@app.route('/stock-item/<int:item_id>')
+def stock_item_detail(item_id):
+    """Public detail page shown when a stock item's barcode is scanned.
+    Read-only; shows all stock data entered for that single item."""
+    from sqlalchemy import text
+    data = None
+    try:
+        query = text("""
+            SELECT id, item_name, category, quantity, unit, rate_per_unit,
+                   total_value, supplier_name, condition_status, location,
+                   to_char(uploaded_at, 'DD-MM-YYYY HH24:MI') as uploaded_at,
+                   sub_department, purchase_date, remarks, department
+            FROM stock_items
+            WHERE id = :id
+        """)
+        row = db.session.execute(query, {'id': item_id}).fetchone()
+        if row:
+            purchase_date_str = ''
+            if row[12]:
+                purchase_date_str = row[12].strftime('%d-%m-%Y') if hasattr(row[12], 'strftime') else str(row[12])
+            data = {
+                'id': row[0],
+                'item_name': row[1] or '',
+                'category': row[2] or '',
+                'quantity': row[3] if row[3] is not None else '',
+                'unit': row[4] or '',
+                'rate_per_unit': row[5] or 0,
+                'total_value': row[6] or 0,
+                'supplier_name': row[7] or '',
+                'condition_status': row[8] or '',
+                'location': row[9] or '',
+                'uploaded_at': row[10] or '',
+                'sub_department': row[11] or '',
+                'purchase_date': purchase_date_str,
+                'remarks': row[13] or '',
+                'department': row[14] or '',
+            }
+    except Exception as e:
+        print(f"❌ Error loading stock item detail: {str(e)}")
+    return render_template('stock_item_detail.html', item=data, item_id=item_id)
+
+
 @app.route('/api/update-stock-item/<int:item_id>', methods=['POST'])
 def update_stock_item(item_id):
     """Update stock item (warehouse only)"""

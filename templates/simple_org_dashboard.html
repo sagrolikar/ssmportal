@@ -4391,6 +4391,7 @@
                                                             <th>स्थान</th>
                                                             <th>टिप्पणी (Remark)</th>
                                                             <th>अपलोड दिनांक</th>
+                                                            <th>बारकोड</th>
                                                             <th>कृती</th>
                                                         </tr>
                                                     </thead>
@@ -4411,8 +4412,43 @@
                                         </div>
                                     </div>
                                 </div>
-                                
-                                
+
+                                <!-- Stock Barcode Modal -->
+                                <div class="modal fade" id="stockBarcodeModal" tabindex="-1" aria-hidden="true">
+                                    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+                                        <div class="modal-content">
+                                            <div class="modal-header text-white" style="background: linear-gradient(135deg, #ff9933, #138808);">
+                                                <h5 class="modal-title"><i class="fas fa-barcode me-2"></i>वस्तू बारकोड व माहिती</h5>
+                                                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                                            </div>
+                                            <div class="modal-body">
+                                                <div class="row g-3">
+                                                    <div class="col-md-5 text-center border-end">
+                                                        <img id="stockBarcodeImg" src="" alt="बारकोड" style="max-width: 220px; width: 100%; border: 1px solid #eee; border-radius: 8px; padding: 6px; background:#fff;">
+                                                        <div class="mt-3">
+                                                            <a id="stockBarcodeDownload" href="#" class="btn btn-success btn-sm" download>
+                                                                <i class="fas fa-download me-1"></i>बारकोड डाउनलोड करा
+                                                            </a>
+                                                        </div>
+                                                        <p class="text-muted small mt-2 mb-0">हा बारकोड वस्तूवर लावा. स्कॅन केल्यावर ही माहिती दिसेल.</p>
+                                                    </div>
+                                                    <div class="col-md-7">
+                                                        <div class="table-responsive">
+                                                            <table class="table table-sm table-bordered mb-0" id="stockBarcodeDetailTable">
+                                                                <tbody></tbody>
+                                                            </table>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div class="modal-footer">
+                                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal"><i class="fas fa-times me-1"></i>बंद करा</button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+
                                 <!-- Upload नियंत्रण Section -->
                                 <div class="card border-0 shadow-sm mb-4">
                                     <div class="card-header text-white" style="background: linear-gradient(135deg, #6f42c1, #563d7c);">
@@ -41669,10 +41705,15 @@ Check browser console for detailed logs.`);
                         '<button class="btn btn-success btn-sm flex-shrink-0" onclick="saveStockRemark(' + item.id + ',\'' + dept + '\')" title="टिप्पणी जतन करा"><i class="fas fa-save"></i></button>' +
                     '</div></td>' +
                     '<td><small>' + (item.uploaded_at || '-') + '</small></td>' +
+                    '<td class="text-center">' +
+                        '<button class="btn btn-sm btn-dark" onclick="showStockBarcode(' + item.id + ')" title="बारकोड पहा / डाउनलोड करा"><i class="fas fa-barcode"></i></button>' +
+                    '</td>' +
                     '<td class="text-nowrap">' +
                         '<button class="btn btn-sm btn-warning me-1" onclick="editStockItem(' + item.id + ',\'' + dept + '\')"><i class="fas fa-edit"></i></button>' +
                         '<button class="btn btn-sm btn-danger" onclick="deleteStockItem(' + item.id + ',\'' + dept + '\',\'' + (item.item_name || '').replace(/'/g, '') + '\')"><i class="fas fa-trash"></i></button>' +
                     '</td>';
+                if (!window.mgmtItemsById) window.mgmtItemsById = {};
+                window.mgmtItemsById[item.id] = item;
                 tbody.appendChild(row);
             });
 
@@ -41746,6 +41787,46 @@ Check browser console for detailed logs.`);
             // Scroll to table top smoothly
             const container = document.getElementById('mgmtStockTableContainer');
             if (container) container.scrollIntoView({behavior: 'smooth', block: 'start'});
+        }
+
+        // Show barcode + full details for a stock item
+        function showStockBarcode(itemId) {
+            const item = (window.mgmtItemsById && window.mgmtItemsById[itemId]) || null;
+            if (!item) { alert('वस्तूची माहिती सापडली नाही'); return; }
+
+            // Barcode image + download link
+            const imgUrl = '/api/stock/barcode/' + itemId;
+            document.getElementById('stockBarcodeImg').src = imgUrl + '?t=' + Date.now();
+            document.getElementById('stockBarcodeDownload').href = imgUrl + '?download=1';
+
+            // Build details table (label | value)
+            const fmt = (typeof mgmtFmtAmt === 'function') ? mgmtFmtAmt : (v => v || 0);
+            const safe = v => (v === null || v === undefined || v === '') ? '-' : v;
+            const rows = [
+                ['अ.क्र.', itemId],
+                ['वस्तूचे नाव', safe(item.item_name)],
+                ['श्रेणी', safe(item.category)],
+                ['संख्या', (item.quantity === null || item.quantity === undefined) ? '-' : item.quantity],
+                ['एकक', safe(item.unit)],
+                ['दर/एकक', '₹' + fmt(item.rate_per_unit)],
+                ['एकूण मूल्य', '₹' + fmt(item.total_value)],
+                ['पुरवठादार', safe(item.supplier_name)],
+                ['स्थिती', safe(item.condition_status)],
+                ['खरेदी दिनांक', safe(item.purchase_date)],
+                ['स्थान', safe(item.location)],
+                ['उप-विभाग', safe(item.sub_department)],
+                ['टिप्पणी (Remark)', safe(item.remarks)],
+                ['अपलोड दिनांक', safe(item.uploaded_at)]
+            ];
+            const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+            const tbody = document.querySelector('#stockBarcodeDetailTable tbody');
+            tbody.innerHTML = rows.map(r =>
+                '<tr><th class="table-light" style="width:42%; text-align:right; white-space:nowrap;">' + esc(r[0]) + '</th><td>' + esc(r[1]) + '</td></tr>'
+            ).join('');
+
+            const modalEl = document.getElementById('stockBarcodeModal');
+            const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
+            modal.show();
         }
         
         // Toggle select all checkboxes
