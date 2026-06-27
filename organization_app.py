@@ -19872,6 +19872,7 @@ def get_department_stock(department):
                 'location': item[9],
                 'uploaded_at': item[10],
                 'sub_department': item[11] or '',
+                'department': department,
                 'purchase_date': purchase_date_str
             })
         
@@ -19934,9 +19935,79 @@ def stock_item_barcode(item_id):
         )
         qr.add_data(detail_url)
         qr.make(fit=True)
-        img = qr.make_image(fill_color="black", back_color="white")
+        qr_img = qr.make_image(fill_color="black", back_color="white").convert("RGB")
+
+        # Compose a labelled image so a printed barcode is identifiable
+        # (a single item often carries several different barcodes).
+        from PIL import Image, ImageDraw, ImageFont
+        from sqlalchemy import text as _text
+
+        item_name = ''
+        try:
+            _r = db.session.execute(
+                _text("SELECT item_name FROM stock_items WHERE id = :id"),
+                {'id': item_id}
+            ).fetchone()
+            if _r and _r[0]:
+                item_name = str(_r[0])
+        except Exception:
+            item_name = ''
+
+        def _font(sz):
+            try:
+                return ImageFont.load_default(size=sz)
+            except TypeError:
+                return ImageFont.load_default()
+
+        qw, qh = qr_img.size
+        side_pad = 20
+        line_gap = 6
+        title_font = _font(max(20, qw // 13))
+        sub_font = _font(max(15, qw // 20))
+
+        title_lines = ["SSM CENTRAL STOCK", "Product Details Barcode"]
+        bottom_lines = [f"Item ID: {item_id}"]
+        if item_name and item_name.isascii():
+            bottom_lines.append(item_name if len(item_name) <= 28 else item_name[:25] + '...')
+
+        _tmp = ImageDraw.Draw(qr_img)
+        def _measure(txt, fnt):
+            b = _tmp.textbbox((0, 0), txt, font=fnt)
+            return (b[2] - b[0], b[3] - b[1])
+
+        title_h = sum(_measure(t, title_font)[1] + line_gap for t in title_lines)
+        bottom_h = sum(_measure(t, sub_font)[1] + line_gap for t in bottom_lines)
+        top_block = 18 + title_h + 14
+        bottom_block = 12 + bottom_h + 16
+
+        widths = [qw]
+        widths += [_measure(t, title_font)[0] for t in title_lines]
+        widths += [_measure(t, sub_font)[0] for t in bottom_lines]
+        canvas_w = max(widths) + side_pad * 2
+        canvas_h = top_block + qh + bottom_block
+
+        canvas = Image.new("RGB", (canvas_w, canvas_h), "white")
+        draw = ImageDraw.Draw(canvas)
+
+        y = 18
+        for i, t in enumerate(title_lines):
+            tw, th = _measure(t, title_font)
+            draw.text(((canvas_w - tw) // 2, y), t,
+                      fill=(19, 90, 8) if i == 0 else (0, 0, 0), font=title_font)
+            y += th + line_gap
+
+        qr_x = (canvas_w - qw) // 2
+        qr_y = top_block
+        canvas.paste(qr_img, (qr_x, qr_y))
+
+        y = qr_y + qh + 12
+        for t in bottom_lines:
+            tw, th = _measure(t, sub_font)
+            draw.text(((canvas_w - tw) // 2, y), t, fill=(60, 60, 60), font=sub_font)
+            y += th + line_gap
+
         buf = BytesIO()
-        img.save(buf, format="PNG")
+        canvas.save(buf, format="PNG")
         buf.seek(0)
         download = request.args.get('download')
         return send_file(
@@ -20304,6 +20375,7 @@ def get_stock_by_department(department):
                 'uploaded_at': row[10].strftime('%d-%m-%Y') if row[10] else '',
                 'supplier_name': row[11] or '',
                 'remarks': row[12] or '',
+                'department': department,
                 'purchase_date': purchase_date_str
             })
         

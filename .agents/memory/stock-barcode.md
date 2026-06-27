@@ -24,6 +24,19 @@ download link + a label|value detail table built from the cached row
 - Additive only: a new column + button + modal + two routes + one template. No
   existing column/row/route changed; nothing deleted.
 
+**Two loaders feed the modal:** the mgmt table is populated by EITHER
+`/api/get-department-stock/<dept>` (full) OR `/api/stock/<dept>?location=` (sub-dept
+filtered) — both write into `window.mgmtItemsById`. Any field the modal shows
+(e.g. `department`) must be added to BOTH route dicts or it appears for only one
+loader. Neither route's SELECT returns `department` originally (it's the route
+param), so add `'department': department` literally.
+
+**Labelled download:** `/api/stock/barcode/<id>` composes a PIL canvas (English
+caption "SSM CENTRAL STOCK / Product Details Barcode" + "Item ID: N" + ascii item
+name) above the QR so a printed sticker is identifiable. No Devanagari TTF is
+installed, so Marathi text on the image renders as tofu — keep image captions
+ASCII-only (the QR scan reveals the full Marathi detail page anyway).
+
 **Flicker gotcha:** the warehouse pane is `<div class="tab-pane fade" id="warehouse">`
 and the dashboard runs periodic tab/enforce re-renders (preserveCurrentTabState 3s,
 forceTabActivation 10s, enforce* 800ms). A Bootstrap modal nested inside that
