@@ -41825,6 +41825,12 @@ Check browser console for detailed logs.`);
             ).join('');
 
             const modalEl = document.getElementById('stockBarcodeModal');
+            // Move the modal out of the warehouse tab-pane to <body> so the
+            // periodic tab/enforce re-renders cannot make it flicker (Bootstrap
+            // modals must be top-level to render stably).
+            if (modalEl.parentElement !== document.body) {
+                document.body.appendChild(modalEl);
+            }
             const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
             modal.show();
         }

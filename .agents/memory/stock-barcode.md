@@ -23,3 +23,11 @@ download link + a label|value detail table built from the cached row
   model. Only that single item's data is exposed.
 - Additive only: a new column + button + modal + two routes + one template. No
   existing column/row/route changed; nothing deleted.
+
+**Flicker gotcha:** the warehouse pane is `<div class="tab-pane fade" id="warehouse">`
+and the dashboard runs periodic tab/enforce re-renders (preserveCurrentTabState 3s,
+forceTabActivation 10s, enforce* 800ms). A Bootstrap modal nested inside that
+`.fade` pane flickers on/off ("display band चालू"), making its QR image impossible
+to download. Fix: in `showStockBarcode`, `document.body.appendChild(modalEl)` before
+`modal.show()` so the modal is top-level and immune to pane toggling. Any future
+modal placed inside a dept tab-pane needs the same relocation.
