@@ -1,137 +1,114 @@
-# Sigma-Fee-Desk → SSM Portal : "Synchronize" बटण जोडण्याच्या सूचना
+# Sigma-Fee-Desk → SSM Portal : "Synchronize" बटण (सुधारित + debugging)
 
-> ही फाइल Sigma-Fee-Desk प्रोजेक्टच्या Agent ला द्या. खालील सूचना पाळून एक **"Synchronize"** बटण जोडा,
-> version वाढवा (v1.3 → v1.4) आणि नवीन zip बनवून द्या. **कोणताही जुना डेटा डिलीट / रिप्लेस करू नका —
-> फक्त नवीन कोड जोडायचा आहे.**
-
----
-
-## 1. काय करायचं (Goal)
-Accountant जेव्हा "Synchronize" बटण दाबेल, तेव्हा FeeDesk मधल्या सर्व फी-नोंदणी झालेल्या विद्यार्थ्यांची
-**एक कॉपी** SSM Portal ला पाठवायची. हे फक्त डेटा वाचून पाठवतं — FeeDesk मधलं काहीही बदलत/डिलीट करत नाही.
-
-- **नियमित फी** चे विद्यार्थी → पोर्टलच्या **विद्यार्थी** tab मध्ये जातात.
-- **पॅकेज फी** चे विद्यार्थी → पोर्टलच्या **कौशल्य** tab मध्ये जातात.
+> ही फाइल Sigma-Fee-Desk प्रोजेक्टच्या Agent ला द्या.
+> **पोर्टल बाजू तयार + LIVE आहे** — `https://ssmportal.net/api/feedesk-sync` बरोबर चालतो
+> (बरोबर secret → 200, चुकीचा → 401). त्यामुळे आता अडचण फक्त **FeeDesk बाजूला** आहे:
+> बटण दाबल्यावर काहीच दिसत नाही व डेटा जात नाही.
+> **कोणताही जुना डेटा डिलीट/रिप्लेस करू नका — फक्त खालील कोड दुरुस्त करा.**
 
 ---
 
-## 2. पोर्टलचा endpoint (हे आधीच तयार आहे, बदलायचं नाही)
-
-- **URL:** `https://ssmportal.net/api/feedesk-sync`
-- **Method:** `POST`
-- **Content-Type:** `application/json`
-- **Body (JSON):**
-  ```json
-  {
-    "secret": "<पोर्टलवरचा FEEDESK_SYNC_SECRET — हुबेहूब तोच>",
-    "department": "<शाळेचा कोड, उदा. SCSHS>",
-    "students": [ { ...प्रत्येक विद्यार्थी... } ]
-  }
-  ```
-
-### प्रत्येक विद्यार्थ्याचे fields (फक्त `name` आवश्यक; बाकी असतील तेवढे पाठवा)
-| key | अर्थ |
-|-----|------|
-| `name` | विद्यार्थ्याचे नाव (आवश्यक) |
-| `standard` | इयत्ता — "5" किंवा "5th" |
-| `division` | तुकडी — "अ" किंवा "A" |
-| `admission_number` | प्रवेश/GR क्रमांक (हाच unique key; डबल टाळण्यासाठी महत्त्वाचा) |
-| `roll_number` | हजेरी क्रमांक |
-| `mobile` | मोबाइल नंबर |
-| `fee_category` | **`नियमित फी`** किंवा **`पॅकेज फी`** (यावरून tab ठरतो) |
-| `fee_type_name` | पॅकेजसाठी कौशल्याचे नाव (उदा. "संगणक कौशल्य") |
-| `fee_paid` | भरलेली फी |
-| `fee_remaining` | बाकी फी |
-| (ऐच्छिक) | `father_name`, `mother_name`, `address`, `caste`, `english_name`, `student_id` |
-
-### पोर्टलचे उत्तर (Response)
-- **200 OK** + JSON: `{ success, message, department, academic_year, received, students_added, students_updated, skill_added, skill_updated, package_students, unassigned_classes }`
-  → `message` मराठीत असतो (किती जोडले/अपडेट झाले). तो accountant ला दाखवा.
-- **401** = secret चुकीचा. **400** = department चुकीचा किंवा students रिकामे.
-
-> पोर्टल **upsert** करतं: तोच `admission_number` परत आला तर **अपडेट** होतो, **डबल होत नाही, डिलीट होत नाही.**
-> त्यामुळे कितीही वेळा Synchronize दाबलं तरी सुरक्षित.
+## सर्वात महत्त्वाची दुरुस्ती
+आधीचा कोड `flash()` + `redirect()` वापरत होता. पण dashboard template कदाचित flash संदेश दाखवत
+**नाही**, म्हणून बटण दाबल्यावर काहीच दिसत नाही. **उपाय:** route ने सरळ एक **निकाल पान (result page)**
+परत द्यावं — म्हणजे बटण दाबल्यावर नेहमी काहीतरी दिसेल (यश किंवा नेमकी चूक). डिबग करायला हे सर्वोत्तम.
 
 ---
 
-## 3. जोडायचा कोड (FeeDesk — Flask)
+## जोडायचा/बदलायचा कोड (FeeDesk — Flask)
 
-> **महत्त्वाचे:** हा FeeDesk accountant च्या PC वर **offline** चालतो, म्हणून Replit चा secret तिथे
-> उपलब्ध नसतो. त्यामुळे `os.environ` वापरू नका — secret थेट कोडमध्ये लिहा (खाली `FEEDESK_SYNC_SECRET`).
-> खालील `Student` / `Receipt` या नावांच्या जागी या प्रोजेक्टमधल्या प्रत्यक्ष model चे नाव व field वापरा.
+> खालील `Student` / `Receipt` या जागी या प्रोजेक्टमधले प्रत्यक्ष model व field वापरा.
+> `fee_paid` / `fee_remaining` हे receipts वरून मोजले जात असतील तर तुमचंच मोजण्याचं logic वापरा.
+> **secret थेट कोडमध्ये लिहिला आहे** (offline PC साठी आवश्यक).
 
 ```python
 import requests
-from flask import flash, redirect, url_for
+from flask import Response
 
-# ---- CONFIG (हे तीनच नीट भरा) ----
+# ---- CONFIG ----
 PORTAL_URL = "https://ssmportal.net/api/feedesk-sync"
-FEEDESK_SYNC_SECRET = "इथे पोर्टलवरचा तोच secret टाका"   # हुबेहूब तीच किंमत
-DEPARTMENT = "SCSHS"   # या शाळेचा कोड
-# ----------------------------------
+FEEDESK_SYNC_SECRET = "shrichhatrapatishivajihighschool431731"   # पोर्टलवरचा तोच secret
+DEPARTMENT = "SCSHS"
+# ----------------
 
-@app.route('/sync-to-portal', methods=['POST'])
+@app.route('/sync-to-portal', methods=['GET', 'POST'])   # GET पण ठेवा म्हणजे direct उघडूनही चालेल
 def sync_to_portal():
-    payload_students = []
-    for s in Student.query.all():            # <-- तुमचा विद्यार्थी model
-        # शेवटची पावती बघून नियमित/पॅकेज ठरवा
-        rec = (Receipt.query.filter_by(student_id=s.id)
-               .order_by(Receipt.id.desc()).first())
-        fee_category  = rec.fee_category  if rec else 'नियमित फी'
-        fee_type_name = rec.fee_type_name if rec else ''
-        payload_students.append({
-            'name': s.name,
-            'standard': s.standard,
-            'division': s.division,
-            'admission_number': s.admission_number,
-            'roll_number': s.roll_number,
-            'mobile': s.mobile_number,
-            'fee_category': fee_category,        # 'नियमित फी' / 'पॅकेज फी'
-            'fee_type_name': fee_type_name,
-            'fee_paid': str(s.fee_paid or ''),
-            'fee_remaining': str(s.fee_remaining or ''),
-        })
-
     try:
+        payload_students = []
+        for s in Student.query.all():                    # <-- तुमचा विद्यार्थी model
+            rec = (Receipt.query.filter_by(student_id=s.id)
+                   .order_by(Receipt.id.desc()).first())  # <-- शेवटची पावती
+            fee_category  = rec.fee_category  if rec else 'नियमित फी'
+            fee_type_name = getattr(rec, 'fee_type_name', '') if rec else ''
+            payload_students.append({
+                'name': s.name,
+                'standard': s.standard,
+                'division': s.division,
+                'admission_number': s.admission_number,
+                'roll_number': s.roll_number,
+                'mobile': s.mobile_number,
+                'fee_category': fee_category,             # 'नियमित फी' / 'पॅकेज फी'
+                'fee_type_name': fee_type_name,
+                'fee_paid': str(getattr(s, 'fee_paid', '') or ''),
+                'fee_remaining': str(getattr(s, 'fee_remaining', '') or ''),
+            })
+
         r = requests.post(PORTAL_URL, json={
             'secret': FEEDESK_SYNC_SECRET,
             'department': DEPARTMENT,
             'students': payload_students,
-        }, timeout=60)
-        data = r.json()
-        if r.status_code == 200 and data.get('success'):
-            flash(data.get('message', 'Synchronize यशस्वी!'), 'success')
-        else:
-            flash(data.get('message', 'त्रुटी आली'), 'danger')
-    except Exception as e:
-        flash(f'इंटरनेट/कनेक्शन त्रुटी: {e}', 'danger')
+        }, timeout=120)
 
-    return redirect(url_for('fee_dashboard'))   # <-- तुमचा dashboard route
+        # बटण दाबल्यावर नेहमी दिसणारं निकाल पान
+        html = f"""
+        <html><head><meta charset='utf-8'></head><body style='font-family:sans-serif;padding:30px'>
+        <h2>Synchronize निकाल</h2>
+        <p><b>पाठवलेले विद्यार्थी:</b> {len(payload_students)}</p>
+        <p><b>पोर्टल status code:</b> {r.status_code}</p>
+        <p><b>पोर्टलचं उत्तर:</b></p>
+        <pre style='background:#f4f4f4;padding:12px;white-space:pre-wrap'>{r.text}</pre>
+        <a href='/'>&laquo; डॅशबोर्डला परत</a>
+        </body></html>
+        """
+        return Response(html, mimetype='text/html')
+
+    except Exception as e:
+        html = f"""
+        <html><head><meta charset='utf-8'></head><body style='font-family:sans-serif;padding:30px'>
+        <h2 style='color:red'>त्रुटी (Error)</h2>
+        <pre style='background:#fff3f3;padding:12px;white-space:pre-wrap'>{e}</pre>
+        <p>बहुधा PC ला इंटरनेट नाही, किंवा requests package नाही.</p>
+        <a href='/'>&laquo; डॅशबोर्डला परत</a>
+        </body></html>
+        """
+        return Response(html, mimetype='text/html')
 ```
 
-### बटण (dashboard च्या template मध्ये)
+### बटण (dashboard template मध्ये) — हे "दूत क्रिया" भागात आहेच, फक्त खात्री करा
 ```html
 <form method="POST" action="/sync-to-portal" style="display:inline;">
-  <button type="submit" class="btn btn-success">
+  <button type="submit" class="btn btn-primary">
     <i class="fas fa-sync"></i> Synchronize (पोर्टलला पाठवा)
   </button>
 </form>
 ```
 
+> ⚠️ हे `<form>` दुसऱ्या कोणत्या `<form>` च्या **आत** नसावं (nested form चालत नाही — बटण दाबल्यावर काहीच होत नाही).
+> जर अडचण राहिली तर तात्पुरतं बटणाऐवजी साधा link वापरून तपासा:
+> `<a href="/sync-to-portal" class="btn btn-primary">Synchronize</a>` (GET route आहे म्हणून हे चालेल).
+
 ### dependency
-`requests` package इन्स्टॉल/उपलब्ध असल्याची खात्री करा (requirements मध्ये `requests`).
+PC च्या Python मध्ये **`requests`** इन्स्टॉल असायला हवं (requirements मध्ये `requests`).
 
 ---
 
-## 4. महत्त्वाच्या अटी (या पाळल्याच पाहिजेत)
-1. **डेटा सुरक्षित ठेवा:** कोणताही विद्यार्थी/फी डेटा डिलीट किंवा रिप्लेस करू नका. फक्त वरचा नवीन कोड जोडा.
-2. **`fee_category`** बरोबर पाठवा — `नियमित फी` किंवा `पॅकेज फी`. यावरून पोर्टल विद्यार्थी vs कौशल्य tab ठरवतं.
-3. **secret + department** बरोबर भरा (वरील CONFIG मध्ये).
-4. version `v1.3` वरून **`v1.4`** करा आणि नवीन zip बनवून द्या.
+## तपासणी (हे करून सांगा — नेमकं काय अडतंय कळेल)
+बटण दाबल्यावर आता एक पान दिसेल. त्यावर:
+- **status code 200** + "X नवीन / Y अपडेट" → ✅ झालं! पोर्टलला डेटा गेला.
+- **status code 401** → secret चुकीचा आहे. CONFIG मधला `FEEDESK_SYNC_SECRET` बरोबर लिहा.
+- **status code 404** → URL चुकीचा, किंवा PC ची FeeDesk आवृत्ती जुनी. `PORTAL_URL` बरोबर असल्याची खात्री करा.
+- **status 400** → department चुकीचा, किंवा students रिकामे.
+- **लाल "त्रुटी" पान (Connection error)** → PC ला इंटरनेट नाही किंवा `requests` नाही.
+- **पाठवलेले विद्यार्थी: 0** → `Student.query.all()` डेटा देत नाही — model चं नाव तपासा.
 
----
-
-## 5. तपासणी (झाल्यावर)
-- बटण दाबल्यावर वर success/त्रुटी message दिसतो का ते बघा.
-- इंटरनेट चालू असताना दाबा (offline असेल तर "इंटरनेट/कनेक्शन त्रुटी" दिसेल — ते बरोबर आहे).
-- पोर्टलच्या उत्तरातला message (किती जोडले/अपडेट) दिसला की काम झालं.
+जे पान दिसेल त्याचा screenshot घ्या — त्यावरून पुढची दुरुस्ती नक्की कळेल.
