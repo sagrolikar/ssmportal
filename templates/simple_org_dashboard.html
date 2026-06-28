@@ -40035,7 +40035,10 @@ Check browser console for detailed logs.`);
         // ======================================
 
         // SANTHA Tab Authentication Check
-        function checkSanthaTabAccess(tabType, event) {
+        // DISABLED: renamed so it no longer overrides the original green password-only
+        // login (function checkSanthaTabAccess at ~line 32231) which is what the LIVE
+        // site uses. Keeping this body intact (dead code) for easy reversibility.
+        function checkSanthaTabAccess_orange_disabled(tabType, event) {
             console.log(`🔐 SANTHA ${tabType} access check initiated`);
             
             // Check if already logged in to this specific tab

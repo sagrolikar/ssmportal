@@ -5,3 +5,4 @@
 - [HR module](hr-module.md) — dept-isolated /api/hr/*; two-step employee data (profile=personal, salary tab=rest); pay bill is accountant/SANTHA-only; attendance is monthly click-to-mark; new dept hires default 'pending' until SANTHA approves (gate ALL read+write+export paths).
 - [ENV dashboard](env-dashboard.md) — पर्यावरण uses its OWN standalone env_dashboard.html (/env-direct, no session gate); demand flow stores chosen project name directly so SANTHA committee sees it.
 - [SCSHS Skill Development module](skill-development-module.md) — कौशल्य विकास tab built in phases (P1 dashboard+menu, P2 student+trainer mgmt); all /api/skill-development/* gated to SCSHS context via _skill_dev_authorized(); Chart.js charts.
+- [SANTHA login duplicate fn](santha-login-duplicate-fn.md) — green #32231 checkSanthaTabAccess is the live login; keep the orange duplicate (~#40038) renamed/disabled; rollback does NOT restore code from live.
