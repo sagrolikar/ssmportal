@@ -40266,13 +40266,31 @@ Check browser console for detailed logs.`);
             const targetTabPane = document.getElementById(targetTabId);
             
             if (targetTabButton && targetTabPane) {
-                // Remove active from all SANTHA tabs
-                document.querySelectorAll('#santhaSubTabs .nav-link').forEach(tab => {
-                    tab.classList.remove('active');
-                });
-                document.querySelectorAll('#santhaTabContent .tab-pane').forEach(pane => {
-                    pane.classList.remove('active', 'show');
-                });
+                // Remove active from the sibling SANTHA department tab buttons,
+                // scoped to this tab's own nav so other tab clusters are untouched.
+                const _deptTabNav = targetTabButton.closest('ul.nav, .nav');
+                if (_deptTabNav) {
+                    _deptTabNav.querySelectorAll('.nav-link').forEach(tab => {
+                        tab.classList.remove('active');
+                    });
+                } else {
+                    document.querySelectorAll('.ultra-compact-tab').forEach(tab => {
+                        tab.classList.remove('active');
+                    });
+                }
+                // Deactivate only the sibling department panes (direct children of the
+                // same tab-content) so a previously opened dept pane does not stay
+                // stacked on top and hide the one we are opening.
+                const _deptPaneParent = targetTabPane.parentElement;
+                if (_deptPaneParent) {
+                    _deptPaneParent.querySelectorAll(':scope > .tab-pane').forEach(pane => {
+                        pane.classList.remove('active', 'show');
+                    });
+                } else {
+                    document.querySelectorAll('.tab-content > .tab-pane').forEach(pane => {
+                        pane.classList.remove('active', 'show');
+                    });
+                }
                 
                 // Activate target tab
                 targetTabButton.classList.add('active');

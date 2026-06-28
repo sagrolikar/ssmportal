@@ -4,4 +4,5 @@
 - [Department stock-view UX](dept-stock-view-ux.md) — every dept stock tab shares one generic search+pagination helper (40/page, read-only टिप्पणी); SCSSV hostel ID-crossing gotcha.
 - [HR module](hr-module.md) — dept-isolated /api/hr/*; two-step employee data (profile=personal, salary tab=rest); pay bill is accountant/SANTHA-only; attendance is monthly click-to-mark; new dept hires default 'pending' until SANTHA approves (gate ALL read+write+export paths).
 - [ENV dashboard](env-dashboard.md) — पर्यावरण uses its OWN standalone env_dashboard.html (/env-direct, no session gate); demand flow stores chosen project name directly so SANTHA committee sees it.
+- [SANTHA dept tab activation](santha-dept-tab-activation.md) — dept panes share one .tab-content w/ multiple default show-active, so the activator must clear real siblings or an opened dept tab renders blank until tab-recovery.
 - [SCSHS Skill Development module](skill-development-module.md) — कौशल्य विकास tab built in phases (P1 dashboard+menu, P2 student+trainer mgmt); all /api/skill-development/* gated to SCSHS context via _skill_dev_authorized(); Chart.js charts.
