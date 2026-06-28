@@ -11,4 +11,4 @@ title = "Sigma-Fee-Desk Sync — सुधारित सूचना (debuggin
 id = "oxRktWWZZqpIoRXMZQLMx"
 uri = "file://feedesk_v1.5.zip"
 type = "unspecified"
-title = "FeeDesk v1.5 — Synchronize बटन दुरुस्त (fixed)"
+title = "FeeDesk v1.5 — SSL त्रुटी दुरुस्त (button + SSL fixed)"
