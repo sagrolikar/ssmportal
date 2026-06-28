@@ -20068,21 +20068,61 @@ def stock_item_barcode(item_id):
         from sqlalchemy import text as _text
 
         item_name = ''
+        detail_line = ''
         try:
             _r = db.session.execute(
-                _text("SELECT item_name FROM stock_items WHERE id = :id"),
+                _text("SELECT item_name, department, location, quantity, purchase_date "
+                      "FROM stock_items WHERE id = :id"),
                 {'id': item_id}
             ).fetchone()
-            if _r and _r[0]:
-                item_name = str(_r[0])
+            if _r:
+                item_name = str(_r[0]) if _r[0] else ''
+                _dept = str(_r[1]).strip() if _r[1] else ''
+                _loc = str(_r[2]).strip() if _r[2] else ''
+                # Quantity: show as a 2-digit number when it is a whole number
+                _qty_str = ''
+                if _r[3] is not None:
+                    try:
+                        _q = float(_r[3])
+                        _qty_str = f"{int(_q):02d}" if _q == int(_q) else str(_r[3])
+                    except Exception:
+                        _qty_str = str(_r[3]).strip()
+                # Purchase date: normalise to DD-MM-YYYY when possible
+                _date_str = ''
+                if _r[4]:
+                    _pd = str(_r[4]).strip()
+                    from datetime import datetime as _dt
+                    for _fmt in ('%Y-%m-%d %H:%M:%S', '%Y-%m-%d', '%d-%m-%Y',
+                                 '%d/%m/%Y', '%Y/%m/%d'):
+                        try:
+                            _date_str = _dt.strptime(_pd[:19], _fmt).strftime('%d-%m-%Y')
+                            break
+                        except Exception:
+                            continue
+                    if not _date_str:
+                        _date_str = _pd
+                # विभाग/उप-विभाग/वस्तूचे नाव-संख्या/खरेदी दिनांक
+                _name_qty = item_name + (('-' + _qty_str) if _qty_str else '')
+                detail_line = '/'.join([p for p in [_dept, _loc, _name_qty, _date_str] if p])
         except Exception:
             item_name = ''
+            detail_line = ''
 
         def _font(sz):
             try:
                 return ImageFont.load_default(size=sz)
             except TypeError:
                 return ImageFont.load_default()
+
+        # Unicode (Marathi/Devanagari) capable font for the detail line.
+        _deva_path = os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                                  'static', 'fonts', 'NotoSansDevanagari-Regular.ttf')
+
+        def _unifont(sz):
+            try:
+                return ImageFont.truetype(_deva_path, sz)
+            except Exception:
+                return _font(sz)
 
         qw, qh = qr_img.size
         side_pad = 20
@@ -20095,19 +20135,40 @@ def stock_item_barcode(item_id):
         if item_name and item_name.isascii():
             bottom_lines.append(item_name if len(item_name) <= 28 else item_name[:25] + '...')
 
+        detail_font = _unifont(max(13, qw // 22))
+
         _tmp = ImageDraw.Draw(qr_img)
         def _measure(txt, fnt):
             b = _tmp.textbbox((0, 0), txt, font=fnt)
             return (b[2] - b[0], b[3] - b[1])
 
+        # Wrap the detail line so a long value does not make the image too wide.
+        detail_lines = []
+        if detail_line:
+            _max_w = max(qw, 360)
+            _cur = ''
+            for _ch in detail_line:
+                if _measure(_cur + _ch, detail_font)[0] <= _max_w:
+                    _cur += _ch
+                else:
+                    if _cur:
+                        detail_lines.append(_cur)
+                    _cur = _ch
+            if _cur:
+                detail_lines.append(_cur)
+
         title_h = sum(_measure(t, title_font)[1] + line_gap for t in title_lines)
         bottom_h = sum(_measure(t, sub_font)[1] + line_gap for t in bottom_lines)
+        detail_h = sum(_measure(t, detail_font)[1] + line_gap for t in detail_lines)
+        if detail_lines:
+            detail_h += 8  # small separation above the detail line
         top_block = 18 + title_h + 14
-        bottom_block = 12 + bottom_h + 16
+        bottom_block = 12 + bottom_h + detail_h + 16
 
         widths = [qw]
         widths += [_measure(t, title_font)[0] for t in title_lines]
         widths += [_measure(t, sub_font)[0] for t in bottom_lines]
+        widths += [_measure(t, detail_font)[0] for t in detail_lines]
         canvas_w = max(widths) + side_pad * 2
         canvas_h = top_block + qh + bottom_block
 
@@ -20130,6 +20191,13 @@ def stock_item_barcode(item_id):
             tw, th = _measure(t, sub_font)
             draw.text(((canvas_w - tw) // 2, y), t, fill=(60, 60, 60), font=sub_font)
             y += th + line_gap
+
+        if detail_lines:
+            y += 8
+            for t in detail_lines:
+                tw, th = _measure(t, detail_font)
+                draw.text(((canvas_w - tw) // 2, y), t, fill=(90, 90, 90), font=detail_font)
+                y += th + line_gap
 
         buf = BytesIO()
         canvas.save(buf, format="PNG")
