@@ -6,4 +6,4 @@
 - [ENV dashboard](env-dashboard.md) — पर्यावरण uses its OWN standalone env_dashboard.html (/env-direct, no session gate); demand flow stores chosen project name directly so SANTHA committee sees it.
 - [SANTHA dept tab activation](santha-dept-tab-activation.md) — dept panes share one .tab-content w/ multiple default show-active, so the activator must clear real siblings or an opened dept tab renders blank until tab-recovery.
 - [SCSHS Skill Development module](skill-development-module.md) — कौशल्य विकास tab built in phases (P1 dashboard+menu, P2 student+trainer mgmt); all /api/skill-development/* gated to SCSHS context via _skill_dev_authorized(); Chart.js charts.
-- [SANTHA/HR login systems](santha-login-systems.md) — multiple coexisting pre-existing logins (santha/santha123, admin tabCredentials hr/hr123, green password modal); verify git diff before assuming a login regression.
+- [SANTHA/HR login systems](santha-login-systems.md) — multiple coexisting pre-existing login modals; later duplicate function silently overrides the earlier one; verify git diff before assuming a login regression.
