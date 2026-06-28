@@ -25,3 +25,17 @@ Then only the green #32231 function is live. Confirm with
 assumed "the login will come back from the live site automatically after rollback" — it does
 NOT. A rollback only changes the dev codebase; the deployed/live site is separate. After any
 rollback, re-verify the duplicate is still renamed.
+
+## Companion bug: exclusive mode hides all tabs after green login
+Activating the green `checkSanthaTabAccess` ALONE is not enough — its success path calls
+`activateSanthaTabExclusiveMode(tabName)` which sets `parentLi.style.display='none'` on EVERY
+other SANTHA dept tab (iZest-style "only one tab visible"). Result: after logging into any one
+tab, all other tabs (incl. education) vanish / look "inactive". This is the real "tab issue"
+that historically followed the green-login commit and triggered a rollback — it was reverted,
+never fixed.
+
+**Fix:** add an early `return;` at the top of `activateSanthaTabExclusiveMode` (keep body as
+dead code). Auth flags + tab-switching are handled by the caller, so disabling the hiding keeps
+green login working while all tabs stay visible (matches live). `restoreTabState` does NOT
+re-hide SANTHA dept tabs (it only handles Hostel/iZest/Skills exclusive systems), so no reload
+regression. Both this and the orange-duplicate rename must survive any future rollback together.

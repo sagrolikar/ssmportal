@@ -32591,6 +32591,12 @@ Check browser console for detailed logs.`);
         // Activate exclusive mode for SANTHA tabs
         function activateSanthaTabExclusiveMode(tabName) {
             console.log(`🔒 Activating exclusive mode for ${tabName}`);
+            // DISABLED: the iZest-style exclusive mode below hid ALL other SANTHA tabs
+            // (parentLi.style.display='none') after logging into one tab, which made every
+            // other tab — including education — look "inactive"/disappear. The live site keeps
+            // all tabs visible after login, so we no longer hide them. Auth + tab-switching
+            // still work (handled by the caller). Body kept as dead code for reversibility.
+            return;
             
             // Hide ALL other SANTHA tabs including purchase, social media, admin, and health
             const tabsToHide = ['construction', 'housing', 'kitchen', 'hr', 'tracking', 'vehicle', 'store', 'warehouse', 'health'];
