@@ -1,0 +1,8 @@
+uploads = []
+generated = []
+
+[[outputs]]
+id = "fMz5NJyH8DOzGudk1AbU9"
+uri = "file://.local/handoff/ssm_4_changes_code.zip"
+type = "unspecified"
+title = "SSM बदलांचा code + माहिती (rollback नंतर मला परत द्या)"
