@@ -20380,7 +20380,6 @@
                     
                     console.log('Alumni management system initialized successfully!');
                 }, 300);
-            }
             
             // Initialize Bootstrap tabs and ensure alumni tab is active for SANTHA
             const santhaTabs = document.querySelectorAll('#advanced-alumni-tab');
@@ -39648,8 +39647,12 @@ Check browser console for detailed logs.`);
             }
         }
         
-        // Remove old general safety function - now admin-only
-                        
+        // Restored wrapper for removed general safety menu (kept inert - not called anywhere)
+        function addOldSafetyMenu() {
+            try {
+                const safetyMenu = document.createElement('div');
+                safetyMenu.id = 'safetySubmenu';
+                safetyMenu.innerHTML = `
                         <button class="safety-option" onclick="exportAllData()">
                             <i class="fas fa-download"></i>
                             <span>Export All Data</span>
@@ -40659,7 +40662,7 @@ Check browser console for detailed logs.`);
         // Initialize stock items data from Flask template
         console.log('🔍 Before init - checking stock_items from Flask...');
         var stockItemsData = {{ stock_items|tojson|safe if stock_items else '[]' }};
-        var allStockItems = stockItemsData;
+        allStockItems = stockItemsData;
         console.log('📦 Stock items initialized:', stockItemsData.length);
         console.log('📋 Stock items data:', stockItemsData);
         console.log('🏢 Current department:', '{{ logged_in_department }}');
@@ -41252,7 +41255,7 @@ Check browser console for detailed logs.`);
                             ❌ बंद करा
                         </button>
                     </div>
-                    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+                    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"><\/script>
                     <script>
         // QR Button Click Handler - Event Delegation
         document.addEventListener('click', function(e) {
@@ -41278,7 +41281,7 @@ Check browser console for detailed logs.`);
             }
         });
         console.log('✅ QR button listener ready');
-</script>
+<\/script>
                     <script>
                         setTimeout(function() {
                             new QRCode(document.getElementById('qr-print'), {
@@ -41290,7 +41293,7 @@ Check browser console for detailed logs.`);
                                 correctLevel: QRCode.CorrectLevel.H
                             });
                         }, 100);
-                    </script>
+                    <\/script>
                 </body>
                 </html>
             `);
