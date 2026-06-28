@@ -181,7 +181,8 @@
                         <tr>
                             <td>
                                 <input type="checkbox" class="student-checkbox form-check-input" 
-                                       value="{{ student.roll_number }}" data-name="{{ student.name }}">
+                                       value="{{ student.roll_number }}" data-name="{{ student.name }}"
+                                       {% if student.source == 'feedesk' %}disabled title="फी कार्यालयातील विद्यार्थी — शिक्षक हटवू शकत नाहीत"{% endif %}>
                             </td>
                             <td>{{ student.roll_number }}</td>
                             <td>{{ student.name }}</td>
@@ -197,12 +198,18 @@
                                 <button class="btn btn-sm btn-success" onclick="downloadStudentProfile({{ loop.index }})" title="Profile Download">
                                     <i class="fas fa-download"></i>
                                 </button>
+                                {% if student.source == 'feedesk' %}
+                                <span class="badge bg-secondary" title="फी कार्यालयातून (FeeDesk) आलेला विद्यार्थी — बदल फी कार्यालयात करा">
+                                    <i class="fas fa-lock"></i> फी कार्यालय
+                                </span>
+                                {% else %}
                                 <button class="btn btn-sm btn-warning" onclick="editStudent({{ loop.index }})" title="Edit">
                                     <i class="fas fa-edit"></i>
                                 </button>
                                 <button class="btn btn-sm btn-danger" onclick="confirmDeleteStudent({{ loop.index }}, '{{ student.name }}')" title="Delete">
                                     <i class="fas fa-trash"></i>
                                 </button>
+                                {% endif %}
                             </td>
                         </tr>
                         {% endfor %}

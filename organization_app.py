@@ -1631,6 +1631,10 @@ def delete_student_from_main_data(student_id):
         if student_id < 1 or student_id > len(students):
             return jsonify({'success': False, 'message': 'Student not found'}), 404
         
+        # Synced (FeeDesk) students are read-only for teachers
+        if str(students[student_id - 1].get('source', '')) == 'feedesk':
+            return jsonify({'success': False, 'message': 'हा विद्यार्थी फी कार्यालयातून (FeeDesk) आलेला आहे. तो शिक्षक हटवू शकत नाहीत; बदल फी कार्यालयात करा.'}), 403
+
         # Remove student (student_id is 1-based, array is 0-based)
         deleted_student = students.pop(student_id - 1)
         student_name = deleted_student.get('marathi_name', deleted_student.get('english_name', f'Student {student_id}'))
@@ -1839,6 +1843,9 @@ def edit_student_data(student_id):
         
         # Update student data (student_id is 1-based, array is 0-based)
         student_index = student_id - 1
+        # Synced (FeeDesk) students are read-only for teachers
+        if str(students[student_index].get('source', '')) == 'feedesk':
+            return jsonify({'success': False, 'message': 'हा विद्यार्थी फी कार्यालयातून (FeeDesk) आलेला आहे. त्यात बदल फी कार्यालयात करा, नंतर पुन्हा Synchronize करा.'}), 403
         original_roll = students[student_index].get('roll_number', '')
         
         # Update student fields
@@ -4116,6 +4123,8 @@ def school_report_students():
                     'date_of_birth': str(student.get('date_of_birth', '')),
                     'caste': student.get('caste', ''),
                     'category': student.get('category', ''),
+                    'source': student.get('source', ''),
+                    'fee_remaining': student.get('fee_remaining', ''),
                     'subjects': {'मराठी': 0, 'गणित': 0, 'विज्ञान': 0, 'इंग्रजी': 0, 'इतिहास': 0}  # Default empty marks
                 }
                 all_students.append(student_dict)
@@ -18684,6 +18693,213 @@ def skill_students_upload():
         print(f"Error uploading skill students: {e}")
         return jsonify({'success': False, 'message': f'त्रुटी: {str(e)}'}), 500
 
+# ============================================================
+# FeeDesk -> SSM Portal student synchronization
+# Each school's offline FeeDesk (accountant) pushes its fee-registered students here.
+# Regular-fee (नियमित फी) -> विद्यार्थी tab (student_data, routed to the class teacher)
+# Package-fee (पॅकेज फी / कौशल्य विकसन) -> कौशल्य tab (skill_students)
+# Strict department isolation; upsert by GR/admission number (no duplicates on re-sync);
+# never deletes existing students; synced rows are marked source='feedesk' so teachers
+# cannot edit/delete them (only the accountant edits in FeeDesk then re-syncs).
+# ============================================================
+FEEDESK_SYNC_DEPTS = {'SCSHS', 'SCSSV', 'JBS', 'MES', 'TCS', 'BBA'}
+_FEEDESK_DIV_MAP = {'अ': 'A', 'ब': 'B', 'क': 'C', 'ड': 'D', 'इ': 'E', 'ई': 'F', 'फ': 'F'}
+
+
+def _feedesk_norm_standard(std):
+    """'8' / '8th' / '8 वी' -> '8th'. Returns the raw value if no digit found."""
+    import re
+    s = str(std or '').strip()
+    m = re.search(r'(\d+)', s)
+    return f"{m.group(1)}th" if m else s
+
+
+def _feedesk_norm_division(div):
+    d = str(div or '').strip()
+    return _FEEDESK_DIV_MAP.get(d, d.upper())
+
+
+def _feedesk_class_matches(class_assigned, std_norm, div_norm):
+    """True if a teacher (by class_assigned) should receive this class+division.
+    A teacher whose class_assigned has no division owns all divisions of that standard."""
+    tc = str(class_assigned or '').strip()
+    if not tc:
+        return False
+    if ' ' in tc:
+        t_std, t_div = tc.split(' ', 1)
+        return _feedesk_norm_standard(t_std) == std_norm and _feedesk_norm_division(t_div) == div_norm
+    return _feedesk_norm_standard(tc) == std_norm
+
+
+@app.route('/api/feedesk-sync', methods=['POST'])
+def feedesk_sync():
+    """Receive fee-registered students from a school's FeeDesk and route them into
+    that school's शिक्षण विभाग (student_data for विद्यार्थी tab + skill_students for कौशल्य tab)."""
+    import json as _json
+    secret_cfg = os.environ.get('FEEDESK_SYNC_SECRET', '')
+    data = request.get_json(silent=True) or {}
+    if not secret_cfg or (data.get('secret') or '') != secret_cfg:
+        return jsonify({'success': False, 'message': 'अवैध सुरक्षा की (secret)'}), 401
+    dept = (data.get('department') or '').strip().upper()
+    if dept not in FEEDESK_SYNC_DEPTS:
+        return jsonify({'success': False, 'message': f'अवैध विभाग: {dept}'}), 400
+    incoming = data.get('students') or []
+    if not isinstance(incoming, list):
+        return jsonify({'success': False, 'message': 'students यादी आवश्यक आहे'}), 400
+
+    year = cur_report_year()
+    teachers = TeacherLogin.query.filter_by(department=dept, is_active=True).all()
+
+    student_buckets = {}   # (teacher_username, class_name) -> [normalized student dict]
+    skill_rows = []        # package-fee students -> skill_students
+    no_teacher = {}        # "8th A" -> count of students with no matching teacher
+    pkg_count = 0
+
+    for s in incoming:
+        name = (s.get('name') or '').strip()
+        if not name:
+            continue
+        std_norm = _feedesk_norm_standard(s.get('standard'))
+        div_norm = _feedesk_norm_division(s.get('division'))
+        class_full = (f"{std_norm} {div_norm}").strip()
+        gr_no = str(s.get('admission_number') or s.get('gr_no') or '').strip()
+        roll = str(s.get('roll_number') or s.get('roll_no') or '').strip()
+        mobile = str(s.get('mobile') or s.get('mobile_number') or '').strip()
+        fee_category = (s.get('fee_category') or '').strip()
+        fee_type_name = (s.get('fee_type_name') or '').strip()
+        fee_paid = str(s.get('fee_paid') or '').strip()
+        fee_remaining = str(s.get('fee_remaining') or '').strip()
+        is_package = ('पॅकेज' in fee_category) or ('package' in fee_category.lower()) or bool(s.get('is_package'))
+
+        student_dict = {
+            'roll_no': roll,
+            'gr_no': gr_no,
+            'student_id': str(s.get('student_id') or '').strip(),
+            'standard': class_full,
+            'division': div_norm,
+            'marathi_name': name,
+            'english_name': (s.get('english_name') or name).strip(),
+            'father_name_marathi': (s.get('father_name') or '').strip(),
+            'mother_name_marathi': (s.get('mother_name') or '').strip(),
+            'mobile': mobile,
+            'address': (s.get('address') or '').strip(),
+            'caste': (s.get('caste') or '').strip(),
+            'fee_paid': fee_paid,
+            'fee_remaining': fee_remaining,
+            'fee_category': fee_category,
+            'source': 'feedesk',
+        }
+
+        matched = [t for t in teachers if _feedesk_class_matches(t.class_assigned, std_norm, div_norm)]
+        if matched:
+            for t in matched:
+                # Align the stored standard/division with the teacher's class_assigned so
+                # the विद्यार्थी-tab class filter always matches this student to the teacher.
+                sd = dict(student_dict)
+                sd['standard'] = t.class_assigned
+                sd['division'] = t.class_assigned.split(' ', 1)[1] if ' ' in t.class_assigned else div_norm
+                student_buckets.setdefault((t.username, t.class_assigned), []).append(sd)
+        else:
+            no_teacher[class_full] = no_teacher.get(class_full, 0) + 1
+
+        if is_package:
+            pkg_count += 1
+            skill_rows.append({
+                'name': name, 'student_class': std_norm, 'division': div_norm,
+                'caste': student_dict['caste'], 'skill': fee_type_name or 'कौशल्य विकसन',
+                'fee_paid': fee_paid, 'fee_remaining': fee_remaining, 'mobile': mobile,
+                'address': student_dict['address'],
+            })
+
+    def _idkey(d):
+        g = str(d.get('gr_no') or '').strip()
+        return g if g else f"{d.get('marathi_name', '')}|{d.get('roll_no', '')}"
+
+    students_added = 0
+    students_updated = 0
+    for (teacher_username, class_name), new_students in student_buckets.items():
+        rec = StudentData.query.filter_by(
+            teacher_username=teacher_username, class_name=class_name,
+            department=dept, academic_year=year, is_active=True).first()
+        existing = []
+        if rec and rec.student_json_data:
+            try:
+                existing = _json.loads(rec.student_json_data)
+            except Exception:
+                existing = []
+        idx = {_idkey(d): i for i, d in enumerate(existing)}
+        for ns in new_students:
+            k = _idkey(ns)
+            if k in idx:
+                existing[idx[k]].update(ns)
+                students_updated += 1
+            else:
+                existing.append(ns)
+                idx[k] = len(existing) - 1
+                students_added += 1
+
+        std_part = class_name.split(' ')[0] if class_name else ''
+        div_part = class_name.split(' ')[1] if ' ' in class_name else 'A'
+        if rec:
+            rec.student_json_data = _json.dumps(existing, ensure_ascii=False)
+            rec.total_students = len(existing)
+            rec.last_updated = datetime.utcnow()
+        else:
+            db.session.add(StudentData(
+                teacher_username=teacher_username,
+                teacher_id=f"{teacher_username}_{std_part}",
+                class_name=class_name, standard=std_part, division=div_part,
+                department=dept, academic_year=year,
+                file_name=f'feedesk_{teacher_username}_{class_name.replace(" ", "_")}.json',
+                student_json_data=_json.dumps(existing, ensure_ascii=False),
+                total_students=len(existing), is_active=True))
+
+    skill_added = 0
+    skill_updated = 0
+    for sr in skill_rows:
+        existing_skill = SkillStudent.query.filter_by(
+            department=dept, name=sr['name'], mobile=sr['mobile']).first()
+        if existing_skill:
+            existing_skill.student_class = sr['student_class']
+            existing_skill.division = sr['division']
+            existing_skill.skill = sr['skill']
+            existing_skill.fee_paid = sr['fee_paid']
+            existing_skill.fee_remaining = sr['fee_remaining']
+            if sr['caste']:
+                existing_skill.caste = sr['caste']
+            if sr['address']:
+                existing_skill.address = sr['address']
+            skill_updated += 1
+        else:
+            db.session.add(SkillStudent(
+                department=dept, name=sr['name'], student_class=sr['student_class'],
+                division=sr['division'], caste=sr['caste'], skill=sr['skill'],
+                fee_paid=sr['fee_paid'], fee_remaining=sr['fee_remaining'],
+                mobile=sr['mobile'], address=sr['address']))
+            skill_added += 1
+
+    try:
+        db.session.commit()
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({'success': False, 'message': f'Database त्रुटी: {str(e)}'}), 500
+
+    return jsonify({
+        'success': True,
+        'department': dept,
+        'academic_year': year,
+        'received': len(incoming),
+        'students_added': students_added,
+        'students_updated': students_updated,
+        'skill_added': skill_added,
+        'skill_updated': skill_updated,
+        'package_students': pkg_count,
+        'unassigned_classes': no_teacher,
+        'message': (f'{students_added} नवीन + {students_updated} अपडेट विद्यार्थी; '
+                    f'{skill_added + skill_updated} कौशल्य विद्यार्थी ({dept}, {year})')
+    })
+
+
 @app.route('/api/skill-development/trainers', methods=['GET'])
 def skill_trainers_list():
     """List trainers/instructors."""
@@ -23685,9 +23901,16 @@ def delete_from_main_data(roll_numbers):
         students_filtered = []
         deleted_count = 0
         
+        protected_count = 0
+        is_teacher = bool(session.get('teacher_logged_in'))
         for student in students:
             student_roll = str(student.get('roll_no', ''))
             if student_roll in roll_numbers:
+                # FeeDesk-synced students are read-only for teachers
+                if is_teacher and str(student.get('source', '')) == 'feedesk':
+                    students_filtered.append(student)
+                    protected_count += 1
+                    continue
                 print(f"✅ Deleted student roll {student_roll} from main data")
                 deleted_count += 1
             else:
@@ -23718,10 +23941,14 @@ def delete_from_main_data(roll_numbers):
                 except Exception as e:
                     print(f"Warning: Could not update {exam_type} participation file: {str(e)}")
             
+        msg = f'Successfully deleted {deleted_count} students from main data'
+        if protected_count:
+            msg += f'; {protected_count} फी कार्यालयातील (FeeDesk) विद्यार्थी सुरक्षित ठेवले (शिक्षक हटवू शकत नाहीत)'
         return jsonify({
             'success': True, 
-            'message': f'Successfully deleted {deleted_count} students from main data',
+            'message': msg,
             'deleted_count': deleted_count,
+            'protected_count': protected_count,
             'remaining_count': len(students_filtered)
         })
         
