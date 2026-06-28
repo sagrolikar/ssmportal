@@ -39,3 +39,16 @@ dead code). Auth flags + tab-switching are handled by the caller, so disabling t
 green login working while all tabs stay visible (matches live). `restoreTabState` does NOT
 re-hide SANTHA dept tabs (it only handles Hostel/iZest/Skills exclusive systems), so no reload
 regression. Both this and the orange-duplicate rename must survive any future rollback together.
+
+## OUTCOME: green-login experiment reverted at user request (2026-06-28)
+Both checkSanthaTabAccess definitions (green @~32261 tabName / orange @~40064 tabType)
+password-gate ALL 9 SANTHA dept tabs identically — neither opens a tab directly; the
+swap only changes modal style + which sessionStorage auth keys are used. So enabling
+green did NOT change gating, but it logged users out of all tabs (different keys) and
+the repeated attempts read to the user as "all tabs inactive" — including on the LIVE
+published site (publish ships code, and the gating is in the code).
+**User decision:** "सगळं आधीसारखं परत करा (rollback), प्रयोग नको." Full revert: restored
+templates/simple_org_dashboard.html + organization_app.py from .local/backup_before_patch/
+(pre-session snapshot). Broken state saved to .local/broken_state_before_rollback/.
+**Lesson:** Do NOT reattempt the green-login swap without first reproducing the exact
+click behavior the user sees. Treat green-login as a known-risky change for this repo.
