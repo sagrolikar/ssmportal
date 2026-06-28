@@ -18858,7 +18858,8 @@ def feedesk_sync():
     skill_updated = 0
     for sr in skill_rows:
         existing_skill = SkillStudent.query.filter_by(
-            department=dept, name=sr['name'], mobile=sr['mobile']).first()
+            department=dept, name=sr['name'], mobile=sr['mobile'],
+            student_class=sr['student_class'], division=sr['division']).first()
         if existing_skill:
             existing_skill.student_class = sr['student_class']
             existing_skill.division = sr['division']
