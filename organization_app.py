@@ -3760,6 +3760,37 @@ def school_reports_set_year():
     return redirect(nxt)
 
 
+# Report sections that are planned but not yet built (FeeDesk software
+# integration in progress). Instead of a 404 "Not Found", show a friendly
+# "काम चालू आहे / लवकरच येत आहे" page. Explicit static routes only, so no
+# existing report route is shadowed.
+_COMING_SOON_PAGES = {
+    'student-id-card': 'विद्यार्थी ओळखपत्र',
+    'hostel-students': 'वसतिगृहातील विद्यार्थी',
+    'other-village-students': 'परगावचे विद्यार्थी',
+    'ebc-holders': 'ईबीसी धारक',
+    'pat-exam': 'पॅट परीक्षा',
+    'student-fee': 'विद्यार्थी फी',
+    'scholarship': 'शिष्यवृत्ती',
+    'kaushlya': 'कौशल्य विद्यार्थी',
+}
+
+
+def _school_reports_coming_soon():
+    """Render the 'coming soon' page for a not-yet-built report section."""
+    key = request.path.rsplit('/', 1)[-1]
+    title = _COMING_SOON_PAGES.get(key, 'हे वैशिष्ट्य')
+    return render_template('coming_soon.html', page_title=title)
+
+
+for _cs_key, _cs_title in _COMING_SOON_PAGES.items():
+    app.add_url_rule(
+        f'/school-reports/{_cs_key}',
+        endpoint=f'school_reports_coming_soon_{_cs_key.replace("-", "_")}',
+        view_func=_school_reports_coming_soon,
+    )
+
+
 @app.route('/school-reports')
 def school_reports_dashboard():
     """School Report System Dashboard - real, academic-year-scoped statistics."""
