@@ -3877,7 +3877,17 @@ def school_reports_dashboard():
     except Exception as e:
         print(f"Dashboard fee count error: {e}")
     try:
-        kaushlya_students = SkillStudent.query.filter_by(department=dept).count()
+        _kq = SkillStudent.query.filter_by(department=dept)
+        # When a class-teacher is logged in, scope the कौशल्य count to THAT
+        # teacher's class+division (same as the एकूण विद्यार्थी card) instead of
+        # showing the whole school's total — otherwise every class sees the same
+        # fixed school-wide number (e.g. 116). teacher_class is like "5th B" and
+        # skill_students stores student_class="5th" + division="B" separately.
+        if is_teacher_access and teacher_class and ' ' in teacher_class.strip():
+            _cls, _div = teacher_class.strip().rsplit(' ', 1)
+            _kq = _kq.filter(SkillStudent.student_class == _cls.strip(),
+                             SkillStudent.division == _div.strip())
+        kaushlya_students = _kq.count()
     except Exception as e:
         print(f"Dashboard kaushlya count error: {e}")
     try:

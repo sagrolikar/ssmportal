@@ -9,7 +9,7 @@ The शिक्षण विभाग dashboard is a single-class teacher view.
 एकूण विद्यार्थी (kept), फी भरलेले विद्यार्थी, कौशल्य विद्यार्थी, वसतिगृहातील विद्यार्थी.
 
 Data sources for the three non-student cards:
-- **कौशल्य विद्यार्थी** = `SkillStudent.query.filter_by(department=dept).count()` — properly department-scoped.
+- **कौशल्य विद्यार्थी** = `SkillStudent` count, dept-scoped AND **class-scoped when a class-teacher is logged in** (split teacher_class "5th B" → student_class "5th" + division "B"). **Why:** otherwise every class saw the same fixed whole-school total (e.g. 116), which confused teachers since the एकूण विद्यार्थी card next to it IS class-scoped. The donut chart reuses stats.kaushlya_students so it inherits the same scope. The standalone /school-reports/kaushlya detail page stays whole-school on purpose (it's a reference list).
 - **वसतिगृहातील विद्यार्थी** = length of `temp_uploads/hostel_students.json`. **Gate this behind `dept == 'SCSSV'`** — the hostel roster is SCSSV-only (its upload template/records carry no department field), so other schools must show 0 or it leaks SCSSV data onto their dashboards.
 - **फी भरलेले विद्यार्थी** = `COUNT(DISTINCT student_id)` across `receipt` + `fee_payment` via **raw SQL** (`db.session.execute(text(...))`), because those belong to the fee-management model set (app.py/models.py), not organization_app's db — `Model.query` would raise "app not registered".
 
