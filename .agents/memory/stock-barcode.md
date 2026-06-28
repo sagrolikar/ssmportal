@@ -33,9 +33,17 @@ param), so add `'department': department` literally.
 
 **Labelled download:** `/api/stock/barcode/<id>` composes a PIL canvas (English
 caption "SSM CENTRAL STOCK / Product Details Barcode" + "Item ID: N" + ascii item
-name) above the QR so a printed sticker is identifiable. No Devanagari TTF is
-installed, so Marathi text on the image renders as tofu — keep image captions
-ASCII-only (the QR scan reveals the full Marathi detail page anyway).
+name) above the QR, plus a small detail line BELOW the QR in the format
+विभाग/उप-विभाग/वस्तूचे नाव-संख्या/खरेदी दिनांक (department/location/item_name-qty/DD-MM-YYYY),
+char-wrapped so a long value does not blow up the image width.
+
+**Devanagari rendering:** the title/Item-ID captions still use PIL's bitmap
+`load_default` (ASCII only), but the detail line uses a bundled TTF at
+`static/fonts/NotoSansDevanagari-Regular.ttf` (Noto Sans Devanagari, downloaded
+from Google Fonts) via `ImageFont.truetype`, so Marathi locations/item names render
+correctly. The system images carry only DejaVu (no Devanagari) — that is why the
+font had to be bundled into the repo. To render Marathi on any PIL image, load this
+TTF, not `load_default`.
 
 **Flicker gotcha:** the warehouse pane is `<div class="tab-pane fade" id="warehouse">`
 and the dashboard runs periodic tab/enforce re-renders (preserveCurrentTabState 3s,
