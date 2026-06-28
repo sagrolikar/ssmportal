@@ -3805,6 +3805,41 @@ def school_reports_dashboard():
     except Exception as e:
         print(f"Dashboard stats error: {e}")
 
+    # New dashboard metrics: fee-paid / kaushlya / hostel students
+    fee_paid_students = 0
+    kaushlya_students = 0
+    hostel_students = 0
+    try:
+        # Institution-wide fee system (student/receipt/fee_payment) lives in a
+        # separate model set sharing the same Postgres DB -> use raw SQL. There
+        # is a single fee pool (no per-department key), so this is the total
+        # number of students who have paid (appear on any receipt/fee payment).
+        from sqlalchemy import text as _sql_text
+        _fp = db.session.execute(_sql_text(
+            "SELECT COUNT(DISTINCT student_id) FROM ("
+            " SELECT student_id FROM receipt WHERE student_id IS NOT NULL"
+            " UNION SELECT student_id FROM fee_payment WHERE student_id IS NOT NULL"
+            ") t"
+        )).scalar()
+        fee_paid_students = int(_fp or 0)
+    except Exception as e:
+        print(f"Dashboard fee count error: {e}")
+    try:
+        kaushlya_students = SkillStudent.query.filter_by(department=dept).count()
+    except Exception as e:
+        print(f"Dashboard kaushlya count error: {e}")
+    try:
+        # The hostel roster is maintained only for SCSSV (its upload template and
+        # records carry no department field). Never surface it to other schools,
+        # so non-SCSSV dashboards correctly show 0.
+        if dept == 'SCSSV':
+            _hostel_path = os.path.join('temp_uploads', 'hostel_students.json')
+            if os.path.exists(_hostel_path):
+                with open(_hostel_path, 'r', encoding='utf-8') as _hf:
+                    hostel_students = len(json.load(_hf))
+    except Exception as e:
+        print(f"Dashboard hostel count error: {e}")
+
     chart_items = sorted(students_by_class.items(), key=lambda kv: kv[0])
     chart_labels = [k for k, _v in chart_items]
     chart_values = [v for _k, v in chart_items]
@@ -3814,6 +3849,9 @@ def school_reports_dashboard():
         'total_subjects': total_subjects,
         'total_classes': total_classes,
         'total_marks': total_marks,
+        'fee_paid_students': fee_paid_students,
+        'kaushlya_students': kaushlya_students,
+        'hostel_students': hostel_students,
         'total_exams': total_marks,
         'total_results': total_marks,
         'teacher_class': teacher_class,

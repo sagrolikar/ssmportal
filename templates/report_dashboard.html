@@ -249,28 +249,28 @@
                     <div class="col-6 col-md-3">
                         <div class="stat-tile p-3 d-flex justify-content-between align-items-center" style="border-left:4px solid #1cc88a;">
                             <div>
-                                <div class="text-muted small">एकूण वर्ग</div>
-                                <h3 class="mb-0">{{ stats.total_classes }}</h3>
+                                <div class="text-muted small">फी भरलेले विद्यार्थी</div>
+                                <h3 class="mb-0">{{ stats.fee_paid_students }}</h3>
                             </div>
-                            <i class="fas fa-chalkboard fa-2x" style="color:#1cc88a;opacity:.35;"></i>
+                            <i class="fas fa-money-bill-wave fa-2x" style="color:#1cc88a;opacity:.35;"></i>
                         </div>
                     </div>
                     <div class="col-6 col-md-3">
-                        <div class="stat-tile p-3 d-flex justify-content-between align-items-center" style="border-left:4px solid #36b9cc;">
+                        <div class="stat-tile p-3 d-flex justify-content-between align-items-center" style="border-left:4px solid #fd7e14;">
                             <div>
-                                <div class="text-muted small">एकूण विषय</div>
-                                <h3 class="mb-0">{{ stats.total_subjects }}</h3>
+                                <div class="text-muted small">कौशल्य विद्यार्थी</div>
+                                <h3 class="mb-0">{{ stats.kaushlya_students }}</h3>
                             </div>
-                            <i class="fas fa-book fa-2x" style="color:#36b9cc;opacity:.35;"></i>
+                            <i class="fas fa-tools fa-2x" style="color:#fd7e14;opacity:.35;"></i>
                         </div>
                     </div>
                     <div class="col-6 col-md-3">
-                        <div class="stat-tile p-3 d-flex justify-content-between align-items-center" style="border-left:4px solid #f6c23e;">
+                        <div class="stat-tile p-3 d-flex justify-content-between align-items-center" style="border-left:4px solid #6f42c1;">
                             <div>
-                                <div class="text-muted small">एकूण गुणनोंदी</div>
-                                <h3 class="mb-0">{{ stats.total_marks }}</h3>
+                                <div class="text-muted small">वसतिगृहातील विद्यार्थी</div>
+                                <h3 class="mb-0">{{ stats.hostel_students }}</h3>
                             </div>
-                            <i class="fas fa-clipboard-list fa-2x" style="color:#f6c23e;opacity:.35;"></i>
+                            <i class="fas fa-home fa-2x" style="color:#6f42c1;opacity:.35;"></i>
                         </div>
                     </div>
                 </div>
@@ -377,10 +377,10 @@
             new Chart(document.getElementById('overviewChart'), {
                 type: 'doughnut',
                 data: {
-                    labels: ['विद्यार्थी', 'विषय', 'गुणनोंदी'],
+                    labels: ['एकूण विद्यार्थी', 'फी भरलेले', 'कौशल्य', 'वसतिगृह'],
                     datasets: [{
-                        data: [{{ stats.total_students }}, {{ stats.total_subjects }}, {{ stats.total_marks }}],
-                        backgroundColor: ['#4e73df', '#36b9cc', '#f6c23e']
+                        data: [{{ stats.total_students }}, {{ stats.fee_paid_students }}, {{ stats.kaushlya_students }}, {{ stats.hostel_students }}],
+                        backgroundColor: ['#4e73df', '#1cc88a', '#fd7e14', '#6f42c1']
                     }]
                 },
                 options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
