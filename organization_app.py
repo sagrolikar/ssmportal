@@ -3794,7 +3794,6 @@ _COMING_SOON_PAGES = {
     'pat-exam': 'पॅट परीक्षा',
     'student-fee': 'विद्यार्थी फी',
     'scholarship': 'शिष्यवृत्ती',
-    'kaushlya': 'कौशल्य विद्यार्थी',
 }
 
 
@@ -3918,6 +3917,66 @@ def school_reports_dashboard():
                          chart_values=chart_values,
                          report_year=cur_report_year(),
                          report_years=REPORT_YEARS,
+                         teacher_department=dept or 'SCSHS')
+
+
+@app.route('/school-reports/kaushlya')
+def school_reports_kaushlya():
+    """कौशल्य (skill) students list for the current school — read-only.
+
+    Shows every package-fee student synced from FeeDesk (skill_students table)
+    with their skill, class/division and fee details. Department-isolated."""
+    # Same auth gate as /school-reports/students: must be a logged-in teacher and
+    # the teacher's department must match the active context (no cross-dept access).
+    if not session.get('teacher_logged_in'):
+        flash('कृपया आधी शिक्षक Login करा', 'warning')
+        return redirect('/teacher-login')
+    teacher_dept = session.get('teacher_department')
+    current_dept = session.get('logged_in_department') or session.get('user_department')
+    if teacher_dept and current_dept and teacher_dept != current_dept:
+        flash('Security Error! आपले teacher account दुसऱ्या विभागात आहे.', 'danger')
+        session.clear()
+        return redirect('/login')
+
+    # Department is taken strictly from the teacher's session — never defaulted.
+    dept = teacher_dept or current_dept
+    if not dept:
+        flash('विभाग संदर्भ सापडला नाही. कृपया पुन्हा Login करा.', 'warning')
+        return redirect('/teacher-login')
+    rows = []
+    try:
+        rows = SkillStudent.query.filter_by(department=dept).order_by(
+            SkillStudent.student_class, SkillStudent.division, SkillStudent.name).all()
+    except Exception as e:
+        print(f"Kaushlya list error: {e}")
+
+    students = [{
+        'name': r.name or '',
+        'student_class': r.student_class or '',
+        'division': r.division or '',
+        'skill': r.skill or '',
+        'fee_paid': r.fee_paid or '',
+        'fee_remaining': r.fee_remaining or '',
+        'mobile': r.mobile or '',
+        'caste': r.caste or '',
+    } for r in rows]
+
+    by_class = {}
+    by_skill = {}
+    for s in students:
+        ckey = (f"{s['student_class']} {s['division']}").strip() or '—'
+        by_class[ckey] = by_class.get(ckey, 0) + 1
+        skey = s['skill'] or '—'
+        by_skill[skey] = by_skill.get(skey, 0) + 1
+    class_breakdown = sorted(by_class.items(), key=lambda kv: kv[0])
+    skill_breakdown = sorted(by_skill.items(), key=lambda kv: -kv[1])
+
+    return render_template('report_kaushlya.html',
+                         students=students,
+                         total=len(students),
+                         class_breakdown=class_breakdown,
+                         skill_breakdown=skill_breakdown,
+                         report_year=cur_report_year(),
                          teacher_department=dept or 'SCSHS')
 
 
