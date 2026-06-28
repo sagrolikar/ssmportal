@@ -32,6 +32,7 @@ description: How the offline FeeDesk pushes fee-registered students into the SSM
 
 ## Teacher read-only guards
 - source=='feedesk' students cannot be edited/deleted by teachers (guards in the edit/delete student routes; report_students.html hides buttons + shows a lock badge). Only the accountant edits in FeeDesk then re-syncs.
+- **Excel Upload + नवा विद्यार्थी are LOCKED for SCSHS teachers** (since SCSHS roster now flows from FeeDesk — manual add/upload would duplicate). Locked at BOTH layers: report_students.html shows disabled lock buttons + a warning banner when `is_teacher_access and teacher_department=='SCSHS'`; AND the server routes (add_student_to_class, upload_students) return 403/redirect for that same condition. Department-isolated: other schools' teachers still upload/add normally. teacher_department defaults to 'SCSHS' when unset.
 - Any new detailed student page (e.g. कौशल्य) MUST reuse the same auth gate as `/school-reports/students` (require `teacher_logged_in` + teacher_dept == current_dept) and take the department strictly from the session — never default to a real dept like 'SCSHS', or it leaks fee/mobile data to unauthenticated access.
 
 ## Test gotcha
