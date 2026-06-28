@@ -3748,6 +3748,20 @@ def start_fee_app():
         return {"status": "error", "message": str(e)}
 
 # School Report System Routes
+@app.route('/school-reports/logout')
+def school_reports_logout():
+    """Log the teacher out of the School Report System and return to the
+    department page (so they can log in again) instead of dropping out."""
+    dept = (session.get('teacher_department')
+            or session.get('logged_in_department')
+            or 'SCSHS')
+    for _k in ('teacher_logged_in', 'teacher_id', 'teacher_name',
+               'teacher_class', 'teacher_subject', 'teacher_username'):
+        session.pop(_k, None)
+    session.modified = True
+    return redirect(f'/department/{dept}')
+
+
 @app.route('/school-reports/set-year', methods=['GET', 'POST'])
 def school_reports_set_year():
     """Set the active academic year for the School Report System (session-scoped)."""

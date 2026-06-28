@@ -88,8 +88,9 @@
                         {% endfor %}
                     </select>
                 </form>
-                <a href="/{{ teacher_department|default('scshs')|lower }}-dashboard" class="btn btn-sm btn-light fw-bold">
-                    <i class="fas fa-arrow-left"></i> मुख्य पृष्ठ
+                <a href="/school-reports/logout" class="btn btn-sm btn-danger fw-bold"
+                   onclick="return confirm('लॉगआउट करायचे आहे का?');">
+                    <i class="fas fa-sign-out-alt"></i> लॉगआउट
                 </a>
             </div>
         </div>
