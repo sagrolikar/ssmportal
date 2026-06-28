@@ -8,4 +8,5 @@
 - [SANTHA login duplicate fn](santha-login-duplicate-fn.md) — green #32231 checkSanthaTabAccess is the live login; keep the orange duplicate (~#40038) renamed/disabled; rollback does NOT restore code from live.
 - [Report dashboard stat cards](report-dashboard-cards.md) — कौशल्य=SkillStudent(dept); hostel=SCSSV-only JSON (gate it); fee=raw SQL on receipt/fee_payment (institution-wide, no dept key).
 - [Report year scoping](report-year-scoping.md) — School Report 6 tables isolated by academic_year via ONE do_orm_execute listener; default 2026-27 empty, old data=2025-26; raw SQL must add year manually; escape hatch include_all_years=True.
+- [FeeDesk → Portal sync](feedesk-sync.md) — real FeeDesk is a separate repl (Sigma-Fee-Desk), not in-repo; /api/feedesk-sync upserts to विद्यार्थी/कौशल्य, teachers read-only on source='feedesk'.
 - [SANTHA tab white-gap](santha-tab-gap.md) — switch fn deactivates panes via non-existent #santhaTabContent/#santhaSubTabs (no-op) so admin-info pane never hides; 80vh forced empty box was the gap. Safe fix: min-height:auto. Deeper fix touches tab JS (needs OK).
