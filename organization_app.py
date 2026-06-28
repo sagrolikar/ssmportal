@@ -3762,194 +3762,73 @@ def school_reports_set_year():
 
 @app.route('/school-reports')
 def school_reports_dashboard():
-    """School Report System Dashboard - Teacher authenticated access with class filtering"""
-    # Check if teacher is logged in
-    if session.get('teacher_logged_in'):
-        # Teacher access - show only their class data
-        teacher_class = session.get('teacher_class')
-        teacher_name = session.get('teacher_name')
-        teacher_subject = session.get('teacher_subject')
-        
-        # Calculate actual student count for teacher's class from uploaded data
-        actual_student_count = 0
-        if teacher_class:
-            try:
-                import os
-                import json
-                import glob
-                
-                # Parse class and division from teacher_class (e.g., "5th A" -> standard="5th", division="A")
-                class_parts = teacher_class.split(' ')
-                if len(class_parts) >= 2:
-                    standard = class_parts[0]  # "5th"
-                    division = class_parts[1]  # "A"
-                    
-                    # UNIVERSAL FIX: Look for student files in temp_uploads directory (ANY teacher)
-                    temp_dir = 'temp_uploads'
-                    if os.path.exists(temp_dir):
-                        # PRIORITY: Find exact class match (ignore teacher username)
-                        class_patterns = [
-                            os.path.join(temp_dir, f'students_*_{standard}_{division}.json'),
-                            os.path.join(temp_dir, f'students_*_{standard[:-2]}_{division}.json') if standard.endswith('th') else os.path.join(temp_dir, f'students_*_{standard}_{division}.json'),
-                            os.path.join(temp_dir, f'students_*{standard}*{division}*.json'),
-                            os.path.join(temp_dir, f'students_*.json')  # Last resort
-                        ]
-                        
-                        teacher_files = []
-                        for pattern in class_patterns:
-                            files = glob.glob(pattern)
-                            if files:
-                                teacher_files = sorted(files)  # Consistent selection
-                                break
-                        
-                        for teacher_file in teacher_files:
-                            try:
-                                with open(teacher_file, 'r', encoding='utf-8') as f:
-                                    students_data = json.load(f)
-                                    
-                                    # Filter students by class and division
-                                    if isinstance(students_data, list):
-                                        # Handle different standard formats: "5 A", "5th A", etc.
-                                        class_students = []
-                                        for s in students_data:
-                                            student_standard = s.get('standard', '')
-                                            # Check if standard matches in different formats
-                                            # Handle "5 A", "5th A", "5A", "5thA" formats
-                                            std_num = standard.replace('th', '')  # "5th" -> "5"
-                                            if (student_standard == f"{std_num} {division}" or  # "5 A" format
-                                                student_standard == f"{standard} {division}" or  # "5th A" format
-                                                student_standard == f"{std_num}{division}" or    # "5A" format  
-                                                student_standard == f"{standard}{division}" or   # "5thA" format
-                                                (s.get('standard') == standard and s.get('division') == division)):  # separate fields
-                                                class_students.append(s)
-                                        if class_students:
-                                            actual_student_count = max(actual_student_count, len(class_students))
-                                            break  # Found data, no need to check other files
-                            except Exception as e:
-                                print(f"Error reading {teacher_file}: {e}")
-                                continue
-                
-                # Fallback to reasonable estimates if no data found
-                if actual_student_count == 0:
-                    actual_student_count = 25  # Conservative fallback
-                    
-            except Exception as e:
-                print(f"Error calculating student count: {e}")
-                actual_student_count = 25
-        
-        stats = {
-            'total_students': actual_student_count,  # Actual students in teacher's class
-            'total_subjects': 8,
-            'total_exams': 12,
-            'total_results': actual_student_count * 8,  # Results for teacher's class only  
-            'teacher_class': teacher_class,
-            'teacher_name': teacher_name,
-            'teacher_subject': teacher_subject,
-            'class_filter_active': True,
-            'is_teacher_access': True
-        }
-    else:
-        # Regular access or URL parameters
-        teacher_class = request.args.get('teacherClass', '')
-        teacher_name = request.args.get('teacherName', '')
-        
-        if teacher_class:
-            # Class-specific stats from URL
-            # Calculate actual student count for this specific class from uploaded data
-            actual_student_count = 0
-            if teacher_class:
+    """School Report System Dashboard - real, academic-year-scoped statistics."""
+    # School (department) context for strict isolation + teacher badge info.
+    # Default to SCSHS (the report system's primary school) so stats are NEVER
+    # aggregated across departments when no department is set in the session.
+    dept = session.get('teacher_department') or session.get('logged_in_department') or 'SCSHS'
+    teacher_name = session.get('teacher_name') or request.args.get('teacherName') or None
+    teacher_class = session.get('teacher_class') or request.args.get('teacherClass') or None
+    is_teacher_access = bool(session.get('teacher_logged_in'))
+
+    def _scope(model):
+        q = model.query
+        if dept:
+            q = q.filter(model.department == dept)
+        return q
+
+    total_students = 0
+    total_classes = 0
+    total_subjects = 0
+    total_marks = 0
+    students_by_class = {}
+    try:
+        sd_rows = _scope(StudentData).filter(StudentData.is_active == True).all()
+        if is_teacher_access and teacher_class:
+            tc = teacher_class.strip()
+            sd_rows = [r for r in sd_rows if (r.class_name or '').strip() == tc]
+        total_classes = len(sd_rows)
+        for r in sd_rows:
+            cnt = r.total_students or 0
+            if not cnt and r.student_json_data:
                 try:
-                    import os
-                    import json
-                    import glob
-                    
-                    # Parse class and division from teacher_class (e.g., "5th A" -> standard="5th", division="A")
-                    class_parts = teacher_class.split(' ')
-                    if len(class_parts) >= 2:
-                        standard = class_parts[0]  # "5th"
-                        division = class_parts[1]  # "A"
-                        
-                        # UNIVERSAL FIX: Look for student files in temp_uploads directory (ANY teacher)
-                        temp_dir = 'temp_uploads'
-                        if os.path.exists(temp_dir):
-                            # PRIORITY: Find exact class match (ignore teacher username)
-                            class_patterns = [
-                                os.path.join(temp_dir, f'students_*_{standard}_{division}.json'),
-                                os.path.join(temp_dir, f'students_*_{standard[:-2]}_{division}.json') if standard.endswith('th') else os.path.join(temp_dir, f'students_*_{standard}_{division}.json'),
-                                os.path.join(temp_dir, f'students_*{standard}*{division}*.json'),
-                                os.path.join(temp_dir, f'students_*.json')  # Last resort
-                            ]
-                            
-                            teacher_files = []
-                            for pattern in class_patterns:
-                                files = glob.glob(pattern)
-                                if files:
-                                    teacher_files = sorted(files)  # Consistent selection
-                                    break
-                            
-                            for teacher_file in teacher_files:
-                                try:
-                                    with open(teacher_file, 'r', encoding='utf-8') as f:
-                                        students_data = json.load(f)
-                                        
-                                        # Filter students by class and division
-                                        if isinstance(students_data, list):
-                                            # Handle different standard formats: "5 A", "5th A", etc.
-                                            class_students = []
-                                            for s in students_data:
-                                                student_standard = s.get('standard', '')
-                                                # Check if standard matches in different formats
-                                                # Handle "5 A", "5th A", "5A", "5thA" formats
-                                                std_num = standard.replace('th', '')  # "5th" -> "5"
-                                                if (student_standard == f"{std_num} {division}" or  # "5 A" format
-                                                    student_standard == f"{standard} {division}" or  # "5th A" format
-                                                    student_standard == f"{std_num}{division}" or    # "5A" format  
-                                                    student_standard == f"{standard}{division}" or   # "5thA" format
-                                                    (s.get('standard') == standard and s.get('division') == division)):  # separate fields
-                                                    class_students.append(s)
-                                            if class_students:
-                                                actual_student_count = max(actual_student_count, len(class_students))
-                                                break  # Found data, no need to check other files
-                                except Exception as e:
-                                    print(f"Error reading {teacher_file}: {e}")
-                                    continue
-                    
-                    # Fallback to reasonable estimates if no data found
-                    if actual_student_count == 0:
-                        actual_student_count = 25  # Conservative fallback
-                        
-                except Exception as e:
-                    print(f"Error calculating student count: {e}")
-                    actual_student_count = 25
-            
-            stats = {
-                'total_students': actual_student_count,
-                'total_subjects': 8,
-                'total_exams': 12,
-                'total_results': actual_student_count * 8,
-                'teacher_class': teacher_class,
-                'teacher_name': teacher_name,
-                'class_filter_active': True,
-                'is_teacher_access': False
-            }
-        else:
-            # General stats for admin/full access
-            stats = {
-                'total_students': 156,
-                'total_subjects': 8,
-                'total_exams': 12,
-                'total_results': 1248,
-                'teacher_class': None,
-                'teacher_name': None,
-                'class_filter_active': False,
-                'is_teacher_access': False
-            }
-    
-    return render_template('report_dashboard.html', 
+                    cnt = len(json.loads(r.student_json_data))
+                except Exception:
+                    cnt = 0
+            total_students += cnt
+            key = (r.class_name or f"{r.standard} {r.division}").strip()
+            students_by_class[key] = students_by_class.get(key, 0) + cnt
+        subj_rows = _scope(Subject).filter(Subject.is_active == True).all()
+        total_subjects = len(set(s.name for s in subj_rows if s.name))
+        for _mm in (GhatakMarks, FirstTermMarks, SecondTermMarks, AkarikSankalitMarks):
+            total_marks += _scope(_mm).count()
+    except Exception as e:
+        print(f"Dashboard stats error: {e}")
+
+    chart_items = sorted(students_by_class.items(), key=lambda kv: kv[0])
+    chart_labels = [k for k, _v in chart_items]
+    chart_values = [v for _k, v in chart_items]
+
+    stats = {
+        'total_students': total_students,
+        'total_subjects': total_subjects,
+        'total_classes': total_classes,
+        'total_marks': total_marks,
+        'total_exams': total_marks,
+        'total_results': total_marks,
+        'teacher_class': teacher_class,
+        'teacher_name': teacher_name,
+        'is_teacher_access': is_teacher_access,
+        'class_filter_active': bool(teacher_class),
+    }
+    return render_template('report_dashboard.html',
                          stats=stats,
+                         chart_labels=chart_labels,
+                         chart_values=chart_values,
                          report_year=cur_report_year(),
                          report_years=REPORT_YEARS,
-                         teacher_department=session.get('teacher_department', 'SCSHS'))
+                         teacher_department=dept or 'SCSHS')
+
 
 @app.route('/school-reports/students')
 def school_report_students():

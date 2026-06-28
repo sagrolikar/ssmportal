@@ -37,3 +37,12 @@ different year (matches the user's absolute no-data-loss rule) — including bul
   to all templates for the dropdown.
 - Migration + model columns + listener all live near the top/model section of
   organization_app.py and run idempotently at startup (dev now, prod on deploy).
+
+## Dashboard stats are department-scoped too (not just year)
+The `/school-reports` dashboard (`school_reports_dashboard`) computes REAL stats
+(total students/classes/subjects/marks + per-class chart) via year-scoped ORM
+queries, but also filters by department. **Decision:** `dept` defaults to
+`'SCSHS'` when no department is in the session, so stats are NEVER aggregated
+across all schools (which would leak cross-department counts). **Why:** without
+the default, `_scope()` ran unfiltered and summed every school together. The
+report system is SCSHS-primary, matching the `default='SCSHS'` on the models.

@@ -16,118 +16,212 @@
             background: linear-gradient(135deg, #4a90e2 0%, #f5f7fa 50%, #2c3e50 100%);
             min-height: 100vh;
         }
-        
         .navbar-custom {
             background: linear-gradient(135deg, #4a90e2, #2c3e50);
             box-shadow: 0 4px 20px rgba(0,0,0,0.1);
         }
-        
-        .stats-card {
-            background: rgba(255, 255, 255, 0.95);
+        .system-card {
+            background: #fff;
             border-radius: 15px;
-            box-shadow: 0 8px 25px rgba(0,0,0,0.1);
-            transition: all 0.3s ease;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.08);
             border: none;
         }
-        
-        .stats-card:hover {
-            transform: translateY(-5px);
-            box-shadow: 0 15px 35px rgba(0,0,0,0.2);
+        .stat-tile {
+            background: #fff;
+            border-radius: 14px;
+            box-shadow: 0 6px 20px rgba(0,0,0,0.08);
+            transition: all 0.25s ease;
         }
-        
+        .stat-tile:hover { transform: translateY(-4px); box-shadow: 0 12px 30px rgba(0,0,0,0.15); }
         .content-card {
-            background: rgba(255,255,255,0.95);
+            background: rgba(255,255,255,0.97);
             border-radius: 15px;
             box-shadow: 0 8px 25px rgba(0,0,0,0.1);
             border: none;
+        }
+        /* Sidebar */
+        .sb-header {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: #fff;
+            border-radius: 15px 15px 0 0;
+        }
+        .sb-link {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 16px;
+            color: #2c3e50;
+            text-decoration: none;
+            font-weight: 500;
+            border: none;
+            background: transparent;
+            width: 100%;
+            text-align: start;
+            transition: background 0.2s ease, color 0.2s ease;
+        }
+        .sb-link i { width: 20px; text-align: center; color: #667eea; }
+        .sb-link:hover { background: #f1f3ff; color: #4a3aff; }
+        .sb-link.active { background: linear-gradient(135deg, #667eea, #764ba2); color: #fff; }
+        .sb-link.active i { color: #fff; }
+        .accordion-button { font-weight: 600; padding: 12px 16px; }
+        .accordion-button:not(.collapsed) { background: #eef0ff; color: #4a3aff; }
+        .accordion-button:focus { box-shadow: none; }
+        .accordion-body { padding: 4px 0; }
+        @media (max-width: 991px) {
+            .sidebar-col { margin-bottom: 1rem; }
         }
     </style>
 </head>
 <body>
-    <!-- Navigation -->
+    <!-- Top Navigation -->
     <nav class="navbar navbar-expand-lg navbar-custom mb-4">
-        <div class="container">
+        <div class="container-fluid px-4">
             <a class="navbar-brand fw-bold text-white" href="{{ url_for('school_reports_dashboard') }}">
                 <i class="fas fa-chart-line"></i> School Report System
             </a>
-            
-            <div class="navbar-nav ms-auto">
-                {% if stats.class_filter_active %}
-                <a href="{{ url_for('school_report_students', teacherClass=stats.teacher_class, teacherName=stats.teacher_name) }}" class="nav-link text-white">
-                    <i class="fas fa-users"></i> Students ({{ stats.teacher_class }})
-                </a>
-                <a href="{{ url_for('school_report_subjects') }}" class="nav-link text-white">
-                    <i class="fas fa-book"></i> Subjects
-                </a>
-                <a href="{{ url_for('school_report_exams') }}" class="nav-link text-white">
-                    <i class="fas fa-clipboard-list"></i> Exams
-                </a>
-                <a href="{{ url_for('result_entry', teacherClass=stats.teacher_class, teacherName=stats.teacher_name) }}" class="nav-link text-white">
-                    <i class="fas fa-edit"></i> Result Entry ({{ stats.teacher_class }})
-                </a>
-                <a href="{{ url_for('school_report_analytics') }}" class="nav-link text-white">
-                    <i class="fas fa-chart-bar"></i> Analytics
-                </a>
-                {% else %}
-                <a href="{{ url_for('school_report_students') }}" class="nav-link text-white">
-                    <i class="fas fa-users"></i> Students
-                </a>
-                <a href="{{ url_for('school_report_subjects') }}" class="nav-link text-white">
-                    <i class="fas fa-book"></i> Subjects
-                </a>
-                <a href="{{ url_for('school_report_exams') }}" class="nav-link text-white">
-                    <i class="fas fa-clipboard-list"></i> Exams
-                </a>
-                <a href="{{ url_for('result_entry') }}" class="nav-link text-white">
-                    <i class="fas fa-edit"></i> Result Entry
-                </a>
-                <a href="{{ url_for('school_report_analytics') }}" class="nav-link text-white">
-                    <i class="fas fa-chart-bar"></i> Analytics
-                </a>
-                {% endif %}
-                <a href="{{ url_for('class_profile') }}" class="nav-link text-white">
-                    <i class="fas fa-user-cog"></i> Profile
-                </a>
-                <a href="/{{ teacher_department|default('scshs')|lower }}-dashboard" class="nav-link text-white">
-                    <i class="fas fa-arrow-left"></i> Back to Org
+            <div class="d-flex align-items-center gap-2">
+                <form method="POST" action="/school-reports/set-year" class="d-flex align-items-center">
+                    <i class="fas fa-calendar-alt text-white me-1"></i>
+                    <select name="report_year" class="form-select form-select-sm" style="width:auto;" onchange="this.form.submit()" title="शैक्षणिक वर्ष">
+                        {% for y in report_years %}
+                        <option value="{{ y }}" {% if y == report_year %}selected{% endif %}>{{ y }}</option>
+                        {% endfor %}
+                    </select>
+                </form>
+                <a href="/{{ teacher_department|default('scshs')|lower }}-dashboard" class="btn btn-sm btn-light fw-bold">
+                    <i class="fas fa-arrow-left"></i> मुख्य पृष्ठ
                 </a>
             </div>
         </div>
     </nav>
 
-    <div class="container">
-        <!-- Welcome Header with Teacher Info -->
-        <div class="content-card p-4 mb-4">
-            <div class="row align-items-center">
-                <div class="col-md-8">
-                    <h2>स्वागत आहे, School Report System</h2>
-                    <p class="text-muted mb-2">शिक्षण विभाग - विद्यार्थी कामगिरी व्यवस्थापन</p>
-                    <form method="POST" action="/school-reports/set-year" class="d-flex align-items-center gap-2">
-                        <label class="fw-bold mb-0"><i class="fas fa-calendar-alt me-1 text-primary"></i>शैक्षणिक वर्ष:</label>
-                        <select name="report_year" class="form-select form-select-sm w-auto" onchange="this.form.submit()">
-                            {% for y in report_years %}
-                            <option value="{{ y }}" {% if y == report_year %}selected{% endif %}>{{ y }}</option>
-                            {% endfor %}
-                        </select>
-                        <noscript><button type="submit" class="btn btn-sm btn-primary">बदला</button></noscript>
-                    </form>
-                </div>
-                
-                {% if stats.is_teacher_access and stats.teacher_name %}
-                <div class="col-md-4">
-                    <div class="text-end">
-                        <div class="d-inline-flex flex-column align-items-end gap-1">
-                            <!-- Teacher Name -->
-                            <div class="badge bg-primary px-3 py-2 fs-6 d-flex align-items-center">
-                                <i class="fas fa-user-tie me-2"></i>
-                                <div>
-                                    <small class="d-block text-white-50" style="font-size: 0.7em;">शिक्षक</small>
-                                    <strong>{{ stats.teacher_name }}</strong>
+    <div class="container-fluid px-4">
+        <div class="row g-3">
+            <!-- ================= SIDEBAR ================= -->
+            <div class="col-lg-3 sidebar-col">
+                <div class="system-card p-0">
+                    <div class="sb-header p-3">
+                        <h5 class="mb-0"><i class="fas fa-graduation-cap me-2"></i>शिक्षण विभाग</h5>
+                        <small class="text-white-50">मेनू</small>
+                    </div>
+
+                    <!-- Dashboard -->
+                    <a href="{{ url_for('school_reports_dashboard') }}" class="sb-link active">
+                        <i class="fas fa-tachometer-alt"></i> डॅशबोर्ड
+                    </a>
+
+                    <div class="accordion accordion-flush" id="reportMenu">
+                        <!-- विद्यार्थी व्यवस्थापन -->
+                        <div class="accordion-item">
+                            <h2 class="accordion-header">
+                                <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#grpStudents">
+                                    <i class="fas fa-users me-2 text-primary"></i> विद्यार्थी व्यवस्थापन
+                                </button>
+                            </h2>
+                            <div id="grpStudents" class="accordion-collapse collapse" data-bs-parent="#reportMenu">
+                                <div class="accordion-body">
+                                    <a href="{{ url_for('school_report_students') }}" class="sb-link"><i class="fas fa-user-graduate"></i> विद्यार्थी यादी</a>
+                                    <a href="/school-reports/student-id-card" class="sb-link"><i class="fas fa-id-card"></i> Student ID कार्ड</a>
+                                    <a href="/school-reports/hostel-students" class="sb-link"><i class="fas fa-home"></i> वसतिगृह विद्यार्थी</a>
+                                    <a href="/school-reports/other-village-students" class="sb-link"><i class="fas fa-map-marker-alt"></i> इतर गावतील विद्यार्थी</a>
+                                    <a href="/school-reports/ebc-holders" class="sb-link"><i class="fas fa-certificate"></i> EBC धारक</a>
                                 </div>
                             </div>
-                            
-                            <!-- Class & Division -->
-                            <div class="d-flex gap-2">
+                        </div>
+
+                        <!-- गुण व परीक्षा -->
+                        <div class="accordion-item">
+                            <h2 class="accordion-header">
+                                <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#grpMarks">
+                                    <i class="fas fa-edit me-2 text-warning"></i> गुण व परीक्षा
+                                </button>
+                            </h2>
+                            <div id="grpMarks" class="accordion-collapse collapse" data-bs-parent="#reportMenu">
+                                <div class="accordion-body">
+                                    <a href="{{ url_for('result_entry') }}" class="sb-link"><i class="fas fa-pen"></i> गुण भरा</a>
+                                    <a href="{{ url_for('school_report_subjects') }}" class="sb-link"><i class="fas fa-book"></i> विषय व्यवस्थापन</a>
+                                    <a href="{{ url_for('school_report_exams') }}" class="sb-link"><i class="fas fa-clipboard-list"></i> परीक्षा</a>
+                                    <a href="/school-reports/pat-exam" class="sb-link"><i class="fas fa-clipboard-check"></i> PAT Exam</a>
+                                    <a href="/school-reports/ahwal" class="sb-link"><i class="fas fa-print"></i> निकाल प्रिंट</a>
+                                    <a href="/school-reports/varnanatmak-nondi" class="sb-link"><i class="fas fa-pen-fancy"></i> वर्णनात्मक नोंदी</a>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- विश्लेषण व अहवाल -->
+                        <div class="accordion-item">
+                            <h2 class="accordion-header">
+                                <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#grpReports">
+                                    <i class="fas fa-chart-bar me-2 text-info"></i> विश्लेषण व अहवाल
+                                </button>
+                            </h2>
+                            <div id="grpReports" class="accordion-collapse collapse" data-bs-parent="#reportMenu">
+                                <div class="accordion-body">
+                                    <a href="{{ url_for('school_report_analytics') }}" class="sb-link"><i class="fas fa-chart-pie"></i> विश्लेषण</a>
+                                    <a href="{{ url_for('class_profile') }}" class="sb-link"><i class="fas fa-user-cog"></i> प्रोफाईल</a>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- फी व योजना -->
+                        <div class="accordion-item">
+                            <h2 class="accordion-header">
+                                <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#grpFee">
+                                    <i class="fas fa-money-bill-wave me-2 text-success"></i> फी व योजना
+                                </button>
+                            </h2>
+                            <div id="grpFee" class="accordion-collapse collapse" data-bs-parent="#reportMenu">
+                                <div class="accordion-body">
+                                    <a href="/school-reports/student-fee" class="sb-link"><i class="fas fa-money-bill"></i> Student Fee</a>
+                                    <a href="/school-reports/scholarship" class="sb-link"><i class="fas fa-graduation-cap"></i> शिष्यवृत्ती</a>
+                                    <a href="/school-reports/kaushlya" class="sb-link"><i class="fas fa-tools"></i> कौशल्य (Kaushlya)</a>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- साधने -->
+                        <div class="accordion-item">
+                            <h2 class="accordion-header">
+                                <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#grpTools">
+                                    <i class="fas fa-toolbox me-2 text-secondary"></i> साधने
+                                </button>
+                            </h2>
+                            <div id="grpTools" class="accordion-collapse collapse" data-bs-parent="#reportMenu">
+                                <div class="accordion-body">
+                                    <button type="button" onclick="backupMarks()" class="sb-link"><i class="fas fa-download"></i> Marks Backup</button>
+                                    <button type="button" onclick="showRestoreDialog()" class="sb-link"><i class="fas fa-upload"></i> Marks Restore</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <a href="/{{ teacher_department|default('scshs')|lower }}-dashboard" class="sb-link" style="border-top:1px solid #eee;">
+                        <i class="fas fa-arrow-left"></i> मुख्य पृष्ठावर परत
+                    </a>
+                </div>
+            </div>
+
+            <!-- ================= MAIN CONTENT ================= -->
+            <div class="col-lg-9">
+                <!-- Welcome header -->
+                <div class="content-card p-4 mb-3">
+                    <div class="row align-items-center">
+                        <div class="col-md-8">
+                            <h3 class="mb-1">स्वागत आहे, School Report System</h3>
+                            <p class="text-muted mb-0">शिक्षण विभाग - विद्यार्थी कामगिरी व्यवस्थापन
+                                <span class="badge bg-primary ms-2"><i class="fas fa-calendar-alt me-1"></i>{{ report_year }}</span>
+                            </p>
+                        </div>
+                        {% if stats.is_teacher_access and stats.teacher_name %}
+                        <div class="col-md-4 text-md-end mt-3 mt-md-0">
+                            <div class="d-inline-flex flex-column align-items-md-end gap-1">
+                                <div class="badge bg-primary px-3 py-2 fs-6 d-flex align-items-center">
+                                    <i class="fas fa-user-tie me-2"></i>
+                                    <div>
+                                        <small class="d-block text-white-50" style="font-size: 0.7em;">शिक्षक</small>
+                                        <strong>{{ stats.teacher_name }}</strong>
+                                    </div>
+                                </div>
                                 <div class="badge bg-success px-3 py-2 fs-6 d-flex align-items-center">
                                     <i class="fas fa-chalkboard me-2"></i>
                                     <div>
@@ -135,240 +229,187 @@
                                         <strong>{{ stats.teacher_class or 'N/A' }}</strong>
                                     </div>
                                 </div>
-                                
-                                <div class="badge bg-warning px-3 py-2 fs-6 d-flex align-items-center">
-                                    <i class="fas fa-layer-group me-2"></i>
-                                    <div>
-                                        <small class="d-block text-white-50" style="font-size: 0.7em;">गट</small>
-                                        <strong>A</strong>
-                                    </div>
-                                </div>
                             </div>
                         </div>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <!-- Stat tiles -->
+                <div class="row g-3 mb-3">
+                    <div class="col-6 col-md-3">
+                        <div class="stat-tile p-3 d-flex justify-content-between align-items-center" style="border-left:4px solid #4e73df;">
+                            <div>
+                                <div class="text-muted small">एकूण विद्यार्थी</div>
+                                <h3 class="mb-0">{{ stats.total_students }}</h3>
+                            </div>
+                            <i class="fas fa-user-graduate fa-2x" style="color:#4e73df;opacity:.35;"></i>
+                        </div>
+                    </div>
+                    <div class="col-6 col-md-3">
+                        <div class="stat-tile p-3 d-flex justify-content-between align-items-center" style="border-left:4px solid #1cc88a;">
+                            <div>
+                                <div class="text-muted small">एकूण वर्ग</div>
+                                <h3 class="mb-0">{{ stats.total_classes }}</h3>
+                            </div>
+                            <i class="fas fa-chalkboard fa-2x" style="color:#1cc88a;opacity:.35;"></i>
+                        </div>
+                    </div>
+                    <div class="col-6 col-md-3">
+                        <div class="stat-tile p-3 d-flex justify-content-between align-items-center" style="border-left:4px solid #36b9cc;">
+                            <div>
+                                <div class="text-muted small">एकूण विषय</div>
+                                <h3 class="mb-0">{{ stats.total_subjects }}</h3>
+                            </div>
+                            <i class="fas fa-book fa-2x" style="color:#36b9cc;opacity:.35;"></i>
+                        </div>
+                    </div>
+                    <div class="col-6 col-md-3">
+                        <div class="stat-tile p-3 d-flex justify-content-between align-items-center" style="border-left:4px solid #f6c23e;">
+                            <div>
+                                <div class="text-muted small">एकूण गुणनोंदी</div>
+                                <h3 class="mb-0">{{ stats.total_marks }}</h3>
+                            </div>
+                            <i class="fas fa-clipboard-list fa-2x" style="color:#f6c23e;opacity:.35;"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Charts -->
+                <div class="row g-3 mb-3">
+                    <div class="col-md-7">
+                        <div class="system-card p-3 h-100">
+                            <h6 class="mb-3"><i class="fas fa-chart-bar text-primary me-2"></i>वर्गनिहाय विद्यार्थी संख्या</h6>
+                            <div style="position:relative;height:300px;">
+                                <canvas id="classChart"></canvas>
+                            </div>
+                            <p id="noChartData" class="text-muted text-center mt-3 d-none">
+                                <i class="fas fa-info-circle me-1"></i>या वर्षासाठी अद्याप कोणतीही माहिती नाही.
+                            </p>
+                        </div>
+                    </div>
+                    <div class="col-md-5">
+                        <div class="system-card p-3 h-100">
+                            <h6 class="mb-3"><i class="fas fa-chart-pie text-success me-2"></i>एकूण आढावा</h6>
+                            <div style="position:relative;height:300px;">
+                                <canvas id="overviewChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Quick actions (kept for fast access) -->
+                <div class="system-card p-3">
+                    <h6 class="mb-3"><i class="fas fa-bolt text-warning me-2"></i>त्वरित कार्ये</h6>
+                    <div class="row g-2">
+                        <div class="col-6 col-md-3"><a href="{{ url_for('school_report_students') }}" class="btn btn-primary w-100"><i class="fas fa-user-plus"></i> विद्यार्थी</a></div>
+                        <div class="col-6 col-md-3"><a href="{{ url_for('result_entry') }}" class="btn btn-warning w-100"><i class="fas fa-edit"></i> गुण भरा</a></div>
+                        <div class="col-6 col-md-3"><a href="{{ url_for('school_report_analytics') }}" class="btn btn-info w-100 text-white"><i class="fas fa-chart-pie"></i> विश्लेषण</a></div>
+                        <div class="col-6 col-md-3"><a href="/school-reports/ahwal" class="btn btn-dark w-100"><i class="fas fa-print"></i> निकाल प्रिंट</a></div>
+                        <div class="col-6 col-md-3"><a href="/school-reports/student-fee" class="btn w-100 text-white" style="background:linear-gradient(135deg,#28a745,#20c997);"><i class="fas fa-money-bill"></i> Student Fee</a></div>
+                        <div class="col-6 col-md-3"><a href="/school-reports/pat-exam" class="btn w-100 text-white" style="background:linear-gradient(135deg,#17a2b8,#6610f2);"><i class="fas fa-clipboard-check"></i> PAT Exam</a></div>
+                        <div class="col-6 col-md-3"><a href="/school-reports/scholarship" class="btn w-100 text-white" style="background:linear-gradient(135deg,#ffc107,#fd7e14);"><i class="fas fa-graduation-cap"></i> शिष्यवृत्ती</a></div>
+                        <div class="col-6 col-md-3"><a href="/school-reports/kaushlya" class="btn w-100 text-white" style="background:linear-gradient(135deg,#fd7e14,#e83e8c);"><i class="fas fa-tools"></i> Kaushlya</a></div>
+                    </div>
+                </div>
+
+                {% if recent_results %}
+                <div class="system-card p-3 mt-3">
+                    <h6 class="mb-3"><i class="fas fa-clock me-2"></i>अलीकडील निकाल</h6>
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead><tr><th>विद्यार्थी</th><th>विषय</th><th>परीक्षा</th><th>मिळालेले गुण</th><th>एकूण गुण</th><th>ग्रेड</th><th>दिनांक</th></tr></thead>
+                            <tbody>
+                                {% for result in recent_results %}
+                                <tr>
+                                    <td>{{ result.student.name }}</td>
+                                    <td>{{ result.subject.name }}</td>
+                                    <td>{{ result.exam.name }}</td>
+                                    <td>{{ result.marks_obtained }}</td>
+                                    <td>{{ result.max_marks }}</td>
+                                    <td><span class="badge bg-{{ 'success' if (result.marks_obtained/result.max_marks*100) >= 60 else 'warning' if (result.marks_obtained/result.max_marks*100) >= 35 else 'danger' }}">{{ result.grade or 'N/A' }}</span></td>
+                                    <td>{{ result.created_at.strftime('%d/%m/%Y') }}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
                     </div>
                 </div>
                 {% endif %}
             </div>
         </div>
-
-        <!-- Statistics Cards -->
-        <div class="row mb-4">
-            <div class="col-md-3">
-                <div class="stats-card p-4 text-center">
-                    <i class="fas fa-users fa-3x text-primary mb-3"></i>
-                    <h3 class="text-primary">{{ stats.total_students }}</h3>
-                    <p class="text-muted mb-0">एकूण विद्यार्थी</p>
-                </div>
-            </div>
-            <div class="col-md-3">
-                <div class="stats-card p-4 text-center">
-                    <i class="fas fa-book fa-3x text-success mb-3"></i>
-                    <h3 class="text-success">{{ stats.total_subjects }}</h3>
-                    <p class="text-muted mb-0">एकूण विषय</p>
-                </div>
-            </div>
-            <div class="col-md-3">
-                <div class="stats-card p-4 text-center">
-                    <i class="fas fa-clipboard-list fa-3x text-warning mb-3"></i>
-                    <h3 class="text-warning">{{ stats.total_exams }}</h3>
-                    <p class="text-muted mb-0">एकूण परीक्षा</p>
-                </div>
-            </div>
-            <div class="col-md-3">
-                <div class="stats-card p-4 text-center">
-                    <i class="fas fa-chart-bar fa-3x text-info mb-3"></i>
-                    <h3 class="text-info">{{ stats.total_results }}</h3>
-                    <p class="text-muted mb-0">एकूण निकाल</p>
-                </div>
-            </div>
-        </div>
-
-        <!-- Quick Actions -->
-        <div class="content-card p-4 mb-4">
-            <h5><i class="fas fa-bolt"></i> त्वरित कार्ये</h5>
-            <div class="row">
-                <div class="col-md-2">
-                    <a href="{{ url_for('school_report_students') }}" class="btn btn-primary w-100 mb-2">
-                        <i class="fas fa-user-plus"></i> विद्यार्थी
-                    </a>
-                </div>
-                <div class="col-md-2">
-                    <a href="{{ url_for('result_entry') }}" class="btn btn-warning w-100 mb-2">
-                        <i class="fas fa-edit"></i> गुण भरा
-                    </a>
-                </div>
-                <div class="col-md-2">
-                    <a href="{{ url_for('school_report_analytics') }}" class="btn btn-secondary w-100 mb-2">
-                        <i class="fas fa-chart-pie"></i> विश्लेषण
-                    </a>
-                </div>
-                <div class="col-md-2">
-                    <a href="/school-reports/ahwal" class="btn btn-dark w-100 mb-2">
-                        <i class="fas fa-print"></i> निकाल प्रिंट
-                    </a>
-                </div>
-                <div class="col-md-2">
-                    <a href="/school-reports/student-fee" class="btn w-100 mb-2" style="background: linear-gradient(135deg, #28a745, #20c997); color: white;">
-                        <i class="fas fa-money-bill"></i> Student Fee
-                    </a>
-                </div>
-                <div class="col-md-2">
-                    <a href="/school-reports/pat-exam" class="btn w-100 mb-2" style="background: linear-gradient(135deg, #17a2b8, #6610f2); color: white;">
-                        <i class="fas fa-clipboard-check"></i> PAT Exam
-                    </a>
-                </div>
-            </div>
-            <div class="row">
-                <div class="col-md-2">
-                    <a href="/school-reports/kaushlya" class="btn w-100 mb-2" style="background: linear-gradient(135deg, #fd7e14, #e83e8c); color: white;">
-                        <i class="fas fa-tools"></i> Kaushlya
-                    </a>
-                </div>
-                <div class="col-md-2">
-                    <a href="/school-reports/student-id-card" class="btn w-100 mb-2" style="background: linear-gradient(135deg, #6f42c1, #e83e8c); color: white;">
-                        <i class="fas fa-id-card"></i> Student ID
-                    </a>
-                </div>
-                <div class="col-md-2">
-                    <a href="/school-reports/exams" class="btn w-100 mb-2" style="background: linear-gradient(135deg, #dc3545, #fd7e14); color: white;">
-                        <i class="fas fa-file-alt"></i> Exams
-                    </a>
-                </div>
-                <div class="col-md-2">
-                    <button onclick="backupMarks()" class="btn btn-warning w-100 mb-2">
-                        <i class="fas fa-download"></i> Marks Backup
-                    </button>
-                </div>
-                <div class="col-md-2">
-                    <button onclick="showRestoreDialog()" class="btn btn-info w-100 mb-2">
-                        <i class="fas fa-upload"></i> Marks Restore
-                    </button>
-                </div>
-                <div class="col-md-2">
-                    <a href="/school-reports/scholarship" class="btn w-100 mb-2" style="background: linear-gradient(135deg, #ffc107, #fd7e14); color: white;">
-                        <i class="fas fa-graduation-cap"></i> शिष्यवृत्ती
-                    </a>
-                </div>
-                <div class="col-md-2">
-                    <a href="/school-reports/hostel-students" class="btn w-100 mb-2" style="background: linear-gradient(135deg, #6c757d, #495057); color: white;">
-                        <i class="fas fa-home"></i> वसतिगृह विद्यार्थी
-                    </a>
-                </div>
-                <div class="col-md-2">
-                    <a href="/school-reports/other-village-students" class="btn w-100 mb-2" style="background: linear-gradient(135deg, #198754, #20c997); color: white;">
-                        <i class="fas fa-map-marker-alt"></i> इतर गावतील विद्यार्थी
-                    </a>
-                </div>
-            </div>
-            <div class="row">
-                <div class="col-md-2">
-                    <a href="/school-reports/ebc-holders" class="btn w-100 mb-2" style="background: linear-gradient(135deg, #0d6efd, #6610f2); color: white;">
-                        <i class="fas fa-certificate"></i> EBC धारक
-                    </a>
-                </div>
-                <div class="col-md-2">
-                    <a href="/school-reports/varnanatmak-nondi" class="btn w-100 mb-2" style="background: linear-gradient(135deg, #9c27b0, #e91e63); color: white;">
-                        <i class="fas fa-pen-fancy"></i> वर्णनात्मक नोंदी
-                    </a>
-                </div>
-            </div>
-        </div>
-
-        <!-- Recent Results -->
-        {% if recent_results %}
-        <div class="content-card p-4">
-            <h5><i class="fas fa-clock"></i> अलीकडील निकाल</h5>
-            <div class="table-responsive">
-                <table class="table table-hover">
-                    <thead>
-                        <tr>
-                            <th>विद्यार्थी</th>
-                            <th>विषय</th>
-                            <th>परीक्षा</th>
-                            <th>मिळालेले गुण</th>
-                            <th>एकूण गुण</th>
-                            <th>ग्रेड</th>
-                            <th>दिनांक</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for result in recent_results %}
-                        <tr>
-                            <td>{{ result.student.name }}</td>
-                            <td>{{ result.subject.name }}</td>
-                            <td>{{ result.exam.name }}</td>
-                            <td>{{ result.marks_obtained }}</td>
-                            <td>{{ result.max_marks }}</td>
-                            <td>
-                                <span class="badge bg-{{ 'success' if (result.marks_obtained/result.max_marks*100) >= 60 else 'warning' if (result.marks_obtained/result.max_marks*100) >= 35 else 'danger' }}">
-                                    {{ result.grade or 'N/A' }}
-                                </span>
-                            </td>
-                            <td>{{ result.created_at.strftime('%d/%m/%Y') }}</td>
-                        </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-            </div>
-        </div>
-        {% endif %}
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-    
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+
     <script>
-        // Backup and Restore Functions
+        // ===== Charts =====
+        const classLabels = {{ chart_labels|tojson }};
+        const classValues = {{ chart_values|tojson }};
+
+        document.addEventListener('DOMContentLoaded', function () {
+            const hasData = classLabels.length > 0 && classValues.some(v => v > 0);
+            if (!hasData) {
+                document.getElementById('noChartData').classList.remove('d-none');
+            } else {
+                new Chart(document.getElementById('classChart'), {
+                    type: 'bar',
+                    data: {
+                        labels: classLabels,
+                        datasets: [{
+                            label: 'विद्यार्थी',
+                            data: classValues,
+                            backgroundColor: '#4e73df',
+                            borderRadius: 6
+                        }]
+                    },
+                    options: {
+                        responsive: true, maintainAspectRatio: false,
+                        plugins: { legend: { display: false } },
+                        scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }
+                    }
+                });
+            }
+
+            // Overview doughnut
+            new Chart(document.getElementById('overviewChart'), {
+                type: 'doughnut',
+                data: {
+                    labels: ['विद्यार्थी', 'विषय', 'गुणनोंदी'],
+                    datasets: [{
+                        data: [{{ stats.total_students }}, {{ stats.total_subjects }}, {{ stats.total_marks }}],
+                        backgroundColor: ['#4e73df', '#36b9cc', '#f6c23e']
+                    }]
+                },
+                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
+            });
+        });
+
+        // ===== Backup and Restore (unchanged) =====
         function backupMarks() {
-            // Show loading message
-            Swal.fire({
-                title: 'Backup तयार करत आहे...',
-                text: 'कृपया थांबा',
-                allowOutsideClick: false,
-                showConfirmButton: false,
-                willOpen: () => {
-                    Swal.showLoading();
-                }
-            });
-            
-            fetch('/api/backup-marks', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json'
-                }
-            })
-            .then(response => response.blob())
-            .then(blob => {
-                // Create download link
-                const url = window.URL.createObjectURL(blob);
-                const a = document.createElement('a');
-                a.style.display = 'none';
-                a.href = url;
-                // Create filename with date
-                const date = new Date().toISOString().split('T')[0];
-                a.download = `marks_backup_${date}.json`;
-                document.body.appendChild(a);
-                a.click();
-                window.URL.revokeObjectURL(url);
-                
-                Swal.fire({
-                    icon: 'success',
-                    title: 'Backup Successful!',
-                    text: 'सर्व marks चा backup download झाला आहे',
-                    confirmButtonColor: '#28a745'
+            Swal.fire({ title: 'Backup तयार करत आहे...', text: 'कृपया थांबा', allowOutsideClick: false, showConfirmButton: false, willOpen: () => { Swal.showLoading(); } });
+            fetch('/api/backup-marks', { method: 'POST', headers: { 'Content-Type': 'application/json' } })
+                .then(response => response.blob())
+                .then(blob => {
+                    const url = window.URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.style.display = 'none';
+                    a.href = url;
+                    const date = new Date().toISOString().split('T')[0];
+                    a.download = `marks_backup_${date}.json`;
+                    document.body.appendChild(a);
+                    a.click();
+                    window.URL.revokeObjectURL(url);
+                    Swal.fire({ icon: 'success', title: 'Backup Successful!', text: 'सर्व marks चा backup download झाला आहे', confirmButtonColor: '#28a745' });
+                })
+                .catch(error => {
+                    console.error('Backup error:', error);
+                    Swal.fire({ icon: 'error', title: 'Backup Failed', text: 'Backup तयार करताना error आली: ' + error, confirmButtonColor: '#dc3545' });
                 });
-            })
-            .catch(error => {
-                console.error('Backup error:', error);
-                Swal.fire({
-                    icon: 'error',
-                    title: 'Backup Failed',
-                    text: 'Backup तयार करताना error आली: ' + error,
-                    confirmButtonColor: '#dc3545'
-                });
-            });
         }
-        
+
         function showRestoreDialog() {
             Swal.fire({
                 title: 'Marks Restore करा',
@@ -377,89 +418,40 @@
                         <p class="text-warning"><i class="fas fa-exclamation-triangle"></i> <strong>सावधान:</strong> Restore केल्यावर सध्याचे सर्व marks replace होतील!</p>
                         <label class="form-label">Backup File निवडा:</label>
                         <input type="file" id="restoreFile" class="form-control" accept=".json">
-                    </div>
-                `,
+                    </div>`,
                 showCancelButton: true,
                 confirmButtonText: 'Restore करा',
                 cancelButtonText: 'रद्द करा',
                 confirmButtonColor: '#17a2b8',
                 preConfirm: () => {
                     const fileInput = document.getElementById('restoreFile');
-                    if (!fileInput.files[0]) {
-                        Swal.showValidationMessage('कृपया backup file निवडा');
-                        return false;
-                    }
+                    if (!fileInput.files[0]) { Swal.showValidationMessage('कृपया backup file निवडा'); return false; }
                     return fileInput.files[0];
                 }
-            }).then((result) => {
-                if (result.isConfirmed) {
-                    restoreMarks(result.value);
-                }
-            });
+            }).then((result) => { if (result.isConfirmed) { restoreMarks(result.value); } });
         }
-        
+
         function restoreMarks(file) {
             const reader = new FileReader();
-            
             reader.onload = function(e) {
                 try {
                     const backupData = JSON.parse(e.target.result);
-                    
-                    // Show loading
-                    Swal.fire({
-                        title: 'Marks Restore करत आहे...',
-                        text: 'कृपया थांबा',
-                        allowOutsideClick: false,
-                        showConfirmButton: false,
-                        willOpen: () => {
-                            Swal.showLoading();
-                        }
-                    });
-                    
-                    // Send to server
-                    fetch('/api/restore-marks', {
-                        method: 'POST',
-                        headers: {
-                            'Content-Type': 'application/json'
-                        },
-                        body: JSON.stringify(backupData)
-                    })
-                    .then(response => response.json())
-                    .then(data => {
-                        if (data.success) {
-                            Swal.fire({
-                                icon: 'success',
-                                title: 'Restore Successful!',
-                                text: `${data.restored_count} marks successfully restore झाले`,
-                                confirmButtonColor: '#28a745'
-                            }).then(() => {
-                                // Reload page to show restored data
-                                location.reload();
-                            });
-                        } else {
-                            throw new Error(data.error || 'Restore failed');
-                        }
-                    })
-                    .catch(error => {
-                        console.error('Restore error:', error);
-                        Swal.fire({
-                            icon: 'error',
-                            title: 'Restore Failed',
-                            text: 'Marks restore करताना error आली: ' + error,
-                            confirmButtonColor: '#dc3545'
+                    Swal.fire({ title: 'Marks Restore करत आहे...', text: 'कृपया थांबा', allowOutsideClick: false, showConfirmButton: false, willOpen: () => { Swal.showLoading(); } });
+                    fetch('/api/restore-marks', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(backupData) })
+                        .then(response => response.json())
+                        .then(data => {
+                            if (data.success) {
+                                Swal.fire({ icon: 'success', title: 'Restore Successful!', text: `${data.restored_count} marks successfully restore झाले`, confirmButtonColor: '#28a745' }).then(() => { location.reload(); });
+                            } else { throw new Error(data.error || 'Restore failed'); }
+                        })
+                        .catch(error => {
+                            console.error('Restore error:', error);
+                            Swal.fire({ icon: 'error', title: 'Restore Failed', text: 'Marks restore करताना error आली: ' + error, confirmButtonColor: '#dc3545' });
                         });
-                    });
-                    
                 } catch (error) {
-                    Swal.fire({
-                        icon: 'error',
-                        title: 'Invalid File',
-                        text: 'हि valid backup file नाही',
-                        confirmButtonColor: '#dc3545'
-                    });
+                    Swal.fire({ icon: 'error', title: 'Invalid File', text: 'हि valid backup file नाही', confirmButtonColor: '#dc3545' });
                 }
             };
-            
             reader.readAsText(file);
         }
     </script>
