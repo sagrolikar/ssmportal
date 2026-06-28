@@ -3751,7 +3751,8 @@ def start_fee_app():
 @app.route('/school-reports/logout')
 def school_reports_logout():
     """Log the teacher out of the School Report System and return to the
-    department page (so they can log in again) instead of dropping out."""
+    department management dashboard (e.g. /scshs-dashboard) instead of the
+    public department landing page."""
     dept = (session.get('teacher_department')
             or session.get('logged_in_department')
             or 'SCSHS')
@@ -3759,7 +3760,7 @@ def school_reports_logout():
                'teacher_class', 'teacher_subject', 'teacher_username'):
         session.pop(_k, None)
     session.modified = True
-    return redirect(f'/department/{dept}')
+    return redirect(f'/{dept.lower()}-dashboard')
 
 
 @app.route('/school-reports/set-year', methods=['GET', 'POST'])
