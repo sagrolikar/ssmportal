@@ -1,0 +1,37 @@
+---
+name: SANTHA dashboard white-gap between tabs and content
+description: Why a big empty white box appears above tab content on the SANTHA dashboard, and the safe vs deeper fix
+---
+
+# SANTHA "big white gap" above tab content
+
+Symptom: on the SANTHA dashboard, a large empty white box sits between the top
+department tab strip and the actual tab content — reported as appearing on "all tabs".
+
+## Root cause
+- The SANTHA sub-tab switch function (`checkSanthaTabAccess`, the *effective* one at
+  the lower/orange definition that overrides the earlier one) deactivates old panes via
+  `document.querySelectorAll('#santhaTabContent .tab-pane')` and
+  `#santhaSubTabs .nav-link`. **Those element IDs do not exist** in the template
+  (they are only referenced in JS, never defined). So deactivation is a no-op.
+- Consequence: the default-active `#admin-info` pane is never hidden when another tab
+  is opened. It stays visible/stacked, and its inner boxes had `min-height: 80vh`,
+  forcing ~80% viewport-height of empty white (worst when admin is logged in and the
+  JS-populated tables fail to fill `#adminContent`).
+
+## Safe fix applied
+- Changed the three `min-height: 80vh` (on `#admin-info`, `#adminContent` container,
+  `#adminDefaultContent`) to `min-height: auto`. Pure CSS, collapses the empty box,
+  no tab logic / no data touched. Honors user rule "टॅबला धक्का लावू नका".
+
+## Deeper fix (NOT done — needs explicit user OK)
+- Make pane deactivation actually work, e.g. scope to the target pane's parent:
+  `targetTabPane.parentElement.querySelectorAll(':scope > .tab-pane')`. This is the
+  intent of the previously-rejected "change 2". Touches tab JS → only with permission.
+- Two pre-existing console `SyntaxError`s ("Unexpected token '<' / '{'") come from
+  literal `</script>` inside a `printWindow.document.write(\`...\`)` template literal
+  in the QR-print code (needs `<\/script>` escaping = the rejected "change 1"). These
+  break JS defined after that point and can leave JS-populated admin content empty.
+
+**Why:** user is highly cost/stability sensitive and forbids touching tabs without
+permission; prefer the bounded CSS fix first and confirm visibility before any JS edit.
