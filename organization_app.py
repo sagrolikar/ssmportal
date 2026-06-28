@@ -68,6 +68,29 @@ def allowed_file(filename):
 
 db = SQLAlchemy(app)
 
+# ── Academic year scoping for School Report System (शिक्षण विभाग) ─────────────
+# All existing student/marks/subject data is treated as the '2025-26' session and
+# stays untouched. New academic year defaults to '2026-27'. The selected year is
+# stored per-user in the session so each school keeps its own years separate.
+REPORT_YEARS = ['2025-26', '2026-27', '2027-28', '2028-29', '2029-30']
+DEFAULT_REPORT_YEAR = '2026-27'
+LEGACY_REPORT_YEAR = '2025-26'
+
+def cur_report_year():
+    """Currently selected academic year for the School Report System (session-scoped).
+    Falls back to the default new year when nothing valid is selected."""
+    try:
+        y = session.get('report_year')
+    except Exception:
+        y = None
+    return y if y in REPORT_YEARS else DEFAULT_REPORT_YEAR
+
+@app.context_processor
+def inject_report_year():
+    """Make the selected academic year available to every template (for the
+    School Report System year dropdown)."""
+    return {'report_year': cur_report_year(), 'report_years': REPORT_YEARS}
+
 # Cache prevention decorator
 @app.after_request
 def add_cache_headers(response):
@@ -638,9 +661,10 @@ class StudentData(db.Model):
     last_updated = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
     is_active = db.Column(db.Boolean, default=True)
     backup_file_path = db.Column(db.String(500))  # Original file path as backup reference
+    academic_year = db.Column(db.String(20), nullable=False, default=cur_report_year, server_default='2025-26', index=True)
     
-    # Add unique constraint to prevent duplicate entries
-    __table_args__ = (db.UniqueConstraint('teacher_username', 'class_name', 'department', name='_teacher_class_dept_uc'),)
+    # Add unique constraint to prevent duplicate entries (scoped per academic year)
+    __table_args__ = (db.UniqueConstraint('teacher_username', 'class_name', 'department', 'academic_year', name='_teacher_class_dept_uc'),)
     
     def __repr__(self):
         return f"<StudentData {self.teacher_username} - {self.class_name} ({self.total_students} students)>"
@@ -751,8 +775,10 @@ class GhatakMarks(db.Model):
     department = db.Column(db.String(20), nullable=False, default='SCSHS')
     saved_at = db.Column(db.DateTime, default=datetime.utcnow)
     
+    academic_year = db.Column(db.String(20), nullable=False, default=cur_report_year, server_default='2025-26', index=True)
+
     __table_args__ = (
-        db.UniqueConstraint('roll_no', 'standard', 'division', 'test_no', 'subject', 'department',
+        db.UniqueConstraint('roll_no', 'standard', 'division', 'test_no', 'subject', 'department', 'academic_year',
                            name='_ghatak_unique_constraint'),
     )
 
@@ -771,8 +797,10 @@ class FirstTermMarks(db.Model):
     department = db.Column(db.String(20), nullable=False, default='SCSHS')
     saved_at = db.Column(db.DateTime, default=datetime.utcnow)
     
+    academic_year = db.Column(db.String(20), nullable=False, default=cur_report_year, server_default='2025-26', index=True)
+
     __table_args__ = (
-        db.UniqueConstraint('roll_no', 'standard', 'division', 'subject', 'department',
+        db.UniqueConstraint('roll_no', 'standard', 'division', 'subject', 'department', 'academic_year',
                            name='_first_term_unique_constraint'),
     )
 
@@ -791,8 +819,10 @@ class SecondTermMarks(db.Model):
     department = db.Column(db.String(20), nullable=False, default='SCSHS')
     saved_at = db.Column(db.DateTime, default=datetime.utcnow)
     
+    academic_year = db.Column(db.String(20), nullable=False, default=cur_report_year, server_default='2025-26', index=True)
+
     __table_args__ = (
-        db.UniqueConstraint('roll_no', 'standard', 'division', 'subject', 'department',
+        db.UniqueConstraint('roll_no', 'standard', 'division', 'subject', 'department', 'academic_year',
                            name='_second_term_unique_constraint'),
     )
 
@@ -831,8 +861,10 @@ class AkarikSankalitMarks(db.Model):
     
     saved_at = db.Column(db.DateTime, default=datetime.utcnow)
     
+    academic_year = db.Column(db.String(20), nullable=False, default=cur_report_year, server_default='2025-26', index=True)
+
     __table_args__ = (
-        db.UniqueConstraint('roll_no', 'standard', 'division', 'subject', 'term', 'department',
+        db.UniqueConstraint('roll_no', 'standard', 'division', 'subject', 'term', 'department', 'academic_year',
                            name='_akarik_sankalit_unique_constraint'),
     )
 
@@ -850,8 +882,10 @@ class Subject(db.Model):
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     is_active = db.Column(db.Boolean, default=True)
     
+    academic_year = db.Column(db.String(20), nullable=False, default=cur_report_year, server_default='2025-26', index=True)
+
     __table_args__ = (
-        db.UniqueConstraint('name', 'standard', 'division', 'exam_type', 'department',
+        db.UniqueConstraint('name', 'standard', 'division', 'exam_type', 'department', 'academic_year',
                            name='_subject_unique_constraint'),
     )
 
@@ -954,6 +988,36 @@ class SkillTrainer(db.Model):
     total_salary      = db.Column(db.String(30))
     created_at        = db.Column(db.DateTime, default=datetime.utcnow)
 
+# ── Automatic academic-year scoping for the School Report System ──────────────
+# Every ORM SELECT / UPDATE / DELETE that touches the student/marks/subject tables
+# is automatically restricted to the currently selected academic year
+# (cur_report_year()). This means a school can NEVER read or overwrite another
+# year's data, and we don't have to edit the hundreds of individual queries
+# scattered across the app. To deliberately work across ALL years on a specific
+# statement, add: .execution_options(include_all_years=True)
+from sqlalchemy import event as _sa_event
+from sqlalchemy.orm import Session as _SA_Session, with_loader_criteria as _with_loader_criteria
+
+_YEAR_SCOPED_MODELS = (
+    StudentData, GhatakMarks, FirstTermMarks,
+    SecondTermMarks, AkarikSankalitMarks, Subject,
+)
+
+@_sa_event.listens_for(_SA_Session, "do_orm_execute")
+def _apply_report_year_scope(execute_state):
+    # skip eager/lazy sub-loads and any explicit opt-out
+    if execute_state.is_column_load or execute_state.is_relationship_load:
+        return
+    if execute_state.execution_options.get("include_all_years", False):
+        return
+    if not (execute_state.is_select or execute_state.is_update or execute_state.is_delete):
+        return
+    yr = cur_report_year()
+    execute_state.statement = execute_state.statement.options(*[
+        _with_loader_criteria(_m, lambda cls: cls.academic_year == yr, include_aliases=True)
+        for _m in _YEAR_SCOPED_MODELS
+    ])
+
 # Create database tables
 with app.app_context():
     db.create_all()
@@ -1039,6 +1103,58 @@ with app.app_context():
         print("✅ HR pay-bill salary/deduction columns ensured")
     except Exception as _hr_mig_err:
         print(f"⚠️  HR pay-bill migration skipped: {_hr_mig_err}")
+
+    # ── Migration: academic-year scoping for School Report System ─────────────
+    # Additive + safe. Adds 'academic_year' to student/marks/subject tables and
+    # backfills ALL existing rows to '2025-26' (last year's data, kept intact).
+    # Each table's UNIQUE constraint is widened to include academic_year so a new
+    # year's upload can NEVER overwrite a previous year's data. No deletion.
+    try:
+        from sqlalchemy import text as _text
+        # table -> (constraint_name, tuple of constraint columns INCLUDING academic_year)
+        _ay_tables = {
+            'student_data': ('_teacher_class_dept_uc',
+                             ('teacher_username', 'class_name', 'department', 'academic_year')),
+            'ghatak_marks': ('_ghatak_unique_constraint',
+                             ('roll_no', 'standard', 'division', 'test_no', 'subject', 'department', 'academic_year')),
+            'first_term_marks': ('_first_term_unique_constraint',
+                             ('roll_no', 'standard', 'division', 'subject', 'department', 'academic_year')),
+            'second_term_marks': ('_second_term_unique_constraint',
+                             ('roll_no', 'standard', 'division', 'subject', 'department', 'academic_year')),
+            'akarik_sankalit_marks': ('_akarik_sankalit_unique_constraint',
+                             ('roll_no', 'standard', 'division', 'subject', 'term', 'department', 'academic_year')),
+            'subjects': ('_subject_unique_constraint',
+                             ('name', 'standard', 'division', 'exam_type', 'department', 'academic_year')),
+        }
+        with db.engine.connect() as _conn:
+            for _tbl, (_cname, _ccols) in _ay_tables.items():
+                # 1) add the column if missing (existing rows -> '2025-26')
+                _conn.execute(_text(
+                    f"ALTER TABLE {_tbl} ADD COLUMN IF NOT EXISTS academic_year "
+                    f"VARCHAR(20) NOT NULL DEFAULT '2025-26'"
+                ))
+                # 2) make sure any stray NULLs become the legacy year
+                _conn.execute(_text(
+                    f"UPDATE {_tbl} SET academic_year='2025-26' WHERE academic_year IS NULL"
+                ))
+                # 3) widen the unique constraint to include academic_year (idempotent)
+                _has_ay = _conn.execute(_text("""
+                    SELECT COUNT(*) FROM information_schema.constraint_column_usage
+                    WHERE constraint_name = :cn AND column_name = 'academic_year'
+                      AND table_name = :tn
+                """), {"cn": _cname, "tn": _tbl}).scalar()
+                if not _has_ay:
+                    _cols_sql = ", ".join(_ccols)
+                    _conn.execute(_text(
+                        f"ALTER TABLE {_tbl} DROP CONSTRAINT IF EXISTS {_cname}"
+                    ))
+                    _conn.execute(_text(
+                        f"ALTER TABLE {_tbl} ADD CONSTRAINT {_cname} UNIQUE ({_cols_sql})"
+                    ))
+            _conn.commit()
+        print("✅ academic-year columns + per-year unique constraints ensured")
+    except Exception as _ay_mig_err:
+        print(f"⚠️  academic-year migration skipped: {_ay_mig_err}")
 
     # HR sub-departments (उपविभाग) are fully independent of stock and start EMPTY.
     # The department itself adds its own pay-bill उपविभाग — they are NOT copied
@@ -3632,6 +3748,18 @@ def start_fee_app():
         return {"status": "error", "message": str(e)}
 
 # School Report System Routes
+@app.route('/school-reports/set-year', methods=['GET', 'POST'])
+def school_reports_set_year():
+    """Set the active academic year for the School Report System (session-scoped)."""
+    year = request.values.get('report_year') or request.values.get('year')
+    if year in REPORT_YEARS:
+        session['report_year'] = year
+        session.modified = True
+    # Return to wherever the user came from, defaulting to the report dashboard
+    nxt = request.values.get('next') or request.referrer or '/school-reports'
+    return redirect(nxt)
+
+
 @app.route('/school-reports')
 def school_reports_dashboard():
     """School Report System Dashboard - Teacher authenticated access with class filtering"""
@@ -3819,6 +3947,8 @@ def school_reports_dashboard():
     
     return render_template('report_dashboard.html', 
                          stats=stats,
+                         report_year=cur_report_year(),
+                         report_years=REPORT_YEARS,
                          teacher_department=session.get('teacher_department', 'SCSHS'))
 
 @app.route('/school-reports/students')
@@ -11943,8 +12073,8 @@ def result_entry():
             from sqlalchemy import text
             # Get distinct subjects from AkarikSankalitMarks for this class (first term)
             result = db.session.execute(
-                text("SELECT DISTINCT subject FROM akarik_sankalit_marks WHERE standard = :std AND division = :div AND term = 'first'"),
-                {"std": student_standard, "div": student_division}
+                text("SELECT DISTINCT subject FROM akarik_sankalit_marks WHERE standard = :std AND division = :div AND term = 'first' AND academic_year = :ay"),
+                {"std": student_standard, "div": student_division, "ay": cur_report_year()}
             )
             akarik_first_subjects = [r[0] for r in result.fetchall() if r[0]]
             print(f"📊 Loaded {len(akarik_first_subjects)} subjects from saved AkarikSankalitMarks (first term)")
@@ -11958,8 +12088,8 @@ def result_entry():
             from sqlalchemy import text
             # Get distinct subjects from AkarikSankalitMarks for this class (second term)
             result = db.session.execute(
-                text("SELECT DISTINCT subject FROM akarik_sankalit_marks WHERE standard = :std AND division = :div AND term = 'second'"),
-                {"std": student_standard, "div": student_division}
+                text("SELECT DISTINCT subject FROM akarik_sankalit_marks WHERE standard = :std AND division = :div AND term = 'second' AND academic_year = :ay"),
+                {"std": student_standard, "div": student_division, "ay": cur_report_year()}
             )
             akarik_second_subjects = [r[0] for r in result.fetchall() if r[0]]
             print(f"📊 Loaded {len(akarik_second_subjects)} subjects from saved AkarikSankalitMarks (second term)")
@@ -14642,10 +14772,10 @@ def download_filtered_sms_sheet():
                 engine = create_engine(db_url)
                 
                 # Query all active student data records with class/division filtering at database level
-                query = text("SELECT student_json_data, standard, division, class_name FROM student_data WHERE is_active = true AND student_json_data IS NOT NULL AND student_json_data != ''")
+                query = text("SELECT student_json_data, standard, division, class_name FROM student_data WHERE is_active = true AND student_json_data IS NOT NULL AND student_json_data != '' AND academic_year = :ay")
                 
                 with engine.connect() as conn:
-                    result = conn.execute(query)
+                    result = conn.execute(query, {"ay": cur_report_year()})
                     
                     for row in result:
                         try:

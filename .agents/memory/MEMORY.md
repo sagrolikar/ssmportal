@@ -6,4 +6,5 @@
 - [ENV dashboard](env-dashboard.md) — पर्यावरण uses its OWN standalone env_dashboard.html (/env-direct, no session gate); demand flow stores chosen project name directly so SANTHA committee sees it.
 - [SCSHS Skill Development module](skill-development-module.md) — कौशल्य विकास tab built in phases (P1 dashboard+menu, P2 student+trainer mgmt); all /api/skill-development/* gated to SCSHS context via _skill_dev_authorized(); Chart.js charts.
 - [SANTHA login duplicate fn](santha-login-duplicate-fn.md) — green #32231 checkSanthaTabAccess is the live login; keep the orange duplicate (~#40038) renamed/disabled; rollback does NOT restore code from live.
+- [Report year scoping](report-year-scoping.md) — School Report 6 tables isolated by academic_year via ONE do_orm_execute listener; default 2026-27 empty, old data=2025-26; raw SQL must add year manually; escape hatch include_all_years=True.
 - [SANTHA tab white-gap](santha-tab-gap.md) — switch fn deactivates panes via non-existent #santhaTabContent/#santhaSubTabs (no-op) so admin-info pane never hides; 80vh forced empty box was the gap. Safe fix: min-height:auto. Deeper fix touches tab JS (needs OK).
