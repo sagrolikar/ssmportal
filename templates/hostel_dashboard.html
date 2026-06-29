@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="mr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>वसतीगृह डॅशबोर्ड - संस्था</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Noto Sans Devanagari', sans-serif; background: #fff7f0; }
+        .hd-header {
+            background: linear-gradient(135deg, #fd7e14, #e8590c);
+            color: #fff; padding: 18px 24px; border-radius: 0 0 16px 16px;
+            box-shadow: 0 4px 14px rgba(232,89,12,.25);
+        }
+        .hd-side .list-group-item {
+            border: none; border-radius: 12px !important; margin-bottom: 8px;
+            font-weight: 600; cursor: pointer; transition: all .15s;
+        }
+        .hd-side .list-group-item.active {
+            background: linear-gradient(135deg,#fd7e14,#e8590c); color:#fff;
+        }
+        .hd-side .list-group-item:not(.active):hover { background:#ffe8d6; }
+        .kpi { border-radius: 16px; padding: 18px; color:#fff; box-shadow:0 6px 18px rgba(0,0,0,.08); }
+        .kpi h2 { font-weight:700; margin:0; }
+        .kpi small { opacity:.9; }
+        .kpi-blue { background: linear-gradient(135deg,#0d6efd,#0a58ca); }
+        .kpi-green { background: linear-gradient(135deg,#198754,#146c43); }
+        .kpi-red { background: linear-gradient(135deg,#dc3545,#b02a37); }
+        .kpi-orange { background: linear-gradient(135deg,#fd7e14,#e8590c); }
+        .hostel-card { border:none; border-radius:16px; box-shadow:0 4px 16px rgba(0,0,0,.07); }
+        .hostel-card .card-header {
+            background: linear-gradient(135deg,#fff3e6,#ffe2c7); color:#8a3b00;
+            font-weight:700; border-radius:16px 16px 0 0; border:none;
+        }
+        .stat-pill { border-radius:10px; padding:8px 12px; font-weight:600; font-size:.85rem; }
+        .table thead th { background:#fff3e6; color:#8a3b00; }
+        .section { display:none; }
+        .section.active { display:block; }
+        .rupee::before { content:'\20B9 '; }
+    </style>
+</head>
+<body>
+<div class="hd-header d-flex justify-content-between align-items-center flex-wrap">
+    <div>
+        <h3 class="mb-0"><i class="fas fa-building me-2"></i>वसतीगृह विभाग डॅशबोर्ड</h3>
+        <small>संस्थेच्या सर्व वसतीगृहांतील विद्यार्थी व त्यांची फी (FeeDesk मधून)</small>
+    </div>
+    <a href="/dashboard?dept=SANTHA" class="btn btn-light btn-sm fw-bold">
+        <i class="fas fa-arrow-left me-1"></i> संस्था डॅशबोर्ड
+    </a>
+</div>
+
+<div class="container-fluid mt-4">
+  <div class="row">
+    <!-- Sidebar -->
+    <div class="col-lg-3 mb-3 hd-side">
+        <div class="list-group">
+            <div class="list-group-item active" data-target="overview">
+                <i class="fas fa-chart-pie me-2"></i> एकूण आढावा
+            </div>
+            {% for h in hostels %}
+            <div class="list-group-item" data-target="hostel-{{ loop.index }}">
+                <i class="fas fa-home me-2"></i> {{ h.name }}
+                <span class="badge bg-secondary float-end mt-1">{{ h.students|length }}</span>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Content -->
+    <div class="col-lg-9">
+        <!-- Overview -->
+        <div class="section active" id="overview">
+            <div class="row g-3 mb-4">
+                <div class="col-6 col-md-3"><div class="kpi kpi-orange"><small>एकूण वसतीगृहे</small><h2>{{ totals.hostels }}</h2></div></div>
+                <div class="col-6 col-md-3"><div class="kpi kpi-blue"><small>एकूण विद्यार्थी</small><h2>{{ totals.students }}</h2></div></div>
+                <div class="col-6 col-md-3"><div class="kpi kpi-green"><small>भरलेली फी</small><h2 class="rupee">{{ '%.0f'|format(totals.paid) }}</h2></div></div>
+                <div class="col-6 col-md-3"><div class="kpi kpi-red"><small>राहिलेली फी</small><h2 class="rupee">{{ '%.0f'|format(totals.remaining) }}</h2></div></div>
+            </div>
+
+            {% if hostels %}
+            <div class="row g-3">
+                {% for h in hostels %}
+                <div class="col-md-6 col-xl-4">
+                    <div class="card hostel-card h-100">
+                        <div class="card-header d-flex justify-content-between align-items-center">
+                            <span><i class="fas fa-home me-1"></i> {{ h.name }}</span>
+                            <span class="badge bg-warning text-dark">{{ h.students|length }} विद्यार्थी</span>
+                        </div>
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between mb-2">
+                                <span class="stat-pill bg-success-subtle text-success"><i class="fas fa-check-circle me-1"></i>भरली <span class="rupee">{{ '%.0f'|format(h.paid) }}</span></span>
+                                <span class="stat-pill bg-danger-subtle text-danger"><i class="fas fa-clock me-1"></i>राहिली <span class="rupee">{{ '%.0f'|format(h.remaining) }}</span></span>
+                            </div>
+                            <button class="btn btn-sm btn-outline-warning w-100 mt-2" data-jump="hostel-{{ loop.index }}">
+                                यादी पहा <i class="fas fa-arrow-right ms-1"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="alert alert-info">
+                <i class="fas fa-info-circle me-2"></i>अजून वसतीगृह विद्यार्थी सिंक झालेले नाहीत.
+                FeeDesk मध्ये <strong>Synchronize</strong> केल्यावर इथे माहिती दिसेल.
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- Per-hostel sections -->
+        {% for h in hostels %}
+        <div class="section" id="hostel-{{ loop.index }}">
+            <div class="row g-3 mb-3">
+                <div class="col-6 col-md-3"><div class="kpi kpi-blue"><small>विद्यार्थी</small><h2>{{ h.students|length }}</h2></div></div>
+                <div class="col-6 col-md-3"><div class="kpi kpi-green"><small>भरलेली फी</small><h2 class="rupee">{{ '%.0f'|format(h.paid) }}</h2></div></div>
+                <div class="col-6 col-md-3"><div class="kpi kpi-red"><small>राहिलेली फी</small><h2 class="rupee">{{ '%.0f'|format(h.remaining) }}</h2></div></div>
+                <div class="col-6 col-md-3"><div class="kpi kpi-orange"><small>वसतीगृह</small><h2 style="font-size:1.1rem">{{ h.name }}</h2></div></div>
+            </div>
+            <div class="card hostel-card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <span><i class="fas fa-list me-1"></i> {{ h.name }} — विद्यार्थी यादी</span>
+                    <input type="text" class="form-control form-control-sm hd-search" style="max-width:220px"
+                           placeholder="शोधा (नाव / वर्ग / मोबाइल)" data-table="tbl-{{ loop.index }}">
+                </div>
+                <div class="card-body table-responsive">
+                    <table class="table table-hover align-middle" id="tbl-{{ loop.index }}">
+                        <thead><tr>
+                            <th>#</th><th>नाव</th><th>वर्ग</th><th>तुकडी</th>
+                            <th>मोबाइल</th><th>भरलेली फी</th><th>राहिलेली फी</th>
+                        </tr></thead>
+                        <tbody>
+                        {% for s in h.students %}
+                            <tr>
+                                <td>{{ loop.index }}</td>
+                                <td>{{ s.name }}</td>
+                                <td>{{ s.student_class }}</td>
+                                <td>{{ s.division }}</td>
+                                <td>{{ s.mobile }}</td>
+                                <td class="text-success fw-bold rupee">{{ '%.0f'|format(s.fee_paid) }}</td>
+                                <td class="text-danger fw-bold rupee">{{ '%.0f'|format(s.fee_remaining) }}</td>
+                            </tr>
+                        {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    function showSection(target) {
+        document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+        document.querySelectorAll('.hd-side .list-group-item').forEach(i => i.classList.remove('active'));
+        const sec = document.getElementById(target);
+        if (sec) sec.classList.add('active');
+        const item = document.querySelector('.hd-side .list-group-item[data-target="' + target + '"]');
+        if (item) item.classList.add('active');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+    document.querySelectorAll('.hd-side .list-group-item').forEach(item => {
+        item.addEventListener('click', () => showSection(item.dataset.target));
+    });
+    document.querySelectorAll('[data-jump]').forEach(btn => {
+        btn.addEventListener('click', () => showSection(btn.dataset.jump));
+    });
+    document.querySelectorAll('.hd-search').forEach(inp => {
+        inp.addEventListener('keyup', () => {
+            const q = inp.value.toLowerCase();
+            const rows = document.querySelectorAll('#' + inp.dataset.table + ' tbody tr');
+            rows.forEach(r => {
+                r.style.display = r.innerText.toLowerCase().includes(q) ? '' : 'none';
+            });
+        });
+    });
+</script>
+</body>
+</html>

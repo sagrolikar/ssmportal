@@ -988,6 +988,43 @@ class SkillTrainer(db.Model):
     total_salary      = db.Column(db.String(30))
     created_at        = db.Column(db.DateTime, default=datetime.utcnow)
 
+class HostelStudent(db.Model):
+    """Hostel (वसतीगृह) resident synced from FeeDesk (student.permanent_residence).
+
+    Institution-level roster shown on the SANTHA वसतीगृह dashboard, grouped by the
+    three hostels (सरदार / समर्थ / अनुसया मुलींचे). Read-only on the portal — the
+    accountant maintains it in FeeDesk and re-syncs."""
+    __tablename__ = 'hostel_students'
+    id               = db.Column(db.Integer, primary_key=True)
+    department       = db.Column(db.String(50), default='SCSHS', nullable=False)
+    hostel_name      = db.Column(db.String(120), nullable=False)
+    name             = db.Column(db.String(200), nullable=False)
+    student_class    = db.Column(db.String(30))
+    division         = db.Column(db.String(30))
+    caste            = db.Column(db.String(100))
+    admission_number = db.Column(db.String(30))
+    mobile           = db.Column(db.String(15))
+    address          = db.Column(db.Text)
+    fee_paid         = db.Column(db.String(30))
+    fee_remaining    = db.Column(db.String(30))
+    source           = db.Column(db.String(30), default='feedesk')
+    created_at       = db.Column(db.DateTime, default=datetime.utcnow)
+
+
+def _normalize_hostel_name(raw):
+    """Map FeeDesk hostel labels (spelling varies) to the 3 canonical buckets."""
+    t = (raw or '').strip()
+    if not t:
+        return ''
+    if 'सरदार' in t:
+        return 'सरदार वसतीगृह'
+    if 'समर्थ' in t:
+        return 'समर्थ वसतीगृह'
+    if 'अनुसया' in t or 'अनुसुया' in t:
+        return 'अनुसया मुलींचे वसतीगृह'
+    return t
+
+
 # ── Automatic academic-year scoping for the School Report System ──────────────
 # Every ORM SELECT / UPDATE / DELETE that touches the student/marks/subject tables
 # is automatically restricted to the currently selected academic year
@@ -18958,6 +18995,46 @@ def feedesk_sync():
                 mobile=sr['mobile'], address=sr['address']))
             skill_added += 1
 
+    # Hostel (वसतीगृह) residents — separate optional list keyed on the student's
+    # permanent_residence (hostel name). Institution-level; shown on the SANTHA
+    # वसतीगृह dashboard grouped by the 3 hostels. Additive upsert, never deletes.
+    hostel_added = 0
+    hostel_updated = 0
+    hostel_incoming = data.get('hostel_students') or []
+    if isinstance(hostel_incoming, list):
+        for h in hostel_incoming:
+            hname = _normalize_hostel_name(h.get('hostel') or h.get('hostel_name')
+                                           or h.get('permanent_residence'))
+            hstudent = (h.get('name') or '').strip()
+            if not hname or not hstudent:
+                continue
+            hmobile = str(h.get('mobile') or h.get('mobile_number') or '').strip()
+            hstd = _feedesk_norm_standard(h.get('standard'))
+            hdiv = _feedesk_norm_division(h.get('division'))
+            existing_h = HostelStudent.query.filter_by(
+                department=dept, hostel_name=hname, name=hstudent, mobile=hmobile).first()
+            if existing_h:
+                existing_h.student_class = hstd
+                existing_h.division = hdiv
+                existing_h.fee_paid = str(h.get('fee_paid') or '').strip()
+                existing_h.fee_remaining = str(h.get('fee_remaining') or '').strip()
+                existing_h.admission_number = str(h.get('admission_number') or '').strip()
+                if (h.get('caste') or '').strip():
+                    existing_h.caste = h.get('caste').strip()
+                if (h.get('address') or '').strip():
+                    existing_h.address = h.get('address').strip()
+                hostel_updated += 1
+            else:
+                db.session.add(HostelStudent(
+                    department=dept, hostel_name=hname, name=hstudent,
+                    student_class=hstd, division=hdiv,
+                    caste=(h.get('caste') or '').strip(),
+                    admission_number=str(h.get('admission_number') or '').strip(),
+                    mobile=hmobile, address=(h.get('address') or '').strip(),
+                    fee_paid=str(h.get('fee_paid') or '').strip(),
+                    fee_remaining=str(h.get('fee_remaining') or '').strip()))
+                hostel_added += 1
+
     try:
         db.session.commit()
     except Exception as e:
@@ -18974,10 +19051,62 @@ def feedesk_sync():
         'skill_added': skill_added,
         'skill_updated': skill_updated,
         'package_students': pkg_count,
+        'hostel_added': hostel_added,
+        'hostel_updated': hostel_updated,
         'unassigned_classes': no_teacher,
         'message': (f'{students_added} नवीन + {students_updated} अपडेट विद्यार्थी; '
-                    f'{skill_added + skill_updated} कौशल्य विद्यार्थी ({dept}, {year})')
+                    f'{skill_added + skill_updated} कौशल्य विद्यार्थी; '
+                    f'{hostel_added + hostel_updated} वसतीगृह विद्यार्थी ({dept}, {year})')
     })
+
+
+@app.route('/santha/hostel-dashboard')
+def santha_hostel_dashboard():
+    """SANTHA वसतीगृह dashboard — read-only hostel residents (synced from FeeDesk)
+    grouped by the 3 hostels, with fee paid / remaining totals."""
+    if session.get('logged_in_department') not in ('SANTHA', 'ADMIN', 'MASTER_ADMIN'):
+        flash('कृपया आधी संस्था (SANTHA) मध्ये Login करा', 'warning')
+        return redirect(url_for('index'))
+
+    def _money(v):
+        try:
+            return float(str(v).replace(',', '').strip() or 0)
+        except Exception:
+            return 0.0
+
+    # Canonical hostel order; anything unmatched lands in इतर.
+    order = ['सरदार वसतीगृह', 'समर्थ वसतीगृह', 'अनुसया मुलींचे वसतीगृह']
+    groups = {h: {'name': h, 'students': [], 'paid': 0.0, 'remaining': 0.0} for h in order}
+    other = {'name': 'इतर वसतीगृह', 'students': [], 'paid': 0.0, 'remaining': 0.0}
+
+    rows = []
+    try:
+        rows = HostelStudent.query.order_by(
+            HostelStudent.hostel_name, HostelStudent.student_class,
+            HostelStudent.division, HostelStudent.name).all()
+    except Exception as e:
+        print(f"Hostel dashboard query error: {e}")
+
+    for r in rows:
+        g = groups.get(_normalize_hostel_name(r.hostel_name), other)
+        p, rem = _money(r.fee_paid), _money(r.fee_remaining)
+        g['paid'] += p
+        g['remaining'] += rem
+        g['students'].append({
+            'name': r.name, 'student_class': r.student_class or '',
+            'division': r.division or '', 'mobile': r.mobile or '',
+            'caste': r.caste or '', 'admission_number': r.admission_number or '',
+            'fee_paid': p, 'fee_remaining': rem,
+        })
+
+    hostels = [g for g in (list(groups.values()) + [other]) if g['students']]
+    totals = {
+        'students': sum(len(g['students']) for g in hostels),
+        'paid': sum(g['paid'] for g in hostels),
+        'remaining': sum(g['remaining'] for g in hostels),
+        'hostels': len(hostels),
+    }
+    return render_template('hostel_dashboard.html', hostels=hostels, totals=totals)
 
 
 @app.route('/api/skill-development/trainers', methods=['GET'])
