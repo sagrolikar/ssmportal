@@ -26731,7 +26731,10 @@ Save करायचा का?`;
             h += skillField('मोबाईल क्रमांक', '<input type="text" id="stMobile" class="form-control" maxlength="10">', 6);
             h += skillField('पत्ता', '<textarea id="stAddress" class="form-control" rows="2"></textarea>', 6);
             h += skillField('सध्या राहण्याचे ठिकाण', '<input type="text" id="stResidence" class="form-control">', 6);
-            h += skillField('कुठली कौशल्य शिकवतात', '<input type="text" id="stSkills" class="form-control">', 6);
+            var SKILL_AREAS = ['क्रीडा बेसिक', "'वाग्मिप्रभा प्रबोधिनी' (स्पोकन इंग्लिश व व्यक्तिमत्त्व विकास)", 'सी.व्ही.रमण IT प्रशिक्षण केंद्र (संगणक)', "'कलानिकेतन' चित्रशिल्प प्रशिक्षक", "'नाद-ब्रम्ह' संगीत प्रशिक्षण", 'CREAM टेक (ATAL) (रोबोटिक्स)', 'एथलेटिक्स', "'कलावर्धिनी' नृत्य प्रशिक्षण", 'व्हॉलीबॉल', 'योगा, मल्लखांब', 'कराटे / बॉक्सिंग', 'फुटबॉल', 'बॅडमिंटन', 'कबड्डी', 'स्विमिंग', 'खोखो'];
+            var skillOpts = '<option value="">-- कौशल्य क्षेत्र निवडा --</option>';
+            SKILL_AREAS.forEach(function(sk){ skillOpts += '<option value="' + skillEsc(sk) + '">' + skillEsc(sk) + '</option>'; });
+            h += skillField('कुठली कौशल्य शिकवतात', '<select id="stSkills" class="form-select">' + skillOpts + '</select>', 6);
             h += skillField('अनुभव (वर्षे)', '<input type="text" id="stExp" class="form-control">', 6);
             h += skillField('जॉइनिंग डेट', '<input type="date" id="stJoin" class="form-control">', 6);
             h += skillField('जन्मतारीख', '<input type="date" id="stDob" class="form-control">', 6);
@@ -26799,6 +26802,13 @@ Save करायचा का?`;
                 teacher.style.display = 'block';
                 if (bMgmt) bMgmt.classList.remove('active');
                 if (bTeacher) bTeacher.classList.add('active');
+            } else if (sessionStorage.getItem('skillsMgmtLoggedIn') !== 'true') {
+                // कौशल्य व्यवस्थापन is password-protected — show login overlay
+                mgmt.style.display = 'none';
+                teacher.style.display = 'none';
+                if (bTeacher) bTeacher.classList.remove('active');
+                if (bMgmt) bMgmt.classList.add('active');
+                showSkillsLoginModal();
             } else {
                 teacher.style.display = 'none';
                 mgmt.style.display = '';
@@ -30541,6 +30551,7 @@ Check browser console for detailed logs.`);
             if (confirm('तुम्ही कौशल्य विकास मधून logout करू इच्छिता?\n\nसर्व tabs पुन्हा visible होतील.')) {
                 sessionStorage.setItem('skillsLoggedOut', 'true');
                 sessionStorage.removeItem('skillsLoggedIn');
+                sessionStorage.removeItem('skillsMgmtLoggedIn');
                 sessionStorage.removeItem('skillsExclusiveMode');
                 showAllHiddenTabs();
                 setTimeout(() => { window.location.reload(); }, 500);
@@ -32316,12 +32327,14 @@ Check browser console for detailed logs.`);
 
         // Enhanced authentication system for Skills Development tab with IMMEDIATE exclusive mode
         function authenticateSkillsDevelopment() {
-            console.log('🎯 Skills Development authentication called - showing beautiful modal');
-            
-            // Show beautiful skills login modal
-            showSkillsLoginModal();
-            
-            return false; // Prevent immediate tab switch, let modal handle it
+            // Main कौशल्य विकास tab opens WITHOUT password (user request 16-Jul-2026).
+            // Password now protects only the कौशल्य व्यवस्थापन sub-tab (see showSkillSubTab).
+            sessionStorage.setItem('skillsLoggedIn', 'true');
+            sessionStorage.setItem('skillsExclusiveMode', 'true');
+            hideSkillsTabsExceptSkills();
+            forceSkillsTabActivation();
+            setTimeout(function(){ showSkillSubTab('mgmt'); }, 150);
+            return false;
         }
 
         // Show beautiful Skills Development login modal
@@ -32479,29 +32492,16 @@ Check browser console for detailed logs.`);
             const isMasterAdmin = (password === '2554');
             
             if (password === 'skill123' || isMasterAdmin) {
-                // Authentication successful
-                console.log('✅ Skills authentication successful');
-                
-                // Set authentication flags immediately 
+                // Authentication successful — unlock the कौशल्य व्यवस्थापन sub-tab
+                console.log('✅ Skills management authentication successful');
                 sessionStorage.setItem('skillsLoggedIn', 'true');
                 sessionStorage.setItem('skillsExclusiveMode', 'true');
-                
-                // Close overlay
+                sessionStorage.setItem('skillsMgmtLoggedIn', 'true');
+
+                // Close overlay and show the management sub-tab
                 closeSkillsAuthOverlay();
-                
-                // IMMEDIATE ACTION: Hide tabs and activate
-                console.log('🔒 IMMEDIATE Skills exclusive mode activation...');
-                hideSkillsTabsExceptSkills();
-                forceSkillsTabActivation();
-                
-                // Show success message with master admin indication
-                setTimeout(() => {
-                    const msg = isMasterAdmin ? 
-                        '✅ मास्टर प्रवेश मंजूर! (Master Access)\n\nकौशल्य विकास विभागात स्वागत आहे.\n\nतुम्हाला सर्व departments मध्ये full access आहे.' :
-                        '✅ कौशल्य विकास विभाग प्रमाणीकरण यशस्वी!';
-                    alert(msg);
-                }, 300);
-                
+                showSkillSubTab('mgmt');
+
             } else {
                 // Show error and keep overlay open
                 const errorMsg = password === '' ? 
@@ -33078,7 +33078,7 @@ Check browser console for detailed logs.`);
                 // Clear ALL session storage items (all departments)
                 const sessionKeys = [
                     'adminLoggedIn', 'stockLoggedIn', 'libraryLoggedIn', 
-                    'izestLoggedIn', 'skillsLoggedIn', 'socialLoggedIn',
+                    'izestLoggedIn', 'skillsLoggedIn', 'skillsMgmtLoggedIn', 'socialLoggedIn',
                     'healthLoggedIn', 'hostelLoggedIn', 'accountsLoggedIn',
                     'demandManagementSession', 'purchaseTabSession',
                     'currentTabState', 'activeTabId', 'lastActiveTab',
@@ -33370,7 +33370,7 @@ Check browser console for detailed logs.`);
             // Clear all authentication sessions
             const allSessionKeys = [
                 'adminLoggedIn', 'stockLoggedIn', 'libraryLoggedIn', 
-                'izestLoggedIn', 'skillsLoggedIn', 'socialLoggedIn',
+                'izestLoggedIn', 'skillsLoggedIn', 'skillsMgmtLoggedIn', 'socialLoggedIn',
                 'healthLoggedIn', 'hostelLoggedIn', 'accountsLoggedIn',
                 'demandManagementSession', 'purchaseTabSession',
                 'santhaLoggedIn', 'santhaSession', 'currentDepartment',
