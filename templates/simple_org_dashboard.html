@@ -3138,8 +3138,14 @@
                         var box = kvkEnsureLockBox(paneId);
                         Array.prototype.forEach.call(pane.children, function(ch){
                             if (ch === box) return;
-                            if (locked) { if (!ch.dataset.kvkPrevDisplay) ch.dataset.kvkPrevDisplay = ch.style.display || ''; ch.style.display = 'none'; }
-                            else { ch.style.display = ch.dataset.kvkPrevDisplay || ''; delete ch.dataset.kvkPrevDisplay; }
+                            if (locked) {
+                                if (!('kvkPrevDisplay' in ch.dataset)) ch.dataset.kvkPrevDisplay = ch.style.display || '';
+                                ch.style.display = 'none';
+                            } else {
+                                var prev = ch.dataset.kvkPrevDisplay || '';
+                                ch.style.display = (prev === 'none') ? '' : prev;
+                                delete ch.dataset.kvkPrevDisplay;
+                            }
                         });
                         if (box) box.style.display = locked ? '' : 'none';
                         var outBar = pane.querySelector(':scope > .kvk-lock-out');
