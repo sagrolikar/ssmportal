@@ -1031,6 +1031,49 @@ class KvkUnit(db.Model):
     __tablename__ = 'kvk_units'
     id         = db.Column(db.Integer, primary_key=True)
     name       = db.Column(db.String(200), nullable=False, unique=True)
+    code       = db.Column(db.String(20))  # shortcut used in bill number e.g. KVK-NEEM-0007
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+
+class KvkProduct(db.Model):
+    """Products per KVK unit — managed only from Superviser sub-tab; used as
+    the Product dropdown (depends on selected unit) in KVK Sell billing."""
+    __tablename__ = 'kvk_products'
+    id         = db.Column(db.Integer, primary_key=True)
+    unit_id    = db.Column(db.Integer, db.ForeignKey('kvk_units.id'), nullable=False)
+    name       = db.Column(db.String(200), nullable=False)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+
+class KvkBank(db.Model):
+    """Banks for KVK Online payments — managed from Superviser sub-tab; each
+    bank can have a payment QR/scanner image shown while billing + on print."""
+    __tablename__ = 'kvk_banks'
+    id         = db.Column(db.Integer, primary_key=True)
+    name       = db.Column(db.String(200), nullable=False, unique=True)
+    qr_image   = db.Column(db.String(300))  # static path of scanner/QR image
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+
+class KvkLocation(db.Model):
+    """Saved State→District→Taluka→Village rows for cascading dropdowns in the
+    KVK bill form; new villages can be added from the form itself."""
+    __tablename__ = 'kvk_locations'
+    id       = db.Column(db.Integer, primary_key=True)
+    state    = db.Column(db.String(100), nullable=False)
+    district = db.Column(db.String(100), nullable=False)
+    taluka   = db.Column(db.String(100), nullable=False)
+    village  = db.Column(db.String(120), nullable=False)
+    __table_args__ = (db.UniqueConstraint('state', 'district', 'taluka', 'village',
+                                          name='uq_kvk_location'),)
+
+
+class KvkCustomField(db.Model):
+    """Extra bill-form fields addable from Superviser sub-tab; values stored
+    per-bill in KvkBill.extra_json."""
+    __tablename__ = 'kvk_custom_fields'
+    id         = db.Column(db.Integer, primary_key=True)
+    label      = db.Column(db.String(120), nullable=False, unique=True)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
 
 
@@ -1050,9 +1093,13 @@ class KvkBill(db.Model):
     note          = db.Column(db.Text)
     total         = db.Column(db.Float, default=0.0)
     total_words   = db.Column(db.String(300))
-    payment_mode  = db.Column(db.String(20), default='Cash')  # Cash / Bank
+    payment_mode  = db.Column(db.String(20), default='Cash')  # Cash / Bank / Online
     utr_no        = db.Column(db.String(50))
     cheque_no     = db.Column(db.String(50))
+    bank_name     = db.Column(db.String(200))   # selected bank for Online payment
+    bill_code     = db.Column(db.String(60))    # formatted no. e.g. KVK-NEEM-0007
+    state         = db.Column(db.String(100))
+    extra_json    = db.Column(db.Text)          # {custom field label: value}
     created_at    = db.Column(db.DateTime, default=datetime.utcnow)
 
 
@@ -1171,6 +1218,19 @@ with app.app_context():
         print("✅ HR pay-bill salary/deduction columns ensured")
     except Exception as _hr_mig_err:
         print(f"⚠️  HR pay-bill migration skipped: {_hr_mig_err}")
+
+    # ── Migration: KVK Sell billing v2 columns (additive, nullable, safe) ─────
+    try:
+        from sqlalchemy import text as _text
+        with db.engine.connect() as _conn:
+            _conn.execute(_text("ALTER TABLE kvk_units ADD COLUMN IF NOT EXISTS code VARCHAR(20)"))
+            for _c, _t in (('bank_name', 'VARCHAR(200)'), ('bill_code', 'VARCHAR(60)'),
+                           ('state', 'VARCHAR(100)'), ('extra_json', 'TEXT')):
+                _conn.execute(_text(f"ALTER TABLE kvk_bills ADD COLUMN IF NOT EXISTS {_c} {_t}"))
+            _conn.commit()
+        print("✅ KVK billing v2 columns ensured")
+    except Exception as _kvk_mig_err:
+        print(f"⚠️  KVK billing migration skipped: {_kvk_mig_err}")
 
     # ── Migration: academic-year scoping for School Report System ─────────────
     # Additive + safe. Adds 'academic_year' to student/marks/subject tables and
@@ -19152,28 +19212,190 @@ def kvk_units():
     if request.method == 'POST':
         data = request.get_json(silent=True) or {}
         name = (data.get('name') or '').strip()
+        code = (data.get('code') or '').strip().upper().replace(' ', '')[:20]
         if not name:
             return jsonify({'success': False, 'message': 'Unit चे नाव आवश्यक आहे'}), 400
         if KvkUnit.query.filter_by(name=name).first():
             return jsonify({'success': False, 'message': 'हे Unit आधीच आहे'}), 400
-        db.session.add(KvkUnit(name=name))
+        if not code:
+            # default shortcut: first word of unit name, uppercased
+            code = ''.join(ch for ch in name.split()[0].upper() if ch.isalnum())[:10] or 'GEN'
+        db.session.add(KvkUnit(name=name, code=code))
         db.session.commit()
         return jsonify({'success': True, 'message': f'Unit "{name}" जोडले'})
     units = KvkUnit.query.order_by(KvkUnit.name).all()
     return jsonify({'success': True,
-                    'units': [{'id': u.id, 'name': u.name} for u in units]})
+                    'units': [{'id': u.id, 'name': u.name, 'code': u.code or ''} for u in units]})
 
 
-@app.route('/api/kvk/units/<int:unit_id>', methods=['DELETE'])
-def kvk_unit_delete(unit_id):
+@app.route('/api/kvk/units/<int:unit_id>', methods=['PUT', 'DELETE'])
+def kvk_unit_modify(unit_id):
     if not _kvk_authorized():
         return jsonify({'success': False, 'message': 'अनधिकृत प्रवेश'}), 403
     u = db.session.get(KvkUnit, unit_id)
     if not u:
         return jsonify({'success': False, 'message': 'Unit सापडले नाही'}), 404
+    if request.method == 'PUT':
+        data = request.get_json(silent=True) or {}
+        code = (data.get('code') or '').strip().upper().replace(' ', '')[:20]
+        if code:
+            u.code = code
+        db.session.commit()
+        return jsonify({'success': True, 'message': f'Unit शॉर्टकट "{u.code}" जतन झाला'})
+    KvkProduct.query.filter_by(unit_id=unit_id).delete()
     db.session.delete(u)
     db.session.commit()
     return jsonify({'success': True, 'message': 'Unit काढले'})
+
+
+@app.route('/api/kvk/products', methods=['GET', 'POST'])
+def kvk_products():
+    """Unit-wise products — managed only from Superviser sub-tab."""
+    if not _kvk_authorized():
+        return jsonify({'success': False, 'message': 'अनधिकृत प्रवेश'}), 403
+    if request.method == 'POST':
+        data = request.get_json(silent=True) or {}
+        unit_id = data.get('unit_id')
+        name = (data.get('name') or '').strip()
+        if not unit_id or not name:
+            return jsonify({'success': False, 'message': 'Unit आणि Product नाव आवश्यक आहे'}), 400
+        unit = db.session.get(KvkUnit, int(unit_id))
+        if not unit:
+            return jsonify({'success': False, 'message': 'Unit सापडले नाही'}), 404
+        if KvkProduct.query.filter_by(unit_id=unit.id, name=name).first():
+            return jsonify({'success': False, 'message': 'हे Product या Unit मध्ये आधीच आहे'}), 400
+        db.session.add(KvkProduct(unit_id=unit.id, name=name))
+        db.session.commit()
+        return jsonify({'success': True, 'message': f'Product "{name}" जोडले'})
+    prods = KvkProduct.query.order_by(KvkProduct.name).all()
+    unit_names = {u.id: u.name for u in KvkUnit.query.all()}
+    return jsonify({'success': True, 'products': [
+        {'id': p.id, 'unit_id': p.unit_id, 'unit': unit_names.get(p.unit_id, ''), 'name': p.name}
+        for p in prods]})
+
+
+@app.route('/api/kvk/products/<int:prod_id>', methods=['DELETE'])
+def kvk_product_delete(prod_id):
+    if not _kvk_authorized():
+        return jsonify({'success': False, 'message': 'अनधिकृत प्रवेश'}), 403
+    p = db.session.get(KvkProduct, prod_id)
+    if not p:
+        return jsonify({'success': False, 'message': 'Product सापडले नाही'}), 404
+    db.session.delete(p)
+    db.session.commit()
+    return jsonify({'success': True, 'message': 'Product काढले'})
+
+
+@app.route('/api/kvk/banks', methods=['GET', 'POST'])
+def kvk_banks():
+    """Banks + payment QR/scanner images for Online payment — Superviser only."""
+    if not _kvk_authorized():
+        return jsonify({'success': False, 'message': 'अनधिकृत प्रवेश'}), 403
+    if request.method == 'POST':
+        name = (request.form.get('name') or '').strip()
+        if not name:
+            return jsonify({'success': False, 'message': 'बँकेचे नाव आवश्यक आहे'}), 400
+        if KvkBank.query.filter_by(name=name).first():
+            return jsonify({'success': False, 'message': 'ही बँक आधीच आहे'}), 400
+        qr_path = None
+        f = request.files.get('qr_image')
+        if f and f.filename:
+            from werkzeug.utils import secure_filename
+            ext = os.path.splitext(f.filename)[1].lower()
+            if ext not in ('.png', '.jpg', '.jpeg', '.webp', '.gif'):
+                return jsonify({'success': False, 'message': 'QR/स्कॅनर फोटो PNG/JPG असावा'}), 400
+            os.makedirs(os.path.join('static', 'uploads', 'kvk_banks'), exist_ok=True)
+            fname = secure_filename(f'kvk_bank_{int(datetime.utcnow().timestamp())}{ext}')
+            f.save(os.path.join('static', 'uploads', 'kvk_banks', fname))
+            qr_path = f'/static/uploads/kvk_banks/{fname}'
+        db.session.add(KvkBank(name=name, qr_image=qr_path))
+        db.session.commit()
+        return jsonify({'success': True, 'message': f'बँक "{name}" जोडली'})
+    banks = KvkBank.query.order_by(KvkBank.name).all()
+    return jsonify({'success': True, 'banks': [
+        {'id': b.id, 'name': b.name, 'qr_image': b.qr_image or ''} for b in banks]})
+
+
+@app.route('/api/kvk/banks/<int:bank_id>', methods=['DELETE'])
+def kvk_bank_delete(bank_id):
+    if not _kvk_authorized():
+        return jsonify({'success': False, 'message': 'अनधिकृत प्रवेश'}), 403
+    b = db.session.get(KvkBank, bank_id)
+    if not b:
+        return jsonify({'success': False, 'message': 'बँक सापडली नाही'}), 404
+    db.session.delete(b)
+    db.session.commit()
+    return jsonify({'success': True, 'message': 'बँक काढली'})
+
+
+@app.route('/api/kvk/locations', methods=['GET', 'POST'])
+def kvk_locations():
+    """State→District→Taluka→Village rows for cascading dropdowns; new villages
+    can be added directly from the bill form."""
+    if not _kvk_authorized():
+        return jsonify({'success': False, 'message': 'अनधिकृत प्रवेश'}), 403
+    if request.method == 'POST':
+        data = request.get_json(silent=True) or {}
+        vals = {k: (data.get(k) or '').strip() for k in ('state', 'district', 'taluka', 'village')}
+        if not all(vals.values()):
+            return jsonify({'success': False, 'message': 'राज्य, जिल्हा, तालुका व गाव सर्व आवश्यक आहेत'}), 400
+        if KvkLocation.query.filter_by(**vals).first():
+            return jsonify({'success': False, 'message': 'हे गाव आधीच आहे'}), 400
+        db.session.add(KvkLocation(**vals))
+        db.session.commit()
+        return jsonify({'success': True, 'message': f'गाव "{vals["village"]}" जोडले'})
+    rows = KvkLocation.query.order_by(KvkLocation.state, KvkLocation.district,
+                                      KvkLocation.taluka, KvkLocation.village).all()
+    return jsonify({'success': True, 'locations': [
+        {'id': r.id, 'state': r.state, 'district': r.district,
+         'taluka': r.taluka, 'village': r.village} for r in rows]})
+
+
+@app.route('/api/kvk/fields', methods=['GET', 'POST'])
+def kvk_custom_fields():
+    """Extra bill-form fields — managed only from Superviser sub-tab."""
+    if not _kvk_authorized():
+        return jsonify({'success': False, 'message': 'अनधिकृत प्रवेश'}), 403
+    if request.method == 'POST':
+        data = request.get_json(silent=True) or {}
+        label = (data.get('label') or '').strip()
+        if not label:
+            return jsonify({'success': False, 'message': 'फील्डचे नाव आवश्यक आहे'}), 400
+        if KvkCustomField.query.filter_by(label=label).first():
+            return jsonify({'success': False, 'message': 'हे फील्ड आधीच आहे'}), 400
+        db.session.add(KvkCustomField(label=label))
+        db.session.commit()
+        return jsonify({'success': True, 'message': f'फील्ड "{label}" जोडले'})
+    fields = KvkCustomField.query.order_by(KvkCustomField.id).all()
+    return jsonify({'success': True, 'fields': [{'id': f.id, 'label': f.label} for f in fields]})
+
+
+@app.route('/api/kvk/fields/<int:field_id>', methods=['DELETE'])
+def kvk_custom_field_delete(field_id):
+    if not _kvk_authorized():
+        return jsonify({'success': False, 'message': 'अनधिकृत प्रवेश'}), 403
+    f = db.session.get(KvkCustomField, field_id)
+    if not f:
+        return jsonify({'success': False, 'message': 'फील्ड सापडले नाही'}), 404
+    db.session.delete(f)
+    db.session.commit()
+    return jsonify({'success': True, 'message': 'फील्ड काढले'})
+
+
+def _kvk_bill_code(bill_no, items):
+    """Formatted bill number: KVK-<unit shortcut>-<number>, unit taken from the
+    first item so the bill shows which unit it belongs to (helps stock work)."""
+    code = 'GEN'
+    for it in items or []:
+        uname = (it.get('unit') or '').strip()
+        if uname:
+            u = KvkUnit.query.filter_by(name=uname).first()
+            if u and u.code:
+                code = u.code
+            else:
+                code = ''.join(ch for ch in uname.split()[0].upper() if ch.isalnum())[:10] or 'GEN'
+            break
+    return f'KVK-{code}-{bill_no:04d}'
 
 
 def _kvk_bill_payload(data):
@@ -19208,6 +19430,9 @@ def _kvk_bill_payload(data):
         'payment_mode': (data.get('payment_mode') or 'Cash').strip(),
         'utr_no': (data.get('utr_no') or '').strip(),
         'cheque_no': (data.get('cheque_no') or '').strip(),
+        'bank_name': (data.get('bank_name') or '').strip(),
+        'state': (data.get('state') or '').strip(),
+        'extra_json': _json.dumps(data.get('extra') or {}, ensure_ascii=False),
     }
 
 
@@ -19217,12 +19442,24 @@ def _kvk_bill_dict(b):
         items = _json.loads(b.items_json or '[]')
     except Exception:
         items = []
-    return {'id': b.id, 'bill_no': b.bill_no, 'customer_name': b.customer_name,
+    try:
+        extra = _json.loads(b.extra_json or '{}')
+    except Exception:
+        extra = {}
+    bank_qr = ''
+    if (b.payment_mode or '') == 'Online' and b.bank_name:
+        bk = KvkBank.query.filter_by(name=b.bank_name).first()
+        bank_qr = (bk.qr_image or '') if bk else ''
+    return {'id': b.id, 'bill_no': b.bill_no,
+            'bill_code': b.bill_code or f'KVK-GEN-{b.bill_no:04d}',
+            'customer_name': b.customer_name,
             'village': b.village or '', 'taluka': b.taluka or '', 'dist': b.dist or '',
+            'state': b.state or '',
             'mobile': b.mobile or '', 'gst_number': b.gst_number or '', 'items': items,
             'note': b.note or '', 'total': b.total or 0,
             'total_words': b.total_words or '', 'payment_mode': b.payment_mode or 'Cash',
             'utr_no': b.utr_no or '', 'cheque_no': b.cheque_no or '',
+            'bank_name': b.bank_name or '', 'bank_qr': bank_qr, 'extra': extra,
             'date': b.created_at.strftime('%d/%m/%Y') if b.created_at else ''}
 
 
@@ -19241,9 +19478,12 @@ def kvk_bills():
         # next number instead of issuing duplicate bill numbers.
         from sqlalchemy.exc import IntegrityError
         bill = None
+        import json as _json
+        _items = _json.loads(p['items_json'])
         for _ in range(5):
             last = db.session.query(db.func.max(KvkBill.bill_no)).scalar() or 0
-            bill = KvkBill(bill_no=last + 1, **p)
+            bill = KvkBill(bill_no=last + 1,
+                           bill_code=_kvk_bill_code(last + 1, _items), **p)
             db.session.add(bill)
             try:
                 db.session.commit()
@@ -19279,6 +19519,8 @@ def kvk_bill_modify(bill_id):
         return jsonify({'success': False, 'message': 'किमान एक वस्तू (item) आवश्यक आहे'}), 400
     for k, v in p.items():
         setattr(b, k, v)
+    import json as _json
+    b.bill_code = _kvk_bill_code(b.bill_no, _json.loads(p['items_json']))
     db.session.commit()
     return jsonify({'success': True, 'message': f'बिल क्र. {b.bill_no} अपडेट झाले',
                     'bill': _kvk_bill_dict(b)})

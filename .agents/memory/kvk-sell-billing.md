@@ -1,6 +1,6 @@
 ---
 name: KVK Sell billing module
-description: KVK dept UNITs/Sell sub-tab structure, billing rules, and control boundaries
+description: KVK dept UNITs/Sell sub-tab structure, billing rules (v2), and control boundaries
 ---
 
 # KVK विभाग (UNITs) + Sell (खरेदी/विक्री) module
@@ -14,8 +14,23 @@ description: KVK dept UNITs/Sell sub-tab structure, billing rules, and control b
 - Sell billing rules (user-specified): unit names in the bill's "Name of the Unit"
   dropdown come ONLY from the Superviser sub-tab; bill edit/delete is exposed ONLY in
   the Superviser sub-tab (server allows any KVK-context session — control is UI-level);
-  GST number is optional via checkbox; bill print follows the paper sample
-  (Customer Copy, Total in Words in English, Cash/Bank + UTR/Cheque).
+  GST number is optional via checkbox.
 - `kvk_bills.bill_no` is UNIQUE with commit-retry allocation — keep it that way, or
   concurrent creates issue duplicate bill numbers. Dev DB got the unique index via a
   manual `CREATE UNIQUE INDEX` because create_all won't alter an existing table.
+
+## v2 (July 2026)
+- Superviser-managed masters: unit `code` shortcut, unit-wise products, banks with QR
+  image (uploads under static/uploads/kvk_banks/), flat location master
+  (state/district/taluka/village), and custom extra bill-form fields.
+- User-facing bill number = `bill_code` = KVK-<unit code>-<nnnn>, derived from the
+  FIRST item's unit (fallback GEN); recomputed on bill edit. Internal `bill_no` stays
+  the plain unique integer.
+- Custom-field values live in `KvkBill.extra_json` (dict keyed by field label);
+  Online-mode bank QR is resolved at read time from `bank_name`.
+- Location dropdowns cascade fully client-side from one flat list; add-village uses a
+  prompt() chain then POST /api/kvk/locations.
+- Print: A5 @page, two copies in one window (Customer Copy then Office Copy) with
+  page-break-after; Online bills embed the selected bank's QR image.
+- **Gotcha:** deleting a KvkUnit must bulk-delete its KvkProducts BEFORE
+  db.session.delete(unit) — reversed order hits a Postgres FK violation (500).

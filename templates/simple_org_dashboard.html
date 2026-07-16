@@ -2024,12 +2024,18 @@
                                         <div class="card-body">
                                             <div class="row">
                                                 <div class="col-md-4 mb-2"><label class="form-label">ग्राहकाचे नाव (Name Of The Customer) *</label><input type="text" class="form-control" id="kvkCustName"></div>
-                                                <div class="col-md-2 mb-2"><label class="form-label">गाव (Village)</label><input type="text" class="form-control" id="kvkVillage"></div>
-                                                <div class="col-md-2 mb-2"><label class="form-label">तालुका (Taluka)</label><input type="text" class="form-control" id="kvkTaluka"></div>
-                                                <div class="col-md-2 mb-2"><label class="form-label">जिल्हा (Dist)</label><input type="text" class="form-control" id="kvkDist"></div>
-                                                <div class="col-md-2 mb-2"><label class="form-label">मोबाईल (Mobile)</label><input type="tel" class="form-control" id="kvkMobile"></div>
+                                                <div class="col-md-2 mb-2"><label class="form-label">राज्य (State)</label><select class="form-select" id="kvkState" onchange="kvkLocChanged('state')"><option value="">निवडा...</option></select></div>
+                                                <div class="col-md-2 mb-2"><label class="form-label">जिल्हा (Dist)</label><select class="form-select" id="kvkDist" onchange="kvkLocChanged('dist')"><option value="">निवडा...</option></select></div>
+                                                <div class="col-md-2 mb-2"><label class="form-label">तालुका (Taluka)</label><select class="form-select" id="kvkTaluka" onchange="kvkLocChanged('taluka')"><option value="">निवडा...</option></select></div>
+                                                <div class="col-md-2 mb-2"><label class="form-label">गाव (Village)</label>
+                                                    <div class="input-group">
+                                                        <select class="form-select" id="kvkVillage"><option value="">निवडा...</option></select>
+                                                        <button type="button" class="btn btn-outline-success" title="नवीन गाव जोडा" onclick="kvkAddVillage()"><i class="fas fa-plus"></i></button>
+                                                    </div>
+                                                </div>
                                             </div>
                                             <div class="row align-items-end">
+                                                <div class="col-md-3 mb-2"><label class="form-label">मोबाईल (Mobile)</label><input type="tel" class="form-control" id="kvkMobile"></div>
                                                 <div class="col-md-3 mb-2">
                                                     <div class="form-check mt-2">
                                                         <input class="form-check-input" type="checkbox" id="kvkGstCheck" onchange="document.getElementById('kvkGstBox').style.display=this.checked?'block':'none';">
@@ -2040,6 +2046,7 @@
                                                     <label class="form-label">GST Number</label><input type="text" class="form-control" id="kvkGstNumber">
                                                 </div>
                                             </div>
+                                            <div class="row" id="kvkExtraFields"></div>
 
                                             <div class="table-responsive mt-2">
                                                 <table class="table table-bordered align-middle" id="kvkItemsTable">
@@ -2067,10 +2074,20 @@
                                                     <select class="form-select" id="kvkPayMode" onchange="kvkPayModeChanged()">
                                                         <option value="Cash">Cash</option>
                                                         <option value="Bank">Bank</option>
+                                                        <option value="Online">Online</option>
                                                     </select>
                                                 </div>
-                                                <div class="col-md-3 mb-2 kvk-bank-field" style="display:none;"><label class="form-label">UTR No.</label><input type="text" class="form-control" id="kvkUtr"></div>
+                                                <div class="col-md-3 mb-2 kvk-online-field" style="display:none;"><label class="form-label">बँक (Bank)</label>
+                                                    <select class="form-select" id="kvkBankName" onchange="kvkBankChanged()"><option value="">बँक निवडा...</option></select>
+                                                </div>
+                                                <div class="col-md-3 mb-2 kvk-bank-field kvk-online-field" style="display:none;"><label class="form-label">UTR No.</label><input type="text" class="form-control" id="kvkUtr"></div>
                                                 <div class="col-md-3 mb-2 kvk-bank-field" style="display:none;"><label class="form-label">Cheque No.</label><input type="text" class="form-control" id="kvkCheque"></div>
+                                            </div>
+                                            <div class="text-center mb-2" id="kvkBankQrBox" style="display:none;">
+                                                <div class="d-inline-block border rounded p-2 bg-light">
+                                                    <div class="small fw-bold mb-1" id="kvkBankQrTitle"></div>
+                                                    <img id="kvkBankQrImg" src="" alt="Payment QR" style="max-width:180px;max-height:180px;">
+                                                </div>
                                             </div>
                                             <div class="text-center mt-2">
                                                 <button type="button" class="btn btn-success btn-lg me-2" id="kvkGenerateBtn" onclick="kvkGenerateBill()"><i class="fas fa-receipt me-2"></i>बिल तयार करा (Generate Bill)</button>
@@ -2268,13 +2285,49 @@
                                                 <div class="card-body">
                                                     <div class="input-group mb-3">
                                                         <input type="text" class="form-control" id="kvkNewUnitName" placeholder="नवीन Unit चे नाव">
+                                                        <input type="text" class="form-control" id="kvkNewUnitCode" placeholder="शॉर्टकट (उदा. NEEM)" style="max-width:130px;">
                                                         <button class="btn btn-success" onclick="kvkAddUnit()"><i class="fas fa-plus"></i></button>
                                                     </div>
+                                                    <small class="text-muted d-block mb-2">शॉर्टकट बिल नंबर मध्ये वापरला जातो — उदा. KVK-NEEM-0007</small>
                                                     <ul class="list-group" id="kvkUnitList"><li class="list-group-item text-muted">Units नाहीत</li></ul>
+                                                </div>
+                                            </div>
+
+                                            <div class="card mb-3">
+                                                <div class="card-header bg-dark text-white"><h6 class="mb-0"><i class="fas fa-box-open me-2"></i>Products व्यवस्थापन (Unit प्रमाणे)</h6></div>
+                                                <div class="card-body">
+                                                    <div class="input-group mb-3">
+                                                        <select class="form-select" id="kvkProdUnitSel"><option value="">Unit निवडा...</option></select>
+                                                        <input type="text" class="form-control" id="kvkNewProdName" placeholder="Product नाव">
+                                                        <button class="btn btn-success" onclick="kvkAddProduct()"><i class="fas fa-plus"></i></button>
+                                                    </div>
+                                                    <ul class="list-group" id="kvkProductList" style="max-height:260px;overflow:auto;"><li class="list-group-item text-muted">Products नाहीत</li></ul>
+                                                </div>
+                                            </div>
+
+                                            <div class="card mb-3">
+                                                <div class="card-header bg-dark text-white"><h6 class="mb-0"><i class="fas fa-plus-square me-2"></i>बिल फॉर्म — जादा फील्ड</h6></div>
+                                                <div class="card-body">
+                                                    <div class="input-group mb-3">
+                                                        <input type="text" class="form-control" id="kvkNewFieldLabel" placeholder="फील्डचे नाव (उदा. Aadhar No.)">
+                                                        <button class="btn btn-success" onclick="kvkAddField()"><i class="fas fa-plus"></i></button>
+                                                    </div>
+                                                    <ul class="list-group" id="kvkFieldList"><li class="list-group-item text-muted">जादा फील्ड नाहीत</li></ul>
                                                 </div>
                                             </div>
                                         </div>
                                         <div class="col-md-8">
+                                            <div class="card mb-3">
+                                                <div class="card-header bg-dark text-white"><h6 class="mb-0"><i class="fas fa-university me-2"></i>बँका (Online Payment साठी) + QR/स्कॅनर</h6></div>
+                                                <div class="card-body">
+                                                    <div class="row g-2 align-items-end mb-3">
+                                                        <div class="col-md-5"><label class="form-label small">बँकेचे नाव</label><input type="text" class="form-control" id="kvkNewBankName" placeholder="उदा. SBI Sagroli"></div>
+                                                        <div class="col-md-5"><label class="form-label small">QR / स्कॅनर फोटो</label><input type="file" class="form-control" id="kvkNewBankQr" accept="image/*"></div>
+                                                        <div class="col-md-2"><button class="btn btn-success w-100" onclick="kvkAddBank()"><i class="fas fa-plus me-1"></i>जोडा</button></div>
+                                                    </div>
+                                                    <div class="row g-2" id="kvkBankList"><div class="col-12 text-muted">बँका नाहीत</div></div>
+                                                </div>
+                                            </div>
                                             <div class="card">
                                                 <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center">
                                                     <h6 class="mb-0"><i class="fas fa-file-invoice me-2"></i>सर्व बिले (Edit / Delete फक्त इथूनच)</h6>
@@ -2282,7 +2335,7 @@
                                                 </div>
                                                 <div class="card-body table-responsive">
                                                     <table class="table table-hover align-middle">
-                                                        <thead><tr><th>बिल क्र.</th><th>दिनांक</th><th>ग्राहक</th><th>एकूण (₹)</th><th>कृती</th></tr></thead>
+                                                        <thead><tr><th>बिल नं.</th><th>दिनांक</th><th>ग्राहक</th><th>एकूण (₹)</th><th>कृती</th></tr></thead>
                                                         <tbody id="kvkSuperBillsBody"><tr><td colspan="5" class="text-muted text-center">अजून बिले नाहीत</td></tr></tbody>
                                                     </table>
                                                 </div>
@@ -2302,9 +2355,281 @@
                 var kvkBillsCache = [];
                 var kvkEditingBillId = null;
 
+                var kvkProducts = [];
+                var kvkBanks = [];
+                var kvkLocations = [];
+                var kvkFields = [];
+
                 function kvkPayModeChanged() {
-                    var bank = document.getElementById('kvkPayMode').value === 'Bank';
-                    document.querySelectorAll('.kvk-bank-field').forEach(function(el){ el.style.display = bank ? 'block' : 'none'; });
+                    var mode = document.getElementById('kvkPayMode').value;
+                    document.querySelectorAll('.kvk-bank-field').forEach(function(el){ el.style.display = 'none'; });
+                    document.querySelectorAll('.kvk-online-field').forEach(function(el){ el.style.display = 'none'; });
+                    if (mode === 'Bank') document.querySelectorAll('.kvk-bank-field').forEach(function(el){ el.style.display = 'block'; });
+                    if (mode === 'Online') document.querySelectorAll('.kvk-online-field').forEach(function(el){ el.style.display = 'block'; });
+                    kvkBankChanged();
+                }
+
+                function kvkBankChanged() {
+                    var box = document.getElementById('kvkBankQrBox');
+                    var mode = document.getElementById('kvkPayMode').value;
+                    var name = document.getElementById('kvkBankName').value;
+                    var bank = kvkBanks.find(function(b){ return b.name === name; });
+                    if (mode === 'Online' && bank && bank.qr_image) {
+                        document.getElementById('kvkBankQrTitle').textContent = bank.name + ' — पेमेंट स्कॅनर';
+                        document.getElementById('kvkBankQrImg').src = bank.qr_image;
+                        box.style.display = 'block';
+                    } else {
+                        box.style.display = 'none';
+                    }
+                }
+
+                function kvkLoadBanks() {
+                    fetch('/api/kvk/banks').then(function(r){ return r.json(); }).then(function(d){
+                        if (!d.success) return;
+                        kvkBanks = d.banks || [];
+                        var sel = document.getElementById('kvkBankName');
+                        var cur = sel.value;
+                        sel.innerHTML = '<option value="">बँक निवडा...</option>';
+                        kvkBanks.forEach(function(b){
+                            var o = document.createElement('option');
+                            o.value = b.name; o.textContent = b.name;
+                            if (b.name === cur) o.selected = true;
+                            sel.appendChild(o);
+                        });
+                        var list = document.getElementById('kvkBankList');
+                        if (!kvkBanks.length) { list.innerHTML = '<div class="col-12 text-muted">बँका नाहीत</div>'; return; }
+                        list.innerHTML = '';
+                        kvkBanks.forEach(function(b){
+                            var col = document.createElement('div');
+                            col.className = 'col-md-4';
+                            var card = document.createElement('div');
+                            card.className = 'border rounded p-2 text-center h-100';
+                            var t = document.createElement('div');
+                            t.className = 'fw-bold small mb-1'; t.textContent = b.name;
+                            card.appendChild(t);
+                            if (b.qr_image) {
+                                var img = document.createElement('img');
+                                img.src = b.qr_image; img.style.maxWidth = '110px'; img.style.maxHeight = '110px';
+                                card.appendChild(img);
+                            } else {
+                                var no = document.createElement('div');
+                                no.className = 'text-muted small'; no.textContent = 'QR नाही';
+                                card.appendChild(no);
+                            }
+                            var del = document.createElement('button');
+                            del.className = 'btn btn-sm btn-outline-danger d-block mx-auto mt-1';
+                            del.innerHTML = '<i class="fas fa-trash"></i>';
+                            del.onclick = function(){ kvkDeleteBank(b.id, b.name); };
+                            card.appendChild(del);
+                            col.appendChild(card);
+                            list.appendChild(col);
+                        });
+                        kvkBankChanged();
+                    }).catch(function(){});
+                }
+
+                function kvkAddBank() {
+                    var name = document.getElementById('kvkNewBankName').value.trim();
+                    if (!name) { alert('बँकेचे नाव भरा'); return; }
+                    var fd = new FormData();
+                    fd.append('name', name);
+                    var f = document.getElementById('kvkNewBankQr').files[0];
+                    if (f) fd.append('qr_image', f);
+                    fetch('/api/kvk/banks', { method: 'POST', body: fd })
+                        .then(function(r){ return r.json(); }).then(function(d){
+                            alert(d.message);
+                            if (d.success) {
+                                document.getElementById('kvkNewBankName').value = '';
+                                document.getElementById('kvkNewBankQr').value = '';
+                                kvkLoadBanks();
+                            }
+                        });
+                }
+
+                function kvkDeleteBank(id, name) {
+                    if (!confirm('"' + name + '" ही बँक काढायची?')) return;
+                    fetch('/api/kvk/banks/' + id, { method: 'DELETE' })
+                        .then(function(r){ return r.json(); }).then(function(d){ alert(d.message); kvkLoadBanks(); });
+                }
+
+                // ── State → District → Taluka → Village cascading dropdowns ──
+                function kvkFillSelect(id, values, keep) {
+                    var sel = document.getElementById(id);
+                    var cur = keep || sel.value;
+                    sel.innerHTML = '<option value="">निवडा...</option>';
+                    values.forEach(function(v){
+                        var o = document.createElement('option');
+                        o.value = v; o.textContent = v;
+                        if (v === cur) o.selected = true;
+                        sel.appendChild(o);
+                    });
+                }
+
+                function kvkDistinct(filterFn, key) {
+                    var seen = {}, out = [];
+                    kvkLocations.forEach(function(l){
+                        if (filterFn(l) && !seen[l[key]]) { seen[l[key]] = 1; out.push(l[key]); }
+                    });
+                    return out.sort();
+                }
+
+                function kvkLocChanged(level, keepD, keepT, keepV) {
+                    var st = document.getElementById('kvkState').value;
+                    var di = document.getElementById('kvkDist').value;
+                    var ta = document.getElementById('kvkTaluka').value;
+                    if (level === 'state') {
+                        kvkFillSelect('kvkDist', kvkDistinct(function(l){ return l.state === st; }, 'district'), keepD);
+                        di = document.getElementById('kvkDist').value;
+                    }
+                    if (level === 'state' || level === 'dist') {
+                        kvkFillSelect('kvkTaluka', kvkDistinct(function(l){ return l.state === st && l.district === di; }, 'taluka'), keepT);
+                        ta = document.getElementById('kvkTaluka').value;
+                    }
+                    kvkFillSelect('kvkVillage', kvkDistinct(function(l){ return l.state === st && l.district === di && l.taluka === ta; }, 'village'), keepV);
+                }
+
+                function kvkLoadLocations(keepSel) {
+                    return fetch('/api/kvk/locations').then(function(r){ return r.json(); }).then(function(d){
+                        if (!d.success) return;
+                        kvkLocations = d.locations || [];
+                        var ks = keepSel || {};
+                        kvkFillSelect('kvkState', kvkDistinct(function(){ return true; }, 'state'), ks.state);
+                        kvkLocChanged('state', ks.dist, ks.taluka, ks.village);
+                    }).catch(function(){});
+                }
+
+                function kvkAddVillage() {
+                    var st = document.getElementById('kvkState').value || prompt('राज्य (State):', 'Maharashtra');
+                    if (!st) return;
+                    var di = document.getElementById('kvkDist').value || prompt('जिल्हा (District):');
+                    if (!di) return;
+                    var ta = document.getElementById('kvkTaluka').value || prompt('तालुका (Taluka):');
+                    if (!ta) return;
+                    var vi = prompt('नवीन गावाचे नाव:');
+                    if (!vi || !vi.trim()) return;
+                    fetch('/api/kvk/locations', { method: 'POST', headers: {'Content-Type': 'application/json'},
+                        body: JSON.stringify({state: st.trim(), district: di.trim(), taluka: ta.trim(), village: vi.trim()}) })
+                        .then(function(r){ return r.json(); }).then(function(d){
+                            alert(d.message);
+                            if (d.success) kvkLoadLocations({state: st.trim(), dist: di.trim(), taluka: ta.trim(), village: vi.trim()});
+                        });
+                }
+
+                // ── Extra bill-form fields (Superviser-managed) ──
+                function kvkRenderExtraFields(values) {
+                    values = values || {};
+                    var box = document.getElementById('kvkExtraFields');
+                    box.innerHTML = '';
+                    kvkFields.forEach(function(f){
+                        var col = document.createElement('div');
+                        col.className = 'col-md-3 mb-2';
+                        var lab = document.createElement('label');
+                        lab.className = 'form-label'; lab.textContent = f.label;
+                        var inp = document.createElement('input');
+                        inp.type = 'text'; inp.className = 'form-control kvk-extra-input';
+                        inp.dataset.label = f.label;
+                        inp.value = values[f.label] || '';
+                        col.appendChild(lab); col.appendChild(inp);
+                        box.appendChild(col);
+                    });
+                }
+
+                function kvkLoadFields(values) {
+                    return fetch('/api/kvk/fields').then(function(r){ return r.json(); }).then(function(d){
+                        if (!d.success) return;
+                        kvkFields = d.fields || [];
+                        kvkRenderExtraFields(values);
+                        var ul = document.getElementById('kvkFieldList');
+                        if (!kvkFields.length) { ul.innerHTML = '<li class="list-group-item text-muted">जादा फील्ड नाहीत</li>'; return; }
+                        ul.innerHTML = '';
+                        kvkFields.forEach(function(f){
+                            var li = document.createElement('li');
+                            li.className = 'list-group-item d-flex justify-content-between align-items-center';
+                            li.textContent = f.label;
+                            var btn = document.createElement('button');
+                            btn.className = 'btn btn-sm btn-outline-danger';
+                            btn.innerHTML = '<i class="fas fa-trash"></i>';
+                            btn.onclick = function(){ kvkDeleteField(f.id, f.label); };
+                            li.appendChild(btn);
+                            ul.appendChild(li);
+                        });
+                    }).catch(function(){});
+                }
+
+                function kvkAddField() {
+                    var label = document.getElementById('kvkNewFieldLabel').value.trim();
+                    if (!label) { alert('फील्डचे नाव भरा'); return; }
+                    fetch('/api/kvk/fields', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({label: label}) })
+                        .then(function(r){ return r.json(); }).then(function(d){
+                            alert(d.message);
+                            if (d.success) { document.getElementById('kvkNewFieldLabel').value = ''; kvkLoadFields(); }
+                        });
+                }
+
+                function kvkDeleteField(id, label) {
+                    if (!confirm('"' + label + '" हे फील्ड काढायचे?')) return;
+                    fetch('/api/kvk/fields/' + id, { method: 'DELETE' })
+                        .then(function(r){ return r.json(); }).then(function(d){ alert(d.message); kvkLoadFields(); });
+                }
+
+                // ── Products (unit-wise, Superviser-managed) ──
+                function kvkProductOptions(unitName, selected) {
+                    var opts = '<option value="">Product निवडा...</option>';
+                    kvkProducts.forEach(function(p){
+                        if (p.unit === unitName) {
+                            opts += '<option value="' + p.name.replace(/"/g,'&quot;') + '"' + (p.name === selected ? ' selected' : '') + '>' + p.name + '</option>';
+                        }
+                    });
+                    if (selected && kvkProducts.every(function(p){ return !(p.unit === unitName && p.name === selected); })) {
+                        opts += '<option value="' + selected.replace(/"/g,'&quot;') + '" selected>' + selected + '</option>';
+                    }
+                    return opts;
+                }
+
+                function kvkLoadProducts() {
+                    return fetch('/api/kvk/products').then(function(r){ return r.json(); }).then(function(d){
+                        if (!d.success) return;
+                        kvkProducts = d.products || [];
+                        document.querySelectorAll('#kvkItemsBody tr').forEach(function(tr){
+                            var unitName = tr.querySelector('.kvk-item-unit').value;
+                            var psel = tr.querySelector('.kvk-item-product');
+                            psel.innerHTML = kvkProductOptions(unitName, psel.value);
+                        });
+                        var ul = document.getElementById('kvkProductList');
+                        if (!kvkProducts.length) { ul.innerHTML = '<li class="list-group-item text-muted">Products नाहीत</li>'; return; }
+                        ul.innerHTML = '';
+                        kvkProducts.forEach(function(p){
+                            var li = document.createElement('li');
+                            li.className = 'list-group-item d-flex justify-content-between align-items-center';
+                            var sp = document.createElement('span');
+                            sp.innerHTML = kvkEsc(p.name) + ' <small class="text-muted">(' + kvkEsc(p.unit) + ')</small>';
+                            li.appendChild(sp);
+                            var btn = document.createElement('button');
+                            btn.className = 'btn btn-sm btn-outline-danger';
+                            btn.innerHTML = '<i class="fas fa-trash"></i>';
+                            btn.onclick = function(){ kvkDeleteProduct(p.id, p.name); };
+                            li.appendChild(btn);
+                            ul.appendChild(li);
+                        });
+                    }).catch(function(){});
+                }
+
+                function kvkAddProduct() {
+                    var unitId = document.getElementById('kvkProdUnitSel').value;
+                    var name = document.getElementById('kvkNewProdName').value.trim();
+                    if (!unitId) { alert('Unit निवडा'); return; }
+                    if (!name) { alert('Product नाव भरा'); return; }
+                    fetch('/api/kvk/products', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({unit_id: unitId, name: name}) })
+                        .then(function(r){ return r.json(); }).then(function(d){
+                            alert(d.message);
+                            if (d.success) { document.getElementById('kvkNewProdName').value = ''; kvkLoadProducts(); }
+                        });
+                }
+
+                function kvkDeleteProduct(id, name) {
+                    if (!confirm('"' + name + '" हे Product काढायचे?')) return;
+                    fetch('/api/kvk/products/' + id, { method: 'DELETE' })
+                        .then(function(r){ return r.json(); }).then(function(d){ alert(d.message); kvkLoadProducts(); });
                 }
 
                 function kvkUnitOptions(selected) {
@@ -2322,12 +2647,15 @@
                     tr.innerHTML =
                         '<td class="kvk-sr text-center"></td>' +
                         '<td><select class="form-select form-select-sm kvk-item-unit">' + kvkUnitOptions(item.unit || '') + '</select></td>' +
-                        '<td><input type="text" class="form-control form-control-sm kvk-item-product" value="' + (item.product || '') + '"></td>' +
+                        '<td><select class="form-select form-select-sm kvk-item-product">' + kvkProductOptions(item.unit || '', item.product || '') + '</select></td>' +
                         '<td><input type="text" class="form-control form-control-sm kvk-item-qty" value="' + (item.qty || '') + '" placeholder="उदा. 1 ltr"></td>' +
                         '<td><input type="number" class="form-control form-control-sm kvk-item-rate" value="' + (item.rate || '') + '" min="0" step="0.01"></td>' +
                         '<td><input type="number" class="form-control form-control-sm kvk-item-total" value="' + (item.total || '') + '" min="0" step="0.01"></td>' +
                         '<td><button type="button" class="btn btn-sm btn-outline-danger" onclick="this.closest(\'tr\').remove(); kvkCalcTotals();"><i class="fas fa-times"></i></button></td>';
                     tb.appendChild(tr);
+                    tr.querySelector('.kvk-item-unit').addEventListener('change', function(){
+                        tr.querySelector('.kvk-item-product').innerHTML = kvkProductOptions(this.value, '');
+                    });
                     tr.querySelector('.kvk-item-qty').addEventListener('input', function(){ kvkAutoLineTotal(tr); });
                     tr.querySelector('.kvk-item-rate').addEventListener('input', function(){ kvkAutoLineTotal(tr); });
                     tr.querySelector('.kvk-item-total').addEventListener('input', kvkCalcTotals);
@@ -2381,19 +2709,27 @@
                             total: parseFloat(tr.querySelector('.kvk-item-total').value) || 0
                         });
                     });
+                    var extra = {};
+                    document.querySelectorAll('#kvkExtraFields .kvk-extra-input').forEach(function(inp){
+                        if (inp.value.trim()) extra[inp.dataset.label] = inp.value.trim();
+                    });
+                    var mode = document.getElementById('kvkPayMode').value;
                     return {
                         customer_name: document.getElementById('kvkCustName').value.trim(),
-                        village: document.getElementById('kvkVillage').value.trim(),
-                        taluka: document.getElementById('kvkTaluka').value.trim(),
-                        dist: document.getElementById('kvkDist').value.trim(),
+                        state: document.getElementById('kvkState').value,
+                        village: document.getElementById('kvkVillage').value,
+                        taluka: document.getElementById('kvkTaluka').value,
+                        dist: document.getElementById('kvkDist').value,
                         mobile: document.getElementById('kvkMobile').value.trim(),
                         gst_number: document.getElementById('kvkGstCheck').checked ? document.getElementById('kvkGstNumber').value.trim() : '',
                         items: items,
                         note: document.getElementById('kvkNote').value.trim(),
                         total_words: document.getElementById('kvkTotalWords').value,
-                        payment_mode: document.getElementById('kvkPayMode').value,
+                        payment_mode: mode,
+                        bank_name: mode === 'Online' ? document.getElementById('kvkBankName').value : '',
                         utr_no: document.getElementById('kvkUtr').value.trim(),
-                        cheque_no: document.getElementById('kvkCheque').value.trim()
+                        cheque_no: document.getElementById('kvkCheque').value.trim(),
+                        extra: extra
                     };
                 }
 
@@ -2422,47 +2758,81 @@
                     kvkEditingBillId = null;
                     document.getElementById('kvkEditBadge').style.display = 'none';
                     document.getElementById('kvkGenerateBtn').innerHTML = '<i class="fas fa-receipt me-2"></i>बिल तयार करा (Generate Bill)';
-                    ['kvkCustName','kvkVillage','kvkTaluka','kvkDist','kvkMobile','kvkGstNumber','kvkNote','kvkTotal','kvkTotalWords','kvkUtr','kvkCheque'].forEach(function(id){ document.getElementById(id).value = ''; });
+                    ['kvkCustName','kvkMobile','kvkGstNumber','kvkNote','kvkTotal','kvkTotalWords','kvkUtr','kvkCheque'].forEach(function(id){ document.getElementById(id).value = ''; });
+                    ['kvkState','kvkDist','kvkTaluka','kvkVillage','kvkBankName'].forEach(function(id){ document.getElementById(id).value = ''; });
+                    kvkLocChanged('state');
                     document.getElementById('kvkGstCheck').checked = false;
                     document.getElementById('kvkGstBox').style.display = 'none';
                     document.getElementById('kvkPayMode').value = 'Cash';
                     kvkPayModeChanged();
+                    kvkRenderExtraFields();
                     document.getElementById('kvkItemsBody').innerHTML = '';
                     kvkAddItemRow();
                 }
 
                 function kvkEsc(s) { return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
 
-                function kvkPrintBill(b) {
+                function kvkBillCopyHtml(b, copyLabel) {
                     var rows = '';
                     (b.items || []).forEach(function(it, i){
-                        rows += '<tr><td>' + (i+1) + '</td><td>' + kvkEsc(it.unit) + '</td><td>' + kvkEsc(it.product) + '</td><td>' + kvkEsc(it.qty) + '</td><td class="r">' + (it.rate || '') + '</td><td class="r">' + (it.total || '') + '</td></tr>';
+                        rows += '<tr><td class="c">' + (i+1) + '</td><td>' + kvkEsc(it.unit) + '</td><td>' + kvkEsc(it.product) + '</td><td class="c">' + kvkEsc(it.qty) + '</td><td class="r">' + (it.rate || '') + '</td><td class="r">' + (it.total || '') + '</td></tr>';
                     });
-                    for (var i = (b.items || []).length; i < 6; i++) rows += '<tr><td>&nbsp;</td><td></td><td></td><td></td><td></td><td></td></tr>';
-                    var html = '<!DOCTYPE html><html><head><meta charset="utf-8"><title>Bill No. ' + b.bill_no + '</title><style>' +
-                        'body{font-family:"Noto Sans Devanagari",Arial,sans-serif;font-size:13px;margin:20px;}' +
-                        'table{width:100%;border-collapse:collapse;}td,th{border:1px solid #333;padding:4px 6px;}' +
-                        '.hdr{text-align:center;font-weight:bold;border:none;}.nob td{border:none;}.r{text-align:right;}' +
-                        '.unit-head{background:#f8b133;font-weight:bold;}.thanks{text-align:center;font-weight:bold;font-style:italic;padding-top:10px;}' +
-                        '@media print{button{display:none;}}</style></head><body>' +
-                        '<table><tr><td colspan="6" class="hdr" style="border-bottom:none;">Sanskriti Samvardhan Mandals<br>Krishi Vigyan kendra</td></tr>' +
-                        '<tr><td colspan="3"><strong>Bill No. ' + b.bill_no + '</strong> &nbsp; दिनांक: ' + kvkEsc(b.date) + '</td><td colspan="3" style="text-align:right;font-style:italic;color:#777;">Customer Copy</td></tr>' +
-                        '<tr><td colspan="2"><strong>Name Of The Customer</strong></td><td colspan="4">' + kvkEsc(b.customer_name) + '</td></tr>' +
-                        '<tr><td colspan="2"><strong>Village</strong></td><td colspan="4">' + kvkEsc(b.village) + '</td></tr>' +
-                        '<tr><td colspan="2"><strong>Taluka</strong></td><td colspan="4">' + kvkEsc(b.taluka) + '</td></tr>' +
-                        '<tr><td colspan="2"><strong>Dist</strong></td><td colspan="4">' + kvkEsc(b.dist) + '</td></tr>' +
-                        '<tr><td colspan="2"><strong>Mobile</strong></td><td colspan="4">' + kvkEsc(b.mobile) + '</td></tr>' +
-                        (b.gst_number ? '<tr><td colspan="2"><strong>GST Number</strong></td><td colspan="4">' + kvkEsc(b.gst_number) + '</td></tr>' : '') +
-                        '<tr class="unit-head"><td>Sr. No</td><td>Name of the Unit</td><td>Product</td><td>Qt.</td><td>Rate</td><td>Total or Credit</td></tr>' +
+                    for (var i = (b.items || []).length; i < 4; i++) rows += '<tr><td>&nbsp;</td><td></td><td></td><td></td><td></td><td></td></tr>';
+                    var billNo = b.bill_code || ('' + b.bill_no);
+                    var extraRows = '';
+                    if (b.extra) {
+                        Object.keys(b.extra).forEach(function(k){
+                            extraRows += '<tr><td colspan="2" class="lbl">' + kvkEsc(k) + '</td><td colspan="4">' + kvkEsc(b.extra[k]) + '</td></tr>';
+                        });
+                    }
+                    var payInfo = '';
+                    if (b.payment_mode === 'Bank') payInfo = 'UTR no.: ' + kvkEsc(b.utr_no) + ' &nbsp; Cheque: ' + kvkEsc(b.cheque_no);
+                    if (b.payment_mode === 'Online') payInfo = 'Bank: ' + kvkEsc(b.bank_name) + ' &nbsp; UTR no.: ' + kvkEsc(b.utr_no);
+                    var qrCell = '';
+                    if (b.payment_mode === 'Online' && b.bank_qr) {
+                        qrCell = '<tr><td colspan="6" style="text-align:center;padding:6px;"><img src="' + b.bank_qr + '" style="max-width:100px;max-height:100px;"><div style="font-size:9px;">' + kvkEsc(b.bank_name) + ' — Payment QR</div></td></tr>';
+                    }
+                    var addr = [b.village, b.taluka, b.dist, b.state].filter(function(x){ return x; }).map(kvkEsc).join(', ');
+                    return '<div class="bill">' +
+                        '<table>' +
+                        '<tr><td colspan="6" class="org">Sanskriti Samvardhan Mandal\'s<br><span class="kvk">Krishi Vigyan Kendra, Sagroli</span></td></tr>' +
+                        '<tr><td colspan="3"><span class="lbl">Bill No.</span> <strong>' + kvkEsc(billNo) + '</strong> &nbsp; <span class="lbl">दिनांक:</span> ' + kvkEsc(b.date) + '</td><td colspan="3" class="copy">' + copyLabel + '</td></tr>' +
+                        '<tr><td colspan="2" class="lbl">Name Of The Customer</td><td colspan="4">' + kvkEsc(b.customer_name) + '</td></tr>' +
+                        '<tr><td colspan="2" class="lbl">Address (गाव, तालुका, जिल्हा, राज्य)</td><td colspan="4">' + addr + '</td></tr>' +
+                        '<tr><td colspan="2" class="lbl">Mobile</td><td colspan="4">' + kvkEsc(b.mobile) + '</td></tr>' +
+                        (b.gst_number ? '<tr><td colspan="2" class="lbl">GST Number</td><td colspan="4">' + kvkEsc(b.gst_number) + '</td></tr>' : '') +
+                        extraRows +
+                        '<tr class="unit-head"><td>Sr.</td><td>Name of the Unit</td><td>Product</td><td>Qt.</td><td>Rate</td><td>Total or Credit</td></tr>' +
                         rows +
-                        '<tr><td colspan="6"><strong>Note</strong> ' + kvkEsc(b.note) + '</td></tr>' +
-                        '<tr><td colspan="5"><strong>Total</strong></td><td class="r"><strong>' + (b.total || 0) + '</strong></td></tr>' +
-                        '<tr><td colspan="6"><strong>Total in Words</strong> - ' + kvkEsc(b.total_words) + '</td></tr>' +
-                        '<tr><td colspan="2"><strong>Mode Of the payment</strong></td><td>' + kvkEsc(b.payment_mode) + '</td><td colspan="3">' +
-                            (b.payment_mode === 'Bank' ? 'UTR no.: ' + kvkEsc(b.utr_no) + ' &nbsp; Chque: ' + kvkEsc(b.cheque_no) : '') + '</td></tr>' +
-                        '<tr><td colspan="3" style="padding-top:30px;"><strong>Custumor Sign</strong></td><td colspan="3" style="text-align:right;padding-top:30px;"><strong>Receiver Sign</strong></td></tr>' +
-                        '<tr class="nob"><td colspan="6" class="thanks">Thank You..</td></tr></table>' +
-                        '<div style="text-align:center;margin-top:15px;"><button onclick="window.print()">Print</button></div>' +
+                        '<tr><td colspan="6"><span class="lbl">Note</span> ' + kvkEsc(b.note) + '</td></tr>' +
+                        '<tr><td colspan="5" class="lbl r">Total</td><td class="r"><strong>₹ ' + (b.total || 0) + '</strong></td></tr>' +
+                        '<tr><td colspan="6"><span class="lbl">Total in Words</span> — ' + kvkEsc(b.total_words) + (b.total_words ? ' Only' : '') + '</td></tr>' +
+                        '<tr><td colspan="2" class="lbl">Mode Of the Payment</td><td>' + kvkEsc(b.payment_mode) + '</td><td colspan="3">' + payInfo + '</td></tr>' +
+                        qrCell +
+                        '<tr><td colspan="3" class="sign">Customer Sign</td><td colspan="3" class="sign r">Receiver Sign</td></tr>' +
+                        '<tr class="nob"><td colspan="6" class="thanks">Thank You..!</td></tr>' +
+                        '</table></div>';
+                }
+
+                function kvkPrintBill(b) {
+                    var html = '<!DOCTYPE html><html><head><meta charset="utf-8"><title>Bill ' + kvkEsc(b.bill_code || b.bill_no) + '</title><style>' +
+                        '@page{size:A5;margin:8mm;}' +
+                        'body{font-family:"Noto Sans Devanagari",Arial,sans-serif;font-size:10.5px;margin:0;color:#222;}' +
+                        '.bill{page-break-after:always;padding:2mm 0;}' +
+                        '.bill:last-of-type{page-break-after:auto;}' +
+                        'table{width:100%;border-collapse:collapse;}td{border:1px solid #444;padding:3px 5px;}' +
+                        '.org{text-align:center;font-weight:bold;font-size:13px;background:#eaf4ea;border-bottom:2px solid #2e7d32;}' +
+                        '.org .kvk{color:#2e7d32;font-size:12px;}' +
+                        '.copy{text-align:right;font-style:italic;color:#666;font-weight:bold;}' +
+                        '.lbl{font-weight:bold;background:#f7f7f7;}' +
+                        '.unit-head td{background:#f8b133;font-weight:bold;text-align:center;}' +
+                        '.r{text-align:right;}.c{text-align:center;}' +
+                        '.sign{padding-top:26px;font-weight:bold;}' +
+                        '.nob td{border:none;}.thanks{text-align:center;font-weight:bold;font-style:italic;padding-top:6px;}' +
+                        '@media print{.noprint{display:none;}}</style></head><body>' +
+                        kvkBillCopyHtml(b, 'Customer Copy') +
+                        kvkBillCopyHtml(b, 'Office Copy') +
+                        '<div class="noprint" style="text-align:center;margin:10px;"><button onclick="window.print()" style="padding:6px 20px;">Print</button></div>' +
                         '</body></html>';
                     var w = window.open('', '_blank');
                     if (w) { w.document.write(html); w.document.close(); }
@@ -2476,30 +2846,58 @@
                             var cur = sel.value;
                             sel.innerHTML = kvkUnitOptions(cur);
                         });
+                        var psel = document.getElementById('kvkProdUnitSel');
+                        if (psel) {
+                            var pcur = psel.value;
+                            psel.innerHTML = '<option value="">Unit निवडा...</option>';
+                            kvkUnits.forEach(function(u){
+                                var o = document.createElement('option');
+                                o.value = u.id; o.textContent = u.name;
+                                if (String(u.id) === pcur) o.selected = true;
+                                psel.appendChild(o);
+                            });
+                        }
                         var ul = document.getElementById('kvkUnitList');
                         if (!kvkUnits.length) { ul.innerHTML = '<li class="list-group-item text-muted">Units नाहीत</li>'; return; }
                         ul.innerHTML = '';
                         kvkUnits.forEach(function(u){
                             var li = document.createElement('li');
                             li.className = 'list-group-item d-flex justify-content-between align-items-center';
-                            li.textContent = u.name;
+                            var sp = document.createElement('span');
+                            sp.innerHTML = kvkEsc(u.name) + (u.code ? ' <span class="badge bg-secondary">' + kvkEsc(u.code) + '</span>' : ' <span class="badge bg-light text-muted border">कोड नाही</span>');
+                            li.appendChild(sp);
+                            var grp = document.createElement('span');
+                            var cbtn = document.createElement('button');
+                            cbtn.className = 'btn btn-sm btn-outline-primary me-1';
+                            cbtn.title = 'शॉर्टकट (कोड) बदला';
+                            cbtn.innerHTML = '<i class="fas fa-tag"></i>';
+                            cbtn.onclick = function(){ kvkEditUnitCode(u.id, u.name, u.code || ''); };
                             var btn = document.createElement('button');
                             btn.className = 'btn btn-sm btn-outline-danger';
                             btn.innerHTML = '<i class="fas fa-trash"></i>';
                             btn.onclick = function(){ kvkDeleteUnit(u.id, u.name); };
-                            li.appendChild(btn);
+                            grp.appendChild(cbtn); grp.appendChild(btn);
+                            li.appendChild(grp);
                             ul.appendChild(li);
                         });
                     }).catch(function(){});
                 }
 
+                function kvkEditUnitCode(id, name, code) {
+                    var nc = prompt('"' + name + '" साठी बिल नंबर शॉर्टकट (उदा. NEEM):', code);
+                    if (nc === null) return;
+                    fetch('/api/kvk/units/' + id, { method: 'PUT', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({code: nc.trim()}) })
+                        .then(function(r){ return r.json(); }).then(function(d){ alert(d.message); kvkLoadUnits(); });
+                }
+
                 function kvkAddUnit() {
                     var name = document.getElementById('kvkNewUnitName').value.trim();
+                    var code = document.getElementById('kvkNewUnitCode').value.trim();
                     if (!name) { alert('Unit चे नाव भरा'); return; }
-                    fetch('/api/kvk/units', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({name: name}) })
+                    fetch('/api/kvk/units', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({name: name, code: code}) })
                         .then(function(r){ return r.json(); }).then(function(d){
                             alert(d.message);
-                            if (d.success) { document.getElementById('kvkNewUnitName').value = ''; kvkLoadUnits(); }
+                            if (d.success) { document.getElementById('kvkNewUnitName').value = ''; document.getElementById('kvkNewUnitCode').value = ''; kvkLoadUnits(); }
                         });
                 }
 
@@ -2528,7 +2926,7 @@
                         sup.innerHTML = '';
                         kvkBillsCache.forEach(function(b){
                             var tr = document.createElement('tr');
-                            tr.innerHTML = '<td>' + b.bill_no + '</td><td>' + kvkEsc(b.date) + '</td><td>' + kvkEsc(b.customer_name) + '</td><td>' + kvkEsc(b.village) + '</td><td>' + kvkEsc(b.mobile) + '</td><td>' + kvkEsc(b.payment_mode) + '</td><td>' + (b.total || 0) + '</td><td></td>';
+                            tr.innerHTML = '<td>' + kvkEsc(b.bill_code || b.bill_no) + '</td><td>' + kvkEsc(b.date) + '</td><td>' + kvkEsc(b.customer_name) + '</td><td>' + kvkEsc(b.village) + '</td><td>' + kvkEsc(b.mobile) + '</td><td>' + kvkEsc(b.payment_mode) + '</td><td>' + (b.total || 0) + '</td><td></td>';
                             var pbtn = document.createElement('button');
                             pbtn.className = 'btn btn-sm btn-outline-secondary';
                             pbtn.innerHTML = '<i class="fas fa-print"></i>';
@@ -2537,7 +2935,7 @@
                             rpt.appendChild(tr);
 
                             var tr2 = document.createElement('tr');
-                            tr2.innerHTML = '<td>' + b.bill_no + '</td><td>' + kvkEsc(b.date) + '</td><td>' + kvkEsc(b.customer_name) + '</td><td>' + (b.total || 0) + '</td><td></td>';
+                            tr2.innerHTML = '<td>' + kvkEsc(b.bill_code || b.bill_no) + '</td><td>' + kvkEsc(b.date) + '</td><td>' + kvkEsc(b.customer_name) + '</td><td>' + (b.total || 0) + '</td><td></td>';
                             var ebtn = document.createElement('button');
                             ebtn.className = 'btn btn-sm btn-outline-primary me-1';
                             ebtn.innerHTML = '<i class="fas fa-edit"></i>';
@@ -2560,16 +2958,20 @@
                     document.getElementById('kvkEditBadge').style.display = 'inline-block';
                     document.getElementById('kvkGenerateBtn').innerHTML = '<i class="fas fa-save me-2"></i>बिल अपडेट करा (बिल क्र. ' + b.bill_no + ')';
                     document.getElementById('kvkCustName').value = b.customer_name;
-                    document.getElementById('kvkVillage').value = b.village;
-                    document.getElementById('kvkTaluka').value = b.taluka;
-                    document.getElementById('kvkDist').value = b.dist;
+                    kvkSetSelect('kvkState', b.state);
+                    kvkLocChanged('state', b.dist, b.taluka, b.village);
+                    kvkSetSelect('kvkDist', b.dist);
+                    kvkSetSelect('kvkTaluka', b.taluka);
+                    kvkSetSelect('kvkVillage', b.village);
                     document.getElementById('kvkMobile').value = b.mobile;
                     document.getElementById('kvkGstCheck').checked = !!b.gst_number;
                     document.getElementById('kvkGstBox').style.display = b.gst_number ? 'block' : 'none';
                     document.getElementById('kvkGstNumber').value = b.gst_number;
                     document.getElementById('kvkNote').value = b.note;
                     document.getElementById('kvkPayMode').value = b.payment_mode || 'Cash';
+                    kvkSetSelect('kvkBankName', b.bank_name || '');
                     kvkPayModeChanged();
+                    kvkRenderExtraFields(b.extra || {});
                     document.getElementById('kvkUtr').value = b.utr_no;
                     document.getElementById('kvkCheque').value = b.cheque_no;
                     document.getElementById('kvkItemsBody').innerHTML = '';
@@ -2585,13 +2987,29 @@
                         .then(function(r){ return r.json(); }).then(function(d){ alert(d.message); kvkLoadBills(); });
                 }
 
+                function kvkSetSelect(id, value) {
+                    var sel = document.getElementById(id);
+                    if (!sel) return;
+                    value = value || '';
+                    if (value && !Array.prototype.some.call(sel.options, function(o){ return o.value === value; })) {
+                        var o = document.createElement('option');
+                        o.value = value; o.textContent = value;
+                        sel.appendChild(o);
+                    }
+                    sel.value = value;
+                }
+
                 document.addEventListener('DOMContentLoaded', function() {
                     if (!document.getElementById('kvkItemsBody')) return;
                     kvkAddItemRow();
                     kvkLoadUnits();
+                    kvkLoadProducts();
+                    kvkLoadBanks();
+                    kvkLoadLocations();
+                    kvkLoadFields();
                     kvkLoadBills();
                     var nb = document.getElementById('nursery-billing-tab');
-                    if (nb) nb.addEventListener('shown.bs.tab', function(){ kvkLoadUnits(); kvkLoadBills(); });
+                    if (nb) nb.addEventListener('shown.bs.tab', function(){ kvkLoadUnits(); kvkLoadProducts(); kvkLoadBanks(); kvkLoadLocations(); kvkLoadFields(); kvkLoadBills(); });
                 });
                 </script>
 
