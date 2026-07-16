@@ -3265,7 +3265,20 @@
                     });
                     var adm = document.getElementById('super-admin-tab');
                     if (adm) adm.addEventListener('shown.bs.tab', function(){ kvkLoadTabCreds(); });
+                    function kvkDedupeActivePanes() {
+                        document.querySelectorAll('.tab-content').forEach(function(tc){
+                            var actives = [];
+                            Array.prototype.forEach.call(tc.children, function(p){
+                                if (p.classList.contains('tab-pane') && p.classList.contains('active')) actives.push(p);
+                            });
+                            for (var i = 1; i < actives.length; i++) {
+                                actives[i].classList.remove('show', 'active');
+                            }
+                        });
+                    }
+                    kvkDedupeActivePanes();
                     setInterval(function(){
+                        kvkDedupeActivePanes();
                         ['super-admin', 'nursery-billing', 'drone-rental'].forEach(function(mainId){
                             var mainPane = document.getElementById(mainId);
                             if (!mainPane || !mainPane.classList.contains('active')) return;
@@ -42539,6 +42552,25 @@ Check browser console for detailed logs.`);
     </div>
 </div>
 <!-- End Hostel Sub-Department Modal -->
+<script>
+(function(){
+    function ssmDedupeActivePanes() {
+        document.querySelectorAll('.tab-content').forEach(function(tc){
+            var actives = [];
+            Array.prototype.forEach.call(tc.children, function(p){
+                if (p.classList.contains('tab-pane') && p.classList.contains('active')) actives.push(p);
+            });
+            for (var i = 1; i < actives.length; i++) {
+                actives[i].classList.remove('show', 'active');
+            }
+        });
+    }
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', ssmDedupeActivePanes);
+    } else { ssmDedupeActivePanes(); }
+    setInterval(ssmDedupeActivePanes, 1500);
+})();
+</script>
 </body>
 
     <!-- QR Code Modal -->

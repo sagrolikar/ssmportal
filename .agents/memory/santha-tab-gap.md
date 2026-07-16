@@ -35,3 +35,6 @@ department tab strip and the actual tab content — reported as appearing on "al
 
 **Why:** user is highly cost/stability sensitive and forbids touching tabs without
 permission; prefer the bounded CSS fix first and confirm visibility before any JS edit.
+
+## Stacked active panes (template-wide)
+- #education main tab-pane is hard-coded "show active" in simple_org_dashboard.html, so at load it stacks below any dept's own default active pane. Global ssmDedupeActivePanes script (before </body>) keeps only first active direct child per .tab-content, on load + 1.5s interval. Don't add more statically-active main panes.
