@@ -19681,7 +19681,7 @@ def kvk_tab_login():
         return jsonify({'success': True, 'message': 'हा tab खुला आहे'})
     username = (data.get('username') or '').strip()
     password = (data.get('password') or '').strip()
-    if username != row.username or not check_password_hash(row.password_hash, password):
+    if username.lower() != (row.username or '').strip().lower() or not check_password_hash(row.password_hash, password):
         return jsonify({'success': False, 'message': 'चुकीचे Username किंवा Password'}), 401
     tok = session.get('kvk_tab_unlocked')
     if not isinstance(tok, dict):
@@ -19689,6 +19689,15 @@ def kvk_tab_login():
     tok[tab_key] = _kvk_cred_token(row)
     session['kvk_tab_unlocked'] = tok
     return jsonify({'success': True, 'message': f'{KVK_TAB_KEYS[tab_key]} उघडले'})
+
+
+@app.route('/api/kvk/tab-logout', methods=['POST'])
+def kvk_tab_logout():
+    """Re-lock all unlocked KVK sub-tabs for this session."""
+    if not _kvk_authorized():
+        return jsonify({'success': False, 'message': 'अनधिकृत प्रवेश'}), 403
+    session.pop('kvk_tab_unlocked', None)
+    return jsonify({'success': True, 'message': 'सर्व sub-tabs पुन्हा लॉक झाले'})
 
 
 @app.route('/api/kvk/tab-access')
