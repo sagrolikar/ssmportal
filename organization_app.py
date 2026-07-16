@@ -19526,6 +19526,182 @@ def kvk_bill_modify(bill_id):
                     'bill': _kvk_bill_dict(b)})
 
 
+@app.route('/api/kvk/report-excel')
+def kvk_report_excel():
+    """Download विक्री अहवाल as Excel (A4 landscape). Types: date, month, unit, product, all."""
+    if not _kvk_authorized():
+        return jsonify({'success': False, 'message': 'अनधिकृत प्रवेश'}), 403
+    try:
+        import json as _json
+        from io import BytesIO
+        from datetime import datetime as _dt
+        from openpyxl import Workbook
+        from openpyxl.styles import Font, Alignment, PatternFill, Border, Side
+        from openpyxl.utils import get_column_letter
+        from openpyxl.worksheet.page import PageMargins
+
+        rtype = (request.args.get('type') or 'all').strip()
+        v_from = (request.args.get('from') or '').strip()
+        v_to = (request.args.get('to') or '').strip()
+        v_month = (request.args.get('month') or '').strip()      # YYYY-MM
+        v_unit = (request.args.get('unit') or '').strip()
+        v_product = (request.args.get('product') or '').strip()
+
+        bills = KvkBill.query.order_by(KvkBill.bill_no.asc()).all()
+
+        def _bdate(b):
+            return b.created_at.date() if b.created_at else None
+
+        if rtype == 'date' and (v_from or v_to):
+            try:
+                df = _dt.strptime(v_from, '%Y-%m-%d').date() if v_from else None
+                dt_ = _dt.strptime(v_to, '%Y-%m-%d').date() if v_to else None
+            except ValueError:
+                return jsonify({'success': False, 'message': 'अवैध दिनांक (YYYY-MM-DD अपेक्षित)'}), 400
+            bills = [b for b in bills if _bdate(b) and (not df or _bdate(b) >= df) and (not dt_ or _bdate(b) <= dt_)]
+            sub = f"दिनांक अहवाल: {df.strftime('%d/%m/%Y') if df else ''} ते {dt_.strftime('%d/%m/%Y') if dt_ else ''}"
+        elif rtype == 'month' and v_month:
+            try:
+                md = _dt.strptime(v_month, '%Y-%m')
+            except ValueError:
+                return jsonify({'success': False, 'message': 'अवैध महिना (YYYY-MM अपेक्षित)'}), 400
+            bills = [b for b in bills if _bdate(b) and _bdate(b).year == md.year and _bdate(b).month == md.month]
+            sub = f"मासिक अहवाल: {md.strftime('%m/%Y')}"
+        elif rtype == 'unit' and v_unit:
+            sub = f"विभाग (Unit) अहवाल: {v_unit}"
+        elif rtype == 'product' and v_product:
+            sub = f"प्रॉडक्ट अहवाल: {v_product}"
+        else:
+            sub = 'संपूर्ण विक्री अहवाल'
+
+        extra_labels = [f.label for f in KvkCustomField.query.order_by(KvkCustomField.id.asc()).all()]
+
+        headers = ['अ.क्र.', 'बिल क्र.', 'दिनांक', 'ग्राहकाचे नाव', 'मोबाईल', 'राज्य', 'जिल्हा',
+                   'तालुका', 'गाव', 'GST नंबर', 'युनिट', 'प्रॉडक्ट', 'Qt.', 'दर (₹)', 'रक्कम (₹)',
+                   'एकूण बिल (₹)', 'Payment', 'बँक', 'UTR/चेक क्र.', 'टीप'] + extra_labels
+
+        wb = Workbook()
+        ws = wb.active
+        ws.title = 'विक्री अहवाल'
+        ncols = len(headers)
+
+        thin = Border(*[Side(style='thin')] * 4)
+        head_fill = PatternFill('solid', fgColor='C8E6C9')
+
+        def _safe(v):
+            """Neutralize spreadsheet formula injection for user-provided strings."""
+            if isinstance(v, str) and v[:1] in ('=', '+', '-', '@'):
+                return "'" + v
+            return v
+
+        def merged(row, text, size, bold=True):
+            ws.merge_cells(start_row=row, start_column=1, end_row=row, end_column=ncols)
+            c = ws.cell(row=row, column=1, value=text)
+            c.font = Font(size=size, bold=bold)
+            c.alignment = Alignment(horizontal='center', vertical='center')
+
+        merged(1, 'संस्कृति संवर्धन मंडळ', 14)
+        merged(2, 'कृषी विज्ञान केंद्र (KVK) — Sell ( खरेदी / विक्री विभाग )', 12)
+        merged(3, sub, 11)
+        merged(4, f"अहवाल तयार केल्याची दिनांक: {_dt.now().strftime('%d/%m/%Y %H:%M')}", 9, bold=False)
+
+        hr = 6
+        for ci, h in enumerate(headers, 1):
+            c = ws.cell(row=hr, column=ci, value=h)
+            c.font = Font(bold=True, size=10)
+            c.fill = head_fill
+            c.border = thin
+            c.alignment = Alignment(horizontal='center', vertical='center', wrap_text=True)
+
+        row = hr + 1
+        sr = 0
+        grand = 0.0
+        for b in bills:
+            try:
+                items = _json.loads(b.items_json or '[]')
+            except Exception:
+                items = []
+            try:
+                extra = _json.loads(b.extra_json or '{}')
+            except Exception:
+                extra = {}
+            if rtype == 'unit' and v_unit:
+                items = [it for it in items if (it.get('unit') or '') == v_unit]
+            if rtype == 'product' and v_product:
+                items = [it for it in items if (it.get('product') or '') == v_product]
+            if not items:
+                continue
+            date_s = b.created_at.strftime('%d/%m/%Y') if b.created_at else ''
+            first = True
+            for it in items:
+                sr += 1
+                rate = it.get('rate') or 0
+                qty_txt = it.get('qty') or ''
+                try:
+                    import re as _re
+                    qn = float(_re.findall(r'[\d.]+', str(qty_txt))[0]) if _re.findall(r'[\d.]+', str(qty_txt)) else 0
+                except Exception:
+                    qn = 0
+                amt = round(qn * (rate or 0), 2) if rate else ''
+                vals = [sr, b.bill_code or f'KVK-GEN-{b.bill_no:04d}', date_s, b.customer_name,
+                        b.mobile or '', b.state or '', b.dist or '', b.taluka or '', b.village or '',
+                        b.gst_number or '', it.get('unit') or '', it.get('product') or '',
+                        qty_txt, rate or '', amt,
+                        (b.total or 0) if first else '', (b.payment_mode or '') if first else '',
+                        (b.bank_name or '') if first else '',
+                        (b.utr_no or b.cheque_no or '') if first else '',
+                        (b.note or '') if first else ''] + \
+                       [(extra.get(lbl) or '') if first else '' for lbl in extra_labels]
+                for ci, val in enumerate(vals, 1):
+                    c = ws.cell(row=row, column=ci, value=_safe(val))
+                    c.border = thin
+                    c.font = Font(size=9)
+                    c.alignment = Alignment(vertical='center', wrap_text=True,
+                                            horizontal='center' if ci in (1, 3, 13, 14, 15, 16) else 'left')
+                if first:
+                    grand += b.total or 0
+                first = False
+                row += 1
+
+        if sr == 0:
+            merged(row, 'या निवडीसाठी बिले सापडली नाहीत', 11, bold=False)
+        else:
+            ws.merge_cells(start_row=row, start_column=1, end_row=row, end_column=15)
+            c = ws.cell(row=row, column=1, value='एकूण (Grand Total)')
+            c.font = Font(bold=True, size=10)
+            c.alignment = Alignment(horizontal='right', vertical='center')
+            c.border = thin
+            t = ws.cell(row=row, column=16, value=round(grand, 2))
+            t.font = Font(bold=True, size=10)
+            t.border = thin
+            t.alignment = Alignment(horizontal='center')
+            for ci in range(17, ncols + 1):
+                ws.cell(row=row, column=ci).border = thin
+
+        widths = [6, 15, 11, 20, 12, 12, 11, 11, 12, 14, 14, 16, 9, 9, 10, 11, 10, 12, 14, 16] + [12] * len(extra_labels)
+        for ci, w in enumerate(widths[:ncols], 1):
+            ws.column_dimensions[get_column_letter(ci)].width = w
+
+        ws.page_setup.orientation = 'landscape'
+        ws.page_setup.paperSize = ws.PAPERSIZE_A4
+        ws.page_setup.fitToWidth = 1
+        ws.page_setup.fitToHeight = 0
+        ws.sheet_properties.pageSetUpPr.fitToPage = True
+        ws.page_margins = PageMargins(left=0.3, right=0.3, top=0.4, bottom=0.4)
+        ws.print_title_rows = f'1:{hr}'
+
+        buf = BytesIO()
+        wb.save(buf)
+        buf.seek(0)
+        fname = f"KVK_Sell_Report_{rtype}_{_dt.now().strftime('%Y%m%d_%H%M')}.xlsx"
+        from flask import send_file
+        return send_file(buf, as_attachment=True, download_name=fname,
+                         mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+    except Exception as e:
+        print(f"KVK report excel error: {e}")
+        return jsonify({'success': False, 'message': f'त्रुटी: {str(e)}'}), 500
+
+
 @app.route('/api/skill-development/trainers', methods=['GET'])
 def skill_trainers_list():
     """List trainers/instructors."""
