@@ -1792,10 +1792,6 @@ def delete_student_from_main_data(student_id):
         if student_id < 1 or student_id > len(students):
             return jsonify({'success': False, 'message': 'Student not found'}), 404
         
-        # Synced (FeeDesk) students are read-only for teachers
-        if str(students[student_id - 1].get('source', '')) == 'feedesk':
-            return jsonify({'success': False, 'message': 'हा विद्यार्थी फी कार्यालयातून (FeeDesk) आलेला आहे. तो शिक्षक हटवू शकत नाहीत; बदल फी कार्यालयात करा.'}), 403
-
         # Remove student (student_id is 1-based, array is 0-based)
         deleted_student = students.pop(student_id - 1)
         student_name = deleted_student.get('marathi_name', deleted_student.get('english_name', f'Student {student_id}'))
@@ -2009,9 +2005,6 @@ def edit_student_data(student_id):
         
         # Update student data (student_id is 1-based, array is 0-based)
         student_index = student_id - 1
-        # Synced (FeeDesk) students are read-only for teachers
-        if str(students[student_index].get('source', '')) == 'feedesk':
-            return jsonify({'success': False, 'message': 'हा विद्यार्थी फी कार्यालयातून (FeeDesk) आलेला आहे. त्यात बदल फी कार्यालयात करा, नंतर पुन्हा Synchronize करा.'}), 403
         original_roll = students[student_index].get('roll_number', '')
         
         # Update student fields
@@ -2028,6 +2021,21 @@ def edit_student_data(student_id):
             'class': f"{data.get('standard', students[student_index].get('standard', ''))} {data.get('division', students[student_index].get('division', ''))}",
             'updated_date': datetime.now().isoformat()
         })
+        # FeeDesk-synced rows use alias keys (marathi_name/roll_no/gr_no/...)
+        # that the display reads first — keep them in sync with the edit.
+        _st = students[student_index]
+        if 'marathi_name' in _st and data.get('name'):
+            _st['marathi_name'] = data.get('name')
+        if 'roll_no' in _st and data.get('roll_number') is not None:
+            _st['roll_no'] = data.get('roll_number')
+        if 'gr_no' in _st and data.get('admission_number') is not None:
+            _st['gr_no'] = data.get('admission_number')
+        if 'father_name_marathi' in _st and data.get('father_name') is not None:
+            _st['father_name_marathi'] = data.get('father_name')
+        if 'mother_name_marathi' in _st and data.get('mother_name') is not None:
+            _st['mother_name_marathi'] = data.get('mother_name')
+        if 'mobile' in _st and data.get('mobile_number') is not None:
+            _st['mobile'] = data.get('mobile_number')
         
         # Save updated list to file
         with open(temp_file, 'w', encoding='utf-8') as f:
@@ -4032,14 +4040,32 @@ def school_reports_dashboard():
         # separate model set sharing the same Postgres DB -> use raw SQL. There
         # is a single fee pool (no per-department key), so this is the total
         # number of students who have paid (appear on any receipt/fee payment).
-        from sqlalchemy import text as _sql_text
-        _fp = db.session.execute(_sql_text(
-            "SELECT COUNT(DISTINCT student_id) FROM ("
-            " SELECT student_id FROM receipt WHERE student_id IS NOT NULL"
-            " UNION SELECT student_id FROM fee_payment WHERE student_id IS NOT NULL"
-            ") t"
-        )).scalar()
-        fee_paid_students = int(_fp or 0)
+        # Prefer FeeDesk-synced per-student fee data (class-scoped for a class
+        # teacher): a student counts as फी भरलेले when fee_paid > 0.
+        def _num(v):
+            try:
+                return float(str(v).replace(',', '').strip() or 0)
+            except Exception:
+                return 0.0
+        for _r in sd_rows:
+            if not _r.student_json_data:
+                continue
+            try:
+                for _s in json.loads(_r.student_json_data):
+                    if _num(_s.get('fee_paid')) > 0:
+                        fee_paid_students += 1
+            except Exception:
+                pass
+        if fee_paid_students == 0:
+            # Fallback: institution-wide fee tables (receipt/fee_payment).
+            from sqlalchemy import text as _sql_text
+            _fp = db.session.execute(_sql_text(
+                "SELECT COUNT(DISTINCT student_id) FROM ("
+                " SELECT student_id FROM receipt WHERE student_id IS NOT NULL"
+                " UNION SELECT student_id FROM fee_payment WHERE student_id IS NOT NULL"
+                ") t"
+            )).scalar()
+            fee_paid_students = int(_fp or 0)
     except Exception as e:
         print(f"Dashboard fee count error: {e}")
     try:
@@ -4057,10 +4083,17 @@ def school_reports_dashboard():
     except Exception as e:
         print(f"Dashboard kaushlya count error: {e}")
     try:
-        # The hostel roster is maintained only for SCSSV (its upload template and
-        # records carry no department field). Never surface it to other schools,
-        # so non-SCSSV dashboards correctly show 0.
-        if dept == 'SCSSV':
+        # Primary source: hostel_students table synced from FeeDesk (department-
+        # keyed). Class-scope it for a logged-in class teacher, same as कौशल्य.
+        _hq = HostelStudent.query.filter_by(department=dept)
+        if is_teacher_access and teacher_class and ' ' in teacher_class.strip():
+            _hcls, _hdiv = teacher_class.strip().rsplit(' ', 1)
+            _hq = _hq.filter(HostelStudent.student_class == _hcls.strip(),
+                             HostelStudent.division == _hdiv.strip())
+        hostel_students = _hq.count()
+        # Legacy fallback: SCSSV-only JSON roster (no department field — never
+        # surface it to other schools).
+        if hostel_students == 0 and dept == 'SCSSV':
             _hostel_path = os.path.join('temp_uploads', 'hostel_students.json')
             if os.path.exists(_hostel_path):
                 with open(_hostel_path, 'r', encoding='utf-8') as _hf:
@@ -4120,8 +4153,17 @@ def school_reports_kaushlya():
         flash('विभाग संदर्भ सापडला नाही. कृपया पुन्हा Login करा.', 'warning')
         return redirect('/teacher-login')
     rows = []
+    # Class teachers see ONLY their own class's कौशल्य students; master admin (2554)
+    # sees the whole school. teacher_class is like "8th B" -> student_class "8th" + division "B".
+    teacher_class = session.get('teacher_class')
+    is_master_admin = (session.get('teacher_username') == '2554')
     try:
-        rows = SkillStudent.query.filter_by(department=dept).order_by(
+        _q = SkillStudent.query.filter_by(department=dept)
+        if not is_master_admin and teacher_class and ' ' in teacher_class.strip():
+            _cls, _div = teacher_class.strip().rsplit(' ', 1)
+            _q = _q.filter(SkillStudent.student_class == _cls.strip(),
+                           SkillStudent.division == _div.strip())
+        rows = _q.order_by(
             SkillStudent.student_class, SkillStudent.division, SkillStudent.name).all()
     except Exception as e:
         print(f"Kaushlya list error: {e}")
@@ -24916,10 +24958,6 @@ def delete_from_main_data(roll_numbers):
             student_roll = str(student.get('roll_no', ''))
             if student_roll in roll_numbers:
                 # FeeDesk-synced students are read-only for teachers
-                if is_teacher and str(student.get('source', '')) == 'feedesk':
-                    students_filtered.append(student)
-                    protected_count += 1
-                    continue
                 print(f"✅ Deleted student roll {student_roll} from main data")
                 deleted_count += 1
             else:
