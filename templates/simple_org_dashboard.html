@@ -3259,29 +3259,29 @@
                     });
                     var adm = document.getElementById('super-admin-tab');
                     if (adm) adm.addEventListener('shown.bs.tab', function(){ kvkLoadTabCreds(); });
-                    ['super-admin', 'nursery-billing', 'drone-rental'].forEach(function(mainId){
-                        document.querySelectorAll('[data-bs-target="#' + mainId + '"], #' + mainId + '-tab').forEach(function(btn){
-                            btn.addEventListener('click', function(){
-                                setTimeout(function(){
-                                    var mainPane = document.getElementById(mainId);
-                                    if (!mainPane || !mainPane.classList.contains('active')) return;
-                                    mainPane.querySelectorAll(':scope .tab-content').forEach(function(tc){
-                                        var anyActive = false;
-                                        Array.prototype.forEach.call(tc.children, function(p){
-                                            if (p.classList.contains('tab-pane') && p.classList.contains('active')) anyActive = true;
-                                        });
-                                        if (!anyActive) {
-                                            var first = tc.querySelector(':scope > .tab-pane');
-                                            if (first) first.classList.add('show', 'active');
-                                        }
-                                    });
-                                    try { kvkRenderDashboards(); } catch(e) {}
-                                    kvkLoadTabAccess();
-                                    if (mainId === 'super-admin') kvkLoadTabCreds();
-                                }, 60);
+                    setInterval(function(){
+                        ['super-admin', 'nursery-billing', 'drone-rental'].forEach(function(mainId){
+                            var mainPane = document.getElementById(mainId);
+                            if (!mainPane || !mainPane.classList.contains('active')) return;
+                            mainPane.querySelectorAll(':scope .tab-content').forEach(function(tc){
+                                var anyActive = false;
+                                Array.prototype.forEach.call(tc.children, function(p){
+                                    if (p.classList.contains('tab-pane') && p.classList.contains('active')) anyActive = true;
+                                });
+                                if (!anyActive) {
+                                    var first = tc.querySelector(':scope > .tab-pane');
+                                    if (first) {
+                                        first.classList.add('show', 'active');
+                                        var nav = mainPane.querySelector('.nav-pills .nav-link');
+                                        if (nav && !nav.classList.contains('active')) nav.classList.add('active');
+                                        try { kvkRenderDashboards(); } catch(e) {}
+                                        kvkLoadTabAccess();
+                                        if (mainId === 'super-admin') kvkLoadTabCreds();
+                                    }
+                                }
                             });
                         });
-                    });
+                    }, 700);
                     var vk = document.getElementById('kvk-sell-vikri-tab');
                     if (vk) vk.addEventListener('shown.bs.tab', function(){ kvkRenderDashboards(); });
                 });

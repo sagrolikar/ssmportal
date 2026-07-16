@@ -34,3 +34,8 @@ description: KVK dept UNITs/Sell sub-tab structure, billing rules (v2), and cont
   page-break-after; Online bills embed the selected bank's QR image.
 - **Gotcha:** deleting a KvkUnit must bulk-delete its KvkProducts BEFORE
   db.session.delete(unit) — reversed order hits a Postgres FK violation (500).
+
+## Sub-tab password locks
+- Per-sub-tab creds in kvk_tab_creds (8 sub-tabs + 'super-admin' = एडमिन tab itself; admin cred always reseeded at startup, removal blocked — prevents lockout).
+- Server-side guards on mutation/report routes; unlock token derived from password hash so rotation invalidates sessions; page load auto-relocks all tabs.
+- Legacy initializeTabAuthentication strips data-bs-toggle/target from main tab buttons → bootstrap shown.bs.tab never fires AND inner pill panes get deactivated by its showTabContent. Never rely on tab events or data-bs-target selectors for KVK main tabs — use the global setInterval polling pattern to restore first inner pane.
