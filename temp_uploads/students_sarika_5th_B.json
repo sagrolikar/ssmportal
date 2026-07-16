@@ -23,7 +23,12 @@
     "mother_name": "",
     "mobile_number": "9561987853",
     "class": "5th B",
-    "updated_date": "2026-07-16T16:14:39.203646"
+    "updated_date": "2026-07-16T16:24:13.158646",
+    "date_of_birth": "",
+    "gender": "",
+    "aadhar": "",
+    "village": "",
+    "custom_fields": {}
   },
   {
     "roll_no": "140",

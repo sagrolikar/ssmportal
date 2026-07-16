@@ -542,10 +542,26 @@
                     father_name_marathi: rec.father_name || '',
                     mother_name_marathi: rec.mother_name || '',
                     date_of_birth: rec.date_of_birth || '',
+                    admission_date: rec.admission_date || '',
+                    gender: rec.gender || '',
                     mobile: rec.mobile_number || '',
+                    email_id: rec.email_id || '',
+                    aadhar: rec.aadhar || '',
                     address: rec.address || '',
+                    village: rec.village || '',
+                    taluka: rec.taluka || '',
+                    district: rec.district || '',
+                    pin_code: rec.pin_code || '',
                     caste: rec.caste || '',
+                    sub_caste: rec.sub_caste || '',
+                    religion: rec.religion || '',
                     category: rec.category || '',
+                    bank_name: rec.bank_name || '',
+                    account_no: rec.account_no || '',
+                    ifsc: rec.ifsc || '',
+                    previous_school: rec.previous_school || '',
+                    remarks: rec.remarks || '',
+                    custom_fields: rec.custom_fields || {},
                     deposit_fee: rec.fee_paid || '',
                     balance_fee: rec.fee_remaining || '',
                     fee_category: rec.fee_category || '',
@@ -580,6 +596,58 @@
             }
         }
         
+        function addCustomField(name, value) {
+            let fieldName = name;
+            if (!fieldName) {
+                fieldName = prompt('नवीन फील्डचे नाव लिहा (उदा. रक्तगट):');
+                if (!fieldName || !fieldName.trim()) return;
+                fieldName = fieldName.trim();
+            }
+            const area = document.getElementById('customFieldsArea');
+            if (!area) return;
+            // avoid duplicate field names
+            const exists = Array.from(area.querySelectorAll('input[data-custom-field]'))
+                .some(inp => inp.getAttribute('data-custom-field') === fieldName);
+            if (exists && !name) { alert('हे फील्ड आधीच आहे!'); return; }
+            if (exists) {
+                const inp = area.querySelector(`input[data-custom-field="${CSS.escape(fieldName)}"]`);
+                if (inp && value !== undefined) inp.value = value;
+                return;
+            }
+            const wrap = document.createElement('div');
+            wrap.className = 'row mb-3 align-items-end';
+            const col = document.createElement('div');
+            col.className = 'col-md-6';
+            const label = document.createElement('label');
+            label.className = 'form-label';
+            label.textContent = fieldName;
+            const input = document.createElement('input');
+            input.type = 'text';
+            input.className = 'form-control';
+            input.setAttribute('data-custom-field', fieldName);
+            input.value = value || '';
+            col.appendChild(label); col.appendChild(input);
+            const delCol = document.createElement('div');
+            delCol.className = 'col-md-2';
+            const delBtn = document.createElement('button');
+            delBtn.type = 'button';
+            delBtn.className = 'btn btn-sm btn-outline-danger';
+            delBtn.textContent = 'काढा';
+            delBtn.onclick = () => wrap.remove();
+            delCol.appendChild(delBtn);
+            wrap.appendChild(col); wrap.appendChild(delCol);
+            area.appendChild(wrap);
+        }
+
+        function collectCustomFields() {
+            const out = {};
+            document.querySelectorAll('#customFieldsArea input[data-custom-field]').forEach(inp => {
+                const k = inp.getAttribute('data-custom-field');
+                if (k) out[k] = inp.value;
+            });
+            return out;
+        }
+
         function showEditModal(studentId, data) {
             // Create edit modal HTML if it doesn't exist
             let editModal = document.getElementById('editStudentModal');
@@ -694,8 +762,9 @@
 
                                         <!-- Personal Information -->
                                         <div class="card mb-3">
-                                            <div class="card-header bg-info text-white">
+                                            <div class="card-header bg-info text-white d-flex justify-content-between align-items-center">
                                                 <h6 class="mb-0">वैयक्तिक माहिती</h6>
+                                                <button type="button" class="btn btn-sm btn-light" onclick="addCustomField()">+ फील्ड जोडा</button>
                                             </div>
                                             <div class="card-body">
                                                 <div class="row mb-3">
@@ -726,6 +795,7 @@
                                                         <input type="text" class="form-control" id="editAadhar">
                                                     </div>
                                                 </div>
+                                                <div id="customFieldsArea"></div>
                                             </div>
                                         </div>
 
@@ -922,6 +992,14 @@
             const isFeedesk = (data.source === 'feedesk');
             document.getElementById('editDepositFee').readOnly = isFeedesk;
             document.getElementById('editBalanceFee').readOnly = isFeedesk;
+
+            // Rebuild custom (teacher-added) fields from saved record
+            const area = document.getElementById('customFieldsArea');
+            if (area) {
+                area.innerHTML = '';
+                const cf = data.custom_fields || {};
+                Object.keys(cf).forEach(k => addCustomField(k, cf[k]));
+            }
             
             // Show modal
             const modal = new bootstrap.Modal(editModal);
@@ -1011,7 +1089,27 @@
                     father_name: formData.father_name_english || formData.father_name_marathi,
                     mother_name: formData.mother_name_english || formData.mother_name_marathi,
                     mobile_number: formData.mobile,
-                    address: formData.address
+                    address: formData.address,
+                    // Extra details teachers fill in (FeeDesk doesn't send these yet)
+                    date_of_birth: formData.date_of_birth,
+                    gender: formData.gender,
+                    aadhar: formData.aadhar,
+                    email_id: formData.email_id,
+                    village: formData.village,
+                    taluka: formData.taluka,
+                    district: formData.district,
+                    pin_code: formData.pin_code,
+                    caste: formData.caste,
+                    sub_caste: formData.sub_caste,
+                    religion: formData.religion,
+                    category: formData.category,
+                    bank_name: formData.bank_name,
+                    account_no: formData.account_no,
+                    ifsc: formData.ifsc,
+                    previous_school: formData.previous_school,
+                    remarks: formData.remarks,
+                    admission_date: formData.admission_date,
+                    custom_fields: collectCustomFields()
                 };
                 
                 // Make API call to save changes

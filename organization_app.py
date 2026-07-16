@@ -2040,6 +2040,19 @@ def edit_student_data(student_id):
             _st['mobile'] = data.get('mobile_number')
         if data.get('english_name'):
             _st['english_name'] = data.get('english_name')
+        # Extra details teachers fill in (FeeDesk doesn't send these yet) —
+        # save whatever was provided so no teacher-entered info is lost.
+        _extra_keys = ['date_of_birth', 'gender', 'aadhar', 'email_id', 'village',
+                       'taluka', 'district', 'pin_code', 'caste', 'sub_caste',
+                       'religion', 'category', 'bank_name', 'account_no', 'ifsc',
+                       'previous_school', 'remarks', 'admission_date']
+        for _k in _extra_keys:
+            if data.get(_k) is not None:
+                _st[_k] = data.get(_k)
+        # Teacher-added custom fields (dict of name -> value)
+        _cf = data.get('custom_fields')
+        if isinstance(_cf, dict):
+            _st['custom_fields'] = {str(k): str(v) for k, v in _cf.items()}
         
         # Save updated list to file
         with open(temp_file, 'w', encoding='utf-8') as f:
@@ -4414,6 +4427,22 @@ def school_report_students():
                     'student_code': str(student.get('student_id', '')),
                     'marathi_name': student.get('marathi_name', ''),
                     'raw_standard': original_standard,
+                    'gender': student.get('gender', ''),
+                    'aadhar': student.get('aadhar', ''),
+                    'email_id': student.get('email_id', ''),
+                    'village': student.get('village', ''),
+                    'taluka': student.get('taluka', ''),
+                    'district': student.get('district', ''),
+                    'pin_code': student.get('pin_code', ''),
+                    'sub_caste': student.get('sub_caste', ''),
+                    'religion': student.get('religion', ''),
+                    'bank_name': student.get('bank_name', ''),
+                    'account_no': student.get('account_no', ''),
+                    'ifsc': student.get('ifsc', ''),
+                    'previous_school': student.get('previous_school', ''),
+                    'remarks': student.get('remarks', ''),
+                    'admission_date': str(student.get('admission_date', '')),
+                    'custom_fields': student.get('custom_fields', {}),
                     'subjects': {'मराठी': 0, 'गणित': 0, 'विज्ञान': 0, 'इंग्रजी': 0, 'इतिहास': 0}  # Default empty marks
                 }
                 all_students.append(student_dict)
