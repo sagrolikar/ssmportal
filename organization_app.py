@@ -986,7 +986,36 @@ class SkillTrainer(db.Model):
     dob               = db.Column(db.String(20))
     aadhaar           = db.Column(db.String(20))
     total_salary      = db.Column(db.String(30))
+    # Trainer login (कौशल्य शिक्षक tab): set from प्रशिक्षक व्यवस्थापन
+    username          = db.Column(db.String(80))
+    password_hash     = db.Column(db.String(256))
+    login_skill       = db.Column(db.String(200))
     created_at        = db.Column(db.DateTime, default=datetime.utcnow)
+
+class SkillAttendance(db.Model):
+    """SCSHS Skill Development: daily attendance marked by the skill trainer."""
+    __tablename__ = 'skill_attendance'
+    id         = db.Column(db.Integer, primary_key=True)
+    department = db.Column(db.String(50), default='SCSHS', nullable=False)
+    skill      = db.Column(db.String(200), nullable=False)
+    student_id = db.Column(db.Integer, nullable=False)
+    att_date   = db.Column(db.String(20), nullable=False)   # YYYY-MM-DD
+    status     = db.Column(db.String(5), default='P')       # P=उपस्थित, A=गैरहजर
+    marked_by  = db.Column(db.String(100))
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+class SkillClassRecord(db.Model):
+    """SCSHS Skill Development: trainer's curriculum entries + today's activity/task."""
+    __tablename__ = 'skill_class_records'
+    id          = db.Column(db.Integer, primary_key=True)
+    department  = db.Column(db.String(50), default='SCSHS', nullable=False)
+    skill       = db.Column(db.String(200), nullable=False)
+    record_type = db.Column(db.String(20), nullable=False)  # 'curriculum' | 'task'
+    record_date = db.Column(db.String(20))                  # YYYY-MM-DD
+    title       = db.Column(db.String(300), nullable=False)
+    details     = db.Column(db.Text)
+    created_by  = db.Column(db.String(100))
+    created_at  = db.Column(db.DateTime, default=datetime.utcnow)
 
 class HostelStudent(db.Model):
     """Hostel (वसतीगृह) resident synced from FeeDesk (student.permanent_residence).
@@ -1243,6 +1272,18 @@ with app.app_context():
         print("✅ KVK billing v2 columns ensured")
     except Exception as _kvk_mig_err:
         print(f"⚠️  KVK billing migration skipped: {_kvk_mig_err}")
+
+    # ── Migration: skill_trainers login columns (additive, nullable, safe) ────
+    try:
+        from sqlalchemy import text as _text
+        with db.engine.connect() as _conn:
+            _conn.execute(_text("ALTER TABLE skill_trainers ADD COLUMN IF NOT EXISTS username VARCHAR(80)"))
+            _conn.execute(_text("ALTER TABLE skill_trainers ADD COLUMN IF NOT EXISTS password_hash VARCHAR(256)"))
+            _conn.execute(_text("ALTER TABLE skill_trainers ADD COLUMN IF NOT EXISTS login_skill VARCHAR(200)"))
+            _conn.commit()
+        print("✅ skill_trainers login columns ensured")
+    except Exception as _sk_mig_err:
+        print(f"⚠️  skill trainer login migration skipped: {_sk_mig_err}")
 
     # ── One-time seed: default creds (admin/admin123) for all 8 KVK sub-tabs ──
     try:
@@ -20006,6 +20047,7 @@ def skill_trainers_list():
             'skills_taught': r.skills_taught or '', 'experience_years': r.experience_years or '',
             'joining_date': r.joining_date or '', 'dob': r.dob or '',
             'aadhaar': r.aadhaar or '', 'total_salary': r.total_salary or '',
+            'username': r.username or '', 'login_skill': r.login_skill or '',
         } for r in rows]
         return jsonify({'success': True, 'trainers': trainers, 'count': len(trainers)})
     except Exception as e:
@@ -20042,6 +20084,224 @@ def skill_trainers_add():
         db.session.rollback()
         print(f"Error adding skill trainer: {e}")
         return jsonify({'success': False, 'message': f'त्रुटी: {str(e)}'}), 500
+
+
+# ═══════ Skill Development — कौशल्य शिक्षक (trainer login + dashboard) ═══════
+
+@app.route('/api/skill-development/trainer-credentials', methods=['POST'])
+def skill_trainer_credentials():
+    """Management side: create/update a trainer's login (username, password, skill)."""
+    if not _skill_dev_authorized():
+        return jsonify({'success': False, 'message': 'अनधिकृत प्रवेश'}), 403
+    try:
+        data = request.get_json(silent=True) or {}
+        trainer_id = data.get('trainer_id')
+        username = (data.get('username') or '').strip()
+        password = (data.get('password') or '').strip()
+        login_skill = (data.get('login_skill') or '').strip()
+        trainer = SkillTrainer.query.filter_by(id=trainer_id, department=SKILL_DEPT).first()
+        if not trainer:
+            return jsonify({'success': False, 'message': 'प्रशिक्षक सापडला नाही'}), 404
+        if not username or not login_skill:
+            return jsonify({'success': False, 'message': 'Username आणि कौशल्य आवश्यक आहे'}), 400
+        dup = SkillTrainer.query.filter(
+            SkillTrainer.department == SKILL_DEPT,
+            SkillTrainer.username.isnot(None),
+            db.func.lower(SkillTrainer.username) == username.lower(),
+            SkillTrainer.id != trainer.id).first()
+        if dup:
+            return jsonify({'success': False, 'message': 'हा username आधीच वापरात आहे'}), 400
+        if not trainer.password_hash and not password:
+            return jsonify({'success': False, 'message': 'Password आवश्यक आहे'}), 400
+        trainer.username = username
+        trainer.login_skill = login_skill
+        if password:
+            trainer.password_hash = generate_password_hash(password)
+        db.session.commit()
+        return jsonify({'success': True, 'message': f'{trainer.name} साठी लॉगिन तयार झाले'})
+    except Exception as e:
+        db.session.rollback()
+        print(f"Error setting trainer credentials: {e}")
+        return jsonify({'success': False, 'message': f'त्रुटी: {str(e)}'}), 500
+
+
+@app.route('/api/skill-development/trainer-login', methods=['POST'])
+def skill_trainer_login():
+    """कौशल्य शिक्षक tab login (no management gate — trainers log in directly)."""
+    try:
+        data = request.get_json(silent=True) or {}
+        username = (data.get('username') or '').strip()
+        password = (data.get('password') or '').strip()
+        if not username or not password:
+            return jsonify({'success': False, 'message': 'Username आणि Password आवश्यक आहे'}), 400
+        trainer = SkillTrainer.query.filter(
+            SkillTrainer.department == SKILL_DEPT,
+            SkillTrainer.username.isnot(None),
+            db.func.lower(SkillTrainer.username) == username.lower()).first()
+        if not trainer or not trainer.password_hash or not check_password_hash(trainer.password_hash, password):
+            return jsonify({'success': False, 'message': 'चुकीचे Username किंवा Password'}), 401
+        session['skill_trainer_id'] = trainer.id
+        return jsonify({'success': True, 'trainer': {
+            'id': trainer.id, 'name': trainer.name, 'skill': trainer.login_skill or ''}})
+    except Exception as e:
+        print(f"Error trainer login: {e}")
+        return jsonify({'success': False, 'message': f'त्रुटी: {str(e)}'}), 500
+
+
+@app.route('/api/skill-development/trainer-logout', methods=['POST'])
+def skill_trainer_logout():
+    session.pop('skill_trainer_id', None)
+    return jsonify({'success': True, 'message': 'लॉगआउट झाले'})
+
+
+def _skill_trainer_ctx():
+    """Return the logged-in SkillTrainer (session) or None."""
+    tid = session.get('skill_trainer_id')
+    if not tid:
+        return None
+    try:
+        return SkillTrainer.query.filter_by(id=tid, department=SKILL_DEPT).first()
+    except Exception:
+        return None
+
+
+def _skill_trainer_students(trainer):
+    return SkillStudent.query.filter_by(
+        department=SKILL_DEPT, skill=trainer.login_skill).order_by(SkillStudent.name).all()
+
+
+@app.route('/api/skill-development/trainer/overview', methods=['GET'])
+def skill_trainer_overview():
+    """Trainer dashboard: trainer info + all students of their skill (details + fee)."""
+    trainer = _skill_trainer_ctx()
+    if not trainer:
+        return jsonify({'success': False, 'message': 'कृपया लॉगिन करा'}), 401
+    students = _skill_trainer_students(trainer)
+    return jsonify({'success': True,
+        'trainer': {'id': trainer.id, 'name': trainer.name, 'skill': trainer.login_skill or '',
+                    'mobile': trainer.mobile or ''},
+        'students': [{
+            'id': s.id, 'name': s.name, 'aadhaar': s.aadhaar or '',
+            'student_class': s.student_class or '', 'division': s.division or '',
+            'caste': s.caste or '', 'mobile': s.mobile or '', 'address': s.address or '',
+            'fee_paid': s.fee_paid or '', 'fee_remaining': s.fee_remaining or ''
+        } for s in students]})
+
+
+@app.route('/api/skill-development/trainer/attendance', methods=['GET', 'POST'])
+def skill_trainer_attendance():
+    """GET ?date=YYYY-MM-DD → students + status for that day; POST → save/update."""
+    trainer = _skill_trainer_ctx()
+    if not trainer:
+        return jsonify({'success': False, 'message': 'कृपया लॉगिन करा'}), 401
+    if request.method == 'GET':
+        att_date = (request.args.get('date') or '').strip()
+        if not att_date:
+            att_date = datetime.now().strftime('%Y-%m-%d')
+        students = _skill_trainer_students(trainer)
+        marks = {a.student_id: a.status for a in SkillAttendance.query.filter_by(
+            department=SKILL_DEPT, skill=trainer.login_skill, att_date=att_date).all()}
+        return jsonify({'success': True, 'date': att_date, 'students': [{
+            'id': s.id, 'name': s.name, 'student_class': s.student_class or '',
+            'division': s.division or '', 'status': marks.get(s.id, '')} for s in students]})
+    # POST
+    try:
+        data = request.get_json(silent=True) or {}
+        att_date = (data.get('date') or '').strip()
+        records = data.get('records') or []
+        if not att_date or not isinstance(records, list):
+            return jsonify({'success': False, 'message': 'दिनांक व records आवश्यक आहे'}), 400
+        valid_ids = {s.id for s in _skill_trainer_students(trainer)}
+        existing = {a.student_id: a for a in SkillAttendance.query.filter_by(
+            department=SKILL_DEPT, skill=trainer.login_skill, att_date=att_date).all()}
+        saved = 0
+        for r in records:
+            sid = r.get('student_id')
+            status = (r.get('status') or '').strip().upper()
+            if sid not in valid_ids or status not in ('P', 'A'):
+                continue
+            if sid in existing:
+                existing[sid].status = status
+                existing[sid].marked_by = trainer.username or trainer.name
+            else:
+                db.session.add(SkillAttendance(
+                    department=SKILL_DEPT, skill=trainer.login_skill, student_id=sid,
+                    att_date=att_date, status=status,
+                    marked_by=trainer.username or trainer.name))
+            saved += 1
+        db.session.commit()
+        return jsonify({'success': True, 'message': f'{att_date} ची हजेरी जतन झाली ({saved} विद्यार्थी)'})
+    except Exception as e:
+        db.session.rollback()
+        print(f"Error saving skill attendance: {e}")
+        return jsonify({'success': False, 'message': f'त्रुटी: {str(e)}'}), 500
+
+
+@app.route('/api/skill-development/trainer/records', methods=['GET', 'POST'])
+def skill_trainer_records():
+    """Curriculum entries + today's activity/task for the trainer's skill.
+    GET ?type=curriculum|task ; POST {record_type, record_date, title, details}."""
+    trainer = _skill_trainer_ctx()
+    if not trainer:
+        return jsonify({'success': False, 'message': 'कृपया लॉगिन करा'}), 401
+    if request.method == 'GET':
+        rtype = (request.args.get('type') or '').strip()
+        q = SkillClassRecord.query.filter_by(department=SKILL_DEPT, skill=trainer.login_skill)
+        if rtype in ('curriculum', 'task'):
+            q = q.filter_by(record_type=rtype)
+        rows = q.order_by(SkillClassRecord.record_date.desc(), SkillClassRecord.id.desc()).limit(200).all()
+        return jsonify({'success': True, 'records': [{
+            'id': r.id, 'record_type': r.record_type, 'record_date': r.record_date or '',
+            'title': r.title, 'details': r.details or '', 'created_by': r.created_by or ''} for r in rows]})
+    try:
+        data = request.get_json(silent=True) or {}
+        rtype = (data.get('record_type') or '').strip()
+        title = (data.get('title') or '').strip()
+        if rtype not in ('curriculum', 'task'):
+            return jsonify({'success': False, 'message': 'अवैध प्रकार'}), 400
+        if not title:
+            return jsonify({'success': False, 'message': 'शीर्षक आवश्यक आहे'}), 400
+        rec = SkillClassRecord(
+            department=SKILL_DEPT, skill=trainer.login_skill, record_type=rtype,
+            record_date=(data.get('record_date') or datetime.now().strftime('%Y-%m-%d')).strip(),
+            title=title, details=(data.get('details') or '').strip(),
+            created_by=trainer.username or trainer.name)
+        db.session.add(rec)
+        db.session.commit()
+        return jsonify({'success': True, 'message': 'नोंद जतन झाली', 'id': rec.id})
+    except Exception as e:
+        db.session.rollback()
+        print(f"Error saving skill class record: {e}")
+        return jsonify({'success': False, 'message': f'त्रुटी: {str(e)}'}), 500
+
+
+@app.route('/api/skill-development/trainer/report', methods=['GET'])
+def skill_trainer_report():
+    """अभ्यासक्रम अहवाल: per-student attendance summary + curriculum/task counts."""
+    trainer = _skill_trainer_ctx()
+    if not trainer:
+        return jsonify({'success': False, 'message': 'कृपया लॉगिन करा'}), 401
+    students = _skill_trainer_students(trainer)
+    atts = SkillAttendance.query.filter_by(
+        department=SKILL_DEPT, skill=trainer.login_skill).all()
+    total_days = len({a.att_date for a in atts})
+    per = {}
+    for a in atts:
+        d = per.setdefault(a.student_id, {'present': 0, 'total': 0})
+        d['total'] += 1
+        if a.status == 'P':
+            d['present'] += 1
+    recs = SkillClassRecord.query.filter_by(department=SKILL_DEPT, skill=trainer.login_skill).all()
+    return jsonify({'success': True, 'total_days': total_days,
+        'curriculum_count': sum(1 for r in recs if r.record_type == 'curriculum'),
+        'task_count': sum(1 for r in recs if r.record_type == 'task'),
+        'students': [{
+            'id': s.id, 'name': s.name, 'student_class': s.student_class or '',
+            'division': s.division or '',
+            'present': per.get(s.id, {}).get('present', 0),
+            'marked': per.get(s.id, {}).get('total', 0),
+            'fee_paid': s.fee_paid or '', 'fee_remaining': s.fee_remaining or ''
+        } for s in students]})
 
 @app.route('/api/submit-department-demand', methods=['POST'])
 def submit_department_demand():
