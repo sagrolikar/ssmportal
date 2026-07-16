@@ -27024,52 +27024,85 @@ Save करायचा का?`;
                 } catch (e) { console.log('chart error', e); }
             }).catch(function(e){ c.innerHTML = '<p class="text-danger">त्रुटी: ' + e + '</p>'; });
         }
+        var SK_TR_PAGE_SIZE = 50;
+        function skTrPager(total, page, fnName) {
+            var pages = Math.ceil(total / SK_TR_PAGE_SIZE);
+            if (pages <= 1) return '';
+            var h = '<nav class="mt-3"><ul class="pagination pagination-sm flex-wrap mb-0">';
+            for (var p = 1; p <= pages; p++) {
+                h += '<li class="page-item' + (p === page ? ' active' : '') + '"><a class="page-link" href="#" onclick="' + fnName + '(' + p + '); return false;">' + p + '</a></li>';
+            }
+            return h + '</ul></nav>';
+        }
+        var skStuState = null;
         function renderTrainerStudents(c, feeView) {
             fetch('/api/skill-development/trainer/overview')
             .then(function(r){ return r.json(); }).then(function(d){
                 if (!d || !d.success) { c.innerHTML = '<p class="text-danger">' + skillEsc((d && d.message) || 'त्रुटी') + '</p>'; return; }
                 var list = d.students || [];
                 if (list.length === 0) { c.innerHTML = '<div class="system-card p-4 text-center text-muted">या कौशल्याचे विद्यार्थी अद्याप नोंदलेले नाहीत.</div>'; return; }
-                var t = '<div class="system-card p-3"><h6 class="mb-3">' + (feeView ? 'विद्यार्थी फी' : 'विद्यार्थी तपशील') + ' — एकूण ' + list.length + '</h6><div class="table-responsive"><table class="table table-bordered table-hover align-middle"><thead class="table-light"><tr>';
-                var heads = feeView ? ['#','नाव','वर्ग','तुकडी','भरलेली फी','राहिलेली फी','मोबाईल']
-                                    : ['#','नाव','आधार','वर्ग','तुकडी','जात','मोबाईल','पत्ता'];
-                heads.forEach(function(hh){ t += '<th>' + hh + '</th>'; });
-                t += '</tr></thead><tbody>';
-                list.forEach(function(s, i){
-                    if (feeView) {
-                        t += '<tr><td>' + (i+1) + '</td><td>' + skillEsc(s.name) + '</td><td>' + skillEsc(s.student_class) + '</td><td>' + skillEsc(s.division) + '</td><td>' + skillEsc(s.fee_paid) + '</td><td>' + skillEsc(s.fee_remaining) + '</td><td>' + skillEsc(s.mobile) + '</td></tr>';
-                    } else {
-                        t += '<tr><td>' + (i+1) + '</td><td>' + skillEsc(s.name) + '</td><td>' + skillEsc(s.aadhaar) + '</td><td>' + skillEsc(s.student_class) + '</td><td>' + skillEsc(s.division) + '</td><td>' + skillEsc(s.caste) + '</td><td>' + skillEsc(s.mobile) + '</td><td>' + skillEsc(s.address) + '</td></tr>';
-                    }
-                });
-                c.innerHTML = t + '</tbody></table></div></div>';
+                skStuState = { list: list, feeView: !!feeView, el: c };
+                skStuPage(1);
             }).catch(function(e){ c.innerHTML = '<p class="text-danger">त्रुटी: ' + e + '</p>'; });
         }
+        function skStuPage(page) {
+            if (!skStuState) return;
+            var list = skStuState.list, feeView = skStuState.feeView, c = skStuState.el;
+            var start = (page - 1) * SK_TR_PAGE_SIZE;
+            var slice = list.slice(start, start + SK_TR_PAGE_SIZE);
+            var t = '<div class="system-card p-3"><h6 class="mb-3">' + (feeView ? 'विद्यार्थी फी' : 'विद्यार्थी यादी') + ' — एकूण ' + list.length + '</h6><div class="table-responsive"><table class="table table-bordered table-hover align-middle"><thead class="table-light"><tr>';
+            var heads = feeView ? ['#','नाव','वर्ग','तुकडी','भरलेली फी','राहिलेली फी','मोबाईल']
+                                : ['#','नाव','वर्ग','तुकडी','मोबाईल'];
+            heads.forEach(function(hh){ t += '<th>' + hh + '</th>'; });
+            t += '</tr></thead><tbody>';
+            slice.forEach(function(s, i){
+                if (feeView) {
+                    t += '<tr><td>' + (start + i + 1) + '</td><td>' + skillEsc(s.name) + '</td><td>' + skillEsc(s.student_class) + '</td><td>' + skillEsc(s.division) + '</td><td>' + skillEsc(s.fee_paid) + '</td><td>' + skillEsc(s.fee_remaining) + '</td><td>' + skillEsc(s.mobile) + '</td></tr>';
+                } else {
+                    t += '<tr><td>' + (start + i + 1) + '</td><td>' + skillEsc(s.name) + '</td><td>' + skillEsc(s.student_class) + '</td><td>' + skillEsc(s.division) + '</td><td>' + skillEsc(s.mobile) + '</td></tr>';
+                }
+            });
+            t += '</tbody></table></div>' + skTrPager(list.length, page, 'skStuPage') + '</div>';
+            c.innerHTML = t;
+        }
+        var skAttState = null;
         function renderTrainerAttendance(c, dateStr) {
             var url = '/api/skill-development/trainer/attendance' + (dateStr ? ('?date=' + dateStr) : '');
             fetch(url).then(function(r){ return r.json(); }).then(function(d){
                 if (!d || !d.success) { c.innerHTML = '<p class="text-danger">' + skillEsc((d && d.message) || 'त्रुटी') + '</p>'; return; }
                 var list = d.students || [];
-                var h = '<div class="system-card p-3"><div class="d-flex align-items-center flex-wrap mb-3">';
-                h += '<h6 class="mb-0 me-3">विद्यार्थी उपस्थिती</h6>';
-                h += '<input type="date" id="skAttDate" class="form-control form-control-sm me-2" style="width:auto;" value="' + skillEsc(d.date) + '" onchange="renderTrainerAttendance(document.getElementById(\'skTrainerContent\'), this.value)">';
-                h += '<button class="btn btn-sm btn-outline-success me-1" onclick="skAttMarkAll(\'P\')">सर्व उपस्थित</button>';
-                h += '<button class="btn btn-sm btn-outline-danger" onclick="skAttMarkAll(\'A\')">सर्व गैरहजर</button></div>';
-                h += '<div id="skAttMsg"></div>';
-                if (list.length === 0) { h += '<p class="text-muted mb-0">विद्यार्थी नाहीत.</p></div>'; c.innerHTML = h; return; }
-                h += '<p class="text-muted small mb-2">सर्व विद्यार्थी by default <b>उपस्थित</b> आहेत — फक्त गैरहजर विद्यार्थ्यांवर "गैरहजर" क्लिक करा आणि शेवटी जतन करा.</p>';
-                h += '<div class="table-responsive"><table class="table table-bordered align-middle"><thead class="table-light"><tr><th>#</th><th>नाव</th><th>वर्ग</th><th>हजेरी</th></tr></thead><tbody>';
-                list.forEach(function(s, i){
-                    var st = s.status || 'P';
-                    h += '<tr><td>' + (i+1) + '</td><td>' + skillEsc(s.name) + '</td><td>' + skillEsc(s.student_class) + ' ' + skillEsc(s.division) + '</td><td>';
-                    h += '<div class="btn-group btn-group-sm" data-att-sid="' + s.id + '" data-att-status="' + st + '">';
-                    h += '<button class="btn ' + (st === 'P' ? 'btn-success' : 'btn-outline-success') + '" onclick="skAttSet(this,\'P\')">उपस्थित</button>';
-                    h += '<button class="btn ' + (st === 'A' ? 'btn-danger' : 'btn-outline-danger') + '" onclick="skAttSet(this,\'A\')">गैरहजर</button>';
-                    h += '</div></td></tr>';
-                });
-                h += '</tbody></table></div><button class="btn btn-primary" onclick="skAttSave()"><i class="fas fa-save me-1"></i>हजेरी जतन करा</button></div>';
-                c.innerHTML = h;
+                var statuses = {};
+                list.forEach(function(s){ statuses[s.id] = s.status || 'P'; });
+                skAttState = { date: d.date, list: list, statuses: statuses, el: c, page: 1 };
+                skAttPage(1);
             }).catch(function(e){ c.innerHTML = '<p class="text-danger">त्रुटी: ' + e + '</p>'; });
+        }
+        function skAttPage(page) {
+            if (!skAttState) return;
+            skAttState.page = page;
+            var list = skAttState.list, c = skAttState.el;
+            var h = '<div class="system-card p-3"><div class="d-flex align-items-center flex-wrap mb-3">';
+            h += '<h6 class="mb-0 me-3">हजेरी व्यवस्थापन</h6>';
+            h += '<input type="date" id="skAttDate" class="form-control form-control-sm me-2" style="width:auto;" value="' + skillEsc(skAttState.date) + '" onchange="renderTrainerAttendance(document.getElementById(\'skTrainerContent\'), this.value)">';
+            h += '<button class="btn btn-sm btn-outline-success me-1" onclick="skAttMarkAll(\'P\')">सर्व उपस्थित</button>';
+            h += '<button class="btn btn-sm btn-outline-danger" onclick="skAttMarkAll(\'A\')">सर्व गैरहजर</button></div>';
+            h += '<div id="skAttMsg"></div>';
+            if (list.length === 0) { h += '<p class="text-muted mb-0">विद्यार्थी नाहीत.</p></div>'; c.innerHTML = h; return; }
+            h += '<p class="text-muted small mb-2">सर्व विद्यार्थी by default <b>उपस्थित</b> आहेत — फक्त गैरहजर विद्यार्थ्यांवर "गैरहजर" क्लिक करा आणि शेवटी Submit करा. (एकूण ' + list.length + ' विद्यार्थी — सर्व पानांवरील हजेरी एकत्र जतन होते)</p>';
+            var start = (page - 1) * SK_TR_PAGE_SIZE;
+            var slice = list.slice(start, start + SK_TR_PAGE_SIZE);
+            h += '<div class="table-responsive"><table class="table table-bordered align-middle"><thead class="table-light"><tr><th>#</th><th>नाव</th><th>वर्ग</th><th>हजेरी</th></tr></thead><tbody>';
+            slice.forEach(function(s, i){
+                var st = skAttState.statuses[s.id] || 'P';
+                h += '<tr><td>' + (start + i + 1) + '</td><td>' + skillEsc(s.name) + '</td><td>' + skillEsc(s.student_class) + ' ' + skillEsc(s.division) + '</td><td>';
+                h += '<div class="btn-group btn-group-sm" data-att-sid="' + s.id + '">';
+                h += '<button class="btn ' + (st === 'P' ? 'btn-success' : 'btn-outline-success') + '" onclick="skAttSet(this,\'P\')">उपस्थित</button>';
+                h += '<button class="btn ' + (st === 'A' ? 'btn-danger' : 'btn-outline-danger') + '" onclick="skAttSet(this,\'A\')">गैरहजर</button>';
+                h += '</div></td></tr>';
+            });
+            h += '</tbody></table></div>' + skTrPager(list.length, page, 'skAttPage');
+            h += '<button class="btn btn-primary mt-2" onclick="skAttSave()"><i class="fas fa-paper-plane me-1"></i>हजेरी Submit करा</button></div>';
+            c.innerHTML = h;
         }
         function skAttSet(btn, status) {
             var grp = btn.closest('[data-att-sid]');
@@ -27077,31 +27110,36 @@ Save करायचा का?`;
             var btns = grp.querySelectorAll('button');
             btns[0].className = 'btn ' + (status === 'P' ? 'btn-success' : 'btn-outline-success');
             btns[1].className = 'btn ' + (status === 'A' ? 'btn-danger' : 'btn-outline-danger');
-            grp.setAttribute('data-att-status', status);
+            if (skAttState) skAttState.statuses[parseInt(grp.getAttribute('data-att-sid'), 10)] = status;
         }
         function skAttMarkAll(status) {
-            document.querySelectorAll('[data-att-sid]').forEach(function(grp){
-                skAttSet(grp.querySelector('button'), status);
-            });
+            if (!skAttState) return;
+            skAttState.list.forEach(function(s){ skAttState.statuses[s.id] = status; });
+            skAttPage(skAttState.page);
         }
         function skAttSave() {
-            var date = skillVal('skAttDate');
+            if (!skAttState) return;
+            var date = skillVal('skAttDate') || skAttState.date;
             var records = [];
-            document.querySelectorAll('[data-att-sid]').forEach(function(grp){
-                var st = grp.getAttribute('data-att-status');
-                if (!st) {
-                    // derive from currently active button (pre-loaded state)
-                    if (grp.querySelectorAll('button')[0].className.indexOf('btn-success') === 4) st = 'P';
-                    else if (grp.querySelectorAll('button')[1].className.indexOf('btn-danger') === 4) st = 'A';
-                }
-                if (st) records.push({ student_id: parseInt(grp.getAttribute('data-att-sid'), 10), status: st });
+            skAttState.list.forEach(function(s){
+                records.push({ student_id: s.id, status: skAttState.statuses[s.id] || 'P' });
             });
-            if (records.length === 0) { skillMsg('skAttMsg', 'आधी हजेरी चिन्हांकित करा', false); return; }
+            if (records.length === 0) { skillMsg('skAttMsg', 'विद्यार्थी नाहीत', false); return; }
             fetch('/api/skill-development/trainer/attendance', {
                 method: 'POST', headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ date: date, records: records })
             }).then(function(r){ return r.json(); }).then(function(d){
-                skillMsg('skAttMsg', (d && d.message) || 'झाले', d && d.success);
+                if (d && d.success) {
+                    var present = records.filter(function(rr){ return rr.status === 'P'; }).length;
+                    var parts = date.split('-');
+                    var dispDate = parts.length === 3 ? (parts[2] + '/' + parts[1] + '/' + parts[0]) : date;
+                    var now = new Date();
+                    var hh = now.getHours(), mm = ('0' + now.getMinutes()).slice(-2);
+                    var msg = 'एकूण ' + records.length + ' पैकी ' + present + ' विद्यार्थ्यांची उपस्थिती, दिनांक ' + dispDate + ' वेळ ' + hh + ':' + mm + ' मिनिटांनी यशस्वी Submit केली आहे.';
+                    skillMsg('skAttMsg', msg, true);
+                } else {
+                    skillMsg('skAttMsg', (d && d.message) || 'त्रुटी', false);
+                }
             }).catch(function(e){ skillMsg('skAttMsg', 'त्रुटी: ' + e, false); });
         }
         function renderTrainerRecords(c, rtype, heading, formLabel) {
@@ -27109,7 +27147,9 @@ Save करायचा का?`;
             h += skillField('दिनांक', '<input type="date" id="skRecDate" class="form-control" value="' + new Date().toISOString().slice(0,10) + '">', 3);
             h += skillField(formLabel, '<input type="text" id="skRecTitle" class="form-control">', 5);
             h += skillField('तपशील', '<textarea id="skRecDetails" class="form-control" rows="2"></textarea>', 4);
-            h += '</div><button class="btn btn-primary mt-3" onclick="skRecSave(\'' + rtype + '\')"><i class="fas fa-save me-1"></i>जतन करा</button></div>';
+            var btnLabel = rtype === 'task' ? 'Submit करा' : 'जतन करा';
+            var btnIcon = rtype === 'task' ? 'fa-paper-plane' : 'fa-save';
+            h += '</div><button class="btn btn-primary mt-3" onclick="skRecSave(\'' + rtype + '\')"><i class="fas ' + btnIcon + ' me-1"></i>' + btnLabel + '</button></div>';
             h += '<div class="system-card p-3"><h6 class="mb-3">' + heading + ' — नोंदी</h6><div id="skRecList">लोड होत आहे...</div></div>';
             c.innerHTML = h;
             skRecLoad(rtype);
@@ -27135,7 +27175,8 @@ Save करायचा का?`;
                 method: 'POST', headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ record_type: rtype, record_date: skillVal('skRecDate'), title: title, details: skillVal('skRecDetails') })
             }).then(function(r){ return r.json(); }).then(function(d){
-                skillMsg('skRecMsg', (d && d.message) || 'झाले', d && d.success);
+                var okMsg = rtype === 'task' ? 'आजची Activity/Task यशस्वी Submit झाली — व्यवस्थापन टॅबकडे पाठवली आहे.' : ((d && d.message) || 'झाले');
+                skillMsg('skRecMsg', d && d.success ? okMsg : ((d && d.message) || 'त्रुटी'), d && d.success);
                 if (d && d.success) {
                     var t = document.getElementById('skRecTitle'); if (t) t.value = '';
                     var dt = document.getElementById('skRecDetails'); if (dt) dt.value = '';
