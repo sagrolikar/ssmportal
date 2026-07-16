@@ -26791,7 +26791,7 @@ Save करायचा का?`;
         // ===== Skill Development — कौशल्य शिक्षक (sub-tabs + trainer dashboard) =====
         var skTrainerInfo = null;
 
-        function showSkillSubTab(which) {
+        function showSkillSubTab(which, silent) {
             var mgmt = document.getElementById('skillMgmtWrap');
             var teacher = document.getElementById('skillTeacherWrap');
             var bMgmt = document.getElementById('skillSubTabMgmt');
@@ -26803,12 +26803,15 @@ Save करायचा का?`;
                 if (bMgmt) bMgmt.classList.remove('active');
                 if (bTeacher) bTeacher.classList.add('active');
             } else if (sessionStorage.getItem('skillsMgmtLoggedIn') !== 'true') {
-                // कौशल्य व्यवस्थापन is password-protected — show login overlay
+                // कौशल्य व्यवस्थापन is password-protected
                 mgmt.style.display = 'none';
                 teacher.style.display = 'none';
                 if (bTeacher) bTeacher.classList.remove('active');
                 if (bMgmt) bMgmt.classList.add('active');
-                showSkillsLoginModal();
+                if (!silent) {
+                    // Ask password only when the user actually clicks the sub-tab
+                    showSkillsLoginModal();
+                }
             } else {
                 teacher.style.display = 'none';
                 mgmt.style.display = '';
@@ -32333,7 +32336,7 @@ Check browser console for detailed logs.`);
             sessionStorage.setItem('skillsExclusiveMode', 'true');
             hideSkillsTabsExceptSkills();
             forceSkillsTabActivation();
-            setTimeout(function(){ showSkillSubTab('mgmt'); }, 150);
+            setTimeout(function(){ showSkillSubTab('mgmt', true); }, 150);
             return false;
         }
 
