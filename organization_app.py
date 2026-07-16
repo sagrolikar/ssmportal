@@ -1244,6 +1244,22 @@ with app.app_context():
     except Exception as _kvk_mig_err:
         print(f"⚠️  KVK billing migration skipped: {_kvk_mig_err}")
 
+    # ── One-time seed: default creds (admin/admin123) for all 8 KVK sub-tabs ──
+    try:
+        if not KvkTabCred.query.filter_by(tab_key='__seeded__').first():
+            _kvk_seed_keys = ['kvk-sell-order', 'kvk-sell-vikri', 'kvk-sell-report', 'kvk-sell-super',
+                              'kvk-unit-demo', 'kvk-unit-farm', 'kvk-unit-garment', 'kvk-unit-education']
+            _kvk_default_hash = generate_password_hash('admin123')
+            for _k in _kvk_seed_keys:
+                if not KvkTabCred.query.filter_by(tab_key=_k).first():
+                    db.session.add(KvkTabCred(tab_key=_k, username='admin', password_hash=_kvk_default_hash))
+            db.session.add(KvkTabCred(tab_key='__seeded__', username='-', password_hash='-'))
+            db.session.commit()
+            print("✅ KVK sub-tab default credentials seeded (admin/admin123)")
+    except Exception as _kvk_seed_err:
+        db.session.rollback()
+        print(f"⚠️  KVK tab-cred seeding skipped: {_kvk_seed_err}")
+
     # ── Migration: academic-year scoping for School Report System ─────────────
     # Additive + safe. Adds 'academic_year' to student/marks/subject tables and
     # backfills ALL existing rows to '2025-26' (last year's data, kept intact).
@@ -19680,7 +19696,7 @@ def kvk_tab_access():
     """Which sub-tabs are protected and which are unlocked for this session."""
     if not _kvk_authorized():
         return jsonify({'success': False, 'message': 'अनधिकृत प्रवेश'}), 403
-    protected = [r.tab_key for r in KvkTabCred.query.all()]
+    protected = [r.tab_key for r in KvkTabCred.query.all() if r.tab_key in KVK_TAB_KEYS]
     unlocked = [k for k in protected if _kvk_tab_unlocked(k)]
     return jsonify({'success': True, 'protected': protected, 'unlocked': unlocked})
 

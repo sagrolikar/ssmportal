@@ -1993,6 +1993,24 @@
                 </div>
                 
                 <!-- Nursery Billing Tab for KVK -->
+                {% if department.code == 'KVK' %}
+                <div class="tab-pane fade" id="super-admin" role="tabpanel">
+                    <h5 class="mb-3"><i class="fas fa-user-shield me-2"></i>KVK एडमिन</h5>
+                    <div class="card mb-3" id="kvkTabCredCard">
+                        <div class="card-header bg-dark text-white"><h6 class="mb-0"><i class="fas fa-key me-2"></i>Sell / UNITs Sub-Tab Password व्यवस्थापन</h6></div>
+                        <div class="card-body">
+                            <p class="text-muted mb-2"><small>प्रत्येक sub-tab साठी वेगळे Username/Password सेट करा. पासवर्ड नसलेला tab सर्वांना खुला राहतो.</small></p>
+                            <div class="table-responsive">
+                                <table class="table table-sm align-middle">
+                                    <thead class="table-light"><tr><th>Tab</th><th>स्थिती</th><th>Username</th><th>नवीन Password</th><th></th></tr></thead>
+                                    <tbody id="kvkTabCredBody"><tr><td colspan="5" class="text-muted text-center">लोड होत आहे...</td></tr></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                    
+                </div>
+{% endif %}
                 <div class="tab-pane fade" id="nursery-billing" role="tabpanel">
                     <div class="row">
                         <div class="col-12">
@@ -10138,20 +10156,7 @@
                 
                 <!-- Super Admin Tab with Organization Info Edit -->
                 <div class="tab-pane fade" id="super-admin" role="tabpanel">
-                    {% if department.code == 'KVK' %}
-                    <div class="card mb-3" id="kvkTabCredCard">
-                        <div class="card-header bg-dark text-white"><h6 class="mb-0"><i class="fas fa-key me-2"></i>Sell / UNITs Sub-Tab Password व्यवस्थापन</h6></div>
-                        <div class="card-body">
-                            <p class="text-muted mb-2"><small>प्रत्येक sub-tab साठी वेगळे Username/Password सेट करा. पासवर्ड नसलेला tab सर्वांना खुला राहतो.</small></p>
-                            <div class="table-responsive">
-                                <table class="table table-sm align-middle">
-                                    <thead class="table-light"><tr><th>Tab</th><th>स्थिती</th><th>Username</th><th>नवीन Password</th><th></th></tr></thead>
-                                    <tbody id="kvkTabCredBody"><tr><td colspan="5" class="text-muted text-center">लोड होत आहे...</td></tr></tbody>
-                                </table>
-                            </div>
-                        </div>
-                    </div>
-                    {% endif %}
+                    
                     <div class="row">
                         <div class="col-md-6">
                             <div class="list-group">
