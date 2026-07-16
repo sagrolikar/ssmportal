@@ -30,8 +30,9 @@ description: How the offline FeeDesk pushes fee-registered students into the SSM
 - `_COMING_SOON_PAGES` (dict near the school_reports dashboard) dynamically `add_url_rule`s a placeholder `coming_soon.html` for each key BEFORE many real routes are defined. **Why it bites:** if you add a real `/school-reports/<key>` route while that key is still in the dict, the placeholder is served instead and your route never runs (no error, just the "coming soon" page).
 - **How to apply:** when building out any school-reports sub-page, REMOVE its key from `_COMING_SOON_PAGES` first, then add the real route.
 
-## Teacher read-only guards
-- source=='feedesk' students cannot be edited/deleted by teachers (guards in the edit/delete student routes; report_students.html hides buttons + shows a lock badge). Only the accountant edits in FeeDesk then re-syncs.
+## Teacher edit/delete of feedesk students (DECISION REVERSED July 2026)
+- Teachers CAN now edit/delete source=='feedesk' students — the user explicitly asked for it; the earlier read-only guards + lock badge were removed. Note: re-sync from FeeDesk will overwrite teacher edits (upsert by gr_no), so FeeDesk stays the source of truth on conflicts.
+- Feedesk rows use alias keys (marathi_name/roll_no/gr_no/father_name_marathi/mobile) that the display reads FIRST — any edit route must update the alias keys too, or edits silently don't show.
 - **Excel Upload + नवा विद्यार्थी are LOCKED for SCSHS teachers** (since SCSHS roster now flows from FeeDesk — manual add/upload would duplicate). Locked at BOTH layers: report_students.html shows disabled lock buttons + a warning banner when `is_teacher_access and teacher_department=='SCSHS'`; AND the server routes (add_student_to_class, upload_students) return 403/redirect for that same condition. Department-isolated: other schools' teachers still upload/add normally. teacher_department defaults to 'SCSHS' when unset.
 - Any new detailed student page (e.g. कौशल्य) MUST reuse the same auth gate as `/school-reports/students` (require `teacher_logged_in` + teacher_dept == current_dept) and take the department strictly from the session — never default to a real dept like 'SCSHS', or it leaks fee/mobile data to unauthenticated access.
 

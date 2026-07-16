@@ -2018,7 +2018,9 @@ def edit_student_data(student_id):
             'mother_name': data.get('mother_name', students[student_index].get('mother_name', '')),
             'mobile_number': data.get('mobile_number', students[student_index].get('mobile_number', '')),
             'address': data.get('address', students[student_index].get('address', '')),
-            'class': f"{data.get('standard', students[student_index].get('standard', ''))} {data.get('division', students[student_index].get('division', ''))}",
+            'class': (lambda _std, _dv: _std if _dv and _std.endswith(' ' + _dv) else (f"{_std} {_dv}".strip()))(
+                str(data.get('standard', students[student_index].get('standard', '')) or '').strip(),
+                str(data.get('division', students[student_index].get('division', '')) or '').strip()),
             'updated_date': datetime.now().isoformat()
         })
         # FeeDesk-synced rows use alias keys (marathi_name/roll_no/gr_no/...)
