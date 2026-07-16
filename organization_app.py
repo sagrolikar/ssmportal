@@ -20086,6 +20086,43 @@ def skill_trainers_add():
         return jsonify({'success': False, 'message': f'त्रुटी: {str(e)}'}), 500
 
 
+@app.route('/api/skill-development/trainers/<int:trainer_id>', methods=['PUT', 'DELETE'])
+def skill_trainer_update_delete(trainer_id):
+    """Edit or delete a trainer profile (management side)."""
+    if not _skill_dev_authorized():
+        return jsonify({'success': False, 'message': 'अनधिकृत प्रवेश'}), 403
+    trainer = SkillTrainer.query.filter_by(id=trainer_id, department=SKILL_DEPT).first()
+    if not trainer:
+        return jsonify({'success': False, 'message': 'प्रशिक्षक सापडला नाही'}), 404
+    try:
+        if request.method == 'DELETE':
+            db.session.delete(trainer)
+            db.session.commit()
+            return jsonify({'success': True, 'message': 'प्रशिक्षक हटवला'})
+        data = request.get_json(silent=True) or {}
+        name = (data.get('name') or '').strip()
+        if not name:
+            return jsonify({'success': False, 'message': 'प्रशिक्षकाचे नाव आवश्यक आहे'}), 400
+        trainer.name = name
+        for fld in ('address', 'mobile', 'current_residence',
+                    'experience_years', 'joining_date', 'dob', 'aadhaar', 'total_salary'):
+            if fld in data:
+                setattr(trainer, fld, (data.get(fld) or '').strip())
+        # Never overwrite the skill area with empty (protects legacy values)
+        new_skill = (data.get('skills_taught') or '').strip()
+        if new_skill:
+            trainer.skills_taught = new_skill
+        # Keep trainer-login skill in sync with the profile's skill area
+        if trainer.username and (data.get('skills_taught') or '').strip():
+            trainer.login_skill = (data.get('skills_taught') or '').strip()
+        db.session.commit()
+        return jsonify({'success': True, 'message': 'प्रशिक्षक माहिती अपडेट झाली'})
+    except Exception as e:
+        db.session.rollback()
+        print(f"Error updating/deleting skill trainer: {e}")
+        return jsonify({'success': False, 'message': f'त्रुटी: {str(e)}'}), 500
+
+
 # ═══════ Skill Development — कौशल्य शिक्षक (trainer login + dashboard) ═══════
 
 @app.route('/api/skill-development/trainer-credentials', methods=['POST'])
@@ -20102,8 +20139,11 @@ def skill_trainer_credentials():
         trainer = SkillTrainer.query.filter_by(id=trainer_id, department=SKILL_DEPT).first()
         if not trainer:
             return jsonify({'success': False, 'message': 'प्रशिक्षक सापडला नाही'}), 404
+        if not login_skill:
+            # Auto: use the skill area from the trainer's profile
+            login_skill = (trainer.skills_taught or '').strip()
         if not username or not login_skill:
-            return jsonify({'success': False, 'message': 'Username आणि कौशल्य आवश्यक आहे'}), 400
+            return jsonify({'success': False, 'message': 'Username आणि कौशल्य आवश्यक आहे (प्रोफाइलमध्ये कौशल्य क्षेत्र भरा)'}), 400
         dup = SkillTrainer.query.filter(
             SkillTrainer.department == SKILL_DEPT,
             SkillTrainer.username.isnot(None),

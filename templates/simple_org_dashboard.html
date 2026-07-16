@@ -26740,11 +26740,13 @@ Save करायचा का?`;
             h += skillField('जन्मतारीख', '<input type="date" id="stDob" class="form-control">', 6);
             h += skillField('आधार नंबर', '<input type="text" id="stAadhaar" class="form-control" maxlength="12">', 6);
             h += skillField('एकूण पगार', '<input type="number" id="stSalary" class="form-control">', 6);
-            h += '</div><div class="mt-3"><button class="btn btn-info text-white" onclick="saveSkillTrainer()"><i class="fas fa-plus-circle me-1"></i>प्रशिक्षक जोडा</button></div>';
+            h += '</div><div class="mt-3"><button id="stSaveBtn" class="btn btn-info text-white" onclick="saveSkillTrainer()"><i class="fas fa-plus-circle me-1"></i>प्रशिक्षक जोडा</button> <button id="stCancelBtn" class="btn btn-outline-secondary" style="display:none;" onclick="cancelSkillTrainerEdit()">रद्द करा</button></div>';
             h += '<hr><h6 class="mt-3"><i class="fas fa-list me-2"></i>प्रशिक्षक यादी</h6><div id="skillTrainerListBody">लोड होत आहे...</div></div>';
             secView.innerHTML = h;
             loadSkillTrainers();
         }
+        var skillTrainerEditId = null;
+        var skillTrainersListCache = [];
         function saveSkillTrainer() {
             var name = skillVal('stName');
             if (!name) { skillMsg('skillTrainerMsg', 'प्रशिक्षकाचे नाव आवश्यक आहे', false); return; }
@@ -26754,19 +26756,61 @@ Save करायचा का?`;
                 experience_years: skillVal('stExp'), joining_date: skillVal('stJoin'),
                 dob: skillVal('stDob'), aadhaar: skillVal('stAadhaar'), total_salary: skillVal('stSalary')
             };
-            fetch('/api/skill-development/trainers', {
-                method: 'POST', headers: { 'Content-Type': 'application/json' },
+            var url = '/api/skill-development/trainers' + (skillTrainerEditId ? ('/' + skillTrainerEditId) : '');
+            fetch(url, {
+                method: skillTrainerEditId ? 'PUT' : 'POST', headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(payload)
             })
             .then(function(r) { return r.json(); })
             .then(function(d) {
                 if (d && d.success) {
-                    skillMsg('skillTrainerMsg', d.message || 'प्रशिक्षक जोडला', true);
-                    ['stName','stMobile','stAddress','stResidence','stSkills','stExp','stJoin','stDob','stAadhaar','stSalary'].forEach(function(id){ var e = document.getElementById(id); if (e) e.value = ''; });
+                    skillMsg('skillTrainerMsg', d.message || 'जतन झाले', true);
+                    cancelSkillTrainerEdit();
                     loadSkillTrainers();
                 } else { skillMsg('skillTrainerMsg', (d && d.message) || 'सेव्ह करता आले नाही', false); }
             })
             .catch(function(e) { skillMsg('skillTrainerMsg', 'त्रुटी: ' + e, false); });
+        }
+        function cancelSkillTrainerEdit() {
+            skillTrainerEditId = null;
+            ['stName','stMobile','stAddress','stResidence','stSkills','stExp','stJoin','stDob','stAadhaar','stSalary'].forEach(function(id){ var e = document.getElementById(id); if (e) e.value = ''; });
+            var btn = document.getElementById('stSaveBtn');
+            if (btn) btn.innerHTML = '<i class="fas fa-plus-circle me-1"></i>प्रशिक्षक जोडा';
+            var cb = document.getElementById('stCancelBtn');
+            if (cb) cb.style.display = 'none';
+        }
+        function editSkillTrainer(id) {
+            var t = skillTrainersListCache.find(function(x){ return x.id === id; });
+            if (!t) return;
+            skillTrainerEditId = id;
+            var vals = { stName: t.name, stMobile: t.mobile, stAddress: t.address, stResidence: t.current_residence,
+                stSkills: t.skills_taught, stExp: t.experience_years, stJoin: t.joining_date,
+                stDob: t.dob, stAadhaar: t.aadhaar, stSalary: t.total_salary };
+            var skillSel = document.getElementById('stSkills');
+            if (skillSel && t.skills_taught) {
+                var found = false;
+                for (var oi = 0; oi < skillSel.options.length; oi++) { if (skillSel.options[oi].value === t.skills_taught) { found = true; break; } }
+                if (!found) { var opt = document.createElement('option'); opt.value = t.skills_taught; opt.textContent = t.skills_taught; skillSel.appendChild(opt); }
+            }
+            Object.keys(vals).forEach(function(k){ var e = document.getElementById(k); if (e) e.value = vals[k] || ''; });
+            var btn = document.getElementById('stSaveBtn');
+            if (btn) btn.innerHTML = '<i class="fas fa-save me-1"></i>अपडेट करा';
+            var cb = document.getElementById('stCancelBtn');
+            if (cb) cb.style.display = '';
+            skillMsg('skillTrainerMsg', t.name + ' — माहिती वरील फॉर्ममध्ये आली आहे, बदल करून "अपडेट करा" दाबा', true);
+            var form = document.getElementById('skillTrainerMsg');
+            if (form) form.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+        function deleteSkillTrainer(id) {
+            var t = skillTrainersListCache.find(function(x){ return x.id === id; });
+            if (!confirm('खात्री आहे? "' + (t ? t.name : '') + '" हा प्रशिक्षक कायमचा हटवला जाईल.')) return;
+            fetch('/api/skill-development/trainers/' + id, { method: 'DELETE' })
+            .then(function(r){ return r.json(); })
+            .then(function(d){
+                skillMsg('skillTrainerMsg', (d && d.message) || 'झाले', d && d.success);
+                if (d && d.success) { if (skillTrainerEditId === id) cancelSkillTrainerEdit(); loadSkillTrainers(); }
+            })
+            .catch(function(e){ skillMsg('skillTrainerMsg', 'त्रुटी: ' + e, false); });
         }
         function loadSkillTrainers() {
             fetch('/api/skill-development/trainers')
@@ -26775,12 +26819,14 @@ Save करायचा का?`;
                 var body = document.getElementById('skillTrainerListBody');
                 if (!body) return;
                 var list = (d && d.trainers) ? d.trainers : [];
+                skillTrainersListCache = list;
                 if (list.length === 0) { body.innerHTML = '<p class="text-muted text-center py-3">अद्याप प्रशिक्षक नोंदलेले नाहीत.</p>'; return; }
                 var t = '<div class="table-responsive"><table class="table table-bordered table-hover align-middle"><thead class="table-light"><tr>';
-                ['#','नाव','मोबाईल','पत्ता','राहण्याचे ठिकाण','कौशल्य','अनुभव','जॉइनिंग','जन्मतारीख','आधार','पगार'].forEach(function(hh){ t += '<th>' + hh + '</th>'; });
+                ['#','नाव','मोबाईल','पत्ता','राहण्याचे ठिकाण','कौशल्य','अनुभव','जॉइनिंग','जन्मतारीख','आधार','पगार','कृती'].forEach(function(hh){ t += '<th>' + hh + '</th>'; });
                 t += '</tr></thead><tbody>';
                 list.forEach(function(s, i) {
-                    t += '<tr><td>' + (i+1) + '</td><td>' + skillEsc(s.name) + '</td><td>' + skillEsc(s.mobile) + '</td><td>' + skillEsc(s.address) + '</td><td>' + skillEsc(s.current_residence) + '</td><td>' + skillEsc(s.skills_taught) + '</td><td>' + skillEsc(s.experience_years) + '</td><td>' + skillEsc(s.joining_date) + '</td><td>' + skillEsc(s.dob) + '</td><td>' + skillEsc(s.aadhaar) + '</td><td>' + skillEsc(s.total_salary) + '</td></tr>';
+                    t += '<tr><td>' + (i+1) + '</td><td>' + skillEsc(s.name) + '</td><td>' + skillEsc(s.mobile) + '</td><td>' + skillEsc(s.address) + '</td><td>' + skillEsc(s.current_residence) + '</td><td>' + skillEsc(s.skills_taught) + '</td><td>' + skillEsc(s.experience_years) + '</td><td>' + skillEsc(s.joining_date) + '</td><td>' + skillEsc(s.dob) + '</td><td>' + skillEsc(s.aadhaar) + '</td><td>' + skillEsc(s.total_salary) + '</td>';
+                    t += '<td class="text-nowrap"><button class="btn btn-sm btn-outline-primary me-1" title="संपादन" onclick="editSkillTrainer(' + s.id + ')"><i class="fas fa-edit"></i></button><button class="btn btn-sm btn-outline-danger" title="हटवा" onclick="deleteSkillTrainer(' + s.id + ')"><i class="fas fa-trash"></i></button></td></tr>';
                 });
                 t += '</tbody></table></div><p class="text-muted small mb-0">एकूण: ' + list.length + ' प्रशिक्षक</p>';
                 body.innerHTML = t;
@@ -26998,16 +27044,16 @@ Save करायचा का?`;
             var secView = document.getElementById('skillSectionView');
             if (!secView) return;
             var h = '<div class="system-card p-4"><h5 class="mb-3"><i class="fas fa-key text-warning me-2"></i>शिक्षक लॉगिन तयार करा</h5><div id="skCredMsg"></div><div class="row g-3">';
-            h += '<div class="col-md-3"><label class="form-label fw-bold">प्रशिक्षक</label><select id="skCredTrainer" class="form-select"><option value="">-- निवडा --</option></select></div>';
-            h += '<div class="col-md-3"><label class="form-label fw-bold">कौशल्य (कोर्स)</label><select id="skCredSkill" class="form-select"><option value="">-- निवडा --</option></select></div>';
+            h += '<div class="col-md-3"><label class="form-label fw-bold">प्रशिक्षक</label><select id="skCredTrainer" class="form-select" onchange="skCredTrainerChanged()"><option value="">-- निवडा --</option></select></div>';
+            h += '<div class="col-md-3"><label class="form-label fw-bold">कौशल्य (कोर्स)</label><input type="text" id="skCredSkill" class="form-control" readonly placeholder="प्रशिक्षक निवडल्यावर आपोआप येईल"></div>';
             h += skillField('Username', '<input type="text" id="skCredUser" class="form-control">', 3);
             h += skillField('Password', '<input type="text" id="skCredPass" class="form-control" placeholder="बदल नको असल्यास रिकामे ठेवा">', 3);
             h += '</div><button class="btn btn-warning mt-3" onclick="skCredSave()"><i class="fas fa-save me-1"></i>लॉगिन जतन करा</button>';
             h += '<hr><h6><i class="fas fa-list me-2"></i>सध्याचे लॉगिन</h6><div id="skCredList">लोड होत आहे...</div></div>';
             secView.innerHTML = h;
-            loadSkillCourses('skCredSkill', '');
             fetch('/api/skill-development/trainers').then(function(r){ return r.json(); }).then(function(d){
                 var list = (d && d.trainers) || [];
+                skCredTrainersCache = list;
                 var sel = document.getElementById('skCredTrainer');
                 if (sel) {
                     var o = '<option value="">-- निवडा --</option>';
@@ -27023,6 +27069,15 @@ Save करायचा का?`;
                     el.innerHTML = t2 + '</tbody></table></div>';
                 }
             });
+        }
+        var skCredTrainersCache = [];
+        function skCredTrainerChanged() {
+            var tid = skillVal('skCredTrainer');
+            var t = skCredTrainersCache.find(function(x){ return String(x.id) === String(tid); });
+            var skillEl = document.getElementById('skCredSkill');
+            var userEl = document.getElementById('skCredUser');
+            if (skillEl) skillEl.value = t ? (t.skills_taught || t.login_skill || '') : '';
+            if (userEl) userEl.value = t ? (t.username || '') : '';
         }
         function skCredSave() {
             var tid = skillVal('skCredTrainer');
