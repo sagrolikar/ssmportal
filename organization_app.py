@@ -20123,6 +20123,45 @@ def skill_trainer_update_delete(trainer_id):
         return jsonify({'success': False, 'message': f'त्रुटी: {str(e)}'}), 500
 
 
+@app.route('/api/skill-development/attendance-summary', methods=['GET'])
+def skill_attendance_summary():
+    """Management side: per-skill present/absent counts for a date."""
+    if not _skill_dev_authorized():
+        return jsonify({'success': False, 'message': 'अनधिकृत प्रवेश'}), 403
+    try:
+        att_date = (request.args.get('date') or '').strip()
+        if not att_date:
+            att_date = datetime.now().strftime('%Y-%m-%d')
+        students = SkillStudent.query.filter_by(department=SKILL_DEPT).all()
+        totals = {}
+        for s in students:
+            sk = (s.skill or '').strip() or '(कौशल्य नोंद नाही)'
+            totals[sk] = totals.get(sk, 0) + 1
+        atts = SkillAttendance.query.filter_by(department=SKILL_DEPT, att_date=att_date).all()
+        marks = {}
+        for a in atts:
+            sk = (a.skill or '').strip() or '(कौशल्य नोंद नाही)'
+            d = marks.setdefault(sk, {'present': 0, 'absent': 0})
+            if a.status == 'P':
+                d['present'] += 1
+            elif a.status == 'A':
+                d['absent'] += 1
+        skills = []
+        for sk in sorted(totals.keys()):
+            m = marks.get(sk, {'present': 0, 'absent': 0})
+            skills.append({
+                'skill': sk, 'total': totals[sk],
+                'present': m['present'], 'absent': m['absent'],
+                'unmarked': max(totals[sk] - m['present'] - m['absent'], 0)})
+        return jsonify({'success': True, 'date': att_date, 'skills': skills,
+            'grand': {'total': sum(x['total'] for x in skills),
+                      'present': sum(x['present'] for x in skills),
+                      'absent': sum(x['absent'] for x in skills)}})
+    except Exception as e:
+        print(f"Error skill attendance summary: {e}")
+        return jsonify({'success': False, 'message': f'त्रुटी: {str(e)}'}), 500
+
+
 # ═══════ Skill Development — कौशल्य शिक्षक (trainer login + dashboard) ═══════
 
 @app.route('/api/skill-development/trainer-credentials', methods=['POST'])
