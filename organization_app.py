@@ -20267,6 +20267,68 @@ def skill_trainer_overview():
         } for s in students]})
 
 
+@app.route('/api/skill-development/trainer/dashboard', methods=['GET'])
+def skill_trainer_dashboard():
+    """Trainer डॅशबोर्ड: skill-scoped KPIs, weekly attendance, today's tasks, fee split."""
+    trainer = _skill_trainer_ctx()
+    if not trainer:
+        return jsonify({'success': False, 'message': 'कृपया लॉगिन करा'}), 401
+    try:
+        from datetime import timedelta
+        students = _skill_trainer_students(trainer)
+        total = len(students)
+
+        def fee_num(v):
+            try:
+                return float(str(v or '').replace(',', '').strip() or 0)
+            except Exception:
+                return 0.0
+        fee_paid_cnt = sum(1 for s in students if fee_num(s.fee_remaining) <= 0 and fee_num(s.fee_paid) > 0)
+
+        today = datetime.now().strftime('%Y-%m-%d')
+        today_atts = SkillAttendance.query.filter_by(
+            department=SKILL_DEPT, skill=trainer.login_skill, att_date=today).all()
+        today_present = sum(1 for a in today_atts if a.status == 'P')
+        today_marked = len(today_atts)
+
+        # This week's Mon..Sat attendance %
+        now = datetime.now()
+        monday = now - timedelta(days=now.weekday())
+        week = []
+        day_names = ['सोम', 'मंगळ', 'बुध', 'गुरु', 'शुक्र', 'शनि']
+        for i in range(6):
+            dstr = (monday + timedelta(days=i)).strftime('%Y-%m-%d')
+            rows = SkillAttendance.query.filter_by(
+                department=SKILL_DEPT, skill=trainer.login_skill, att_date=dstr).all()
+            marked = len(rows)
+            pres = sum(1 for a in rows if a.status == 'P')
+            week.append({'day': day_names[i], 'date': dstr,
+                         'pct': round(pres * 100 / marked) if marked else 0, 'marked': marked})
+
+        recs = SkillClassRecord.query.filter_by(department=SKILL_DEPT, skill=trainer.login_skill).all()
+        curriculum_count = sum(1 for r in recs if r.record_type == 'curriculum')
+        today_tasks = [{'id': r.id, 'title': r.title, 'details': r.details or ''}
+                       for r in recs if r.record_type == 'task' and (r.record_date or '') == today]
+        recent_curr = sorted([r for r in recs if r.record_type == 'curriculum'],
+                             key=lambda r: (r.record_date or '', r.id), reverse=True)[:3]
+
+        return jsonify({'success': True,
+            'trainer': {'name': trainer.name, 'skill': trainer.login_skill or ''},
+            'department_name': 'श्री छत्रपति शिवाजी हायस्कूल',
+            'total_students': total,
+            'today': {'date': today, 'present': today_present, 'marked': today_marked,
+                      'pct': round(today_present * 100 / today_marked) if today_marked else 0},
+            'curriculum_count': curriculum_count,
+            'today_task_count': len(today_tasks),
+            'today_tasks': today_tasks,
+            'fee': {'paid': fee_paid_cnt, 'unpaid': total - fee_paid_cnt},
+            'week': week,
+            'recent_curriculum': [{'title': r.title, 'record_date': r.record_date or ''} for r in recent_curr]})
+    except Exception as e:
+        print(f"Error trainer dashboard: {e}")
+        return jsonify({'success': False, 'message': f'त्रुटी: {str(e)}'}), 500
+
+
 @app.route('/api/skill-development/trainer/attendance', methods=['GET', 'POST'])
 def skill_trainer_attendance():
     """GET ?date=YYYY-MM-DD → students + status for that day; POST → save/update."""

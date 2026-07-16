@@ -26935,30 +26935,77 @@ Save करायचा का?`;
             else if (which === 'task') renderTrainerRecords(c, 'task', 'आजची Activity/Task', 'आजची Activity / Task');
             else if (which === 'report') renderTrainerReport(c);
         }
+        var skTrDashCharts = {};
         function renderTrainerDashboard(c) {
-            fetch('/api/skill-development/trainer/overview')
+            fetch('/api/skill-development/trainer/dashboard')
             .then(function(r){ return r.json(); }).then(function(d){
                 if (!d || !d.success) { c.innerHTML = '<p class="text-danger">' + skillEsc((d && d.message) || 'त्रुटी') + '</p>'; return; }
-                var list = d.students || [];
-                var paid = 0, unpaid = 0;
-                function feeNum(v){ return parseFloat(String(v == null ? '' : v).replace(/[,\s]/g, '')); }
-                list.forEach(function(s){
-                    var rem = feeNum(s.fee_remaining), pd = feeNum(s.fee_paid);
-                    // भरलेले = काही राहिलेली फी नाही (रिकामे/0) आणि फी भरलेली आहे
-                    if ((isNaN(rem) || rem <= 0) && !isNaN(pd) && pd > 0) paid++; else unpaid++;
-                });
-                var h = '<div class="system-card p-4 mb-3" style="background:linear-gradient(135deg,#198754,#20c997);color:#fff;">';
-                h += '<div class="row align-items-center"><div class="col-md-4"><div class="small opacity-75">शिक्षकाचे नाव</div><h5 class="mb-0">' + skillEsc(d.trainer.name) + '</h5></div>';
-                h += '<div class="col-md-4"><div class="small opacity-75">कौशल्य</div><h5 class="mb-0">' + skillEsc(d.trainer.skill || '-') + '</h5></div>';
-                h += '<div class="col-md-4"><div class="small opacity-75">विभाग</div><h5 class="mb-0">श्री छत्रपति शिवाजी हायस्कूल</h5></div></div></div>';
-                h += '<div class="row g-3">';
-                [['एकूण विद्यार्थी', list.length, 'primary', 'fa-users'],
-                 ['फी भरलेले', paid, 'success', 'fa-check-circle'],
-                 ['फी न भरलेले', unpaid, 'danger', 'fa-exclamation-circle']].forEach(function(kpi){
-                    h += '<div class="col-md-4"><div class="system-card p-4 text-center"><i class="fas ' + kpi[3] + ' fa-2x text-' + kpi[2] + ' mb-2"></i><div class="text-muted">' + kpi[0] + '</div><h2 class="mb-0 text-' + kpi[2] + '">' + kpi[1] + '</h2></div></div>';
+                var h = '';
+                // Header: skill + trainer + department (dark blue like mockup)
+                h += '<div class="system-card p-4 mb-3" style="background:linear-gradient(135deg,#0d2a5c,#153e8a);color:#fff;">';
+                h += '<div class="row align-items-center g-3">';
+                h += '<div class="col-md-5 d-flex align-items-center"><div class="me-3" style="width:52px;height:52px;border-radius:12px;background:rgba(255,255,255,.15);display:flex;align-items:center;justify-content:center;"><i class="fas fa-tools fa-lg" style="color:#ffc107;"></i></div><div><div class="small opacity-75">कौशल्य क्षेत्र</div><h5 class="mb-0">' + skillEsc(d.trainer.skill || '-') + '</h5></div></div>';
+                h += '<div class="col-md-4 d-flex align-items-center" style="border-left:1px solid rgba(255,255,255,.25);"><div class="me-3 ms-md-3" style="width:52px;height:52px;border-radius:12px;background:rgba(255,255,255,.15);display:flex;align-items:center;justify-content:center;"><i class="fas fa-graduation-cap fa-lg" style="color:#ffc107;"></i></div><div><div class="small opacity-75">विभाग</div><h6 class="mb-0">' + skillEsc(d.department_name) + '</h6></div></div>';
+                h += '<div class="col-md-3 text-md-end"><div class="small opacity-75">शिक्षक नाव</div><h6 class="mb-0"><i class="fas fa-user-circle me-1"></i>' + skillEsc(d.trainer.name) + '</h6><div class="small opacity-75">कौशल्य प्रशिक्षक</div></div>';
+                h += '</div></div>';
+                // KPI cards
+                var todayLbl = d.today.marked ? (d.today.pct + '% उपस्थिती') : 'आज हजेरी बाकी';
+                h += '<div class="row g-3 mb-3">';
+                [['एकूण विद्यार्थी', d.total_students, 'सक्रिय विद्यार्थी', 'fa-users', '#e7f0fe', '#0d6efd'],
+                 ['आज उपस्थित', d.today.present, todayLbl, 'fa-check-circle', '#e6f7ef', '#198754'],
+                 ['अभ्यासक्रम नोंदी', d.curriculum_count, 'एकूण नोंदी', 'fa-book-open', '#fef7e6', '#f0a500'],
+                 ['आजचे कार्य', d.today_task_count, 'आजच्या Activity/Task', 'fa-clipboard-list', '#f3ecfe', '#6f42c1'],
+                 ['फी न भरलेले', d.fee.unpaid, 'एकूण ' + d.total_students + ' पैकी', 'fa-exclamation-circle', '#fdecec', '#dc3545']].forEach(function(k){
+                    h += '<div class="col-6 col-md"><div class="system-card p-3 h-100"><div class="d-flex align-items-center mb-2"><div style="width:42px;height:42px;border-radius:10px;background:' + k[4] + ';display:flex;align-items:center;justify-content:center;"><i class="fas ' + k[3] + '" style="color:' + k[5] + ';"></i></div><div class="ms-2 small text-muted">' + k[0] + '</div></div><h3 class="mb-0" style="color:' + k[5] + ';">' + k[1] + '</h3><div class="small text-muted">' + k[2] + '</div></div></div>';
                 });
                 h += '</div>';
+                // Charts row
+                h += '<div class="row g-3 mb-3">';
+                h += '<div class="col-md-7"><div class="system-card p-3 h-100"><h6 class="mb-3">उपस्थितीचा आढावा (या आठवड्याचा)</h6><div style="height:220px;"><canvas id="skTrWeekChart"></canvas></div></div></div>';
+                h += '<div class="col-md-5"><div class="system-card p-3 h-100"><h6 class="mb-3">फी स्थिती</h6><div style="height:220px;"><canvas id="skTrFeeChart"></canvas></div></div></div>';
+                h += '</div>';
+                // Today's tasks + recent curriculum
+                h += '<div class="row g-3">';
+                h += '<div class="col-md-6"><div class="system-card p-3 h-100"><h6 class="mb-3">आजचे Activity / Task</h6>';
+                if ((d.today_tasks || []).length === 0) { h += '<p class="text-muted small mb-0">आज अद्याप Activity/Task नोंदलेली नाही.</p>'; }
+                else {
+                    d.today_tasks.forEach(function(t){
+                        h += '<div class="d-flex align-items-start border-bottom py-2"><i class="fas fa-check-circle text-success mt-1 me-2"></i><div><div class="fw-bold small">' + skillEsc(t.title) + '</div>' + (t.details ? '<div class="small text-muted">' + skillEsc(t.details) + '</div>' : '') + '</div></div>';
+                    });
+                }
+                h += '</div></div>';
+                h += '<div class="col-md-6"><div class="system-card p-3 h-100" style="background:#fffbea;"><h6 class="mb-3"><i class="fas fa-bullhorn text-warning me-2"></i>अलीकडील अभ्यासक्रम नोंदी</h6>';
+                if ((d.recent_curriculum || []).length === 0) { h += '<p class="text-muted small mb-0">अद्याप अभ्यासक्रम नोंदी नाहीत.</p>'; }
+                else {
+                    h += '<ul class="mb-0 small">';
+                    d.recent_curriculum.forEach(function(rc){ h += '<li class="mb-1">' + skillEsc(rc.title) + (rc.record_date ? ' <span class="text-muted">(' + skillEsc(rc.record_date) + ')</span>' : '') + '</li>'; });
+                    h += '</ul>';
+                }
+                h += '</div></div></div>';
                 c.innerHTML = h;
+                // Charts
+                try {
+                    if (skTrDashCharts.week) { skTrDashCharts.week.destroy(); }
+                    if (skTrDashCharts.fee) { skTrDashCharts.fee.destroy(); }
+                    var wk = d.week || [];
+                    var wc = document.getElementById('skTrWeekChart');
+                    if (wc && typeof Chart !== 'undefined') {
+                        skTrDashCharts.week = new Chart(wc, { type: 'bar',
+                            data: { labels: wk.map(function(x){ return x.day; }),
+                                    datasets: [{ label: 'उपस्थिती %', data: wk.map(function(x){ return x.pct; }), backgroundColor: '#2f6fed', borderRadius: 6 }] },
+                            options: { responsive: true, maintainAspectRatio: false,
+                                scales: { y: { beginAtZero: true, max: 100, ticks: { callback: function(v){ return v + '%'; } } } },
+                                plugins: { legend: { display: false }, tooltip: { callbacks: { label: function(ctx){ var m = wk[ctx.dataIndex]; return m.marked ? (ctx.parsed.y + '% (' + m.marked + ' नोंदी)') : 'हजेरी नाही'; } } } } } });
+                    }
+                    var fc = document.getElementById('skTrFeeChart');
+                    if (fc && typeof Chart !== 'undefined') {
+                        skTrDashCharts.fee = new Chart(fc, { type: 'doughnut',
+                            data: { labels: ['फी भरलेले', 'फी न भरलेले'],
+                                    datasets: [{ data: [d.fee.paid, d.fee.unpaid], backgroundColor: ['#1cc88a', '#e74a3b'] }] },
+                            options: { responsive: true, maintainAspectRatio: false, cutout: '60%',
+                                plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } } } } });
+                    }
+                } catch (e) { console.log('chart error', e); }
             }).catch(function(e){ c.innerHTML = '<p class="text-danger">त्रुटी: ' + e + '</p>'; });
         }
         function renderTrainerStudents(c, feeView) {
