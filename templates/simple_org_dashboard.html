@@ -7458,23 +7458,39 @@
                             </div>
                         </div>
                         <div id="skillTrainerDash" style="display:none;">
-                            <div class="system-card p-3 mb-3 d-flex justify-content-between align-items-center flex-wrap">
-                                <div>
-                                    <h5 class="mb-0"><i class="fas fa-user-tie text-warning me-2"></i><span id="skTrainerName"></span></h5>
-                                    <small class="text-muted">कौशल्य: <span id="skTrainerSkill" class="fw-bold"></span></small>
+                            <div class="row g-3">
+                                <!-- Dark blue sidebar (mockup style) -->
+                                <div class="col-lg-3 col-md-4">
+                                    <div class="system-card p-0 h-100" id="skTrainerMenu" style="overflow:hidden;background:#0d2a5c;color:#fff;display:flex;flex-direction:column;min-height:520px;">
+                                        <div class="p-3 text-center" style="border-bottom:1px solid rgba(255,255,255,.15);">
+                                            <div class="mx-auto mb-2" style="width:56px;height:56px;border-radius:50%;background:rgba(255,255,255,.12);display:flex;align-items:center;justify-content:center;"><i class="fas fa-user-tie fa-lg" style="color:#ffc107;"></i></div>
+                                            <h6 class="mb-0" id="skTrainerName"></h6>
+                                            <small style="opacity:.75;">कौशल्य शिक्षक लॉगिन</small><br>
+                                            <small style="opacity:.75;">कौशल्य: <span id="skTrainerSkill" class="fw-bold"></span></small>
+                                        </div>
+                                        <div style="flex:1;">
+                                            <button class="sk-tr-menu-btn active" data-sk="dashboard" onclick="showTrainerSection('dashboard')"><i class="fas fa-tachometer-alt me-2"></i>डॅशबोर्ड</button>
+                                            <button class="sk-tr-menu-btn" data-sk="students" onclick="showTrainerSection('students')"><i class="fas fa-users me-2"></i>विद्यार्थी यादी</button>
+                                            <button class="sk-tr-menu-btn" data-sk="attendance" onclick="showTrainerSection('attendance')"><i class="fas fa-calendar-check me-2"></i>हजेरी व्यवस्थापन</button>
+                                            <button class="sk-tr-menu-btn" data-sk="curriculum" onclick="showTrainerSection('curriculum')"><i class="fas fa-book-open me-2"></i>अभ्यासक्रम व्यवस्थापन</button>
+                                            <button class="sk-tr-menu-btn" data-sk="task" onclick="showTrainerSection('task')"><i class="fas fa-clipboard-check me-2"></i>आजचे Activity / Task</button>
+                                            <button class="sk-tr-menu-btn" data-sk="fee" onclick="showTrainerSection('fee')"><i class="fas fa-rupee-sign me-2"></i>विद्यार्थी फी</button>
+                                            <button class="sk-tr-menu-btn" data-sk="report" onclick="showTrainerSection('report')"><i class="fas fa-chart-line me-2"></i>अभ्यासक्रम अहवाल</button>
+                                        </div>
+                                        <div class="p-2" style="border-top:1px solid rgba(255,255,255,.15);">
+                                            <button class="sk-tr-menu-btn" style="border-radius:8px;" onclick="skillTrainerLogout()"><i class="fas fa-sign-out-alt me-2"></i>लॉगआउट</button>
+                                        </div>
+                                    </div>
                                 </div>
-                                <button class="btn btn-outline-danger btn-sm" onclick="skillTrainerLogout()"><i class="fas fa-sign-out-alt me-1"></i>लॉगआउट</button>
+                                <div class="col-lg-9 col-md-8">
+                                    <div id="skTrainerContent"></div>
+                                </div>
                             </div>
-                            <ul class="nav nav-pills mb-3 flex-wrap" id="skTrainerMenu">
-                                <li class="nav-item me-1 mb-1"><button class="nav-link active" data-sk="dashboard" onclick="showTrainerSection('dashboard')">डॅशबोर्ड</button></li>
-                                <li class="nav-item me-1 mb-1"><button class="nav-link" data-sk="students" onclick="showTrainerSection('students')">विद्यार्थी तपशील</button></li>
-                                <li class="nav-item me-1 mb-1"><button class="nav-link" data-sk="attendance" onclick="showTrainerSection('attendance')">विद्यार्थी उपस्थिती</button></li>
-                                <li class="nav-item me-1 mb-1"><button class="nav-link" data-sk="curriculum" onclick="showTrainerSection('curriculum')">अभ्यासक्रम</button></li>
-                                <li class="nav-item me-1 mb-1"><button class="nav-link" data-sk="task" onclick="showTrainerSection('task')">आजची Activity/Task</button></li>
-                                <li class="nav-item me-1 mb-1"><button class="nav-link" data-sk="fee" onclick="showTrainerSection('fee')">विद्यार्थी फी</button></li>
-                                <li class="nav-item me-1 mb-1"><button class="nav-link" data-sk="report" onclick="showTrainerSection('report')">अभ्यासक्रम अहवाल</button></li>
-                            </ul>
-                            <div id="skTrainerContent"></div>
+                            <style>
+                                .sk-tr-menu-btn { display:block; width:100%; text-align:left; background:transparent; border:0; color:#e8edf7; padding:12px 16px; font-size:14px; border-bottom:1px solid rgba(255,255,255,.08); }
+                                .sk-tr-menu-btn:hover { background:rgba(255,255,255,.08); color:#fff; }
+                                .sk-tr-menu-btn.active { background:#2f6fed; color:#fff; font-weight:600; }
+                            </style>
                         </div>
                     </div>
                     <div class="row g-3" id="skillMgmtWrap">
@@ -26921,7 +26937,7 @@ Save करायचा का?`;
             });
         }
         function showTrainerSection(which) {
-            document.querySelectorAll('#skTrainerMenu .nav-link').forEach(function(b){
+            document.querySelectorAll('#skTrainerMenu .sk-tr-menu-btn[data-sk]').forEach(function(b){
                 b.classList.toggle('active', b.getAttribute('data-sk') === which);
             });
             var c = document.getElementById('skTrainerContent');
