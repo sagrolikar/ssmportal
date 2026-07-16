@@ -3102,7 +3102,8 @@
                     'kvk-sell-order': 'खरेदी ( Order )', 'kvk-sell-vikri': 'Sell ( विक्री )',
                     'kvk-sell-report': 'अहवाल', 'kvk-sell-super': 'Superviser',
                     'kvk-unit-demo': 'Demo Unit', 'kvk-unit-farm': 'Farm Units',
-                    'kvk-unit-garment': 'Tejaswini Garment', 'kvk-unit-education': 'Education and Training'
+                    'kvk-unit-garment': 'Tejaswini Garment', 'kvk-unit-education': 'Education and Training',
+                    'super-admin': 'KVK एडमिन'
                 };
                 var kvkTabProtected = [], kvkTabUnlocked = [];
 
@@ -3141,7 +3142,26 @@
                             else { ch.style.display = ch.dataset.kvkPrevDisplay || ''; delete ch.dataset.kvkPrevDisplay; }
                         });
                         if (box) box.style.display = locked ? '' : 'none';
+                        var outBar = pane.querySelector(':scope > .kvk-lock-out');
+                        if (kvkTabProtected.indexOf(paneId) !== -1 && !locked) {
+                            if (!outBar) {
+                                outBar = document.createElement('div');
+                                outBar.className = 'kvk-lock-out text-end mb-2';
+                                outBar.innerHTML = '<button class="btn btn-outline-danger btn-sm"><i class="fas fa-lock me-1"></i>' + kvkTabLabels[paneId] + ' लॉक करा</button>';
+                                outBar.querySelector('button').onclick = function(){ kvkTabLockOne(paneId); };
+                                pane.insertBefore(outBar, pane.firstChild);
+                            }
+                            outBar.style.display = '';
+                        } else if (outBar) { outBar.style.display = 'none'; }
                     });
+                }
+
+                function kvkTabLockOne(paneId) {
+                    fetch('/api/kvk/tab-logout', { method: 'POST', headers: {'Content-Type':'application/json'},
+                        body: JSON.stringify({ tab_key: paneId }) })
+                    .then(function(r){ return r.json(); })
+                    .then(function(d){ kvkLoadTabAccess(); })
+                    .catch(function(){});
                 }
 
                 function kvkLoadTabAccess() {
@@ -3166,7 +3186,10 @@
                         if (d.success) {
                             box.querySelector('.kvk-lock-pass').value = '';
                             msg.textContent = '';
-                            kvkLoadTabAccess();
+                            kvkLoadTabAccess().then(function(){
+                                try { kvkRenderDashboards(); } catch(e) {}
+                                if (paneId === 'super-admin') kvkLoadTabCreds();
+                            });
                         } else { msg.textContent = d.message || 'चुकीचे Username किंवा Password'; }
                     }).catch(function(){ msg.textContent = 'त्रुटी — पुन्हा प्रयत्न करा'; });
                 }
@@ -3176,7 +3199,7 @@
             if (!confirm('सर्व sub-tabs पुन्हा लॉक करायचे?')) return;
             fetch('/api/kvk/tab-logout', {method: 'POST'})
                 .then(function(r) { return r.json(); })
-                .then(function(d) { alert(d.message || 'लॉक झाले'); location.reload(); })
+                .then(function(d) { alert(d.message || 'लॉक झाले'); kvkLoadTabAccess(); })
                 .catch(function() { alert('त्रुटी आली, पुन्हा प्रयत्न करा'); });
         }
         function kvkLoadTabCreds() {
@@ -3225,8 +3248,10 @@
                     kvkLoadLocations();
                     kvkLoadFields();
                     kvkLoadBills();
-                    kvkLoadTabAccess();
-                    kvkLoadTabCreds();
+                    fetch('/api/kvk/tab-logout', { method: 'POST' }).catch(function(){}).then(function(){
+                        kvkLoadTabAccess();
+                        kvkLoadTabCreds();
+                    });
                     var nb = document.getElementById('nursery-billing-tab');
                     if (nb) nb.addEventListener('shown.bs.tab', function(){ kvkLoadUnits(); kvkLoadProducts(); kvkLoadBanks(); kvkLoadLocations(); kvkLoadFields(); kvkLoadBills(); });
                     document.querySelectorAll('[data-bs-target="#nursery-billing"], [data-bs-target="#drone-rental"]').forEach(function(btn){
@@ -3234,6 +3259,29 @@
                     });
                     var adm = document.getElementById('super-admin-tab');
                     if (adm) adm.addEventListener('shown.bs.tab', function(){ kvkLoadTabCreds(); });
+                    ['super-admin', 'nursery-billing', 'drone-rental'].forEach(function(mainId){
+                        document.querySelectorAll('[data-bs-target="#' + mainId + '"], #' + mainId + '-tab').forEach(function(btn){
+                            btn.addEventListener('click', function(){
+                                setTimeout(function(){
+                                    var mainPane = document.getElementById(mainId);
+                                    if (!mainPane || !mainPane.classList.contains('active')) return;
+                                    mainPane.querySelectorAll(':scope .tab-content').forEach(function(tc){
+                                        var anyActive = false;
+                                        Array.prototype.forEach.call(tc.children, function(p){
+                                            if (p.classList.contains('tab-pane') && p.classList.contains('active')) anyActive = true;
+                                        });
+                                        if (!anyActive) {
+                                            var first = tc.querySelector(':scope > .tab-pane');
+                                            if (first) first.classList.add('show', 'active');
+                                        }
+                                    });
+                                    try { kvkRenderDashboards(); } catch(e) {}
+                                    kvkLoadTabAccess();
+                                    if (mainId === 'super-admin') kvkLoadTabCreds();
+                                }, 60);
+                            });
+                        });
+                    });
                     var vk = document.getElementById('kvk-sell-vikri-tab');
                     if (vk) vk.addEventListener('shown.bs.tab', function(){ kvkRenderDashboards(); });
                 });

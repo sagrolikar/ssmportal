@@ -1256,6 +1256,11 @@ with app.app_context():
             db.session.add(KvkTabCred(tab_key='__seeded__', username='-', password_hash='-'))
             db.session.commit()
             print("✅ KVK sub-tab default credentials seeded (admin/admin123)")
+        if not KvkTabCred.query.filter_by(tab_key='super-admin').first():
+            db.session.add(KvkTabCred(tab_key='super-admin', username='admin',
+                                      password_hash=generate_password_hash('admin123')))
+            db.session.commit()
+            print("✅ KVK एडमिन tab default credential ensured (admin/admin123)")
     except Exception as _kvk_seed_err:
         db.session.rollback()
         print(f"⚠️  KVK tab-cred seeding skipped: {_kvk_seed_err}")
@@ -19624,6 +19629,7 @@ KVK_TAB_KEYS = {
     'kvk-unit-farm': 'Farm Units',
     'kvk-unit-garment': 'Tejaswini Garment',
     'kvk-unit-education': 'Education and Training',
+    'super-admin': 'KVK एडमिन',
 }
 
 
@@ -19637,12 +19643,17 @@ def kvk_tab_creds():
     """List/set per-sub-tab credentials (KVK एडमिन tab)."""
     if not _kvk_admin_authorized():
         return jsonify({'success': False, 'message': 'अनधिकृत प्रवेश'}), 403
+    g = _kvk_tab_guard('super-admin')
+    if g:
+        return g
     if request.method == 'POST':
         data = request.get_json(silent=True) or {}
         tab_key = (data.get('tab_key') or '').strip()
         if tab_key not in KVK_TAB_KEYS:
             return jsonify({'success': False, 'message': 'अवैध tab'}), 400
         if data.get('remove'):
+            if tab_key == 'super-admin':
+                return jsonify({'success': False, 'message': 'एडमिन tab चा पासवर्ड काढता येत नाही — फक्त बदलता येतो'}), 400
             row = KvkTabCred.query.filter_by(tab_key=tab_key).first()
             if row:
                 db.session.delete(row)
@@ -19696,6 +19707,15 @@ def kvk_tab_logout():
     """Re-lock all unlocked KVK sub-tabs for this session."""
     if not _kvk_authorized():
         return jsonify({'success': False, 'message': 'अनधिकृत प्रवेश'}), 403
+    data = request.get_json(silent=True) or {}
+    tab_key = (data.get('tab_key') or '').strip()
+    if tab_key:
+        tok = session.get('kvk_tab_unlocked')
+        if isinstance(tok, dict) and tab_key in tok:
+            tok.pop(tab_key, None)
+            session['kvk_tab_unlocked'] = tok
+        label = KVK_TAB_KEYS.get(tab_key, tab_key)
+        return jsonify({'success': True, 'message': f'{label} लॉक झाले'})
     session.pop('kvk_tab_unlocked', None)
     return jsonify({'success': True, 'message': 'सर्व sub-tabs पुन्हा लॉक झाले'})
 
