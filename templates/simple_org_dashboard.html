@@ -2349,6 +2349,7 @@
                     </div>
                 </div>
 
+                <script src="/static/js/kvk_geo.js"></script>
                 <script>
                 // ===== KVK Sell (खरेदी/विक्री) billing module — KVK department only =====
                 var kvkUnits = [];
@@ -2496,12 +2497,13 @@
                     var st = document.getElementById('kvkState').value;
                     var di = document.getElementById('kvkDist').value;
                     var ta = document.getElementById('kvkTaluka').value;
+                    var geoSt = (typeof KVK_GEO !== 'undefined' && KVK_GEO[st]) ? KVK_GEO[st] : {};
                     if (level === 'state') {
-                        kvkFillSelect('kvkDist', kvkMerge(KVK_GEO_DISTRICTS[st], kvkDistinct(function(l){ return l.state === st; }, 'district')), keepD);
+                        kvkFillSelect('kvkDist', kvkMerge(kvkMerge(KVK_GEO_DISTRICTS[st], Object.keys(geoSt).sort()), kvkDistinct(function(l){ return l.state === st; }, 'district')), keepD);
                         di = document.getElementById('kvkDist').value;
                     }
                     if (level === 'state' || level === 'dist') {
-                        kvkFillSelect('kvkTaluka', kvkMerge(KVK_GEO_TALUKAS[di], kvkDistinct(function(l){ return l.state === st && l.district === di; }, 'taluka')), keepT);
+                        kvkFillSelect('kvkTaluka', kvkMerge(kvkMerge(KVK_GEO_TALUKAS[di], geoSt[di] || []), kvkDistinct(function(l){ return l.state === st && l.district === di; }, 'taluka')), keepT);
                         ta = document.getElementById('kvkTaluka').value;
                     }
                     kvkFillSelect('kvkVillage', kvkDistinct(function(l){ return l.state === st && l.district === di && l.taluka === ta; }, 'village'), keepV);
