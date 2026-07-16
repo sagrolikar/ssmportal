@@ -1025,6 +1025,37 @@ def _normalize_hostel_name(raw):
     return t
 
 
+class KvkUnit(db.Model):
+    """KVK (कृषी विज्ञान केंद्र) unit names — managed only from the Superviser
+    sub-tab; used as the 'Name of the Unit' dropdown in KVK Sell billing."""
+    __tablename__ = 'kvk_units'
+    id         = db.Column(db.Integer, primary_key=True)
+    name       = db.Column(db.String(200), nullable=False, unique=True)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+
+class KvkBill(db.Model):
+    """KVK Sell (विक्री) bill — created from the Sell sub-tab; edit/delete is
+    allowed only via the Superviser sub-tab (UI-controlled)."""
+    __tablename__ = 'kvk_bills'
+    id            = db.Column(db.Integer, primary_key=True)
+    bill_no       = db.Column(db.Integer, nullable=False, unique=True)
+    customer_name = db.Column(db.String(200), nullable=False)
+    village       = db.Column(db.String(120))
+    taluka        = db.Column(db.String(120))
+    dist          = db.Column(db.String(120))
+    mobile        = db.Column(db.String(15))
+    gst_number    = db.Column(db.String(30))
+    items_json    = db.Column(db.Text)   # [{unit, product, qty, rate, total}]
+    note          = db.Column(db.Text)
+    total         = db.Column(db.Float, default=0.0)
+    total_words   = db.Column(db.String(300))
+    payment_mode  = db.Column(db.String(20), default='Cash')  # Cash / Bank
+    utr_no        = db.Column(db.String(50))
+    cheque_no     = db.Column(db.String(50))
+    created_at    = db.Column(db.DateTime, default=datetime.utcnow)
+
+
 # ── Automatic academic-year scoping for the School Report System ──────────────
 # Every ORM SELECT / UPDATE / DELETE that touches the student/marks/subject tables
 # is automatically restricted to the currently selected academic year
@@ -19107,6 +19138,150 @@ def santha_hostel_dashboard():
         'hostels': len(hostels),
     }
     return render_template('hostel_dashboard.html', hostels=hostels, totals=totals)
+
+
+# ── KVK (कृषी विज्ञान केंद्र) — Units + Sell billing APIs ─────────────────────
+def _kvk_authorized():
+    return session.get('logged_in_department') in ('KVK', 'SANTHA', 'ADMIN', 'MASTER_ADMIN')
+
+
+@app.route('/api/kvk/units', methods=['GET', 'POST'])
+def kvk_units():
+    if not _kvk_authorized():
+        return jsonify({'success': False, 'message': 'अनधिकृत प्रवेश'}), 403
+    if request.method == 'POST':
+        data = request.get_json(silent=True) or {}
+        name = (data.get('name') or '').strip()
+        if not name:
+            return jsonify({'success': False, 'message': 'Unit चे नाव आवश्यक आहे'}), 400
+        if KvkUnit.query.filter_by(name=name).first():
+            return jsonify({'success': False, 'message': 'हे Unit आधीच आहे'}), 400
+        db.session.add(KvkUnit(name=name))
+        db.session.commit()
+        return jsonify({'success': True, 'message': f'Unit "{name}" जोडले'})
+    units = KvkUnit.query.order_by(KvkUnit.name).all()
+    return jsonify({'success': True,
+                    'units': [{'id': u.id, 'name': u.name} for u in units]})
+
+
+@app.route('/api/kvk/units/<int:unit_id>', methods=['DELETE'])
+def kvk_unit_delete(unit_id):
+    if not _kvk_authorized():
+        return jsonify({'success': False, 'message': 'अनधिकृत प्रवेश'}), 403
+    u = db.session.get(KvkUnit, unit_id)
+    if not u:
+        return jsonify({'success': False, 'message': 'Unit सापडले नाही'}), 404
+    db.session.delete(u)
+    db.session.commit()
+    return jsonify({'success': True, 'message': 'Unit काढले'})
+
+
+def _kvk_bill_payload(data):
+    import json as _json
+    items = data.get('items') or []
+    clean = []
+    total = 0.0
+    for it in items:
+        try:
+            qty = str(it.get('qty') or '').strip()
+            rate = float(it.get('rate') or 0)
+            line = float(it.get('total') or 0)
+        except Exception:
+            rate, line, qty = 0.0, 0.0, ''
+        if not (it.get('unit') or it.get('product') or line):
+            continue
+        clean.append({'unit': (it.get('unit') or '').strip(),
+                      'product': (it.get('product') or '').strip(),
+                      'qty': qty, 'rate': rate, 'total': line})
+        total += line
+    return {
+        'customer_name': (data.get('customer_name') or '').strip(),
+        'village': (data.get('village') or '').strip(),
+        'taluka': (data.get('taluka') or '').strip(),
+        'dist': (data.get('dist') or '').strip(),
+        'mobile': (data.get('mobile') or '').strip(),
+        'gst_number': (data.get('gst_number') or '').strip(),
+        'items_json': _json.dumps(clean, ensure_ascii=False),
+        'note': (data.get('note') or '').strip(),
+        'total': total,
+        'total_words': (data.get('total_words') or '').strip(),
+        'payment_mode': (data.get('payment_mode') or 'Cash').strip(),
+        'utr_no': (data.get('utr_no') or '').strip(),
+        'cheque_no': (data.get('cheque_no') or '').strip(),
+    }
+
+
+def _kvk_bill_dict(b):
+    import json as _json
+    try:
+        items = _json.loads(b.items_json or '[]')
+    except Exception:
+        items = []
+    return {'id': b.id, 'bill_no': b.bill_no, 'customer_name': b.customer_name,
+            'village': b.village or '', 'taluka': b.taluka or '', 'dist': b.dist or '',
+            'mobile': b.mobile or '', 'gst_number': b.gst_number or '', 'items': items,
+            'note': b.note or '', 'total': b.total or 0,
+            'total_words': b.total_words or '', 'payment_mode': b.payment_mode or 'Cash',
+            'utr_no': b.utr_no or '', 'cheque_no': b.cheque_no or '',
+            'date': b.created_at.strftime('%d/%m/%Y') if b.created_at else ''}
+
+
+@app.route('/api/kvk/bills', methods=['GET', 'POST'])
+def kvk_bills():
+    if not _kvk_authorized():
+        return jsonify({'success': False, 'message': 'अनधिकृत प्रवेश'}), 403
+    if request.method == 'POST':
+        data = request.get_json(silent=True) or {}
+        p = _kvk_bill_payload(data)
+        if not p['customer_name']:
+            return jsonify({'success': False, 'message': 'ग्राहकाचे नाव आवश्यक आहे'}), 400
+        if not p['items_json'] or p['items_json'] == '[]':
+            return jsonify({'success': False, 'message': 'किमान एक वस्तू (item) आवश्यक आहे'}), 400
+        # bill_no is UNIQUE — on a concurrent-create collision retry with the
+        # next number instead of issuing duplicate bill numbers.
+        from sqlalchemy.exc import IntegrityError
+        bill = None
+        for _ in range(5):
+            last = db.session.query(db.func.max(KvkBill.bill_no)).scalar() or 0
+            bill = KvkBill(bill_no=last + 1, **p)
+            db.session.add(bill)
+            try:
+                db.session.commit()
+                break
+            except IntegrityError:
+                db.session.rollback()
+                bill = None
+        if bill is None:
+            return jsonify({'success': False, 'message': 'बिल क्रमांक देताना त्रुटी — पुन्हा प्रयत्न करा'}), 500
+        return jsonify({'success': True, 'message': f'बिल क्र. {bill.bill_no} तयार झाले',
+                        'bill': _kvk_bill_dict(bill)})
+    bills = KvkBill.query.order_by(KvkBill.bill_no.desc()).all()
+    return jsonify({'success': True, 'bills': [_kvk_bill_dict(b) for b in bills]})
+
+
+@app.route('/api/kvk/bills/<int:bill_id>', methods=['PUT', 'DELETE'])
+def kvk_bill_modify(bill_id):
+    """Edit/delete a bill — the UI exposes these only in the Superviser sub-tab."""
+    if not _kvk_authorized():
+        return jsonify({'success': False, 'message': 'अनधिकृत प्रवेश'}), 403
+    b = db.session.get(KvkBill, bill_id)
+    if not b:
+        return jsonify({'success': False, 'message': 'बिल सापडले नाही'}), 404
+    if request.method == 'DELETE':
+        db.session.delete(b)
+        db.session.commit()
+        return jsonify({'success': True, 'message': f'बिल क्र. {b.bill_no} काढून टाकले'})
+    data = request.get_json(silent=True) or {}
+    p = _kvk_bill_payload(data)
+    if not p['customer_name']:
+        return jsonify({'success': False, 'message': 'ग्राहकाचे नाव आवश्यक आहे'}), 400
+    if not p['items_json'] or p['items_json'] == '[]':
+        return jsonify({'success': False, 'message': 'किमान एक वस्तू (item) आवश्यक आहे'}), 400
+    for k, v in p.items():
+        setattr(b, k, v)
+    db.session.commit()
+    return jsonify({'success': True, 'message': f'बिल क्र. {b.bill_no} अपडेट झाले',
+                    'bill': _kvk_bill_dict(b)})
 
 
 @app.route('/api/skill-development/trainers', methods=['GET'])
