@@ -20244,9 +20244,27 @@ def _skill_trainer_ctx():
         return None
 
 
+def _sk_skill(trainer):
+    """Resolve trainer.login_skill to the exact skill string stored in skill_students.
+    Matches ignoring all whitespace (e.g. '( संगणक )' vs '(संगणक)')."""
+    login = (trainer.login_skill or '').strip()
+    if not login:
+        return login
+    try:
+        norm = re.sub(r'\s+', '', login)
+        rows = db.session.query(SkillStudent.skill).filter_by(
+            department=SKILL_DEPT).distinct().all()
+        for (sk,) in rows:
+            if sk and re.sub(r'\s+', '', sk) == norm:
+                return sk
+    except Exception:
+        pass
+    return login
+
+
 def _skill_trainer_students(trainer):
     return SkillStudent.query.filter_by(
-        department=SKILL_DEPT, skill=trainer.login_skill).order_by(SkillStudent.name).all()
+        department=SKILL_DEPT, skill=_sk_skill(trainer)).order_by(SkillStudent.name).all()
 
 
 @app.route('/api/skill-development/trainer/overview', methods=['GET'])
@@ -20287,7 +20305,7 @@ def skill_trainer_dashboard():
 
         today = datetime.now().strftime('%Y-%m-%d')
         today_atts = SkillAttendance.query.filter_by(
-            department=SKILL_DEPT, skill=trainer.login_skill, att_date=today).all()
+            department=SKILL_DEPT, skill=_sk_skill(trainer), att_date=today).all()
         today_present = sum(1 for a in today_atts if a.status == 'P')
         today_marked = len(today_atts)
 
@@ -20299,13 +20317,13 @@ def skill_trainer_dashboard():
         for i in range(6):
             dstr = (monday + timedelta(days=i)).strftime('%Y-%m-%d')
             rows = SkillAttendance.query.filter_by(
-                department=SKILL_DEPT, skill=trainer.login_skill, att_date=dstr).all()
+                department=SKILL_DEPT, skill=_sk_skill(trainer), att_date=dstr).all()
             marked = len(rows)
             pres = sum(1 for a in rows if a.status == 'P')
             week.append({'day': day_names[i], 'date': dstr,
                          'pct': round(pres * 100 / marked) if marked else 0, 'marked': marked})
 
-        recs = SkillClassRecord.query.filter_by(department=SKILL_DEPT, skill=trainer.login_skill).all()
+        recs = SkillClassRecord.query.filter_by(department=SKILL_DEPT, skill=_sk_skill(trainer)).all()
         curriculum_count = sum(1 for r in recs if r.record_type == 'curriculum')
         today_tasks = [{'id': r.id, 'title': r.title, 'details': r.details or ''}
                        for r in recs if r.record_type == 'task' and (r.record_date or '') == today]
@@ -20341,7 +20359,7 @@ def skill_trainer_attendance():
             att_date = datetime.now().strftime('%Y-%m-%d')
         students = _skill_trainer_students(trainer)
         marks = {a.student_id: a.status for a in SkillAttendance.query.filter_by(
-            department=SKILL_DEPT, skill=trainer.login_skill, att_date=att_date).all()}
+            department=SKILL_DEPT, skill=_sk_skill(trainer), att_date=att_date).all()}
         return jsonify({'success': True, 'date': att_date, 'students': [{
             'id': s.id, 'name': s.name, 'student_class': s.student_class or '',
             'division': s.division or '', 'status': marks.get(s.id, '')} for s in students]})
@@ -20354,7 +20372,7 @@ def skill_trainer_attendance():
             return jsonify({'success': False, 'message': 'दिनांक व records आवश्यक आहे'}), 400
         valid_ids = {s.id for s in _skill_trainer_students(trainer)}
         existing = {a.student_id: a for a in SkillAttendance.query.filter_by(
-            department=SKILL_DEPT, skill=trainer.login_skill, att_date=att_date).all()}
+            department=SKILL_DEPT, skill=_sk_skill(trainer), att_date=att_date).all()}
         saved = 0
         for r in records:
             sid = r.get('student_id')
@@ -20366,7 +20384,7 @@ def skill_trainer_attendance():
                 existing[sid].marked_by = trainer.username or trainer.name
             else:
                 db.session.add(SkillAttendance(
-                    department=SKILL_DEPT, skill=trainer.login_skill, student_id=sid,
+                    department=SKILL_DEPT, skill=_sk_skill(trainer), student_id=sid,
                     att_date=att_date, status=status,
                     marked_by=trainer.username or trainer.name))
             saved += 1
@@ -20387,7 +20405,7 @@ def skill_trainer_records():
         return jsonify({'success': False, 'message': 'कृपया लॉगिन करा'}), 401
     if request.method == 'GET':
         rtype = (request.args.get('type') or '').strip()
-        q = SkillClassRecord.query.filter_by(department=SKILL_DEPT, skill=trainer.login_skill)
+        q = SkillClassRecord.query.filter_by(department=SKILL_DEPT, skill=_sk_skill(trainer))
         if rtype in ('curriculum', 'task'):
             q = q.filter_by(record_type=rtype)
         rows = q.order_by(SkillClassRecord.record_date.desc(), SkillClassRecord.id.desc()).limit(200).all()
@@ -20403,7 +20421,7 @@ def skill_trainer_records():
         if not title:
             return jsonify({'success': False, 'message': 'शीर्षक आवश्यक आहे'}), 400
         rec = SkillClassRecord(
-            department=SKILL_DEPT, skill=trainer.login_skill, record_type=rtype,
+            department=SKILL_DEPT, skill=_sk_skill(trainer), record_type=rtype,
             record_date=(data.get('record_date') or datetime.now().strftime('%Y-%m-%d')).strip(),
             title=title, details=(data.get('details') or '').strip(),
             created_by=trainer.username or trainer.name)
@@ -20424,7 +20442,7 @@ def skill_trainer_report():
         return jsonify({'success': False, 'message': 'कृपया लॉगिन करा'}), 401
     students = _skill_trainer_students(trainer)
     atts = SkillAttendance.query.filter_by(
-        department=SKILL_DEPT, skill=trainer.login_skill).all()
+        department=SKILL_DEPT, skill=_sk_skill(trainer)).all()
     total_days = len({a.att_date for a in atts})
     per = {}
     for a in atts:
@@ -20432,7 +20450,7 @@ def skill_trainer_report():
         d['total'] += 1
         if a.status == 'P':
             d['present'] += 1
-    recs = SkillClassRecord.query.filter_by(department=SKILL_DEPT, skill=trainer.login_skill).all()
+    recs = SkillClassRecord.query.filter_by(department=SKILL_DEPT, skill=_sk_skill(trainer)).all()
     return jsonify({'success': True, 'total_days': total_days,
         'curriculum_count': sum(1 for r in recs if r.record_type == 'curriculum'),
         'task_count': sum(1 for r in recs if r.record_type == 'task'),
