@@ -2000,7 +2000,23 @@
                                 <h4><i class="fas fa-store text-success me-2"></i>Sell ( खरेदी / विक्री विभाग )</h4>
                                 <p class="text-muted mb-3">खरेदी ऑर्डर, विक्री बिलिंग, अहवाल आणि सुपरवायझर नियंत्रण</p>
 
-                                <!-- Sell Dashboard -->
+                                <ul class="nav nav-pills mb-3" id="kvkSellSubTabs" role="tablist">
+                                    <li class="nav-item"><button class="nav-link active" data-bs-toggle="pill" data-bs-target="#kvk-sell-order" type="button" role="tab"><i class="fas fa-shopping-cart me-1"></i>खरेदी ( Order )</button></li>
+                                    <li class="nav-item"><button class="nav-link" id="kvk-sell-vikri-tab" data-bs-toggle="pill" data-bs-target="#kvk-sell-vikri" type="button" role="tab"><i class="fas fa-cash-register me-1"></i>Sell ( विक्री )</button></li>
+                                    <li class="nav-item"><button class="nav-link" id="kvk-sell-report-tab" data-bs-toggle="pill" data-bs-target="#kvk-sell-report" type="button" role="tab"><i class="fas fa-chart-bar me-1"></i>अहवाल</button></li>
+                                    <li class="nav-item"><button class="nav-link" id="kvk-sell-super-tab" data-bs-toggle="pill" data-bs-target="#kvk-sell-super" type="button" role="tab"><i class="fas fa-user-shield me-1"></i>Superviser</button></li>
+                                </ul>
+
+                                <div class="tab-content">
+                                <!-- खरेदी (Order) sub-tab -->
+                                <div class="tab-pane fade show active" id="kvk-sell-order" role="tabpanel">
+                                    <div class="card"><div class="card-header bg-primary text-white"><h6 class="mb-0"><i class="fas fa-shopping-cart me-2"></i>खरेदी ( Order )</h6></div>
+                                    <div class="card-body"><p class="text-muted mb-0">खरेदी ऑर्डरची माहिती इथे दिसेल. (लवकरच अपडेट होईल)</p></div></div>
+                                </div>
+
+                                <!-- Sell (विक्री) sub-tab : billing -->
+                                <div class="tab-pane fade" id="kvk-sell-vikri" role="tabpanel">
+                                    <!-- Sell Dashboard -->
                                 <div class="row g-3 mb-3" id="kvkSellDashCards">
                                     <div class="col-6 col-md-3">
                                         <div class="p-3 h-100" style="background:#e8f5e9;border:1px solid #c8e6c9;border-radius:12px;">
@@ -2038,22 +2054,6 @@
                                     </div>
                                 </div>
 
-                                <ul class="nav nav-pills mb-3" id="kvkSellSubTabs" role="tablist">
-                                    <li class="nav-item"><button class="nav-link active" data-bs-toggle="pill" data-bs-target="#kvk-sell-order" type="button" role="tab"><i class="fas fa-shopping-cart me-1"></i>खरेदी ( Order )</button></li>
-                                    <li class="nav-item"><button class="nav-link" id="kvk-sell-vikri-tab" data-bs-toggle="pill" data-bs-target="#kvk-sell-vikri" type="button" role="tab"><i class="fas fa-cash-register me-1"></i>Sell ( विक्री )</button></li>
-                                    <li class="nav-item"><button class="nav-link" id="kvk-sell-report-tab" data-bs-toggle="pill" data-bs-target="#kvk-sell-report" type="button" role="tab"><i class="fas fa-chart-bar me-1"></i>अहवाल</button></li>
-                                    <li class="nav-item"><button class="nav-link" id="kvk-sell-super-tab" data-bs-toggle="pill" data-bs-target="#kvk-sell-super" type="button" role="tab"><i class="fas fa-user-shield me-1"></i>Superviser</button></li>
-                                </ul>
-
-                                <div class="tab-content">
-                                <!-- खरेदी (Order) sub-tab -->
-                                <div class="tab-pane fade show active" id="kvk-sell-order" role="tabpanel">
-                                    <div class="card"><div class="card-header bg-primary text-white"><h6 class="mb-0"><i class="fas fa-shopping-cart me-2"></i>खरेदी ( Order )</h6></div>
-                                    <div class="card-body"><p class="text-muted mb-0">खरेदी ऑर्डरची माहिती इथे दिसेल. (लवकरच अपडेट होईल)</p></div></div>
-                                </div>
-
-                                <!-- Sell (विक्री) sub-tab : billing -->
-                                <div class="tab-pane fade" id="kvk-sell-vikri" role="tabpanel">
                                     <div class="card mb-3">
                                         <div class="card-header bg-success text-white d-flex justify-content-between align-items-center">
                                             <h6 class="mb-0"><i class="fas fa-file-invoice me-2"></i>विक्री बिल तयार करा</h6>
@@ -3070,6 +3070,118 @@
                     sel.value = value;
                 }
 
+                // ── Sub-tab username/password lock system ──────────────────
+                var kvkTabLabels = {
+                    'kvk-sell-order': 'खरेदी ( Order )', 'kvk-sell-vikri': 'Sell ( विक्री )',
+                    'kvk-sell-report': 'अहवाल', 'kvk-sell-super': 'Superviser',
+                    'kvk-unit-demo': 'Demo Unit', 'kvk-unit-farm': 'Farm Units',
+                    'kvk-unit-garment': 'Tejaswini Garment', 'kvk-unit-education': 'Education and Training'
+                };
+                var kvkTabProtected = [], kvkTabUnlocked = [];
+
+                function kvkEnsureLockBox(paneId) {
+                    var pane = document.getElementById(paneId);
+                    if (!pane) return null;
+                    var box = pane.querySelector(':scope > .kvk-lock-box');
+                    if (box) return box;
+                    box = document.createElement('div');
+                    box.className = 'kvk-lock-box';
+                    box.style.display = 'none';
+                    box.innerHTML =
+                        '<div class="card mx-auto my-4" style="max-width:400px;">' +
+                        '<div class="card-header bg-secondary text-white"><h6 class="mb-0"><i class="fas fa-lock me-2"></i>' + kvkTabLabels[paneId] + ' — लॉगिन आवश्यक</h6></div>' +
+                        '<div class="card-body">' +
+                        '<div class="mb-2"><label class="form-label">Username</label><input type="text" class="form-control kvk-lock-user" autocomplete="off"></div>' +
+                        '<div class="mb-3"><label class="form-label">Password</label><input type="password" class="form-control kvk-lock-pass" autocomplete="off"></div>' +
+                        '<button class="btn btn-success w-100"><i class="fas fa-unlock me-1"></i>लॉगिन करा</button>' +
+                        '<div class="text-danger small mt-2 kvk-lock-msg"></div>' +
+                        '</div></div>';
+                    box.querySelector('button').onclick = function(){ kvkTabLogin(paneId); };
+                    box.querySelector('.kvk-lock-pass').addEventListener('keydown', function(e){ if (e.key === 'Enter') kvkTabLogin(paneId); });
+                    pane.insertBefore(box, pane.firstChild);
+                    return box;
+                }
+
+                function kvkApplyTabLocks() {
+                    Object.keys(kvkTabLabels).forEach(function(paneId){
+                        var pane = document.getElementById(paneId);
+                        if (!pane) return;
+                        var locked = kvkTabProtected.indexOf(paneId) !== -1 && kvkTabUnlocked.indexOf(paneId) === -1;
+                        var box = kvkEnsureLockBox(paneId);
+                        Array.prototype.forEach.call(pane.children, function(ch){
+                            if (ch === box) return;
+                            if (locked) { if (!ch.dataset.kvkPrevDisplay) ch.dataset.kvkPrevDisplay = ch.style.display || ''; ch.style.display = 'none'; }
+                            else { ch.style.display = ch.dataset.kvkPrevDisplay || ''; delete ch.dataset.kvkPrevDisplay; }
+                        });
+                        if (box) box.style.display = locked ? '' : 'none';
+                    });
+                }
+
+                function kvkLoadTabAccess() {
+                    return fetch('/api/kvk/tab-access').then(function(r){ return r.json(); }).then(function(d){
+                        if (!d.success) return;
+                        kvkTabProtected = d.protected || [];
+                        kvkTabUnlocked = d.unlocked || [];
+                        kvkApplyTabLocks();
+                    }).catch(function(){});
+                }
+
+                function kvkTabLogin(paneId) {
+                    var pane = document.getElementById(paneId);
+                    var box = pane.querySelector(':scope > .kvk-lock-box');
+                    var u = box.querySelector('.kvk-lock-user').value.trim();
+                    var p = box.querySelector('.kvk-lock-pass').value;
+                    var msg = box.querySelector('.kvk-lock-msg');
+                    if (!u || !p) { msg.textContent = 'Username आणि Password टाका'; return; }
+                    fetch('/api/kvk/tab-login', { method: 'POST', headers: {'Content-Type':'application/json'},
+                        body: JSON.stringify({ tab_key: paneId, username: u, password: p }) })
+                    .then(function(r){ return r.json(); }).then(function(d){
+                        if (d.success) {
+                            box.querySelector('.kvk-lock-pass').value = '';
+                            msg.textContent = '';
+                            kvkLoadTabAccess();
+                        } else { msg.textContent = d.message || 'चुकीचे Username किंवा Password'; }
+                    }).catch(function(){ msg.textContent = 'त्रुटी — पुन्हा प्रयत्न करा'; });
+                }
+
+                // ── एडमिन tab: credential management ───────────────────────
+                function kvkLoadTabCreds() {
+                    var tbody = document.getElementById('kvkTabCredBody');
+                    if (!tbody) return;
+                    fetch('/api/kvk/tab-creds').then(function(r){ return r.json(); }).then(function(d){
+                        if (!d.success) { tbody.innerHTML = '<tr><td colspan="5" class="text-danger">त्रुटी</td></tr>'; return; }
+                        tbody.innerHTML = '';
+                        d.tabs.forEach(function(t){
+                            var tr = document.createElement('tr');
+                            var status = t.protected ? '<span class="badge bg-success">संरक्षित</span>' : '<span class="badge bg-secondary">खुला</span>';
+                            tr.innerHTML = '<td>' + kvkEsc(t.label) + '</td><td>' + status + '</td>' +
+                                '<td><input type="text" class="form-control form-control-sm kvk-cred-user" value="' + kvkEsc(t.username) + '" placeholder="username" autocomplete="off"></td>' +
+                                '<td><input type="password" class="form-control form-control-sm kvk-cred-pass" placeholder="नवीन password" autocomplete="new-password"></td>' +
+                                '<td class="text-nowrap"><button class="btn btn-sm btn-success me-1"><i class="fas fa-save"></i></button>' +
+                                (t.protected ? '<button class="btn btn-sm btn-outline-danger"><i class="fas fa-lock-open"></i></button>' : '') + '</td>';
+                            var btns = tr.querySelectorAll('button');
+                            btns[0].onclick = function(){
+                                var u = tr.querySelector('.kvk-cred-user').value.trim();
+                                var p = tr.querySelector('.kvk-cred-pass').value;
+                                if (!u || !p) { alert('Username आणि Password दोन्ही टाका'); return; }
+                                kvkPostTabCred({ tab_key: t.tab_key, username: u, password: p });
+                            };
+                            if (btns[1]) btns[1].onclick = function(){
+                                if (confirm(t.label + ' चा पासवर्ड काढायचा? (tab सर्वांना खुला होईल)')) kvkPostTabCred({ tab_key: t.tab_key, remove: true });
+                            };
+                            tbody.appendChild(tr);
+                        });
+                    }).catch(function(){});
+                }
+
+                function kvkPostTabCred(payload) {
+                    fetch('/api/kvk/tab-creds', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(payload) })
+                    .then(function(r){ return r.json(); }).then(function(d){
+                        alert(d.message || (d.success ? 'झाले' : 'त्रुटी'));
+                        if (d.success) { kvkLoadTabCreds(); kvkLoadTabAccess(); }
+                    }).catch(function(){ alert('त्रुटी — पुन्हा प्रयत्न करा'); });
+                }
+
                 document.addEventListener('DOMContentLoaded', function() {
                     if (!document.getElementById('kvkItemsBody')) return;
                     kvkAddItemRow();
@@ -3079,11 +3191,17 @@
                     kvkLoadLocations();
                     kvkLoadFields();
                     kvkLoadBills();
+                    kvkLoadTabAccess();
+                    kvkLoadTabCreds();
                     var nb = document.getElementById('nursery-billing-tab');
                     if (nb) nb.addEventListener('shown.bs.tab', function(){ kvkLoadUnits(); kvkLoadProducts(); kvkLoadBanks(); kvkLoadLocations(); kvkLoadFields(); kvkLoadBills(); });
                     document.querySelectorAll('[data-bs-target="#nursery-billing"], [data-bs-target="#drone-rental"]').forEach(function(btn){
-                        btn.addEventListener('shown.bs.tab', function(){ kvkRenderDashboards(); });
+                        btn.addEventListener('shown.bs.tab', function(){ kvkRenderDashboards(); kvkLoadTabAccess(); });
                     });
+                    var adm = document.getElementById('super-admin-tab');
+                    if (adm) adm.addEventListener('shown.bs.tab', function(){ kvkLoadTabCreds(); });
+                    var vk = document.getElementById('kvk-sell-vikri-tab');
+                    if (vk) vk.addEventListener('shown.bs.tab', function(){ kvkRenderDashboards(); });
                 });
                 </script>
 
@@ -10020,6 +10138,20 @@
                 
                 <!-- Super Admin Tab with Organization Info Edit -->
                 <div class="tab-pane fade" id="super-admin" role="tabpanel">
+                    {% if department.code == 'KVK' %}
+                    <div class="card mb-3" id="kvkTabCredCard">
+                        <div class="card-header bg-dark text-white"><h6 class="mb-0"><i class="fas fa-key me-2"></i>Sell / UNITs Sub-Tab Password व्यवस्थापन</h6></div>
+                        <div class="card-body">
+                            <p class="text-muted mb-2"><small>प्रत्येक sub-tab साठी वेगळे Username/Password सेट करा. पासवर्ड नसलेला tab सर्वांना खुला राहतो.</small></p>
+                            <div class="table-responsive">
+                                <table class="table table-sm align-middle">
+                                    <thead class="table-light"><tr><th>Tab</th><th>स्थिती</th><th>Username</th><th>नवीन Password</th><th></th></tr></thead>
+                                    <tbody id="kvkTabCredBody"><tr><td colspan="5" class="text-muted text-center">लोड होत आहे...</td></tr></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                    {% endif %}
                     <div class="row">
                         <div class="col-md-6">
                             <div class="list-group">

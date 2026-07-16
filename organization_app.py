@@ -1103,6 +1103,18 @@ class KvkBill(db.Model):
     created_at    = db.Column(db.DateTime, default=datetime.utcnow)
 
 
+class KvkTabCred(db.Model):
+    """Per sub-tab username/password for KVK Sell + UNITs sub-tabs.
+    Managed from the KVK एडमिन tab; if no credential row exists for a
+    tab_key, that sub-tab stays open (no login needed)."""
+    __tablename__ = 'kvk_tab_creds'
+    id            = db.Column(db.Integer, primary_key=True)
+    tab_key       = db.Column(db.String(50), nullable=False, unique=True)
+    username      = db.Column(db.String(100), nullable=False)
+    password_hash = db.Column(db.String(256), nullable=False)
+    updated_at    = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+
 # ── Automatic academic-year scoping for the School Report System ──────────────
 # Every ORM SELECT / UPDATE / DELETE that touches the student/marks/subject tables
 # is automatically restricted to the currently selected academic year
@@ -19205,11 +19217,42 @@ def _kvk_authorized():
     return session.get('logged_in_department') in ('KVK', 'SANTHA', 'ADMIN', 'MASTER_ADMIN')
 
 
+def _kvk_cred_token(row):
+    """Session unlock token tied to the current password hash — changing or
+    removing the password automatically invalidates old unlocks."""
+    import hashlib
+    return hashlib.sha256(row.password_hash.encode()).hexdigest()[:16]
+
+
+def _kvk_tab_unlocked(tab_key):
+    """True if this session may use the given KVK sub-tab."""
+    if session.get('logged_in_department') in ('SANTHA', 'ADMIN', 'MASTER_ADMIN'):
+        return True
+    row = KvkTabCred.query.filter_by(tab_key=tab_key).first()
+    if not row:
+        return True  # no credential set — tab is open
+    tok = session.get('kvk_tab_unlocked')
+    if not isinstance(tok, dict):
+        return False
+    return tok.get(tab_key) == _kvk_cred_token(row)
+
+
+def _kvk_tab_guard(tab_key):
+    """Return a 403 response if the sub-tab is locked for this session, else None."""
+    if not _kvk_tab_unlocked(tab_key):
+        return jsonify({'success': False, 'message': 'या tab साठी लॉगिन आवश्यक आहे',
+                        'tab_locked': tab_key}), 403
+    return None
+
+
 @app.route('/api/kvk/units', methods=['GET', 'POST'])
 def kvk_units():
     if not _kvk_authorized():
         return jsonify({'success': False, 'message': 'अनधिकृत प्रवेश'}), 403
     if request.method == 'POST':
+        g = _kvk_tab_guard('kvk-sell-super')
+        if g:
+            return g
         data = request.get_json(silent=True) or {}
         name = (data.get('name') or '').strip()
         code = (data.get('code') or '').strip().upper().replace(' ', '')[:20]
@@ -19232,6 +19275,9 @@ def kvk_units():
 def kvk_unit_modify(unit_id):
     if not _kvk_authorized():
         return jsonify({'success': False, 'message': 'अनधिकृत प्रवेश'}), 403
+    g = _kvk_tab_guard('kvk-sell-super')
+    if g:
+        return g
     u = db.session.get(KvkUnit, unit_id)
     if not u:
         return jsonify({'success': False, 'message': 'Unit सापडले नाही'}), 404
@@ -19254,6 +19300,9 @@ def kvk_products():
     if not _kvk_authorized():
         return jsonify({'success': False, 'message': 'अनधिकृत प्रवेश'}), 403
     if request.method == 'POST':
+        g = _kvk_tab_guard('kvk-sell-super')
+        if g:
+            return g
         data = request.get_json(silent=True) or {}
         unit_id = data.get('unit_id')
         name = (data.get('name') or '').strip()
@@ -19278,6 +19327,9 @@ def kvk_products():
 def kvk_product_delete(prod_id):
     if not _kvk_authorized():
         return jsonify({'success': False, 'message': 'अनधिकृत प्रवेश'}), 403
+    g = _kvk_tab_guard('kvk-sell-super')
+    if g:
+        return g
     p = db.session.get(KvkProduct, prod_id)
     if not p:
         return jsonify({'success': False, 'message': 'Product सापडले नाही'}), 404
@@ -19292,6 +19344,9 @@ def kvk_banks():
     if not _kvk_authorized():
         return jsonify({'success': False, 'message': 'अनधिकृत प्रवेश'}), 403
     if request.method == 'POST':
+        g = _kvk_tab_guard('kvk-sell-super')
+        if g:
+            return g
         name = (request.form.get('name') or '').strip()
         if not name:
             return jsonify({'success': False, 'message': 'बँकेचे नाव आवश्यक आहे'}), 400
@@ -19320,6 +19375,9 @@ def kvk_banks():
 def kvk_bank_delete(bank_id):
     if not _kvk_authorized():
         return jsonify({'success': False, 'message': 'अनधिकृत प्रवेश'}), 403
+    g = _kvk_tab_guard('kvk-sell-super')
+    if g:
+        return g
     b = db.session.get(KvkBank, bank_id)
     if not b:
         return jsonify({'success': False, 'message': 'बँक सापडली नाही'}), 404
@@ -19335,6 +19393,9 @@ def kvk_locations():
     if not _kvk_authorized():
         return jsonify({'success': False, 'message': 'अनधिकृत प्रवेश'}), 403
     if request.method == 'POST':
+        g = _kvk_tab_guard('kvk-sell-vikri')
+        if g:
+            return g
         data = request.get_json(silent=True) or {}
         vals = {k: (data.get(k) or '').strip() for k in ('state', 'district', 'taluka', 'village')}
         if not all(vals.values()):
@@ -19357,6 +19418,9 @@ def kvk_custom_fields():
     if not _kvk_authorized():
         return jsonify({'success': False, 'message': 'अनधिकृत प्रवेश'}), 403
     if request.method == 'POST':
+        g = _kvk_tab_guard('kvk-sell-super')
+        if g:
+            return g
         data = request.get_json(silent=True) or {}
         label = (data.get('label') or '').strip()
         if not label:
@@ -19374,6 +19438,9 @@ def kvk_custom_fields():
 def kvk_custom_field_delete(field_id):
     if not _kvk_authorized():
         return jsonify({'success': False, 'message': 'अनधिकृत प्रवेश'}), 403
+    g = _kvk_tab_guard('kvk-sell-super')
+    if g:
+        return g
     f = db.session.get(KvkCustomField, field_id)
     if not f:
         return jsonify({'success': False, 'message': 'फील्ड सापडले नाही'}), 404
@@ -19468,6 +19535,9 @@ def kvk_bills():
     if not _kvk_authorized():
         return jsonify({'success': False, 'message': 'अनधिकृत प्रवेश'}), 403
     if request.method == 'POST':
+        g = _kvk_tab_guard('kvk-sell-vikri')
+        if g:
+            return g
         data = request.get_json(silent=True) or {}
         p = _kvk_bill_payload(data)
         if not p['customer_name']:
@@ -19504,6 +19574,9 @@ def kvk_bill_modify(bill_id):
     """Edit/delete a bill — the UI exposes these only in the Superviser sub-tab."""
     if not _kvk_authorized():
         return jsonify({'success': False, 'message': 'अनधिकृत प्रवेश'}), 403
+    g = _kvk_tab_guard('kvk-sell-super')
+    if g:
+        return g
     b = db.session.get(KvkBill, bill_id)
     if not b:
         return jsonify({'success': False, 'message': 'बिल सापडले नाही'}), 404
@@ -19526,11 +19599,100 @@ def kvk_bill_modify(bill_id):
                     'bill': _kvk_bill_dict(b)})
 
 
+KVK_TAB_KEYS = {
+    'kvk-sell-order': 'खरेदी ( Order )',
+    'kvk-sell-vikri': 'Sell ( विक्री )',
+    'kvk-sell-report': 'अहवाल',
+    'kvk-sell-super': 'Superviser',
+    'kvk-unit-demo': 'Demo Unit',
+    'kvk-unit-farm': 'Farm Units',
+    'kvk-unit-garment': 'Tejaswini Garment',
+    'kvk-unit-education': 'Education and Training',
+}
+
+
+def _kvk_admin_authorized():
+    """Credential management — KVK admin (or higher) only."""
+    return session.get('logged_in_department') in ('KVK', 'SANTHA', 'ADMIN', 'MASTER_ADMIN')
+
+
+@app.route('/api/kvk/tab-creds', methods=['GET', 'POST'])
+def kvk_tab_creds():
+    """List/set per-sub-tab credentials (KVK एडमिन tab)."""
+    if not _kvk_admin_authorized():
+        return jsonify({'success': False, 'message': 'अनधिकृत प्रवेश'}), 403
+    if request.method == 'POST':
+        data = request.get_json(silent=True) or {}
+        tab_key = (data.get('tab_key') or '').strip()
+        if tab_key not in KVK_TAB_KEYS:
+            return jsonify({'success': False, 'message': 'अवैध tab'}), 400
+        if data.get('remove'):
+            row = KvkTabCred.query.filter_by(tab_key=tab_key).first()
+            if row:
+                db.session.delete(row)
+                db.session.commit()
+            return jsonify({'success': True, 'message': f'{KVK_TAB_KEYS[tab_key]} — पासवर्ड काढला (आता खुला)'})
+        username = (data.get('username') or '').strip()
+        password = (data.get('password') or '').strip()
+        if not username or not password:
+            return jsonify({'success': False, 'message': 'Username आणि Password दोन्ही आवश्यक'}), 400
+        row = KvkTabCred.query.filter_by(tab_key=tab_key).first()
+        if not row:
+            row = KvkTabCred(tab_key=tab_key, username=username, password_hash='')
+            db.session.add(row)
+        row.username = username
+        row.password_hash = generate_password_hash(password)
+        db.session.commit()
+        return jsonify({'success': True, 'message': f'{KVK_TAB_KEYS[tab_key]} — क्रेडेन्शियल सेट झाले'})
+    rows = {r.tab_key: r for r in KvkTabCred.query.all()}
+    return jsonify({'success': True, 'tabs': [
+        {'tab_key': k, 'label': lbl, 'protected': k in rows,
+         'username': rows[k].username if k in rows else ''}
+        for k, lbl in KVK_TAB_KEYS.items()]})
+
+
+@app.route('/api/kvk/tab-login', methods=['POST'])
+def kvk_tab_login():
+    """Unlock a protected KVK sub-tab for this session."""
+    if not _kvk_authorized():
+        return jsonify({'success': False, 'message': 'अनधिकृत प्रवेश'}), 403
+    data = request.get_json(silent=True) or {}
+    tab_key = (data.get('tab_key') or '').strip()
+    if tab_key not in KVK_TAB_KEYS:
+        return jsonify({'success': False, 'message': 'अवैध tab'}), 400
+    row = KvkTabCred.query.filter_by(tab_key=tab_key).first()
+    if not row:
+        return jsonify({'success': True, 'message': 'हा tab खुला आहे'})
+    username = (data.get('username') or '').strip()
+    password = (data.get('password') or '').strip()
+    if username != row.username or not check_password_hash(row.password_hash, password):
+        return jsonify({'success': False, 'message': 'चुकीचे Username किंवा Password'}), 401
+    tok = session.get('kvk_tab_unlocked')
+    if not isinstance(tok, dict):
+        tok = {}
+    tok[tab_key] = _kvk_cred_token(row)
+    session['kvk_tab_unlocked'] = tok
+    return jsonify({'success': True, 'message': f'{KVK_TAB_KEYS[tab_key]} उघडले'})
+
+
+@app.route('/api/kvk/tab-access')
+def kvk_tab_access():
+    """Which sub-tabs are protected and which are unlocked for this session."""
+    if not _kvk_authorized():
+        return jsonify({'success': False, 'message': 'अनधिकृत प्रवेश'}), 403
+    protected = [r.tab_key for r in KvkTabCred.query.all()]
+    unlocked = [k for k in protected if _kvk_tab_unlocked(k)]
+    return jsonify({'success': True, 'protected': protected, 'unlocked': unlocked})
+
+
 @app.route('/api/kvk/report-excel')
 def kvk_report_excel():
     """Download विक्री अहवाल as Excel (A4 landscape). Types: date, month, unit, product, all."""
     if not _kvk_authorized():
         return jsonify({'success': False, 'message': 'अनधिकृत प्रवेश'}), 403
+    g = _kvk_tab_guard('kvk-sell-report')
+    if g:
+        return g
     try:
         import json as _json
         from io import BytesIO
