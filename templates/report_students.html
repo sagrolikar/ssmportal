@@ -521,48 +521,61 @@
             }
         }
 
+        // Full student records from FeeDesk sync / upload (same order as table rows)
+        const ALL_STUDENTS = {{ (students_json or '[]')|safe }};
+
         function editStudent(studentId) {
             console.log('Edit clicked for student:', studentId);
-            
-            // Find the button that was clicked and get its parent row
+
+            const rec = (ALL_STUDENTS || [])[studentId - 1];
+            if (rec) {
+                // Class dropdown expects "5th" etc. — take the class part of standard
+                const classPart = String(rec.standard || '').trim().split(' ')[0] || '5th';
+                showEditModal(studentId, {
+                    roll_no: rec.roll_number || '',
+                    class: classPart,
+                    division: rec.division || 'A',
+                    gr_no: rec.admission_number || '',
+                    student_id: rec.student_code || '',
+                    marathi_name: rec.marathi_name || rec.name || '',
+                    english_name: rec.english_name || rec.name || '',
+                    father_name_marathi: rec.father_name || '',
+                    mother_name_marathi: rec.mother_name || '',
+                    date_of_birth: rec.date_of_birth || '',
+                    mobile: rec.mobile_number || '',
+                    address: rec.address || '',
+                    caste: rec.caste || '',
+                    category: rec.category || '',
+                    deposit_fee: rec.fee_paid || '',
+                    balance_fee: rec.fee_remaining || '',
+                    fee_category: rec.fee_category || '',
+                    source: rec.source || ''
+                });
+                return;
+            }
+
+            // Fallback: extract from the visible table row (old behaviour)
             const allRows = document.querySelectorAll('tbody tr');
             let targetRow = null;
-            
-            // Method 1: Try to find by matching the studentId in onclick
             allRows.forEach(row => {
                 const editBtn = row.querySelector('button[onclick*="editStudent"]');
                 if (editBtn && editBtn.getAttribute('onclick').includes(`editStudent(${studentId})`)) {
                     targetRow = row;
                 }
             });
-            
-            // Method 2: If not found, try by row index (studentId might be row number)
             if (!targetRow && studentId >= 1 && studentId <= allRows.length) {
-                targetRow = allRows[studentId - 1]; // studentId is 1-based, array is 0-based
+                targetRow = allRows[studentId - 1];
             }
-            
             if (targetRow) {
                 const cells = targetRow.querySelectorAll('td');
-                console.log('Found row with cells:', cells.length);
-                
-                // Extract data based on visible table structure
-                const rollNo = cells[1]?.textContent.trim() || '';      // Roll Number (2nd column)
-                const name = cells[2]?.textContent.trim() || '';        // Name (3rd column)  
-                const class_ = cells[3]?.textContent.trim() || '';      // Class (4th column)
-                const division = cells[4]?.textContent.trim() || '';    // Division (5th column)
-                const mobile = cells[6]?.textContent.trim() || '';      // Mobile (7th column)
-                
-                console.log('Extracted data:', {rollNo, name, class_, division, mobile});
-                
                 showEditModal(studentId, {
-                    roll_no: rollNo,
-                    name: name,
-                    class: class_,
-                    division: division,
-                    mobile: mobile
+                    roll_no: cells[1]?.textContent.trim() || '',
+                    name: cells[2]?.textContent.trim() || '',
+                    class: cells[3]?.textContent.trim() || '',
+                    division: cells[4]?.textContent.trim() || '',
+                    mobile: cells[6]?.textContent.trim() || ''
                 });
             } else {
-                console.log('Row not found for student:', studentId);
                 alert('विद्यार्थी माहिती आढळली नाही! Row नंबर: ' + studentId);
             }
         }
@@ -607,6 +620,8 @@
                                                             <option value="8th">8th</option>
                                                             <option value="9th">9th</option>
                                                             <option value="10th">10th</option>
+                                                            <option value="11th">11th</option>
+                                                            <option value="12th">12th</option>
                                                         </select>
                                                     </div>
                                                     <div class="col-md-4">
@@ -901,7 +916,12 @@
             document.getElementById('editPreviousSchool').value = data.previous_school || '';
             document.getElementById('editDepositFee').value = data.deposit_fee || '';
             document.getElementById('editBalanceFee').value = data.balance_fee || '';
-            document.getElementById('editRemarks').value = data.remarks || '';
+            document.getElementById('editRemarks').value = data.remarks || (data.fee_category ? 'फी प्रकार: ' + data.fee_category : '');
+
+            // FeeDesk-synced students: fee figures come from the fee office — read-only here
+            const isFeedesk = (data.source === 'feedesk');
+            document.getElementById('editDepositFee').readOnly = isFeedesk;
+            document.getElementById('editBalanceFee').readOnly = isFeedesk;
             
             // Show modal
             const modal = new bootstrap.Modal(editModal);
@@ -976,11 +996,17 @@
                 console.log('Saving edited student data:', formData);
                 
                 // Prepare data for API (match expected field names)
+                // FeeDesk-synced records store standard as "5th B" — keep that format
+                const origRec = (typeof ALL_STUDENTS !== 'undefined' ? ALL_STUDENTS : [])[studentId - 1] || {};
+                const keepFullFormat = (origRec.source === 'feedesk') || String(origRec.standard || '').includes(' ');
                 const apiData = {
-                    name: formData.english_name || formData.marathi_name,
+                    name: formData.marathi_name || formData.english_name,
                     roll_number: formData.roll_no,
-                    standard: formData.class.replace('th', '').replace('st', '').replace('nd', '').replace('rd', ''),
+                    standard: keepFullFormat
+                        ? (formData.class + ' ' + formData.division)
+                        : formData.class.replace('th', '').replace('st', '').replace('nd', '').replace('rd', ''),
                     division: formData.division,
+                    english_name: formData.english_name,
                     admission_number: formData.gr_no || formData.student_id,
                     father_name: formData.father_name_english || formData.father_name_marathi,
                     mother_name: formData.mother_name_english || formData.mother_name_marathi,

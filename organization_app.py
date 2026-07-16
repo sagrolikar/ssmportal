@@ -2038,6 +2038,8 @@ def edit_student_data(student_id):
             _st['mother_name_marathi'] = data.get('mother_name')
         if 'mobile' in _st and data.get('mobile_number') is not None:
             _st['mobile'] = data.get('mobile_number')
+        if data.get('english_name'):
+            _st['english_name'] = data.get('english_name')
         
         # Save updated list to file
         with open(temp_file, 'w', encoding='utf-8') as f:
@@ -4386,6 +4388,9 @@ def school_report_students():
                     division = 'A'
                 elif ' ब' in original_standard:
                     division = 'B'
+                # FeeDesk/synced rows carry an explicit division key — prefer it
+                if student.get('division'):
+                    division = str(student.get('division')).strip()
                 
                 student_dict = {
                     'id': i,
@@ -4404,6 +4409,11 @@ def school_report_students():
                     'category': student.get('category', ''),
                     'source': student.get('source', ''),
                     'fee_remaining': student.get('fee_remaining', ''),
+                    'fee_paid': student.get('fee_paid', ''),
+                    'fee_category': student.get('fee_category', ''),
+                    'student_code': str(student.get('student_id', '')),
+                    'marathi_name': student.get('marathi_name', ''),
+                    'raw_standard': original_standard,
                     'subjects': {'मराठी': 0, 'गणित': 0, 'विज्ञान': 0, 'इंग्रजी': 0, 'इतिहास': 0}  # Default empty marks
                 }
                 all_students.append(student_dict)
@@ -4466,6 +4476,7 @@ def school_report_students():
     # Pass teacher info to template
     context = {
         'students': student_objects,
+        'students_json': json.dumps(filtered_students, ensure_ascii=False, default=str).replace('</', '<\\/'),
         'teacher_class': teacher_class,
         'teacher_name': teacher_name,
         'teacher_subject': teacher_subject,
