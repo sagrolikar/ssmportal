@@ -2000,6 +2000,44 @@
                                 <h4><i class="fas fa-store text-success me-2"></i>Sell ( खरेदी / विक्री विभाग )</h4>
                                 <p class="text-muted mb-3">खरेदी ऑर्डर, विक्री बिलिंग, अहवाल आणि सुपरवायझर नियंत्रण</p>
 
+                                <!-- Sell Dashboard -->
+                                <div class="row g-3 mb-3" id="kvkSellDashCards">
+                                    <div class="col-6 col-md-3">
+                                        <div class="p-3 h-100" style="background:#e8f5e9;border:1px solid #c8e6c9;border-radius:12px;">
+                                            <div class="d-flex align-items-center mb-1"><i class="fas fa-file-invoice text-success me-2"></i><small class="text-muted">एकूण बिले</small></div>
+                                            <h4 class="mb-0" id="kvkDashTotalBills">0</h4>
+                                        </div>
+                                    </div>
+                                    <div class="col-6 col-md-3">
+                                        <div class="p-3 h-100" style="background:#fff8e1;border:1px solid #ffecb3;border-radius:12px;">
+                                            <div class="d-flex align-items-center mb-1"><i class="fas fa-rupee-sign text-warning me-2"></i><small class="text-muted">एकूण विक्री</small></div>
+                                            <h4 class="mb-0" id="kvkDashTotalSales">₹0</h4>
+                                        </div>
+                                    </div>
+                                    <div class="col-6 col-md-3">
+                                        <div class="p-3 h-100" style="background:#e3f2fd;border:1px solid #bbdefb;border-radius:12px;">
+                                            <div class="d-flex align-items-center mb-1"><i class="fas fa-users text-primary me-2"></i><small class="text-muted">एकूण ग्राहक</small></div>
+                                            <h4 class="mb-0" id="kvkDashTotalCustomers">0</h4>
+                                        </div>
+                                    </div>
+                                    <div class="col-6 col-md-3">
+                                        <div class="p-3 h-100" style="background:#f3e5f5;border:1px solid #e1bee7;border-radius:12px;">
+                                            <div class="d-flex align-items-center mb-1"><i class="fas fa-calendar-day text-purple me-2" style="color:#8e24aa;"></i><small class="text-muted">आजची विक्री</small></div>
+                                            <h4 class="mb-0" id="kvkDashTodaySales">₹0</h4>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="row g-3 mb-3">
+                                    <div class="col-md-5">
+                                        <div class="card h-100"><div class="card-header bg-white"><h6 class="mb-0"><i class="fas fa-chart-pie text-success me-2"></i>युनिटनुसार विक्री वितरण</h6></div>
+                                        <div class="card-body d-flex align-items-center justify-content-center"><div style="max-width:260px;width:100%;"><canvas id="kvkSellDonut"></canvas></div></div></div>
+                                    </div>
+                                    <div class="col-md-7">
+                                        <div class="card h-100"><div class="card-header bg-white"><h6 class="mb-0"><i class="fas fa-chart-bar text-success me-2"></i>मासिक विक्री आढावा</h6></div>
+                                        <div class="card-body"><canvas id="kvkSellBar" height="120"></canvas></div></div>
+                                    </div>
+                                </div>
+
                                 <ul class="nav nav-pills mb-3" id="kvkSellSubTabs" role="tablist">
                                     <li class="nav-item"><button class="nav-link active" data-bs-toggle="pill" data-bs-target="#kvk-sell-order" type="button" role="tab"><i class="fas fa-shopping-cart me-1"></i>खरेदी ( Order )</button></li>
                                     <li class="nav-item"><button class="nav-link" id="kvk-sell-vikri-tab" data-bs-toggle="pill" data-bs-target="#kvk-sell-vikri" type="button" role="tab"><i class="fas fa-cash-register me-1"></i>Sell ( विक्री )</button></li>
@@ -2186,6 +2224,7 @@
                     </div>
                 </div>
 
+                <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
                 <script src="/static/js/kvk_geo.js"></script>
                 <script>
                 // ===== KVK Sell (खरेदी/विक्री) billing module — KVK department only =====
@@ -2448,6 +2487,7 @@
                     return fetch('/api/kvk/products').then(function(r){ return r.json(); }).then(function(d){
                         if (!d.success) return;
                         kvkProducts = d.products || [];
+                        kvkRenderDashboards();
                         document.querySelectorAll('#kvkItemsBody tr').forEach(function(tr){
                             var unitName = tr.querySelector('.kvk-item-unit').value;
                             var psel = tr.querySelector('.kvk-item-product');
@@ -2701,6 +2741,7 @@
                     fetch('/api/kvk/units').then(function(r){ return r.json(); }).then(function(d){
                         if (!d.success) return;
                         kvkUnits = d.units || [];
+                        kvkRenderDashboards();
                         document.querySelectorAll('#kvkItemsBody .kvk-item-unit').forEach(function(sel){
                             var cur = sel.value;
                             sel.innerHTML = kvkUnitOptions(cur);
@@ -2766,6 +2807,86 @@
                         .then(function(r){ return r.json(); }).then(function(d){ alert(d.message); kvkLoadUnits(); });
                 }
 
+                var kvkCharts = {};
+
+                function kvkChart(id, cfg) {
+                    var el = document.getElementById(id);
+                    if (!el || typeof Chart === 'undefined') return;
+                    if (kvkCharts[id]) { kvkCharts[id].destroy(); }
+                    kvkCharts[id] = new Chart(el, cfg);
+                }
+
+                function kvkRenderDashboards() {
+                    var bills = kvkBillsCache || [];
+                    var totalAmt = 0, custs = {}, todayAmt = 0;
+                    var byUnit = {}, byMonth = {};
+                    var now = new Date();
+                    var todayStr = ('0' + now.getDate()).slice(-2) + '/' + ('0' + (now.getMonth()+1)).slice(-2) + '/' + now.getFullYear();
+                    bills.forEach(function(b){
+                        var amt = b.total || 0;
+                        totalAmt += amt;
+                        if (b.customer_name) custs[b.customer_name.trim().toLowerCase()] = 1;
+                        if (b.date === todayStr) todayAmt += amt;
+                        var u = (b.items && b.items.length && b.items[0].unit) ? b.items[0].unit : 'इतर';
+                        if (!byUnit[u]) byUnit[u] = { amt: 0, bills: 0 };
+                        byUnit[u].amt += amt; byUnit[u].bills += 1;
+                        if (b.date && b.date.length === 10) {
+                            var mk = b.date.slice(3);
+                            byMonth[mk] = (byMonth[mk] || 0) + amt;
+                        }
+                    });
+                    var el;
+                    if ((el = document.getElementById('kvkDashTotalBills'))) el.textContent = bills.length;
+                    if ((el = document.getElementById('kvkDashTotalSales'))) el.textContent = '₹' + totalAmt.toFixed(0);
+                    if ((el = document.getElementById('kvkDashTotalCustomers'))) el.textContent = Object.keys(custs).length;
+                    if ((el = document.getElementById('kvkDashTodaySales'))) el.textContent = '₹' + todayAmt.toFixed(0);
+                    if ((el = document.getElementById('kvkDashUnitCount'))) el.textContent = (kvkUnits || []).length;
+                    if ((el = document.getElementById('kvkDashProductCount'))) el.textContent = (kvkProducts || []).length;
+                    if ((el = document.getElementById('kvkDashUnitBills'))) el.textContent = bills.length;
+                    if ((el = document.getElementById('kvkDashUnitIncome'))) el.textContent = '₹' + totalAmt.toFixed(0);
+
+                    var unitNames = Object.keys(byUnit);
+                    var colors = ['#43a047','#1e88e5','#fb8c00','#8e24aa','#e53935','#00897b','#fdd835','#6d4c41'];
+                    var donutCfg = function(){ return {
+                        type: 'doughnut',
+                        data: { labels: unitNames.length ? unitNames : ['अजून विक्री नाही'],
+                                datasets: [{ data: unitNames.length ? unitNames.map(function(u){ return byUnit[u].amt; }) : [1],
+                                             backgroundColor: unitNames.length ? unitNames.map(function(u,i){ return colors[i % colors.length]; }) : ['#e0e0e0'] }] },
+                        options: { plugins: { legend: { position: 'bottom' } }, cutout: '60%' }
+                    }; };
+                    kvkChart('kvkSellDonut', donutCfg());
+                    kvkChart('kvkUnitsDonut', donutCfg());
+
+                    var months = [];
+                    for (var mi = 5; mi >= 0; mi--) {
+                        var dd = new Date(now.getFullYear(), now.getMonth() - mi, 1);
+                        months.push(('0' + (dd.getMonth() + 1)).slice(-2) + '/' + dd.getFullYear());
+                    }
+                    kvkChart('kvkSellBar', {
+                        type: 'bar',
+                        data: { labels: months,
+                                datasets: [{ label: 'विक्री (₹)', data: months.map(function(m){ return byMonth[m] || 0; }),
+                                             backgroundColor: '#81c784', borderRadius: 6 }] },
+                        options: { plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
+                    });
+
+                    var tbody = document.getElementById('kvkUnitsDashTable');
+                    if (tbody) {
+                        if (!(kvkUnits || []).length) {
+                            tbody.innerHTML = '<tr><td colspan="5" class="text-muted text-center py-3">अजून युनिट्स नाहीत</td></tr>';
+                        } else {
+                            tbody.innerHTML = '';
+                            kvkUnits.forEach(function(u){
+                                var s = byUnit[u.name] || { amt: 0, bills: 0 };
+                                var pc = (kvkProducts || []).filter(function(p){ return p.unit_id === u.id; }).length;
+                                var tr = document.createElement('tr');
+                                tr.innerHTML = '<td>' + kvkEsc(u.name) + '</td><td>' + kvkEsc(u.code || '-') + '</td><td class="text-center">' + pc + '</td><td class="text-center">' + s.bills + '</td><td class="text-end">₹' + s.amt.toFixed(0) + '</td>';
+                                tbody.appendChild(tr);
+                            });
+                        }
+                    }
+                }
+
                 function kvkLoadBills() {
                     fetch('/api/kvk/bills').then(function(r){ return r.json(); }).then(function(d){
                         if (!d.success) return;
@@ -2774,6 +2895,7 @@
                         kvkBillsCache.forEach(function(b){ totalAmt += b.total || 0; });
                         document.getElementById('kvkRptTotalAmount').textContent = '₹' + totalAmt.toFixed(0);
                         document.getElementById('kvkRptTotalBills').textContent = kvkBillsCache.length;
+                        kvkRenderDashboards();
                         var rpt = document.getElementById('kvkReportBody');
                         var sup = document.getElementById('kvkSuperBillsBody');
                         if (!kvkBillsCache.length) {
@@ -2869,6 +2991,9 @@
                     kvkLoadBills();
                     var nb = document.getElementById('nursery-billing-tab');
                     if (nb) nb.addEventListener('shown.bs.tab', function(){ kvkLoadUnits(); kvkLoadProducts(); kvkLoadBanks(); kvkLoadLocations(); kvkLoadFields(); kvkLoadBills(); });
+                    document.querySelectorAll('[data-bs-target="#nursery-billing"], [data-bs-target="#drone-rental"]').forEach(function(btn){
+                        btn.addEventListener('shown.bs.tab', function(){ kvkRenderDashboards(); });
+                    });
                 });
                 </script>
 
@@ -2920,6 +3045,47 @@
                             <div class="system-card p-4">
                                 <h4><i class="fas fa-sitemap text-warning me-2"></i>विभाग ( UNITs )</h4>
                                 <p class="text-muted mb-3">कृषी विज्ञान केंद्रातील विविध युनिट्सची माहिती</p>
+
+                                <!-- UNITs Dashboard -->
+                                <div class="row g-3 mb-3" id="kvkUnitsDashCards">
+                                    <div class="col-6 col-md-3">
+                                        <div class="p-3 h-100" style="background:#e8f5e9;border:1px solid #c8e6c9;border-radius:12px;">
+                                            <div class="d-flex align-items-center mb-1"><i class="fas fa-sitemap text-success me-2"></i><small class="text-muted">एकूण युनिट्स</small></div>
+                                            <h4 class="mb-0" id="kvkDashUnitCount">0</h4>
+                                        </div>
+                                    </div>
+                                    <div class="col-6 col-md-3">
+                                        <div class="p-3 h-100" style="background:#e3f2fd;border:1px solid #bbdefb;border-radius:12px;">
+                                            <div class="d-flex align-items-center mb-1"><i class="fas fa-box text-primary me-2"></i><small class="text-muted">एकूण प्रॉडक्ट्स</small></div>
+                                            <h4 class="mb-0" id="kvkDashProductCount">0</h4>
+                                        </div>
+                                    </div>
+                                    <div class="col-6 col-md-3">
+                                        <div class="p-3 h-100" style="background:#fff8e1;border:1px solid #ffecb3;border-radius:12px;">
+                                            <div class="d-flex align-items-center mb-1"><i class="fas fa-file-invoice text-warning me-2"></i><small class="text-muted">एकूण बिले</small></div>
+                                            <h4 class="mb-0" id="kvkDashUnitBills">0</h4>
+                                        </div>
+                                    </div>
+                                    <div class="col-6 col-md-3">
+                                        <div class="p-3 h-100" style="background:#f3e5f5;border:1px solid #e1bee7;border-radius:12px;">
+                                            <div class="d-flex align-items-center mb-1"><i class="fas fa-rupee-sign me-2" style="color:#8e24aa;"></i><small class="text-muted">एकूण उत्पन्न</small></div>
+                                            <h4 class="mb-0" id="kvkDashUnitIncome">₹0</h4>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="row g-3 mb-3">
+                                    <div class="col-md-5">
+                                        <div class="card h-100"><div class="card-header bg-white"><h6 class="mb-0"><i class="fas fa-chart-pie text-warning me-2"></i>युनिटनुसार उत्पन्न वितरण</h6></div>
+                                        <div class="card-body d-flex align-items-center justify-content-center"><div style="max-width:260px;width:100%;"><canvas id="kvkUnitsDonut"></canvas></div></div></div>
+                                    </div>
+                                    <div class="col-md-7">
+                                        <div class="card h-100"><div class="card-header bg-white"><h6 class="mb-0"><i class="fas fa-table text-warning me-2"></i>युनिटनुसार आढावा</h6></div>
+                                        <div class="card-body p-0"><div class="table-responsive"><table class="table table-sm table-hover mb-0">
+                                            <thead class="table-light"><tr><th>युनिट</th><th>कोड</th><th class="text-center">प्रॉडक्ट्स</th><th class="text-center">बिले</th><th class="text-end">उत्पन्न (₹)</th></tr></thead>
+                                            <tbody id="kvkUnitsDashTable"><tr><td colspan="5" class="text-muted text-center py-3">माहिती लोड होत आहे...</td></tr></tbody>
+                                        </table></div></div></div>
+                                    </div>
+                                </div>
 
                                 <ul class="nav nav-pills mb-3" id="kvkUnitsSubTabs" role="tablist">
                                     <li class="nav-item"><button class="nav-link active" data-bs-toggle="pill" data-bs-target="#kvk-unit-demo" type="button" role="tab"><i class="fas fa-eye me-1"></i>Demo Unit</button></li>
