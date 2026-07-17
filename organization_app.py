@@ -4535,6 +4535,9 @@ def school_report_students():
         # If no class assigned, show empty
         filtered_students = []
     
+    # Alphabetical order by name (Marathi-aware via default unicode sort)
+    filtered_students = sorted(filtered_students, key=lambda s: str(s.get('name', '') or '').strip())
+
     # Convert dictionaries to objects with attributes
     class StudentObj:
         def __init__(self, data):
@@ -14238,6 +14241,16 @@ def download_students_excel():
                 is_active=True
             ).first()
             
+            # If not found, try with just class_name (teacher_username might have suffix)
+            if not db_record or not db_record.student_json_data:
+                db_record = StudentData.query.filter_by(
+                    class_name=original_teacher_class,
+                    department=current_dept,
+                    is_active=True
+                ).first()
+                if db_record:
+                    print("✅ Excel download: Found students by class_name only (teacher_username mismatch)")
+
             if db_record and db_record.student_json_data:
                 uploaded_students = json.loads(db_record.student_json_data)
                 print(f"✅ Excel download from DATABASE: {len(uploaded_students)} students (dept={current_dept})")
@@ -14327,18 +14340,21 @@ def download_students_excel():
                         student_row[key] = str(value)
                 
                 students_data.append(student_row)
-        else:
-            # Demo data if no uploaded data
-            students_data = [
-                {'Roll No': '001', 'Marathi Name': 'राज पाटील', 'English Name': 'Raj Patil', 'Class': '8th', 'Division': 'A', 'Admission No': 'ADM001'}
-            ]
         
         if not students_data:
             flash('डाउनलोड करण्यासाठी विद्यार्थी डेटा उपलब्ध नाही!', 'warning')
             return redirect(url_for('school_report_students'))
         
-        # Create DataFrame  
+        # Alphabetical order by Marathi name (fallback English name)
+        students_data.sort(key=lambda r: (str(r.get('Marathi Name / मराठी नाव', '') or '').strip()
+                                          or str(r.get('English Name / इंग्रजी नाव', '') or '').strip()))
+        
+        # Create DataFrame — keep only columns that have at least one filled value
         df = pd.DataFrame(students_data)
+        filled_cols = [col for col in df.columns
+                       if df[col].astype(str).str.strip().replace({'nan': '', 'None': '', 'N/A': ''}).ne('').any()]
+        if filled_cols:
+            df = df[filled_cols]
         
         # Create temporary Excel file
         temp_fd, temp_path = tempfile.mkstemp(suffix='.xlsx')
