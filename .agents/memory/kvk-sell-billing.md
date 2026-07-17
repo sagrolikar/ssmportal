@@ -39,3 +39,8 @@ description: KVK dept UNITs/Sell sub-tab structure, billing rules (v2), and cont
 - Per-sub-tab creds in kvk_tab_creds (8 sub-tabs + 'super-admin' = एडमिन tab itself; admin cred always reseeded at startup, removal blocked — prevents lockout).
 - Server-side guards on mutation/report routes; unlock token derived from password hash so rotation invalidates sessions; page load auto-relocks all tabs.
 - Legacy initializeTabAuthentication strips data-bs-toggle/target from main tab buttons → bootstrap shown.bs.tab never fires AND inner pill panes get deactivated by its showTabContent. Never rely on tab events or data-bs-target selectors for KVK main tabs — use the global setInterval polling pattern to restore first inner pane.
+
+## Nested tabs must be pills
+A global `initializeTabAuthentication()` strips `data-bs-toggle="tab"` from ALL such buttons at load and replaces clicks with `showTabContent()` which removes show/active from EVERY `.tab-pane` on the page — clicking a nested "tab" collapses parent panes ("thrown out" bug).
+**Why:** legacy tab-password system assumes only top-level tabs exist.
+**How to apply:** any sub-tab inside a KVK (or other dept) pane must use `data-bs-toggle="pill"` (nav-pills), never "tab".
