@@ -968,12 +968,7 @@
                 </li>
                 <li class="nav-item" role="presentation">
                     <button class="nav-link" id="nursery-billing-tab" data-bs-toggle="tab" data-bs-target="#nursery-billing" type="button" role="tab">
-                        <i class="fas fa-store"></i> Sell ( खरेदी / विक्री विभाग )
-                    </button>
-                </li>
-                <li class="nav-item" role="presentation">
-                    <button class="nav-link" id="tractor-equipment-tab" data-bs-toggle="tab" data-bs-target="#tractor-equipment" type="button" role="tab">
-                        <i class="fas fa-tractor"></i> ट्रॅक्टर व इतर उपकरणे
+                        <i class="fas fa-store"></i> Input Shop ( खरेदी / विक्री विभाग )
                     </button>
                 </li>
                 <li class="nav-item" role="presentation">
@@ -2024,7 +2019,7 @@
                     <div class="row">
                         <div class="col-12">
                             <div class="system-card p-4">
-                                <h4><i class="fas fa-store text-success me-2"></i>Sell ( खरेदी / विक्री विभाग )</h4>
+                                <h4><i class="fas fa-store text-success me-2"></i>Input Shop ( खरेदी / विक्री विभाग )</h4>
                                 <p class="text-muted mb-3">खरेदी ऑर्डर, विक्री बिलिंग, अहवाल आणि सुपरवायझर नियंत्रण</p>
 
                                 <ul class="nav nav-pills mb-3" id="kvkSellSubTabs" role="tablist">
@@ -3307,45 +3302,6 @@
                 </script>
 
                 <!-- Tractor & Equipment Tab for KVK -->
-                <div class="tab-pane fade" id="tractor-equipment" role="tabpanel">
-                    <div class="row">
-                        <div class="col-12">
-                            <div class="system-card p-4">
-                                <h4><i class="fas fa-tractor text-primary me-2"></i>ट्रॅक्टर व कृषी उपकरणे विभाग</h4>
-                                <p class="text-muted mb-4">ट्रॅक्टर, हार्वेस्टर आणि इतर कृषी उपकरणांची माहिती</p>
-                                
-                                <div class="row">
-                                    <div class="col-md-6">
-                                        <h5><i class="fas fa-tractor text-success"></i> उपलब्ध ट्रॅक्टर</h5>
-                                        <div class="list-group mb-3">
-                                            <div class="list-group-item d-flex justify-content-between">
-                                                <span>महिंद्रा 575 DI - MH12AB1234</span>
-                                                <span class="badge bg-success">उपलब्ध</span>
-                                            </div>
-                                            <div class="list-group-item d-flex justify-content-between">
-                                                <span>स्वराज 735 FE - MH12CD5678</span>
-                                                <span class="badge bg-warning">सर्विसिंग</span>
-                                            </div>
-                                            <div class="list-group-item d-flex justify-content-between">
-                                                <span>जॉन डीअर 5050E - MH12EF9012</span>
-                                                <span class="badge bg-danger">भाडेने दिले</span>
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <div class="col-md-6">
-                                        <h5><i class="fas fa-cogs text-info"></i> कृषी उपकरणे</h5>
-                                        <div class="list-group mb-3">
-                                            <div class="list-group-item">हार्वेस्टर (धान्य कापणी)</div>
-                                            <div class="list-group-item">सीड ड्रिल (बियाणे पेरणी)</div>
-                                            <div class="list-group-item">रोटावेटर (मशागत)</div>
-                                            <div class="list-group-item">स्प्रे मशीन (फवारणी)</div>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
                 
                 <!-- विभाग (UNITs) Tab for KVK -->
                 <div class="tab-pane fade" id="drone-rental" role="tabpanel">
@@ -3401,6 +3357,7 @@
                                     <li class="nav-item"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#kvk-unit-farm" type="button" role="tab"><i class="fas fa-tractor me-1"></i>Farm Units</button></li>
                                     <li class="nav-item"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#kvk-unit-garment" type="button" role="tab"><i class="fas fa-tshirt me-1"></i>Tejaswini Garment</button></li>
                                     <li class="nav-item"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#kvk-unit-education" type="button" role="tab"><i class="fas fa-graduation-cap me-1"></i>Education and Training</button></li>
+                                    <li class="nav-item"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#tractor-equipment" type="button" role="tab"><i class="fas fa-tractor me-1"></i>ट्रॅक्टर व इतर उपकरणे</button></li>
                                 </ul>
                                 <div class="tab-content">
                                     <div class="tab-pane fade show active" id="kvk-unit-demo" role="tabpanel">
@@ -3414,6 +3371,40 @@
                                     <div class="tab-pane fade" id="kvk-unit-garment" role="tabpanel">
                                         <div class="card"><div class="card-header bg-danger text-white"><h6 class="mb-0"><i class="fas fa-tshirt me-2"></i>Tejaswini Garment</h6></div>
                                         <div class="card-body"><p class="text-muted mb-0">Tejaswini Garment युनिटची माहिती इथे दिसेल. (लवकरच अपडेट होईल)</p></div></div>
+                                    </div>
+                                    <div class="tab-pane fade" id="tractor-equipment" role="tabpanel">
+                                        <div class="card"><div class="card-header bg-primary text-white"><h6 class="mb-0"><i class="fas fa-tractor me-2"></i>ट्रॅक्टर व कृषी उपकरणे विभाग</h6></div>
+                                        <div class="card-body">
+                                            <p class="text-muted mb-3">ट्रॅक्टर, हार्वेस्टर आणि इतर कृषी उपकरणांची माहिती</p>
+                                            <div class="row">
+                                                <div class="col-md-6">
+                                                    <h5><i class="fas fa-tractor text-success"></i> उपलब्ध ट्रॅक्टर</h5>
+                                                    <div class="list-group mb-3">
+                                                        <div class="list-group-item d-flex justify-content-between">
+                                                            <span>महिंद्रा 575 DI - MH12AB1234</span>
+                                                            <span class="badge bg-success">उपलब्ध</span>
+                                                        </div>
+                                                        <div class="list-group-item d-flex justify-content-between">
+                                                            <span>स्वराज 735 FE - MH12CD5678</span>
+                                                            <span class="badge bg-warning">सर्विसिंग</span>
+                                                        </div>
+                                                        <div class="list-group-item d-flex justify-content-between">
+                                                            <span>जॉन डीअर 5050E - MH12EF9012</span>
+                                                            <span class="badge bg-danger">भाडेने दिले</span>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                <div class="col-md-6">
+                                                    <h5><i class="fas fa-cogs text-info"></i> कृषी उपकरणे</h5>
+                                                    <div class="list-group mb-3">
+                                                        <div class="list-group-item">हार्वेस्टर (धान्य कापणी)</div>
+                                                        <div class="list-group-item">सीड ड्रिल (बियाणे पेरणी)</div>
+                                                        <div class="list-group-item">रोटावेटर (मशागत)</div>
+                                                        <div class="list-group-item">स्प्रे मशीन (फवारणी)</div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div></div>
                                     </div>
                                     <div class="tab-pane fade" id="kvk-unit-education" role="tabpanel">
                                         <div class="card"><div class="card-header bg-info text-white"><h6 class="mb-0"><i class="fas fa-graduation-cap me-2"></i>Education and Training</h6></div>
