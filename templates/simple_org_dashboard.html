@@ -3364,18 +3364,42 @@
                                         <div class="card"><div class="card-header bg-primary text-white"><h6 class="mb-0"><i class="fas fa-eye me-2"></i>Demo Unit</h6></div>
                                         <div class="card-body">
                                             <p class="text-muted mb-3"><i class="fas fa-boxes text-primary me-1"></i>स्टॉक व्यवस्थापन — सब युनिट व प्रॉडक्ट निवडा (Input विभागास ऑर्डर देण्यासाठी)</p>
-                                            <div class="row g-3">
-                                                <div class="col-md-5">
-                                                    <label class="form-label fw-bold" for="kvkDemoSubUnit">Select Name of Sub Unit</label>
-                                                    <select class="form-select" id="kvkDemoSubUnit">
-                                                        <option value="">-- Sub Unit निवडा --</option>
-                                                    </select>
+                                            <ul class="nav nav-tabs mb-3" id="kvkDemoStockTabs" role="tablist">
+                                                <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#kvk-demo-consumable" type="button" role="tab"><i class="fas fa-box-open me-1"></i>Consumable Stock</button></li>
+                                                <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#kvk-demo-available" type="button" role="tab"><i class="fas fa-warehouse me-1"></i>Available Stock</button></li>
+                                            </ul>
+                                            <div class="tab-content">
+                                                <div class="tab-pane fade show active" id="kvk-demo-consumable" role="tabpanel">
+                                                    <div class="row g-3">
+                                                        <div class="col-md-5">
+                                                            <label class="form-label fw-bold" for="kvkDemoSubUnitCons">Select Name of Sub Unit</label>
+                                                            <select class="form-select" id="kvkDemoSubUnitCons">
+                                                                <option value="">-- Sub Unit निवडा --</option>
+                                                            </select>
+                                                        </div>
+                                                        <div class="col-md-5">
+                                                            <label class="form-label fw-bold" for="kvkDemoProductCons">Select Name of Product</label>
+                                                            <select class="form-select" id="kvkDemoProductCons" disabled>
+                                                                <option value="">-- आधी Sub Unit निवडा --</option>
+                                                            </select>
+                                                        </div>
+                                                    </div>
                                                 </div>
-                                                <div class="col-md-5">
-                                                    <label class="form-label fw-bold" for="kvkDemoProduct">Select Name of Product</label>
-                                                    <select class="form-select" id="kvkDemoProduct" disabled>
-                                                        <option value="">-- आधी Sub Unit निवडा --</option>
-                                                    </select>
+                                                <div class="tab-pane fade" id="kvk-demo-available" role="tabpanel">
+                                                    <div class="row g-3">
+                                                        <div class="col-md-5">
+                                                            <label class="form-label fw-bold" for="kvkDemoSubUnitAvail">Select Name of Sub Unit</label>
+                                                            <select class="form-select" id="kvkDemoSubUnitAvail">
+                                                                <option value="">-- Sub Unit निवडा --</option>
+                                                            </select>
+                                                        </div>
+                                                        <div class="col-md-5">
+                                                            <label class="form-label fw-bold" for="kvkDemoProductAvail">Select Name of Product</label>
+                                                            <select class="form-select" id="kvkDemoProductAvail" disabled>
+                                                                <option value="">-- आधी Sub Unit निवडा --</option>
+                                                            </select>
+                                                        </div>
+                                                    </div>
                                                 </div>
                                             </div>
                                             <script>
@@ -3394,26 +3418,31 @@
                                                     'Sericultural Unit': ['Silk Warms'],
                                                     'Input Shop': ['Seed','Lure','Traps']
                                                 };
-                                                var subSel = document.getElementById('kvkDemoSubUnit');
-                                                var prodSel = document.getElementById('kvkDemoProduct');
-                                                if (!subSel || !prodSel) return;
-                                                Object.keys(KVK_DEMO_PRODUCTS).forEach(function(u){
-                                                    var o = document.createElement('option'); o.value = u; o.textContent = u; subSel.appendChild(o);
-                                                });
-                                                subSel.addEventListener('change', function(){
-                                                    prodSel.innerHTML = '';
-                                                    var list = KVK_DEMO_PRODUCTS[subSel.value] || [];
-                                                    if (!subSel.value) {
-                                                        prodSel.disabled = true;
-                                                        prodSel.innerHTML = '<option value="">-- आधी Sub Unit निवडा --</option>';
-                                                        return;
-                                                    }
-                                                    prodSel.disabled = false;
-                                                    var d = document.createElement('option'); d.value=''; d.textContent='-- Product निवडा --'; prodSel.appendChild(d);
-                                                    list.forEach(function(p){
-                                                        var o = document.createElement('option'); o.value = p; o.textContent = p; prodSel.appendChild(o);
+                                                window.KVK_DEMO_PRODUCTS = KVK_DEMO_PRODUCTS;
+                                                function wireKvkDemoDropdowns(subId, prodId){
+                                                    var subSel = document.getElementById(subId);
+                                                    var prodSel = document.getElementById(prodId);
+                                                    if (!subSel || !prodSel) return;
+                                                    Object.keys(KVK_DEMO_PRODUCTS).forEach(function(u){
+                                                        var o = document.createElement('option'); o.value = u; o.textContent = u; subSel.appendChild(o);
                                                     });
-                                                });
+                                                    subSel.addEventListener('change', function(){
+                                                        prodSel.innerHTML = '';
+                                                        var list = KVK_DEMO_PRODUCTS[subSel.value] || [];
+                                                        if (!subSel.value) {
+                                                            prodSel.disabled = true;
+                                                            prodSel.innerHTML = '<option value="">-- आधी Sub Unit निवडा --</option>';
+                                                            return;
+                                                        }
+                                                        prodSel.disabled = false;
+                                                        var d = document.createElement('option'); d.value=''; d.textContent='-- Product निवडा --'; prodSel.appendChild(d);
+                                                        list.forEach(function(p){
+                                                            var o = document.createElement('option'); o.value = p; o.textContent = p; prodSel.appendChild(o);
+                                                        });
+                                                    });
+                                                }
+                                                wireKvkDemoDropdowns('kvkDemoSubUnitCons','kvkDemoProductCons');
+                                                wireKvkDemoDropdowns('kvkDemoSubUnitAvail','kvkDemoProductAvail');
                                             })();
                                             </script>
                                         </div></div>
