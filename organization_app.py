@@ -21972,7 +21972,7 @@ def stock_item_barcode(item_id):
         if item_name and item_name.isascii():
             bottom_lines.append(item_name if len(item_name) <= 28 else item_name[:25] + '...')
 
-        detail_font = _unifont(max(13, qw // 22))
+        detail_font = _unifont(max(17, qw // 14))
 
         _tmp = ImageDraw.Draw(qr_img)
         def _measure(txt, fnt):
@@ -22026,16 +22026,14 @@ def stock_item_barcode(item_id):
         y = qr_y + qh + 12
         for t in bottom_lines:
             tw, th = _measure(t, sub_font)
-            draw.text(((canvas_w - tw) // 2, y), t, fill=(0, 0, 0), font=sub_font,
-                      stroke_width=1, stroke_fill=(0, 0, 0))
+            draw.text(((canvas_w - tw) // 2, y), t, fill=(0, 0, 0), font=sub_font)
             y += th + line_gap
 
         if detail_lines:
             y += 8
             for t in detail_lines:
                 tw, th = _measure(t, detail_font)
-                draw.text(((canvas_w - tw) // 2, y), t, fill=(0, 0, 0), font=detail_font,
-                          stroke_width=1, stroke_fill=(0, 0, 0))
+                draw.text(((canvas_w - tw) // 2, y), t, fill=(0, 0, 0), font=detail_font)
                 y += th + line_gap
 
         buf = BytesIO()
