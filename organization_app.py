@@ -21892,8 +21892,8 @@ def stock_item_barcode(item_id):
         qr = qrcode.QRCode(
             version=None,
             error_correction=qrcode.constants.ERROR_CORRECT_M,
-            box_size=10,
-            border=4,
+            box_size=5,
+            border=3,
         )
         qr.add_data(detail_url)
         qr.make(fit=True)
@@ -21940,7 +21940,7 @@ def stock_item_barcode(item_id):
                         _date_str = _pd
                 # विभाग/उप-विभाग/वस्तूचे नाव-संख्या/खरेदी दिनांक
                 _name_qty = item_name + (('-' + _qty_str) if _qty_str else '')
-                detail_line = '/'.join([p for p in [_dept, _loc, _name_qty, _date_str] if p])
+                detail_line = 'SSM/' + '/'.join([p for p in [_dept, _loc, _name_qty, _date_str] if p])
         except Exception:
             item_name = ''
             detail_line = ''
@@ -22026,14 +22026,16 @@ def stock_item_barcode(item_id):
         y = qr_y + qh + 12
         for t in bottom_lines:
             tw, th = _measure(t, sub_font)
-            draw.text(((canvas_w - tw) // 2, y), t, fill=(60, 60, 60), font=sub_font)
+            draw.text(((canvas_w - tw) // 2, y), t, fill=(0, 0, 0), font=sub_font,
+                      stroke_width=1, stroke_fill=(0, 0, 0))
             y += th + line_gap
 
         if detail_lines:
             y += 8
             for t in detail_lines:
                 tw, th = _measure(t, detail_font)
-                draw.text(((canvas_w - tw) // 2, y), t, fill=(90, 90, 90), font=detail_font)
+                draw.text(((canvas_w - tw) // 2, y), t, fill=(0, 0, 0), font=detail_font,
+                          stroke_width=1, stroke_fill=(0, 0, 0))
                 y += th + line_gap
 
         buf = BytesIO()
