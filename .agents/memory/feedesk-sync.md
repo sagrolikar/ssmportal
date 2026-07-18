@@ -38,3 +38,9 @@ description: How the offline FeeDesk pushes fee-registered students into the SSM
 
 ## Test gotcha
 - Routing BROADCASTS to ALL teachers whose class_assigned matches a student's class+division. **Why it matters:** a sync test against a class that already has a real teacher injects test rows into that real teacher's bucket. Always clean up test entries from EVERY bucket (scan all StudentData rows by gr_no marker), not just the temp teacher's, or you leave junk in real data. Same caution for skill_students test rows — delete by a unique marker (e.g. test mobile).
+
+
+## Per-department Sync Key (July 2026)
+- feedesk_sync_keys table (department PK). If a dept has a saved key, /api/feedesk-sync MUST match it (403 otherwise); if none saved, env FEEDESK_SYNC_SECRET is the default fallback. Key lookup failures fail CLOSED (503), never fall back.
+- Key managed from प्रशासन (admin) tab card in each education dept dashboard (SCSHS/SCSSV/JBS/MES/TCS/BBA). Rotation requires proving the CURRENT key (saved key or default) — a dept session alone can't rotate, since /dashboard?dept= grants sessions freely.
+- **Why:** dashboard direct-access makes session-only auth bypassable; current-key proof is the real gate.

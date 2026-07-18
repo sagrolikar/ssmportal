@@ -27,7 +27,7 @@ from flask import Response
 
 # ---- CONFIG ----
 PORTAL_URL = "https://ssmportal.net/api/feedesk-sync"
-FEEDESK_SYNC_SECRET = "shrichhatrapatishivajihighschool431731"   # पोर्टलवरचा तोच secret
+FEEDESK_SYNC_SECRET = "<तुमची Sync Key इथे टाका>"   # पोर्टलवरच्या प्रशासन tab मधील Key
 DEPARTMENT = "SCSHS"
 # ----------------
 

@@ -936,6 +936,15 @@ class StockUploadSetting(db.Model):
     upload_enabled = db.Column(db.Boolean, default=True, nullable=False)
     updated_at     = db.Column(db.DateTime, default=datetime.utcnow)
 
+class FeedeskSyncKey(db.Model):
+    """Per-department FeeDesk sync key. If a department has a key saved here,
+    /api/feedesk-sync requests for that department must carry it; otherwise the
+    env FEEDESK_SYNC_SECRET acts as the default (legacy SCSHS setup keeps working)."""
+    __tablename__ = 'feedesk_sync_keys'
+    department = db.Column(db.String(50), primary_key=True)
+    sync_key   = db.Column(db.String(200), nullable=False)
+    updated_at = db.Column(db.DateTime, default=datetime.utcnow)
+
 class EnvProjectDept(db.Model):
     """पर्यावरण व ग्रामीण विकास demand form: selectable project department /
     sub-project names. The '+' button on the ENV demand form appends here."""
@@ -19112,18 +19121,95 @@ def _feedesk_class_matches(class_assigned, std_norm, div_norm):
     return _feedesk_norm_standard(tc) == std_norm
 
 
+def _feedesk_key_admin_dept():
+    """Department whose FeeDesk key the logged-in user may manage.
+    A school admin manages only its own dept; SANTHA/ADMIN may pass ?department=."""
+    cur = session.get('logged_in_department')
+    if not cur:
+        return None
+    if cur in ('SANTHA', 'ADMIN', 'MASTER_ADMIN'):
+        want = (request.args.get('department') or (request.get_json(silent=True) or {}).get('department') or '').strip().upper()
+        return want if want in FEEDESK_SYNC_DEPTS else None
+    return cur if cur in FEEDESK_SYNC_DEPTS else None
+
+
+@app.route('/api/feedesk-sync-key', methods=['GET'])
+def feedesk_sync_key_get():
+    dept = _feedesk_key_admin_dept()
+    if not dept:
+        return jsonify({'success': False, 'message': 'अधिकार नाही'}), 403
+    row = FeedeskSyncKey.query.get(dept)
+    has_key = bool(row and (row.sync_key or '').strip())
+    masked = ''
+    if has_key:
+        k = row.sync_key.strip()
+        masked = (k[:3] + '••••' + k[-2:]) if len(k) > 6 else '••••'
+    return jsonify({'success': True, 'department': dept, 'has_key': has_key,
+                    'masked_key': masked,
+                    'using_default': (not has_key) and bool(os.environ.get('FEEDESK_SYNC_SECRET', ''))})
+
+
+@app.route('/api/feedesk-sync-key', methods=['POST'])
+def feedesk_sync_key_set():
+    dept = _feedesk_key_admin_dept()
+    if not dept:
+        return jsonify({'success': False, 'message': 'अधिकार नाही'}), 403
+    body = request.get_json(silent=True) or {}
+    new_key = (body.get('sync_key') or '').strip()
+    if not new_key:
+        return jsonify({'success': False, 'message': 'Sync Key रिकामी ठेवता येणार नाही'}), 400
+    if len(new_key) < 8:
+        return jsonify({'success': False, 'message': 'Sync Key किमान 8 अक्षरांची हवी'}), 400
+    # Changing a key requires proof of the CURRENT key (saved key, or the
+    # global default secret while no key is set) — a department session alone
+    # is not enough to rotate the key.
+    row = FeedeskSyncKey.query.get(dept)
+    current_supplied = (body.get('current_key') or '').strip()
+    if row and (row.sync_key or '').strip():
+        if current_supplied != row.sync_key.strip():
+            return jsonify({'success': False, 'message': 'सध्याची Sync Key चुकीची आहे'}), 403
+    else:
+        _default = os.environ.get('FEEDESK_SYNC_SECRET', '')
+        if not _default or current_supplied != _default:
+            return jsonify({'success': False, 'message': 'सध्याची (Default) Sync Key चुकीची आहे'}), 403
+    if row:
+        row.sync_key = new_key
+        row.updated_at = datetime.utcnow()
+    else:
+        db.session.add(FeedeskSyncKey(department=dept, sync_key=new_key))
+    db.session.commit()
+    return jsonify({'success': True, 'message': f'{dept} ची FeeDesk Sync Key जतन झाली'})
+
+
 @app.route('/api/feedesk-sync', methods=['POST'])
 def feedesk_sync():
     """Receive fee-registered students from a school's FeeDesk and route them into
     that school's शिक्षण विभाग (student_data for विद्यार्थी tab + skill_students for कौशल्य tab)."""
     import json as _json
-    secret_cfg = os.environ.get('FEEDESK_SYNC_SECRET', '')
     data = request.get_json(silent=True) or {}
-    if not secret_cfg or (data.get('secret') or '') != secret_cfg:
-        return jsonify({'success': False, 'message': 'अवैध सुरक्षा की (secret)'}), 401
     dept = (data.get('department') or '').strip().upper()
     if dept not in FEEDESK_SYNC_DEPTS:
         return jsonify({'success': False, 'message': f'अवैध विभाग: {dept}'}), 400
+    supplied = (data.get('secret') or '').strip()
+    saved_key = None
+    try:
+        _row = FeedeskSyncKey.query.get(dept)
+        if _row and (_row.sync_key or '').strip():
+            saved_key = _row.sync_key.strip()
+    except Exception:
+        # Fail CLOSED: if we cannot verify whether a per-department key exists,
+        # do not silently fall back to the global default secret.
+        return jsonify({'success': False, 'message': 'Key तपासता आली नाही — पुन्हा प्रयत्न करा'}), 503
+    if saved_key:
+        # Department has its own key — it must match exactly.
+        if supplied != saved_key:
+            return jsonify({'success': False, 'message': f'{dept} साठी अवैध सुरक्षा की (Sync Key जुळत नाही)'}), 403
+    else:
+        # No per-department key set — fall back to the global default secret
+        # (keeps the original SCSHS hardcoded-secret setup working).
+        secret_cfg = os.environ.get('FEEDESK_SYNC_SECRET', '')
+        if not secret_cfg or supplied != secret_cfg:
+            return jsonify({'success': False, 'message': 'अवैध सुरक्षा की (secret)'}), 401
     incoming = data.get('students') or []
     if not isinstance(incoming, list):
         return jsonify({'success': False, 'message': 'students यादी आवश्यक आहे'}), 400

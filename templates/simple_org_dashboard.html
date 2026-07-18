@@ -10094,6 +10094,64 @@
                                 <i class="fas fa-sign-out-alt"></i> Logout
                             </button>
                         </div>
+                        {% if department.code in ['SCSHS', 'SCSSV', 'JBS', 'MES', 'TCS', 'BBA'] %}
+                        <div class="card mb-3" id="feedeskKeyCard">
+                            <div class="card-header bg-dark text-white"><h6 class="mb-0"><i class="fas fa-key me-2"></i>FeeDesk Sync Key — {{ department.code }}</h6></div>
+                            <div class="card-body">
+                                <p class="text-muted small mb-2">FeeDesk software मधून विद्यार्थी data sync करण्यासाठी ही Key वापरली जाते. Key बदलल्यावर FeeDesk मध्येही तीच Key टाकावी लागेल.</p>
+                                <div class="mb-2"><span class="fw-bold">सद्यस्थिती:</span> <span id="feedeskKeyStatus" class="text-muted">तपासत आहे...</span></div>
+                                <div class="row g-2 align-items-end">
+                                    <div class="col-md-4">
+                                        <label class="form-label fw-bold" for="feedeskKeyCurrent">सध्याची Key</label>
+                                        <input type="password" class="form-control" id="feedeskKeyCurrent" autocomplete="off" placeholder="सध्याची / Default Key">
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="form-label fw-bold" for="feedeskKeyInput">नवीन Sync Key (किमान 8 अक्षरे)</label>
+                                        <input type="password" class="form-control" id="feedeskKeyInput" autocomplete="new-password" placeholder="नवीन Key टाका">
+                                    </div>
+                                    <div class="col-auto">
+                                        <button class="btn btn-outline-secondary" type="button" onclick="var i=document.getElementById('feedeskKeyInput'); i.type = i.type==='password' ? 'text' : 'password';"><i class="fas fa-eye"></i></button>
+                                    </div>
+                                    <div class="col-auto">
+                                        <button class="btn btn-success" type="button" onclick="feedeskKeySave()"><i class="fas fa-save me-1"></i>Key जतन करा</button>
+                                    </div>
+                                </div>
+                                <div id="feedeskKeyMsg" class="small mt-2"></div>
+                            </div>
+                        </div>
+                        <script>
+                        function feedeskKeyLoad(){
+                            var st = document.getElementById('feedeskKeyStatus');
+                            if (!st) return;
+                            fetch('/api/feedesk-sync-key').then(function(r){ return r.json(); }).then(function(d){
+                                if (!d.success) { st.textContent = d.message || 'त्रुटी'; return; }
+                                if (d.has_key) {
+                                    st.innerHTML = '<span class="text-success"><i class="fas fa-check-circle me-1"></i>Key सेट आहे (' + d.masked_key + ')</span>';
+                                } else if (d.using_default) {
+                                    st.innerHTML = '<span class="text-warning"><i class="fas fa-exclamation-triangle me-1"></i>स्वतःची Key सेट नाही — Default (जुनी) Key वापरली जात आहे</span>';
+                                } else {
+                                    st.innerHTML = '<span class="text-danger"><i class="fas fa-times-circle me-1"></i>Key सेट नाही — sync बंद आहे</span>';
+                                }
+                            }).catch(function(){ st.textContent = 'तपासता आले नाही'; });
+                        }
+                        function feedeskKeySave(){
+                            var inp = document.getElementById('feedeskKeyInput');
+                            var msg = document.getElementById('feedeskKeyMsg');
+                            var k = (inp.value || '').trim();
+                            var cur = (document.getElementById('feedeskKeyCurrent').value || '').trim();
+                            if (!cur) { msg.className = 'small mt-2 text-danger'; msg.textContent = 'सध्याची Key टाका (पहिल्यांदा Default Key)'; return; }
+                            if (k.length < 8) { msg.className = 'small mt-2 text-danger'; msg.textContent = 'Key किमान 8 अक्षरांची हवी'; return; }
+                            if (!confirm('Sync Key बदलायची? FeeDesk software मध्येही हीच Key टाकावी लागेल.')) return;
+                            fetch('/api/feedesk-sync-key', { method: 'POST', headers: {'Content-Type':'application/json'},
+                                body: JSON.stringify({ sync_key: k, current_key: cur }) })
+                            .then(function(r){ return r.json(); }).then(function(d){
+                                if (d.success) { msg.className = 'small mt-2 text-success'; msg.textContent = '✅ ' + d.message; inp.value=''; document.getElementById('feedeskKeyCurrent').value=''; feedeskKeyLoad(); }
+                                else { msg.className = 'small mt-2 text-danger'; msg.textContent = d.message || 'जतन अयशस्वी'; }
+                            }).catch(function(){ msg.className = 'small mt-2 text-danger'; msg.textContent = 'जतन करता आले नाही'; });
+                        }
+                        document.addEventListener('DOMContentLoaded', feedeskKeyLoad);
+                        </script>
+                        {% endif %}
                         <style>
                         .compact-section .card { margin-bottom: 6px !important; }
                         .compact-section .row { margin-bottom: 3px !important; }
