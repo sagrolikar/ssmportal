@@ -1826,17 +1826,20 @@ def delete_student_from_main_data(student_id):
         temp_file = os.path.join(temp_dir, f'students_{teacher_id}_{teacher_class_file}.json')
         
         students = []
-        if os.path.exists(temp_file):
+        # Year-scoped DB is the source of truth for the current academic year.
+        # Legacy temp files carry NO year info (all 2025-26 data), so only use
+        # them when the legacy year is selected — otherwise edits would target
+        # last year's list while the page shows this year's students.
+        _legacy_year_selected = (cur_report_year() == LEGACY_REPORT_YEAR)
+        current_dept = session.get('teacher_department', 'SCSHS')
+        db_record = StudentData.query.filter_by(
+            teacher_username=teacher_id, class_name=teacher_class,
+            department=current_dept, is_active=True).first()
+        if db_record and db_record.student_json_data:
+            students = json.loads(db_record.student_json_data)
+        elif _legacy_year_selected and os.path.exists(temp_file):
             with open(temp_file, 'r', encoding='utf-8') as f:
                 students = json.load(f)
-        else:
-            # Load from DB if temp file missing
-            current_dept = session.get('teacher_department', 'SCSHS')
-            db_record = StudentData.query.filter_by(
-                teacher_username=teacher_id, class_name=teacher_class,
-                department=current_dept, is_active=True).first()
-            if db_record and db_record.student_json_data:
-                students = json.loads(db_record.student_json_data)
 
         # Find and delete student by index (student_id is row number)
         if student_id < 1 or student_id > len(students):
@@ -4337,15 +4340,22 @@ def school_report_students():
     except Exception as db_error:
         print(f"❌ DATABASE READ FAILED: {str(db_error)}")
     
+    # Legacy temp_uploads JSON files have NO academic-year info — they all
+    # belong to the legacy year (2025-26, before year-scoping existed). For any
+    # newer selected year, the year-scoped DATABASE is the only valid source:
+    # falling back to these files would show last year's students as if they
+    # were this year's (FeeDesk मधून data आला नसतानाही विद्यार्थी दिसतात bug).
+    _allow_legacy_files = (cur_report_year() == LEGACY_REPORT_YEAR)
+
     # FALLBACK 2: Check cache (if database failed)
-    if not uploaded_data:
+    if not uploaded_data and _allow_legacy_files:
         current_time = time.time()
         if temp_file in _file_cache and (current_time - _cache_timestamp.get(temp_file, 0)) < 300:  # 5 min cache
             uploaded_data = _file_cache[temp_file]
             data_source = "cached_teacher_specific"
     
     # FALLBACK 3: Check file (if database and cache failed)
-    if not uploaded_data and os.path.exists(temp_file):
+    if not uploaded_data and _allow_legacy_files and os.path.exists(temp_file):
         try:
             with open(temp_file, 'r', encoding='utf-8') as f:
                 uploaded_data = json.load(f)
@@ -4357,7 +4367,7 @@ def school_report_students():
             pass
     
     # Fallback 1: Try latest_upload.json
-    if not uploaded_data:
+    if not uploaded_data and _allow_legacy_files:
         fallback_file = os.path.join('temp_uploads', 'latest_upload.json')
         if os.path.exists(fallback_file):
             try:
@@ -4390,7 +4400,7 @@ def school_report_students():
                 pass
     
     # Fallback 2: Try any students_*.json files  
-    if not uploaded_data:
+    if not uploaded_data and _allow_legacy_files:
         import glob
         pattern = os.path.join('temp_uploads', 'students_*.json')
         student_files = glob.glob(pattern)
