@@ -718,6 +718,24 @@
                                                         <input type="date" class="form-control" id="editAdmissionDate">
                                                     </div>
                                                 </div>
+                                                <div class="row mb-3">
+                                                    <div class="col-md-4">
+                                                        <label class="form-label">शैक्षणिक वर्ष</label>
+                                                        <input type="text" class="form-control" id="editAcademicYear" placeholder="उदा. 2026-27">
+                                                    </div>
+                                                    <div class="col-md-4">
+                                                        <label class="form-label">कायम निवास/वसतिगृह</label>
+                                                        <input type="text" class="form-control" id="editHostel">
+                                                    </div>
+                                                    <div class="col-md-4">
+                                                        <label class="form-label">RTE आहे/नाही</label>
+                                                        <select class="form-control" id="editRte">
+                                                            <option value="">निवडा</option>
+                                                            <option value="होय">होय</option>
+                                                            <option value="नाही">नाही</option>
+                                                        </select>
+                                                    </div>
+                                                </div>
                                             </div>
                                         </div>
 
@@ -948,6 +966,9 @@
             document.getElementById('editGrNo').value = data.gr_no || '';
             document.getElementById('editStudentIdField').value = data.student_id || '';
             document.getElementById('editAdmissionDate').value = data.admission_date || '';
+            document.getElementById('editAcademicYear').value = data.academic_year || '';
+            document.getElementById('editHostel').value = data.hostel || '';
+            document.getElementById('editRte').value = data.is_rte || '';
             
             // Names
             document.getElementById('editMarathiName').value = data.marathi_name || data.name || '';
@@ -1017,6 +1038,9 @@
                 gr_no: document.getElementById('editGrNo').value,
                 student_id: document.getElementById('editStudentIdField').value,
                 admission_date: document.getElementById('editAdmissionDate').value,
+                academic_year: document.getElementById('editAcademicYear').value,
+                hostel: document.getElementById('editHostel').value,
+                is_rte: document.getElementById('editRte').value,
                 
                 marathi_name: document.getElementById('editMarathiName').value,
                 english_name: document.getElementById('editEnglishName').value,
@@ -1109,6 +1133,9 @@
                     previous_school: formData.previous_school,
                     remarks: formData.remarks,
                     admission_date: formData.admission_date,
+                    academic_year: formData.academic_year,
+                    hostel: formData.hostel,
+                    is_rte: formData.is_rte,
                     custom_fields: collectCustomFields()
                 };
                 

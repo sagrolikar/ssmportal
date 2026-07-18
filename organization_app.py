@@ -2094,7 +2094,8 @@ def edit_student_data(student_id):
         _extra_keys = ['date_of_birth', 'gender', 'aadhar', 'email_id', 'village',
                        'taluka', 'district', 'pin_code', 'caste', 'sub_caste',
                        'religion', 'category', 'bank_name', 'account_no', 'ifsc',
-                       'previous_school', 'remarks', 'admission_date']
+                       'previous_school', 'remarks', 'admission_date',
+                       'academic_year', 'hostel', 'is_rte']
         for _k in _extra_keys:
             if data.get(_k) is not None:
                 _st[_k] = data.get(_k)
@@ -19179,6 +19180,33 @@ def feedesk_sync_key_set():
     return jsonify({'success': True, 'message': f'{dept} ची FeeDesk Sync Key जतन झाली'})
 
 
+def _feedesk_norm_dob(v):
+    """Normalize FeeDesk dob to YYYY-MM-DD (HTML date input format)."""
+    v = str(v or '').strip()
+    if not v:
+        return ''
+    for fmt in ('%Y-%m-%d', '%d/%m/%Y', '%d-%m-%Y', '%d.%m.%Y', '%Y/%m/%d'):
+        try:
+            return datetime.strptime(v.split(' ')[0].split('T')[0], fmt).strftime('%Y-%m-%d')
+        except Exception:
+            continue
+    return v
+
+
+def _feedesk_norm_rte(v):
+    """Normalize is_rte to 'होय'/'नाही'/'' (blank = not provided)."""
+    if v is None or v == '':
+        return ''
+    if isinstance(v, bool):
+        return 'होय' if v else 'नाही'
+    t = str(v).strip().lower()
+    if t in ('1', 'true', 'yes', 'y', 'होय', 'hoy', 'rte'):
+        return 'होय'
+    if t in ('0', 'false', 'no', 'n', 'नाही', 'nahi'):
+        return 'नाही'
+    return str(v).strip()
+
+
 @app.route('/api/feedesk-sync', methods=['POST'])
 def feedesk_sync():
     """Receive fee-registered students from a school's FeeDesk and route them into
@@ -19243,12 +19271,17 @@ def feedesk_sync():
             'standard': class_full,
             'division': div_norm,
             'marathi_name': name,
-            'english_name': (s.get('english_name') or name).strip(),
+            'english_name': name,
             'father_name_marathi': (s.get('father_name') or '').strip(),
             'mother_name_marathi': (s.get('mother_name') or '').strip(),
             'mobile': mobile,
             'address': (s.get('address') or '').strip(),
             'caste': (s.get('caste') or '').strip(),
+            'date_of_birth': _feedesk_norm_dob(s.get('dob') or s.get('date_of_birth')),
+            'aadhar': str(s.get('aadhaar_number') or s.get('aadhar') or '').strip(),
+            'hostel': (s.get('hostel') or '').strip(),
+            'academic_year': (s.get('academic_year') or '').strip(),
+            'is_rte': _feedesk_norm_rte(s.get('is_rte')),
             'fee_paid': fee_paid,
             'fee_remaining': fee_remaining,
             'fee_category': fee_category,
@@ -19296,7 +19329,15 @@ def feedesk_sync():
         for ns in new_students:
             k = _idkey(ns)
             if k in idx:
-                existing[idx[k]].update(ns)
+                # Merge WITHOUT overwriting portal-entered values with blanks:
+                # only non-empty sync values update the existing record.
+                cur = existing[idx[k]]
+                for fk, fv in ns.items():
+                    if isinstance(fv, str) and fv.strip() == '':
+                        if fk not in cur:
+                            cur[fk] = fv
+                        continue
+                    cur[fk] = fv
                 students_updated += 1
             else:
                 existing.append(ns)
