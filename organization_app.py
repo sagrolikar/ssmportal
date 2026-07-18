@@ -1891,10 +1891,9 @@ def add_student_to_class():
         if not session.get('teacher_logged_in'):
             return jsonify({'success': False, 'message': 'Teacher login required'}), 401
 
-        # SCSHS students now come from FeeDesk sync — block manual add by teachers
-        # to prevent duplicate records. (Department-isolated: only SCSHS.)
-        if session.get('teacher_department', 'SCSHS') == 'SCSHS':
-            return jsonify({'success': False, 'message': 'विद्यार्थी आता FeeDesk मधून येतात. इथे नवा विद्यार्थी जोडता येणार नाही (data double होऊ नये म्हणून).'}), 403
+        # Students now come from FeeDesk sync for ALL education departments —
+        # block manual add by teachers to prevent duplicate records.
+        return jsonify({'success': False, 'message': 'विद्यार्थी आता FeeDesk मधून येतात. इथे नवा विद्यार्थी जोडता येणार नाही (data double होऊ नये म्हणून).'}), 403
         
         data = request.get_json()
         if not data:
@@ -16744,11 +16743,10 @@ def upload_students():
     if not session.get('teacher_logged_in'):
         flash('कृपया आधी शिक्षक Login करा', 'warning')
         return redirect('/teacher-login')
-    # SCSHS students now come from FeeDesk sync — block teacher Excel upload to
-    # prevent duplicate records. (Department-isolated: only SCSHS.)
-    if session.get('teacher_department', 'SCSHS') == 'SCSHS':
-        flash('विद्यार्थी आता FeeDesk मधून येतात. Excel Upload बंद आहे (data double होऊ नये म्हणून).', 'warning')
-        return redirect('/school-reports/students')
+    # Students now come from FeeDesk sync for ALL education departments —
+    # block teacher Excel upload to prevent duplicate records.
+    flash('विद्यार्थी आता FeeDesk मधून येतात. Excel Upload बंद आहे (data double होऊ नये म्हणून).', 'warning')
+    return redirect('/school-reports/students')
     if request.method == 'POST':
         if 'file' not in request.files:
             flash('कोणतीही फाइल निवडली नाही!', 'danger')

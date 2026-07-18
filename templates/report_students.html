@@ -99,7 +99,7 @@
                     {% endif %}
                 </div>
                 <div>
-                    {% if is_teacher_access and teacher_department == 'SCSHS' %}
+                    {% if is_teacher_access %}
                     <button class="btn btn-secondary me-2" type="button" disabled title="विद्यार्थी आता FeeDesk मधून येतात">
                         <i class="fas fa-lock"></i> Excel Upload
                     </button>
@@ -140,7 +140,7 @@
             </div>
             
             <div class="mt-3">
-                {% if is_teacher_access and teacher_department == 'SCSHS' %}
+                {% if is_teacher_access %}
                 <div class="alert alert-warning mb-0">
                     <i class="fas fa-lock"></i>
                     <strong>सूचना:</strong> विद्यार्थ्यांची माहिती आता थेट <strong>FeeDesk</strong> मधून येते.
