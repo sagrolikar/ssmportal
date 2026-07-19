@@ -1805,6 +1805,22 @@ def load_stock_items(department_code):
     
     return stock_items
 
+def _display_index_to_storage_index(students, display_id):
+    """Students page shows the list sorted alphabetically by name, but the
+    stored JSON list keeps upload order. Map the 1-based display row number
+    back to the index in the stored list so edit/delete hit the right student."""
+    def _disp_name(st, pos):
+        # EXACT mirror of the students page display name:
+        # marathi_name -> english_name -> 'विद्यार्थी {i}' (i = 1-based position),
+        # then the page sorts by str(name).strip().
+        return str(st.get('marathi_name',
+                   st.get('english_name', f'विद्यार्थी {pos}')) or '').strip()
+    order = sorted(range(len(students)),
+                   key=lambda i: _disp_name(students[i], i + 1))
+    if display_id < 1 or display_id > len(order):
+        return None
+    return order[display_id - 1]
+
 @app.route('/school-reports/delete-student-main/<int:student_id>', methods=['DELETE'])
 def delete_student_from_main_data(student_id):
     """Delete a student from main uploaded data - NEW UNIFIED ROUTE"""
@@ -1841,12 +1857,12 @@ def delete_student_from_main_data(student_id):
             with open(temp_file, 'r', encoding='utf-8') as f:
                 students = json.load(f)
 
-        # Find and delete student by index (student_id is row number)
-        if student_id < 1 or student_id > len(students):
+        # Find and delete student by DISPLAY index (list is shown sorted by name)
+        _idx = _display_index_to_storage_index(students, student_id)
+        if _idx is None:
             return jsonify({'success': False, 'message': 'Student not found'}), 404
         
-        # Remove student (student_id is 1-based, array is 0-based)
-        deleted_student = students.pop(student_id - 1)
+        deleted_student = students.pop(_idx)
         student_name = deleted_student.get('marathi_name', deleted_student.get('english_name', f'Student {student_id}'))
         
         # Save updated list to file
@@ -2039,24 +2055,24 @@ def edit_student_data(student_id):
         temp_file = os.path.join(temp_dir, f'students_{teacher_id}_{teacher_class_file}.json')
         
         students = []
-        if os.path.exists(temp_file):
+        # Year-scoped DB is the source of truth for the current academic year.
+        # Legacy temp files carry NO year info (all 2025-26 data), so only use
+        # them when the legacy year is selected.
+        _legacy_year_selected = (cur_report_year() == LEGACY_REPORT_YEAR)
+        current_dept = session.get('teacher_department', 'SCSHS')
+        db_record = StudentData.query.filter_by(
+            teacher_username=teacher_id, class_name=teacher_class,
+            department=current_dept, is_active=True).first()
+        if db_record and db_record.student_json_data:
+            students = json.loads(db_record.student_json_data)
+        elif _legacy_year_selected and os.path.exists(temp_file):
             with open(temp_file, 'r', encoding='utf-8') as f:
                 students = json.load(f)
-        else:
-            # Load from DB if temp file missing
-            current_dept = session.get('teacher_department', 'SCSHS')
-            db_record = StudentData.query.filter_by(
-                teacher_username=teacher_id, class_name=teacher_class,
-                department=current_dept, is_active=True).first()
-            if db_record and db_record.student_json_data:
-                students = json.loads(db_record.student_json_data)
 
-        # Find student by index (student_id is row number)
-        if student_id < 1 or student_id > len(students):
+        # Find student by DISPLAY index (list is shown sorted by name)
+        student_index = _display_index_to_storage_index(students, student_id)
+        if student_index is None:
             return jsonify({'success': False, 'message': 'Student not found'}), 404
-        
-        # Update student data (student_id is 1-based, array is 0-based)
-        student_index = student_id - 1
         original_roll = students[student_index].get('roll_number', '')
         
         # Update student fields
