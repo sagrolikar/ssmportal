@@ -507,8 +507,10 @@
                 }
                 
                 // Reset button
-                saveBtn.innerHTML = originalText;
-                saveBtn.disabled = false;
+                if (saveBtn) {
+                    saveBtn.innerHTML = originalText;
+                    saveBtn.disabled = false;
+                }
                 
             } catch (error) {
                 console.error('Error saving student:', error);
@@ -1090,10 +1092,12 @@
             try {
                 // Show loading state
                 const editModal = document.getElementById('editStudentModal');
-                const saveBtn = editModal.querySelector('.btn-primary');
-                const originalText = saveBtn.innerHTML;
-                saveBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> जतन करत आहे...';
-                saveBtn.disabled = true;
+                const saveBtn = editModal.querySelector('button[onclick*="saveEditedStudent"]');
+                const originalText = saveBtn ? saveBtn.innerHTML : '';
+                if (saveBtn) {
+                    saveBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> जतन करत आहे...';
+                    saveBtn.disabled = true;
+                }
                 
                 console.log('Saving edited student data:', formData);
                 
@@ -1171,8 +1175,10 @@
                 }
                 
                 // Reset button
-                saveBtn.innerHTML = originalText;
-                saveBtn.disabled = false;
+                if (saveBtn) {
+                    saveBtn.innerHTML = originalText;
+                    saveBtn.disabled = false;
+                }
                 
             } catch (error) {
                 console.error('Error saving edited student:', error);
@@ -1180,9 +1186,11 @@
                 
                 // Reset button
                 const editModal = document.getElementById('editStudentModal');
-                const saveBtn = editModal.querySelector('.btn-primary');
-                saveBtn.innerHTML = 'Update';
-                saveBtn.disabled = false;
+                const saveBtn = editModal ? editModal.querySelector('button[onclick*="saveEditedStudent"]') : null;
+                if (saveBtn) {
+                    saveBtn.innerHTML = 'संपूर्ण माहिती जतन करा';
+                    saveBtn.disabled = false;
+                }
             }
         }
         
