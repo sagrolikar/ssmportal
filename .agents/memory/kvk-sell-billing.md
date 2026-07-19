@@ -56,3 +56,6 @@ A global `initializeTabAuthentication()` strips `data-bs-toggle="tab"` from ALL 
 - KVK-only main tab (store-house-tab → #store-house-content, plain data-bs-toggle="tab"); JS in inline IIFE, entry window.kvkStoreInit().
 - Flow: उत्पादन send-to-sell now creates finished IN movement into store; store OUT ("Input Shop कडे द्या") sends to sell dept. Stock changes ONLY via movements; OUT blocks negative stock; item row locked with_for_update.
 - Tab guard key: 'kvk-store-house' (lockable from एडमिन tab like other KVK tabs).
+
+## प्रमुख डॅशबोर्ड (Head Dashboard)
+- Lives inside KVK एडमिन tab as DEFAULT-active pill (#kvk-admin-head-dash); read-only aggregate of production+store+sales; period=month/all; guard key 'super-admin'; auto-inits when admin pane opens.

@@ -20286,6 +20286,131 @@ def kvk_store_item_update(item_id):
     return jsonify({'success': True, 'message': 'आयटम अपडेट झाला'})
 
 
+@app.route('/api/kvk/head-dashboard', methods=['GET'])
+def kvk_head_dashboard():
+    """KVK प्रमुख डॅशबोर्ड — aggregated read-only overview for the department head
+    (production + raw material + store house + sales), linked to existing tab data."""
+    if not _kvk_authorized():
+        return jsonify({'success': False, 'message': 'अनधिकृत प्रवेश'}), 403
+    g = _kvk_tab_guard('super-admin')
+    if g:
+        return g
+    import json as _json
+    period = (request.args.get('period') or 'month').strip()   # month / all
+    now = datetime.now()
+    month_prefix = now.strftime('%Y-%m')
+
+    def in_period_str(datestr):
+        return period == 'all' or (datestr or '').startswith(month_prefix)
+
+    def in_period_dt(dt):
+        return period == 'all' or (dt and dt.strftime('%Y-%m') == month_prefix)
+
+    # 1. Production (KvkProductionBatch)
+    batches = KvkProductionBatch.query.order_by(KvkProductionBatch.id.desc()).all()
+    unit_labels = {'demo': 'जैविक खत विभाग', 'farm': 'वनस्पती संवर्धन विभाग',
+                   'garment': 'प्रक्रिया व मूल्यवर्धन विभाग'}
+    prod_by_product = {}
+    prod_by_unit = {}
+    total_prod_qty = 0.0
+    total_prod_cost = 0.0
+    for b in batches:
+        if not in_period_str(b.production_date):
+            continue
+        q = b.output_qty or 0
+        total_prod_qty += q
+        total_prod_cost += b.raw_total_cost or 0
+        key = b.product_name
+        d = prod_by_product.setdefault(key, {'name': key, 'unit': b.output_unit or '',
+                                             'qty': 0.0, 'cost': 0.0, 'batches': 0,
+                                             'unit_tab': unit_labels.get(b.unit_tab, b.unit_tab),
+                                             'sub_unit': b.sub_unit or ''})
+        d['qty'] += q
+        d['cost'] += b.raw_total_cost or 0
+        d['batches'] += 1
+        u = prod_by_unit.setdefault(unit_labels.get(b.unit_tab, b.unit_tab), {'qty': 0.0, 'cost': 0.0})
+        u['qty'] += q
+        u['cost'] += b.raw_total_cost or 0
+
+    # 2/3. Store house (raw + finished)
+    items = KvkStoreItem.query.order_by(KvkStoreItem.qty.desc()).all()
+    raw_items, fin_items = [], []
+    raw_val = fin_val = raw_qty = fin_qty = 0.0
+    low, critical = 0, 0
+    for it in items:
+        d = _kvk_store_item_dict(it)
+        qv = d['qty']
+        if qv <= 5:
+            d['status'] = 'कमी (तातडीने खरेदी)'
+            critical += 1
+        elif qv <= 20:
+            d['status'] = 'लवकर खरेदी करा'
+            low += 1
+        else:
+            d['status'] = 'पुरेसे'
+        if it.item_type == 'raw':
+            raw_items.append(d)
+            raw_val += d['value']
+            raw_qty += qv
+        else:
+            fin_items.append(d)
+            fin_val += d['value']
+            fin_qty += qv
+    ready_for_sale = [d for d in fin_items if d['qty'] > 0]
+    ready_sale_value = sum(d['qty'] * (d['sale_rate'] or 0) for d in ready_for_sale)
+
+    # 4. Sales (KvkBill)
+    bills = KvkBill.query.order_by(KvkBill.id.desc()).all()
+    sale_total = 0.0
+    sale_bills = 0
+    customers = set()
+    sold_qty = 0.0
+    for b in bills:
+        if not in_period_dt(b.created_at):
+            continue
+        sale_bills += 1
+        sale_total += b.total or 0
+        if b.customer_name:
+            customers.add(b.customer_name.strip())
+        try:
+            for li in _json.loads(b.items_json or '[]'):
+                sold_qty += float(li.get('qty') or 0)
+        except Exception:
+            pass
+
+    # 5. Recent activities (movements + bills, latest 12)
+    acts = []
+    for m in KvkStoreMovement.query.order_by(KvkStoreMovement.id.desc()).limit(8).all():
+        acts.append({'when': m.move_date or '',
+                     'text': f"{m.item_name} {round(m.qty or 0, 2)} {m.unit or ''} "
+                             + ('स्टोअरमध्ये जमा झाले.' if m.direction == 'IN' else 'स्टोअरमधून दिले.')})
+    for b in bills[:4]:
+        acts.append({'when': b.created_at.strftime('%d/%m/%Y %H:%M') if b.created_at else '',
+                     'text': f"बिल {b.bill_code or b.bill_no} — {b.customer_name} ₹{round(b.total or 0, 2)}"})
+
+    return jsonify({'success': True, 'period': period,
+        'cards': {
+            'total_production': round(total_prod_qty, 2),
+            'production_cost': round(total_prod_cost, 2),
+            'raw_stock_value': round(raw_val, 2),
+            'store_total_value': round(raw_val + fin_val, 2),
+            'ready_qty': round(fin_qty, 2),
+            'ready_types': len(ready_for_sale),
+            'ready_sale_value': round(ready_sale_value, 2),
+            'sale_total': round(sale_total, 2),
+            'sale_bills': sale_bills,
+            'sold_qty': round(sold_qty, 2),
+            'customers': len(customers),
+            'alerts_critical': critical, 'alerts_low': low,
+            'alerts_ok': max(len(items) - critical - low, 0)},
+        'production': sorted(prod_by_product.values(), key=lambda d: -d['qty']),
+        'production_by_unit': [{'unit': k, 'qty': round(v['qty'], 2), 'cost': round(v['cost'], 2)}
+                               for k, v in prod_by_unit.items()],
+        'raw_stock': raw_items[:10],
+        'ready_for_sale': ready_for_sale,
+        'recent': acts[:12]})
+
+
 @app.route('/api/kvk/bills', methods=['GET', 'POST'])
 def kvk_bills():
     if not _kvk_authorized():

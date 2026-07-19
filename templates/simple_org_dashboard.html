@@ -2172,10 +2172,92 @@
                         <button class="btn btn-danger btn-sm" onclick="kvkTabLogoutAll()"><i class="fas fa-sign-out-alt me-1"></i>Logout (सर्व टॅब लॉक करा)</button>
                     </div>
                     <ul class="nav nav-pills mb-3" id="kvkAdminSubTabs" role="tablist">
-                        <li class="nav-item"><button class="nav-link active" data-bs-toggle="pill" data-bs-target="#kvk-admin-passwords" type="button" role="tab"><i class="fas fa-key me-1"></i>पासवर्ड व्यवस्थापन</button></li>
+                        <li class="nav-item"><button class="nav-link active" data-bs-toggle="pill" data-bs-target="#kvk-admin-head-dash" type="button" role="tab" onclick="setTimeout(function(){try{kvkHeadDashInit();}catch(e){console.error(e);}},150)"><i class="fas fa-chart-line me-1"></i>प्रमुख डॅशबोर्ड</button></li>
+                        <li class="nav-item"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#kvk-admin-passwords" type="button" role="tab"><i class="fas fa-key me-1"></i>पासवर्ड व्यवस्थापन</button></li>
                     </ul>
                     <div class="tab-content">
-                        <div class="tab-pane fade show active" id="kvk-admin-passwords" role="tabpanel">
+                        <div class="tab-pane fade show active" id="kvk-admin-head-dash" role="tabpanel">
+                            <div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2">
+                                <div>
+                                    <h5 class="mb-0" style="color:#1b5e20;"><i class="fas fa-tachometer-alt me-2"></i>कृषी विज्ञान केंद्र (KVK) — प्रमुख डॅशबोर्ड</h5>
+                                    <small class="text-muted">सर्व विभागीय क्रियाकलापांचे एकत्रित निरीक्षण — विभाग प्रमुख: डॉ. माधुरी रेवणवार</small>
+                                </div>
+                                <div class="d-flex align-items-center gap-2">
+                                    <label class="small mb-0">कालावधी:</label>
+                                    <select class="form-select form-select-sm" id="khdPeriod" style="width:auto;">
+                                        <option value="month">हा महिना</option>
+                                        <option value="all">एकूण (सर्व)</option>
+                                    </select>
+                                    <button class="btn btn-sm btn-outline-success" onclick="kvkHeadDashInit()"><i class="fas fa-sync-alt"></i></button>
+                                </div>
+                            </div>
+                            <div id="kvkHeadDashRoot"><p class="text-muted">माहिती लोड होत आहे...</p></div>
+                            <script>
+                            (function(){
+                                function E(t){ return String(t==null?'':t).split('&').join('&amp;').split('<').join('&lt;').split('>').join('&gt;').split('"').join('&quot;'); }
+                                function N(v){ var n=parseFloat(v); return isNaN(n)?0:n; }
+                                function F(n){ return (Math.round(N(n)*100)/100).toLocaleString('en-IN'); }
+                                window.kvkHeadDashInit = function(){
+                                    var per = (document.getElementById('khdPeriod')||{}).value || 'month';
+                                    fetch('/api/kvk/head-dashboard?period='+per).then(function(r){return r.json();}).then(function(j){
+                                        var root = document.getElementById('kvkHeadDashRoot');
+                                        if(!j.success){ root.innerHTML='<div class="alert alert-warning">'+E(j.message||'एडमिन tab लॉगिन आवश्यक')+'</div>'; return; }
+                                        var c=j.cards;
+                                        var perLbl = j.period==='all'?'एकूण':'या महिन्यात';
+                                        var topCards=[
+                                            ['एकूण उत्पादन ('+perLbl+')', F(c.total_production)+' लिटर/किलो', '#e8f5e9', 'fa-industry'],
+                                            ['उत्पादन खर्च ('+perLbl+')', '₹ '+F(c.production_cost), '#f1f8e9', 'fa-coins'],
+                                            ['रॉ मटेरियल स्टॉक मूल्य', '₹ '+F(c.raw_stock_value), '#e3f2fd', 'fa-seedling'],
+                                            ['स्टोअर हाऊस एकूण स्टॉक मूल्य', '₹ '+F(c.store_total_value), '#fff8e1', 'fa-warehouse'],
+                                            ['विक्रीसाठी रेडी उत्पादने', F(c.ready_qty)+' ('+c.ready_types+' प्रकार)', '#fce4ec', 'fa-box-open'],
+                                            ['एकूण विक्री ('+perLbl+')', F(c.sold_qty)+' • ₹ '+F(c.sale_total), '#ede7f6', 'fa-shopping-cart']
+                                        ];
+                                        var html='<div class="row g-2 mb-3">'+topCards.map(function(t){
+                                            return '<div class="col-6 col-md-4 col-lg-2"><div class="border rounded p-2 h-100 text-center" style="background:'+t[2]+';"><i class="fas '+t[3]+' text-success"></i><div class="small">'+t[0]+'</div><div class="fw-bold">'+t[1]+'</div></div></div>';
+                                        }).join('')+'</div>';
+                                        html+='<div class="row g-3 mb-3">';
+                                        html+='<div class="col-lg-6"><div class="border rounded p-2 h-100"><div class="fw-bold small mb-1" style="color:#1b5e20;">1. उत्पादन विभाग — उत्पादन स्थिती ('+perLbl+')</div>'+
+                                            '<div class="table-responsive" style="max-height:260px;overflow:auto;"><table class="table table-sm table-bordered mb-0"><thead class="table-success"><tr><th>उत्पादनाचे नाव</th><th>विभाग / युनिट</th><th>एकक</th><th class="text-end">तयार झालेले प्रमाण</th><th class="text-end">उत्पादन खर्च ₹</th><th class="text-end">बॅचेस</th></tr></thead><tbody>'+
+                                            (j.production.map(function(pd){ return '<tr><td>'+E(pd.name)+'</td><td class="small">'+E(pd.unit_tab)+' — '+E(pd.sub_unit)+'</td><td>'+E(pd.unit)+'</td><td class="text-end">'+F(pd.qty)+'</td><td class="text-end">'+F(pd.cost)+'</td><td class="text-end">'+pd.batches+'</td></tr>'; }).join('') || '<tr><td colspan="6" class="text-center text-muted">नोंदी नाहीत</td></tr>')+
+                                            '</tbody></table></div></div></div>';
+                                        html+='<div class="col-lg-6"><div class="border rounded p-2 h-100"><div class="fw-bold small mb-1" style="color:#1b5e20;">2. रॉ मटेरियल स्टॉक स्थिती (टॉप 10)</div>'+
+                                            '<div class="table-responsive" style="max-height:260px;overflow:auto;"><table class="table table-sm table-bordered mb-0"><thead class="table-primary"><tr><th>साहित्याचे नाव</th><th class="text-end">उपलब्ध प्रमाण</th><th>एकक</th><th class="text-end">स्टॉक मूल्य ₹</th><th>स्थिती</th></tr></thead><tbody>'+
+                                            (j.raw_stock.map(function(r){ var bad=r.status!=='पुरेसे'; return '<tr><td>'+E(r.name)+'</td><td class="text-end">'+F(r.qty)+'</td><td>'+E(r.unit)+'</td><td class="text-end">'+F(r.value)+'</td><td class="'+(bad?'text-danger fw-bold':'text-success')+'">'+E(r.status)+'</td></tr>'; }).join('') || '<tr><td colspan="5" class="text-center text-muted">नोंदी नाहीत</td></tr>')+
+                                            '</tbody></table></div></div></div>';
+                                        html+='</div><div class="row g-3 mb-3">';
+                                        html+='<div class="col-lg-5"><div class="border rounded p-2 h-100"><div class="fw-bold small mb-1" style="color:#4a148c;">3. उत्पादन रेडी — विक्रीसाठी उपलब्ध साहित्य</div>'+
+                                            '<div class="table-responsive" style="max-height:220px;overflow:auto;"><table class="table table-sm table-bordered mb-0"><thead style="background:#ede7f6;"><tr><th>उत्पादन</th><th class="text-end">उपलब्ध</th><th>एकक</th><th class="text-end">विक्री दर ₹</th><th class="text-end">स्टॉक मूल्य ₹</th></tr></thead><tbody>'+
+                                            (j.ready_for_sale.map(function(r){ return '<tr><td>'+E(r.name)+'</td><td class="text-end">'+F(r.qty)+'</td><td>'+E(r.unit)+'</td><td class="text-end">'+F(r.sale_rate)+'</td><td class="text-end">'+F(r.qty*r.sale_rate)+'</td></tr>'; }).join('') || '<tr><td colspan="5" class="text-center text-muted">उपलब्ध नाहीत</td></tr>')+
+                                            '</tbody></table></div></div></div>';
+                                        html+='<div class="col-lg-3"><div class="border rounded p-2 h-100"><div class="fw-bold small mb-1" style="color:#1b5e20;">4. विक्री विभाग ('+perLbl+')</div>'+
+                                            '<table class="table table-sm mb-2"><tr><td>विक्री रक्कम</td><td class="text-end fw-bold">₹ '+F(c.sale_total)+'</td></tr>'+
+                                            '<tr><td>ऑर्डर / बिल संख्या</td><td class="text-end fw-bold">'+c.sale_bills+'</td></tr>'+
+                                            '<tr><td>विकलेले प्रमाण</td><td class="text-end fw-bold">'+F(c.sold_qty)+'</td></tr>'+
+                                            '<tr><td>ग्राहक संख्या</td><td class="text-end fw-bold">'+c.customers+'</td></tr></table>'+
+                                            '<div class="fw-bold small mb-1" style="color:#b71c1c;">5. स्टॉक स्थिती अलर्ट</div>'+
+                                            '<table class="table table-sm mb-0"><tr><td>कमी स्टॉक (Critical)</td><td class="text-end text-danger fw-bold">'+c.alerts_critical+'</td></tr>'+
+                                            '<tr><td>कमी स्टॉक (Low)</td><td class="text-end text-warning fw-bold">'+c.alerts_low+'</td></tr>'+
+                                            '<tr><td>पुरेसा स्टॉक (OK)</td><td class="text-end text-success fw-bold">'+c.alerts_ok+'</td></tr></table></div></div>';
+                                        html+='<div class="col-lg-4"><div class="border rounded p-2 h-100"><div class="fw-bold small mb-1" style="color:#1b5e20;">6. अलीकडील हालचाली (Recent Activities)</div>'+
+                                            '<ul class="list-group list-group-flush small" style="max-height:260px;overflow:auto;">'+
+                                            (j.recent.map(function(a){ return '<li class="list-group-item py-1 px-2 d-flex justify-content-between"><span>'+E(a.text)+'</span><span class="text-muted ms-2" style="white-space:nowrap;">'+E(a.when)+'</span></li>'; }).join('') || '<li class="list-group-item text-muted">नोंदी नाहीत</li>')+
+                                            '</ul></div></div>';
+                                        html+='</div>';
+                                        html+='<div class="border rounded p-2"><div class="fw-bold small mb-1" style="color:#1b5e20;">7. विभागनिहाय एकूण उत्पादन ('+perLbl+')</div>'+
+                                            (j.production_by_unit.length ? j.production_by_unit.map(function(u){
+                                                var max = Math.max.apply(null, j.production_by_unit.map(function(x){return x.qty;})) || 1;
+                                                var w = Math.max(4, Math.round(u.qty/max*100));
+                                                return '<div class="d-flex align-items-center mb-1"><div class="small" style="width:220px;">'+E(u.unit)+'</div><div class="flex-grow-1"><div style="background:#66bb6a;height:18px;border-radius:4px;width:'+w+'%;min-width:30px;color:#fff;font-size:11px;padding-left:6px;line-height:18px;">'+F(u.qty)+' (खर्च ₹'+F(u.cost)+')</div></div></div>';
+                                            }).join('') : '<span class="text-muted small">नोंदी नाहीत</span>')+'</div>';
+                                        root.innerHTML = html;
+                                    }).catch(function(e){ console.error('head dash error', e); });
+                                };
+                                var sel=document.getElementById('khdPeriod');
+                                if(sel) sel.addEventListener('change', function(){ kvkHeadDashInit(); });
+                            })();
+                            </script>
+                        </div>
+                        <div class="tab-pane fade" id="kvk-admin-passwords" role="tabpanel">
                             <div class="card mb-3" id="kvkTabCredCard">
                         <div class="card-header bg-dark text-white"><h6 class="mb-0"><i class="fas fa-key me-2"></i>Sell / UNITs Sub-Tab Password व्यवस्थापन</h6></div>
                         <div class="card-body">
@@ -3387,7 +3469,7 @@
                             msg.textContent = '';
                             kvkLoadTabAccess().then(function(){
                                 try { kvkRenderDashboards(); } catch(e) {}
-                                if (paneId === 'super-admin') kvkLoadTabCreds();
+                                if (paneId === 'super-admin') { kvkLoadTabCreds(); try{ if(typeof kvkHeadDashInit==='function') kvkHeadDashInit(); }catch(e){} }
                             });
                         } else { msg.textContent = d.message || 'चुकीचे Username किंवा Password'; }
                     }).catch(function(){ msg.textContent = 'त्रुटी — पुन्हा प्रयत्न करा'; });
