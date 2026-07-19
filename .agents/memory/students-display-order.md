@@ -1,0 +1,13 @@
+---
+name: Students page display order vs stored order
+description: Edit/Delete on the students page use display row numbers that must be mapped to stored JSON order
+---
+The teacher students page displays the class list sorted alphabetically by display name (marathi_name → english_name → 'विद्यार्थी {i}'), but StudentData.student_json_data keeps upload order.
+
+**Rule:** any route that receives a row number from that page (edit/delete via loop.index) must map display index → storage index with the shared `_display_index_to_storage_index()` helper, whose sort key must EXACTLY mirror the page's display-name construction.
+
+**Why:** after alphabetical sorting was added, index-based edit/delete silently hit the wrong student ("update hot nahi" complaint).
+
+**How to apply:** if the page's sort or display-name fallback changes, change the helper in lockstep. Progress cards use positional roll_no lookup into the stored (unsorted) list — do not "fix" that to roll-field matching without checking existing links; rolls are not always contiguous.
+
+Also: the edit modal's save button is `.btn-warning`, not `.btn-primary` — JS selectors that assume btn-primary silently null out. DOB on progress cards comes from the जन्मतारीख field (date_of_birth), not प्रवेश दिनांक (admission_date).

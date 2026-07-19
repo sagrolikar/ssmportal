@@ -11,4 +11,5 @@
 - [FeeDesk → Portal sync](feedesk-sync.md) — real FeeDesk is a separate repl (Sigma-Fee-Desk), not in-repo; /api/feedesk-sync upserts to विद्यार्थी/कौशल्य, teachers read-only on source='feedesk'.
 - [KVK Sell billing](kvk-sell-billing.md) — renamed KVK tabs keep old ids (Input Shop=nursery-billing, UNITs=drone-rental); tractor tab is a UNITs sub-pill (id tractor-equipment); units+edit/delete only via Superviser sub-tab; bill_no UNIQUE w/ retry.
 - [SANTHA tab white-gap](santha-tab-gap.md) — switch fn deactivates panes via non-existent #santhaTabContent/#santhaSubTabs (no-op) so admin-info pane never hides; 80vh forced empty box was the gap. Safe fix: min-height:auto. Deeper fix touches tab JS (needs OK).
+- [Students display order](students-display-order.md) — students page shows list sorted by name but JSON keeps upload order; edit/delete must map display→storage index via shared helper.
 - [KVK nested tabs must be pills](kvk-sell-billing.md) — a global initializeTabAuthentication hijacks ALL data-bs-toggle="tab" buttons and hides every pane on click; nested/sub tabs must use data-bs-toggle="pill".
