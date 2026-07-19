@@ -1113,6 +1113,13 @@
                     </button>
                 </li>
                 {% endif %}
+                {% if department.code == 'KVK' %}
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="store-house-tab" data-bs-toggle="tab" data-bs-target="#store-house-content" type="button" role="tab" onclick="setTimeout(function(){try{kvkStoreInit();}catch(e){console.error(e);}},150)">
+                        <i class="fas fa-warehouse"></i> स्टोअर हाऊस
+                    </button>
+                </li>
+                {% endif %}
                 </ul>
             </div>
         
@@ -1126,6 +1133,176 @@
                         <div id="hrRoot"></div>
                     </div>
                 </div>
+                {% endif %}
+                {% if department.code == 'KVK' %}
+                <!-- KVK स्टोअर हाऊस (Store House) pane -->
+                <div class="tab-pane fade" id="store-house-content" role="tabpanel">
+                    <div class="system-card p-4">
+                        <h4 class="mb-3" style="color:#1b5e20;"><i class="fas fa-warehouse me-2"></i>स्टोअर हाऊस व्यवस्थापन इनपुट शीट (स्टोअर मॅनेजर)</h4>
+                        <div id="kvkStoreRoot"><p class="text-muted">माहिती लोड होत आहे...</p></div>
+                    </div>
+                </div>
+                <script>
+                (function(){
+                    function E(t){ return String(t==null?'':t).split('&').join('&amp;').split('<').join('&lt;').split('>').join('&gt;').split('"').join('&quot;'); }
+                    function N(v){ var n=parseFloat(v); return isNaN(n)?0:n; }
+                    function F(n){ return (Math.round(N(n)*100)/100).toLocaleString('en-IN'); }
+                    var built = false;
+                    window.kvkStoreInit = function(){
+                        if (!built){ buildShell(); built = true; }
+                        loadOverview();
+                    };
+                    function buildShell(){
+                        var root = document.getElementById('kvkStoreRoot');
+                        root.innerHTML =
+                        '<div class="row g-3 mb-3">'+
+                          '<div class="col-md-4"><div class="border rounded p-2 h-100" style="background:#f1f8e9;">'+
+                            '<div class="fw-bold mb-2">1. स्टोअर माहिती (Store Information)</div>'+
+                            '<label class="small mb-0">स्टोअर हाऊस नाव</label><input class="form-control form-control-sm mb-1" id="ksName">'+
+                            '<label class="small mb-0">स्टोअर कोड</label><input class="form-control form-control-sm mb-1" id="ksCode">'+
+                            '<label class="small mb-0">स्टोअर मॅनेजर</label><input class="form-control form-control-sm mb-2" id="ksManager">'+
+                            '<button class="btn btn-sm btn-success" id="ksInfoSave"><i class="fas fa-save me-1"></i>जतन करा</button>'+
+                          '</div></div>'+
+                          '<div class="col-md-4"><div class="border rounded p-2 h-100" style="background:#e3f2fd;">'+
+                            '<div class="fw-bold mb-2">2. स्टोअर प्रकारानुसार सारांश (Summary by Category)</div>'+
+                            '<div id="ksCatSummary" class="small">-</div>'+
+                          '</div></div>'+
+                          '<div class="col-md-4"><div class="border rounded p-2 h-100" style="background:#fff8e1;">'+
+                            '<div class="fw-bold mb-2">3. आज इन / आऊट सारांश (Today\'s In/Out)</div>'+
+                            '<div id="ksTodaySummary" class="small">-</div>'+
+                          '</div></div>'+
+                        '</div>'+
+                        '<div class="border rounded p-2 mb-3" style="background:#fafafa;">'+
+                          '<div class="fw-bold mb-2" style="color:#1b5e20;"><i class="fas fa-exchange-alt me-1"></i>नवीन नोंद (आवक IN / जावक OUT)</div>'+
+                          '<div class="row g-2 align-items-end">'+
+                            '<div class="col-md-2"><label class="small mb-0">दिनांक</label><input type="date" class="form-control form-control-sm" id="ksMvDate"></div>'+
+                            '<div class="col-md-2"><label class="small mb-0">प्रकार</label><select class="form-select form-select-sm" id="ksMvType"><option value="raw">कच्चे साहित्य</option><option value="finished">तयार उत्पादन</option></select></div>'+
+                            '<div class="col-md-2"><label class="small mb-0">IN / OUT</label><select class="form-select form-select-sm" id="ksMvDir"><option value="IN">IN (आवक)</option><option value="OUT">OUT (जावक)</option></select></div>'+
+                            '<div class="col-md-3"><label class="small mb-0">साहित्य / उत्पादनाचे नाव</label><input class="form-control form-control-sm" id="ksMvName" list="ksItemNames"><datalist id="ksItemNames"></datalist></div>'+
+                            '<div class="col-md-1"><label class="small mb-0">युनिट</label><input class="form-control form-control-sm" id="ksMvUnit" placeholder="किलो"></div>'+
+                            '<div class="col-md-2"><label class="small mb-0">प्रमाण (Qty)</label><input type="number" step="any" min="0" class="form-control form-control-sm" id="ksMvQty"></div>'+
+                            '<div class="col-md-2"><label class="small mb-0">एकक दर ₹</label><input type="number" step="any" min="0" class="form-control form-control-sm" id="ksMvRate"></div>'+
+                            '<div class="col-md-2"><label class="small mb-0">विक्री दर ₹ (तयार)</label><input type="number" step="any" min="0" class="form-control form-control-sm" id="ksMvSaleRate"></div>'+
+                            '<div class="col-md-2"><label class="small mb-0">पुरवठादार</label><input class="form-control form-control-sm" id="ksMvSupplier"></div>'+
+                            '<div class="col-md-2"><label class="small mb-0">बॅच / लॉट क्रमांक</label><input class="form-control form-control-sm" id="ksMvBatch"></div>'+
+                            '<div class="col-md-2"><label class="small mb-0">एक्सपायरी दिनांक</label><input type="date" class="form-control form-control-sm" id="ksMvExpiry"></div>'+
+                            '<div class="col-md-2"><label class="small mb-0">कुठून / कुठे (From/To)</label><input class="form-control form-control-sm" id="ksMvFromTo" placeholder="उदा. सेल विभाग"></div>'+
+                            '<div class="col-md-2"><label class="small mb-0">संदर्भ क्रमांक (GRN/SO)</label><input class="form-control form-control-sm" id="ksMvRef"></div>'+
+                            '<div class="col-md-2"><label class="small mb-0">नोंद करणारा</label><input class="form-control form-control-sm" id="ksMvBy"></div>'+
+                            '<div class="col-md-2"><button class="btn btn-sm btn-success w-100" id="ksMvSave"><i class="fas fa-save me-1"></i>नोंद जतन करा</button></div>'+
+                          '</div>'+
+                          '<div class="small text-muted mt-1">टीप: इनवर्ड नोंद करताना GRN क्रमांक आवश्यक; आऊटवर्ड फक्त संबंधित विभागाच्या मागणीप्रमाणे (उदा. Input Shop / सेल विभाग).</div>'+
+                        '</div>'+
+                        '<div class="fw-bold mb-1" style="color:#1b5e20;">4. स्टॉक तपशील (Stock Details)</div>'+
+                        '<div class="row g-3 mb-3">'+
+                          '<div class="col-lg-6"><div class="border rounded p-2 h-100"><div class="fw-bold small mb-1" style="color:#33691e;">A. कच्चे साहित्य / इनपुट्स स्टॉक (Raw Material)</div>'+
+                          '<div class="table-responsive"><table class="table table-sm table-bordered mb-0"><thead class="table-success"><tr><th>#</th><th>नाव</th><th>युनिट</th><th class="text-end">सध्याचा साठा</th><th class="text-end">साठ्याचे मूल्य ₹</th><th>पुरवठादार</th><th>खरेदी दिनांक</th><th>बॅच क्र.</th></tr></thead><tbody id="ksRawBody"></tbody><tfoot><tr class="fw-bold table-light"><td colspan="3" class="text-end">एकूण</td><td class="text-end" id="ksRawQtyT">0</td><td class="text-end" id="ksRawValT">0</td><td colspan="3"></td></tr></tfoot></table></div></div></div>'+
+                          '<div class="col-lg-6"><div class="border rounded p-2 h-100"><div class="fw-bold small mb-1" style="color:#01579b;">B. तयार उत्पादने स्टॉक (Finished Product)</div>'+
+                          '<div class="table-responsive"><table class="table table-sm table-bordered mb-0"><thead class="table-primary"><tr><th>#</th><th>उत्पादन</th><th>युनिट</th><th class="text-end">उपलब्ध साठा</th><th class="text-end">प्रति युनिट खर्च ₹</th><th class="text-end">एकूण मूल्य ₹</th><th>बॅच क्र.</th><th>तयारी दिनांक</th><th>एक्सपायरी</th></tr></thead><tbody id="ksFinBody"></tbody><tfoot><tr class="fw-bold table-light"><td colspan="3" class="text-end">एकूण</td><td class="text-end" id="ksFinQtyT">0</td><td></td><td class="text-end" id="ksFinValT">0</td><td colspan="3"></td></tr></tfoot></table></div></div></div>'+
+                        '</div>'+
+                        '<div class="row g-3 mb-3">'+
+                          '<div class="col-lg-7"><div class="border rounded p-2 h-100"><div class="fw-bold small mb-1" style="color:#1b5e20;">5. स्टोअर मधील मूव्हमेंट नोंद (Stock Movement Register)</div>'+
+                          '<div class="table-responsive" style="max-height:320px;overflow:auto;"><table class="table table-sm table-striped mb-0"><thead class="table-light"><tr><th>दिनांक</th><th>प्रकार</th><th>नाव</th><th>युनिट</th><th class="text-end">प्रमाण</th><th>इन/आऊट</th><th>कुठून/कुठे</th><th>संदर्भ</th><th>नोंद करणारा</th></tr></thead><tbody id="ksMoveBody"></tbody></table></div></div></div>'+
+                          '<div class="col-lg-5"><div class="border rounded p-2 h-100"><div class="fw-bold small mb-1" style="color:#4a148c;">6. सेल साठी उपलब्ध तयार उत्पादने (Ready for Sale)</div>'+
+                          '<div class="table-responsive"><table class="table table-sm table-bordered mb-0"><thead style="background:#ede7f6;"><tr><th>#</th><th>उत्पादन</th><th class="text-end">उपलब्ध</th><th>युनिट</th><th class="text-end">विक्री दर ₹</th><th class="text-end">स्टॉक मूल्य ₹</th><th></th></tr></thead><tbody id="ksSaleBody"></tbody></table></div>'+
+                          '<div class="small text-muted">विक्री दर बदलण्यासाठी दरावर क्लिक करा. "Input Shop कडे द्या" ने OUT नोंद होते.</div></div></div>'+
+                        '</div>'+
+                        '<div class="fw-bold mb-1" style="color:#1b5e20;"><i class="fas fa-chart-bar me-1"></i>डॅशबोर्ड सारांश (Dashboard Summary)</div>'+
+                        '<div class="row g-2" id="ksCards"></div>';
+                        document.getElementById('ksInfoSave').addEventListener('click', function(){
+                            fetch('/api/kvk/store/info', {method:'POST', headers:{'Content-Type':'application/json'},
+                                body: JSON.stringify({name:val('ksName'), code:val('ksCode'), manager:val('ksManager')})})
+                            .then(function(r){return r.json();}).then(function(j){ alert(j.message||''); });
+                        });
+                        document.getElementById('ksMvSave').addEventListener('click', function(){
+                            var payload = {move_date:val('ksMvDate'), item_type:val('ksMvType'), direction:val('ksMvDir'),
+                                item_name:val('ksMvName'), unit:val('ksMvUnit'), qty:val('ksMvQty'), rate:val('ksMvRate'),
+                                sale_rate:val('ksMvSaleRate'), supplier:val('ksMvSupplier'), batch_no:val('ksMvBatch'),
+                                expiry_date:val('ksMvExpiry'), from_to:val('ksMvFromTo'), reference_no:val('ksMvRef'),
+                                recorded_by:val('ksMvBy')};
+                            fetch('/api/kvk/store/movement', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload)})
+                            .then(function(r){return r.json();}).then(function(j){
+                                alert(j.message||'');
+                                if(j.success){ ['ksMvName','ksMvQty','ksMvRate','ksMvSaleRate','ksMvBatch','ksMvRef'].forEach(function(id){ document.getElementById(id).value=''; }); loadOverview(); }
+                            });
+                        });
+                    }
+                    function val(id){ var el=document.getElementById(id); return el?el.value.trim():''; }
+                    function loadOverview(){
+                        fetch('/api/kvk/store/overview').then(function(r){ return r.json(); }).then(function(j){
+                            if(!j.success){
+                                if(j.tab_locked) document.getElementById('kvkStoreRoot').innerHTML='<div class="alert alert-warning">या tab साठी लॉगिन आवश्यक आहे (एडमिन tab मधून पासवर्ड सेट/अनलॉक करा)</div>';
+                                return;
+                            }
+                            document.getElementById('ksName').value=j.info.name; document.getElementById('ksCode').value=j.info.code; document.getElementById('ksManager').value=j.info.manager;
+                            var raw=j.items.filter(function(i){return i.item_type==='raw';});
+                            var fin=j.items.filter(function(i){return i.item_type==='finished';});
+                            var rq=0,rv=0,fq=0,fv=0;
+                            document.getElementById('ksRawBody').innerHTML = raw.map(function(i,x){ rq+=i.qty; rv+=i.value;
+                                return '<tr><td>'+(x+1)+'</td><td>'+E(i.name)+'</td><td>'+E(i.unit)+'</td><td class="text-end">'+F(i.qty)+'</td><td class="text-end">'+F(i.value)+'</td><td>'+E(i.supplier)+'</td><td>'+E(i.purchase_date)+'</td><td>'+E(i.batch_no)+'</td></tr>';
+                            }).join('') || '<tr><td colspan="8" class="text-center text-muted">नोंदी नाहीत</td></tr>';
+                            document.getElementById('ksRawQtyT').textContent=F(rq); document.getElementById('ksRawValT').textContent=F(rv);
+                            document.getElementById('ksFinBody').innerHTML = fin.map(function(i,x){ fq+=i.qty; fv+=i.value;
+                                return '<tr><td>'+(x+1)+'</td><td>'+E(i.name)+'</td><td>'+E(i.unit)+'</td><td class="text-end">'+F(i.qty)+'</td><td class="text-end">'+F(i.rate)+'</td><td class="text-end">'+F(i.value)+'</td><td>'+E(i.batch_no)+'</td><td>'+E(i.mfg_date)+'</td><td>'+E(i.expiry_date)+'</td></tr>';
+                            }).join('') || '<tr><td colspan="9" class="text-center text-muted">नोंदी नाहीत</td></tr>';
+                            document.getElementById('ksFinQtyT').textContent=F(fq); document.getElementById('ksFinValT').textContent=F(fv);
+                            document.getElementById('ksCatSummary').innerHTML =
+                                '<table class="table table-sm mb-0"><tr><th></th><th>तयार उत्पादने</th><th>कच्चे साहित्य</th></tr>'+
+                                '<tr><td>एकूण प्रकार</td><td>'+fin.length+'</td><td>'+raw.length+'</td></tr>'+
+                                '<tr><td>एकूण उपलब्ध प्रमाण</td><td>'+F(fq)+'</td><td>'+F(rq)+'</td></tr>'+
+                                '<tr><td>एकूण मूल्य (₹)</td><td>'+F(fv)+'</td><td>'+F(rv)+'</td></tr></table>';
+                            var t=j.today;
+                            document.getElementById('ksTodaySummary').innerHTML =
+                                '<table class="table table-sm mb-0"><tr><th></th><th class="text-success">आज आलेले (IN)</th><th class="text-danger">आज दिलेले (OUT)</th></tr>'+
+                                '<tr><td>कच्चे साहित्य</td><td class="text-success">'+F(t.in_raw)+'</td><td class="text-danger">'+F(t.out_raw)+'</td></tr>'+
+                                '<tr><td>तयार उत्पादने</td><td class="text-success">'+F(t.in_fin)+'</td><td class="text-danger">'+F(t.out_fin)+'</td></tr></table>';
+                            document.getElementById('ksMoveBody').innerHTML = j.movements.map(function(m){
+                                return '<tr><td>'+E(m.move_date)+'</td><td>'+(m.item_type==='raw'?'कच्चे साहित्य':'तयार उत्पादन')+'</td><td>'+E(m.item_name)+'</td><td>'+E(m.unit)+'</td><td class="text-end">'+F(m.qty)+'</td><td><span class="badge bg-'+(m.direction==='IN'?'success':'danger')+'">'+m.direction+'</span></td><td>'+E(m.from_to)+'</td><td>'+E(m.reference_no)+'</td><td>'+E(m.recorded_by)+'</td></tr>';
+                            }).join('') || '<tr><td colspan="9" class="text-center text-muted">नोंदी नाहीत</td></tr>';
+                            document.getElementById('ksSaleBody').innerHTML = fin.filter(function(i){return i.qty>0;}).map(function(i,x){
+                                return '<tr><td>'+(x+1)+'</td><td>'+E(i.name)+'</td><td class="text-end">'+F(i.qty)+'</td><td>'+E(i.unit)+'</td>'+
+                                '<td class="text-end"><a href="#" class="ksRate" data-id="'+i.id+'" data-rate="'+i.sale_rate+'">'+F(i.sale_rate)+'</a></td>'+
+                                '<td class="text-end">'+F(i.qty*i.sale_rate)+'</td>'+
+                                '<td><button class="btn btn-sm btn-outline-primary ksSend" data-name="'+E(i.name)+'" data-unit="'+E(i.unit)+'" data-qty="'+i.qty+'">Input Shop कडे द्या</button></td></tr>';
+                            }).join('') || '<tr><td colspan="7" class="text-center text-muted">उपलब्ध उत्पादने नाहीत</td></tr>';
+                            Array.prototype.forEach.call(document.querySelectorAll('.ksRate'), function(a){
+                                a.addEventListener('click', function(e){
+                                    e.preventDefault();
+                                    var v=prompt('नवीन विक्री दर ₹:', a.dataset.rate);
+                                    if(v==null||v==='') return;
+                                    fetch('/api/kvk/store/items/'+a.dataset.id, {method:'PUT', headers:{'Content-Type':'application/json'}, body: JSON.stringify({sale_rate:v})})
+                                    .then(function(r){return r.json();}).then(function(j2){ alert(j2.message||''); if(j2.success) loadOverview(); });
+                                });
+                            });
+                            Array.prototype.forEach.call(document.querySelectorAll('.ksSend'), function(b){
+                                b.addEventListener('click', function(){
+                                    var q=prompt('किती '+b.dataset.unit+' Input Shop (सेल विभाग) कडे द्यायचे? (उपलब्ध: '+F(b.dataset.qty)+')');
+                                    if(q==null||q==='') return;
+                                    fetch('/api/kvk/store/movement', {method:'POST', headers:{'Content-Type':'application/json'},
+                                        body: JSON.stringify({item_type:'finished', item_name:b.dataset.name, direction:'OUT', qty:q, from_to:'Input Shop (सेल विभाग)', recorded_by:'स्टोअर मॅनेजर'})})
+                                    .then(function(r){return r.json();}).then(function(j2){ alert(j2.message||''); if(j2.success) loadOverview(); });
+                                });
+                            });
+                            var dl=document.getElementById('ksItemNames');
+                            dl.innerHTML = j.items.map(function(i){ return '<option value="'+E(i.name)+'">'; }).join('');
+                            var cards = [
+                                ['एकूण कच्चे साहित्य प्रकार', raw.length, '#f1f8e9'],
+                                ['कच्चे साहित्य उपलब्ध प्रमाण', F(rq), '#f1f8e9'],
+                                ['कच्चे साहित्य स्टॉक मूल्य ₹', F(rv), '#f1f8e9'],
+                                ['एकूण तयार उत्पादन प्रकार', fin.length, '#e3f2fd'],
+                                ['तयार उत्पादन उपलब्ध प्रमाण', F(fq), '#e3f2fd'],
+                                ['तयार उत्पादन स्टॉक मूल्य ₹', F(fv), '#e3f2fd'],
+                                ['आज आलेले एकूण (IN)', F(t.in_raw+t.in_fin), '#e8f5e9'],
+                                ['आज दिलेले एकूण (OUT)', F(t.out_raw+t.out_fin), '#ffebee'],
+                                ['स्टोअर मधील एकूण अंदाजित मूल्य ₹', F(rv+fv), '#fff8e1']
+                            ];
+                            document.getElementById('ksCards').innerHTML = cards.map(function(c){
+                                return '<div class="col-md-4 col-lg-2"><div class="border rounded p-2 text-center h-100" style="background:'+c[2]+';"><div class="small">'+c[0]+'</div><div class="fs-5 fw-bold">'+c[1]+'</div></div></div>';
+                            }).join('');
+                        }).catch(function(e){ console.error('store overview error', e); });
+                    }
+                })();
+                </script>
                 {% endif %}
                 {% if department.code == 'UDYAMITA' %}
                 <!-- Business Development Tab for UDYAMITA -->
@@ -3620,14 +3797,14 @@
                                                 '<div class="small mt-1">शेवटचा बॅच: <b>'+fmt(S.last_output)+'</b></div><div class="small">पूर्वीचा साठा: <b>'+fmt(S.prev_stock)+'</b></div></div></div>'+
                                                 '<div class="col-md-2"><div class="border rounded p-2 h-100 text-center" style="background:#fce4ec;"><div class="fw-bold small">विक्रीसाठी उपलब्ध</div>'+
                                                 '<div class="fs-4 fw-bold text-danger">'+fmt(S.available)+'</div><div class="small">'+UL+'</div>'+
-                                                '<div class="small">पाठवलेले: <b>'+fmt(S.sent_to_sell)+'</b></div>'+
+                                                '<div class="small">स्टोअरकडे पाठवलेले: <b>'+fmt(S.sent_to_sell)+'</b></div>'+
                                                 '<button class="btn btn-sm btn-success mt-1" id="'+P+'send"><i class="fas fa-paper-plane me-1"></i>सेल विभागाकडे पाठवा</button></div></div>'+
                                                 '<div class="col-md-2"><div class="border rounded p-2 h-100 text-center" style="background:#ede7f6;"><div class="fw-bold small">विक्री सारांश</div>'+
                                                 '<div class="fs-4 fw-bold" style="color:#4527a0;">'+fmt(S.sold_qty)+'</div><div class="small">'+UL+' विक्री</div>'+
                                                 '<div class="small mt-1">एकूण रक्कम<br><b>₹ '+fmt(S.sold_amount)+'</b></div></div></div>';
                                                 var sendBtn = document.getElementById(P+'send');
                                                 if(sendBtn) sendBtn.addEventListener('click', function(){
-                                                    var q = prompt('किती '+(S.unit_label||'')+' सेल विभागाकडे पाठवायचे? (उपलब्ध: '+fmt(S.available)+')');
+                                                    var q = prompt('किती '+(S.unit_label||'')+' स्टोअर हाऊसकडे पाठवायचे? (उपलब्ध: '+fmt(S.available)+')');
                                                     if(q==null) return;
                                                     fetch('/api/kvk/production-send-to-sell', {method:'POST', headers:{'Content-Type':'application/json'},
                                                         body: JSON.stringify({unit_tab:unitTab, product_name:prodSel.value, qty:q})})

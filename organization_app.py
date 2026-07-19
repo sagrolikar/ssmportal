@@ -1181,6 +1181,51 @@ class KvkProdDispatch(db.Model):
     created_at   = db.Column(db.DateTime, default=datetime.utcnow)
 
 
+class KvkStoreInfo(db.Model):
+    """Single-row store house header info (name/code/manager) for KVK स्टोअर हाऊस tab."""
+    __tablename__ = 'kvk_store_info'
+    id      = db.Column(db.Integer, primary_key=True)
+    name    = db.Column(db.String(200), default='मुख्य स्टोअर हाऊस, KVK')
+    code    = db.Column(db.String(50), default='KVK-STOR-001')
+    manager = db.Column(db.String(120), default='')
+
+
+class KvkStoreItem(db.Model):
+    """KVK स्टोअर हाऊस stock — raw materials + finished products.
+    Quantities change ONLY through KvkStoreMovement entries (IN/OUT)."""
+    __tablename__ = 'kvk_store_items'
+    id            = db.Column(db.Integer, primary_key=True)
+    item_type     = db.Column(db.String(10), nullable=False)   # raw / finished
+    name          = db.Column(db.String(200), nullable=False)
+    unit          = db.Column(db.String(30), default='')
+    qty           = db.Column(db.Float, default=0.0)
+    rate          = db.Column(db.Float, default=0.0)           # per-unit cost
+    sale_rate     = db.Column(db.Float, default=0.0)           # विक्री दर (finished)
+    supplier      = db.Column(db.String(200), default='')
+    purchase_date = db.Column(db.String(20), default='')
+    batch_no      = db.Column(db.String(60), default='')
+    mfg_date      = db.Column(db.String(20), default='')
+    expiry_date   = db.Column(db.String(20), default='')
+    updated_at    = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    __table_args__ = (db.UniqueConstraint('item_type', 'name', name='uq_kvk_store_item'),)
+
+
+class KvkStoreMovement(db.Model):
+    """स्टोअर मधील मूव्हमेंट नोंद (Stock Movement Register) — every IN/OUT entry."""
+    __tablename__ = 'kvk_store_movements'
+    id           = db.Column(db.Integer, primary_key=True)
+    move_date    = db.Column(db.String(20))
+    item_type    = db.Column(db.String(10), nullable=False)    # raw / finished
+    item_name    = db.Column(db.String(200), nullable=False)
+    unit         = db.Column(db.String(30), default='')
+    qty          = db.Column(db.Float, default=0.0)
+    direction    = db.Column(db.String(5), nullable=False)     # IN / OUT
+    from_to      = db.Column(db.String(200), default='')
+    reference_no = db.Column(db.String(80), default='')
+    recorded_by  = db.Column(db.String(120), default='')
+    created_at   = db.Column(db.DateTime, default=datetime.utcnow)
+
+
 # ── Automatic academic-year scoping for the School Report System ──────────────
 # Every ORM SELECT / UPDATE / DELETE that touches the student/marks/subject tables
 # is automatically restricted to the currently selected academic year
@@ -20064,8 +20109,181 @@ def kvk_production_send_to_sell():
         return jsonify({'success': False,
                         'message': f'फक्त {round(produced - sent, 2)} शिल्लक आहे — त्यापेक्षा जास्त पाठवता येणार नाही'}), 400
     db.session.add(KvkProdDispatch(unit_tab=unit_tab, product_name=product, qty=qty))
+    # linking: produced goods enter the स्टोअर हाऊस as finished stock (IN)
+    last = KvkProductionBatch.query.filter_by(unit_tab=unit_tab, product_name=product).order_by(
+        KvkProductionBatch.id.desc()).first()
+    err, _mv = _kvk_store_apply_movement({
+        'item_type': 'finished', 'item_name': product,
+        'unit': (last.output_unit if last else '') or '',
+        'qty': qty, 'direction': 'IN', 'from_to': 'उत्पादन विभाग',
+        'reference_no': (last.batch_no if last else '') or '',
+        'batch_no': (last.batch_no if last else '') or '',
+        'mfg_date': (last.production_date if last else '') or '',
+        'rate': (round((last.raw_total_cost or 0) / last.output_qty, 2)
+                 if last and last.output_qty else None),
+    }, recorded_by_default='उत्पादन विभाग')
+    if err:
+        db.session.rollback()
+        return jsonify({'success': False, 'message': err}), 400
     db.session.commit()
-    return jsonify({'success': True, 'message': f'{qty} {product} सेल विभागाकडे पाठवले'})
+    return jsonify({'success': True, 'message': f'{qty} {product} स्टोअर हाऊसकडे पाठवले'})
+
+
+# ── KVK स्टोअर हाऊस (Store House) — dashboard + movement register ──────────────
+def _kvk_store_item_dict(it):
+    return {'id': it.id, 'item_type': it.item_type, 'name': it.name, 'unit': it.unit or '',
+            'qty': round(it.qty or 0, 2), 'rate': it.rate or 0, 'sale_rate': it.sale_rate or 0,
+            'value': round((it.qty or 0) * (it.rate or 0), 2),
+            'supplier': it.supplier or '', 'purchase_date': it.purchase_date or '',
+            'batch_no': it.batch_no or '', 'mfg_date': it.mfg_date or '',
+            'expiry_date': it.expiry_date or ''}
+
+
+def _kvk_store_apply_movement(data, recorded_by_default=''):
+    """Validate + apply one store movement; returns (error_message_or_None, movement)."""
+    item_type = (data.get('item_type') or '').strip()
+    if item_type not in ('raw', 'finished'):
+        return 'साहित्य प्रकार निवडा (raw/finished)', None
+    name = (data.get('item_name') or '').strip()
+    if not name:
+        return 'साहित्य / उत्पादनाचे नाव भरा', None
+    direction = (data.get('direction') or '').strip().upper()
+    if direction not in ('IN', 'OUT'):
+        return 'IN किंवा OUT निवडा', None
+    try:
+        qty = float(data.get('qty') or 0)
+    except Exception:
+        qty = 0.0
+    if qty <= 0:
+        return 'योग्य प्रमाण भरा', None
+    it = KvkStoreItem.query.filter_by(item_type=item_type, name=name).with_for_update().first()
+    if direction == 'OUT':
+        if not it or (it.qty or 0) + 1e-9 < qty:
+            avail = round(it.qty or 0, 2) if it else 0
+            return f'स्टोअरमध्ये फक्त {avail} शिल्लक आहे — त्यापेक्षा जास्त देता येणार नाही', None
+        it.qty = round((it.qty or 0) - qty, 2)
+    else:
+        if not it:
+            it = KvkStoreItem(item_type=item_type, name=name)
+            db.session.add(it)
+        it.qty = round((it.qty or 0) + qty, 2)
+        # IN entries may refresh item meta (only when given)
+        _maxlen = {'unit': 30, 'purchase_date': 20, 'batch_no': 60,
+                   'mfg_date': 20, 'expiry_date': 20, 'supplier': 200}
+        for f in ('unit', 'supplier', 'purchase_date', 'batch_no', 'mfg_date', 'expiry_date'):
+            v = str(data.get(f) or '').strip()
+            if v:
+                setattr(it, f, v[:_maxlen[f]])
+        for f in ('rate', 'sale_rate'):
+            try:
+                v = float(data.get(f))
+                if v >= 0:
+                    setattr(it, f, v)
+            except (TypeError, ValueError):
+                pass
+    if not (it.unit or '') and str(data.get('unit') or '').strip():
+        it.unit = str(data.get('unit'))[:30]
+    mv = KvkStoreMovement(
+        move_date=str(data.get('move_date') or datetime.now().strftime('%Y-%m-%d'))[:20],
+        item_type=item_type, item_name=name, unit=(it.unit or '')[:30], qty=qty,
+        direction=direction, from_to=str(data.get('from_to') or '')[:200],
+        reference_no=str(data.get('reference_no') or '')[:80],
+        recorded_by=str(data.get('recorded_by') or recorded_by_default)[:120])
+    db.session.add(mv)
+    return None, mv
+
+
+@app.route('/api/kvk/store/overview', methods=['GET'])
+def kvk_store_overview():
+    if not _kvk_authorized():
+        return jsonify({'success': False, 'message': 'अनधिकृत प्रवेश'}), 403
+    g = _kvk_tab_guard('kvk-store-house')
+    if g:
+        return g
+    info = KvkStoreInfo.query.first()
+    if not info:
+        info = KvkStoreInfo()
+        db.session.add(info)
+        db.session.commit()
+    items = KvkStoreItem.query.order_by(KvkStoreItem.item_type, KvkStoreItem.name).all()
+    moves = KvkStoreMovement.query.order_by(KvkStoreMovement.id.desc()).limit(100).all()
+    today = datetime.now().strftime('%Y-%m-%d')
+    t = {'in_raw': 0.0, 'in_fin': 0.0, 'out_raw': 0.0, 'out_fin': 0.0}
+    for m in KvkStoreMovement.query.filter_by(move_date=today).all():
+        key = ('in_' if m.direction == 'IN' else 'out_') + ('raw' if m.item_type == 'raw' else 'fin')
+        t[key] += m.qty or 0
+    return jsonify({'success': True,
+        'info': {'name': info.name or '', 'code': info.code or '', 'manager': info.manager or ''},
+        'items': [_kvk_store_item_dict(i) for i in items],
+        'movements': [{'id': m.id, 'move_date': m.move_date or '', 'item_type': m.item_type,
+                       'item_name': m.item_name, 'unit': m.unit or '', 'qty': m.qty or 0,
+                       'direction': m.direction, 'from_to': m.from_to or '',
+                       'reference_no': m.reference_no or '', 'recorded_by': m.recorded_by or ''}
+                      for m in moves],
+        'today': {k: round(v, 2) for k, v in t.items()}})
+
+
+@app.route('/api/kvk/store/info', methods=['POST'])
+def kvk_store_info_save():
+    if not _kvk_authorized():
+        return jsonify({'success': False, 'message': 'अनधिकृत प्रवेश'}), 403
+    g = _kvk_tab_guard('kvk-store-house')
+    if g:
+        return g
+    data = request.get_json(silent=True) or {}
+    info = KvkStoreInfo.query.first()
+    if not info:
+        info = KvkStoreInfo()
+        db.session.add(info)
+    info.name = str(data.get('name') or '')[:200]
+    info.code = str(data.get('code') or '')[:50]
+    info.manager = str(data.get('manager') or '')[:120]
+    db.session.commit()
+    return jsonify({'success': True, 'message': 'स्टोअर माहिती जतन झाली'})
+
+
+@app.route('/api/kvk/store/movement', methods=['POST'])
+def kvk_store_movement():
+    if not _kvk_authorized():
+        return jsonify({'success': False, 'message': 'अनधिकृत प्रवेश'}), 403
+    g = _kvk_tab_guard('kvk-store-house')
+    if g:
+        return g
+    data = request.get_json(silent=True) or {}
+    err, mv = _kvk_store_apply_movement(data)
+    if err:
+        db.session.rollback()
+        return jsonify({'success': False, 'message': err}), 400
+    db.session.commit()
+    return jsonify({'success': True, 'message': f'{mv.direction} नोंद जतन झाली ({mv.item_name}: {mv.qty})'})
+
+
+@app.route('/api/kvk/store/items/<int:item_id>', methods=['PUT'])
+def kvk_store_item_update(item_id):
+    if not _kvk_authorized():
+        return jsonify({'success': False, 'message': 'अनधिकृत प्रवेश'}), 403
+    g = _kvk_tab_guard('kvk-store-house')
+    if g:
+        return g
+    it = KvkStoreItem.query.get(item_id)
+    if not it:
+        return jsonify({'success': False, 'message': 'आयटम सापडला नाही'}), 404
+    data = request.get_json(silent=True) or {}
+    for f in ('rate', 'sale_rate'):
+        if f in data:
+            try:
+                v = float(data.get(f))
+                if v >= 0:
+                    setattr(it, f, v)
+            except (TypeError, ValueError):
+                pass
+    _maxlen = {'unit': 30, 'purchase_date': 20, 'batch_no': 60,
+               'mfg_date': 20, 'expiry_date': 20, 'supplier': 200}
+    for f in ('unit', 'supplier', 'purchase_date', 'batch_no', 'mfg_date', 'expiry_date'):
+        if f in data:
+            setattr(it, f, str(data.get(f) or '')[:_maxlen[f]])
+    db.session.commit()
+    return jsonify({'success': True, 'message': 'आयटम अपडेट झाला'})
 
 
 @app.route('/api/kvk/bills', methods=['GET', 'POST'])

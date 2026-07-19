@@ -51,3 +51,8 @@ A global `initializeTabAuthentication()` strips `data-bs-toggle="tab"` from ALL 
 - Both GET and POST /api/kvk/production-batches must pass _kvk_tab_guard for the unit's tab key — read path leaks locked-tab data otherwise.
 - Sell bills carry no unit-tab info: sales summary is informational (product-name match across all KvkBill items) and must NOT feed per-tab availability math (available = produced − dispatched only).
 - Sub-unit/product dropdowns reuse window.KVK_DEMO_PRODUCTS for all three sheets.
+
+## स्टोअर हाऊस (Store House)
+- KVK-only main tab (store-house-tab → #store-house-content, plain data-bs-toggle="tab"); JS in inline IIFE, entry window.kvkStoreInit().
+- Flow: उत्पादन send-to-sell now creates finished IN movement into store; store OUT ("Input Shop कडे द्या") sends to sell dept. Stock changes ONLY via movements; OUT blocks negative stock; item row locked with_for_update.
+- Tab guard key: 'kvk-store-house' (lockable from एडमिन tab like other KVK tabs).
