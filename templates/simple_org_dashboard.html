@@ -2534,12 +2534,20 @@
                 // ── Products (unit-wise, Superviser-managed) ──
                 function kvkProductOptions(unitName, selected) {
                     var opts = '<option value="">Product निवडा...</option>';
+                    var added = {};
                     kvkProducts.forEach(function(p){
-                        if (p.unit === unitName) {
+                        if (p.unit === unitName && !added[p.name]) {
+                            added[p.name] = 1;
                             opts += '<option value="' + p.name.replace(/"/g,'&quot;') + '"' + (p.name === selected ? ' selected' : '') + '>' + p.name + '</option>';
                         }
                     });
-                    if (selected && kvkProducts.every(function(p){ return !(p.unit === unitName && p.name === selected); })) {
+                    // UNITs tab (Demo Unit) sub-unit products — same list as the UNITs tab dropdowns
+                    ((window.KVK_DEMO_PRODUCTS || {})[unitName] || []).forEach(function(name){
+                        if (added[name]) return;
+                        added[name] = 1;
+                        opts += '<option value="' + name.replace(/"/g,'&quot;') + '"' + (name === selected ? ' selected' : '') + '>' + name + '</option>';
+                    });
+                    if (selected && !added[selected]) {
                         opts += '<option value="' + selected.replace(/"/g,'&quot;') + '" selected>' + selected + '</option>';
                     }
                     return opts;
@@ -2594,9 +2602,21 @@
 
                 function kvkUnitOptions(selected) {
                     var opts = '<option value="">Unit निवडा...</option>';
+                    var added = {};
                     kvkUnits.forEach(function(u){
+                        if (added[u.name]) return;
+                        added[u.name] = 1;
                         opts += '<option value="' + u.name.replace(/"/g,'&quot;') + '"' + (u.name === selected ? ' selected' : '') + '>' + u.name + '</option>';
                     });
+                    // UNITs tab (Demo Unit) sub-units — same list as the UNITs tab dropdowns
+                    Object.keys(window.KVK_DEMO_PRODUCTS || {}).forEach(function(name){
+                        if (added[name]) return;
+                        added[name] = 1;
+                        opts += '<option value="' + name.replace(/"/g,'&quot;') + '"' + (name === selected ? ' selected' : '') + '>' + name + '</option>';
+                    });
+                    if (selected && !added[selected]) {
+                        opts += '<option value="' + selected.replace(/"/g,'&quot;') + '" selected>' + selected + '</option>';
+                    }
                     return opts;
                 }
 
