@@ -44,3 +44,10 @@ description: KVK dept UNITs/Sell sub-tab structure, billing rules (v2), and cont
 A global `initializeTabAuthentication()` strips `data-bs-toggle="tab"` from ALL such buttons at load and replaces clicks with `showTabContent()` which removes show/active from EVERY `.tab-pane` on the page — clicking a nested "tab" collapses parent panes ("thrown out" bug).
 **Why:** legacy tab-password system assumes only top-level tabs exist.
 **How to apply:** any sub-tab inside a KVK (or other dept) pane must use `data-bs-toggle="pill"` (nav-pills), never "tab".
+
+## Production input sheet (UNITs tab)
+- उत्पादन व्यवस्थापन इनपुट शीट rendered by one reusable JS fn into containers kvkProdSheet_{demo,farm,garment}; tractor & education panes excluded.
+- Models KvkProductionBatch (materials_json, batch_no BATCH-YYYY-MM-NNN monthly seq) + KvkProdDispatch (sent-to-sell qty).
+- Both GET and POST /api/kvk/production-batches must pass _kvk_tab_guard for the unit's tab key — read path leaks locked-tab data otherwise.
+- Sell bills carry no unit-tab info: sales summary is informational (product-name match across all KvkBill items) and must NOT feed per-tab availability math (available = produced − dispatched only).
+- Sub-unit/product dropdowns reuse window.KVK_DEMO_PRODUCTS for all three sheets.

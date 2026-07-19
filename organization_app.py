@@ -1153,6 +1153,34 @@ class KvkTabCred(db.Model):
     updated_at    = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 
 
+class KvkProductionBatch(db.Model):
+    """KVK UNITs उत्पादन व्यवस्थापन इनपुट शीट — one production batch per row.
+    unit_tab: demo / farm / garment (tractor tab excluded by design)."""
+    __tablename__ = 'kvk_production_batches'
+    id              = db.Column(db.Integer, primary_key=True)
+    unit_tab        = db.Column(db.String(20), nullable=False)
+    sub_unit        = db.Column(db.String(200), nullable=False)
+    product_name    = db.Column(db.String(200), nullable=False)
+    batch_no        = db.Column(db.String(40), nullable=False, unique=True)
+    production_date = db.Column(db.String(20))
+    output_qty      = db.Column(db.Float, default=0.0)
+    output_unit     = db.Column(db.String(30), default='लिटर')
+    department      = db.Column(db.String(200))
+    materials_json  = db.Column(db.Text)   # [{name,unit,opening,used,rate,cost,closing,closing_value,supplier,purchase_date,invoice_no}]
+    raw_total_cost  = db.Column(db.Float, default=0.0)
+    created_at      = db.Column(db.DateTime, default=datetime.utcnow)
+
+
+class KvkProdDispatch(db.Model):
+    """Finished KVK product quantity sent to the Sell (विक्री) department."""
+    __tablename__ = 'kvk_prod_dispatches'
+    id           = db.Column(db.Integer, primary_key=True)
+    unit_tab     = db.Column(db.String(20), nullable=False)
+    product_name = db.Column(db.String(200), nullable=False)
+    qty          = db.Column(db.Float, default=0.0)
+    created_at   = db.Column(db.DateTime, default=datetime.utcnow)
+
+
 # ── Automatic academic-year scoping for the School Report System ──────────────
 # Every ORM SELECT / UPDATE / DELETE that touches the student/marks/subject tables
 # is automatically restricted to the currently selected academic year
@@ -19841,6 +19869,203 @@ def _kvk_bill_dict(b):
             'utr_no': b.utr_no or '', 'cheque_no': b.cheque_no or '',
             'bank_name': b.bank_name or '', 'bank_qr': bank_qr, 'extra': extra,
             'date': b.created_at.strftime('%d/%m/%Y') if b.created_at else ''}
+
+
+# ── KVK UNITs उत्पादन व्यवस्थापन इनपुट शीट (Demo / Farm / Tejaswini Garment) ──
+_KVK_PROD_TABS = {'demo': 'kvk-unit-demo', 'farm': 'kvk-unit-farm', 'garment': 'kvk-unit-garment'}
+
+
+def _kvk_prod_batch_no():
+    """BATCH-YYYY-MM-NNN — monthly sequence across all units."""
+    from datetime import datetime as _dt
+    pref = _dt.now().strftime('BATCH-%Y-%m-')
+    last = KvkProductionBatch.query.filter(
+        KvkProductionBatch.batch_no.like(pref + '%')
+    ).order_by(KvkProductionBatch.id.desc()).first()
+    n = 1
+    if last:
+        try:
+            n = int(last.batch_no.rsplit('-', 1)[1]) + 1
+        except Exception:
+            n = 1
+    return f'{pref}{n:03d}'
+
+
+def _kvk_prod_sales(product_name):
+    """Sales summary for a product from KVK Sell bills (qty + amount)."""
+    qty = 0.0
+    amt = 0.0
+    try:
+        for b in KvkBill.query.all():
+            try:
+                items = json.loads(b.items_json or '[]')
+            except Exception:
+                continue
+            for it in items:
+                if str(it.get('product', '')).strip() == product_name:
+                    try:
+                        qty += float(it.get('qty') or 0)
+                        amt += float(it.get('total') or 0)
+                    except Exception:
+                        pass
+    except Exception as e:
+        print(f'KVK prod sales calc error: {e}')
+    return qty, amt
+
+
+@app.route('/api/kvk/production-batches', methods=['GET', 'POST'])
+def kvk_production_batches():
+    if not _kvk_authorized():
+        return jsonify({'success': False, 'message': 'अनधिकृत प्रवेश'}), 403
+    import json as _json
+    if request.method == 'POST':
+        data = request.get_json(silent=True) or {}
+        unit_tab = (data.get('unit_tab') or '').strip()
+        if unit_tab not in _KVK_PROD_TABS:
+            return jsonify({'success': False, 'message': 'चुकीचे unit'}), 400
+        g = _kvk_tab_guard(_KVK_PROD_TABS[unit_tab])
+        if g:
+            return g
+        sub_unit = (data.get('sub_unit') or '').strip()
+        product = (data.get('product_name') or '').strip()
+        if not sub_unit or not product:
+            return jsonify({'success': False, 'message': 'Sub Unit व Product निवडा'}), 400
+        materials = data.get('materials') or []
+        if not isinstance(materials, list):
+            materials = []
+        clean = []
+        total_cost = 0.0
+        for m in materials:
+            if not str(m.get('name', '')).strip():
+                continue
+            def _f(k):
+                try:
+                    return float(m.get(k) or 0)
+                except Exception:
+                    return 0.0
+            used = _f('used'); rate = _f('rate'); opening = _f('opening')
+            cost = round(used * rate, 2)
+            closing = round(opening - used, 2)
+            clean.append({
+                'name': str(m.get('name', '')).strip()[:200],
+                'unit': str(m.get('unit', '')).strip()[:30],
+                'opening': opening, 'used': used, 'rate': rate, 'cost': cost,
+                'closing': closing, 'closing_value': round(closing * rate, 2),
+                'supplier': str(m.get('supplier', '')).strip()[:200],
+                'purchase_date': str(m.get('purchase_date', '')).strip()[:20],
+                'invoice_no': str(m.get('invoice_no', '')).strip()[:50],
+            })
+            total_cost += cost
+        try:
+            output_qty = float(data.get('output_qty') or 0)
+        except Exception:
+            output_qty = 0.0
+        if output_qty <= 0:
+            return jsonify({'success': False, 'message': 'एकूण उत्पादन (Output) भरा'}), 400
+        for _try in range(3):
+            try:
+                batch = KvkProductionBatch(
+                    unit_tab=unit_tab, sub_unit=sub_unit, product_name=product,
+                    batch_no=_kvk_prod_batch_no(),
+                    production_date=str(data.get('production_date') or '')[:20],
+                    output_qty=output_qty,
+                    output_unit=str(data.get('output_unit') or 'लिटर')[:30],
+                    department=str(data.get('department') or '')[:200],
+                    materials_json=_json.dumps(clean, ensure_ascii=False),
+                    raw_total_cost=round(total_cost, 2))
+                db.session.add(batch)
+                db.session.commit()
+                return jsonify({'success': True, 'message': f'बॅच {batch.batch_no} जतन झाला',
+                                'batch_no': batch.batch_no})
+            except Exception as e:
+                db.session.rollback()
+                if _try == 2:
+                    return jsonify({'success': False, 'message': f'जतन करण्यात त्रुटी: {e}'}), 500
+        return jsonify({'success': False, 'message': 'जतन करण्यात त्रुटी'}), 500
+
+    unit_tab = (request.args.get('unit_tab') or '').strip()
+    if unit_tab not in _KVK_PROD_TABS:
+        return jsonify({'success': False, 'message': 'चुकीचे unit'}), 400
+    g = _kvk_tab_guard(_KVK_PROD_TABS[unit_tab])
+    if g:
+        return g
+    product = (request.args.get('product') or '').strip()
+    q = KvkProductionBatch.query.filter_by(unit_tab=unit_tab)
+    if product:
+        q = q.filter_by(product_name=product)
+    batches = q.order_by(KvkProductionBatch.id.desc()).limit(50).all()
+    out = []
+    for b in batches:
+        try:
+            mats = _json.loads(b.materials_json or '[]')
+        except Exception:
+            mats = []
+        out.append({'id': b.id, 'batch_no': b.batch_no, 'sub_unit': b.sub_unit,
+                    'product_name': b.product_name, 'production_date': b.production_date or '',
+                    'output_qty': b.output_qty or 0, 'output_unit': b.output_unit or '',
+                    'department': b.department or '', 'materials': mats,
+                    'raw_total_cost': b.raw_total_cost or 0})
+    summary = None
+    if product:
+        produced = db.session.query(db.func.coalesce(db.func.sum(KvkProductionBatch.output_qty), 0.0)).filter_by(
+            unit_tab=unit_tab, product_name=product).scalar() or 0.0
+        cost = db.session.query(db.func.coalesce(db.func.sum(KvkProductionBatch.raw_total_cost), 0.0)).filter_by(
+            unit_tab=unit_tab, product_name=product).scalar() or 0.0
+        sent = db.session.query(db.func.coalesce(db.func.sum(KvkProdDispatch.qty), 0.0)).filter_by(
+            unit_tab=unit_tab, product_name=product).scalar() or 0.0
+        # NOTE: Sell bills carry no unit-tab info — sales figures are informational
+        # (all Sell bills for this product name) and are NOT used in per-tab
+        # availability math (available = produced - sent only).
+        sold_qty, sold_amt = _kvk_prod_sales(product)
+        last = KvkProductionBatch.query.filter_by(unit_tab=unit_tab, product_name=product).order_by(
+            KvkProductionBatch.id.desc()).first()
+        last_mats = []
+        last_output = 0.0
+        unit_label = ''
+        if last:
+            try:
+                last_mats = _json.loads(last.materials_json or '[]')
+            except Exception:
+                last_mats = []
+            last_output = last.output_qty or 0
+            unit_label = last.output_unit or ''
+        summary = {'produced': produced, 'total_cost': cost,
+                   'per_unit_cost': round(cost / produced, 2) if produced else 0,
+                   'last_output': last_output, 'prev_stock': produced - last_output,
+                   'sent_to_sell': sent, 'available': round(produced - sent, 2),
+                   'sold_qty': sold_qty, 'sold_amount': sold_amt,
+                   'unit_label': unit_label, 'last_materials': last_mats}
+    return jsonify({'success': True, 'batches': out, 'summary': summary})
+
+
+@app.route('/api/kvk/production-send-to-sell', methods=['POST'])
+def kvk_production_send_to_sell():
+    if not _kvk_authorized():
+        return jsonify({'success': False, 'message': 'अनधिकृत प्रवेश'}), 403
+    data = request.get_json(silent=True) or {}
+    unit_tab = (data.get('unit_tab') or '').strip()
+    if unit_tab not in _KVK_PROD_TABS:
+        return jsonify({'success': False, 'message': 'चुकीचे unit'}), 400
+    g = _kvk_tab_guard(_KVK_PROD_TABS[unit_tab])
+    if g:
+        return g
+    product = (data.get('product_name') or '').strip()
+    try:
+        qty = float(data.get('qty') or 0)
+    except Exception:
+        qty = 0.0
+    if not product or qty <= 0:
+        return jsonify({'success': False, 'message': 'Product व योग्य प्रमाण भरा'}), 400
+    produced = db.session.query(db.func.coalesce(db.func.sum(KvkProductionBatch.output_qty), 0.0)).filter_by(
+        unit_tab=unit_tab, product_name=product).scalar() or 0.0
+    sent = db.session.query(db.func.coalesce(db.func.sum(KvkProdDispatch.qty), 0.0)).filter_by(
+        unit_tab=unit_tab, product_name=product).scalar() or 0.0
+    if qty > (produced - sent) + 1e-9:
+        return jsonify({'success': False,
+                        'message': f'फक्त {round(produced - sent, 2)} शिल्लक आहे — त्यापेक्षा जास्त पाठवता येणार नाही'}), 400
+    db.session.add(KvkProdDispatch(unit_tab=unit_tab, product_name=product, qty=qty))
+    db.session.commit()
+    return jsonify({'success': True, 'message': f'{qty} {product} सेल विभागाकडे पाठवले'})
 
 
 @app.route('/api/kvk/bills', methods=['GET', 'POST'])
