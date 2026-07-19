@@ -3363,45 +3363,6 @@
                                     <div class="tab-pane fade show active" id="kvk-unit-demo" role="tabpanel">
                                         <div class="card"><div class="card-header bg-primary text-white"><h6 class="mb-0"><i class="fas fa-eye me-2"></i>Demo Unit</h6></div>
                                         <div class="card-body">
-                                            <p class="text-muted mb-3"><i class="fas fa-boxes text-primary me-1"></i>स्टॉक व्यवस्थापन — सब युनिट व प्रॉडक्ट निवडा (Input विभागास ऑर्डर देण्यासाठी)</p>
-                                            <ul class="nav nav-pills mb-3" id="kvkDemoStockTabs" role="tablist">
-                                                <li class="nav-item"><button class="nav-link active" data-bs-toggle="pill" data-bs-target="#kvk-demo-consumable" type="button" role="tab"><i class="fas fa-box-open me-1"></i>Consumable Stock</button></li>
-                                                <li class="nav-item"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#kvk-demo-available" type="button" role="tab"><i class="fas fa-warehouse me-1"></i>Available Stock</button></li>
-                                            </ul>
-                                            <div class="tab-content">
-                                                <div class="tab-pane fade show active" id="kvk-demo-consumable" role="tabpanel">
-                                                    <div class="row g-3">
-                                                        <div class="col-md-5">
-                                                            <label class="form-label fw-bold" for="kvkDemoSubUnitCons">Select Name of Sub Unit</label>
-                                                            <select class="form-select" id="kvkDemoSubUnitCons">
-                                                                <option value="">-- Sub Unit निवडा --</option>
-                                                            </select>
-                                                        </div>
-                                                        <div class="col-md-5">
-                                                            <label class="form-label fw-bold" for="kvkDemoProductCons">Select Name of Product</label>
-                                                            <select class="form-select" id="kvkDemoProductCons" disabled>
-                                                                <option value="">-- आधी Sub Unit निवडा --</option>
-                                                            </select>
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                                <div class="tab-pane fade" id="kvk-demo-available" role="tabpanel">
-                                                    <div class="row g-3">
-                                                        <div class="col-md-5">
-                                                            <label class="form-label fw-bold" for="kvkDemoSubUnitAvail">Select Name of Sub Unit</label>
-                                                            <select class="form-select" id="kvkDemoSubUnitAvail">
-                                                                <option value="">-- Sub Unit निवडा --</option>
-                                                            </select>
-                                                        </div>
-                                                        <div class="col-md-5">
-                                                            <label class="form-label fw-bold" for="kvkDemoProductAvail">Select Name of Product</label>
-                                                            <select class="form-select" id="kvkDemoProductAvail" disabled>
-                                                                <option value="">-- आधी Sub Unit निवडा --</option>
-                                                            </select>
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                            </div>
                                             <script>
                                             (function(){
                                                 var KVK_DEMO_PRODUCTS = {
@@ -3441,8 +3402,6 @@
                                                         });
                                                     });
                                                 }
-                                                wireKvkDemoDropdowns('kvkDemoSubUnitCons','kvkDemoProductCons');
-                                                wireKvkDemoDropdowns('kvkDemoSubUnitAvail','kvkDemoProductAvail');
                                             })();
                                             </script>
                                             <div id="kvkProdSheet_demo" class="mt-4"></div>
