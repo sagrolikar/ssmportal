@@ -2191,12 +2191,40 @@
                                     <button class="btn btn-sm btn-outline-success" onclick="kvkHeadDashInit()"><i class="fas fa-sync-alt"></i></button>
                                 </div>
                             </div>
-                            <div id="kvkHeadDashRoot"><p class="text-muted">माहिती लोड होत आहे...</p></div>
+                            <div class="row g-0" style="min-height:560px;">
+                                <div class="col-auto" style="width:215px;background:#1b5e20;border-radius:10px 0 0 10px;">
+                                    <div class="p-2" id="khdSideNav">
+                                        <button class="khd-nav active" data-sec="overview"><i class="fas fa-tachometer-alt me-2"></i>डॅशबोर्ड</button>
+                                        <button class="khd-nav" data-sec="production"><i class="fas fa-industry me-2"></i>उत्पादन विभाग</button>
+                                        <button class="khd-nav" data-sec="raw"><i class="fas fa-seedling me-2"></i>रॉ मटेरियल स्टॉक</button>
+                                        <button class="khd-nav" data-sec="store"><i class="fas fa-warehouse me-2"></i>स्टोअर हाऊस</button>
+                                        <button class="khd-nav" data-sec="sales"><i class="fas fa-cash-register me-2"></i>विक्री विभाग</button>
+                                        <button class="khd-nav" data-sec="units"><i class="fas fa-sitemap me-2"></i>विभागनिहाय कामगिरी</button>
+                                        <button class="khd-nav" data-sec="alerts"><i class="fas fa-bell me-2"></i>अलर्ट / सूचना</button>
+                                        <button class="khd-nav" data-sec="recent"><i class="fas fa-history me-2"></i>अलीकडील हालचाली</button>
+                                        <div class="mt-3 p-2 rounded" style="background:#2e7d32;color:#fff;font-size:12px;" id="khdSideAlerts">
+                                            <div class="fw-bold mb-1"><i class="fas fa-exclamation-circle me-1"></i>महत्त्वाच्या सूचना</div>
+                                            <div id="khdSideAlertBody">-</div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col" style="background:#f4f8f4;border-radius:0 10px 10px 0;">
+                                    <div class="p-3" id="kvkHeadDashRoot"><p class="text-muted">माहिती लोड होत आहे...</p></div>
+                                </div>
+                            </div>
+                            <style>
+                            .khd-nav{display:block;width:100%;text-align:left;border:0;background:transparent;color:#e8f5e9;padding:8px 10px;border-radius:6px;font-size:13.5px;margin-bottom:2px;}
+                            .khd-nav:hover{background:#2e7d32;color:#fff;}
+                            .khd-nav.active{background:#66bb6a;color:#0d3311;font-weight:bold;}
+                            .khd-sec{display:none;}
+                            .khd-sec.show{display:block;}
+                            </style>
                             <script>
                             (function(){
                                 function E(t){ return String(t==null?'':t).split('&').join('&amp;').split('<').join('&lt;').split('>').join('&gt;').split('"').join('&quot;'); }
                                 function N(v){ var n=parseFloat(v); return isNaN(n)?0:n; }
                                 function F(n){ return (Math.round(N(n)*100)/100).toLocaleString('en-IN'); }
+                                var cur='overview';
                                 window.kvkHeadDashInit = function(){
                                     var per = (document.getElementById('khdPeriod')||{}).value || 'month';
                                     fetch('/api/kvk/head-dashboard?period='+per).then(function(r){return r.json();}).then(function(j){
@@ -2204,54 +2232,98 @@
                                         if(!j.success){ root.innerHTML='<div class="alert alert-warning">'+E(j.message||'एडमिन tab लॉगिन आवश्यक')+'</div>'; return; }
                                         var c=j.cards;
                                         var perLbl = j.period==='all'?'एकूण':'या महिन्यात';
-                                        var topCards=[
-                                            ['एकूण उत्पादन ('+perLbl+')', F(c.total_production)+' लिटर/किलो', '#e8f5e9', 'fa-industry'],
-                                            ['उत्पादन खर्च ('+perLbl+')', '₹ '+F(c.production_cost), '#f1f8e9', 'fa-coins'],
-                                            ['रॉ मटेरियल स्टॉक मूल्य', '₹ '+F(c.raw_stock_value), '#e3f2fd', 'fa-seedling'],
-                                            ['स्टोअर हाऊस एकूण स्टॉक मूल्य', '₹ '+F(c.store_total_value), '#fff8e1', 'fa-warehouse'],
-                                            ['विक्रीसाठी रेडी उत्पादने', F(c.ready_qty)+' ('+c.ready_types+' प्रकार)', '#fce4ec', 'fa-box-open'],
-                                            ['एकूण विक्री ('+perLbl+')', F(c.sold_qty)+' • ₹ '+F(c.sale_total), '#ede7f6', 'fa-shopping-cart']
-                                        ];
-                                        var html='<div class="row g-2 mb-3">'+topCards.map(function(t){
-                                            return '<div class="col-6 col-md-4 col-lg-2"><div class="border rounded p-2 h-100 text-center" style="background:'+t[2]+';"><i class="fas '+t[3]+' text-success"></i><div class="small">'+t[0]+'</div><div class="fw-bold">'+t[1]+'</div></div></div>';
-                                        }).join('')+'</div>';
-                                        html+='<div class="row g-3 mb-3">';
-                                        html+='<div class="col-lg-6"><div class="border rounded p-2 h-100"><div class="fw-bold small mb-1" style="color:#1b5e20;">1. उत्पादन विभाग — उत्पादन स्थिती ('+perLbl+')</div>'+
-                                            '<div class="table-responsive" style="max-height:260px;overflow:auto;"><table class="table table-sm table-bordered mb-0"><thead class="table-success"><tr><th>उत्पादनाचे नाव</th><th>विभाग / युनिट</th><th>एकक</th><th class="text-end">तयार झालेले प्रमाण</th><th class="text-end">उत्पादन खर्च ₹</th><th class="text-end">बॅचेस</th></tr></thead><tbody>'+
+                                        function cardsHtml(){
+                                            var topCards=[
+                                                ['एकूण उत्पादन ('+perLbl+')', F(c.total_production)+' लिटर/किलो', '#e8f5e9', 'fa-industry'],
+                                                ['उत्पादन खर्च ('+perLbl+')', '₹ '+F(c.production_cost), '#f1f8e9', 'fa-coins'],
+                                                ['रॉ मटेरियल स्टॉक मूल्य', '₹ '+F(c.raw_stock_value), '#e3f2fd', 'fa-seedling'],
+                                                ['स्टोअर हाऊस एकूण स्टॉक मूल्य', '₹ '+F(c.store_total_value), '#fff8e1', 'fa-warehouse'],
+                                                ['विक्रीसाठी रेडी उत्पादने', F(c.ready_qty)+' ('+c.ready_types+' प्रकार)', '#fce4ec', 'fa-box-open'],
+                                                ['एकूण विक्री ('+perLbl+')', F(c.sold_qty)+' • ₹ '+F(c.sale_total), '#ede7f6', 'fa-shopping-cart']
+                                            ];
+                                            return '<div class="row g-2 mb-3">'+topCards.map(function(t){
+                                                return '<div class="col-6 col-md-4 col-lg-2"><div class="border rounded p-2 h-100 text-center bg-white" style="background:'+t[2]+' !important;"><i class="fas '+t[3]+' text-success"></i><div class="small">'+t[0]+'</div><div class="fw-bold">'+t[1]+'</div></div></div>';
+                                            }).join('')+'</div>';
+                                        }
+                                        function prodHtml(){
+                                            return '<div class="border rounded p-2 bg-white mb-3"><div class="fw-bold small mb-1" style="color:#1b5e20;">उत्पादन विभाग — उत्पादन स्थिती ('+perLbl+')</div>'+
+                                            '<div class="table-responsive" style="max-height:320px;overflow:auto;"><table class="table table-sm table-bordered mb-0"><thead class="table-success"><tr><th>उत्पादनाचे नाव</th><th>विभाग / युनिट</th><th>एकक</th><th class="text-end">तयार झालेले प्रमाण</th><th class="text-end">उत्पादन खर्च ₹</th><th class="text-end">बॅचेस</th></tr></thead><tbody>'+
                                             (j.production.map(function(pd){ return '<tr><td>'+E(pd.name)+'</td><td class="small">'+E(pd.unit_tab)+' — '+E(pd.sub_unit)+'</td><td>'+E(pd.unit)+'</td><td class="text-end">'+F(pd.qty)+'</td><td class="text-end">'+F(pd.cost)+'</td><td class="text-end">'+pd.batches+'</td></tr>'; }).join('') || '<tr><td colspan="6" class="text-center text-muted">नोंदी नाहीत</td></tr>')+
-                                            '</tbody></table></div></div></div>';
-                                        html+='<div class="col-lg-6"><div class="border rounded p-2 h-100"><div class="fw-bold small mb-1" style="color:#1b5e20;">2. रॉ मटेरियल स्टॉक स्थिती (टॉप 10)</div>'+
-                                            '<div class="table-responsive" style="max-height:260px;overflow:auto;"><table class="table table-sm table-bordered mb-0"><thead class="table-primary"><tr><th>साहित्याचे नाव</th><th class="text-end">उपलब्ध प्रमाण</th><th>एकक</th><th class="text-end">स्टॉक मूल्य ₹</th><th>स्थिती</th></tr></thead><tbody>'+
+                                            '</tbody></table></div></div>';
+                                        }
+                                        function rawHtml(){
+                                            return '<div class="border rounded p-2 bg-white mb-3"><div class="fw-bold small mb-1" style="color:#1b5e20;">रॉ मटेरियल स्टॉक स्थिती (टॉप 10)</div>'+
+                                            '<div class="table-responsive" style="max-height:320px;overflow:auto;"><table class="table table-sm table-bordered mb-0"><thead class="table-primary"><tr><th>साहित्याचे नाव</th><th class="text-end">उपलब्ध प्रमाण</th><th>एकक</th><th class="text-end">स्टॉक मूल्य ₹</th><th>स्थिती</th></tr></thead><tbody>'+
                                             (j.raw_stock.map(function(r){ var bad=r.status!=='पुरेसे'; return '<tr><td>'+E(r.name)+'</td><td class="text-end">'+F(r.qty)+'</td><td>'+E(r.unit)+'</td><td class="text-end">'+F(r.value)+'</td><td class="'+(bad?'text-danger fw-bold':'text-success')+'">'+E(r.status)+'</td></tr>'; }).join('') || '<tr><td colspan="5" class="text-center text-muted">नोंदी नाहीत</td></tr>')+
-                                            '</tbody></table></div></div></div>';
-                                        html+='</div><div class="row g-3 mb-3">';
-                                        html+='<div class="col-lg-5"><div class="border rounded p-2 h-100"><div class="fw-bold small mb-1" style="color:#4a148c;">3. उत्पादन रेडी — विक्रीसाठी उपलब्ध साहित्य</div>'+
-                                            '<div class="table-responsive" style="max-height:220px;overflow:auto;"><table class="table table-sm table-bordered mb-0"><thead style="background:#ede7f6;"><tr><th>उत्पादन</th><th class="text-end">उपलब्ध</th><th>एकक</th><th class="text-end">विक्री दर ₹</th><th class="text-end">स्टॉक मूल्य ₹</th></tr></thead><tbody>'+
+                                            '</tbody></table></div></div>';
+                                        }
+                                        function storeHtml(){
+                                            return '<div class="border rounded p-2 bg-white mb-3"><div class="fw-bold small mb-1" style="color:#1b5e20;">स्टोअर हाऊस स्थिती</div>'+
+                                            '<table class="table table-sm w-auto mb-2"><tr><td>रॉ मटेरियल मूल्य</td><td class="text-end fw-bold">₹ '+F(c.raw_stock_value)+'</td></tr>'+
+                                            '<tr><td>तयार उत्पादने मूल्य</td><td class="text-end fw-bold">₹ '+F(c.store_total_value-c.raw_stock_value)+'</td></tr>'+
+                                            '<tr class="table-success"><td>एकूण स्टॉक मूल्य</td><td class="text-end fw-bold">₹ '+F(c.store_total_value)+'</td></tr></table>'+
+                                            '<div class="fw-bold small mb-1" style="color:#4a148c;">उत्पादन रेडी — विक्रीसाठी उपलब्ध साहित्य</div>'+
+                                            '<div class="table-responsive" style="max-height:260px;overflow:auto;"><table class="table table-sm table-bordered mb-0"><thead style="background:#ede7f6;"><tr><th>उत्पादन</th><th class="text-end">उपलब्ध</th><th>एकक</th><th class="text-end">विक्री दर ₹</th><th class="text-end">स्टॉक मूल्य ₹</th></tr></thead><tbody>'+
                                             (j.ready_for_sale.map(function(r){ return '<tr><td>'+E(r.name)+'</td><td class="text-end">'+F(r.qty)+'</td><td>'+E(r.unit)+'</td><td class="text-end">'+F(r.sale_rate)+'</td><td class="text-end">'+F(r.qty*r.sale_rate)+'</td></tr>'; }).join('') || '<tr><td colspan="5" class="text-center text-muted">उपलब्ध नाहीत</td></tr>')+
-                                            '</tbody></table></div></div></div>';
-                                        html+='<div class="col-lg-3"><div class="border rounded p-2 h-100"><div class="fw-bold small mb-1" style="color:#1b5e20;">4. विक्री विभाग ('+perLbl+')</div>'+
-                                            '<table class="table table-sm mb-2"><tr><td>विक्री रक्कम</td><td class="text-end fw-bold">₹ '+F(c.sale_total)+'</td></tr>'+
+                                            '</tbody></table></div></div>';
+                                        }
+                                        function salesHtml(){
+                                            return '<div class="border rounded p-2 bg-white mb-3" style="max-width:420px;"><div class="fw-bold small mb-1" style="color:#1b5e20;">विक्री विभाग ('+perLbl+')</div>'+
+                                            '<table class="table table-sm mb-0"><tr><td>विक्री रक्कम</td><td class="text-end fw-bold">₹ '+F(c.sale_total)+'</td></tr>'+
                                             '<tr><td>ऑर्डर / बिल संख्या</td><td class="text-end fw-bold">'+c.sale_bills+'</td></tr>'+
                                             '<tr><td>विकलेले प्रमाण</td><td class="text-end fw-bold">'+F(c.sold_qty)+'</td></tr>'+
-                                            '<tr><td>ग्राहक संख्या</td><td class="text-end fw-bold">'+c.customers+'</td></tr></table>'+
-                                            '<div class="fw-bold small mb-1" style="color:#b71c1c;">5. स्टॉक स्थिती अलर्ट</div>'+
-                                            '<table class="table table-sm mb-0"><tr><td>कमी स्टॉक (Critical)</td><td class="text-end text-danger fw-bold">'+c.alerts_critical+'</td></tr>'+
-                                            '<tr><td>कमी स्टॉक (Low)</td><td class="text-end text-warning fw-bold">'+c.alerts_low+'</td></tr>'+
-                                            '<tr><td>पुरेसा स्टॉक (OK)</td><td class="text-end text-success fw-bold">'+c.alerts_ok+'</td></tr></table></div></div>';
-                                        html+='<div class="col-lg-4"><div class="border rounded p-2 h-100"><div class="fw-bold small mb-1" style="color:#1b5e20;">6. अलीकडील हालचाली (Recent Activities)</div>'+
-                                            '<ul class="list-group list-group-flush small" style="max-height:260px;overflow:auto;">'+
-                                            (j.recent.map(function(a){ return '<li class="list-group-item py-1 px-2 d-flex justify-content-between"><span>'+E(a.text)+'</span><span class="text-muted ms-2" style="white-space:nowrap;">'+E(a.when)+'</span></li>'; }).join('') || '<li class="list-group-item text-muted">नोंदी नाहीत</li>')+
-                                            '</ul></div></div>';
-                                        html+='</div>';
-                                        html+='<div class="border rounded p-2"><div class="fw-bold small mb-1" style="color:#1b5e20;">7. विभागनिहाय एकूण उत्पादन ('+perLbl+')</div>'+
+                                            '<tr><td>ग्राहक संख्या</td><td class="text-end fw-bold">'+c.customers+'</td></tr></table></div>';
+                                        }
+                                        function unitsHtml(){
+                                            return '<div class="border rounded p-2 bg-white mb-3"><div class="fw-bold small mb-2" style="color:#1b5e20;">विभागनिहाय एकूण उत्पादन ('+perLbl+')</div>'+
                                             (j.production_by_unit.length ? j.production_by_unit.map(function(u){
                                                 var max = Math.max.apply(null, j.production_by_unit.map(function(x){return x.qty;})) || 1;
                                                 var w = Math.max(4, Math.round(u.qty/max*100));
                                                 return '<div class="d-flex align-items-center mb-1"><div class="small" style="width:220px;">'+E(u.unit)+'</div><div class="flex-grow-1"><div style="background:#66bb6a;height:18px;border-radius:4px;width:'+w+'%;min-width:30px;color:#fff;font-size:11px;padding-left:6px;line-height:18px;">'+F(u.qty)+' (खर्च ₹'+F(u.cost)+')</div></div></div>';
                                             }).join('') : '<span class="text-muted small">नोंदी नाहीत</span>')+'</div>';
-                                        root.innerHTML = html;
+                                        }
+                                        function alertsHtml(){
+                                            return '<div class="border rounded p-2 bg-white mb-3" style="max-width:420px;"><div class="fw-bold small mb-1" style="color:#b71c1c;">स्टॉक स्थिती अलर्ट</div>'+
+                                            '<table class="table table-sm mb-0"><tr><td>कमी स्टॉक (Critical)</td><td class="text-end text-danger fw-bold">'+c.alerts_critical+'</td><td class="text-danger">तातडीने खरेदीची गरज</td></tr>'+
+                                            '<tr><td>कमी स्टॉक (Low)</td><td class="text-end text-warning fw-bold">'+c.alerts_low+'</td><td class="text-warning">लवकर खरेदी करा</td></tr>'+
+                                            '<tr><td>पुरेसा स्टॉक (OK)</td><td class="text-end text-success fw-bold">'+c.alerts_ok+'</td><td class="text-success">सामान्य</td></tr></table></div>';
+                                        }
+                                        function recentHtml(){
+                                            return '<div class="border rounded p-2 bg-white mb-3"><div class="fw-bold small mb-1" style="color:#1b5e20;">अलीकडील हालचाली (Recent Activities)</div>'+
+                                            '<ul class="list-group list-group-flush small" style="max-height:340px;overflow:auto;">'+
+                                            (j.recent.map(function(a){ return '<li class="list-group-item py-1 px-2 d-flex justify-content-between"><span>'+E(a.text)+'</span><span class="text-muted ms-2" style="white-space:nowrap;">'+E(a.when)+'</span></li>'; }).join('') || '<li class="list-group-item text-muted">नोंदी नाहीत</li>')+
+                                            '</ul></div>';
+                                        }
+                                        var secs = {
+                                            overview: cardsHtml()+'<div class="row g-3"><div class="col-lg-7">'+prodHtml()+'</div><div class="col-lg-5">'+rawHtml()+'</div></div><div class="row g-3"><div class="col-lg-6">'+storeHtml()+'</div><div class="col-lg-6">'+salesHtml()+alertsHtml()+'</div></div>'+unitsHtml()+recentHtml(),
+                                            production: cardsHtml()+prodHtml()+unitsHtml(),
+                                            raw: rawHtml()+alertsHtml(),
+                                            store: storeHtml(),
+                                            sales: salesHtml()+recentHtml(),
+                                            units: unitsHtml(),
+                                            alerts: alertsHtml()+rawHtml(),
+                                            recent: recentHtml()
+                                        };
+                                        root.innerHTML = Object.keys(secs).map(function(k){
+                                            return '<div class="khd-sec'+(k===cur?' show':'')+'" data-sec="'+k+'">'+secs[k]+'</div>';
+                                        }).join('');
+                                        var sb=document.getElementById('khdSideAlertBody');
+                                        if(sb){
+                                            var msgs=[];
+                                            if(c.alerts_critical>0) msgs.push('• '+c.alerts_critical+' साहित्याचा स्टॉक कमी आहे');
+                                            if(c.alerts_low>0) msgs.push('• '+c.alerts_low+' साहित्य लवकर खरेदी करा');
+                                            if(c.ready_types>0) msgs.push('• '+c.ready_types+' उत्पादने विक्रीसाठी रेडी');
+                                            sb.innerHTML = msgs.length?msgs.join('<br>'):'सर्व स्थिती सामान्य आहे';
+                                        }
                                     }).catch(function(e){ console.error('head dash error', e); });
                                 };
+                                document.getElementById('khdSideNav').addEventListener('click', function(ev){
+                                    var b=ev.target.closest('.khd-nav');
+                                    if(!b) return;
+                                    cur=b.dataset.sec;
+                                    Array.prototype.forEach.call(document.querySelectorAll('#khdSideNav .khd-nav'), function(x){ x.classList.toggle('active', x===b); });
+                                    Array.prototype.forEach.call(document.querySelectorAll('#kvkHeadDashRoot .khd-sec'), function(d){ d.classList.toggle('show', d.dataset.sec===cur); });
+                                });
                                 var sel=document.getElementById('khdPeriod');
                                 if(sel) sel.addEventListener('change', function(){ kvkHeadDashInit(); });
                             })();
