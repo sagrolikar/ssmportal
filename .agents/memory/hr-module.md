@@ -135,3 +135,8 @@ HR tab exists in every department dashboard (3 sub-tabs: कर्मचार�
 - **Keep the `hr-pane-tabs` class on the `<ul>` and `nav-link` on each button** — `hrSwitchPane` relies on `btn.closest('ul').parentElement.querySelector('#pane')` (parent is now `.hr-shell`, still finds panes), and `hrDashGo` selects `#hrRootAdmin .hr-pane-tabs .nav-link`. Do NOT re-add `nav-pills` to this ul (its global CSS fights the sidebar styles).
 - Admin sidebar has 15 items + separator + existing Approval/Loan. Non-admin depts keep only Employee Mgmt / Salary / Attendance / Logout.
 - Several sidebar items (रिक्त पदे, रजा, सेवा पुस्तिका, प्रशिक्षण, कामगिरी, तक्रार, दस्तऐवज, सेटिंग्स) are honest "Coming soon" placeholder panes (via local `hrSoonCard()`), no backend yet. विभागनिहाय कर्मचारी + पे बिल व्यवस्थापन are real tables built from the existing `/api/hr/dashboard` aggregates. **Why:** building full backends for all 8 was out of scope; placeholders give the requested nav structure without fake data.
+
+## Bulk employee Excel upload
+- `/api/hr/employees/import-template` + `/api/hr/employees/import`: header row must EQUAL the 18-col HR_IMPORT_COLS exactly (trailing-empty cells trimmed, extra/missing cols → 400 "format data missing pls try" — exact message user-mandated, keep as-is).
+- Import bypasses the photo-mandatory rule of the create route (bulk files can't carry photos — deliberate); Aadhaar 12-digit+unique still enforced per row; non-admin dept forced (Department column ignored), rows go 'pending'; admin uploads use the Department column and are 'approved'.
+- Create form now ALSO carries optional employment/bank/salary fields (hrCre* ids) — the two-step split note in this file is superseded for these optional fields (user asked form to include all template fields).

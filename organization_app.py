@@ -27184,6 +27184,137 @@ def hr_create_employee():
         traceback.print_exc()
         return jsonify({'success': False, 'error': str(e)}), 500
 
+HR_IMPORT_COLS = ['Employee Name', 'Gender', 'DOB', 'Contact Number', 'Email Address',
+                  'Current Address', 'Unit/Location', 'Department', 'Designation',
+                  'Employment Type', 'Employment Status', 'Date of Joining (DOJ)',
+                  'Monthly Gross Salary', 'Bank Name', 'Account Number', 'IFSC Code',
+                  'Aadhaar Number', 'PAN Number']
+
+
+@app.route('/api/hr/employees/import-template', methods=['GET'])
+def hr_import_template():
+    """Download the employee bulk-upload Excel template (exact column format)."""
+    caller_dept, is_admin = _hr_caller_context()
+    if not (caller_dept or is_admin):
+        return jsonify({'success': False, 'error': 'अधिकृत प्रवेश नाही'}), 403
+    import io
+    from openpyxl import Workbook
+    from openpyxl.styles import Font, PatternFill
+    wb = Workbook()
+    ws = wb.active
+    ws.title = 'Employees'
+    ws.append(HR_IMPORT_COLS)
+    for c in ws[1]:
+        c.font = Font(bold=True, color='FFFFFF')
+        c.fill = PatternFill('solid', fgColor='1B5E20')
+    ws.append(['Ramesh Patil', 'Male', '1990-05-21', '9876543210', 'ramesh@example.com',
+               'Sagroli, Nanded', 'Main Campus', caller_dept or 'SCSHS', 'Clerk', 'Full-Time',
+               'Active', '2020-06-01', 15000, 'SBI', '12345678901', 'SBIN0000123',
+               '123456789012', 'ABCDE1234F'])
+    for i, w in enumerate([22, 10, 12, 14, 24, 26, 16, 12, 16, 16, 16, 18, 18, 16, 18, 14, 16, 14], 1):
+        ws.column_dimensions[ws.cell(row=1, column=i).column_letter].width = w
+    buf = io.BytesIO()
+    wb.save(buf)
+    buf.seek(0)
+    return send_file(buf, as_attachment=True, download_name='employee_upload_template.xlsx',
+                     mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+
+
+@app.route('/api/hr/employees/import', methods=['POST'])
+def hr_import_employees():
+    """Bulk-create employees from the Excel template. Header must match HR_IMPORT_COLS
+    exactly, else the upload is rejected. Dept rows go 'pending' for Central HR approval."""
+    try:
+        caller_dept, is_admin = _hr_caller_context()
+        if not (caller_dept or is_admin):
+            return jsonify({'success': False, 'error': 'अधिकृत प्रवेश नाही'}), 403
+        f = request.files.get('file')
+        if not f or not f.filename:
+            return jsonify({'success': False, 'error': 'Excel फाईल निवडा'}), 400
+        if not f.filename.lower().endswith(('.xlsx', '.xlsm')):
+            return jsonify({'success': False, 'error': 'फक्त .xlsx फाईल चालेल'}), 400
+        from openpyxl import load_workbook
+        try:
+            wb = load_workbook(f, data_only=True)
+        except Exception:
+            return jsonify({'success': False, 'error': 'format data missing pls try'}), 400
+        ws = wb.active
+        header = [str(c.value).strip() if c.value is not None else '' for c in ws[1]]
+        while header and header[-1] == '':
+            header.pop()
+        if header != HR_IMPORT_COLS:
+            return jsonify({'success': False, 'error': 'format data missing pls try'}), 400
+
+        def cell(row, idx):
+            v = row[idx] if idx < len(row) else None
+            if v is None:
+                return ''
+            if hasattr(v, 'strftime'):
+                return v.strftime('%Y-%m-%d')
+            return str(v).strip()
+
+        created, errors = [], []
+        seen_aadhaar = set()
+        for rn, row in enumerate(ws.iter_rows(min_row=2, values_only=True), start=2):
+            vals = [cell(row, i) for i in range(len(HR_IMPORT_COLS))]
+            if not any(vals):
+                continue
+            (name, gender, dob, contact, email, address, unit_loc, dept_col, desig,
+             emp_type, emp_status, doj, gross, bank, acct, ifsc, aadhaar, pan) = vals
+            # sample row from the template is ignored silently
+            if aadhaar == '123456789012' and name == 'Ramesh Patil':
+                continue
+            if not name:
+                errors.append(f'ओळ {rn}: नाव नाही')
+                continue
+            aadhaar = re.sub(r'\D', '', aadhaar)
+            if not re.fullmatch(r'\d{12}', aadhaar):
+                errors.append(f'ओळ {rn} ({name}): आधार क्रमांक १२ अंकी हवा')
+                continue
+            if aadhaar in seen_aadhaar:
+                errors.append(f'ओळ {rn} ({name}): फाईलमध्ये आधार पुन्हा आला आहे')
+                continue
+            seen_aadhaar.add(aadhaar)
+            if Employee.query.filter(Employee.aadhaar_number == aadhaar).first():
+                errors.append(f'ओळ {rn} ({name}): हा आधार क्रमांक आधीच नोंदवला आहे')
+                continue
+            department = dept_col if (is_admin and dept_col) else (caller_dept or dept_col)
+            if not department:
+                errors.append(f'ओळ {rn} ({name}): विभाग नाही')
+                continue
+            prefix = re.sub(r'[^A-Za-z0-9]', '', department).upper() or 'EMP'
+
+            def numf(v):
+                try:
+                    return float(str(v).replace(',', ''))
+                except Exception:
+                    return 0
+            emp = Employee(
+                emp_id=f"{prefix}{aadhaar}", employee_name=name, gender=gender, dob=dob,
+                contact_number=re.sub(r'\D', '', contact)[:10], email=email,
+                current_address=address, unit_location=unit_loc, department=department,
+                designation=desig, employment_type=emp_type,
+                employment_status=emp_status or 'Active', date_of_joining=doj,
+                monthly_gross_salary=numf(gross), bank_name=bank, account_number=acct,
+                ifsc_code=ifsc, aadhaar_number=aadhaar, pan=pan,
+                approval_status=('approved' if is_admin else 'pending'))
+            db.session.add(emp)
+            created.append(name)
+        if created:
+            db.session.commit()
+        else:
+            db.session.rollback()
+        msg = f'{len(created)} कर्मचारी नोंदवले'
+        if not is_admin and created:
+            msg += ' — मंजुरीसाठी Central HR कडे पाठवले (प्रोसेसिंग)'
+        return jsonify({'success': True, 'created': len(created), 'errors': errors, 'message': msg})
+    except Exception as e:
+        db.session.rollback()
+        import traceback
+        traceback.print_exc()
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
 @app.route('/api/hr/employees', methods=['GET'])
 def hr_list_employees():
     """List employees. department param filters; 'ALL'/empty returns all (admin master view)."""

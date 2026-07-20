@@ -17499,7 +17499,7 @@
                 <!-- PROFILE -->
                 <div class="tab-pane fade ${isAdmin ? '' : 'show active'}" id="hrProfilePane" role="tabpanel">
                     ${adminFilterHtml}
-                    <button class="btn btn-primary mb-3" onclick="hrToggle('hrFormBox')" style="background:linear-gradient(135deg,#667eea,#764ba2);border:none;box-shadow:0 4px 12px rgba(102,126,234,0.4);"><i class="fas fa-user-plus me-1"></i>नवीन कर्मचारी नोंदवा / Add Employee</button>
+                    <button class="btn btn-primary mb-3 me-2" onclick="hrToggle('hrFormBox')" style="background:linear-gradient(135deg,#667eea,#764ba2);border:none;box-shadow:0 4px 12px rgba(102,126,234,0.4);"><i class="fas fa-user-plus me-1"></i>नवीन कर्मचारी नोंदवा / Add Employee</button><button class="btn btn-success mb-3 me-2" onclick="document.getElementById('hrExcelFile').click()" style="background:linear-gradient(135deg,#11998e,#38ef7d);border:none;box-shadow:0 4px 12px rgba(17,153,142,0.4);"><i class="fas fa-file-excel me-1"></i>Excel अपलोड / Upload Excel</button><button class="btn btn-outline-success mb-3" onclick="hrDownloadImportTemplate()"><i class="fas fa-download me-1"></i>टेम्प्लेट डाउनलोड / Template</button><input type="file" id="hrExcelFile" accept=".xlsx" style="display:none;" onchange="hrUploadEmployeeExcel(this)">
                     <div id="hrFormBox" class="mb-4" style="display:none;border-radius:14px;overflow:hidden;box-shadow:0 10px 30px rgba(0,0,0,0.12);border:1px solid #e3e8f0;">
                         <div style="background:linear-gradient(135deg,#667eea 0%,#764ba2 100%);color:#fff;padding:14px 20px;">
                             <h5 class="mb-0"><i class="fas fa-id-card-alt me-2"></i>कर्मचारी नोंदणी फॉर्म / Employee Registration Form</h5>
@@ -17530,7 +17530,23 @@
                             <div class="row">
                                 <div class="col-md-12"><div class="mb-3"><label class="form-label fw-semibold">सध्याचा पत्ता / Current Address *</label><textarea class="form-control" id="hrAddress" rows="2"></textarea></div></div>
                             </div>
-                            <div class="alert alert-info py-2 mb-2" style="font-size:13px;"><i class="fas fa-info-circle me-1"></i>नोकरी माहिती, बँक व पगार माहिती <strong>पगार व्यवस्थापन</strong> टॅबमध्ये भरा / Fill Employment, Bank &amp; Salary details in the <strong>Salary Management</strong> tab.</div>
+                            <div class="hr-sec-head" style="display:flex;align-items:center;gap:8px;margin:6px 0 14px;padding:8px 12px;border-left:5px solid #11998e;background:#e7f7f4;border-radius:6px;"><i class="fas fa-briefcase" style="color:#11998e;"></i><strong style="color:#0c7268;">नोकरी माहिती / Employment Information</strong></div>
+                            <div class="row">
+                                <div class="col-md-4"><div class="mb-3"><label class="form-label fw-semibold">युनिट / स्थान / Unit / Location</label><input type="text" class="form-control" id="hrCreUnit"></div></div>
+                                <div class="col-md-4"><div class="mb-3"><label class="form-label fw-semibold">पदनाम / Designation</label><input type="text" class="form-control" id="hrCreDesignation"></div></div>
+                                <div class="col-md-4"><div class="mb-3"><label class="form-label fw-semibold">नोकरीचा प्रकार / Employment Type</label><select class="form-control" id="hrCreEmpType"><option value="">निवडा / Select</option><option value="Institutional">संस्था अंतर्गत कर्मचारी / Institutional</option><option value="Government Aided">शासन अनुदानित / Gov. Aided</option><option value="Project">प्रोजेक्ट / Project</option><option value="Contract">कंत्राटी / Contract</option><option value="Full-Time">पूर्ण वेळ / Full-Time</option><option value="Part-Time">पार्ट टाइम / Part-Time</option></select></div></div>
+                                <div class="col-md-4"><div class="mb-3"><label class="form-label fw-semibold">स्थिती / Employment Status</label><select class="form-control" id="hrCreEmpStatus"><option value="Active">सक्रिय / Active</option><option value="Inactive">निष्क्रिय / Inactive</option></select></div></div>
+                                <div class="col-md-4"><div class="mb-3"><label class="form-label fw-semibold">रुजू दिनांक / Date of Joining (DOJ)</label><input type="date" class="form-control" id="hrCreDoj"></div></div>
+                                <div class="col-md-4"><div class="mb-3"><label class="form-label fw-semibold">मासिक एकूण पगार (रु.) / Monthly Gross Salary</label><input type="number" class="form-control" id="hrCreSalary"></div></div>
+                            </div>
+                            <div class="hr-sec-head" style="display:flex;align-items:center;gap:8px;margin:6px 0 14px;padding:8px 12px;border-left:5px solid #f5576c;background:#fdeef1;border-radius:6px;"><i class="fas fa-university" style="color:#f5576c;"></i><strong style="color:#c2334d;">बँक व ओळख / Bank &amp; Identity</strong></div>
+                            <div class="row">
+                                <div class="col-md-4"><div class="mb-3"><label class="form-label fw-semibold">बँकेचे नाव / Bank Name</label><input type="text" class="form-control" id="hrCreBank"></div></div>
+                                <div class="col-md-4"><div class="mb-3"><label class="form-label fw-semibold">खाते क्रमांक / Account Number</label><input type="text" class="form-control" id="hrCreAccount"></div></div>
+                                <div class="col-md-4"><div class="mb-3"><label class="form-label fw-semibold">IFSC कोड / IFSC Code</label><input type="text" class="form-control" id="hrCreIfsc" style="text-transform:uppercase;"></div></div>
+                                <div class="col-md-4"><div class="mb-3"><label class="form-label fw-semibold">PAN क्रमांक / PAN Number</label><input type="text" class="form-control" id="hrCrePan" maxlength="10" style="text-transform:uppercase;"></div></div>
+                            </div>
+                            <div class="alert alert-info py-2 mb-2" style="font-size:13px;"><i class="fas fa-info-circle me-1"></i>पगाराचे सविस्तर घटक (HRA/CA/MA इ.) <strong>पगार व्यवस्थापन</strong> टॅबमध्ये भरता येतात / Detailed salary structure can be edited in the <strong>Salary Management</strong> tab.</div>
                             ${!isAdmin ? `
                             <div class="mb-2">
                                <button type="button" class="btn btn-outline-primary btn-sm" onclick="hrToggle('hrCustomFieldBox')"><i class="fas fa-cog me-1"></i>अतिरिक्त field जोडा / Add extra field</button>
@@ -18632,12 +18648,42 @@
             fd.append('aadhaar_number', aadhaar);
             const _ret=document.getElementById('hrRetire');
             if(_ret && _ret.value) fd.append('date_of_leaving', _ret.value);
+            const _gv=id=>{const el=document.getElementById(id);return el?(el.value||'').trim():'';};
+            fd.append('unit_location', _gv('hrCreUnit'));
+            fd.append('designation', _gv('hrCreDesignation'));
+            fd.append('employment_type', _gv('hrCreEmpType'));
+            fd.append('employment_status', _gv('hrCreEmpStatus')||'Active');
+            fd.append('date_of_joining', _gv('hrCreDoj'));
+            fd.append('monthly_gross_salary', _gv('hrCreSalary'));
+            fd.append('bank_name', _gv('hrCreBank'));
+            fd.append('account_number', _gv('hrCreAccount'));
+            fd.append('ifsc_code', _gv('hrCreIfsc').toUpperCase());
+            fd.append('pan', _gv('hrCrePan').toUpperCase());
             document.querySelectorAll('.hr-custom-input').forEach(inp=>{ fd.append('custom_'+inp.dataset.key, inp.value); });
             if(photo.files && photo.files[0]) fd.append('photo', photo.files[0]);
             fetch('/api/hr/employee/create',{method:'POST',body:fd}).then(r=>r.json()).then(d=>{
                 if(d.success){ alert('कर्मचारी नोंदवला! Emp ID: '+d.emp_id); document.getElementById('hrEmployeeForm').reset(); document.getElementById('hrPhotoPreview').src=''; hrToggle('hrFormBox'); hrLoadEmployees(); }
                 else alert(d.error||'त्रुटी');
             }).catch(()=>alert('सेव्ह करता आले नाही'));
+        };
+
+        // ---------- Excel bulk upload ----------
+        window.hrDownloadImportTemplate = function(){
+            window.location = '/api/hr/employees/import-template';
+        };
+        window.hrUploadEmployeeExcel = function(input){
+            if(!input || !input.files || !input.files[0]) return;
+            const f=input.files[0];
+            const fd=new FormData();
+            fd.append('file', f);
+            fetch('/api/hr/employees/import',{method:'POST',body:fd}).then(r=>r.json()).then(d=>{
+                input.value='';
+                if(!d.success){ alert(d.error||'त्रुटी'); return; }
+                let msg=d.message||(d.created+' कर्मचारी नोंदवले');
+                if(d.errors && d.errors.length){ msg+='\n\nत्रुटी:\n'+d.errors.join('\n'); }
+                alert(msg);
+                hrLoadEmployees();
+            }).catch(()=>{ input.value=''; alert('अपलोड करता आले नाही'); });
         };
 
         // ---------- report ----------
