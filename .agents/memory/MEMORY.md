@@ -13,3 +13,4 @@
 - [SANTHA tab white-gap](santha-tab-gap.md) — switch fn deactivates panes via non-existent #santhaTabContent/#santhaSubTabs (no-op) so admin-info pane never hides; 80vh forced empty box was the gap. Safe fix: min-height:auto. Deeper fix touches tab JS (needs OK).
 - [Students display order](students-display-order.md) — students page shows list sorted by name but JSON keeps upload order; edit/delete must map display→storage index via shared helper.
 - [KVK nested tabs must be pills](kvk-sell-billing.md) — a global initializeTabAuthentication hijacks ALL data-bs-toggle="tab" buttons and hides every pane on click; nested/sub tabs must use data-bs-toggle="pill".
+- [Library Excel upload](library-excel-upload.md) — books live in localStorage; backend only parses xlsx; dashboard template has DUPLICATE JS fn copies — edit the LAST one, verify diff --stat.

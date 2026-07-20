@@ -8564,7 +8564,7 @@
                                                                     <div class="col-md-6">
                                                                         <label class="form-label">पुस्तक यादी Excel Upload करा</label>
                                                                         <input type="file" class="form-control" id="bookExcelFile" accept=".xlsx,.xls" onchange="uploadBooksExcel()">
-                                                                        <small class="text-muted">Headers: पुस्तकाचे नाव, लेखक, विषय, ISBN, प्रकाशक, संख्या, किंमत</small>
+                                                                        <small class="text-muted">Headers: BOOK-NO, SECTION, TITLE, AUTHOR, PUBLISHERS, COST, SOURCE, BILL-NO, BILL-DATE, VENDOR, ISBN, PHYSICAL LOCATION, LANGUAGE, REMARKS (Template प्रमाणे)</small>
                                                                     </div>
                                                                     <div class="col-md-6">
                                                                         <label class="form-label">Template आणि Reports</label>
@@ -39249,155 +39249,77 @@ Check browser console for detailed logs.`);
         function uploadBooksExcel() {
             const fileInput = document.getElementById('bookExcelFile');
             const file = fileInput.files[0];
-            
-            if (!file) {
-                alert('कृपया Excel फाइल निवडा!');
+            if (!file) { alert('कृपया Excel फाइल निवडा!'); return; }
+            if (!file.name.match(/\.(xlsx|xlsm)$/i)) {
+                alert('कृपया फक्त Excel फाइल (.xlsx) upload करा!');
+                fileInput.value = '';
                 return;
             }
-            
-            if (!file.name.match(/\.(xlsx|xls)$/)) {
-                alert('कृपया फक्त Excel फाइल (.xlsx, .xls) upload करा!');
-                return;
-            }
-            
-            // Show upload progress
-            const progressHtml = '<div class="alert alert-info py-2"><i class="fas fa-spinner fa-spin"></i> Excel फाइल upload होत आहे...</div>';
+            const progressHtml = '<div class="alert alert-info py-2 lib-upload-progress"><i class="fas fa-spinner fa-spin"></i> Excel फाइल upload होत आहे...</div>';
             document.querySelector('#library-content').insertAdjacentHTML('afterbegin', progressHtml);
-            
-            // Simulate file processing
-            setTimeout(() => {
-                try {
-                    const existingBooks = JSON.parse(localStorage.getItem('scssv_library_books') || '[]');
-                    
-                    // Demo uploaded books simulation
-                    const uploadedBooks = [
-                        {
-                            id: Date.now() + 1,
-                            title: "सामाजिक शास्त्र",
-                            author: "डॉ. मंगेश कुलकर्णी",
-                            subject: "सामाजिक शास्त्र",
-                            isbn: "978-81-678-9012-3",
-                            publisher: "समाज प्रकाशन",
-                            quantity: 20,
-                            available: 20,
-                            price: 160,
-                            status: "available"
-                        },
-                        {
-                            id: Date.now() + 2,
-                            title: "कला आणि संस्कृती",
-                            author: "सुश्री अनिता राव",
-                            subject: "कला",
-                            isbn: "978-81-789-0123-4",
-                            publisher: "कला प्रकाशन",
-                            quantity: 15,
-                            available: 15,
-                            price: 140,
-                            status: "available"
-                        }
-                    ];
-                    
-                    const allBooks = [...existingBooks, ...uploadedBooks];
-                    localStorage.setItem('scssv_library_books', JSON.stringify(allBooks));
-                    
-                    // Remove progress message
-                    document.querySelector('.alert-info').remove();
-                    
-                    alert('✅ Excel फाइल यशस्वीरित्या upload झाली!\n\n' + 
-                          '• ' + uploadedBooks.length + ' नवीन पुस्तके जोडली गेली\n' +
-                          '• पुस्तकांची यादी update झाली\n' +
-                          '• सर्व पुस्तकांची यादी पहाण्यासाठी "सर्व पुस्तकांची यादी" बटन दाबा');
-                    
-                    updateLibraryStatistics();
+            const removeProgress = () => { const el = document.querySelector('.lib-upload-progress'); if (el) el.remove(); };
+            const fd = new FormData();
+            fd.append('file', file);
+            fetch('/api/library/parse-books-excel', { method: 'POST', body: fd })
+                .then(r => r.json())
+                .then(d => {
+                    removeProgress();
                     fileInput.value = '';
-                    
-                } catch (error) {
-                    document.querySelector('.alert-info').remove();
-                    alert('❌ Excel upload मध्ये त्रुटी!\n\nकृपया योग्य format मध्ये Excel फाइल तयार करा.');
-                }
-            }, 2000);
+                    if (!d.success) { alert('❌ ' + (d.error || 'Excel upload मध्ये त्रुटी!')); return; }
+                    if (!d.books || !d.books.length) { alert('फाईलमध्ये पुस्तकांची माहिती सापडली नाही!'); return; }
+                    const existingBooks = JSON.parse(localStorage.getItem('scssv_library_books') || '[]');
+                    const baseId = Date.now();
+                    const newBooks = d.books.map((b, idx) => Object.assign({ id: baseId + idx }, b));
+                    localStorage.setItem('scssv_library_books', JSON.stringify([...existingBooks, ...newBooks]));
+                    let msg = '✅ Excel फाइल यशस्वीरित्या upload झाली!\n\n• ' + newBooks.length + ' नवीन पुस्तके जोडली गेली';
+                    if (d.errors && d.errors.length) { msg += '\n\nत्रुटी:\n' + d.errors.join('\n'); }
+                    msg += '\n\nसर्व पुस्तके पहाण्यासाठी "सर्व पुस्तकांची यादी" बटन दाबा';
+                    alert(msg);
+                    updateLibraryStatistics();
+                })
+                .catch(() => { removeProgress(); fileInput.value = ''; alert('❌ Excel upload करता आले नाही!'); });
         }
         
         function downloadLibraryTemplate() {
-            const headers = ['पुस्तकाचे नाव', 'लेखक', 'विषय', 'ISBN', 'प्रकाशक', 'संख्या', 'किंमत'];
-            const sampleData = [
-                ['मराठी व्याकरण', 'डॉ. राम शर्मा', 'मराठी', '978-81-123-4567-8', 'सरस्वती प्रकाशन', 25, 150],
-                ['गणित प्रकाश', 'प्रो. सुनिता पाटील', 'गणित', '978-81-234-5678-9', 'ज्ञान प्रकाशन', 30, 200]
-            ];
-            
-            // Create CSV content with UTF-8 BOM for proper Marathi display
-            let csvContent = '\uFEFF'; // UTF-8 BOM
-            csvContent += headers.join(',') + '\n';
-            sampleData.forEach(row => {
-                csvContent += row.join(',') + '\n';
-            });
-            
-            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8' });
-            const link = document.createElement('a');
-            link.href = URL.createObjectURL(blob);
-            link.download = 'SCSSV_Library_Template.csv';
-            document.body.appendChild(link);
-            link.click();
-            document.body.removeChild(link);
-            
-            alert('✅ Library Template Download झाले!\n\n' +
-                  'Template मध्ये:\n' +
-                  '• योग्य headers आहेत\n' +
-                  '• Sample data आहे\n' +
-                  '• Marathi text support आहे\n\n' +
-                  'Template भरून upload करा!');
+            window.location = '/api/library/books-template';
         }
         
         function downloadAllBooksExcel() {
             const books = JSON.parse(localStorage.getItem('scssv_library_books') || '[]');
-            
             if (books.length === 0) {
                 alert('पुस्तकांची यादी रिकामी आहे!');
                 return;
             }
-            
-            const headers = ['क्र.', 'पुस्तकाचे नाव', 'लेखक', 'विषय', 'ISBN', 'प्रकाशक', 'एकूण संख्या', 'उपलब्ध', 'दिलेली', 'स्थिती', 'किंमत'];
-            
-            let csvContent = '\uFEFF'; // UTF-8 BOM
-            csvContent += headers.join(',') + '\n';
-            
-            books.forEach((book, index) => {
-                const issued = book.quantity - book.available;
-                const statusText = book.status === 'available' ? 'उपलब्ध' : 'दिलेली';
-                
-                const row = [
-                    index + 1,
-                    book.title,
-                    book.author,
-                    book.subject,
-                    book.isbn,
-                    book.publisher,
-                    book.quantity,
-                    book.available,
-                    issued,
-                    statusText,
-                    book.price
-                ];
-                csvContent += row.join(',') + '\n';
+            const headers = ['BOOK-NO/पुस्तक क्रमांक', 'SECTION/विषय', 'TITLE/पुस्तकाचे नाव',
+                'AUTHOR/लेखकाचे नाव', 'PUBLISHERS/प्रकाशक', 'COST IN ORIGINAL/किंमत (रु.)',
+                'SOURCE/पुस्तकाचे स्रोत', 'BILL-NO/बिल क्रमांक', 'BILL-DATE/बिलाची तारीख',
+                'VENDOR/विक्रेता', 'ISBN/ISBN', 'PHYSICAL LOCATION/भौतिक स्थान',
+                'LANGUAGE/भाषा', 'REMARKS/शेरा', 'एकूण', 'उपलब्ध', 'स्थिती'];
+            const csvCell = v => {
+                const t = (v === undefined || v === null) ? '' : String(v);
+                return /[",\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t;
+            };
+            let csvContent = '\uFEFF';
+            csvContent += headers.map(csvCell).join(',') + '\n';
+            books.forEach(book => {
+                const statusText = (book.available > 0) ? 'उपलब्ध' : 'दिलेली/संपलेली';
+                const row = [book.book_no || '', book.subject || '', book.title || '',
+                    book.author || '', book.publisher || '', book.price || 0,
+                    book.source || '', book.bill_no || '', book.bill_date || '',
+                    book.vendor || '', book.isbn || '', book.location || '',
+                    book.language || '', book.remarks || '',
+                    book.quantity, book.available, statusText];
+                csvContent += row.map(csvCell).join(',') + '\n';
             });
-            
             const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8' });
             const link = document.createElement('a');
             link.href = URL.createObjectURL(blob);
-            
             const today = new Date().toISOString().split('T')[0];
-            link.download = `SCSSV_Library_Complete_Report_${today}.csv`;
-            
+            link.download = `Library_Books_${today}.csv`;
             document.body.appendChild(link);
             link.click();
             document.body.removeChild(link);
-            
-            alert('✅ संपूर्ण ग्रंथालय अहवाल Download झाला!\n\n' +
-                  'Report मध्ये:\n' +
-                  '• ' + books.length + ' पुस्तकांची माहिती\n' +
-                  '• Color coding information\n' +
-                  '• Complete status details\n' +
-                  '• Proper Marathi encoding');
+            alert('✅ संपूर्ण ग्रंथालय अहवाल Download झाला! (' + books.length + ' पुस्तके)');
         }
         
         function showAllBooks() {
@@ -39426,10 +39348,15 @@ Check browser console for detailed logs.`);
                 '<thead class="table-dark">' +
                 '<tr>' +
                 '<th>क्र.</th>' +
+                '<th>पुस्तक क्र.</th>' +
                 '<th>पुस्तकाचे नाव</th>' +
                 '<th>लेखक</th>' +
                 '<th>विषय</th>' +
+                '<th>प्रकाशक</th>' +
+                '<th>किंमत</th>' +
                 '<th>ISBN</th>' +
+                '<th>भाषा</th>' +
+                '<th>स्थान</th>' +
                 '<th>एकूण</th>' +
                 '<th>उपलब्ध</th>' +
                 '<th>स्थिती</th>' +
@@ -39446,10 +39373,15 @@ Check browser console for detailed logs.`);
                 
                 tableHtml += `<tr class="${rowClass}">` +
                     `<td>${index + 1}</td>` +
+                    `<td>${book.book_no || '-'}</td>` +
                     `<td><strong>${book.title}</strong></td>` +
-                    `<td>${book.author}</td>` +
-                    `<td>${book.subject}</td>` +
-                    `<td>${book.isbn}</td>` +
+                    `<td>${book.author || ''}</td>` +
+                    `<td>${book.subject || ''}</td>` +
+                    `<td>${book.publisher || ''}</td>` +
+                    `<td>${book.price || 0}</td>` +
+                    `<td>${book.isbn || ''}</td>` +
+                    `<td>${book.language || '-'}</td>` +
+                    `<td>${book.location || '-'}</td>` +
                     `<td>${book.quantity}</td>` +
                     `<td>${book.available}</td>` +
                     `<td>${statusBadge}</td>` +

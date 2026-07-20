@@ -27191,6 +27191,95 @@ HR_IMPORT_COLS = ['Employee Name', 'Gender', 'DOB', 'Contact Number', 'Email Add
                   'Aadhaar Number', 'PAN Number']
 
 
+LIBRARY_IMPORT_COLS = ['BOOK-NO/पुस्तक क्रमांक', 'SECTION/विषय', 'TITLE/पुस्तकाचे नाव',
+                       'AUTHOR/लेखकाचे नाव', 'PUBLISHERS/प्रकाशक', 'COST IN ORIGINAL/किंमत (रु.)',
+                       'SOURCE/पुस्तकाचे स्रोत', 'BILL-NO/बिल क्रमांक', 'BILL-DATE/बिलाची तारीख',
+                       'VENDOR/विक्रेता', 'ISBN/ISBN', 'PHYSICAL LOCATION/भौतिक स्थान',
+                       'LANGUAGE/भाषा', 'REMARKS/शेरा']
+
+
+@app.route('/api/library/books-template', methods=['GET'])
+def library_books_template():
+    """Library book upload Excel template with the exact 14-column format."""
+    import io
+    from openpyxl import Workbook
+    from openpyxl.styles import Font, PatternFill
+    wb = Workbook()
+    ws = wb.active
+    ws.title = 'Books'
+    ws.append(LIBRARY_IMPORT_COLS)
+    for c in ws[1]:
+        c.font = Font(bold=True, color='FFFFFF')
+        c.fill = PatternFill('solid', fgColor='1B5E20')
+    ws.append(['1001', 'मराठी', 'मराठी व्याकरण', 'डॉ. राम शर्मा', 'सरस्वती प्रकाशन', 150,
+               'खरेदी', 'B-101', '2025-06-15', 'ज्ञान बुक डेपो', '978-81-123-4567-8',
+               'कपाट 1 - शेल्फ 2', 'मराठी', ''])
+    for i, w in enumerate([16, 14, 26, 22, 20, 18, 18, 14, 16, 18, 20, 20, 12, 16], 1):
+        ws.column_dimensions[ws.cell(row=1, column=i).column_letter].width = w
+    buf = io.BytesIO()
+    wb.save(buf)
+    buf.seek(0)
+    return send_file(buf, as_attachment=True, download_name='library_books_template.xlsx',
+                     mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+
+
+@app.route('/api/library/parse-books-excel', methods=['POST'])
+def library_parse_books_excel():
+    """Parse an uploaded library-books Excel (exact 14-column header) and return book rows."""
+    try:
+        f = request.files.get('file')
+        if not f or not f.filename:
+            return jsonify({'success': False, 'error': 'Excel फाईल निवडा'}), 400
+        if not f.filename.lower().endswith(('.xlsx', '.xlsm')):
+            return jsonify({'success': False, 'error': 'फक्त .xlsx फाईल चालेल'}), 400
+        from openpyxl import load_workbook
+        try:
+            wb = load_workbook(f, data_only=True)
+        except Exception:
+            return jsonify({'success': False, 'error': 'format data missing pls try'}), 400
+        ws = wb.active
+        header = [str(c.value).strip() if c.value is not None else '' for c in ws[1]]
+        while header and header[-1] == '':
+            header.pop()
+        if header != LIBRARY_IMPORT_COLS:
+            return jsonify({'success': False, 'error': 'format data missing pls try'}), 400
+
+        def cell(row, idx):
+            v = row[idx] if idx < len(row) else None
+            if v is None:
+                return ''
+            if hasattr(v, 'strftime'):
+                return v.strftime('%Y-%m-%d')
+            return str(v).strip()
+
+        books, errors = [], []
+        for rn, row in enumerate(ws.iter_rows(min_row=2, values_only=True), start=2):
+            vals = [cell(row, i) for i in range(len(LIBRARY_IMPORT_COLS))]
+            if not any(vals):
+                continue
+            (book_no, section, title, author, publishers, cost, source,
+             bill_no, bill_date, vendor, isbn, location, language, remarks) = vals
+            if not title:
+                errors.append(f'ओळ {rn}: पुस्तकाचे नाव नाही')
+                continue
+            try:
+                price = float(str(cost).replace(',', '')) if cost else 0
+            except Exception:
+                price = 0
+            books.append({
+                'book_no': book_no, 'subject': section, 'title': title, 'author': author,
+                'publisher': publishers, 'price': price, 'source': source,
+                'bill_no': bill_no, 'bill_date': bill_date, 'vendor': vendor,
+                'isbn': isbn, 'location': location, 'language': language,
+                'remarks': remarks, 'quantity': 1, 'available': 1, 'status': 'available',
+            })
+        return jsonify({'success': True, 'books': books, 'errors': errors})
+    except Exception as e:
+        import traceback
+        traceback.print_exc()
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
 @app.route('/api/hr/employees/import-template', methods=['GET'])
 def hr_import_template():
     """Download the employee bulk-upload Excel template (exact column format)."""
