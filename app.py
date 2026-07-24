@@ -12,7 +12,6 @@ from sqlalchemy.orm import DeclarativeBase
 from werkzeug.middleware.proxy_fix import ProxyFix
 from werkzeug.utils import secure_filename
 from datetime import datetime
-import weasyprint
 from flask import make_response
 from sms_service import send_receipt_sms, validate_mobile_number
 
@@ -1982,6 +1981,7 @@ def generate_pdf_report():
     )
     
     # Generate PDF
+    import weasyprint
     pdf = weasyprint.HTML(string=html).write_pdf()
     
     response = make_response(pdf)

@@ -1256,194 +1256,200 @@ def _apply_report_year_scope(execute_state):
         for _m in _YEAR_SCOPED_MODELS
     ])
 
-# Create database tables
-with app.app_context():
-    db.create_all()
-    # ── Migration: ensure _subject_unique_constraint includes 'department' ──────
-    # Old production DBs had the constraint without 'department', causing cross-school
-    # conflicts when two schools try to add the same subject name for the same class.
-    try:
-        from sqlalchemy import text
-        with db.engine.connect() as _conn:
-            # Check if constraint exists WITHOUT department by inspecting its columns
-            _chk = _conn.execute(text("""
-                SELECT COUNT(*) FROM information_schema.constraint_column_usage
-                WHERE constraint_name = '_subject_unique_constraint'
-                  AND column_name = 'department'
-                  AND table_name = 'subjects'
-            """)).scalar()
-            if _chk == 0:
-                # Constraint missing 'department' — drop and recreate
-                _conn.execute(text(
-                    "ALTER TABLE subjects DROP CONSTRAINT IF EXISTS _subject_unique_constraint"
-                ))
-                _conn.execute(text(
-                    "ALTER TABLE subjects ADD CONSTRAINT _subject_unique_constraint "
-                    "UNIQUE (name, standard, division, exam_type, department)"
-                ))
-                _conn.commit()
-                print("✅ subjects unique constraint migrated to include department")
-            else:
-                print("✅ subjects unique constraint already includes department")
-    except Exception as _mig_err:
-        print(f"⚠️  subjects constraint migration skipped: {_mig_err}")
-
-    # ── Migration: HR pay-bill salary structure + expanded deduction columns ──
-    # Additive only (nullable, default 0). Safe for existing data — no deletion.
-    try:
-        from sqlalchemy import text as _text
-        _hr_cols = {
-            'hr_employees': [
-                'basic_salary', 'sal_hra', 'sal_ca', 'sal_ma', 'sal_ea',
-                'employer_epf', 'admin_charges', 'incentives',
-            ],
-            'hr_monthly_deductions': [
-                'lic', 'micro_lic', 'staff_advance', 'sam_charges', 'ssm_mess',
-                'calender', 'general_donation', 'pt',
-            ],
-        }
-        with db.engine.connect() as _conn:
-            for _tbl, _cols in _hr_cols.items():
-                for _c in _cols:
-                    _conn.execute(_text(
-                        f"ALTER TABLE {_tbl} ADD COLUMN IF NOT EXISTS {_c} DOUBLE PRECISION DEFAULT 0"
-                    ))
-            _conn.execute(_text(
-                "ALTER TABLE hr_monthly_deductions ADD COLUMN IF NOT EXISTS extra_deductions TEXT"
-            ))
-            _conn.execute(_text(
-                "ALTER TABLE hr_employees ADD COLUMN IF NOT EXISTS sub_department VARCHAR(120)"
-            ))
-            _conn.execute(_text(
-                "ALTER TABLE hr_employees ADD COLUMN IF NOT EXISTS approval_status VARCHAR(20) DEFAULT 'approved'"
-            ))
-            # Existing employees stay visible/usable: any NULL approval_status → 'approved'.
-            _conn.execute(_text(
-                "UPDATE hr_employees SET approval_status='approved' WHERE approval_status IS NULL"
-            ))
-            # Department-scoped custom employee fields: NULL = global (Central HR), else the
-            # owning department. Existing fields keep NULL → stay global (backward compatible).
-            _conn.execute(_text(
-                "ALTER TABLE hr_custom_fields ADD COLUMN IF NOT EXISTS department VARCHAR(40)"
-            ))
-            # Emp ID is now DEPTCODE + 12-digit Aadhaar (e.g. SCSHS465486341105). Long
-            # department codes (VASTIGRUHA) need more than the original 20 chars, so widen
-            # the emp_id columns on every HR table that stores it (Postgres-only ALTER).
-            for _empid_tbl in ('hr_employees', 'hr_employee_attendance',
-                               'hr_monthly_deductions', 'hr_paybill_submissions'):
-                try:
-                    _conn.execute(_text(
-                        f"ALTER TABLE {_empid_tbl} ALTER COLUMN emp_id TYPE VARCHAR(32)"
-                    ))
-                except Exception as _empid_err:
-                    print(f"⚠️  emp_id widen skipped for {_empid_tbl}: {_empid_err}")
-            _conn.commit()
-        print("✅ HR pay-bill salary/deduction columns ensured")
-    except Exception as _hr_mig_err:
-        print(f"⚠️  HR pay-bill migration skipped: {_hr_mig_err}")
-
-    # ── Migration: KVK Sell billing v2 columns (additive, nullable, safe) ─────
-    try:
-        from sqlalchemy import text as _text
-        with db.engine.connect() as _conn:
-            _conn.execute(_text("ALTER TABLE kvk_units ADD COLUMN IF NOT EXISTS code VARCHAR(20)"))
-            for _c, _t in (('bank_name', 'VARCHAR(200)'), ('bill_code', 'VARCHAR(60)'),
-                           ('state', 'VARCHAR(100)'), ('extra_json', 'TEXT')):
-                _conn.execute(_text(f"ALTER TABLE kvk_bills ADD COLUMN IF NOT EXISTS {_c} {_t}"))
-            _conn.commit()
-        print("✅ KVK billing v2 columns ensured")
-    except Exception as _kvk_mig_err:
-        print(f"⚠️  KVK billing migration skipped: {_kvk_mig_err}")
-
-    # ── Migration: skill_trainers login columns (additive, nullable, safe) ────
-    try:
-        from sqlalchemy import text as _text
-        with db.engine.connect() as _conn:
-            _conn.execute(_text("ALTER TABLE skill_trainers ADD COLUMN IF NOT EXISTS username VARCHAR(80)"))
-            _conn.execute(_text("ALTER TABLE skill_trainers ADD COLUMN IF NOT EXISTS password_hash VARCHAR(256)"))
-            _conn.execute(_text("ALTER TABLE skill_trainers ADD COLUMN IF NOT EXISTS login_skill VARCHAR(200)"))
-            _conn.commit()
-        print("✅ skill_trainers login columns ensured")
-    except Exception as _sk_mig_err:
-        print(f"⚠️  skill trainer login migration skipped: {_sk_mig_err}")
-
-    # ── One-time seed: default creds (admin/admin123) for all 8 KVK sub-tabs ──
-    try:
-        if not KvkTabCred.query.filter_by(tab_key='__seeded__').first():
-            _kvk_seed_keys = ['kvk-sell-order', 'kvk-sell-vikri', 'kvk-sell-report', 'kvk-sell-super',
-                              'kvk-unit-demo', 'kvk-unit-farm', 'kvk-unit-garment', 'kvk-unit-education']
-            _kvk_default_hash = generate_password_hash('admin123')
-            for _k in _kvk_seed_keys:
-                if not KvkTabCred.query.filter_by(tab_key=_k).first():
-                    db.session.add(KvkTabCred(tab_key=_k, username='admin', password_hash=_kvk_default_hash))
-            db.session.add(KvkTabCred(tab_key='__seeded__', username='-', password_hash='-'))
-            db.session.commit()
-            print("✅ KVK sub-tab default credentials seeded (admin/admin123)")
-        if not KvkTabCred.query.filter_by(tab_key='super-admin').first():
-            db.session.add(KvkTabCred(tab_key='super-admin', username='admin',
-                                      password_hash=generate_password_hash('admin123')))
-            db.session.commit()
-            print("✅ KVK एडमिन tab default credential ensured (admin/admin123)")
-    except Exception as _kvk_seed_err:
-        db.session.rollback()
-        print(f"⚠️  KVK tab-cred seeding skipped: {_kvk_seed_err}")
-
-    # ── Migration: academic-year scoping for School Report System ─────────────
-    # Additive + safe. Adds 'academic_year' to student/marks/subject tables and
-    # backfills ALL existing rows to '2025-26' (last year's data, kept intact).
-    # Each table's UNIQUE constraint is widened to include academic_year so a new
-    # year's upload can NEVER overwrite a previous year's data. No deletion.
-    try:
-        from sqlalchemy import text as _text
-        # table -> (constraint_name, tuple of constraint columns INCLUDING academic_year)
-        _ay_tables = {
-            'student_data': ('_teacher_class_dept_uc',
-                             ('teacher_username', 'class_name', 'department', 'academic_year')),
-            'ghatak_marks': ('_ghatak_unique_constraint',
-                             ('roll_no', 'standard', 'division', 'test_no', 'subject', 'department', 'academic_year')),
-            'first_term_marks': ('_first_term_unique_constraint',
-                             ('roll_no', 'standard', 'division', 'subject', 'department', 'academic_year')),
-            'second_term_marks': ('_second_term_unique_constraint',
-                             ('roll_no', 'standard', 'division', 'subject', 'department', 'academic_year')),
-            'akarik_sankalit_marks': ('_akarik_sankalit_unique_constraint',
-                             ('roll_no', 'standard', 'division', 'subject', 'term', 'department', 'academic_year')),
-            'subjects': ('_subject_unique_constraint',
-                             ('name', 'standard', 'division', 'exam_type', 'department', 'academic_year')),
-        }
-        with db.engine.connect() as _conn:
-            for _tbl, (_cname, _ccols) in _ay_tables.items():
-                # 1) add the column if missing (existing rows -> '2025-26')
-                _conn.execute(_text(
-                    f"ALTER TABLE {_tbl} ADD COLUMN IF NOT EXISTS academic_year "
-                    f"VARCHAR(20) NOT NULL DEFAULT '2025-26'"
-                ))
-                # 2) make sure any stray NULLs become the legacy year
-                _conn.execute(_text(
-                    f"UPDATE {_tbl} SET academic_year='2025-26' WHERE academic_year IS NULL"
-                ))
-                # 3) widen the unique constraint to include academic_year (idempotent)
-                _has_ay = _conn.execute(_text("""
+# Create database tables + run idempotent startup migrations.
+# Runs in a BACKGROUND thread so gunicorn workers boot fast and pass
+# deployment healthchecks; on an established DB these are all no-ops.
+def _run_startup_db_setup():
+    with app.app_context():
+        db.create_all()
+        # ── Migration: ensure _subject_unique_constraint includes 'department' ──────
+        # Old production DBs had the constraint without 'department', causing cross-school
+        # conflicts when two schools try to add the same subject name for the same class.
+        try:
+            from sqlalchemy import text
+            with db.engine.connect() as _conn:
+                # Check if constraint exists WITHOUT department by inspecting its columns
+                _chk = _conn.execute(text("""
                     SELECT COUNT(*) FROM information_schema.constraint_column_usage
-                    WHERE constraint_name = :cn AND column_name = 'academic_year'
-                      AND table_name = :tn
-                """), {"cn": _cname, "tn": _tbl}).scalar()
-                if not _has_ay:
-                    _cols_sql = ", ".join(_ccols)
-                    _conn.execute(_text(
-                        f"ALTER TABLE {_tbl} DROP CONSTRAINT IF EXISTS {_cname}"
+                    WHERE constraint_name = '_subject_unique_constraint'
+                      AND column_name = 'department'
+                      AND table_name = 'subjects'
+                """)).scalar()
+                if _chk == 0:
+                    # Constraint missing 'department' — drop and recreate
+                    _conn.execute(text(
+                        "ALTER TABLE subjects DROP CONSTRAINT IF EXISTS _subject_unique_constraint"
                     ))
-                    _conn.execute(_text(
-                        f"ALTER TABLE {_tbl} ADD CONSTRAINT {_cname} UNIQUE ({_cols_sql})"
+                    _conn.execute(text(
+                        "ALTER TABLE subjects ADD CONSTRAINT _subject_unique_constraint "
+                        "UNIQUE (name, standard, division, exam_type, department)"
                     ))
-            _conn.commit()
-        print("✅ academic-year columns + per-year unique constraints ensured")
-    except Exception as _ay_mig_err:
-        print(f"⚠️  academic-year migration skipped: {_ay_mig_err}")
+                    _conn.commit()
+                    print("✅ subjects unique constraint migrated to include department")
+                else:
+                    print("✅ subjects unique constraint already includes department")
+        except Exception as _mig_err:
+            print(f"⚠️  subjects constraint migration skipped: {_mig_err}")
 
-    # HR sub-departments (उपविभाग) are fully independent of stock and start EMPTY.
-    # The department itself adds its own pay-bill उपविभाग — they are NOT copied
-    # from the stock sub_departments list (HR & stock are unrelated).
+        # ── Migration: HR pay-bill salary structure + expanded deduction columns ──
+        # Additive only (nullable, default 0). Safe for existing data — no deletion.
+        try:
+            from sqlalchemy import text as _text
+            _hr_cols = {
+                'hr_employees': [
+                    'basic_salary', 'sal_hra', 'sal_ca', 'sal_ma', 'sal_ea',
+                    'employer_epf', 'admin_charges', 'incentives',
+                ],
+                'hr_monthly_deductions': [
+                    'lic', 'micro_lic', 'staff_advance', 'sam_charges', 'ssm_mess',
+                    'calender', 'general_donation', 'pt',
+                ],
+            }
+            with db.engine.connect() as _conn:
+                for _tbl, _cols in _hr_cols.items():
+                    for _c in _cols:
+                        _conn.execute(_text(
+                            f"ALTER TABLE {_tbl} ADD COLUMN IF NOT EXISTS {_c} DOUBLE PRECISION DEFAULT 0"
+                        ))
+                _conn.execute(_text(
+                    "ALTER TABLE hr_monthly_deductions ADD COLUMN IF NOT EXISTS extra_deductions TEXT"
+                ))
+                _conn.execute(_text(
+                    "ALTER TABLE hr_employees ADD COLUMN IF NOT EXISTS sub_department VARCHAR(120)"
+                ))
+                _conn.execute(_text(
+                    "ALTER TABLE hr_employees ADD COLUMN IF NOT EXISTS approval_status VARCHAR(20) DEFAULT 'approved'"
+                ))
+                # Existing employees stay visible/usable: any NULL approval_status → 'approved'.
+                _conn.execute(_text(
+                    "UPDATE hr_employees SET approval_status='approved' WHERE approval_status IS NULL"
+                ))
+                # Department-scoped custom employee fields: NULL = global (Central HR), else the
+                # owning department. Existing fields keep NULL → stay global (backward compatible).
+                _conn.execute(_text(
+                    "ALTER TABLE hr_custom_fields ADD COLUMN IF NOT EXISTS department VARCHAR(40)"
+                ))
+                # Emp ID is now DEPTCODE + 12-digit Aadhaar (e.g. SCSHS465486341105). Long
+                # department codes (VASTIGRUHA) need more than the original 20 chars, so widen
+                # the emp_id columns on every HR table that stores it (Postgres-only ALTER).
+                for _empid_tbl in ('hr_employees', 'hr_employee_attendance',
+                                   'hr_monthly_deductions', 'hr_paybill_submissions'):
+                    try:
+                        _conn.execute(_text(
+                            f"ALTER TABLE {_empid_tbl} ALTER COLUMN emp_id TYPE VARCHAR(32)"
+                        ))
+                    except Exception as _empid_err:
+                        print(f"⚠️  emp_id widen skipped for {_empid_tbl}: {_empid_err}")
+                _conn.commit()
+            print("✅ HR pay-bill salary/deduction columns ensured")
+        except Exception as _hr_mig_err:
+            print(f"⚠️  HR pay-bill migration skipped: {_hr_mig_err}")
 
+        # ── Migration: KVK Sell billing v2 columns (additive, nullable, safe) ─────
+        try:
+            from sqlalchemy import text as _text
+            with db.engine.connect() as _conn:
+                _conn.execute(_text("ALTER TABLE kvk_units ADD COLUMN IF NOT EXISTS code VARCHAR(20)"))
+                for _c, _t in (('bank_name', 'VARCHAR(200)'), ('bill_code', 'VARCHAR(60)'),
+                               ('state', 'VARCHAR(100)'), ('extra_json', 'TEXT')):
+                    _conn.execute(_text(f"ALTER TABLE kvk_bills ADD COLUMN IF NOT EXISTS {_c} {_t}"))
+                _conn.commit()
+            print("✅ KVK billing v2 columns ensured")
+        except Exception as _kvk_mig_err:
+            print(f"⚠️  KVK billing migration skipped: {_kvk_mig_err}")
+
+        # ── Migration: skill_trainers login columns (additive, nullable, safe) ────
+        try:
+            from sqlalchemy import text as _text
+            with db.engine.connect() as _conn:
+                _conn.execute(_text("ALTER TABLE skill_trainers ADD COLUMN IF NOT EXISTS username VARCHAR(80)"))
+                _conn.execute(_text("ALTER TABLE skill_trainers ADD COLUMN IF NOT EXISTS password_hash VARCHAR(256)"))
+                _conn.execute(_text("ALTER TABLE skill_trainers ADD COLUMN IF NOT EXISTS login_skill VARCHAR(200)"))
+                _conn.commit()
+            print("✅ skill_trainers login columns ensured")
+        except Exception as _sk_mig_err:
+            print(f"⚠️  skill trainer login migration skipped: {_sk_mig_err}")
+
+        # ── One-time seed: default creds (admin/admin123) for all 8 KVK sub-tabs ──
+        try:
+            if not KvkTabCred.query.filter_by(tab_key='__seeded__').first():
+                _kvk_seed_keys = ['kvk-sell-order', 'kvk-sell-vikri', 'kvk-sell-report', 'kvk-sell-super',
+                                  'kvk-unit-demo', 'kvk-unit-farm', 'kvk-unit-garment', 'kvk-unit-education']
+                _kvk_default_hash = generate_password_hash('admin123')
+                for _k in _kvk_seed_keys:
+                    if not KvkTabCred.query.filter_by(tab_key=_k).first():
+                        db.session.add(KvkTabCred(tab_key=_k, username='admin', password_hash=_kvk_default_hash))
+                db.session.add(KvkTabCred(tab_key='__seeded__', username='-', password_hash='-'))
+                db.session.commit()
+                print("✅ KVK sub-tab default credentials seeded (admin/admin123)")
+            if not KvkTabCred.query.filter_by(tab_key='super-admin').first():
+                db.session.add(KvkTabCred(tab_key='super-admin', username='admin',
+                                          password_hash=generate_password_hash('admin123')))
+                db.session.commit()
+                print("✅ KVK एडमिन tab default credential ensured (admin/admin123)")
+        except Exception as _kvk_seed_err:
+            db.session.rollback()
+            print(f"⚠️  KVK tab-cred seeding skipped: {_kvk_seed_err}")
+
+        # ── Migration: academic-year scoping for School Report System ─────────────
+        # Additive + safe. Adds 'academic_year' to student/marks/subject tables and
+        # backfills ALL existing rows to '2025-26' (last year's data, kept intact).
+        # Each table's UNIQUE constraint is widened to include academic_year so a new
+        # year's upload can NEVER overwrite a previous year's data. No deletion.
+        try:
+            from sqlalchemy import text as _text
+            # table -> (constraint_name, tuple of constraint columns INCLUDING academic_year)
+            _ay_tables = {
+                'student_data': ('_teacher_class_dept_uc',
+                                 ('teacher_username', 'class_name', 'department', 'academic_year')),
+                'ghatak_marks': ('_ghatak_unique_constraint',
+                                 ('roll_no', 'standard', 'division', 'test_no', 'subject', 'department', 'academic_year')),
+                'first_term_marks': ('_first_term_unique_constraint',
+                                 ('roll_no', 'standard', 'division', 'subject', 'department', 'academic_year')),
+                'second_term_marks': ('_second_term_unique_constraint',
+                                 ('roll_no', 'standard', 'division', 'subject', 'department', 'academic_year')),
+                'akarik_sankalit_marks': ('_akarik_sankalit_unique_constraint',
+                                 ('roll_no', 'standard', 'division', 'subject', 'term', 'department', 'academic_year')),
+                'subjects': ('_subject_unique_constraint',
+                                 ('name', 'standard', 'division', 'exam_type', 'department', 'academic_year')),
+            }
+            with db.engine.connect() as _conn:
+                for _tbl, (_cname, _ccols) in _ay_tables.items():
+                    # 1) add the column if missing (existing rows -> '2025-26')
+                    _conn.execute(_text(
+                        f"ALTER TABLE {_tbl} ADD COLUMN IF NOT EXISTS academic_year "
+                        f"VARCHAR(20) NOT NULL DEFAULT '2025-26'"
+                    ))
+                    # 2) make sure any stray NULLs become the legacy year
+                    _conn.execute(_text(
+                        f"UPDATE {_tbl} SET academic_year='2025-26' WHERE academic_year IS NULL"
+                    ))
+                    # 3) widen the unique constraint to include academic_year (idempotent)
+                    _has_ay = _conn.execute(_text("""
+                        SELECT COUNT(*) FROM information_schema.constraint_column_usage
+                        WHERE constraint_name = :cn AND column_name = 'academic_year'
+                          AND table_name = :tn
+                    """), {"cn": _cname, "tn": _tbl}).scalar()
+                    if not _has_ay:
+                        _cols_sql = ", ".join(_ccols)
+                        _conn.execute(_text(
+                            f"ALTER TABLE {_tbl} DROP CONSTRAINT IF EXISTS {_cname}"
+                        ))
+                        _conn.execute(_text(
+                            f"ALTER TABLE {_tbl} ADD CONSTRAINT {_cname} UNIQUE ({_cols_sql})"
+                        ))
+                _conn.commit()
+            print("✅ academic-year columns + per-year unique constraints ensured")
+        except Exception as _ay_mig_err:
+            print(f"⚠️  academic-year migration skipped: {_ay_mig_err}")
+
+        # HR sub-departments (उपविभाग) are fully independent of stock and start EMPTY.
+        # The department itself adds its own pay-bill उपविभाग — they are NOT copied
+        # from the stock sub_departments list (HR & stock are unrelated).
+
+
+import threading as _boot_threading
+_boot_threading.Thread(target=_run_startup_db_setup, daemon=True).start()
 # AUTOMATIC BACKUP SYSTEM FUNCTIONS
 def trigger_auto_backup():
     """Trigger automatic backup in background thread - DISABLED FOR PERFORMANCE"""
