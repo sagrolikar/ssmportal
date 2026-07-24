@@ -33,14 +33,10 @@ except ImportError:
         def index():
             return "<h1>SSM Management System</h1><p>System is starting up...</p>"
 
-# Create all database tables if they don't exist
-if db:
-    try:
-        with app.app_context():
-            db.create_all()
-            print("✅ Database initialized")
-    except Exception as e:
-        print(f"⚠️ Database initialization failed: {e}")
+# Database tables are created by organization_app's background startup thread
+# (_run_startup_db_setup). Doing db.create_all() synchronously here blocked
+# gunicorn worker boot in production and caused deployment healthcheck failures.
+print("✅ Database initialization delegated to background startup thread")
 
 # This exposes the app object for gunicorn (main:app)
 # The app is now accessible as 'main:app' for deployment

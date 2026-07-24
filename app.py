@@ -4326,7 +4326,16 @@ def utkarsh_direct():
                                total_sales_amount=0,
                                total_canteen_amount=0)
 
-# Create tables and default data
-with app.app_context():
-    db.create_all()
-    create_default_data()
+# Create tables and default data in a background thread so importing app.py
+# (fee app) never blocks gunicorn worker boot / deployment healthchecks.
+def _fee_app_db_setup():
+    try:
+        with app.app_context():
+            db.create_all()
+            create_default_data()
+        print("✅ Fee app DB setup complete (background)")
+    except Exception as _e:
+        print(f"⚠️ Fee app DB setup failed: {_e}")
+
+import threading as _fee_boot_threading
+_fee_boot_threading.Thread(target=_fee_app_db_setup, daemon=True).start()
