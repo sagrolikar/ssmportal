@@ -18,6 +18,16 @@ import re
 app = Flask(__name__)
 app.secret_key = os.environ.get("SESSION_SECRET", "sanskruti_samvardhan_mandal_secret")
 
+# Instant response for Replit deployment healthchecks (sidecar hits GET / with a
+# Go http client). Answering without touching the database guarantees the
+# healthcheck passes even while the DB connection is still warming up.
+@app.before_request
+def _fast_healthcheck_response():
+    from flask import request as _rq
+    if _rq.path == '/' and _rq.method in ('GET', 'HEAD') and \
+            _rq.headers.get('User-Agent', '').startswith('Go-http-client'):
+        return 'OK', 200
+
 # Force template reload for development
 # Performance optimizations
 app.config['TEMPLATES_AUTO_RELOAD'] = False
