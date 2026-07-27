@@ -893,6 +893,11 @@
                         </button>
                     </li>
                     <li class="nav-item" role="presentation">
+                        <button class="nav-link ultra-compact-tab" id="godown-tab" onclick="return checkSanthaTabAccess('godown', event)" type="button" role="tab" title="गोडाऊन">
+                            <i class="fas fa-boxes"></i><br><small>Godown</small>
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
                         <button class="nav-link ultra-compact-tab" id="social-media-tab" onclick="return checkSocialMediaAccess('social-media', event)" type="button" role="tab" title="सोशल मीडिया">
                             <i class="fas fa-share-alt"></i><br><small>सोशल मीडिया</small>
                         </button>
@@ -6677,6 +6682,67 @@
                                         <button class="btn btn-primary btn-lg w-100" onclick="exportWarehouseData()">
                                             <i class="fas fa-file-excel"></i> डेटा Export
                                         </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Godown Tab for SANTHA (TG - Transfer to Godown items) -->
+                <div class="tab-pane fade" id="godown" role="tabpanel">
+                    <div class="row">
+                        <div class="col-12">
+                            <div class="system-card p-4">
+                                <div class="d-flex justify-content-between align-items-center mb-3">
+                                    <h4 class="mb-0"><i class="fas fa-boxes text-warning me-2"></i>गोडाऊन (Godown)</h4>
+                                    <button class="btn btn-outline-primary btn-sm" onclick="loadGodownStock()">
+                                        <i class="fas fa-sync-alt"></i> रिफ्रेश
+                                    </button>
+                                </div>
+                                <div class="card border-0 shadow-sm">
+                                    <div class="card-header bg-warning text-dark">
+                                        <h5 class="mb-0"><i class="fas fa-dolly me-2"></i>गोडाऊनमध्ये परत घेतलेल्या वस्तू (TG)</h5>
+                                    </div>
+                                    <div class="card-body p-3">
+                                        <div class="row mb-3">
+                                            <div class="col-md-5">
+                                                <input type="text" class="form-control" id="godownSearchInput" placeholder="वस्तू शोधा (नाव, विभाग, श्रेणी...)" oninput="godownSearchAndRender()">
+                                            </div>
+                                            <div class="col-md-7 text-end">
+                                                <span class="badge bg-warning text-dark" id="godownCountBadge">एकूण 0 वस्तू</span>
+                                            </div>
+                                        </div>
+                                        <div class="table-responsive" style="max-height: 65vh; overflow-y: auto;">
+                                            <table class="table table-bordered table-hover table-sm align-middle">
+                                                <thead class="table-dark" style="position: sticky; top: 0;">
+                                                    <tr>
+                                                        <th>अ.क्र.</th>
+                                                        <th>वस्तूचे नाव</th>
+                                                        <th>विभाग</th>
+                                                        <th>उप-विभाग</th>
+                                                        <th>श्रेणी</th>
+                                                        <th>संख्या</th>
+                                                        <th>एकक</th>
+                                                        <th>दर/एकक</th>
+                                                        <th>एकूण मूल्य</th>
+                                                        <th>पुरवठादार</th>
+                                                        <th>स्थिती</th>
+                                                        <th>खरेदी दिनांक</th>
+                                                        <th>स्थान</th>
+                                                        <th>अपलोड दिनांक</th>
+                                                        <th>TG कारण</th>
+                                                        <th>TG दिनांक</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody id="godownTableBody">
+                                                    <tr><td colspan="16" class="text-center text-muted">लोड होत आहे...</td></tr>
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                        <div id="godownNoData" class="alert alert-info text-center mt-2" style="display:none;">
+                                            <i class="fas fa-info-circle me-2"></i>गोडाऊनमध्ये अजून कोणतीही वस्तू नाही
+                                        </div>
                                     </div>
                                 </div>
                             </div>
@@ -34569,6 +34635,12 @@ Check browser console for detailed logs.`);
                     password: 'warehouse123',
                     color: '#FF4500'
                 },
+                godown: { 
+                    name: 'गोडाऊन (Godown)', 
+                    icon: 'fas fa-boxes', 
+                    password: 'godown123',
+                    color: '#B8860B'
+                },
                 health: { 
                     name: 'संजीवनी आरोग्य मंदिर', 
                     icon: 'fas fa-heartbeat', 
@@ -34738,6 +34810,7 @@ Check browser console for detailed logs.`);
                 vehicle: { password: 'vehicle123', tabId: 'vehicle-dept-tab', contentId: 'vehicle-dept' },
                 store: { password: 'store123', tabId: 'kumar-store-tab', contentId: 'kumar-store' },
                 warehouse: { password: 'warehouse123', tabId: 'warehouse-tab', contentId: 'warehouse' },
+                godown: { password: 'godown123', tabId: 'godown-tab', contentId: 'godown' },
                 health: { password: 'health123', tabId: 'health-dept-tab', contentId: 'health-dept' }
             };
             
@@ -34827,7 +34900,7 @@ Check browser console for detailed logs.`);
             console.log(`🔒 Activating exclusive mode for ${tabName}`);
             
             // Hide ALL other SANTHA tabs including purchase, social media, admin, and health
-            const tabsToHide = ['construction', 'housing', 'kitchen', 'hr', 'tracking', 'vehicle', 'store', 'warehouse', 'health'];
+            const tabsToHide = ['construction', 'housing', 'kitchen', 'hr', 'tracking', 'vehicle', 'store', 'warehouse', 'godown', 'health'];
             
             // Hide all department tabs except the current one
             tabsToHide.forEach(tab => {
@@ -34837,6 +34910,7 @@ Check browser console for detailed logs.`);
                     else if (tab === 'store') tabId = 'kumar-store-tab';
                     else if (tab === 'health') tabId = 'health-dept-tab';
                     else if (tab === 'warehouse') tabId = 'warehouse-tab';
+                    else if (tab === 'godown') tabId = 'godown-tab';
                     else tabId = tab + '-dept-tab';
                     
                     const tabButton = document.getElementById(tabId);
@@ -34881,7 +34955,7 @@ Check browser console for detailed logs.`);
             console.log('🔓 Showing all SANTHA tabs after logout');
             
             // Clear all authentication flags (including health)
-            const tabNames = ['construction', 'housing', 'kitchen', 'hr', 'tracking', 'vehicle', 'store', 'warehouse', 'health'];
+            const tabNames = ['construction', 'housing', 'kitchen', 'hr', 'tracking', 'vehicle', 'store', 'warehouse', 'godown', 'health'];
             tabNames.forEach(tab => {
                 sessionStorage.removeItem(`santha_${tab}_authenticated`);
                 sessionStorage.removeItem(`santha_${tab}_exclusive`);
@@ -42235,7 +42309,8 @@ Check browser console for detailed logs.`);
                 'tracking': 'कार्य प्रगती ट्रॅकिंग',
                 'vehicle': 'वाहन व्यवस्थापन',
                 'store': 'कुमार स्टोअर',
-                'warehouse': 'वेअर हाऊस साठा व्यवस्थापन'
+                'warehouse': 'वेअर हाऊस साठा व्यवस्थापन',
+                'godown': 'गोडाऊन (Godown)'
             };
             
             const tabName = tabNames[tabType] || tabType;
@@ -42391,7 +42466,8 @@ Check browser console for detailed logs.`);
                 'tracking': 'action-tracking',
                 'vehicle': 'vehicle-dept',
                 'store': 'kumar-store',
-                'warehouse': 'warehouse'
+                'warehouse': 'warehouse',
+                'godown': 'godown'
             };
             
             const targetTabId = tabMappings[tabType];
@@ -42416,6 +42492,10 @@ Check browser console for detailed logs.`);
                 // Load upload settings when warehouse tab opens
                 if (tabType === 'warehouse') {
                     setTimeout(function() { if (typeof loadUploadSettings === 'function') loadUploadSettings(); }, 200);
+                }
+                // Load godown items when godown tab opens
+                if (tabType === 'godown') {
+                    setTimeout(function() { if (typeof loadGodownStock === 'function') loadGodownStock(); }, 200);
                 }
             }
         }
@@ -44126,6 +44206,131 @@ Check browser console for detailed logs.`);
             mgmtRenderPage(filtered, 1);
         }
 
+        // ══════════ Godown (TG - Transfer to Godown) functions ══════════
+        function tgStockItem(itemId) {
+            // Collect checked items; if none checked, use the clicked row's item
+            let ids = Array.from(document.querySelectorAll('.mgmt-item-checkbox:checked')).map(cb => cb.getAttribute('data-id'));
+            if (ids.length === 0) ids = [String(itemId)];
+            openTgReasonModal(ids);
+        }
+
+        function openTgReasonModal(itemIds) {
+            const old = document.getElementById('tgReasonOverlay');
+            if (old) old.remove();
+            const overlay = document.createElement('div');
+            overlay.id = 'tgReasonOverlay';
+            overlay.style.cssText = 'position:fixed;top:0;left:0;width:100%;height:100vh;background:rgba(0,0,0,0.6);z-index:10050;display:flex;align-items:center;justify-content:center;';
+            overlay.innerHTML =
+                '<div style="background:#fff;border-radius:14px;padding:28px;max-width:430px;width:92%;box-shadow:0 15px 40px rgba(0,0,0,0.3);">' +
+                    '<h5 class="mb-2"><i class="fas fa-boxes text-warning me-2"></i>गोडाऊनमध्ये परत घ्यायचे का?</h5>' +
+                    '<p class="text-muted small mb-2">निवडलेल्या ' + itemIds.length + ' वस्तू गोडाऊनमध्ये हलवल्या जातील. वस्तू विभागातून delete होणार नाही — तिला TG चा mark येईल.</p>' +
+                    '<label class="form-label"><strong>कारण <span class="text-danger">*</span></strong></label>' +
+                    '<textarea id="tgReasonText" class="form-control mb-3" rows="3" placeholder="गोडाऊनमध्ये परत घेण्याचे कारण लिहा..."></textarea>' +
+                    '<div class="d-flex gap-2 justify-content-end">' +
+                        '<button class="btn btn-secondary" onclick="document.getElementById(\'tgReasonOverlay\').remove()">रद्द करा</button>' +
+                        '<button class="btn btn-warning" onclick="submitTgTransfer()"><strong>TG</strong> - Submit</button>' +
+                    '</div>' +
+                '</div>';
+            document.body.appendChild(overlay);
+            window.tgPendingItemIds = itemIds;
+            setTimeout(() => { const t = document.getElementById('tgReasonText'); if (t) t.focus(); }, 100);
+        }
+
+        function submitTgTransfer() {
+            const reason = (document.getElementById('tgReasonText').value || '').trim();
+            if (!reason) { alert('⚠️ कृपया कारण लिहा!'); return; }
+            const ids = window.tgPendingItemIds || [];
+            if (!ids.length) { alert('कोणतीही वस्तू निवडलेली नाही'); return; }
+            fetch('/api/stock/transfer-to-godown', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ item_ids: ids, reason: reason })
+            })
+            .then(r => r.json())
+            .then(data => {
+                if (data.success) {
+                    const ov = document.getElementById('tgReasonOverlay');
+                    if (ov) ov.remove();
+                    alert('✅ ' + data.message);
+                    // Reload current department list so TG marks show
+                    const deptSel = document.getElementById('mgmtDeptSelect');
+                    if (deptSel && deptSel.value) loadWarehouseDeptStock(deptSel.value);
+                    // Refresh godown list if loaded
+                    if (typeof loadGodownStock === 'function') loadGodownStock(true);
+                } else {
+                    alert('❌ ' + (data.message || 'त्रुटी'));
+                }
+            })
+            .catch(e => alert('❌ त्रुटी: ' + e));
+        }
+
+        function loadGodownStock(silent) {
+            fetch('/api/godown-stock')
+                .then(r => r.json())
+                .then(data => {
+                    window.godownItems = (data && data.items) || [];
+                    godownSearchAndRender();
+                })
+                .catch(e => { if (!silent) alert('❌ गोडाऊन डेटा लोड त्रुटी: ' + e); });
+        }
+
+        function godownSearchAndRender() {
+            const q = ((document.getElementById('godownSearchInput') || {}).value || '').toLowerCase().trim();
+            const all = window.godownItems || [];
+            const items = !q ? all : all.filter(it =>
+                ((it.item_name || '') + ' ' + (it.department || '') + ' ' + (it.sub_department || '') + ' ' +
+                 (it.category || '') + ' ' + (it.supplier_name || '') + ' ' + (it.godown_reason || '')).toLowerCase().includes(q));
+            const tbody = document.getElementById('godownTableBody');
+            const noData = document.getElementById('godownNoData');
+            const badge = document.getElementById('godownCountBadge');
+            if (badge) badge.textContent = 'एकूण ' + items.length + ' वस्तू';
+            if (!tbody) return;
+            tbody.innerHTML = '';
+            if (!items.length) {
+                if (noData) noData.style.display = 'block';
+                return;
+            }
+            if (noData) noData.style.display = 'none';
+            const fmt = (v) => (typeof mgmtFmtAmt === 'function') ? mgmtFmtAmt(v) : (v || 0);
+            items.forEach((it, i) => {
+                const tr = document.createElement('tr');
+                const addCell = (text, small) => {
+                    const td = document.createElement('td');
+                    if (small) {
+                        const s = document.createElement('small');
+                        s.textContent = text;
+                        td.appendChild(s);
+                    } else {
+                        td.textContent = text;
+                    }
+                    tr.appendChild(td);
+                    return td;
+                };
+                addCell(String(i + 1));
+                addCell(it.item_name || '');
+                const deptTd = document.createElement('td');
+                const badge = document.createElement('span');
+                badge.className = 'badge bg-primary';
+                badge.textContent = it.department || '-';
+                deptTd.appendChild(badge);
+                tr.appendChild(deptTd);
+                addCell(it.sub_department || '-');
+                addCell(it.category || '-');
+                addCell(String(it.quantity || 0));
+                addCell(it.unit || '-');
+                addCell('₹' + fmt(it.rate_per_unit));
+                addCell('₹' + fmt(it.total_value));
+                addCell(it.supplier_name || '-');
+                addCell(it.condition_status || '-');
+                addCell(it.purchase_date || '-', true);
+                addCell(it.location || '-');
+                addCell(it.uploaded_at || '-', true);
+                addCell(it.godown_reason || '-', true);
+                addCell(it.godown_date || '-', true);
+                tbody.appendChild(tr);
+            });
+        }
+
         function mgmtRenderPage(items, page) {
             const dept = window.mgmtCurrentDept || '';
             const totalPages = Math.ceil(items.length / MGMT_PAGE_SIZE);
@@ -44164,7 +44369,9 @@ Check browser console for detailed logs.`);
                         '<button class="btn btn-sm btn-dark" onclick="showStockBarcode(' + item.id + ')" title="बारकोड पहा / डाउनलोड करा"><i class="fas fa-barcode"></i></button>' +
                     '</td>' +
                     '<td class="text-nowrap">' +
-                        '<button class="btn btn-sm btn-warning me-1" onclick="editStockItem(' + item.id + ',\'' + dept + '\')"><i class="fas fa-edit"></i></button>' +
+                        (item.in_godown == 1
+                            ? '<span class="badge bg-warning text-dark me-1" title="' + ((item.godown_reason || '').replace(/[<>"'&]/g, '')) + '">TG</span>'
+                            : '<button class="btn btn-sm btn-warning me-1" onclick="tgStockItem(' + item.id + ')" title="Transfer to Godown"><strong>TG</strong></button>') +
                         '<button class="btn btn-sm btn-danger" onclick="deleteStockItem(' + item.id + ',\'' + dept + '\',\'' + (item.item_name || '').replace(/'/g, '') + '\')"><i class="fas fa-trash"></i></button>' +
                     '</td>';
                 if (!window.mgmtItemsById) window.mgmtItemsById = {};

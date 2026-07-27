@@ -1391,6 +1391,18 @@ def _run_startup_db_setup():
         except Exception as _sk_mig_err:
             print(f"⚠️  skill trainer login migration skipped: {_sk_mig_err}")
 
+        # ── Migration: stock_items Godown (TG) columns (additive, safe) ──────────
+        try:
+            from sqlalchemy import text as _text
+            with db.engine.connect() as _conn:
+                _conn.execute(_text("ALTER TABLE stock_items ADD COLUMN IF NOT EXISTS in_godown INTEGER DEFAULT 0"))
+                _conn.execute(_text("ALTER TABLE stock_items ADD COLUMN IF NOT EXISTS godown_reason TEXT"))
+                _conn.execute(_text("ALTER TABLE stock_items ADD COLUMN IF NOT EXISTS godown_date TIMESTAMP"))
+                _conn.commit()
+            print("✅ stock_items godown columns ensured")
+        except Exception as _gd_mig_err:
+            print(f"⚠️  stock godown migration skipped: {_gd_mig_err}")
+
         # ── One-time seed: default creds (admin/admin123) for all 8 KVK sub-tabs ──
         try:
             if not KvkTabCred.query.filter_by(tab_key='__seeded__').first():
@@ -22576,7 +22588,8 @@ def get_department_stock(department):
             SELECT id, item_name, category, quantity, unit, rate_per_unit, 
                    total_value, supplier_name, condition_status, location, 
                    to_char(uploaded_at, 'DD-MM-YYYY HH24:MI') as uploaded_at,
-                   sub_department, purchase_date
+                   sub_department, purchase_date,
+                   COALESCE(in_godown, 0) as in_godown, godown_reason
             FROM stock_items 
             WHERE department = :dept 
             ORDER BY uploaded_at DESC
@@ -22607,7 +22620,9 @@ def get_department_stock(department):
                 'uploaded_at': item[10],
                 'sub_department': item[11] or '',
                 'department': department,
-                'purchase_date': purchase_date_str
+                'purchase_date': purchase_date_str,
+                'in_godown': item[13] or 0,
+                'godown_reason': item[14] or ''
             })
         
         return jsonify({'success': True, 'items': items_list})
@@ -22959,6 +22974,80 @@ def delete_stock_item(item_id):
         db.session.rollback()
         print(f"❌ Delete error: {str(e)}")
         return jsonify({'success': False, 'error': str(e)})
+
+
+@app.route('/api/stock/transfer-to-godown', methods=['POST'])
+def transfer_stock_to_godown():
+    """Mark selected stock items as transferred to Godown (TG).
+    Items are NOT deleted from their department — only flagged with
+    in_godown=1, a reason and a timestamp, so they appear in the SANTHA
+    Godown tab while remaining in the department list with a TG mark."""
+    try:
+        from sqlalchemy import text
+        data = request.get_json() or {}
+        item_ids = data.get('item_ids', [])
+        reason = (data.get('reason') or '').strip()
+
+        if not item_ids:
+            return jsonify({'success': False, 'message': 'कोणतीही वस्तू निवडलेली नाही'})
+        if not reason:
+            return jsonify({'success': False, 'message': 'कृपया गोडाऊनमध्ये परत घेण्याचे कारण लिहा'})
+        try:
+            item_ids = [int(i) for i in item_ids]
+        except (ValueError, TypeError):
+            return jsonify({'success': False, 'message': 'Invalid item IDs'})
+
+        updated = 0
+        for item_id in item_ids:
+            result = db.session.execute(text("""
+                UPDATE stock_items
+                SET in_godown = 1, godown_reason = :reason, godown_date = NOW()
+                WHERE id = :id
+            """), {'id': item_id, 'reason': reason})
+            updated += result.rowcount or 0
+        db.session.commit()
+        print(f"✅ TG: {updated} stock items transferred to godown")
+        return jsonify({'success': True, 'message': f'{updated} वस्तू गोडाऊनमध्ये हलवल्या', 'updated_count': updated})
+    except Exception as e:
+        db.session.rollback()
+        print(f"❌ TG transfer error: {e}")
+        return jsonify({'success': False, 'message': f'त्रुटी: {str(e)}'}), 500
+
+
+@app.route('/api/godown-stock')
+def get_godown_stock():
+    """List all stock items currently marked as in Godown (TG), across all
+    departments, with the same columns as the warehouse management list."""
+    try:
+        from sqlalchemy import text
+        result = db.session.execute(text("""
+            SELECT id, item_name, category, quantity, unit, rate_per_unit,
+                   total_value, supplier_name, condition_status, location,
+                   to_char(uploaded_at, 'DD-MM-YYYY HH24:MI') as uploaded_at,
+                   sub_department, purchase_date, department,
+                   godown_reason, to_char(godown_date, 'DD-MM-YYYY HH24:MI') as godown_date
+            FROM stock_items
+            WHERE COALESCE(in_godown, 0) = 1
+            ORDER BY godown_date DESC NULLS LAST
+        """))
+        items_list = []
+        for item in result.fetchall():
+            purchase_date_str = ''
+            if item[12]:
+                purchase_date_str = item[12].strftime('%d-%m-%Y') if hasattr(item[12], 'strftime') else str(item[12])
+            items_list.append({
+                'id': item[0], 'item_name': item[1], 'category': item[2],
+                'quantity': item[3], 'unit': item[4], 'rate_per_unit': item[5],
+                'total_value': item[6], 'supplier_name': item[7],
+                'condition_status': item[8], 'location': item[9],
+                'uploaded_at': item[10], 'sub_department': item[11] or '',
+                'purchase_date': purchase_date_str, 'department': item[13] or '',
+                'godown_reason': item[14] or '', 'godown_date': item[15] or ''
+            })
+        return jsonify({'success': True, 'items': items_list})
+    except Exception as e:
+        print(f"❌ Godown stock fetch error: {e}")
+        return jsonify({'success': False, 'message': str(e), 'items': []}), 500
 
 
 @app.route('/api/bulk-delete-stock', methods=['POST'])

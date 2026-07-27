@@ -27,3 +27,8 @@ There is no real role-based auth on these dashboards (routes build a throwaway
 TempUser); the upload-setting write endpoint is policy-by-frontend only. Adding
 true server-side authz would be a larger architectural change — out of scope
 unless the user asks.
+
+## Godown (TG) feature
+- Godown is a separate SANTHA main tab; TG transfer only FLAGS stock_items (in_godown/godown_reason/godown_date) — never deletes; item stays in dept list with a TG badge.
+- **Why:** user requires zero data deletion; godown list is cross-dept read view.
+- **How to apply:** new SANTHA tabs must be registered in BOTH duplicate checkSanthaTabAccess implementations (tabNames, tabMappings, 2x tabConfig, tabsToHide, logout list, exclusive-mode tabId map) — the later (santha/santha123) definition is the live one.
