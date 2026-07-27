@@ -17516,7 +17516,9 @@
                                 </div>
                                 <div class="col-md-9">
                                     <div class="row">
-                                        <div class="col-md-6"><div class="mb-3"><label class="form-label fw-semibold">कर्मचाऱ्याचे नाव / Employee Name *</label><input type="text" class="form-control" id="hrEmployeeName" required></div></div>
+                                        <div class="col-md-4"><div class="mb-3"><label class="form-label fw-semibold">पहिले नाव / First Name *</label><input type="text" class="form-control" id="hrFirstName" required></div></div>
+                                        <div class="col-md-4"><div class="mb-3"><label class="form-label fw-semibold">मधले नाव / Middle Name</label><input type="text" class="form-control" id="hrMiddleName"></div></div>
+                                        <div class="col-md-4"><div class="mb-3"><label class="form-label fw-semibold">आडनाव / Last Name *</label><input type="text" class="form-control" id="hrLastName" required></div></div>
                                         <div class="col-md-6">${deptFieldHtml}</div>
                                         <div class="col-md-6"><div class="mb-3"><label class="form-label fw-semibold">लिंग / Gender *</label><select class="form-control" id="hrGender" required><option value="">निवडा / Select</option><option value="Male">पुरुष / Male</option><option value="Female">स्त्री / Female</option><option value="Other">इतर / Other</option></select></div></div>
                                         <div class="col-md-6"><div class="mb-3"><label class="form-label fw-semibold">जन्मतारीख / DOB *</label><input type="date" class="form-control" id="hrDob" required onchange="hrCalcRetire()"><small id="hrDobMsg" class="text-danger" style="display:none;"></small></div></div>
@@ -18617,7 +18619,10 @@
             return true;
         };
         window.hrSubmitEmployee = function(){
-            const name=(document.getElementById('hrEmployeeName').value||'').trim();
+            const fname=(document.getElementById('hrFirstName').value||'').trim();
+            const mname=(document.getElementById('hrMiddleName').value||'').trim();
+            const lname=(document.getElementById('hrLastName').value||'').trim();
+            const name=[fname,mname,lname].filter(Boolean).join(' ');
             const dept=(document.getElementById('hrDepartment').value||'').trim();
             const gender=(document.getElementById('hrGender').value||'').trim();
             const dob=(document.getElementById('hrDob').value||'').trim();
@@ -18626,7 +18631,8 @@
             const address=(document.getElementById('hrAddress').value||'').trim();
             const aadhaar=(document.getElementById('hrCreateAadhaar').value||'').trim();
             const photo=document.getElementById('hrPhoto');
-            if(!name){ alert('कर्मचाऱ्याचे नाव आवश्यक आहे'); return; }
+            if(!fname){ alert('पहिले नाव आवश्यक आहे'); return; }
+            if(!lname){ alert('आडनाव आवश्यक आहे'); return; }
             if(!dept){ alert('विभाग निवडा'); return; }
             if(!gender){ alert('लिंग निवडा'); return; }
             if(!dob){ alert('जन्मतारीख आवश्यक आहे'); return; }
@@ -18639,6 +18645,9 @@
             if(!photo || !photo.files || !photo.files[0]){ alert('पासपोर्ट फोटो आवश्यक आहे'); return; }
             const fd=new FormData();
             fd.append('employee_name', name);
+            fd.append('first_name', fname);
+            fd.append('middle_name', mname);
+            fd.append('last_name', lname);
             fd.append('department', dept);
             fd.append('gender', gender);
             fd.append('dob', dob);

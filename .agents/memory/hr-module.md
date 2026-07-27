@@ -140,3 +140,6 @@ HR tab exists in every department dashboard (3 sub-tabs: कर्मचार�
 - `/api/hr/employees/import-template` + `/api/hr/employees/import`: header row must EQUAL the 18-col HR_IMPORT_COLS exactly (trailing-empty cells trimmed, extra/missing cols → 400 "format data missing pls try" — exact message user-mandated, keep as-is).
 - Import bypasses the photo-mandatory rule of the create route (bulk files can't carry photos — deliberate); Aadhaar 12-digit+unique still enforced per row; non-admin dept forced (Department column ignored), rows go 'pending'; admin uploads use the Department column and are 'approved'.
 - Create form now ALSO carries optional employment/bank/salary fields (hrCre* ids) — the two-step split note in this file is superseded for these optional fields (user asked form to include all template fields).
+
+- Employee names are stored BOTH ways: split first/middle/last columns AND composed employee_name (all downstream paybill/attendance/report code reads employee_name — keep composing it on create/import).
+- Excel import accepts two headers: new 20-col (First/Middle/Last Name) and legacy 18-col (Employee Name); header must match exactly else rejected.

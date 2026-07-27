@@ -379,6 +379,9 @@ class Employee(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     emp_id = db.Column(db.String(32), unique=True, nullable=False)  # auto e.g. SCSHS465486341105
     employee_name = db.Column(db.String(150), nullable=False)
+    first_name = db.Column(db.String(80))
+    middle_name = db.Column(db.String(80))
+    last_name = db.Column(db.String(80))
     gender = db.Column(db.String(20))
     dob = db.Column(db.String(20))
     contact_number = db.Column(db.String(20))
@@ -424,6 +427,9 @@ class Employee(db.Model):
             'id': self.id,
             'emp_id': self.emp_id,
             'employee_name': self.employee_name,
+            'first_name': self.first_name or '',
+            'middle_name': self.middle_name or '',
+            'last_name': self.last_name or '',
             'gender': self.gender or '',
             'dob': self.dob or '',
             'contact_number': self.contact_number or '',
@@ -1327,6 +1333,11 @@ def _run_startup_db_setup():
                 _conn.execute(_text(
                     "ALTER TABLE hr_employees ADD COLUMN IF NOT EXISTS sub_department VARCHAR(120)"
                 ))
+                # Name split (first/middle/last) — additive, existing employee_name untouched.
+                for _nc in ('first_name', 'middle_name', 'last_name'):
+                    _conn.execute(_text(
+                        f"ALTER TABLE hr_employees ADD COLUMN IF NOT EXISTS {_nc} VARCHAR(80)"
+                    ))
                 _conn.execute(_text(
                     "ALTER TABLE hr_employees ADD COLUMN IF NOT EXISTS approval_status VARCHAR(20) DEFAULT 'approved'"
                 ))
@@ -27099,7 +27110,12 @@ def hr_create_employee():
     try:
         caller_dept, is_admin = _hr_caller_context()
         form = request.form
+        first_name = (form.get('first_name') or '').strip()
+        middle_name = (form.get('middle_name') or '').strip()
+        last_name = (form.get('last_name') or '').strip()
         name = (form.get('employee_name') or '').strip()
+        if not name:
+            name = ' '.join(p for p in (first_name, middle_name, last_name) if p)
         department = (form.get('department') or '').strip()
         # Department isolation: non-admin users can only create in their own department
         if not is_admin:
@@ -27150,6 +27166,9 @@ def hr_create_employee():
         emp = Employee(
             emp_id=emp_id,
             employee_name=name,
+            first_name=first_name,
+            middle_name=middle_name,
+            last_name=last_name,
             gender=form.get('gender', ''),
             dob=form.get('dob', ''),
             contact_number=form.get('contact_number', ''),
@@ -27200,11 +27219,14 @@ def hr_create_employee():
         traceback.print_exc()
         return jsonify({'success': False, 'error': str(e)}), 500
 
-HR_IMPORT_COLS = ['Employee Name', 'Gender', 'DOB', 'Contact Number', 'Email Address',
+HR_IMPORT_COLS = ['First Name', 'Middle Name', 'Last Name', 'Gender', 'DOB', 'Contact Number', 'Email Address',
                   'Current Address', 'Unit/Location', 'Department', 'Designation',
                   'Employment Type', 'Employment Status', 'Date of Joining (DOJ)',
                   'Monthly Gross Salary', 'Bank Name', 'Account Number', 'IFSC Code',
                   'Aadhaar Number', 'PAN Number']
+
+# Old single-name template header — still accepted so already-downloaded templates keep working.
+HR_IMPORT_COLS_LEGACY = ['Employee Name'] + HR_IMPORT_COLS[3:]
 
 
 LIBRARY_IMPORT_COLS = ['BOOK-NO/पुस्तक क्रमांक', 'SECTION/विषय', 'TITLE/पुस्तकाचे नाव',
@@ -27312,11 +27334,11 @@ def hr_import_template():
     for c in ws[1]:
         c.font = Font(bold=True, color='FFFFFF')
         c.fill = PatternFill('solid', fgColor='1B5E20')
-    ws.append(['Ramesh Patil', 'Male', '1990-05-21', '9876543210', 'ramesh@example.com',
+    ws.append(['Ramesh', 'Suresh', 'Patil', 'Male', '1990-05-21', '9876543210', 'ramesh@example.com',
                'Sagroli, Nanded', 'Main Campus', caller_dept or 'SCSHS', 'Clerk', 'Full-Time',
                'Active', '2020-06-01', 15000, 'SBI', '12345678901', 'SBIN0000123',
                '123456789012', 'ABCDE1234F'])
-    for i, w in enumerate([22, 10, 12, 14, 24, 26, 16, 12, 16, 16, 16, 18, 18, 16, 18, 14, 16, 14], 1):
+    for i, w in enumerate([14, 14, 14, 10, 12, 14, 24, 26, 16, 12, 16, 16, 16, 18, 18, 16, 18, 14, 16, 14], 1):
         ws.column_dimensions[ws.cell(row=1, column=i).column_letter].width = w
     buf = io.BytesIO()
     wb.save(buf)
@@ -27347,7 +27369,11 @@ def hr_import_employees():
         header = [str(c.value).strip() if c.value is not None else '' for c in ws[1]]
         while header and header[-1] == '':
             header.pop()
-        if header != HR_IMPORT_COLS:
+        if header == HR_IMPORT_COLS:
+            split_name = True
+        elif header == HR_IMPORT_COLS_LEGACY:
+            split_name = False
+        else:
             return jsonify({'success': False, 'error': 'format data missing pls try'}), 400
 
         def cell(row, idx):
@@ -27361,13 +27387,21 @@ def hr_import_employees():
         created, errors = [], []
         seen_aadhaar = set()
         for rn, row in enumerate(ws.iter_rows(min_row=2, values_only=True), start=2):
-            vals = [cell(row, i) for i in range(len(HR_IMPORT_COLS))]
+            hdr_cols = HR_IMPORT_COLS if split_name else HR_IMPORT_COLS_LEGACY
+            vals = [cell(row, i) for i in range(len(hdr_cols))]
             if not any(vals):
                 continue
-            (name, gender, dob, contact, email, address, unit_loc, dept_col, desig,
-             emp_type, emp_status, doj, gross, bank, acct, ifsc, aadhaar, pan) = vals
+            if split_name:
+                (fname_c, mname_c, lname_c, gender, dob, contact, email, address, unit_loc,
+                 dept_col, desig, emp_type, emp_status, doj, gross, bank, acct, ifsc,
+                 aadhaar, pan) = vals
+                name = ' '.join(p for p in (fname_c, mname_c, lname_c) if p)
+            else:
+                (name, gender, dob, contact, email, address, unit_loc, dept_col, desig,
+                 emp_type, emp_status, doj, gross, bank, acct, ifsc, aadhaar, pan) = vals
+                fname_c = mname_c = lname_c = ''
             # sample row from the template is ignored silently
-            if aadhaar == '123456789012' and name == 'Ramesh Patil':
+            if aadhaar == '123456789012' and name in ('Ramesh Patil', 'Ramesh Suresh Patil'):
                 continue
             if not name:
                 errors.append(f'ओळ {rn}: नाव नाही')
@@ -27395,7 +27429,9 @@ def hr_import_employees():
                 except Exception:
                     return 0
             emp = Employee(
-                emp_id=f"{prefix}{aadhaar}", employee_name=name, gender=gender, dob=dob,
+                emp_id=f"{prefix}{aadhaar}", employee_name=name,
+                first_name=fname_c, middle_name=mname_c, last_name=lname_c,
+                gender=gender, dob=dob,
                 contact_number=re.sub(r'\D', '', contact)[:10], email=email,
                 current_address=address, unit_location=unit_loc, department=department,
                 designation=desig, employment_type=emp_type,
