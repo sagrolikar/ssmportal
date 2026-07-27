@@ -18934,6 +18934,24 @@ def env_add_project_dept():
         return jsonify({'success': False, 'message': f'त्रुटी: {str(e)}'}), 500
 
 SKILL_DEPT = 'SCSHS'
+# Departments that have their own Skill Development tab. Each keeps fully
+# separate data via the `department` column on every Skill* table.
+SKILL_DEPTS = ('SCSHS', 'IZEST')
+
+
+def _skill_dept():
+    """Return the Skill Development department context of the caller
+    (SCSHS or IZEST). Falls back to SCSHS for legacy admin access."""
+    for k in ('admin_accessing_dept', 'logged_in_department', 'user_department'):
+        d = session.get(k)
+        if d in SKILL_DEPTS:
+            return d
+    try:
+        if current_user.is_authenticated and getattr(current_user, 'department', '') in SKILL_DEPTS:
+            return getattr(current_user, 'department', SKILL_DEPT)
+    except Exception:
+        pass
+    return SKILL_DEPT
 
 def _skill_dev_authorized():
     """Authorize Skill Development API access. The Skill Development tab lives only
@@ -18944,20 +18962,28 @@ def _skill_dev_authorized():
     An authenticated admin using centralized access is also allowed.
     Returns True if allowed, else False."""
     # Direct SCSHS department context (the access model real users actually use).
-    if session.get('admin_accessing_dept') == SKILL_DEPT:
+    if session.get('admin_accessing_dept') in SKILL_DEPTS:
         return True
-    if session.get('logged_in_department') == SKILL_DEPT:
+    if session.get('logged_in_department') in SKILL_DEPTS:
         return True
-    if session.get('user_department') == SKILL_DEPT:
+    if session.get('user_department') in SKILL_DEPTS:
         return True
-    # Authenticated admin / master admin (centralized access)
+    # Authenticated admin / master admin (centralized access).
+    # SECURITY: now that Skill Development is multi-department (SCSHS + IZEST),
+    # an admin MUST also have an explicit skill-dept context in the session
+    # (set by visiting /scshs-dashboard or /izest-dashboard, or via
+    # admin_accessing_dept). Otherwise _skill_dept() would silently default to
+    # SCSHS and admin writes could land in the wrong department's data.
     try:
         if current_user.is_authenticated:
-            if getattr(current_user, 'department', '') in ('ADMIN', 'MASTER_ADMIN'):
-                return True
-            if getattr(current_user, 'role', '') == 'admin':
-                return True
-            if getattr(current_user, 'department', '') == SKILL_DEPT:
+            is_admin = (getattr(current_user, 'department', '') in ('ADMIN', 'MASTER_ADMIN')
+                        or getattr(current_user, 'role', '') == 'admin')
+            if is_admin:
+                for k in ('admin_accessing_dept', 'logged_in_department', 'user_department'):
+                    if session.get(k) in SKILL_DEPTS:
+                        return True
+                return False
+            if getattr(current_user, 'department', '') in SKILL_DEPTS:
                 return True
     except Exception:
         pass
@@ -18988,7 +19014,7 @@ def skill_development_dashboard():
             trend_labels.append(months_mr[mm])
             trend_months.append((yy, mm + 1))
 
-        dept = 'SCSHS'
+        dept = _skill_dept()
         students = SkillStudent.query.filter_by(department=dept).all()
         courses_count = SkillCourse.query.filter_by(department=dept).count()
 
@@ -19057,7 +19083,7 @@ def skill_courses_list():
     if not _skill_dev_authorized():
         return jsonify({'success': False, 'message': 'अनधिकृत प्रवेश'}), 403
     try:
-        rows = SkillCourse.query.filter_by(department=SKILL_DEPT).order_by(SkillCourse.name).all()
+        rows = SkillCourse.query.filter_by(department=_skill_dept()).order_by(SkillCourse.name).all()
         return jsonify({'success': True, 'skills': [{'id': r.id, 'name': r.name} for r in rows]})
     except Exception as e:
         print(f"Error listing skill courses: {e}")
@@ -19073,10 +19099,10 @@ def skill_courses_add():
         name = (data.get('name') or '').strip()
         if not name:
             return jsonify({'success': False, 'message': 'कौशल्याचे नाव आवश्यक आहे'}), 400
-        existing = SkillCourse.query.filter_by(department=SKILL_DEPT, name=name).first()
+        existing = SkillCourse.query.filter_by(department=_skill_dept(), name=name).first()
         if existing:
             return jsonify({'success': True, 'id': existing.id, 'name': existing.name, 'message': 'कौशल्य आधीच अस्तित्वात आहे'})
-        course = SkillCourse(department=SKILL_DEPT, name=name)
+        course = SkillCourse(department=_skill_dept(), name=name)
         db.session.add(course)
         db.session.commit()
         return jsonify({'success': True, 'id': course.id, 'name': course.name, 'message': 'नवीन कौशल्य जोडले'})
@@ -19091,7 +19117,7 @@ def skill_students_list():
     if not _skill_dev_authorized():
         return jsonify({'success': False, 'message': 'अनधिकृत प्रवेश'}), 403
     try:
-        rows = SkillStudent.query.filter_by(department=SKILL_DEPT).order_by(SkillStudent.created_at.desc()).all()
+        rows = SkillStudent.query.filter_by(department=_skill_dept()).order_by(SkillStudent.created_at.desc()).all()
         students = [{
             'id': r.id, 'name': r.name, 'aadhaar': r.aadhaar or '',
             'student_class': r.student_class or '', 'division': r.division or '',
@@ -19115,7 +19141,7 @@ def skill_students_add():
         if not name:
             return jsonify({'success': False, 'message': 'विद्यार्थ्याचे नाव आवश्यक आहे'}), 400
         student = SkillStudent(
-            department=SKILL_DEPT,
+            department=_skill_dept(),
             name=name,
             aadhaar=(data.get('aadhaar') or '').strip(),
             student_class=(data.get('student_class') or '').strip(),
@@ -19196,7 +19222,7 @@ def skill_students_upload():
             def cv(i):
                 return (str(cells[i]).strip() if cells[i] is not None else '')
             db.session.add(SkillStudent(
-                department=SKILL_DEPT, name=name, aadhaar=cv(1),
+                department=_skill_dept(), name=name, aadhaar=cv(1),
                 student_class=cv(2), division=cv(3), caste=cv(4), skill=cv(5),
                 fee_paid=cv(6), fee_remaining=cv(7), mobile=cv(8), address=cv(9),
             ))
@@ -20802,7 +20828,7 @@ def skill_trainers_list():
     if not _skill_dev_authorized():
         return jsonify({'success': False, 'message': 'अनधिकृत प्रवेश'}), 403
     try:
-        rows = SkillTrainer.query.filter_by(department=SKILL_DEPT).order_by(SkillTrainer.created_at.desc()).all()
+        rows = SkillTrainer.query.filter_by(department=_skill_dept()).order_by(SkillTrainer.created_at.desc()).all()
         trainers = [{
             'id': r.id, 'name': r.name, 'address': r.address or '',
             'mobile': r.mobile or '', 'current_residence': r.current_residence or '',
@@ -20827,7 +20853,7 @@ def skill_trainers_add():
         if not name:
             return jsonify({'success': False, 'message': 'प्रशिक्षकाचे नाव आवश्यक आहे'}), 400
         trainer = SkillTrainer(
-            department=SKILL_DEPT,
+            department=_skill_dept(),
             name=name,
             address=(data.get('address') or '').strip(),
             mobile=(data.get('mobile') or '').strip(),
@@ -20853,7 +20879,7 @@ def skill_trainer_update_delete(trainer_id):
     """Edit or delete a trainer profile (management side)."""
     if not _skill_dev_authorized():
         return jsonify({'success': False, 'message': 'अनधिकृत प्रवेश'}), 403
-    trainer = SkillTrainer.query.filter_by(id=trainer_id, department=SKILL_DEPT).first()
+    trainer = SkillTrainer.query.filter_by(id=trainer_id, department=_skill_dept()).first()
     if not trainer:
         return jsonify({'success': False, 'message': 'प्रशिक्षक सापडला नाही'}), 404
     try:
@@ -20894,12 +20920,12 @@ def skill_attendance_summary():
         att_date = (request.args.get('date') or '').strip()
         if not att_date:
             att_date = datetime.now().strftime('%Y-%m-%d')
-        students = SkillStudent.query.filter_by(department=SKILL_DEPT).all()
+        students = SkillStudent.query.filter_by(department=_skill_dept()).all()
         totals = {}
         for s in students:
             sk = (s.skill or '').strip() or '(कौशल्य नोंद नाही)'
             totals[sk] = totals.get(sk, 0) + 1
-        atts = SkillAttendance.query.filter_by(department=SKILL_DEPT, att_date=att_date).all()
+        atts = SkillAttendance.query.filter_by(department=_skill_dept(), att_date=att_date).all()
         marks = {}
         for a in atts:
             sk = (a.skill or '').strip() or '(कौशल्य नोंद नाही)'
@@ -20937,7 +20963,7 @@ def skill_trainer_credentials():
         username = (data.get('username') or '').strip()
         password = (data.get('password') or '').strip()
         login_skill = (data.get('login_skill') or '').strip()
-        trainer = SkillTrainer.query.filter_by(id=trainer_id, department=SKILL_DEPT).first()
+        trainer = SkillTrainer.query.filter_by(id=trainer_id, department=_skill_dept()).first()
         if not trainer:
             return jsonify({'success': False, 'message': 'प्रशिक्षक सापडला नाही'}), 404
         if not login_skill:
@@ -20946,7 +20972,7 @@ def skill_trainer_credentials():
         if not username or not login_skill:
             return jsonify({'success': False, 'message': 'Username आणि कौशल्य आवश्यक आहे (प्रोफाइलमध्ये कौशल्य क्षेत्र भरा)'}), 400
         dup = SkillTrainer.query.filter(
-            SkillTrainer.department == SKILL_DEPT,
+            SkillTrainer.department == _skill_dept(),
             SkillTrainer.username.isnot(None),
             db.func.lower(SkillTrainer.username) == username.lower(),
             SkillTrainer.id != trainer.id).first()
@@ -20976,7 +21002,7 @@ def skill_trainer_login():
         if not username or not password:
             return jsonify({'success': False, 'message': 'Username आणि Password आवश्यक आहे'}), 400
         trainer = SkillTrainer.query.filter(
-            SkillTrainer.department == SKILL_DEPT,
+            SkillTrainer.department == _skill_dept(),
             SkillTrainer.username.isnot(None),
             db.func.lower(SkillTrainer.username) == username.lower()).first()
         if not trainer or not trainer.password_hash or not check_password_hash(trainer.password_hash, password):
@@ -21001,7 +21027,7 @@ def _skill_trainer_ctx():
     if not tid:
         return None
     try:
-        return SkillTrainer.query.filter_by(id=tid, department=SKILL_DEPT).first()
+        return SkillTrainer.query.filter_by(id=tid, department=_skill_dept()).first()
     except Exception:
         return None
 
@@ -21015,7 +21041,7 @@ def _sk_skill(trainer):
     try:
         norm = re.sub(r'\s+', '', login)
         rows = db.session.query(SkillStudent.skill).filter_by(
-            department=SKILL_DEPT).distinct().all()
+            department=_skill_dept()).distinct().all()
         for (sk,) in rows:
             if sk and re.sub(r'\s+', '', sk) == norm:
                 return sk
@@ -21026,7 +21052,7 @@ def _sk_skill(trainer):
 
 def _skill_trainer_students(trainer):
     return SkillStudent.query.filter_by(
-        department=SKILL_DEPT, skill=_sk_skill(trainer)).order_by(SkillStudent.name).all()
+        department=_skill_dept(), skill=_sk_skill(trainer)).order_by(SkillStudent.name).all()
 
 
 @app.route('/api/skill-development/trainer/overview', methods=['GET'])
@@ -21067,7 +21093,7 @@ def skill_trainer_dashboard():
 
         today = datetime.now().strftime('%Y-%m-%d')
         today_atts = SkillAttendance.query.filter_by(
-            department=SKILL_DEPT, skill=_sk_skill(trainer), att_date=today).all()
+            department=_skill_dept(), skill=_sk_skill(trainer), att_date=today).all()
         today_present = sum(1 for a in today_atts if a.status == 'P')
         today_marked = len(today_atts)
 
@@ -21079,13 +21105,13 @@ def skill_trainer_dashboard():
         for i in range(6):
             dstr = (monday + timedelta(days=i)).strftime('%Y-%m-%d')
             rows = SkillAttendance.query.filter_by(
-                department=SKILL_DEPT, skill=_sk_skill(trainer), att_date=dstr).all()
+                department=_skill_dept(), skill=_sk_skill(trainer), att_date=dstr).all()
             marked = len(rows)
             pres = sum(1 for a in rows if a.status == 'P')
             week.append({'day': day_names[i], 'date': dstr,
                          'pct': round(pres * 100 / marked) if marked else 0, 'marked': marked})
 
-        recs = SkillClassRecord.query.filter_by(department=SKILL_DEPT, skill=_sk_skill(trainer)).all()
+        recs = SkillClassRecord.query.filter_by(department=_skill_dept(), skill=_sk_skill(trainer)).all()
         curriculum_count = sum(1 for r in recs if r.record_type == 'curriculum')
         today_tasks = [{'id': r.id, 'title': r.title, 'details': r.details or ''}
                        for r in recs if r.record_type == 'task' and (r.record_date or '') == today]
@@ -21121,7 +21147,7 @@ def skill_trainer_attendance():
             att_date = datetime.now().strftime('%Y-%m-%d')
         students = _skill_trainer_students(trainer)
         marks = {a.student_id: a.status for a in SkillAttendance.query.filter_by(
-            department=SKILL_DEPT, skill=_sk_skill(trainer), att_date=att_date).all()}
+            department=_skill_dept(), skill=_sk_skill(trainer), att_date=att_date).all()}
         return jsonify({'success': True, 'date': att_date, 'students': [{
             'id': s.id, 'name': s.name, 'student_class': s.student_class or '',
             'division': s.division or '', 'status': marks.get(s.id, '')} for s in students]})
@@ -21134,7 +21160,7 @@ def skill_trainer_attendance():
             return jsonify({'success': False, 'message': 'दिनांक व records आवश्यक आहे'}), 400
         valid_ids = {s.id for s in _skill_trainer_students(trainer)}
         existing = {a.student_id: a for a in SkillAttendance.query.filter_by(
-            department=SKILL_DEPT, skill=_sk_skill(trainer), att_date=att_date).all()}
+            department=_skill_dept(), skill=_sk_skill(trainer), att_date=att_date).all()}
         saved = 0
         for r in records:
             sid = r.get('student_id')
@@ -21146,7 +21172,7 @@ def skill_trainer_attendance():
                 existing[sid].marked_by = trainer.username or trainer.name
             else:
                 db.session.add(SkillAttendance(
-                    department=SKILL_DEPT, skill=_sk_skill(trainer), student_id=sid,
+                    department=_skill_dept(), skill=_sk_skill(trainer), student_id=sid,
                     att_date=att_date, status=status,
                     marked_by=trainer.username or trainer.name))
             saved += 1
@@ -21167,7 +21193,7 @@ def skill_trainer_records():
         return jsonify({'success': False, 'message': 'कृपया लॉगिन करा'}), 401
     if request.method == 'GET':
         rtype = (request.args.get('type') or '').strip()
-        q = SkillClassRecord.query.filter_by(department=SKILL_DEPT, skill=_sk_skill(trainer))
+        q = SkillClassRecord.query.filter_by(department=_skill_dept(), skill=_sk_skill(trainer))
         if rtype in ('curriculum', 'task'):
             q = q.filter_by(record_type=rtype)
         rows = q.order_by(SkillClassRecord.record_date.desc(), SkillClassRecord.id.desc()).limit(200).all()
@@ -21183,7 +21209,7 @@ def skill_trainer_records():
         if not title:
             return jsonify({'success': False, 'message': 'शीर्षक आवश्यक आहे'}), 400
         rec = SkillClassRecord(
-            department=SKILL_DEPT, skill=_sk_skill(trainer), record_type=rtype,
+            department=_skill_dept(), skill=_sk_skill(trainer), record_type=rtype,
             record_date=(data.get('record_date') or datetime.now().strftime('%Y-%m-%d')).strip(),
             title=title, details=(data.get('details') or '').strip(),
             created_by=trainer.username or trainer.name)
@@ -21204,7 +21230,7 @@ def skill_trainer_report():
         return jsonify({'success': False, 'message': 'कृपया लॉगिन करा'}), 401
     students = _skill_trainer_students(trainer)
     atts = SkillAttendance.query.filter_by(
-        department=SKILL_DEPT, skill=_sk_skill(trainer)).all()
+        department=_skill_dept(), skill=_sk_skill(trainer)).all()
     total_days = len({a.att_date for a in atts})
     per = {}
     for a in atts:
@@ -21212,7 +21238,7 @@ def skill_trainer_report():
         d['total'] += 1
         if a.status == 'P':
             d['present'] += 1
-    recs = SkillClassRecord.query.filter_by(department=SKILL_DEPT, skill=_sk_skill(trainer)).all()
+    recs = SkillClassRecord.query.filter_by(department=_skill_dept(), skill=_sk_skill(trainer)).all()
     return jsonify({'success': True, 'total_days': total_days,
         'curriculum_count': sum(1 for r in recs if r.record_type == 'curriculum'),
         'task_count': sum(1 for r in recs if r.record_type == 'task'),
@@ -25594,6 +25620,58 @@ def scshs_dashboard():
                          today=today,
                          logged_in_department='SCSHS',
                          stock_items=stock_items)
+
+@app.route('/izest-dashboard')
+def izest_dashboard():
+    """iZest Junior College direct dashboard access — full SCSHS-style dashboard,
+    but a completely separate department (code IZEST): own HR, stock, skill-dev,
+    announcements etc. via the department key. No shared data with SCSHS."""
+    session['logged_in_department'] = 'IZEST'
+
+    department = Department.query.filter_by(code='IZEST', is_active=True).first()
+    if not department:
+        class TempDept:
+            def __init__(self):
+                self.code = 'IZEST'
+                self.name = 'iZest Junior College'
+                self.marathi_name = 'जुनिअर कॉलेज (iZest)'
+                self.description = 'Junior College Education (11 th to 12 th Standard)'
+                self.color = '#2E86AB'
+        department = TempDept()
+
+    announcements = Announcement.query.filter_by(department_code='IZEST', is_active=True).order_by(Announcement.created_at.desc()).limit(5).all()
+    events = Event.query.filter_by(department_code='IZEST', is_active=True).filter(Event.event_date >= datetime.utcnow()).order_by(Event.event_date.asc()).limit(5).all()
+
+    stock_items = []
+    try:
+        with db.engine.connect() as conn:
+            from sqlalchemy import text
+            result = conn.execute(text("SELECT * FROM stock_items WHERE department = 'IZEST' ORDER BY uploaded_at DESC"))
+            for item in [dict(row._mapping) for row in result]:
+                if item.get('uploaded_at'):
+                    item['uploaded_at'] = item['uploaded_at'].strftime('%d-%m-%Y') if hasattr(item['uploaded_at'], 'strftime') else str(item['uploaded_at'])
+                stock_items.append(item)
+    except Exception as e:
+        print(f"❌ IZEST stock error: {e}")
+
+    class TempUser:
+        def __init__(self):
+            self.username = 'iZest User'
+            self.department = 'IZEST'
+            self.role = 'user'
+            self.is_authenticated = True
+
+    stats = {'total_students': 0, 'total_teachers': 0, 'total_classes': 0, 'total_announcements': len(announcements)}
+    return render_template('simple_org_dashboard.html',
+                         user=TempUser(),
+                         department=department,
+                         announcements=announcements,
+                         events=events,
+                         stats=stats,
+                         today=datetime.now(),
+                         logged_in_department='IZEST',
+                         stock_items=stock_items)
+
 
 @app.route('/bba-dashboard')
 def bba_dashboard():

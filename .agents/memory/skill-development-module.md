@@ -14,3 +14,8 @@ description: The कौशल्य विकास (Skill Development) tab is b
 - **How to apply:** keep additive; never touch other department tabs. When adding a section, replace its placeholder branch in `showSkillSection` and add the matching backend.
 - Trainer view sub-tabs: डॅशबोर्ड (name/skill/dept + student/fee KPIs, fee "paid" = remaining blank-or-0 AND paid>0, comma-stripped parse) is landing tab; attendance tab defaults every student to Present so teacher only clicks absentees.
 - Mgmt हजेरी व्यवस्थापन = per-skill present/absent/unmarked summary by date (attendance-summary API, mgmt-gated), wired to विद्यार्थी व्यवस्थापन → दैनिक उपस्थिती menu item.
+
+## Multi-department (July 2026)
+- Skill Development is now multi-dept: SKILL_DEPTS=('SCSHS','IZEST'); data scoped per row via department column through _skill_dept() (session context), NOT the old SKILL_DEPT constant.
+- **Why:** iZest became an independent department with its own SCSHS-style dashboard (/izest-dashboard); its skill data must never mix with SCSHS.
+- **How to apply:** adding another skill-dev dept = add code to SKILL_DEPTS + give its dashboard route session['logged_in_department']. Gate rule: even admins need an explicit skill-dept session context, else _skill_dept() would silently default to SCSHS and writes could land in the wrong dept.

@@ -637,7 +637,7 @@
             <div class="row align-items-center">
                 <div class="col-md-8">
                     <h2>
-                        {% if department.code == 'SCSHS' %}
+                        {% if department.code in ['SCSHS', 'IZEST'] %}
                             <i class="fas fa-graduation-cap text-primary"></i>
                         {% elif department.code == 'SCSSV' %}
                         <!-- DEBUG: SCSSV department detected - hostel stock management should be visible -->
@@ -1047,13 +1047,6 @@
                         <i class="fas fa-graduation-cap"></i> शिक्षण विभाग
                     </button>
                 </li>
-                {% if department.code == 'SCSHS' %}
-                <li class="nav-item" role="presentation">
-                    <button class="nav-link" id="izest-junior-college-tab" onclick="return checkiZestAccess(event)" type="button" role="tab">
-                        <i class="fas fa-university"></i> जुनिअर कॉलेज (iZest)
-                    </button>
-                </li>
-                {% endif %}
                 {% if department.code == 'SCSSV' %}
                 <li class="nav-item" role="presentation">
                     <button class="nav-link" id="hostel-management-tab" onclick="return checkHostelAccess(event)" type="button" role="tab">
@@ -1078,7 +1071,7 @@
                     </button>
                 </li>
                 {% endif %}
-                {% if department.code == 'SCSHS' %}
+                {% if department.code in ['SCSHS', 'IZEST'] %}
                 <li class="nav-item" role="presentation">
                     <button class="nav-link" id="skills-development-tab" onclick="authenticateSkillsDevelopment(); return false;" type="button" role="tab">
                         <i class="fas fa-tools"></i> कौशल्य विकास
@@ -7869,7 +7862,7 @@
                 {% endif %}
 
                 <!-- iZest Junior College Tab - SCSHS Only -->
-                {% if department.code == 'SCSHS' %}
+                {% if department.code in ['SCSHS', 'IZEST'] %}
                 <div class="tab-pane fade" id="izest-junior-college" role="tabpanel">
                     <div class="row">
                         <div class="col-12">
@@ -8273,7 +8266,7 @@
                 {% endif %}
 
                 <!-- Social Media Management - SCSHS Only -->
-                {% if department.code == 'SCSHS' %}
+                {% if department.code in ['SCSHS', 'IZEST'] %}
                 <div class="tab-pane fade" id="social-media" role="tabpanel">
                     <div class="row">
                         <div class="col-12">
@@ -10599,7 +10592,7 @@
                                 <i class="fas fa-sign-out-alt"></i> Logout
                             </button>
                         </div>
-                        {% if department.code in ['SCSHS', 'SCSSV', 'JBS', 'MES', 'TCS', 'BBA'] %}
+                        {% if department.code in ['SCSHS', 'IZEST', 'SCSSV', 'JBS', 'MES', 'TCS', 'BBA'] %}
                         <div class="card mb-3" id="feedeskKeyCard">
                             <div class="card-header bg-dark text-white"><h6 class="mb-0"><i class="fas fa-key me-2"></i>FeeDesk Sync Key — {{ department.code }}</h6></div>
                             <div class="card-body">
@@ -10806,7 +10799,7 @@
                                             <button class="list-group-item list-group-item-action py-0 px-1" style="font-size: 0.7em; background-color: #e8f4fd;" onclick="openExcelUploadModal()" id="excelUploadButton">
                                                 <i class="fas fa-file-excel text-info me-1"></i>Excel वेळापत्रक अपलोड
                                             </button>
-                                            {% if department.code in ['SCSHS', 'JBS', 'SCSSV', 'MES', 'TCS'] %}
+                                            {% if department.code in ['SCSHS', 'IZEST', 'JBS', 'SCSSV', 'MES', 'TCS'] %}
                                             <button class="list-group-item list-group-item-action py-0 px-1" style="font-size: 0.7em; background-color: #f0f8ff;" onclick="openMeetingPlannerModal()">
                                                 <i class="fas fa-users text-primary me-1"></i>Meeting नियोजन
                                             </button>
@@ -10857,7 +10850,7 @@
                                     <div class="card-body py-2 d-flex flex-column">
                                         <div class="list-group list-group-flush flex-grow-1">
                                             <!-- Coordination Topic Submission for Educational Departments -->
-                                            {% if department.code in ['SCSHS', 'JBS', 'SCSSV', 'MES', 'TCS'] %}
+                                            {% if department.code in ['SCSHS', 'IZEST', 'JBS', 'SCSSV', 'MES', 'TCS'] %}
                                             <button class="list-group-item list-group-item-action py-1 px-2" style="font-size: 0.8em; background-color: #fff3e0; border: 2px solid #ff9800; cursor: pointer;" onclick="openCoordinationTopicSubmissionForm()">
                                                 <i class="fas fa-tasks text-warning me-2"></i><strong>समन्वय समिती विषय सबमिट करा</strong>
                                             </button>

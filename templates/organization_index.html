@@ -414,14 +414,14 @@
                     <div class="tab-pane fade" id="nav-edu-depts" role="tabpanel">
                         <div class="row justify-content-center">
                             {% for dept in departments %}
-                            {% if dept.code in ['SCSHS', 'JBS', 'SCSSV', 'MES', 'TCS', 'BBA'] %}
+                            {% if dept.code in ['SCSHS', 'JBS', 'SCSSV', 'MES', 'BBA'] %}
                             <div class="col-md-6 col-lg-4 mb-3">
                                 <div class="educational-dept-card">
                                     {% if dept.code == 'SCSHS' %}
                                         <i class="fas fa-graduation-cap dept-icon text-primary"></i>
                                         <div class="dept-title">{{ dept.marathi_name }}</div>
                                         <div class="dept-subtitle">
-                                            <small class="text-muted">8th-12th | जुनिअर कॉलेज (iZest)</small>
+                                            <small class="text-muted">हायस्कूल (8th-12th)</small>
                                         </div>
                                     {% elif dept.code == 'JBS' %}
                                         <i class="fas fa-child dept-icon text-warning"></i>
@@ -490,6 +490,21 @@
                             </div>
                             {% endif %}
                             {% endfor %}
+                            <!-- iZest Junior College - Independent Department Card -->
+                            <div class="col-md-6 col-lg-4 mb-3">
+                                <div class="educational-dept-card">
+                                    <i class="fas fa-university dept-icon text-primary"></i>
+                                    <div class="dept-title">जुनिअर कॉलेज (iZest)</div>
+                                    <div class="dept-subtitle">
+                                        <small class="text-muted">11th-12th | iZest Junior College</small>
+                                    </div>
+                                    <div class="mt-3">
+                                        <a href="/izest-dashboard" class="educational-login-btn">
+                                            <i class="fas fa-sign-in-alt me-1"></i> डॅशबोर्ड
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
                         </div>
                     </div>
                     

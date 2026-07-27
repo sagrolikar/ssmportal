@@ -15,3 +15,4 @@
 - [KVK nested tabs must be pills](kvk-sell-billing.md) — a global initializeTabAuthentication hijacks ALL data-bs-toggle="tab" buttons and hides every pane on click; nested/sub tabs must use data-bs-toggle="pill".
 - [Library Excel upload](library-excel-upload.md) — books live in localStorage; backend only parses xlsx; dashboard template has DUPLICATE JS fn copies — edit the LAST one, verify diff --stat.
 - [Deploy boot speed](deploy-boot-speed.md) — keep weasyprint lazy + startup migrations in background thread or autoscale healthchecks fail; ssmportal.net is a Replit-purchased domain.
+- [iZest independent dept](skill-development-module.md) — IZEST has its own SCSHS-clone dashboard; skill-dev is multi-dept via _skill_dept(); admins need explicit dept context.
