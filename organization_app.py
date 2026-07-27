@@ -23050,6 +23050,49 @@ def get_godown_stock():
         return jsonify({'success': False, 'message': str(e), 'items': []}), 500
 
 
+@app.route('/api/stock/transfer-from-godown', methods=['POST'])
+def transfer_stock_from_godown():
+    """Transfer items OUT of the Godown to a chosen department/sub-department.
+    Updates department + sub_department and clears the in_godown flag so the
+    item appears in the target department's stock list. No data is deleted."""
+    try:
+        from sqlalchemy import text
+        data = request.get_json() or {}
+        item_ids = data.get('item_ids') or []
+        target_dept = (data.get('department') or '').strip()
+        target_sub_dept = (data.get('sub_department') or '').strip()
+        if not item_ids:
+            return jsonify({'success': False, 'message': 'कोणतीही वस्तू निवडलेली नाही'}), 400
+        if not target_dept:
+            return jsonify({'success': False, 'message': 'कृपया विभाग निवडा'}), 400
+        allowed_depts = {'SCSHS', 'BBA', 'TCS', 'SCSSV', 'JBS', 'MES', 'KVK',
+                         'UDYAMITA', 'UAC', 'VSC', 'GHM', 'SANTHA_HOSTEL', 'HEALTH'}
+        if target_dept not in allowed_depts:
+            return jsonify({'success': False, 'message': 'अवैध विभाग'}), 400
+        try:
+            item_ids = [int(i) for i in item_ids]
+        except (TypeError, ValueError):
+            return jsonify({'success': False, 'message': 'अवैध वस्तू ID'}), 400
+        result = db.session.execute(
+            text("""
+                UPDATE stock_items
+                SET department = :dept, sub_department = :sub_dept,
+                    in_godown = 0, godown_reason = NULL, godown_date = NULL
+                WHERE id = ANY(:ids) AND COALESCE(in_godown, 0) = 1
+            """),
+            {'dept': target_dept, 'sub_dept': target_sub_dept, 'ids': item_ids}
+        )
+        db.session.commit()
+        updated = result.rowcount or 0
+        print(f"✅ Godown transfer: {updated} items → {target_dept} / {target_sub_dept}")
+        return jsonify({'success': True, 'updated_count': updated,
+                        'message': f'{updated} वस्तू {target_dept} विभागाकडे हस्तांतरित झाल्या'})
+    except Exception as e:
+        db.session.rollback()
+        print(f"❌ Godown transfer error: {e}")
+        return jsonify({'success': False, 'message': str(e)}), 500
+
+
 @app.route('/api/bulk-delete-stock', methods=['POST'])
 def bulk_delete_stock():
     """Bulk delete stock items (warehouse admin only)"""

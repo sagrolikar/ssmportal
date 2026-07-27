@@ -6709,7 +6709,12 @@
                                             <div class="col-md-5">
                                                 <input type="text" class="form-control" id="godownSearchInput" placeholder="वस्तू शोधा (नाव, विभाग, श्रेणी...)" oninput="godownSearchAndRender()">
                                             </div>
-                                            <div class="col-md-7 text-end">
+                                            <div class="col-md-4">
+                                                <button class="btn btn-primary" onclick="openGodownTransferModal()">
+                                                    <i class="fas fa-exchange-alt me-1"></i>Transfer Other Department
+                                                </button>
+                                            </div>
+                                            <div class="col-md-3 text-end">
                                                 <span class="badge bg-warning text-dark" id="godownCountBadge">एकूण 0 वस्तू</span>
                                             </div>
                                         </div>
@@ -6717,6 +6722,7 @@
                                             <table class="table table-bordered table-hover table-sm align-middle">
                                                 <thead class="table-dark" style="position: sticky; top: 0;">
                                                     <tr>
+                                                        <th><input type="checkbox" id="godownSelectAll" onchange="godownToggleSelectAll(this)"></th>
                                                         <th>अ.क्र.</th>
                                                         <th>वस्तूचे नाव</th>
                                                         <th>विभाग</th>
@@ -6736,7 +6742,7 @@
                                                     </tr>
                                                 </thead>
                                                 <tbody id="godownTableBody">
-                                                    <tr><td colspan="16" class="text-center text-muted">लोड होत आहे...</td></tr>
+                                                    <tr><td colspan="17" class="text-center text-muted">लोड होत आहे...</td></tr>
                                                 </tbody>
                                             </table>
                                         </div>
@@ -44306,6 +44312,13 @@ Check browser console for detailed logs.`);
                     tr.appendChild(td);
                     return td;
                 };
+                const cbTd = document.createElement('td');
+                const cb = document.createElement('input');
+                cb.type = 'checkbox';
+                cb.className = 'godown-item-checkbox';
+                cb.setAttribute('data-id', it.id);
+                cbTd.appendChild(cb);
+                tr.appendChild(cbTd);
                 addCell(String(i + 1));
                 addCell(it.item_name || '');
                 const deptTd = document.createElement('td');
@@ -44331,6 +44344,92 @@ Check browser console for detailed logs.`);
             });
         }
 
+        function godownToggleSelectAll(master) {
+            document.querySelectorAll('.godown-item-checkbox').forEach(cb => { cb.checked = master.checked; });
+        }
+
+        function openGodownTransferModal() {
+            const ids = Array.from(document.querySelectorAll('.godown-item-checkbox:checked')).map(cb => cb.getAttribute('data-id'));
+            if (!ids.length) { alert('⚠️ कृपया आधी चेकबॉक्समधून वस्तू निवडा!'); return; }
+            const old = document.getElementById('godownTransferOverlay');
+            if (old) old.remove();
+            const deptSel = document.getElementById('mgmtDeptSelect');
+            let deptOptions = '<option value="">-- विभाग निवडा --</option>';
+            if (deptSel) {
+                Array.from(deptSel.options).forEach(op => {
+                    if (op.value) deptOptions += '<option value="' + op.value + '">' + op.text + '</option>';
+                });
+            }
+            const overlay = document.createElement('div');
+            overlay.id = 'godownTransferOverlay';
+            overlay.style.cssText = 'position:fixed;top:0;left:0;width:100%;height:100vh;background:rgba(0,0,0,0.6);z-index:10050;display:flex;align-items:center;justify-content:center;';
+            overlay.innerHTML =
+                '<div style="background:#fff;border-radius:14px;padding:28px;max-width:460px;width:92%;box-shadow:0 15px 40px rgba(0,0,0,0.3);">' +
+                    '<h5 class="mb-2"><i class="fas fa-exchange-alt text-primary me-2"></i>दुसऱ्या विभागाकडे हस्तांतरण</h5>' +
+                    '<p class="text-muted small mb-2">निवडलेल्या ' + ids.length + ' वस्तू निवडलेल्या विभागाच्या स्टॉक यादीत जातील व गोडाऊनमधून निघतील.</p>' +
+                    '<label class="form-label"><strong>विभाग <span class="text-danger">*</span></strong></label>' +
+                    '<select id="godownTransferDept" class="form-select mb-3" onchange="godownLoadTransferSubDepts(this.value)">' + deptOptions + '</select>' +
+                    '<label class="form-label"><strong>उप-विभाग</strong></label>' +
+                    '<select id="godownTransferSubDept" class="form-select mb-3"><option value="">-- आधी विभाग निवडा --</option></select>' +
+                    '<div class="d-flex gap-2 justify-content-end">' +
+                        '<button class="btn btn-secondary" onclick="document.getElementById(\'godownTransferOverlay\').remove()">रद्द करा</button>' +
+                        '<button class="btn btn-primary" onclick="submitGodownTransfer()"><i class="fas fa-exchange-alt me-1"></i>Transfer</button>' +
+                    '</div>' +
+                '</div>';
+            document.body.appendChild(overlay);
+            window.godownTransferIds = ids;
+        }
+
+        function godownLoadTransferSubDepts(dept) {
+            const sel = document.getElementById('godownTransferSubDept');
+            if (!sel) return;
+            sel.innerHTML = '<option value="">-- मुख्य विभाग --</option>';
+            if (!dept) return;
+            fetch('/api/get-sub-departments/' + encodeURIComponent(dept))
+                .then(r => r.json())
+                .then(data => {
+                    if (data.success && data.sub_departments) {
+                        data.sub_departments.forEach(sd => {
+                            const name = sd.sub_department_name || sd.name || sd;
+                            const op = document.createElement('option');
+                            op.value = name;
+                            op.textContent = name;
+                            sel.appendChild(op);
+                        });
+                    }
+                })
+                .catch(() => {});
+        }
+
+        function submitGodownTransfer() {
+            const dept = (document.getElementById('godownTransferDept') || {}).value || '';
+            const subDept = (document.getElementById('godownTransferSubDept') || {}).value || '';
+            if (!dept) { alert('⚠️ कृपया विभाग निवडा!'); return; }
+            const ids = window.godownTransferIds || [];
+            if (!ids.length) { alert('कोणतीही वस्तू निवडलेली नाही'); return; }
+            fetch('/api/stock/transfer-from-godown', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ item_ids: ids, department: dept, sub_department: subDept })
+            })
+            .then(r => r.json())
+            .then(data => {
+                if (data.success) {
+                    const ov = document.getElementById('godownTransferOverlay');
+                    if (ov) ov.remove();
+                    alert('✅ ' + data.message);
+                    const master = document.getElementById('godownSelectAll');
+                    if (master) master.checked = false;
+                    loadGodownStock(true);
+                    const deptSel = document.getElementById('mgmtDeptSelect');
+                    if (deptSel && deptSel.value) loadWarehouseDeptStock(deptSel.value);
+                } else {
+                    alert('❌ ' + (data.message || 'त्रुटी'));
+                }
+            })
+            .catch(e => alert('❌ त्रुटी: ' + e));
+        }
+
         function mgmtRenderPage(items, page) {
             const dept = window.mgmtCurrentDept || '';
             const totalPages = Math.ceil(items.length / MGMT_PAGE_SIZE);
@@ -44350,7 +44449,9 @@ Check browser console for detailed logs.`);
                 const row = document.createElement('tr');
                 row.innerHTML = '<td><input type="checkbox" class="mgmt-item-checkbox" data-id="' + item.id + '" onchange="updateMgmtSelectedCount()"></td>' +
                     '<td>' + globalIdx + '</td>' +
-                    '<td>' + (item.item_name || '') + '</td>' +
+                    '<td>' + (item.in_godown == 1
+                        ? '<u>' + (item.item_name || '') + '</u> <strong>(TG)</strong>'
+                        : (item.item_name || '')) + '</td>' +
                     '<td>' + (item.category || '-') + '</td>' +
                     '<td>' + (item.quantity || 0) + '</td>' +
                     '<td>' + (item.unit || '-') + '</td>' +

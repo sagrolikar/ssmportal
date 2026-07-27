@@ -31,4 +31,4 @@ unless the user asks.
 ## Godown (TG) feature
 - Godown is a separate SANTHA main tab; TG transfer only FLAGS stock_items (in_godown/godown_reason/godown_date) — never deletes; item stays in dept list with a TG badge.
 - **Why:** user requires zero data deletion; godown list is cross-dept read view.
-- **How to apply:** new SANTHA tabs must be registered in BOTH duplicate checkSanthaTabAccess implementations (tabNames, tabMappings, 2x tabConfig, tabsToHide, logout list, exclusive-mode tabId map) — the later (santha/santha123) definition is the live one.
+- **How to apply:** new SANTHA tabs must be registered in BOTH duplicate checkSanthaTabAccess implementations (tabNames, tabMappings, both tabConfig maps, tabsToHide, logout list, exclusive-mode tabId map) — the LATER checkSanthaTabAccess definition is the live one.
