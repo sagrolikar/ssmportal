@@ -23077,6 +23077,7 @@ def transfer_stock_from_godown():
             text("""
                 UPDATE stock_items
                 SET department = :dept, sub_department = :sub_dept,
+                    location = 'Central Godown Transfer Product',
                     in_godown = 0, godown_reason = NULL, godown_date = NULL
                 WHERE id = ANY(:ids) AND COALESCE(in_godown, 0) = 1
             """),
