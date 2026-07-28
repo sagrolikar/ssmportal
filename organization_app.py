@@ -1931,10 +1931,11 @@ def _display_index_to_storage_index(students, display_id):
     back to the index in the stored list so edit/delete hit the right student."""
     def _disp_name(st, pos):
         # EXACT mirror of the students page display name:
-        # marathi_name -> english_name -> 'विद्यार्थी {i}' (i = 1-based position),
-        # then the page sorts by str(name).strip().
-        return str(st.get('marathi_name',
-                   st.get('english_name', f'विद्यार्थी {pos}')) or '').strip()
+        # english_name -> marathi_name -> 'विद्यार्थी {i}' (i = 1-based position),
+        # then the page sorts surname-first.
+        return (str(st.get('english_name') or '').strip()
+                or str(st.get('marathi_name') or '').strip()
+                or f'विद्यार्थी {pos}')
     order = sorted(range(len(students)),
                    key=lambda i: _surname_first(_disp_name(students[i], i + 1)))
     if display_id < 1 or display_id > len(order):
@@ -4603,7 +4604,9 @@ def school_report_students():
                 
                 student_dict = {
                     'id': i,
-                    'name': student.get('marathi_name', student.get('english_name', f'विद्यार्थी {i}')),
+                    'name': (str(student.get('english_name') or '').strip()
+                             or str(student.get('marathi_name') or '').strip()
+                             or f'विद्यार्थी {i}'),
                     'english_name': student.get('english_name', ''),
                     'standard': normalized_standard,
                     'division': division,
@@ -14507,9 +14510,11 @@ def download_students_excel():
             flash('डाउनलोड करण्यासाठी विद्यार्थी डेटा उपलब्ध नाही!', 'warning')
             return redirect(url_for('school_report_students'))
         
-        # Alphabetical order by Marathi name (fallback English name)
-        students_data.sort(key=lambda r: (str(r.get('Marathi Name / मराठी नाव', '') or '').strip()
-                                          or str(r.get('English Name / इंग्रजी नाव', '') or '').strip()))
+        # Same order as the students list page: surname-first alphabetical
+        # on the English name (fallback Marathi name)
+        students_data.sort(key=lambda r: _surname_first(
+            str(r.get('English Name / इंग्रजी नाव', '') or '').strip()
+            or str(r.get('Marathi Name / मराठी नाव', '') or '').strip()))
         
         # Keep ALL columns (even fully empty) so the sheet can be filled and re-uploaded
         df = pd.DataFrame(students_data)
