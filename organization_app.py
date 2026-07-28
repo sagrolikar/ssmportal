@@ -1925,6 +1925,14 @@ def _surname_first(name):
         return ' '.join([parts[-1]] + parts[:-1])
     return ' '.join(parts)
 
+def _first_name_first(name):
+    """Inverse of _surname_first: 'Barge Aishwarya Laxman' -> 'Aishwarya Laxman Barge'
+    (first word moved to the end). Single-word names unchanged."""
+    parts = str(name or '').strip().split()
+    if len(parts) >= 2:
+        return ' '.join(parts[1:] + [parts[0]])
+    return ' '.join(parts)
+
 def _display_index_to_storage_index(students, display_id):
     """Students page shows the list sorted alphabetically by name, but the
     stored JSON list keeps upload order. Map the 1-based display row number
@@ -14473,8 +14481,10 @@ def download_students_excel():
                     'Division / गट': division_only if division_only else 'A',  # Always include Division
                     'GR No / जी.आर. नंबर': str(student.get('gr_no', '')),
                     'Student ID / विद्यार्थी आयडी': str(student.get('student_id', '')),
-                    'Marathi Name / मराठी नाव': str(student.get('marathi_name', '')),
-                    'English Name / इंग्रजी नाव': str(student.get('english_name', '')),
+                    # Sheet convention: student names are shown surname-first
+                    # (bulk upload converts them back to canonical order)
+                    'Marathi Name / मराठी नाव': _surname_first(str(student.get('marathi_name', ''))),
+                    'English Name / इंग्रजी नाव': _surname_first(str(student.get('english_name', ''))),
                     'Father Name (Marathi) / वडील नाव (मराठी)': str(student.get('father_name_marathi', '')),
                     'Father Name (English) / वडील नाव (इंग्रजी)': str(student.get('father_name_english', '')),
                     'Mother Name (Marathi) / आई नाव (मराठी)': str(student.get('mother_name_marathi', '')),
@@ -14525,7 +14535,8 @@ def download_students_excel():
         
         # Same order as the students list page: surname-first alphabetical
         # on the English name (fallback Marathi name)
-        students_data.sort(key=lambda r: _surname_first(
+        # (name columns are already written surname-first, so sort on them directly)
+        students_data.sort(key=lambda r: (
             str(r.get('English Name / इंग्रजी नाव', '') or '').strip()
             or str(r.get('Marathi Name / मराठी नाव', '') or '').strip()))
         
@@ -14787,6 +14798,14 @@ def bulk_update_students_excel():
                 elif sval.endswith('.0') and sval[:-2].isdigit():
                     # Excel float artifact on numeric-looking text (mobile, aadhar, fees)
                     sval = sval[:-2]
+                if field in ('marathi_name', 'english_name'):
+                    # sheet shows surname-first; storage keeps first-name-first.
+                    # Skip if unchanged from current stored value (either form)
+                    # so a plain download->upload round-trip never mutates names.
+                    cur = str(st.get(field, '') or '').strip()
+                    if sval == cur or sval == _surname_first(cur):
+                        continue
+                    sval = _first_name_first(sval)
                 if str(st.get(field, '')) != sval:
                     st[field] = sval
                     changed = True

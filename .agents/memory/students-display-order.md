@@ -11,3 +11,5 @@ The teacher students page displays the class list sorted alphabetically by displ
 **How to apply:** if the page's sort or display-name fallback changes, change the helper in lockstep. Progress cards use positional roll_no lookup into the stored (unsorted) list — do not "fix" that to roll-field matching without checking existing links; rolls are not always contiguous.
 
 Also: the edit modal's save button is `.btn-warning`, not `.btn-primary` — JS selectors that assume btn-primary silently null out. DOB on progress cards comes from the जन्मतारीख field (date_of_birth), not प्रवेश दिनांक (admission_date).
+
+**Excel sheet name convention:** download writes Marathi/English name columns surname-first (already rotated — sort on the column directly, do NOT apply _surname_first again or the order double-rotates). Bulk upload rotates those two columns back via _first_name_first; a value equal to the stored name or its surname-first form is skipped so a plain download→upload round-trip never mutates names.
