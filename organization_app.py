@@ -25665,7 +25665,7 @@ def sitemap():
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
     <url>
         <loc>https://ssmportal.net/</loc>
-        <lastmod>2025-07-23</lastmod>
+        <lastmod>2026-07-28</lastmod>
         <changefreq>daily</changefreq>
         <priority>1.0</priority>
     </url>
