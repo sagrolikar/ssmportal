@@ -12749,7 +12749,12 @@ def get_students_api():
                 for i, student in enumerate(uploaded_data, 1):
                     student_dict = {
                         'id': i,
-                        'name': student.get('marathi_name', student.get('english_name', f'विद्यार्थी {i}')),
+                        # SAME name preference as the students list page:
+                        # english_name -> marathi_name (marks entry must show the
+                        # exact same students/names as विद्यार्थी व्यवस्थापन)
+                        'name': (str(student.get('english_name') or '').strip()
+                                 or str(student.get('marathi_name') or '').strip()
+                                 or f'विद्यार्थी {i}'),
                         'roll': str(student.get('roll_no', f'{i:03d}')),
                         'roll_no': str(student.get('roll_no', f'{i:03d}')),
                         'standard': standard,
@@ -12758,6 +12763,8 @@ def get_students_api():
                         'father_name': student.get('father_name_marathi', ''),
                     }
                     matching_students.append(student_dict)
+                # Same order as the students list page: surname-first alphabetical
+                matching_students.sort(key=lambda st: _surname_first(st.get('name', '')))
                 all_students = matching_students
         except Exception as e:
             print(f"Database read error in API: {e}")
@@ -12825,7 +12832,10 @@ def get_students_api():
                         if std_class == standard and division_match:
                             student_dict = {
                                 'id': len(matching_students) + 1,
-                                'name': student.get('marathi_name', student.get('english_name', f'विद्यार्थी {i}')),
+                                # same name preference as the students list page
+                                'name': (str(student.get('english_name') or '').strip()
+                                         or str(student.get('marathi_name') or '').strip()
+                                         or f'विद्यार्थी {i}'),
                                 'roll': str(student.get('roll_no', f'{i:03d}')),
                                 'roll_no': str(student.get('roll_no', f'{i:03d}')),  # Add this for compatibility
                                 'standard': std_class,
@@ -12839,6 +12849,7 @@ def get_students_api():
                     
                     # If we found matching students, use them and break
                     if matching_students:
+                        matching_students.sort(key=lambda st: _surname_first(st.get('name', '')))
                         all_students = matching_students
                         break
                         
