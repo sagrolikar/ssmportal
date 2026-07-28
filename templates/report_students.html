@@ -526,6 +526,62 @@
         // Full student records from FeeDesk sync / upload (same order as table rows)
         const ALL_STUDENTS = {{ (students_json or '[]')|safe }};
 
+        // === Name/date helpers (surname-first display, DD/MM/YYYY DOB) ===
+        function surnameFirstJS(name) {
+            const p = String(name || '').trim().split(/\s+/).filter(Boolean);
+            if (p.length >= 2) return [p[p.length - 1]].concat(p.slice(0, -1)).join(' ');
+            return p.join(' ');
+        }
+        function firstNameFirstJS(name) {
+            // inverse of surnameFirstJS: move first word back to the end
+            const p = String(name || '').trim().split(/\s+/).filter(Boolean);
+            if (p.length >= 2) return p.slice(1).concat([p[0]]).join(' ');
+            return p.join(' ');
+        }
+        function hasDevanagari(t) { return /[\u0900-\u097F]/.test(String(t || '')); }
+        function dobToDisplay(v) {
+            // "2015-02-07 00:00:00" / "2015-02-07" -> "07/02/2015"; pass through if already DD/MM/YYYY
+            const t = String(v || '').trim();
+            if (!t) return '';
+            let m = t.match(/^(\d{4})-(\d{2})-(\d{2})/);
+            if (m) return m[3] + '/' + m[2] + '/' + m[1];
+            m = t.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
+            if (m) return m[1].padStart(2,'0') + '/' + m[2].padStart(2,'0') + '/' + m[3];
+            return t;
+        }
+        function isValidDDMMYYYY(v) {
+            const t = String(v || '').trim();
+            if (!t) return true; // empty allowed
+            const m = t.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
+            if (!m) return false;
+            const d = parseInt(m[1], 10), mo = parseInt(m[2], 10), y = parseInt(m[3], 10);
+            if (y < 1900 || y > 2100 || mo < 1 || mo > 12 || d < 1) return false;
+            const days = [31, ((y%4===0 && y%100!==0) || y%400===0) ? 29 : 28, 31,30,31,30,31,31,30,31,30,31];
+            return d <= days[mo - 1];
+        }
+        function dobToStorage(v) {
+            // "07/02/2015" -> "2015-02-07" (keep unknown formats as typed)
+            const t = String(v || '').trim();
+            const m = t.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
+            if (m) return m[3] + '-' + m[2].padStart(2,'0') + '-' + m[1].padStart(2,'0');
+            return t;
+        }
+        async function transliterateToMarathi(text) {
+            // Google Input Tools free endpoint: English -> Marathi (Devanagari)
+            const words = String(text || '').trim().split(/\s+/).filter(Boolean);
+            if (!words.length) return '';
+            try {
+                const results = await Promise.all(words.map(async (w) => {
+                    const url = 'https://inputtools.google.com/request?itc=mr-t-i0-und&num=1&cp=0&cs=1&ie=utf-8&oe=utf-8&text=' + encodeURIComponent(w.toLowerCase());
+                    const r = await fetch(url);
+                    const d = await r.json();
+                    if (d && d[0] === 'SUCCESS' && d[1] && d[1][0] && d[1][0][1] && d[1][0][1][0]) return d[1][0][1][0];
+                    return w;
+                }));
+                return results.join(' ');
+            } catch (e) { console.warn('transliteration failed', e); return ''; }
+        }
+
         function editStudent(studentId) {
             console.log('Edit clicked for student:', studentId);
 
@@ -790,7 +846,7 @@
                                                 <div class="row mb-3">
                                                     <div class="col-md-4">
                                                         <label class="form-label">जन्मतारीख</label>
-                                                        <input type="date" class="form-control" id="editBirthDate">
+                                                        <input type="text" class="form-control" id="editBirthDate" placeholder="DD/MM/YYYY" maxlength="10">
                                                     </div>
                                                     <div class="col-md-4">
                                                         <label class="form-label">लिंग</label>
@@ -973,15 +1029,31 @@
             document.getElementById('editRte').value = data.is_rte || '';
             
             // Names
-            document.getElementById('editMarathiName').value = data.marathi_name || data.name || '';
-            document.getElementById('editEnglishName').value = data.english_name || data.name || '';
+            // Marathi field must get Devanagari text, English field Latin text;
+            // both shown surname-first (same as the students list)
+            (function () {
+                const rawMar = data.marathi_name || data.name || '';
+                const rawEng = data.english_name || data.name || '';
+                const marVal = hasDevanagari(rawMar) ? rawMar : (hasDevanagari(rawEng) ? rawEng : '');
+                const engVal = (rawEng && !hasDevanagari(rawEng)) ? rawEng : ((rawMar && !hasDevanagari(rawMar)) ? rawMar : '');
+                const marField = document.getElementById('editMarathiName');
+                const engField = document.getElementById('editEnglishName');
+                marField.value = surnameFirstJS(marVal);
+                engField.value = surnameFirstJS(engVal);
+                if (!marField.value && engField.value) {
+                    // auto-generate Marathi (Devanagari) from the English name
+                    transliterateToMarathi(engField.value).then(function (mr) {
+                        if (mr && !hasDevanagari(marField.value)) marField.value = mr;
+                    });
+                }
+            })();
             document.getElementById('editFatherMarathi').value = data.father_name_marathi || '';
             document.getElementById('editFatherEnglish').value = data.father_name_english || '';
             document.getElementById('editMotherMarathi').value = data.mother_name_marathi || '';
             document.getElementById('editMotherEnglish').value = data.mother_name_english || '';
             
             // Personal Information
-            document.getElementById('editBirthDate').value = data.date_of_birth || '';
+            document.getElementById('editBirthDate').value = dobToDisplay(data.date_of_birth || '');
             document.getElementById('editGender').value = data.gender || '';
             document.getElementById('editMobile').value = data.mobile || '';
             document.getElementById('editEmail').value = data.email_id || '';
@@ -1044,14 +1116,15 @@
                 hostel: document.getElementById('editHostel').value,
                 is_rte: document.getElementById('editRte').value,
                 
-                marathi_name: document.getElementById('editMarathiName').value,
-                english_name: document.getElementById('editEnglishName').value,
+                // fields show surname-first; store canonical first-name-first
+                marathi_name: firstNameFirstJS(document.getElementById('editMarathiName').value),
+                english_name: firstNameFirstJS(document.getElementById('editEnglishName').value),
                 father_name_marathi: document.getElementById('editFatherMarathi').value,
                 father_name_english: document.getElementById('editFatherEnglish').value,
                 mother_name_marathi: document.getElementById('editMotherMarathi').value,
                 mother_name_english: document.getElementById('editMotherEnglish').value,
                 
-                date_of_birth: document.getElementById('editBirthDate').value,
+                date_of_birth: dobToStorage(document.getElementById('editBirthDate').value),
                 gender: document.getElementById('editGender').value,
                 mobile: document.getElementById('editMobile').value,
                 email_id: document.getElementById('editEmail').value,
@@ -1082,6 +1155,21 @@
             if (!formData.roll_no || !formData.marathi_name || !formData.english_name || !formData.class || !formData.division) {
                 alert('कृपया सर्व आवश्यक माहिती भरा! (रोल नंबर, मराठी नाव, इंग्रजी नाव, वर्ग, गट)');
                 return;
+            }
+            // DOB must be a valid DD/MM/YYYY date (or empty)
+            const dobRaw = document.getElementById('editBirthDate').value;
+            if (!isValidDDMMYYYY(dobRaw)) {
+                alert('जन्मतारीख DD/MM/YYYY स्वरूपात योग्य तारीख टाका! (उदा. 07/02/2015)');
+                return;
+            }
+            // English name field must not contain Devanagari
+            if (hasDevanagari(formData.english_name)) {
+                alert('इंग्रजी नाव फील्डमध्ये फक्त इंग्रजी (Latin) अक्षरे टाका!');
+                return;
+            }
+            // Marathi field should be Devanagari — warn (allow override, e.g. transliteration unavailable)
+            if (formData.marathi_name && !hasDevanagari(formData.marathi_name)) {
+                if (!confirm('मराठी नाव फील्डमध्ये देवनागरी अक्षरे नाहीत. तरीही जतन करायचे?')) return;
             }
             
             // Save to API first
