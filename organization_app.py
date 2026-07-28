@@ -1917,6 +1917,14 @@ def load_stock_items(department_code):
     
     return stock_items
 
+def _surname_first(name):
+    """'Aishwarya Laxman Barge' -> 'Barge Aishwarya Laxman' (last word first).
+    Single-word names are returned unchanged."""
+    parts = str(name or '').strip().split()
+    if len(parts) >= 2:
+        return ' '.join([parts[-1]] + parts[:-1])
+    return ' '.join(parts)
+
 def _display_index_to_storage_index(students, display_id):
     """Students page shows the list sorted alphabetically by name, but the
     stored JSON list keeps upload order. Map the 1-based display row number
@@ -1928,7 +1936,7 @@ def _display_index_to_storage_index(students, display_id):
         return str(st.get('marathi_name',
                    st.get('english_name', f'विद्यार्थी {pos}')) or '').strip()
     order = sorted(range(len(students)),
-                   key=lambda i: _disp_name(students[i], i + 1))
+                   key=lambda i: _surname_first(_disp_name(students[i], i + 1)))
     if display_id < 1 or display_id > len(order):
         return None
     return order[display_id - 1]
@@ -4682,8 +4690,11 @@ def school_report_students():
         # If no class assigned, show empty
         filtered_students = []
     
-    # Alphabetical order by name (Marathi-aware via default unicode sort)
-    filtered_students = sorted(filtered_students, key=lambda s: str(s.get('name', '') or '').strip())
+    # Alphabetical order by SURNAME (last word of name shown first, e.g.
+    # 'Aishwarya Laxman Barge' -> 'Barge Aishwarya Laxman')
+    for s_ in filtered_students:
+        s_['display_name'] = _surname_first(s_.get('name', ''))
+    filtered_students = sorted(filtered_students, key=lambda s: str(s.get('display_name', '') or '').strip())
 
     # Convert dictionaries to objects with attributes
     class StudentObj:

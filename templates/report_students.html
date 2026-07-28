@@ -199,10 +199,10 @@
                         <tr>
                             <td>
                                 <input type="checkbox" class="student-checkbox form-check-input" 
-                                       value="{{ student.roll_number }}" data-name="{{ student.name }}">
+                                       value="{{ student.roll_number }}" data-name="{{ student.display_name or student.name }}">
                             </td>
                             <td>{{ student.roll_number }}</td>
-                            <td>{{ student.name }}</td>
+                            <td>{{ student.display_name or student.name }}</td>
                             <td>{{ student.standard }}</td>
                             <td>{{ student.division }}</td>
                             <td>{{ student.admission_number }}</td>
@@ -212,7 +212,7 @@
                                 <button class="btn btn-sm btn-warning" onclick="editStudent({{ loop.index }})" title="Edit">
                                     <i class="fas fa-edit"></i> Edit
                                 </button>
-                                <button class="btn btn-sm btn-danger" onclick="confirmDeleteStudent({{ loop.index }}, '{{ student.name }}')" title="Delete">
+                                <button class="btn btn-sm btn-danger" onclick="confirmDeleteStudent({{ loop.index }}, '{{ student.display_name or student.name }}')" title="Delete">
                                     <i class="fas fa-trash"></i> Delete
                                 </button>
                             </td>
