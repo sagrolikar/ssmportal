@@ -14484,6 +14484,9 @@ def download_students_excel():
                     'Deposit Fee / जमा फी': str(student.get('deposit_fee', '')),
                     'Balance Fee / बाकी फी': str(student.get('balance_fee', '')),
                     'Previous School / पूर्व शाळा': str(student.get('previous_school', '')),
+                    'Academic Year / शैक्षणिक वर्ष': str(student.get('academic_year', '')),
+                    'Hostel / कायम निवास-वसतिगृह': str(student.get('hostel', '')),
+                    'RTE / आरटीई': str(student.get('is_rte', '')),
                     'Remarks / टिप्पणी': str(student.get('remarks', ''))
                 }
                 
@@ -14494,7 +14497,8 @@ def download_students_excel():
                                    'date_of_birth', 'gender', 'address', 'village', 'taluka', 'district', 'pin_code',
                                    'mobile', 'email_id', 'caste', 'sub_caste', 'religion', 'category', 'aadhar',
                                    'bank_name', 'account_no', 'ifsc', 'admission_date', 'deposit_fee', 'balance_fee',
-                                   'previous_school', 'remarks']:
+                                   'previous_school', 'remarks', 'academic_year', 'hostel', 'is_rte',
+                                   'custom_fields', 'subjects', 'source', 'fee_paid', 'fee_remaining', 'fee_category']:
                         student_row[key] = str(value)
                 
                 students_data.append(student_row)
@@ -14507,12 +14511,8 @@ def download_students_excel():
         students_data.sort(key=lambda r: (str(r.get('Marathi Name / मराठी नाव', '') or '').strip()
                                           or str(r.get('English Name / इंग्रजी नाव', '') or '').strip()))
         
-        # Create DataFrame — keep only columns that have at least one filled value
+        # Keep ALL columns (even fully empty) so the sheet can be filled and re-uploaded
         df = pd.DataFrame(students_data)
-        filled_cols = [col for col in df.columns
-                       if df[col].astype(str).str.strip().replace({'nan': '', 'None': '', 'N/A': ''}).ne('').any()]
-        if filled_cols:
-            df = df[filled_cols]
         
         # Create temporary Excel file
         temp_fd, temp_path = tempfile.mkstemp(suffix='.xlsx')
@@ -14631,6 +14631,163 @@ def download_students_excel():
     except Exception as e:
         flash(f'Excel download error: {str(e)}', 'danger')
         return redirect(url_for('school_report_students'))
+
+@app.route('/school-reports/bulk-update-students', methods=['POST'])
+def bulk_update_students_excel():
+    """Bulk-update ALL edit-form fields of existing students from an uploaded
+    Excel sheet (the same sheet the Download button produces). Matches rows by
+    Roll No; blank cells are SKIPPED (existing value kept). Does NOT add or
+    delete students — student master data comes from FeeDesk."""
+    if not session.get('teacher_logged_in'):
+        return jsonify({'success': False, 'message': 'कृपया आधी शिक्षक Login करा'}), 401
+    try:
+        import pandas as pd
+        import json as _json
+        file = request.files.get('file')
+        if not file or not file.filename:
+            return jsonify({'success': False, 'message': 'कृपया Excel फाईल निवडा'}), 400
+        if not file.filename.lower().endswith(('.xlsx', '.xls')):
+            return jsonify({'success': False, 'message': 'फक्त Excel (.xlsx/.xls) फाईल चालेल'}), 400
+
+        teacher_id = session.get('teacher_username', 'unknown')
+        teacher_class = session.get('teacher_class', 'unknown')
+        current_dept = session.get('teacher_department', 'SCSHS')
+
+        # WRITE path: only the teacher's own record — no class-only fallback,
+        # so we never bulk-write into another teacher's row.
+        db_record = StudentData.query.filter_by(
+            teacher_username=teacher_id, class_name=teacher_class,
+            department=current_dept, is_active=True).first()
+        if not db_record or not db_record.student_json_data:
+            return jsonify({'success': False, 'message': 'आपल्या वर्गाचा विद्यार्थी डेटा सापडला नाही'}), 404
+
+        students = _json.loads(db_record.student_json_data)
+
+        # The download sheet has 3 header rows before the data (startrow=3)
+        try:
+            df = pd.read_excel(file, header=3)
+            if 'Roll No / रोल नंबर' not in df.columns:
+                file.seek(0)
+                df = pd.read_excel(file)  # plain sheet without banner rows
+        except Exception:
+            file.seek(0)
+            df = pd.read_excel(file)
+
+        # bilingual download header -> stored JSON field
+        header_map = {
+            'Roll No / रोल नंबर': 'roll_no',
+            'GR No / जी.आर. नंबर': 'gr_no',
+            'Student ID / विद्यार्थी आयडी': 'student_id',
+            'Marathi Name / मराठी नाव': 'marathi_name',
+            'English Name / इंग्रजी नाव': 'english_name',
+            'Father Name (Marathi) / वडील नाव (मराठी)': 'father_name_marathi',
+            'Father Name (English) / वडील नाव (इंग्रजी)': 'father_name_english',
+            'Mother Name (Marathi) / आई नाव (मराठी)': 'mother_name_marathi',
+            'Mother Name (English) / आई नाव (इंग्रजी)': 'mother_name_english',
+            'Date of Birth / जन्मतारीख': 'date_of_birth',
+            'Gender / लिंग': 'gender',
+            'Address / पत्ता': 'address',
+            'Village / गाव': 'village',
+            'Taluka / तालुका': 'taluka',
+            'District / जिल्हा': 'district',
+            'Pin Code / पिन कोड': 'pin_code',
+            'Mobile No / मोबाइल नंबर': 'mobile',
+            'Email ID / ईमेल आयडी': 'email_id',
+            'Caste / जात': 'caste',
+            'Sub Caste / उपजात': 'sub_caste',
+            'Religion / धर्म': 'religion',
+            'Category / श्रेणी': 'category',
+            'Aadhar No / आधार नंबर': 'aadhar',
+            'Bank Name / बँक नाव': 'bank_name',
+            'Account No / खाते नंबर': 'account_no',
+            'IFSC Code / आयएफएससी कोड': 'ifsc',
+            'Admission Date / प्रवेश दिनांक': 'admission_date',
+            'Deposit Fee / जमा फी': 'deposit_fee',
+            'Balance Fee / बाकी फी': 'balance_fee',
+            'Previous School / पूर्व शाळा': 'previous_school',
+            'Academic Year / शैक्षणिक वर्ष': 'academic_year',
+            'Hostel / कायम निवास-वसतिगृह': 'hostel',
+            'RTE / आरटीई': 'is_rte',
+            'Remarks / टिप्पणी': 'remarks',
+        }
+        df_cols = {str(c).strip(): c for c in df.columns}
+        roll_col = df_cols.get('Roll No / रोल नंबर')
+        if roll_col is None:
+            return jsonify({'success': False, 'message': "'Roll No / रोल नंबर' column सापडला नाही — कृपया Download केलेलीच sheet वापरा"}), 400
+
+        def _norm_roll(v):
+            t = str(v).strip()
+            if t.endswith('.0'):
+                t = t[:-2]
+            # Excel drops leading zeros ('086' -> 86); compare without them
+            if t.isdigit():
+                t = t.lstrip('0') or '0'
+            return t
+
+        # Preflight: refuse ambiguous roll numbers (duplicates after normalization)
+        db_rolls = [_norm_roll(st.get('roll_no', '')) for st in students]
+        db_dupes = sorted({r for r in db_rolls if r and db_rolls.count(r) > 1})
+        sheet_rolls = [_norm_roll(v) for v in df[roll_col].tolist()]
+        sheet_rolls = [r for r in sheet_rolls if r and r.lower() not in ('nan', 'none')]
+        sheet_dupes = sorted({r for r in sheet_rolls if sheet_rolls.count(r) > 1})
+        if db_dupes or sheet_dupes:
+            dup_list = ', '.join((db_dupes + sheet_dupes)[:10])
+            return jsonify({'success': False,
+                            'message': f'रोल नंबर duplicate आहेत ({dup_list}) — कोणता विद्यार्थी अपडेट करायचा हे ठरवता येत नाही. आधी duplicate रोल नंबर दुरुस्त करा.'}), 400
+
+        by_roll = {_norm_roll(st.get('roll_no', '')): st for st in students}
+        updated, not_found = 0, []
+        for _, row in df.iterrows():
+            roll = _norm_roll(row.get(roll_col, ''))
+            if not roll or roll.lower() in ('nan', 'none'):
+                continue
+            st = by_roll.get(roll)
+            if st is None:
+                not_found.append(roll)
+                continue
+            changed = False
+            for header, field in header_map.items():
+                if field == 'roll_no':
+                    continue  # match key, never overwrite
+                col = df_cols.get(header)
+                if col is None:
+                    continue
+                val = row.get(col)
+                sval = '' if val is None else str(val).strip()
+                if sval.lower() in ('nan', 'none', 'nat') or sval == '':
+                    continue  # blank cell -> keep existing value
+                if field in ('date_of_birth', 'admission_date'):
+                    # normalize Excel dates (Timestamp / DD/MM/YYYY / ISO) -> YYYY-MM-DD
+                    parsed = None
+                    try:
+                        parsed = pd.to_datetime(sval, dayfirst=True, errors='coerce')
+                    except Exception:
+                        parsed = None
+                    if parsed is None or pd.isna(parsed):
+                        continue  # unparseable date -> keep existing value
+                    sval = parsed.strftime('%Y-%m-%d')
+                elif sval.endswith('.0') and sval[:-2].isdigit():
+                    # Excel float artifact on numeric-looking text (mobile, aadhar, fees)
+                    sval = sval[:-2]
+                if str(st.get(field, '')) != sval:
+                    st[field] = sval
+                    changed = True
+            if changed:
+                updated += 1
+
+        db_record.student_json_data = _json.dumps(students, ensure_ascii=False)
+        from datetime import datetime as _dt
+        db_record.last_updated = _dt.utcnow()
+        db.session.commit()
+
+        msg = f'{updated} विद्यार्थ्यांची माहिती अपडेट झाली'
+        if not_found:
+            msg += f' ({len(not_found)} रोल नंबर सापडले नाहीत: ' + ', '.join(not_found[:10]) + ('...' if len(not_found) > 10 else '') + ')'
+        return jsonify({'success': True, 'message': msg, 'updated': updated, 'not_found': not_found})
+    except Exception as e:
+        db.session.rollback()
+        print(f"❌ Bulk student update error: {e}")
+        return jsonify({'success': False, 'message': f'त्रुटी: {str(e)}'}), 500
 
 @app.route('/school-reports/delete-student/<student_id>', methods=['DELETE'])
 @login_required
