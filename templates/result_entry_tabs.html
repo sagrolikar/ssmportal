@@ -806,7 +806,7 @@
                     const row = `
                         <tr class="student-row">
                             <td>${student.roll}</td>
-                            <td class="fw-bold">${student.name}</td>
+                            <td class="fw-bold">${student.display_name || student.name}</td>
                             <td>${standard} ${division}</td>
                             <td>
                                 <div class="d-flex align-items-center gap-2">
@@ -859,7 +859,7 @@
                     const row = `
                         <tr class="student-row">
                             <td>${student.roll}</td>
-                            <td class="fw-bold">${student.name}</td>
+                            <td class="fw-bold">${student.display_name || student.name}</td>
                             <td>${standard} ${division}</td>
                             <td>
                                 <div class="d-flex align-items-center gap-2">
@@ -996,7 +996,7 @@
                     const row = `
                         <tr class="student-row ${isAlreadySaved || (savedData && savedData.marks === 'A') ? 'saved-student' : ''}">
                             <td>${rollNo}</td>
-                            <td class="fw-bold">${student.name}</td>
+                            <td class="fw-bold">${student.display_name || student.name}</td>
                             <td>${standard} ${division}</td>
                             <td>
                                 <input type="number" ${inputProps}
@@ -1807,7 +1807,7 @@
                     const row = `
                         <tr class="student-row ${isAlreadySaved ? 'saved-student' : ''}">
                             <td>${rollNo}</td>
-                            <td class="fw-bold">${student.name}</td>
+                            <td class="fw-bold">${student.display_name || student.name}</td>
                             <td>${student.standard}</td>
                             <td>
                                 <input type="number" ${inputProps}
@@ -2018,7 +2018,7 @@
                     const row = `
                         <tr class="student-row ${isAlreadySaved ? 'saved-student' : ''}">
                             <td>${rollNo}</td>
-                            <td class="fw-bold">${student.name}</td>
+                            <td class="fw-bold">${student.display_name || student.name}</td>
                             <td>${student.standard}</td>
                             <td>
                                 <input type="number" ${inputProps}
@@ -2500,7 +2500,7 @@
                     const row = `
                         <tr class="student-row ${isAlreadySaved ? 'saved-student' : ''}">
                             <td>${rollNo}</td>
-                            <td class="fw-bold">${student.name}</td>
+                            <td class="fw-bold">${student.display_name || student.name}</td>
                             <td>${standard} ${division}</td>
                             <td>
                                 <input type="number" ${inputProps}
@@ -3011,7 +3011,7 @@
                 
                 row.innerHTML = `
                     <td style="${rowStyle}">${student.roll_no}</td>
-                    <td style="${rowStyle}">${student.name}</td>
+                    <td style="${rowStyle}">${student.display_name || student.name}</td>
                     <td style="${rowStyle}"><input type="number" class="form-control form-control-sm akarik-input" style="width:50px" value="${marks.nirikshan || 0}" min="0" data-row="${index}"></td>
                     <td style="${rowStyle}"><input type="number" class="form-control form-control-sm akarik-input" style="width:50px" value="${marks.tondi_kam || 0}" min="0" data-row="${index}"></td>
                     <td style="${rowStyle}"><input type="number" class="form-control form-control-sm akarik-input" style="width:50px" value="${marks.pratyaksh_prayog || 0}" min="0" data-row="${index}"></td>
@@ -3210,7 +3210,7 @@
                 
                 row.innerHTML = `
                     <td style="${rowStyle}">${student.roll_no}</td>
-                    <td style="${rowStyle}">${student.name}</td>
+                    <td style="${rowStyle}">${student.display_name || student.name}</td>
                     <td style="${rowStyle}"><input type="number" class="form-control form-control-sm akarik-input-second" style="width:50px" value="${marks.nirikshan || 0}" min="0" data-row="${index}"></td>
                     <td style="${rowStyle}"><input type="number" class="form-control form-control-sm akarik-input-second" style="width:50px" value="${marks.tondi_kam || 0}" min="0" data-row="${index}"></td>
                     <td style="${rowStyle}"><input type="number" class="form-control form-control-sm akarik-input-second" style="width:50px" value="${marks.pratyaksh_prayog || 0}" min="0" data-row="${index}"></td>
@@ -3395,7 +3395,7 @@
                         tableHTML += `
                             <tr>
                                 <td class="text-center fw-bold">${student.roll_no}</td>
-                                <td>${student.name}</td>
+                                <td>${student.display_name || student.name}</td>
                                 <td class="text-center fw-bold">${student.total_lekhi}</td>
                                 <td class="text-center">
                                     <span class="badge bg-${gradeClass} fs-6">${student.grade}</span>
@@ -3471,7 +3471,7 @@
                         tableHTML += `
                             <tr>
                                 <td class="text-center fw-bold">${student.roll_no}</td>
-                                <td>${student.name}</td>
+                                <td>${student.display_name || student.name}</td>
                                 <td class="text-center fw-bold">${student.total_lekhi}</td>
                                 <td class="text-center">
                                     <span class="badge bg-${gradeClass} fs-6">${student.grade}</span>

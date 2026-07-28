@@ -12762,6 +12762,7 @@ def get_students_api():
                         'gr_no': str(student.get('gr_no', f'GR{i:03d}')),
                         'father_name': student.get('father_name_marathi', ''),
                     }
+                    student_dict['display_name'] = _surname_first(student_dict['name'])
                     matching_students.append(student_dict)
                 # Same order as the students list page: surname-first alphabetical
                 matching_students.sort(key=lambda st: _surname_first(st.get('name', '')))
@@ -12843,6 +12844,7 @@ def get_students_api():
                                 'gr_no': str(student.get('gr_no', f'GR{i:03d}')),
                                 'father_name': student.get('father_name_marathi', ''),
                             }
+                            student_dict['display_name'] = _surname_first(student_dict['name'])
                             matching_students.append(student_dict)
                     
                     # Found matching students
