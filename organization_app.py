@@ -26912,15 +26912,17 @@ def get_akarik_students():
         student_list = []
         for idx, student in enumerate(students_data, 1):
             roll_no = str(student.get('roll_no', idx))
-            name = (student.get('marathi_name') or 
-                   student.get('english_name') or 
-                   f'Student {idx}')
+            # SAME name preference as the students list page: english -> marathi
+            name = (str(student.get('english_name') or '').strip()
+                    or str(student.get('marathi_name') or '').strip()
+                    or f'Student {idx}')
             
             # Check if this student has saved marks
             if roll_no in saved_marks:
                 student_list.append({
                     'roll_no': roll_no,
                     'name': name,
+                    'display_name': _surname_first(name),
                     'class': student_class,
                     'saved_marks': saved_marks[roll_no],
                     'is_saved': True
@@ -26929,9 +26931,12 @@ def get_akarik_students():
                 student_list.append({
                     'roll_no': roll_no,
                     'name': name,
+                    'display_name': _surname_first(name),
                     'class': student_class,
                     'is_saved': False
                 })
+        # Same order as the students list page: surname-first alphabetical
+        student_list.sort(key=lambda st: st.get('display_name', ''))
         
         return jsonify({
             'success': True,
