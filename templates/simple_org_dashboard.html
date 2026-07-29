@@ -898,6 +898,11 @@
                         </button>
                     </li>
                     <li class="nav-item" role="presentation">
+                        <button class="nav-link ultra-compact-tab" id="scrap-tab" onclick="return checkSanthaTabAccess('scrap', event)" type="button" role="tab" title="Scrap">
+                            <i class="fas fa-recycle"></i><br><small>Scrap</small>
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
                         <button class="nav-link ultra-compact-tab" id="social-media-tab" onclick="return checkSocialMediaAccess('social-media', event)" type="button" role="tab" title="सोशल मीडिया">
                             <i class="fas fa-share-alt"></i><br><small>सोशल मीडिया</small>
                         </button>
@@ -6748,6 +6753,65 @@
                                         </div>
                                         <div id="godownNoData" class="alert alert-info text-center mt-2" style="display:none;">
                                             <i class="fas fa-info-circle me-2"></i>गोडाऊनमध्ये अजून कोणतीही वस्तू नाही
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Scrap Tab for SANTHA (items scrapped from Godown only) -->
+                <div class="tab-pane fade" id="scrap" role="tabpanel">
+                    <div class="row">
+                        <div class="col-12">
+                            <div class="system-card p-4">
+                                <div class="d-flex justify-content-between align-items-center mb-3">
+                                    <h4 class="mb-0"><i class="fas fa-recycle text-danger me-2"></i>Scrap</h4>
+                                    <button class="btn btn-outline-primary btn-sm" onclick="loadScrapStock()">
+                                        <i class="fas fa-sync-alt"></i> रिफ्रेश
+                                    </button>
+                                </div>
+                                <div class="card border-0 shadow-sm">
+                                    <div class="card-header bg-danger text-white">
+                                        <h5 class="mb-0"><i class="fas fa-trash-alt me-2"></i>Scrap केलेल्या वस्तू (फक्त गोडाऊनमधून)</h5>
+                                    </div>
+                                    <div class="card-body p-3">
+                                        <div class="row mb-3">
+                                            <div class="col-md-6">
+                                                <input type="text" class="form-control" id="scrapSearchInput" placeholder="वस्तू शोधा (नाव, विभाग, श्रेणी...)" oninput="scrapSearchAndRender()">
+                                            </div>
+                                            <div class="col-md-6 text-end">
+                                                <span class="badge bg-danger" id="scrapCountBadge">एकूण 0 वस्तू</span>
+                                            </div>
+                                        </div>
+                                        <div class="table-responsive" style="max-height: 65vh; overflow-y: auto;">
+                                            <table class="table table-bordered table-hover table-sm align-middle">
+                                                <thead class="table-dark" style="position: sticky; top: 0;">
+                                                    <tr>
+                                                        <th>अ.क्र.</th>
+                                                        <th>वस्तूचे नाव</th>
+                                                        <th>मूळ विभाग</th>
+                                                        <th>श्रेणी</th>
+                                                        <th>संख्या</th>
+                                                        <th>एकक</th>
+                                                        <th>दर/एकक</th>
+                                                        <th>एकूण मूल्य</th>
+                                                        <th>पुरवठादार</th>
+                                                        <th>स्थिती</th>
+                                                        <th>खरेदी दिनांक</th>
+                                                        <th>अपलोड दिनांक</th>
+                                                        <th>कारण</th>
+                                                        <th>Scrap दिनांक</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody id="scrapTableBody">
+                                                    <tr><td colspan="14" class="text-center text-muted">लोड होत आहे...</td></tr>
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                        <div id="scrapNoData" class="alert alert-info text-center mt-2" style="display:none;">
+                                            <i class="fas fa-info-circle me-2"></i>Scrap मध्ये अजून कोणतीही वस्तू नाही
                                         </div>
                                     </div>
                                 </div>
@@ -34647,6 +34711,12 @@ Check browser console for detailed logs.`);
                     password: 'godown123',
                     color: '#B8860B'
                 },
+                scrap: { 
+                    name: 'Scrap', 
+                    icon: 'fas fa-recycle', 
+                    password: 'scrap123',
+                    color: '#8B0000'
+                },
                 health: { 
                     name: 'संजीवनी आरोग्य मंदिर', 
                     icon: 'fas fa-heartbeat', 
@@ -34817,6 +34887,7 @@ Check browser console for detailed logs.`);
                 store: { password: 'store123', tabId: 'kumar-store-tab', contentId: 'kumar-store' },
                 warehouse: { password: 'warehouse123', tabId: 'warehouse-tab', contentId: 'warehouse' },
                 godown: { password: 'godown123', tabId: 'godown-tab', contentId: 'godown' },
+                scrap: { password: 'scrap123', tabId: 'scrap-tab', contentId: 'scrap' },
                 health: { password: 'health123', tabId: 'health-dept-tab', contentId: 'health-dept' }
             };
             
@@ -34906,7 +34977,7 @@ Check browser console for detailed logs.`);
             console.log(`🔒 Activating exclusive mode for ${tabName}`);
             
             // Hide ALL other SANTHA tabs including purchase, social media, admin, and health
-            const tabsToHide = ['construction', 'housing', 'kitchen', 'hr', 'tracking', 'vehicle', 'store', 'warehouse', 'godown', 'health'];
+            const tabsToHide = ['construction', 'housing', 'kitchen', 'hr', 'tracking', 'vehicle', 'store', 'warehouse', 'godown', 'scrap', 'health'];
             
             // Hide all department tabs except the current one
             tabsToHide.forEach(tab => {
@@ -34917,6 +34988,7 @@ Check browser console for detailed logs.`);
                     else if (tab === 'health') tabId = 'health-dept-tab';
                     else if (tab === 'warehouse') tabId = 'warehouse-tab';
                     else if (tab === 'godown') tabId = 'godown-tab';
+                    else if (tab === 'scrap') tabId = 'scrap-tab';
                     else tabId = tab + '-dept-tab';
                     
                     const tabButton = document.getElementById(tabId);
@@ -34961,7 +35033,7 @@ Check browser console for detailed logs.`);
             console.log('🔓 Showing all SANTHA tabs after logout');
             
             // Clear all authentication flags (including health)
-            const tabNames = ['construction', 'housing', 'kitchen', 'hr', 'tracking', 'vehicle', 'store', 'warehouse', 'godown', 'health'];
+            const tabNames = ['construction', 'housing', 'kitchen', 'hr', 'tracking', 'vehicle', 'store', 'warehouse', 'godown', 'scrap', 'health'];
             tabNames.forEach(tab => {
                 sessionStorage.removeItem(`santha_${tab}_authenticated`);
                 sessionStorage.removeItem(`santha_${tab}_exclusive`);
@@ -42473,7 +42545,8 @@ Check browser console for detailed logs.`);
                 'vehicle': 'vehicle-dept',
                 'store': 'kumar-store',
                 'warehouse': 'warehouse',
-                'godown': 'godown'
+                'godown': 'godown',
+                'scrap': 'scrap'
             };
             
             const targetTabId = tabMappings[tabType];
@@ -42502,6 +42575,10 @@ Check browser console for detailed logs.`);
                 // Load godown items when godown tab opens
                 if (tabType === 'godown') {
                     setTimeout(function() { if (typeof loadGodownStock === 'function') loadGodownStock(); }, 200);
+                }
+                // Load scrap items when scrap tab opens
+                if (tabType === 'scrap') {
+                    setTimeout(function() { if (typeof loadScrapStock === 'function') loadScrapStock(); }, 200);
                 }
             }
         }
@@ -44344,6 +44421,71 @@ Check browser console for detailed logs.`);
             });
         }
 
+        function loadScrapStock(silent) {
+            fetch('/api/scrap-stock')
+                .then(r => r.json())
+                .then(data => {
+                    window.scrapItems = (data && data.items) || [];
+                    scrapSearchAndRender();
+                })
+                .catch(e => { if (!silent) alert('❌ Scrap डेटा लोड त्रुटी: ' + e); });
+        }
+
+        function scrapSearchAndRender() {
+            const q = ((document.getElementById('scrapSearchInput') || {}).value || '').toLowerCase().trim();
+            const all = window.scrapItems || [];
+            const items = !q ? all : all.filter(it =>
+                ((it.item_name || '') + ' ' + (it.department || '') + ' ' +
+                 (it.category || '') + ' ' + (it.supplier_name || '') + ' ' + (it.godown_reason || '')).toLowerCase().includes(q));
+            const tbody = document.getElementById('scrapTableBody');
+            const noData = document.getElementById('scrapNoData');
+            const badge = document.getElementById('scrapCountBadge');
+            if (badge) badge.textContent = 'एकूण ' + items.length + ' वस्तू';
+            if (!tbody) return;
+            tbody.innerHTML = '';
+            if (!items.length) {
+                if (noData) noData.style.display = 'block';
+                return;
+            }
+            if (noData) noData.style.display = 'none';
+            const fmt = (v) => (typeof mgmtFmtAmt === 'function') ? mgmtFmtAmt(v) : (v || 0);
+            items.forEach((it, i) => {
+                const tr = document.createElement('tr');
+                const addCell = (text, small) => {
+                    const td = document.createElement('td');
+                    if (small) {
+                        const s = document.createElement('small');
+                        s.textContent = text;
+                        td.appendChild(s);
+                    } else {
+                        td.textContent = text;
+                    }
+                    tr.appendChild(td);
+                    return td;
+                };
+                addCell(String(i + 1));
+                addCell(it.item_name || '');
+                const deptTd = document.createElement('td');
+                const dBadge = document.createElement('span');
+                dBadge.className = 'badge bg-secondary';
+                dBadge.textContent = it.department || '-';
+                deptTd.appendChild(dBadge);
+                tr.appendChild(deptTd);
+                addCell(it.category || '-');
+                addCell(String(it.quantity || 0));
+                addCell(it.unit || '-');
+                addCell('₹' + fmt(it.rate_per_unit));
+                addCell('₹' + fmt(it.total_value));
+                addCell(it.supplier_name || '-');
+                addCell(it.condition_status || '-');
+                addCell(it.purchase_date || '-', true);
+                addCell(it.uploaded_at || '-', true);
+                addCell(it.godown_reason || '-', true);
+                addCell(it.scrap_date || '-', true);
+                tbody.appendChild(tr);
+            });
+        }
+
         function godownToggleSelectAll(master) {
             document.querySelectorAll('.godown-item-checkbox').forEach(cb => { cb.checked = master.checked; });
         }
@@ -44355,6 +44497,7 @@ Check browser console for detailed logs.`);
             if (old) old.remove();
             const deptSel = document.getElementById('mgmtDeptSelect');
             let deptOptions = '<option value="">-- विभाग निवडा --</option>';
+            deptOptions += '<option value="SCRAP">♻️ Scrap</option>';
             if (deptSel) {
                 Array.from(deptSel.options).forEach(op => {
                     if (op.value) deptOptions += '<option value="' + op.value + '">' + op.text + '</option>';
@@ -44421,6 +44564,7 @@ Check browser console for detailed logs.`);
                     const master = document.getElementById('godownSelectAll');
                     if (master) master.checked = false;
                     loadGodownStock(true);
+                    if (typeof loadScrapStock === 'function') loadScrapStock(true);
                     const deptSel = document.getElementById('mgmtDeptSelect');
                     if (deptSel && deptSel.value) loadWarehouseDeptStock(deptSel.value);
                 } else {

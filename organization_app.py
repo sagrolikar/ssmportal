@@ -1403,6 +1403,18 @@ def _run_startup_db_setup():
         except Exception as _gd_mig_err:
             print(f"⚠️  stock godown migration skipped: {_gd_mig_err}")
 
+        # ── Migration: stock_items Scrap columns (additive, safe) ────────────────
+        try:
+            from sqlalchemy import text as _text
+            with db.engine.connect() as _conn:
+                _conn.execute(_text("ALTER TABLE stock_items ADD COLUMN IF NOT EXISTS in_scrap INTEGER DEFAULT 0"))
+                _conn.execute(_text("ALTER TABLE stock_items ADD COLUMN IF NOT EXISTS scrap_date TIMESTAMP"))
+                _conn.execute(_text("ALTER TABLE stock_items ADD COLUMN IF NOT EXISTS scrap_from_dept VARCHAR(50)"))
+                _conn.commit()
+            print("✅ stock_items scrap columns ensured")
+        except Exception as _sc_mig_err:
+            print(f"⚠️  stock scrap migration skipped: {_sc_mig_err}")
+
         # ── One-time seed: default creds (admin/admin123) for all 8 KVK sub-tabs ──
         try:
             if not KvkTabCred.query.filter_by(tab_key='__seeded__').first():
@@ -23296,13 +23308,35 @@ def transfer_stock_from_godown():
         if not target_dept:
             return jsonify({'success': False, 'message': 'कृपया विभाग निवडा'}), 400
         allowed_depts = {'SCSHS', 'BBA', 'TCS', 'SCSSV', 'JBS', 'MES', 'KVK',
-                         'UDYAMITA', 'UAC', 'VSC', 'GHM', 'SANTHA_HOSTEL', 'HEALTH'}
+                         'UDYAMITA', 'UAC', 'VSC', 'GHM', 'SANTHA_HOSTEL', 'HEALTH',
+                         'SCRAP'}
         if target_dept not in allowed_depts:
             return jsonify({'success': False, 'message': 'अवैध विभाग'}), 400
         try:
             item_ids = [int(i) for i in item_ids]
         except (TypeError, ValueError):
             return jsonify({'success': False, 'message': 'अवैध वस्तू ID'}), 400
+        if target_dept == 'SCRAP':
+            # Scrap transfer: only allowed FROM godown (enforced by in_godown=1 filter).
+            # Keep original department in scrap_from_dept; set department='SCRAP' so
+            # the item disappears from every department stock list.
+            result = db.session.execute(
+                text("""
+                    UPDATE stock_items
+                    SET scrap_from_dept = department,
+                        department = 'SCRAP', sub_department = '',
+                        location = 'Scrap',
+                        in_scrap = 1, scrap_date = NOW(),
+                        in_godown = 0, godown_date = NULL
+                    WHERE id = ANY(:ids) AND COALESCE(in_godown, 0) = 1
+                """),
+                {'ids': item_ids}
+            )
+            db.session.commit()
+            updated = result.rowcount or 0
+            print(f"✅ Godown → Scrap: {updated} items")
+            return jsonify({'success': True, 'updated_count': updated,
+                            'message': f'{updated} वस्तू Scrap मध्ये हलवल्या'})
         result = db.session.execute(
             text("""
                 UPDATE stock_items
@@ -23322,6 +23356,42 @@ def transfer_stock_from_godown():
         db.session.rollback()
         print(f"❌ Godown transfer error: {e}")
         return jsonify({'success': False, 'message': str(e)}), 500
+
+
+@app.route('/api/scrap-stock')
+def get_scrap_stock():
+    """List all stock items currently marked as Scrap. Items reach here ONLY
+    via the Godown transfer flow (godown → scrap)."""
+    try:
+        from sqlalchemy import text
+        result = db.session.execute(text("""
+            SELECT id, item_name, category, quantity, unit, rate_per_unit,
+                   total_value, supplier_name, condition_status, location,
+                   to_char(uploaded_at, 'DD-MM-YYYY HH24:MI') as uploaded_at,
+                   sub_department, purchase_date, COALESCE(scrap_from_dept, department),
+                   godown_reason, to_char(scrap_date, 'DD-MM-YYYY HH24:MI') as scrap_date
+            FROM stock_items
+            WHERE COALESCE(in_scrap, 0) = 1
+            ORDER BY scrap_date DESC NULLS LAST
+        """))
+        items_list = []
+        for item in result.fetchall():
+            purchase_date_str = ''
+            if item[12]:
+                purchase_date_str = item[12].strftime('%d-%m-%Y') if hasattr(item[12], 'strftime') else str(item[12])
+            items_list.append({
+                'id': item[0], 'item_name': item[1], 'category': item[2],
+                'quantity': item[3], 'unit': item[4], 'rate_per_unit': item[5],
+                'total_value': item[6], 'supplier_name': item[7],
+                'condition_status': item[8], 'location': item[9],
+                'uploaded_at': item[10], 'sub_department': item[11] or '',
+                'purchase_date': purchase_date_str, 'department': item[13] or '',
+                'godown_reason': item[14] or '', 'scrap_date': item[15] or ''
+            })
+        return jsonify({'success': True, 'items': items_list})
+    except Exception as e:
+        print(f"❌ Scrap stock fetch error: {e}")
+        return jsonify({'success': False, 'message': str(e), 'items': []}), 500
 
 
 @app.route('/api/bulk-delete-stock', methods=['POST'])
