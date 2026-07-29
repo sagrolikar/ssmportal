@@ -1962,6 +1962,21 @@ def _display_index_to_storage_index(students, display_id):
         return None
     return order[display_id - 1]
 
+
+def _teacher_roster_record(teacher_id, teacher_class, dept):
+    """Pick the SAME StudentData row everywhere (list page, edit, delete,
+    get-students): prefer the logged-in teacher's own row, else any row for the
+    class, taking the most recent (max id). A class can have multiple active
+    rows (FeeDesk broadcasts to all matching teachers) — if the page shows one
+    row but edit/delete loads another, edits fail with 'Student not found'."""
+    rows = StudentData.query.filter_by(
+        class_name=teacher_class, department=dept, is_active=True).all()
+    if not rows:
+        return None
+    mine = [r for r in rows if r.teacher_username == teacher_id]
+    pool = mine or rows
+    return max(pool, key=lambda r: r.id or 0)
+
 @app.route('/school-reports/delete-student-main/<int:student_id>', methods=['DELETE'])
 def delete_student_from_main_data(student_id):
     """Delete a student from main uploaded data - NEW UNIFIED ROUTE"""
@@ -1989,9 +2004,7 @@ def delete_student_from_main_data(student_id):
         # last year's list while the page shows this year's students.
         _legacy_year_selected = (cur_report_year() == LEGACY_REPORT_YEAR)
         current_dept = session.get('teacher_department', 'SCSHS')
-        db_record = StudentData.query.filter_by(
-            teacher_username=teacher_id, class_name=teacher_class,
-            department=current_dept, is_active=True).first()
+        db_record = _teacher_roster_record(teacher_id, teacher_class, current_dept)
         if db_record and db_record.student_json_data:
             students = json.loads(db_record.student_json_data)
         elif _legacy_year_selected and os.path.exists(temp_file):
@@ -2012,14 +2025,6 @@ def delete_student_from_main_data(student_id):
         
         # Update database backup - USE TEACHER'S DEPARTMENT
         try:
-            current_dept = session.get('teacher_department', 'SCSHS')
-            db_record = StudentData.query.filter_by(
-                teacher_username=teacher_id,
-                class_name=teacher_class,
-                department=current_dept,
-                is_active=True
-            ).first()
-            
             if db_record:
                 db_record.student_json_data = json.dumps(students, ensure_ascii=False)
                 db_record.total_students = len(students)
@@ -2201,9 +2206,7 @@ def edit_student_data(student_id):
         # them when the legacy year is selected.
         _legacy_year_selected = (cur_report_year() == LEGACY_REPORT_YEAR)
         current_dept = session.get('teacher_department', 'SCSHS')
-        db_record = StudentData.query.filter_by(
-            teacher_username=teacher_id, class_name=teacher_class,
-            department=current_dept, is_active=True).first()
+        db_record = _teacher_roster_record(teacher_id, teacher_class, current_dept)
         if db_record and db_record.student_json_data:
             students = json.loads(db_record.student_json_data)
         elif _legacy_year_selected and os.path.exists(temp_file):
@@ -2268,16 +2271,8 @@ def edit_student_data(student_id):
         with open(temp_file, 'w', encoding='utf-8') as f:
             json.dump(students, f, ensure_ascii=False, indent=2)
         
-        # Update database backup - USE TEACHER'S DEPARTMENT
+        # Update database backup — save back to the SAME record we loaded from
         try:
-            current_dept = session.get('teacher_department', 'SCSHS')
-            db_record = StudentData.query.filter_by(
-                teacher_username=teacher_id,
-                class_name=teacher_class,
-                department=current_dept,
-                is_active=True
-            ).first()
-            
             if db_record:
                 db_record.student_json_data = json.dumps(students, ensure_ascii=False)
                 db_record.upload_timestamp = datetime.utcnow()
@@ -4491,22 +4486,9 @@ def school_report_students():
         # Use dynamic department - supports SCSHS, JBS, and other departments
         current_dept = teacher_dept or session.get('logged_in_department', 'SCSHS')
         
-        db_record = StudentData.query.filter_by(
-            teacher_username=teacher_id,
-            class_name=teacher_class_original,
-            department=current_dept,
-            is_active=True
-        ).first()
-        
-        # If not found, try with just class_name (teacher_username might have suffix)
-        if not db_record or not db_record.student_json_data:
-            db_record = StudentData.query.filter_by(
-                class_name=teacher_class_original,
-                department=current_dept,
-                is_active=True
-            ).first()
-            if db_record:
-                print(f"✅ DATABASE: Found students by class_name only (teacher_username mismatch)")
+        # Same row-picking policy as edit/delete (prefer own row, else most
+        # recent for the class) so the list and edits never diverge.
+        db_record = _teacher_roster_record(teacher_id, teacher_class_original, current_dept)
         
         if db_record and db_record.student_json_data:
             uploaded_data = json.loads(db_record.student_json_data)
@@ -12272,22 +12254,9 @@ def result_entry():
         # Use dynamic department - supports SCSHS, JBS, and other departments
         current_dept = teacher_dept or session.get('logged_in_department', 'SCSHS')
         
-        db_record = StudentData.query.filter_by(
-            teacher_username=teacher_id,
-            class_name=teacher_class_original,
-            department=current_dept,
-            is_active=True
-        ).first()
-        
-        # If not found, try with just class_name (teacher_username might have suffix)
-        if not db_record or not db_record.student_json_data:
-            db_record = StudentData.query.filter_by(
-                class_name=teacher_class_original,
-                department=current_dept,
-                is_active=True
-            ).first()
-            if db_record:
-                print(f"✅ DATABASE: Found students by class_name only (teacher_username mismatch)")
+        # Same row-picking policy as edit/delete (prefer own row, else most
+        # recent for the class) so the list and edits never diverge.
+        db_record = _teacher_roster_record(teacher_id, teacher_class_original, current_dept)
         
         if db_record and db_record.student_json_data:
             uploaded_data = json.loads(db_record.student_json_data)
@@ -12759,12 +12728,14 @@ def get_students_api():
             teacher_dept = session.get('teacher_department', 'SCSHS')
             print(f"🔍 DATABASE QUERY: teacher={teacher_id}, class={class_name_to_search}, division={division}, dept={teacher_dept}")
             
-            db_record = StudentData.query.filter_by(
+            _own_rows = StudentData.query.filter_by(
                 teacher_username=teacher_id,
                 class_name=class_name_to_search,
                 department=teacher_dept,
                 is_active=True
-            ).first()
+            ).all()
+            # Deterministic pick (max id) — same policy as _teacher_roster_record.
+            db_record = max(_own_rows, key=lambda r: r.id or 0) if _own_rows else None
             
             if db_record:
                 print(f"✅ DATABASE MATCH: Found record for teacher={db_record.teacher_username}, class={db_record.class_name}")
@@ -12776,13 +12747,9 @@ def get_students_api():
             if not db_record or not db_record.student_json_data:
                 # CRITICAL: Only allow class_name fallback for regular classes, NOT for HSC_VOCATIONAL/COLLEGE
                 if division not in ['HSC_VOCATIONAL', 'COLLEGE']:
-                    db_record = StudentData.query.filter_by(
-                        class_name=class_name_to_search,
-                        department=teacher_dept,
-                        is_active=True
-                    ).first()
+                    db_record = _teacher_roster_record(teacher_id, class_name_to_search, teacher_dept)
                     if db_record:
-                        print(f"✅ DATABASE: Found students by class_name only (teacher_username mismatch)")
+                        print(f"✅ DATABASE: Found students by class-level roster pick")
                 else:
                     print(f"⚠️ HSC_VOCATIONAL/COLLEGE: No data for teacher={teacher_id}")
             
@@ -14453,22 +14420,7 @@ def download_students_excel():
         # PRIORITY 1: Read from StudentData database table (updated data) - WITH DEPARTMENT ISOLATION
         try:
             current_dept = session.get('teacher_department', 'SCSHS')
-            db_record = StudentData.query.filter_by(
-                teacher_username=teacher_id,
-                class_name=original_teacher_class,
-                department=current_dept,
-                is_active=True
-            ).first()
-            
-            # If not found, try with just class_name (teacher_username might have suffix)
-            if not db_record or not db_record.student_json_data:
-                db_record = StudentData.query.filter_by(
-                    class_name=original_teacher_class,
-                    department=current_dept,
-                    is_active=True
-                ).first()
-                if db_record:
-                    print("✅ Excel download: Found students by class_name only (teacher_username mismatch)")
+            db_record = _teacher_roster_record(teacher_id, original_teacher_class, current_dept)
 
             if db_record and db_record.student_json_data:
                 uploaded_students = json.loads(db_record.student_json_data)
@@ -19770,12 +19722,24 @@ def feedesk_sync():
         """Merge ns into cur WITHOUT overwriting existing values with blanks.
         FeeDesk is the authoritative source for Aadhaar (entered there from the
         physical card and used for fee identification), so a valid incoming
-        12-digit Aadhaar always wins over the portal's stored value."""
+        12-digit Aadhaar always wins over the portal's stored value.
+        Names are script-guarded: a teacher's Devanagari correction in
+        marathi_name is never overwritten by a Latin FeeDesk name, and a Latin
+        english_name is never overwritten by a Devanagari value."""
+        def _is_dev(v):
+            return bool(_re2.search(r'[\u0900-\u097F]', str(v or '')))
         for fk, fv in ns.items():
             if isinstance(fv, str) and fv.strip() == '':
                 if fk not in cur:
                     cur[fk] = fv
                 continue
+            if fk in ('marathi_name', 'father_name_marathi', 'mother_name_marathi'):
+                if _is_dev(cur.get(fk)) and not _is_dev(fv):
+                    continue
+            if fk == 'english_name':
+                cur_e = str(cur.get('english_name') or '').strip()
+                if cur_e and not _is_dev(cur_e) and _is_dev(fv):
+                    continue
             cur[fk] = fv
 
     students_added = 0

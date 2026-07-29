@@ -6,6 +6,8 @@ The teacher students page displays the class list sorted alphabetically by displ
 
 **Rule:** any route that receives a row number from that page (edit/delete via loop.index) must map display index → storage index with the shared `_display_index_to_storage_index()` helper, whose sort key must EXACTLY mirror the page's display-name construction.
 
+**Rule 2 (row picking):** a class can have MULTIPLE active StudentData rows (FeeDesk broadcasts to every matching teacher). Every consumer — list page, edit, delete, Excel download, get-students — must pick the record via the shared `_teacher_roster_record()` policy (prefer the logged-in teacher's own row, else max-id row), and edit/delete must save back to the SAME loaded record. **Why:** divergent `.first()` picks made the page display one row while edit loaded another → "Error: Student not found".
+
 **Why:** after alphabetical sorting was added, index-based edit/delete silently hit the wrong student ("update hot nahi" complaint).
 
 **How to apply:** if the page's sort or display-name fallback changes, change the helper in lockstep. Progress cards use positional roll_no lookup into the stored (unsorted) list — do not "fix" that to roll-field matching without checking existing links; rolls are not always contiguous.
