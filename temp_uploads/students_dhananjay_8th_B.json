@@ -313,7 +313,7 @@
     "division": "B",
     "marathi_name": "समर्थ संजयकुमार आंबेवार",
     "english_name": "Samarth Sanjaykumar Ambewar",
-    "father_name_marathi": "Sanjaykumar",
+    "father_name_marathi": "संजयकुमार",
     "mother_name_marathi": "",
     "mobile": "8080639707",
     "address": "",
@@ -329,7 +329,7 @@
     "mother_name": "",
     "mobile_number": "8080639707",
     "class": "8th B",
-    "updated_date": "2026-07-29T10:48:37.179740",
+    "updated_date": "2026-07-29T11:08:24.486453",
     "date_of_birth": "",
     "gender": "",
     "aadhar": "",
@@ -350,7 +350,9 @@
     "academic_year": "",
     "hostel": "",
     "is_rte": "",
-    "custom_fields": {}
+    "custom_fields": {},
+    "father_name_english": "Sanjaykumar",
+    "mother_name_english": ""
   },
   {
     "roll_no": "362",
