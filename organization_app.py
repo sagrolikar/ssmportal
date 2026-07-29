@@ -19654,6 +19654,29 @@ def feedesk_sync():
     no_teacher = {}        # "8th A" -> count of students with no matching teacher
     pkg_count = 0
 
+    # Log the exact keys FeeDesk sends (first student) so mismatched field
+    # names are diagnosable from production logs.
+    if incoming and isinstance(incoming[0], dict):
+        try:
+            app.logger.info("feedesk-sync %s: payload keys = %s", dept, sorted(incoming[0].keys()))
+        except Exception:
+            pass
+
+    def _pick(s, *keys):
+        """First non-blank value among alias keys (FeeDesk versions differ)."""
+        for k in keys:
+            v = s.get(k)
+            if v is not None and str(v).strip() != '':
+                return str(v).strip()
+        return ''
+
+    def _valid_aadhar(v):
+        """Only accept a plausible 12-digit Aadhaar; anything else is dropped so
+        a bad upstream value can never pollute identity matching."""
+        digits = _re2.sub(r'\D', '', str(v or ''))
+        return digits if len(digits) == 12 else ''
+    import re as _re2
+
     for s in incoming:
         name = (s.get('name') or '').strip()
         if not name:
@@ -19661,9 +19684,9 @@ def feedesk_sync():
         std_norm = _feedesk_norm_standard(s.get('standard'))
         div_norm = _feedesk_norm_division(s.get('division'))
         class_full = (f"{std_norm} {div_norm}").strip()
-        gr_no = str(s.get('admission_number') or s.get('gr_no') or '').strip()
-        roll = str(s.get('roll_number') or s.get('roll_no') or '').strip()
-        mobile = str(s.get('mobile') or s.get('mobile_number') or '').strip()
+        gr_no = _pick(s, 'admission_number', 'gr_no', 'gr_number', 'admission_no', 'reg_no', 'register_number')
+        roll = _pick(s, 'roll_number', 'roll_no')
+        mobile = _pick(s, 'mobile', 'mobile_number', 'mobile_no', 'phone', 'contact_number', 'parent_mobile')
         fee_category = (s.get('fee_category') or '').strip()
         fee_type_name = (s.get('fee_type_name') or '').strip()
         fee_paid = str(s.get('fee_paid') or '').strip()
@@ -19678,13 +19701,27 @@ def feedesk_sync():
             'division': div_norm,
             'marathi_name': name,
             'english_name': name,
-            'father_name_marathi': (s.get('father_name') or '').strip(),
-            'mother_name_marathi': (s.get('mother_name') or '').strip(),
+            'father_name_marathi': _pick(s, 'father_name', 'fathers_name'),
+            'mother_name_marathi': _pick(s, 'mother_name', 'mothers_name'),
             'mobile': mobile,
-            'address': (s.get('address') or '').strip(),
-            'caste': (s.get('caste') or '').strip(),
-            'date_of_birth': _feedesk_norm_dob(s.get('dob') or s.get('date_of_birth')),
-            'aadhar': str(s.get('aadhaar_number') or s.get('aadhar') or '').strip(),
+            'address': _pick(s, 'address', 'full_address', 'residence_address'),
+            'caste': _pick(s, 'caste', 'cast'),
+            'date_of_birth': _feedesk_norm_dob(_pick(s, 'dob', 'date_of_birth', 'birth_date', 'birthdate')),
+            'aadhar': _valid_aadhar(_pick(s, 'aadhaar_number', 'aadhar', 'aadhaar', 'aadhar_number', 'aadhar_no', 'aadhaar_no', 'adhar', 'adhar_number')),
+            'gender': _pick(s, 'gender', 'sex'),
+            'sub_caste': _pick(s, 'sub_caste', 'subcaste'),
+            'religion': _pick(s, 'religion'),
+            'category': _pick(s, 'category', 'caste_category'),
+            'email_id': _pick(s, 'email_id', 'email'),
+            'village': _pick(s, 'village', 'city_village', 'city'),
+            'taluka': _pick(s, 'taluka', 'tehsil', 'block'),
+            'district': _pick(s, 'district'),
+            'pin_code': _pick(s, 'pin_code', 'pincode', 'pin'),
+            'previous_school': _pick(s, 'previous_school', 'last_school'),
+            'admission_date': _pick(s, 'admission_date', 'date_of_admission'),
+            'father_name': _pick(s, 'father_name', 'fathers_name'),
+            'mother_name': _pick(s, 'mother_name', 'mothers_name'),
+            'remarks': _pick(s, 'remarks', 'note', 'notes'),
             'hostel': (s.get('hostel') or '').strip(),
             'academic_year': (s.get('academic_year') or '').strip(),
             'is_rte': _feedesk_norm_rte(s.get('is_rte')),
@@ -19730,12 +19767,19 @@ def feedesk_sync():
                             _fd_norm_name(d.get('english_name'))) if n}
 
     def _fd_merge_into(cur, ns):
-        """Merge ns into cur WITHOUT overwriting existing values with blanks."""
+        """Merge ns into cur WITHOUT overwriting existing values with blanks.
+        Identity-critical 'aadhar' is extra-guarded: an existing valid 12-digit
+        Aadhaar is never replaced by a different incoming value (it feeds
+        matching + dedupe, so silent replacement could corrupt identity)."""
         for fk, fv in ns.items():
             if isinstance(fv, str) and fv.strip() == '':
                 if fk not in cur:
                     cur[fk] = fv
                 continue
+            if fk == 'aadhar':
+                cur_a = _re2.sub(r'\D', '', str(cur.get('aadhar') or ''))
+                if len(cur_a) == 12 and cur_a != str(fv).strip():
+                    continue
             cur[fk] = fv
 
     students_added = 0
