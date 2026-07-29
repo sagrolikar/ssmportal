@@ -19768,18 +19768,14 @@ def feedesk_sync():
 
     def _fd_merge_into(cur, ns):
         """Merge ns into cur WITHOUT overwriting existing values with blanks.
-        Identity-critical 'aadhar' is extra-guarded: an existing valid 12-digit
-        Aadhaar is never replaced by a different incoming value (it feeds
-        matching + dedupe, so silent replacement could corrupt identity)."""
+        FeeDesk is the authoritative source for Aadhaar (entered there from the
+        physical card and used for fee identification), so a valid incoming
+        12-digit Aadhaar always wins over the portal's stored value."""
         for fk, fv in ns.items():
             if isinstance(fv, str) and fv.strip() == '':
                 if fk not in cur:
                     cur[fk] = fv
                 continue
-            if fk == 'aadhar':
-                cur_a = _re2.sub(r'\D', '', str(cur.get('aadhar') or ''))
-                if len(cur_a) == 12 and cur_a != str(fv).strip():
-                    continue
             cur[fk] = fv
 
     students_added = 0

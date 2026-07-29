@@ -44,8 +44,8 @@ description: How the offline FeeDesk pushes fee-registered students into the SSM
 
 ## Field aliases + Aadhaar guard (July 2026)
 - FeeDesk5 sends compulsory Aadhaar/DOB/address but portal showed them blank because payload key names differ per FeeDesk version. Fix: `_pick(s, *aliases)` grabs first non-blank among alias spellings for gr_no/roll/mobile/aadhar/dob/address + many extra fields (gender, village, taluka, district, pin_code, religion, category, email, father/mother, etc.). Sync also logs `sorted(payload[0].keys())` so unknown key names are diagnosable from prod logs.
-- **Aadhaar is identity-critical** (feeds match priority-2 + dedupe): only accept a real 12-digit value (`_valid_aadhar` strips non-digits, must be len 12) and NEVER overwrite an existing valid 12-digit Aadhaar with a different incoming one (guard inside `_fd_merge_into`). Do NOT add `uid` as an aadhaar alias — it's usually an internal id and would corrupt matching.
-- teacher-entered blanks are still never filled with FeeDesk blanks; teacher edits win for aadhaar.
+- **FeeDesk Aadhaar is authoritative** (user-confirmed: entered there from the physical card and used to identify students for fees) — a valid incoming 12-digit Aadhaar OVERWRITES the portal value. Only sanity check: must be 12 digits (`_valid_aadhar`), else dropped. Do NOT add `uid` as an aadhaar alias — it's usually an internal id and would corrupt matching.
+- FeeDesk blanks still never erase teacher-entered values.
 
 ## Test gotcha
 - Routing BROADCASTS to ALL teachers whose class_assigned matches a student's class+division. **Why it matters:** a sync test against a class that already has a real teacher injects test rows into that real teacher's bucket. Always clean up test entries from EVERY bucket (scan all StudentData rows by gr_no marker), not just the temp teacher's, or you leave junk in real data. Same caution for skill_students test rows — delete by a unique marker (e.g. test mobile).
