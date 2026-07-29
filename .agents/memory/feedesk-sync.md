@@ -36,6 +36,12 @@ description: How the offline FeeDesk pushes fee-registered students into the SSM
 - **Excel Upload + नवा विद्यार्थी are LOCKED for SCSHS teachers** (since SCSHS roster now flows from FeeDesk — manual add/upload would duplicate). Locked at BOTH layers: report_students.html shows disabled lock buttons + a warning banner when `is_teacher_access and teacher_department=='SCSHS'`; AND the server routes (add_student_to_class, upload_students) return 403/redirect for that same condition. Department-isolated: other schools' teachers still upload/add normally. teacher_department defaults to 'SCSHS' when unset.
 - Any new detailed student page (e.g. कौशल्य) MUST reuse the same auth gate as `/school-reports/students` (require `teacher_logged_in` + teacher_dept == current_dept) and take the department strictly from the session — never default to a real dept like 'SCSHS', or it leaks fee/mobile data to unauthenticated access.
 
+## Duplicate students (July 2026 fix)
+- gr_no-only upsert duplicated students when FeeDesk's admission number changed OR old synced rows held placeholder gr ("10C-626" = class-roll) with English names and no aadhaar while new rows carry real gr + Devanagari name + aadhaar.
+- Match priority now: gr_no → aadhaar → normalized name (both marathi/english variants; mobile tie-break). Then two dedupe passes on the bucket: (a) same normalized name, needs a positive corroborator (aadhaar/mobile/dob match) and no aadhaar/mobile conflict; (b) cross-script (Devanagari vs Latin) pairs sharing a mobile, exactly-2 only (twins on shared parent mobile → skipped), aadhaar/dob non-conflict. Keeper = row touched by current sync > has-aadhaar; loser only fills keeper's blanks.
+- **Why so guarded:** merging two real students corrupts fee/marks data; skipping a merge just leaves a visible duplicate the teacher can delete.
+- Dedupe runs INSIDE /api/feedesk-sync only — prod duplicates clear on the next FeeDesk sync after publishing (agent cannot write prod DB).
+
 ## Test gotcha
 - Routing BROADCASTS to ALL teachers whose class_assigned matches a student's class+division. **Why it matters:** a sync test against a class that already has a real teacher injects test rows into that real teacher's bucket. Always clean up test entries from EVERY bucket (scan all StudentData rows by gr_no marker), not just the temp teacher's, or you leave junk in real data. Same caution for skill_students test rows — delete by a unique marker (e.g. test mobile).
 

@@ -19719,8 +19719,28 @@ def feedesk_sync():
         g = str(d.get('gr_no') or '').strip()
         return g if g else f"{d.get('marathi_name', '')}|{d.get('roll_no', '')}"
 
+    import re as _re
+
+    def _fd_norm_name(v):
+        return _re.sub(r'\s+', ' ', str(v or '').strip()).lower()
+
+    def _fd_names(d):
+        """Both name variants (marathi + english), normalized, non-empty."""
+        return {n for n in (_fd_norm_name(d.get('marathi_name')),
+                            _fd_norm_name(d.get('english_name'))) if n}
+
+    def _fd_merge_into(cur, ns):
+        """Merge ns into cur WITHOUT overwriting existing values with blanks."""
+        for fk, fv in ns.items():
+            if isinstance(fv, str) and fv.strip() == '':
+                if fk not in cur:
+                    cur[fk] = fv
+                continue
+            cur[fk] = fv
+
     students_added = 0
     students_updated = 0
+    students_merged = 0
     for (teacher_username, class_name), new_students in student_buckets.items():
         rec = StudentData.query.filter_by(
             teacher_username=teacher_username, class_name=class_name,
@@ -19731,24 +19751,136 @@ def feedesk_sync():
                 existing = _json.loads(rec.student_json_data)
             except Exception:
                 existing = []
-        idx = {_idkey(d): i for i, d in enumerate(existing)}
-        for ns in new_students:
+
+        def _find_match(ns):
+            """Match an incoming student to an existing row.
+            Priority: gr_no → aadhaar → name (either variant; mobile tie-break).
+            Prevents duplicates when FeeDesk's admission number changed or the
+            old row was stored with the English name / a placeholder gr_no."""
             k = _idkey(ns)
-            if k in idx:
-                # Merge WITHOUT overwriting portal-entered values with blanks:
-                # only non-empty sync values update the existing record.
-                cur = existing[idx[k]]
-                for fk, fv in ns.items():
-                    if isinstance(fv, str) and fv.strip() == '':
-                        if fk not in cur:
-                            cur[fk] = fv
-                        continue
-                    cur[fk] = fv
+            for i, d in enumerate(existing):
+                if _idkey(d) == k:
+                    return i
+            ns_aad = str(ns.get('aadhar') or '').strip()
+            if ns_aad:
+                for i, d in enumerate(existing):
+                    if str(d.get('aadhar') or '').strip() == ns_aad:
+                        return i
+            ns_names = _fd_names(ns)
+            if ns_names:
+                cands = [i for i, d in enumerate(existing) if _fd_names(d) & ns_names]
+                if len(cands) == 1:
+                    return cands[0]
+                if len(cands) > 1:
+                    ns_mob = str(ns.get('mobile') or '').strip()
+                    if ns_mob:
+                        mob_c = [i for i in cands
+                                 if str(existing[i].get('mobile') or '').strip() == ns_mob]
+                        if len(mob_c) == 1:
+                            return mob_c[0]
+            return None
+
+        touched = set()
+        for ns in new_students:
+            m = _find_match(ns)
+            if m is not None:
+                _fd_merge_into(existing[m], ns)
+                touched.add(m)
                 students_updated += 1
             else:
                 existing.append(ns)
-                idx[k] = len(existing) - 1
+                touched.add(len(existing) - 1)
                 students_added += 1
+
+        # ── Dedupe pass: merge rows that are the same student stored twice ──
+        # (same name — either variant — created by earlier gr_no-only matching).
+        # Safety: only merge when aadhaar values don't conflict AND mobiles
+        # don't conflict (blank never conflicts), so two genuinely different
+        # students sharing a name are never merged.
+        name_map = {}
+        for i, d in enumerate(existing):
+            for n in _fd_names(d):
+                name_map.setdefault(n, []).append(i)
+        removed = set()
+        for n, idxs in name_map.items():
+            idxs = [i for i in idxs if i not in removed]
+            if len(idxs) < 2:
+                continue
+            def _conflict(a, b, key):
+                va = str(a.get(key) or '').strip()
+                vb = str(b.get(key) or '').strip()
+                return bool(va) and bool(vb) and va != vb
+            # keeper preference: touched by this sync > has aadhaar > first
+            def _rank(i):
+                d = existing[i]
+                return (0 if i in touched else 1,
+                        0 if str(d.get('aadhar') or '').strip() else 1, i)
+            def _same_val(a, b, key):
+                va = str(a.get(key) or '').strip()
+                vb = str(b.get(key) or '').strip()
+                return bool(va) and va == vb
+            idxs_sorted = sorted(idxs, key=_rank)
+            keeper = idxs_sorted[0]
+            for i in idxs_sorted[1:]:
+                if _conflict(existing[keeper], existing[i], 'aadhar'):
+                    continue
+                if _conflict(existing[keeper], existing[i], 'mobile'):
+                    continue
+                # Require a positive corroborator beyond the name itself, so two
+                # genuinely different students who happen to share a name (with
+                # sparse data) are never collapsed.
+                if not (_same_val(existing[keeper], existing[i], 'aadhar')
+                        or _same_val(existing[keeper], existing[i], 'mobile')
+                        or _same_val(existing[keeper], existing[i], 'date_of_birth')):
+                    continue
+                # fill keeper's blanks from the duplicate, then drop it
+                for fk, fv in existing[i].items():
+                    curv = existing[keeper].get(fk)
+                    if (curv is None or (isinstance(curv, str) and curv.strip() == '')) \
+                            and not (isinstance(fv, str) and fv.strip() == ''):
+                        existing[keeper][fk] = fv
+                removed.add(i)
+                students_merged += 1
+        # ── Cross-script dedupe: old rows often hold the ENGLISH name while the
+        # new FeeDesk row is in Devanagari, so name matching can't see they are
+        # the same student. Merge ONLY when: exactly two rows share a mobile,
+        # their names are in different scripts, and aadhaar/dob don't conflict.
+        # (Twins sharing a parent mobile produce 4+ rows → skipped as ambiguous.)
+        def _is_dev(d):
+            for n in (str(d.get('marathi_name') or ''), str(d.get('english_name') or '')):
+                for ch in n:
+                    if '\u0900' <= ch <= '\u097F':
+                        return True
+            return False
+        mob_map = {}
+        for i, d in enumerate(existing):
+            if i in removed:
+                continue
+            mob = str(d.get('mobile') or '').strip()
+            if mob:
+                mob_map.setdefault(mob, []).append(i)
+        for mob, idxs in mob_map.items():
+            if len(idxs) != 2:
+                continue
+            a, b = idxs
+            if _is_dev(existing[a]) == _is_dev(existing[b]):
+                continue  # same script → the name pass already decided
+            def _conf(key):
+                va = str(existing[a].get(key) or '').strip()
+                vb = str(existing[b].get(key) or '').strip()
+                return bool(va) and bool(vb) and va != vb
+            if _conf('aadhar') or _conf('date_of_birth'):
+                continue
+            keeper, loser = (a, b) if (a in touched or str(existing[a].get('aadhar') or '').strip()) else (b, a)
+            for fk, fv in existing[loser].items():
+                curv = existing[keeper].get(fk)
+                if (curv is None or (isinstance(curv, str) and curv.strip() == '')) \
+                        and not (isinstance(fv, str) and fv.strip() == ''):
+                    existing[keeper][fk] = fv
+            removed.add(loser)
+            students_merged += 1
+        if removed:
+            existing = [d for i, d in enumerate(existing) if i not in removed]
 
         std_part = class_name.split(' ')[0] if class_name else ''
         div_part = class_name.split(' ')[1] if ' ' in class_name else 'A'
@@ -19844,13 +19976,16 @@ def feedesk_sync():
         'received': len(incoming),
         'students_added': students_added,
         'students_updated': students_updated,
+        'students_merged': students_merged,
         'skill_added': skill_added,
         'skill_updated': skill_updated,
         'package_students': pkg_count,
         'hostel_added': hostel_added,
         'hostel_updated': hostel_updated,
         'unassigned_classes': no_teacher,
-        'message': (f'{students_added} नवीन + {students_updated} अपडेट विद्यार्थी; '
+        'message': (f'{students_added} नवीन + {students_updated} अपडेट'
+                    + (f' + {students_merged} duplicate एकत्र' if students_merged else '')
+                    + ' विद्यार्थी; '
                     f'{skill_added + skill_updated} कौशल्य विद्यार्थी; '
                     f'{hostel_added + hostel_updated} वसतीगृह विद्यार्थी ({dept}, {year})')
     })
