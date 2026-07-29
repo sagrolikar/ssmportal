@@ -2244,9 +2244,17 @@ def edit_student_data(student_id):
             _st['roll_no'] = data.get('roll_number')
         if 'gr_no' in _st and data.get('admission_number') is not None:
             _st['gr_no'] = data.get('admission_number')
-        if 'father_name_marathi' in _st and data.get('father_name') is not None:
+        # मराठी / इंग्रजी father-mother names are SEPARATE fields in the edit
+        # modal — save each exactly as sent; never mirror the combined legacy
+        # 'father_name' into the marathi field (it used to overwrite the
+        # teacher's मराठी value with the English one).
+        for _nk in ('father_name_marathi', 'father_name_english',
+                    'mother_name_marathi', 'mother_name_english'):
+            if data.get(_nk) is not None:
+                _st[_nk] = data.get(_nk)
+        if 'father_name_marathi' in _st and data.get('father_name_marathi') is None and data.get('father_name') is not None:
             _st['father_name_marathi'] = data.get('father_name')
-        if 'mother_name_marathi' in _st and data.get('mother_name') is not None:
+        if 'mother_name_marathi' in _st and data.get('mother_name_marathi') is None and data.get('mother_name') is not None:
             _st['mother_name_marathi'] = data.get('mother_name')
         if 'mobile' in _st and data.get('mobile_number') is not None:
             _st['mobile'] = data.get('mobile_number')

@@ -1225,6 +1225,11 @@
                     admission_number: formData.gr_no || formData.student_id,
                     father_name: formData.father_name_english || formData.father_name_marathi,
                     mother_name: formData.mother_name_english || formData.mother_name_marathi,
+                    // Keep मराठी and इंग्रजी father/mother names as SEPARATE fields
+                    father_name_marathi: formData.father_name_marathi,
+                    father_name_english: formData.father_name_english,
+                    mother_name_marathi: formData.mother_name_marathi,
+                    mother_name_english: formData.mother_name_english,
                     mobile_number: formData.mobile,
                     address: formData.address,
                     // Extra details teachers fill in (FeeDesk doesn't send these yet)

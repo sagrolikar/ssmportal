@@ -2,22 +2,24 @@
   {
     "roll_no": "01",
     "gr_no": "g1",
-    "marathi_name": "ब विद्यार्थी नवीन",
-    "english_name": "B Student New",
+    "marathi_name": "आंबेवार समर्थ संजयकुमार",
+    "english_name": "Ambewar Samarth Sanjaykumar",
+    "father_name_marathi": "संजयकुमार",
     "mobile": "9",
     "source": "feedesk",
-    "name": "ब विद्यार्थी नवीन",
+    "name": "आंबेवार समर्थ संजयकुमार",
     "roll_number": "01",
     "standard": "",
     "division": "",
     "admission_number": "",
-    "father_name": "",
+    "father_name": "Sanjay Kumar",
     "mother_name": "",
     "mobile_number": "",
     "address": "",
     "class": "",
-    "updated_date": "2026-07-29T10:43:45.564216",
-    "date_of_birth": "2012-01-01",
-    "aadhar": "123456789012"
+    "updated_date": "2026-07-29T11:06:33.057917",
+    "father_name_english": "Sanjay Kumar",
+    "mother_name_marathi": "",
+    "mother_name_english": ""
   }
 ]
