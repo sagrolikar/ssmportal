@@ -4228,6 +4228,26 @@ def school_reports_dashboard():
         if is_teacher_access and teacher_class:
             tc = teacher_class.strip()
             sd_rows = [r for r in sd_rows if (r.class_name or '').strip() == tc]
+        # DEDUPE: a class can have multiple active rows (e.g. two teachers own
+        # the same class, or an old teacher's row was never deactivated). The
+        # students list shows ONE record per class, so the dashboard must too —
+        # otherwise एकूण विद्यार्थी shows double (e.g. 70 instead of 35).
+        # Prefer the logged-in teacher's own row, else the most recent one.
+        _me = session.get('teacher_username', '')
+        _by_class = {}
+        for _r in sd_rows:
+            _k = (_r.class_name or f"{_r.standard} {_r.division}").strip()
+            _cur = _by_class.get(_k)
+            if _cur is None:
+                _by_class[_k] = _r
+                continue
+            _cur_is_me = (_cur.teacher_username == _me)
+            _new_is_me = (_r.teacher_username == _me)
+            if _new_is_me and not _cur_is_me:
+                _by_class[_k] = _r
+            elif _new_is_me == _cur_is_me and (_r.id or 0) > (_cur.id or 0):
+                _by_class[_k] = _r
+        sd_rows = list(_by_class.values())
         total_classes = len(sd_rows)
         for r in sd_rows:
             cnt = r.total_students or 0
@@ -6599,14 +6619,18 @@ def get_first_term_marks():
         division = request.args.get('division', 'A')
         subject = request.args.get('subject')  # Optional for backward compatibility
         
+        # 🔥 Department isolation - get current dept from session
+        current_dept = session.get('teacher_department', session.get('department', 'SCSHS'))
+        
         # If subject is provided, return single subject marks (old behavior)
         if subject:
-            print(f"🔍 Loading first term marks from DATABASE: {standard} {division} {subject}")
+            print(f"🔍 Loading first term marks from DATABASE: {standard} {division} {subject} (dept={current_dept})")
             
             marks_entries = FirstTermMarks.query.filter_by(
                 standard=standard,
                 division=division,
-                subject=subject
+                subject=subject,
+                department=current_dept
             ).all()
             
             if not marks_entries:
@@ -6632,7 +6656,8 @@ def get_first_term_marks():
         
         marks_entries = FirstTermMarks.query.filter_by(
             standard=standard,
-            division=division
+            division=division,
+            department=current_dept
         ).all()
         
         if not marks_entries:
@@ -26842,13 +26867,23 @@ def get_akarik_students():
         teacher_department = session.get('teacher_department', 'SCSHS')
         print(f"🔍 API DEBUG: Teacher department = '{teacher_department}'")
         
-        # Get students from database by class_name filtered by teacher's department
-        # Try exact match first
-        db_record = StudentData.query.filter_by(
-            class_name=student_class,
-            department=teacher_department,
-            is_active=True
-        ).first()
+        # Get students from database by class_name filtered by teacher's department.
+        # A class can have multiple active rows (two teachers) — prefer the
+        # logged-in teacher's own row, else the most recent one (same policy
+        # as the dashboard) so roster and counts always match the list page.
+        def _pick_roster(q_class):
+            rows = StudentData.query.filter_by(
+                class_name=q_class,
+                department=teacher_department,
+                is_active=True
+            ).all()
+            if not rows:
+                return None
+            _me = session.get('teacher_username', '')
+            mine = [r for r in rows if r.teacher_username == _me]
+            pool = mine or rows
+            return max(pool, key=lambda r: r.id or 0)
+        db_record = _pick_roster(student_class)
         
         print(f"🔍 API DEBUG: Looking for class '{student_class}' in department '{teacher_department}'")
         
@@ -26856,21 +26891,13 @@ def get_akarik_students():
         if not db_record or not db_record.student_json_data:
             # Try with underscore instead of space
             alt_class = student_class.replace(' ', '_')
-            db_record = StudentData.query.filter_by(
-                class_name=alt_class,
-                department=teacher_department,
-                is_active=True
-            ).first()
+            db_record = _pick_roster(alt_class)
             print(f"🔍 API DEBUG: Trying alternative format '{alt_class}'")
         
         # If still not found, try with space instead of underscore
         if not db_record or not db_record.student_json_data:
             alt_class = student_class.replace('_', ' ')
-            db_record = StudentData.query.filter_by(
-                class_name=alt_class,
-                department=teacher_department,
-                is_active=True
-            ).first()
+            db_record = _pick_roster(alt_class)
             print(f"🔍 API DEBUG: Trying alternative format '{alt_class}'")
         
         if not db_record or not db_record.student_json_data:
@@ -26899,7 +26926,8 @@ def get_akarik_students():
                 standard=standard,
                 division=division,
                 subject=subject,
-                term=term
+                term=term,
+                department=teacher_department
             ).all()
             
             for mark_entry in marks_entries:
