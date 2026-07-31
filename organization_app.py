@@ -26125,6 +26125,13 @@ def sitemap():
         response.headers['Content-Type'] = 'application/xml'
         return response
 
+@app.route('/googled2f94669b9cbf7e9.html')
+def google_site_verification():
+    """Google Search Console ownership verification file"""
+    response = make_response('google-site-verification: googled2f94669b9cbf7e9.html')
+    response.headers['Content-Type'] = 'text/html'
+    return response
+
 @app.route('/robots.txt')
 def robots():
     """Robots.txt for search engine crawlers"""
