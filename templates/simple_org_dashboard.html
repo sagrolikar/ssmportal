@@ -8354,20 +8354,12 @@
                                 </div>
                                 <!-- Charts -->
                                 <div class="row g-3 mb-3">
-                                    <div class="col-md-6">
+                                    <div class="col-12">
                                         <div class="system-card p-3">
                                             <h6 class="mb-3"><i class="fas fa-chart-bar text-primary me-2"></i>कौशल्यानुसार प्रवेश</h6>
-                                            <div style="position:relative;height:260px;">
+                                            <div id="skillWiseWrap" style="position:relative;height:480px;">
                                                 <canvas id="skillWiseChart"></canvas>
                                                 <div id="skillWiseEmpty" class="text-center text-muted" style="display:none;position:absolute;top:45%;left:0;right:0;">अद्याप डेटा नाही</div>
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <div class="col-md-6">
-                                        <div class="system-card p-3">
-                                            <h6 class="mb-3"><i class="fas fa-chart-line text-success me-2"></i>मासिक प्रवेश कल</h6>
-                                            <div style="position:relative;height:260px;">
-                                                <canvas id="monthlyTrendChart"></canvas>
                                             </div>
                                         </div>
                                     </div>
@@ -27300,23 +27292,29 @@ Save करायचा का?`;
                     if (swEmpty) swEmpty.style.display = 'block';
                 } else {
                     if (swEmpty) swEmpty.style.display = 'none';
+                    // Horizontal bar: full skill names on the left, count shown after each name
+                    var labels = sw.labels.map(function(l, i) {
+                        return String(l).replace(/\s+/g, ' ').trim() + '  (' + sw.data[i] + ')';
+                    });
+                    var wrap = document.getElementById('skillWiseWrap');
+                    if (wrap) { wrap.style.height = Math.max(320, labels.length * 42 + 60) + 'px'; }
                     skillChartObjs.skillWise = new Chart(swCanvas, {
                         type: 'bar',
-                        data: { labels: sw.labels, datasets: [{ label: 'प्रवेश', data: sw.data, backgroundColor: '#4e73df' }] },
-                        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+                        data: { labels: labels, datasets: [{ label: 'प्रवेश', data: sw.data, backgroundColor: '#4e73df', borderRadius: 4 }] },
+                        options: {
+                            indexAxis: 'y',
+                            responsive: true, maintainAspectRatio: false,
+                            plugins: {
+                                legend: { display: false },
+                                tooltip: { callbacks: { label: function(ctx) { return 'प्रवेश: ' + ctx.parsed.x; } } }
+                            },
+                            scales: {
+                                x: { beginAtZero: true, ticks: { precision: 0 } },
+                                y: { ticks: { autoSkip: false, font: { size: 13 } } }
+                            }
+                        }
                     });
                 }
-            }
-            // Monthly admission trend line chart
-            var mt = d.monthly_trend || { labels: [], data: [] };
-            var mtCanvas = document.getElementById('monthlyTrendChart');
-            if (mtCanvas) {
-                if (skillChartObjs.monthly) { skillChartObjs.monthly.destroy(); }
-                skillChartObjs.monthly = new Chart(mtCanvas, {
-                    type: 'line',
-                    data: { labels: mt.labels, datasets: [{ label: 'प्रवेश', data: mt.data, borderColor: '#1cc88a', backgroundColor: 'rgba(28,200,138,0.1)', fill: true, tension: 0.3 }] },
-                    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
-                });
             }
         }
 
@@ -27429,6 +27427,8 @@ Save करायचा का?`;
             })
             .catch(function(e) { skillMsg('skillStudentMsg', 'त्रुटी: ' + e, false); input.value = ''; });
         }
+        var skAdmStuState = null; // {list, skill, page}
+        var SK_ADM_STU_PAGE_SIZE = 50;
         function renderSkillStudentList() {
             var secView = document.getElementById('skillSectionView');
             if (!secView) return;
@@ -27436,20 +27436,64 @@ Save करायचा का?`;
             fetch('/api/skill-development/students')
             .then(function(r) { return r.json(); })
             .then(function(d) {
-                var body = document.getElementById('skillStudentListBody');
-                if (!body) return;
                 var list = (d && d.students) ? d.students : [];
-                if (list.length === 0) { body.innerHTML = '<p class="text-muted text-center py-4">अद्याप विद्यार्थी नोंदलेले नाहीत.</p>'; return; }
-                var t = '<div class="table-responsive"><table class="table table-bordered table-hover align-middle"><thead class="table-light"><tr>';
-                ['#','नाव','आधार','वर्ग','तुकडी','जात','कौशल्य','भरलेली फी','राहिलेली फी','मोबाईल','पत्ता'].forEach(function(hh){ t += '<th>' + hh + '</th>'; });
-                t += '</tr></thead><tbody>';
-                list.forEach(function(s, i) {
-                    t += '<tr><td>' + (i+1) + '</td><td>' + skillEsc(s.name) + '</td><td>' + skillEsc(s.aadhaar) + '</td><td>' + skillEsc(s.student_class) + '</td><td>' + skillEsc(s.division) + '</td><td>' + skillEsc(s.caste) + '</td><td>' + skillEsc(s.skill) + '</td><td>' + skillEsc(s.fee_paid) + '</td><td>' + skillEsc(s.fee_remaining) + '</td><td>' + skillEsc(s.mobile) + '</td><td>' + skillEsc(s.address) + '</td></tr>';
+                // कौशल्यानुसार क्रम — same skill together, then class, then name
+                list.forEach(function(s){ s._skill = String(s.skill || '').replace(/\s+/g, ' ').trim() || 'इतर'; });
+                list.sort(function(a, b) {
+                    if (a._skill !== b._skill) return a._skill.localeCompare(b._skill, 'mr');
+                    if ((a.student_class||'') !== (b.student_class||'')) return String(a.student_class||'').localeCompare(String(b.student_class||''), 'mr');
+                    return String(a.name||'').localeCompare(String(b.name||''), 'mr');
                 });
-                t += '</tbody></table></div><p class="text-muted small mb-0">एकूण: ' + list.length + ' विद्यार्थी</p>';
-                body.innerHTML = t;
+                skAdmStuState = { list: list, skill: '', page: 1 };
+                skAdmStuRender();
             })
             .catch(function(e) { var body = document.getElementById('skillStudentListBody'); if (body) body.innerHTML = '<p class="text-danger">त्रुटी: ' + e + '</p>'; });
+        }
+        function skAdmStuSetSkill(v) { if (skAdmStuState) { skAdmStuState.skill = v; skAdmStuState.page = 1; skAdmStuRender(); } }
+        function skAdmStuPage(p) { if (skAdmStuState) { var tp = Math.max(1, Math.ceil(((skAdmStuState.skill ? skAdmStuState.list.filter(function(s){ return s._skill === skAdmStuState.skill; }) : skAdmStuState.list).length) / SK_ADM_STU_PAGE_SIZE)); skAdmStuState.page = Math.max(1, Math.min(p, tp)); skAdmStuRender(); var b = document.getElementById('skillStudentListBody'); if (b) b.scrollIntoView({behavior:'smooth'}); } }
+        function skAdmStuRender() {
+            var body = document.getElementById('skillStudentListBody');
+            if (!body || !skAdmStuState) return;
+            var all = skAdmStuState.list;
+            if (all.length === 0) { body.innerHTML = '<p class="text-muted text-center py-4">अद्याप विद्यार्थी नोंदलेले नाहीत.</p>'; return; }
+            var skills = [];
+            all.forEach(function(s){ if (skills.indexOf(s._skill) === -1) skills.push(s._skill); });
+            var list = skAdmStuState.skill ? all.filter(function(s){ return s._skill === skAdmStuState.skill; }) : all;
+            var page = skAdmStuState.page;
+            var totalPages = Math.max(1, Math.ceil(list.length / SK_ADM_STU_PAGE_SIZE));
+            if (page > totalPages) { page = skAdmStuState.page = totalPages; }
+            var start = (page - 1) * SK_ADM_STU_PAGE_SIZE;
+            var slice = list.slice(start, start + SK_ADM_STU_PAGE_SIZE);
+            var t = '<div class="d-flex align-items-center flex-wrap gap-2 mb-3">';
+            t += '<label class="small text-muted mb-0 me-1">कौशल्य:</label>';
+            t += '<select class="form-select form-select-sm" style="max-width:320px;" onchange="skAdmStuSetSkill(this.value)">';
+            t += '<option value="">-- सर्व कौशल्ये (' + all.length + ') --</option>';
+            skills.forEach(function(sk) {
+                var cnt = all.filter(function(s){ return s._skill === sk; }).length;
+                t += '<option value="' + skillEsc(sk) + '"' + (skAdmStuState.skill === sk ? ' selected' : '') + '>' + skillEsc(sk) + ' (' + cnt + ')</option>';
+            });
+            t += '</select>';
+            t += '<a class="btn btn-success btn-sm ms-auto" href="/api/skill-development/students/export' + (skAdmStuState.skill ? ('?skill=' + encodeURIComponent(skAdmStuState.skill)) : '') + '"><i class="fas fa-file-excel me-1"></i>' + (skAdmStuState.skill ? 'या कौशल्याची यादी Excel' : 'संपूर्ण यादी Excel') + '</a>';
+            t += '</div>';
+            t += '<div class="table-responsive" style="max-height:65vh;overflow:auto;"><table class="table table-bordered table-hover align-middle"><thead class="table-light" style="position:sticky;top:0;z-index:1;"><tr>';
+            ['#','नाव','आधार','वर्ग','तुकडी','जात','कौशल्य','भरलेली फी','राहिलेली फी','मोबाईल','पत्ता'].forEach(function(hh){ t += '<th>' + hh + '</th>'; });
+            t += '</tr></thead><tbody>';
+            slice.forEach(function(s, i) {
+                t += '<tr><td>' + (start + i + 1) + '</td><td>' + skillEsc(s.name) + '</td><td>' + skillEsc(s.aadhaar) + '</td><td>' + skillEsc(s.student_class) + '</td><td>' + skillEsc(s.division) + '</td><td>' + skillEsc(s.caste) + '</td><td>' + skillEsc(s._skill) + '</td><td>' + skillEsc(s.fee_paid) + '</td><td>' + skillEsc(s.fee_remaining) + '</td><td>' + skillEsc(s.mobile) + '</td><td>' + skillEsc(s.address) + '</td></tr>';
+            });
+            t += '</tbody></table></div>';
+            // Pager: 1, 2, 3 ...
+            if (totalPages > 1) {
+                t += '<nav class="mt-2"><ul class="pagination pagination-sm flex-wrap mb-0">';
+                t += '<li class="page-item' + (page <= 1 ? ' disabled' : '') + '"><a class="page-link" href="#" onclick="skAdmStuPage(' + (page - 1) + ');return false;">&laquo;</a></li>';
+                for (var p = 1; p <= totalPages; p++) {
+                    t += '<li class="page-item' + (p === page ? ' active' : '') + '"><a class="page-link" href="#" onclick="skAdmStuPage(' + p + ');return false;">' + p + '</a></li>';
+                }
+                t += '<li class="page-item' + (page >= totalPages ? ' disabled' : '') + '"><a class="page-link" href="#" onclick="skAdmStuPage(' + (page + 1) + ');return false;">&raquo;</a></li>';
+                t += '</ul></nav>';
+            }
+            t += '<p class="text-muted small mb-0 mt-2">एकूण: ' + list.length + ' विद्यार्थी | पान ' + page + ' / ' + totalPages + ' (प्रति पान ' + SK_ADM_STU_PAGE_SIZE + ')</p>';
+            body.innerHTML = t;
         }
 
         function renderSkillAttendanceSummary(dateStr) {

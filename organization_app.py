@@ -19247,7 +19247,9 @@ def skill_development_dashboard():
         # Skill-wise admission breakdown
         skill_counts = {}
         for s in students:
-            key = (s.skill or '').strip() or 'इतर'
+            # Normalize whitespace/newlines so the same skill isn't split
+            # into multiple bars (e.g. names saved with embedded newlines).
+            key = ' '.join((s.skill or '').split()) or 'इतर'
             skill_counts[key] = skill_counts.get(key, 0) + 1
         skill_items = sorted(skill_counts.items(), key=lambda kv: kv[1], reverse=True)
         skill_wise = {
@@ -19377,6 +19379,52 @@ def skill_students_add():
     except Exception as e:
         db.session.rollback()
         print(f"Error adding skill student: {e}")
+        return jsonify({'success': False, 'message': f'त्रुटी: {str(e)}'}), 500
+
+@app.route('/api/skill-development/students/export', methods=['GET'])
+def skill_students_export():
+    """Download the student list as Excel — optionally one skill only (?skill=...)."""
+    if not _skill_dev_authorized():
+        return jsonify({'success': False, 'message': 'अनधिकृत प्रवेश'}), 403
+    try:
+        from io import BytesIO
+        skill_filter = ' '.join((request.args.get('skill') or '').split())
+        rows = SkillStudent.query.filter_by(department=_skill_dept()).order_by(
+            SkillStudent.skill, SkillStudent.student_class, SkillStudent.name).all()
+        if skill_filter:
+            rows = [r for r in rows if ' '.join((r.skill or '').split()) == skill_filter]
+        wb = openpyxl.Workbook()
+        ws = wb.active
+        ws.title = 'विद्यार्थी'
+        headers = ['क्र.', 'नाव', 'आधार क्रमांक', 'वर्ग', 'तुकडी', 'जात', 'कौशल्य',
+                   'भरलेली फी', 'राहिलेली फी', 'मोबाईल क्रमांक', 'पत्ता']
+        ws.append(headers)
+        for i, r in enumerate(rows, 1):
+            ws.append([i, r.name or '', r.aadhaar or '', r.student_class or '',
+                       r.division or '', r.caste or '',
+                       ' '.join((r.skill or '').split()),
+                       r.fee_paid or '', r.fee_remaining or '',
+                       r.mobile or '', r.address or ''])
+        try:
+            from openpyxl.styles import Font, PatternFill
+            widths = [6, 28, 16, 8, 8, 12, 30, 12, 12, 14, 30]
+            for col in range(1, len(headers) + 1):
+                c = ws.cell(row=1, column=col)
+                c.font = Font(bold=True, color='FFFFFF')
+                c.fill = PatternFill(start_color='4e73df', end_color='4e73df', fill_type='solid')
+                ws.column_dimensions[openpyxl.utils.get_column_letter(col)].width = widths[col - 1]
+        except Exception:
+            pass
+        output = BytesIO()
+        wb.save(output)
+        output.seek(0)
+        import re as _re_x
+        safe = _re_x.sub(r'[^\w\u0900-\u097F-]+', '_', skill_filter) if skill_filter else 'सर्व'
+        return send_file(output, as_attachment=True,
+                         download_name=f'skill_students_{safe}.xlsx',
+                         mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+    except Exception as e:
+        print(f"Error exporting skill students: {e}")
         return jsonify({'success': False, 'message': f'त्रुटी: {str(e)}'}), 500
 
 @app.route('/api/skill-development/students/template', methods=['GET'])
