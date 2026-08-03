@@ -976,6 +976,7 @@ class SkillCourse(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     department = db.Column(db.String(50), default='SCSHS', nullable=False)
     name = db.Column(db.String(200), nullable=False)
+    package_fee = db.Column(db.Float)  # fixed per-student package price (₹)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     __table_args__ = (db.UniqueConstraint('department', 'name', name='_skill_course_dept_name_uc'),)
 
@@ -1390,6 +1391,16 @@ def _run_startup_db_setup():
             print("✅ skill_trainers login columns ensured")
         except Exception as _sk_mig_err:
             print(f"⚠️  skill trainer login migration skipped: {_sk_mig_err}")
+
+        # ── Migration: skill_courses package_fee column (additive, safe) ─────────
+        try:
+            from sqlalchemy import text as _text
+            with db.engine.connect() as _conn:
+                _conn.execute(_text("ALTER TABLE skill_courses ADD COLUMN IF NOT EXISTS package_fee DOUBLE PRECISION"))
+                _conn.commit()
+            print("✅ skill_courses package_fee column ensured")
+        except Exception as _skc_mig_err:
+            print(f"⚠️  skill course package_fee migration skipped: {_skc_mig_err}")
 
         # ── Migration: stock_items Godown (TG) columns (additive, safe) ──────────
         try:
@@ -19247,7 +19258,14 @@ def skill_development_dashboard():
             except (ValueError, TypeError):
                 return 0.0
 
-        fees_collection = int(sum(_num(s.fee_paid) for s in students))
+        # एकूण पॅकेज फी = per-skill fixed package price × student count.
+        # Prices are maintained in SkillCourse.package_fee ("कौशल्य कोर्सेस" section).
+        price_map = {}
+        for c in SkillCourse.query.filter_by(department=dept).all():
+            if c.package_fee:
+                price_map[' '.join((c.name or '').split())] = float(c.package_fee)
+        fees_collection = int(sum(
+            price_map.get(' '.join((s.skill or '').split()), 0) for s in students))
 
         # Skill-wise admission breakdown
         skill_counts = {}
@@ -19384,6 +19402,62 @@ def skill_students_add():
     except Exception as e:
         db.session.rollback()
         print(f"Error adding skill student: {e}")
+        return jsonify({'success': False, 'message': f'त्रुटी: {str(e)}'}), 500
+
+@app.route('/api/skill-development/package-fees', methods=['GET'])
+def skill_package_fees_get():
+    """All skills (courses ∪ skills present among students) with package price + student count."""
+    if not _skill_dev_authorized():
+        return jsonify({'success': False, 'message': 'अनधिकृत प्रवेश'}), 403
+    try:
+        dept = _skill_dept()
+        counts = {}
+        for s in SkillStudent.query.filter_by(department=dept).all():
+            k = ' '.join((s.skill or '').split())
+            if k:
+                counts[k] = counts.get(k, 0) + 1
+        fees = {}
+        for c in SkillCourse.query.filter_by(department=dept).all():
+            fees[' '.join((c.name or '').split())] = c.package_fee
+        names = sorted(set(counts) | set(fees), key=lambda n: -counts.get(n, 0))
+        rows = [{'name': n, 'students': counts.get(n, 0),
+                 'package_fee': fees.get(n)} for n in names]
+        return jsonify({'success': True, 'skills': rows})
+    except Exception as e:
+        print(f"Error listing package fees: {e}")
+        return jsonify({'success': False, 'message': f'त्रुटी: {str(e)}'}), 500
+
+@app.route('/api/skill-development/package-fees', methods=['POST'])
+def skill_package_fees_set():
+    """Save the package price for one skill (upserts the SkillCourse row)."""
+    if not _skill_dev_authorized():
+        return jsonify({'success': False, 'message': 'अनधिकृत प्रवेश'}), 403
+    try:
+        data = request.get_json(silent=True) or {}
+        name = ' '.join((data.get('name') or '').split())
+        if not name:
+            return jsonify({'success': False, 'message': 'कौशल्याचे नाव आवश्यक आहे'}), 400
+        try:
+            fee = float(str(data.get('package_fee') or '0').replace(',', '').strip() or 0)
+        except ValueError:
+            return jsonify({'success': False, 'message': 'फी रक्कम चुकीची आहे'}), 400
+        if fee < 0:
+            return jsonify({'success': False, 'message': 'फी रक्कम ऋण असू शकत नाही'}), 400
+        dept = _skill_dept()
+        row = None
+        for c in SkillCourse.query.filter_by(department=dept).all():
+            if ' '.join((c.name or '').split()) == name:
+                row = c
+                break
+        if row is None:
+            row = SkillCourse(department=dept, name=name)
+            db.session.add(row)
+        row.package_fee = fee
+        db.session.commit()
+        return jsonify({'success': True, 'message': 'पॅकेज फी जतन झाली'})
+    except Exception as e:
+        db.session.rollback()
+        print(f"Error saving package fee: {e}")
         return jsonify({'success': False, 'message': f'त्रुटी: {str(e)}'}), 500
 
 @app.route('/api/skill-development/students/export', methods=['GET'])

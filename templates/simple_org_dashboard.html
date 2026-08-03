@@ -8320,7 +8320,7 @@
                                     </div>
                                     <div class="col-6 col-md-3">
                                         <div class="system-card p-3 d-flex justify-content-between align-items-center" style="border-left:4px solid #f6c23e;">
-                                            <div><div class="text-muted small">एकूण फी संकलन</div><h3 class="mb-0" id="skFees">₹0</h3></div>
+                                            <div><div class="text-muted small">एकूण पॅकेज फी</div><h3 class="mb-0" id="skFees">₹0</h3></div>
                                             <i class="fas fa-rupee-sign fa-2x" style="color:#f6c23e;opacity:.4;"></i>
                                         </div>
                                     </div>
@@ -27248,6 +27248,8 @@ Save करायचा का?`;
                     renderSkillStudentForm();
                 } else if (section === 'student-list') {
                     renderSkillStudentList();
+                } else if (section === 'skill-courses') {
+                    renderSkillPackageFees();
                 } else if (section === 'student-attendance') {
                     renderSkillAttendanceSummary();
                 } else if (section === 'teacher-profile') {
@@ -27427,6 +27429,53 @@ Save करायचा का?`;
             })
             .catch(function(e) { skillMsg('skillStudentMsg', 'त्रुटी: ' + e, false); input.value = ''; });
         }
+        function renderSkillPackageFees() {
+            var secView = document.getElementById('skillSectionView');
+            if (!secView) return;
+            secView.innerHTML = '<div class="system-card p-4"><h5 class="mb-1"><i class="fas fa-book text-info me-2"></i>कौशल्य कोर्सेस — पॅकेज फी</h5><p class="text-muted small">प्रत्येक कौशल्याची ठरलेली पॅकेज किंमत (प्रति विद्यार्थी) इथे नोंदवा — डॅशबोर्डवरील "एकूण पॅकेज फी" यावरूनच मोजली जाते.</p><div id="skPkgFeeMsg"></div><div id="skPkgFeeBody">लोड होत आहे...</div></div>';
+            fetch('/api/skill-development/package-fees')
+            .then(function(r){ return r.json(); })
+            .then(function(d){
+                var body = document.getElementById('skPkgFeeBody');
+                if (!body) return;
+                if (!d || !d.success) { body.innerHTML = '<p class="text-danger">' + skillEsc((d && d.message) || 'त्रुटी') + '</p>'; return; }
+                var list = d.skills || [];
+                if (list.length === 0) { body.innerHTML = '<p class="text-muted">अद्याप कौशल्ये नाहीत.</p>'; return; }
+                var total = 0;
+                var t = '<div class="table-responsive"><table class="table table-bordered align-middle"><thead class="table-light"><tr><th>#</th><th>कौशल्य</th><th>विद्यार्थी</th><th style="width:180px;">पॅकेज फी (₹)</th><th>एकूण (₹)</th><th></th></tr></thead><tbody>';
+                list.forEach(function(s, i){
+                    var fee = (s.package_fee === null || s.package_fee === undefined) ? '' : s.package_fee;
+                    var rowTotal = (fee === '' ? 0 : Number(fee)) * (s.students || 0);
+                    total += rowTotal;
+                    t += '<tr data-pkg-skill="' + skillEsc(s.name) + '"><td>' + (i+1) + '</td><td>' + skillEsc(s.name) + '</td><td>' + (s.students || 0) + '</td>';
+                    t += '<td><input type="number" min="0" class="form-control form-control-sm" value="' + skillEsc(String(fee)) + '" placeholder="0"></td>';
+                    t += '<td>' + rowTotal.toLocaleString('en-IN') + '</td>';
+                    t += '<td><button class="btn btn-sm btn-primary" onclick="savePkgFee(this)">जतन</button></td></tr>';
+                });
+                t += '</tbody></table></div>';
+                t += '<p class="mb-0"><b>एकूण पॅकेज फी: ₹' + total.toLocaleString('en-IN') + '</b></p>';
+                body.innerHTML = t;
+            })
+            .catch(function(e){ var body = document.getElementById('skPkgFeeBody'); if (body) body.innerHTML = '<p class="text-danger">त्रुटी: ' + e + '</p>'; });
+        }
+        function savePkgFee(btn) {
+            var tr = btn.closest('tr');
+            if (!tr) return;
+            var name = tr.getAttribute('data-pkg-skill');
+            var val = tr.querySelector('input').value;
+            btn.disabled = true;
+            fetch('/api/skill-development/package-fees', {
+                method: 'POST', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ name: name, package_fee: val })
+            })
+            .then(function(r){ return r.json(); })
+            .then(function(d){
+                skillMsg('skPkgFeeMsg', (d && d.message) || (d && d.success ? 'जतन झाले' : 'त्रुटी'), !!(d && d.success));
+                renderSkillPackageFees();
+            })
+            .catch(function(e){ btn.disabled = false; skillMsg('skPkgFeeMsg', 'त्रुटी: ' + e, false); });
+        }
+
         var skAdmStuState = null; // {list, skill, page}
         var SK_ADM_STU_PAGE_SIZE = 50;
         function renderSkillStudentList() {
