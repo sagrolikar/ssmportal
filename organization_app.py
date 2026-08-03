@@ -19235,6 +19235,11 @@ def skill_development_dashboard():
         dept = _skill_dept()
         students = SkillStudent.query.filter_by(department=dept).all()
         courses_count = SkillCourse.query.filter_by(department=dept).count()
+        # If no courses were manually registered, count the distinct skills
+        # actually present among students (e.g. synced from FeeDesk).
+        distinct_skills = {' '.join((s.skill or '').split()) for s in students
+                           if (s.skill or '').strip()}
+        courses_count = max(courses_count, len(distinct_skills))
 
         def _num(v):
             try:
