@@ -63,3 +63,4 @@ A global `initializeTabAuthentication()` strips `data-bs-toggle="tab"` from ALL 
 ## Production sheet per-sub-unit login (Aug 2026)
 - उत्पादन इनपुट शीट boxes 2/3/4 + history are hidden until the selected Sub Unit logs in (username = sub-unit name, password hardcoded '123' for now — school will ask to change later).
 - Server side: /api/kvk/prod-unit-login stores 'unitTab|subUnit' keys in session['kvk_prod_units']; production-batches GET(with sub_unit param)+POST require that key, so units can't read/write each other's batches.
+- Update: username is prefilled readonly (= sub-unit name), only password typed. Per-sub-unit passwords in kvk_prod_unit_creds (hashed); no row → default '123'. Admin card in KVK एडमिन → पासवर्ड व्यवस्थापन (kvkLoadProdUnitCreds) lists KVK_DEMO_PRODUCTS keys. production-batches GET now REQUIRES sub_unit+login and scopes summary sums to sub_unit.

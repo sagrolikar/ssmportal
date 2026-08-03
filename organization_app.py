@@ -1173,6 +1173,17 @@ class KvkBill(db.Model):
     created_at    = db.Column(db.DateTime, default=datetime.utcnow)
 
 
+class KvkProdUnitCred(db.Model):
+    """Per production sub-unit password for the KVK उत्पादन इनपुट शीट.
+    Username is always the sub-unit name; if no row exists the default
+    password '123' applies. Managed from KVK एडमिन → पासवर्ड व्यवस्थापन."""
+    __tablename__ = 'kvk_prod_unit_creds'
+    id            = db.Column(db.Integer, primary_key=True)
+    sub_unit      = db.Column(db.String(120), nullable=False, unique=True)
+    password_hash = db.Column(db.String(256), nullable=False)
+    updated_at    = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+
 class KvkTabCred(db.Model):
     """Per sub-tab username/password for KVK Sell + UNITs sub-tabs.
     Managed from the KVK एडमिन tab; if no credential row exists for a
@@ -20609,26 +20620,62 @@ def _kvk_prod_unit_authed(unit_tab, sub_unit):
 
 @app.route('/api/kvk/prod-unit-login', methods=['POST'])
 def kvk_prod_unit_login():
-    """Per-sub-unit login for the उत्पादन इनपुट शीट: username = sub unit name,
-    password fixed '123' for now (school will change later). Keeps each unit's
-    production data hidden from other units."""
+    """Per-sub-unit login for the उत्पादन इनपुट शीट: username is always the
+    sub unit name (prefilled, not typed). Password comes from
+    KvkProdUnitCred if set by the admin, else default '123'. Keeps each
+    unit's production data hidden from other units."""
     if not _kvk_authorized():
         return jsonify({'success': False, 'message': 'अनधिकृत प्रवेश'}), 403
     data = request.get_json(silent=True) or {}
     unit_tab = (data.get('unit_tab') or '').strip()
     sub_unit = (data.get('sub_unit') or '').strip()
-    username = (data.get('username') or '').strip()
     password = (data.get('password') or '').strip()
     if unit_tab not in _KVK_PROD_TABS or not sub_unit:
         return jsonify({'success': False, 'message': 'चुकीचे unit'}), 400
-    if username != sub_unit or password != '123':
-        return jsonify({'success': False, 'message': 'चुकीचे युजरनेम किंवा पासवर्ड'}), 401
+    row = KvkProdUnitCred.query.filter_by(sub_unit=sub_unit).first()
+    ok = check_password_hash(row.password_hash, password) if row else (password == '123')
+    if not ok:
+        return jsonify({'success': False, 'message': 'चुकीचा पासवर्ड'}), 401
     units = session.get('kvk_prod_units') or []
     key = f'{unit_tab}|{sub_unit}'
     if key not in units:
         units.append(key)
     session['kvk_prod_units'] = units
     return jsonify({'success': True, 'message': f'{sub_unit} — लॉगिन यशस्वी'})
+
+
+@app.route('/api/kvk/prod-unit-creds', methods=['GET', 'POST'])
+def kvk_prod_unit_creds():
+    """Admin management of production sub-unit passwords (KVK एडमिन tab).
+    GET returns sub units that have a custom password; POST sets or resets one."""
+    if not _kvk_admin_authorized():
+        return jsonify({'success': False, 'message': 'अनधिकृत प्रवेश'}), 403
+    g = _kvk_tab_guard('super-admin')
+    if g:
+        return g
+    if request.method == 'POST':
+        data = request.get_json(silent=True) or {}
+        sub_unit = (data.get('sub_unit') or '').strip()[:120]
+        if not sub_unit:
+            return jsonify({'success': False, 'message': 'Sub Unit आवश्यक'}), 400
+        if data.get('remove'):
+            row = KvkProdUnitCred.query.filter_by(sub_unit=sub_unit).first()
+            if row:
+                db.session.delete(row)
+                db.session.commit()
+            return jsonify({'success': True, 'message': f'{sub_unit} — पासवर्ड default (123) झाला'})
+        password = (data.get('password') or '').strip()
+        if not password:
+            return jsonify({'success': False, 'message': 'नवीन पासवर्ड टाका'}), 400
+        row = KvkProdUnitCred.query.filter_by(sub_unit=sub_unit).first()
+        if not row:
+            row = KvkProdUnitCred(sub_unit=sub_unit, password_hash='')
+            db.session.add(row)
+        row.password_hash = generate_password_hash(password)
+        db.session.commit()
+        return jsonify({'success': True, 'message': f'{sub_unit} — पासवर्ड बदलला'})
+    custom = [r.sub_unit for r in KvkProdUnitCred.query.all()]
+    return jsonify({'success': True, 'custom': custom})
 
 
 @app.route('/api/kvk/production-batches', methods=['GET', 'POST'])
@@ -20711,12 +20758,13 @@ def kvk_production_batches():
         return g
     product = (request.args.get('product') or '').strip()
     sub_unit = (request.args.get('sub_unit') or '').strip()
-    q = KvkProductionBatch.query.filter_by(unit_tab=unit_tab)
-    if sub_unit:
-        # प्रत्येक sub unit चा data फक्त लॉगिन केलेल्या unit ला दिसतो
-        if not _kvk_prod_unit_authed(unit_tab, sub_unit):
-            return jsonify({'success': False, 'message': 'कृपया आधी युनिट लॉगिन करा'}), 401
-        q = q.filter_by(sub_unit=sub_unit)
+    # प्रत्येक sub unit चा data फक्त लॉगिन केलेल्या unit ला दिसतो — sub_unit
+    # शिवाय किंवा लॉगिनशिवाय काहीही परत करू नये.
+    if not sub_unit:
+        return jsonify({'success': False, 'message': 'Sub Unit आवश्यक'}), 400
+    if not _kvk_prod_unit_authed(unit_tab, sub_unit):
+        return jsonify({'success': False, 'message': 'कृपया आधी युनिट लॉगिन करा'}), 401
+    q = KvkProductionBatch.query.filter_by(unit_tab=unit_tab, sub_unit=sub_unit)
     if product:
         q = q.filter_by(product_name=product)
     batches = q.order_by(KvkProductionBatch.id.desc()).limit(50).all()
@@ -20734,16 +20782,16 @@ def kvk_production_batches():
     summary = None
     if product:
         produced = db.session.query(db.func.coalesce(db.func.sum(KvkProductionBatch.output_qty), 0.0)).filter_by(
-            unit_tab=unit_tab, product_name=product).scalar() or 0.0
+            unit_tab=unit_tab, sub_unit=sub_unit, product_name=product).scalar() or 0.0
         cost = db.session.query(db.func.coalesce(db.func.sum(KvkProductionBatch.raw_total_cost), 0.0)).filter_by(
-            unit_tab=unit_tab, product_name=product).scalar() or 0.0
+            unit_tab=unit_tab, sub_unit=sub_unit, product_name=product).scalar() or 0.0
         sent = db.session.query(db.func.coalesce(db.func.sum(KvkProdDispatch.qty), 0.0)).filter_by(
             unit_tab=unit_tab, product_name=product).scalar() or 0.0
         # NOTE: Sell bills carry no unit-tab info — sales figures are informational
         # (all Sell bills for this product name) and are NOT used in per-tab
         # availability math (available = produced - sent only).
         sold_qty, sold_amt = _kvk_prod_sales(product)
-        last = KvkProductionBatch.query.filter_by(unit_tab=unit_tab, product_name=product).order_by(
+        last = KvkProductionBatch.query.filter_by(unit_tab=unit_tab, sub_unit=sub_unit, product_name=product).order_by(
             KvkProductionBatch.id.desc()).first()
         last_mats = []
         last_output = 0.0

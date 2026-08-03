@@ -2345,6 +2345,18 @@
                             </div>
                         </div>
                     </div>
+                            <div class="card mb-3" id="kvkProdUnitCredCard">
+                        <div class="card-header bg-success text-white"><h6 class="mb-0"><i class="fas fa-industry me-2"></i>उत्पादन युनिट (Sub Unit) Password व्यवस्थापन</h6></div>
+                        <div class="card-body">
+                            <p class="text-muted mb-2"><small>उत्पादन इनपुट शीटमधील प्रत्येक Sub Unit चा पासवर्ड. युजरनेम = युनिटचे नाव (आपोआप). पासवर्ड न बदललेल्या युनिटचा default पासवर्ड <b>123</b> आहे.</small></p>
+                            <div class="table-responsive">
+                                <table class="table table-sm align-middle">
+                                    <thead class="table-light"><tr><th>Sub Unit</th><th>स्थिती</th><th>नवीन Password</th><th></th></tr></thead>
+                                    <tbody id="kvkProdUnitCredBody"><tr><td colspan="4" class="text-muted text-center">लोड होत आहे...</td></tr></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
                         </div>
                     </div>
                 </div>
@@ -3558,9 +3570,49 @@
                 .then(function(d) { alert(d.message || 'लॉक झाले'); kvkLoadTabAccess(); })
                 .catch(function() { alert('त्रुटी आली, पुन्हा प्रयत्न करा'); });
         }
+        function kvkLoadProdUnitCreds() {
+                    var tbody = document.getElementById('kvkProdUnitCredBody');
+                    if (!tbody) return;
+                    fetch('/api/kvk/prod-unit-creds').then(function(r){ return r.json(); }).then(function(d){
+                        if (!d.success) { tbody.innerHTML = '<tr><td colspan="4" class="text-danger">त्रुटी</td></tr>'; return; }
+                        var custom = d.custom || [];
+                        var units = Object.keys(window.KVK_DEMO_PRODUCTS || {});
+                        custom.forEach(function(u){ if (units.indexOf(u) === -1) units.push(u); });
+                        tbody.innerHTML = '';
+                        units.forEach(function(u){
+                            var hasCustom = custom.indexOf(u) !== -1;
+                            var status = hasCustom ? '<span class="badge bg-success">बदललेला</span>' : '<span class="badge bg-secondary">default (123)</span>';
+                            var tr = document.createElement('tr');
+                            tr.innerHTML = '<td>' + kvkEsc(u) + '</td><td>' + status + '</td>' +
+                                '<td><input type="password" class="form-control form-control-sm kvk-pu-pass" placeholder="नवीन password" autocomplete="new-password"></td>' +
+                                '<td class="text-nowrap"><button class="btn btn-sm btn-success me-1" title="जतन करा"><i class="fas fa-save"></i></button>' +
+                                (hasCustom ? '<button class="btn btn-sm btn-outline-danger" title="default (123) करा"><i class="fas fa-undo"></i></button>' : '') + '</td>';
+                            var btns = tr.querySelectorAll('button');
+                            btns[0].onclick = function(){
+                                var p = tr.querySelector('.kvk-pu-pass').value;
+                                if (!p) { alert('नवीन Password टाका'); return; }
+                                kvkPostProdUnitCred({ sub_unit: u, password: p });
+                            };
+                            if (btns[1]) btns[1].onclick = function(){
+                                if (confirm(u + ' चा पासवर्ड पुन्हा default (123) करायचा?')) kvkPostProdUnitCred({ sub_unit: u, remove: true });
+                            };
+                            tbody.appendChild(tr);
+                        });
+                    }).catch(function(){ tbody.innerHTML = '<tr><td colspan="4" class="text-danger">त्रुटी — पुन्हा प्रयत्न करा</td></tr>'; });
+                }
+
+                function kvkPostProdUnitCred(payload) {
+                    fetch('/api/kvk/prod-unit-creds', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(payload) })
+                    .then(function(r){ return r.json(); }).then(function(d){
+                        alert(d.message || (d.success ? 'झाले' : 'त्रुटी'));
+                        if (d.success) kvkLoadProdUnitCreds();
+                    }).catch(function(){ alert('त्रुटी — पुन्हा प्रयत्न करा'); });
+                }
+
         function kvkLoadTabCreds() {
                     var tbody = document.getElementById('kvkTabCredBody');
-                    if (!tbody) return;
+                    if (!tbody) { kvkLoadProdUnitCreds(); return; }
+                    kvkLoadProdUnitCreds();
                     fetch('/api/kvk/tab-creds').then(function(r){ return r.json(); }).then(function(d){
                         if (!d.success) { tbody.innerHTML = '<tr><td colspan="5" class="text-danger">त्रुटी</td></tr>'; return; }
                         tbody.innerHTML = '';
@@ -3850,7 +3902,9 @@
                                           '<div class="fw-bold mb-2"><i class="fas fa-lock me-1"></i>युनिट लॉगिन — <span id="'+P+'loginUnit"></span></div>'+
                                           '<p class="small text-muted mb-2">या युनिटची माहिती पाहण्यासाठी / भरण्यासाठी लॉगिन करा.</p>'+
                                           '<div id="'+P+'loginMsg"></div>'+
-                                          '<input class="form-control form-control-sm mb-2" id="'+P+'loginUser" placeholder="युजरनेम (युनिटचे नाव)">'+
+                                          '<label class="form-label mb-0 small">युजरनेम (युनिटचे नाव — आपोआप)</label>'+
+                                          '<input class="form-control form-control-sm mb-2" id="'+P+'loginUser" readonly style="background:#eee;">'+
+                                          '<label class="form-label mb-0 small">पासवर्ड</label>'+
                                           '<input type="password" class="form-control form-control-sm mb-2" id="'+P+'loginPass" placeholder="पासवर्ड">'+
                                           '<button class="btn btn-sm btn-success" id="'+P+'loginBtn"><i class="fas fa-sign-in-alt me-1"></i>लॉगिन</button>'+
                                           '</div>'+
@@ -3899,7 +3953,7 @@
                                             else {
                                                 show('box2',false); show('gated',false); show('loginBox',true);
                                                 var lu=document.getElementById(P+'loginUnit'); if(lu) lu.textContent=su;
-                                                var uu=document.getElementById(P+'loginUser'); if(uu) uu.value='';
+                                                var uu=document.getElementById(P+'loginUser'); if(uu) uu.value=su;
                                                 var pp=document.getElementById(P+'loginPass'); if(pp) pp.value='';
                                                 var lm=document.getElementById(P+'loginMsg'); if(lm) lm.innerHTML='';
                                             }
@@ -3910,7 +3964,6 @@
                                             var lm = document.getElementById(P+'loginMsg');
                                             fetch('/api/kvk/prod-unit-login', {method:'POST', headers:{'Content-Type':'application/json'},
                                                 body: JSON.stringify({unit_tab:unitTab, sub_unit:su,
-                                                    username:document.getElementById(P+'loginUser').value.trim(),
                                                     password:document.getElementById(P+'loginPass').value})})
                                             .then(function(r){ return r.json(); }).then(function(j){
                                                 if(j.success){ authedUnits[su]=true; updateGate(); }
