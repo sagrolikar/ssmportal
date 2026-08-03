@@ -3910,6 +3910,9 @@
                                           '</div>'+
                                         '</div>'+
                                         '<div id="'+P+'gated" style="display:none;">'+
+                                        '<div class="d-flex justify-content-end mb-2">'+
+                                          '<button class="btn btn-sm btn-outline-danger" id="'+P+'unitLogout"><i class="fas fa-sign-out-alt me-1"></i>युनिट लॉगआउट</button>'+
+                                        '</div>'+
                                         '<div class="fw-bold mb-1" style="color:#1b5e20;">3. उत्पादनासाठी लागणारे साहित्य (Raw Material Input Details)</div>'+
                                         '<div class="table-responsive"><table class="table table-sm table-bordered align-middle" style="min-width:1100px;">'+
                                         '<thead class="table-success"><tr>'+
@@ -3944,20 +3947,35 @@
                                         });
                                         // ── Per-unit login gate: sections 2/3/4 stay hidden until the
                                         //    selected sub unit logs in (username = unit name).
-                                        var authedUnits = {};
+                                        var authedUnit = null; // एका वेळी एकाच sub unit मध्ये लॉगिन
                                         function show(id, on){ var el=document.getElementById(P+id); if(el) el.style.display = on ? '' : 'none'; }
                                         function updateGate(){
                                             var su = subSel.value, pr = prodSel.value;
                                             if(!su || !pr){ show('box2',false); show('gated',false); show('loginBox',false); return; }
-                                            if(authedUnits[su]){ show('loginBox',false); show('box2',true); show('gated',true); refresh(); }
+                                            if(authedUnit === su){ show('loginBox',false); show('box2',true); show('gated',true); refresh(); }
                                             else {
                                                 show('box2',false); show('gated',false); show('loginBox',true);
                                                 var lu=document.getElementById(P+'loginUnit'); if(lu) lu.textContent=su;
                                                 var uu=document.getElementById(P+'loginUser'); if(uu) uu.value=su;
                                                 var pp=document.getElementById(P+'loginPass'); if(pp) pp.value='';
-                                                var lm=document.getElementById(P+'loginMsg'); if(lm) lm.innerHTML='';
+                                                var lm=document.getElementById(P+'loginMsg');
+                                                if(lm){
+                                                    lm.innerHTML = authedUnit
+                                                      ? '<div class="alert alert-warning py-1 px-2 small mb-2">तुम्ही सध्या "'+esc(authedUnit)+'" मध्ये लॉगिन आहात. आधी तिथून लॉगआउट करा, मगच "'+esc(su)+'" मध्ये लॉगिन करता येईल.</div>'
+                                                      : '';
+                                                }
                                             }
                                         }
+                                        function prodUnitLogout(){
+                                            fetch('/api/kvk/prod-unit-logout', {method:'POST'})
+                                            .then(function(r){ return r.json(); })
+                                            .then(function(){ authedUnit=null; updateGate(); })
+                                            .catch(function(){ authedUnit=null; updateGate(); });
+                                        }
+                                        document.getElementById(P+'unitLogout').addEventListener('click', function(e){
+                                            e.preventDefault();
+                                            if(confirm('युनिटमधून लॉगआउट करायचे?')) prodUnitLogout();
+                                        });
                                         document.getElementById(P+'loginBtn').addEventListener('click', function(e){
                                             e.preventDefault();
                                             var su = subSel.value;
@@ -3966,7 +3984,7 @@
                                                 body: JSON.stringify({unit_tab:unitTab, sub_unit:su,
                                                     password:document.getElementById(P+'loginPass').value})})
                                             .then(function(r){ return r.json(); }).then(function(j){
-                                                if(j.success){ authedUnits[su]=true; updateGate(); }
+                                                if(j.success){ authedUnit=su; updateGate(); }
                                                 else if(lm){ lm.innerHTML='<div class="alert alert-danger py-1 px-2 small mb-2">'+esc(j.message||'त्रुटी')+'</div>'; }
                                             }).catch(function(er){ if(lm) lm.innerHTML='<div class="alert alert-danger py-1 px-2 small mb-2">त्रुटी: '+esc(er)+'</div>'; });
                                         });
@@ -4023,7 +4041,7 @@
 
                                         function refresh(){
                                             var prod = prodSel.value;
-                                            if(!subSel.value || !authedUnits[subSel.value]) return; // unit login आवश्यक
+                                            if(!subSel.value || authedUnit !== subSel.value) return; // unit login आवश्यक
                                             var url = '/api/kvk/production-batches?unit_tab='+unitTab+'&sub_unit='+encodeURIComponent(subSel.value)+(prod?('&product='+encodeURIComponent(prod)):'');
                                             fetch(url).then(function(r){ return r.json(); }).then(function(j){
                                                 if(!j.success) return;

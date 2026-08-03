@@ -20614,8 +20614,9 @@ def _kvk_prod_sales(product_name):
 
 
 def _kvk_prod_unit_authed(unit_tab, sub_unit):
-    """Has this browser session logged into the given production sub unit?"""
-    return f'{unit_tab}|{sub_unit}' in (session.get('kvk_prod_units') or [])
+    """Has this browser session logged into the given production sub unit?
+    Only ONE sub unit can be logged in at a time per session."""
+    return session.get('kvk_prod_unit') == f'{unit_tab}|{sub_unit}'
 
 
 @app.route('/api/kvk/prod-unit-login', methods=['POST'])
@@ -20632,16 +20633,27 @@ def kvk_prod_unit_login():
     password = (data.get('password') or '').strip()
     if unit_tab not in _KVK_PROD_TABS or not sub_unit:
         return jsonify({'success': False, 'message': 'चुकीचे unit'}), 400
+    key = f'{unit_tab}|{sub_unit}'
+    cur = session.get('kvk_prod_unit')
+    if cur and cur != key:
+        cur_name = cur.split('|', 1)[1] if '|' in cur else cur
+        return jsonify({'success': False, 'already': cur_name,
+                        'message': f'आधी "{cur_name}" युनिटमधून लॉगआउट करा, मगच दुसऱ्या युनिटमध्ये लॉगिन करता येईल'}), 409
     row = KvkProdUnitCred.query.filter_by(sub_unit=sub_unit).first()
     ok = check_password_hash(row.password_hash, password) if row else (password == '123')
     if not ok:
         return jsonify({'success': False, 'message': 'चुकीचा पासवर्ड'}), 401
-    units = session.get('kvk_prod_units') or []
-    key = f'{unit_tab}|{sub_unit}'
-    if key not in units:
-        units.append(key)
-    session['kvk_prod_units'] = units
+    session['kvk_prod_unit'] = key
     return jsonify({'success': True, 'message': f'{sub_unit} — लॉगिन यशस्वी'})
+
+
+@app.route('/api/kvk/prod-unit-logout', methods=['POST'])
+def kvk_prod_unit_logout():
+    """Log out of the currently logged-in production sub unit."""
+    if not _kvk_authorized():
+        return jsonify({'success': False, 'message': 'अनधिकृत प्रवेश'}), 403
+    session.pop('kvk_prod_unit', None)
+    return jsonify({'success': True, 'message': 'युनिटमधून लॉगआउट झाले'})
 
 
 @app.route('/api/kvk/prod-unit-creds', methods=['GET', 'POST'])
