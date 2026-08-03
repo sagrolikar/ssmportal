@@ -8308,7 +8308,7 @@
                                     </div>
                                     <div class="col-6 col-md-3">
                                         <div class="system-card p-3 d-flex justify-content-between align-items-center" style="border-left:4px solid #1cc88a;">
-                                            <div><div class="text-muted small">सक्रिय विद्यार्थी</div><h3 class="mb-0" id="skActiveStudents">0</h3></div>
+                                            <div><div class="text-muted small">एकूण प्रलंबित फी</div><h3 class="mb-0" id="skActiveStudents">₹0</h3></div>
                                             <i class="fas fa-users fa-2x" style="color:#1cc88a;opacity:.4;"></i>
                                         </div>
                                     </div>
@@ -27271,7 +27271,7 @@ Save करायचा का?`;
                     if (!d || !d.success) { return; }
                     var k = d.kpis || {};
                     setSkillText('skTotalAdmission', (k.total_admission || 0).toLocaleString('en-IN'));
-                    setSkillText('skActiveStudents', (k.active_students || 0).toLocaleString('en-IN'));
+                    setSkillText('skActiveStudents', '₹' + (k.package_remaining || 0).toLocaleString('en-IN'));
                     setSkillText('skCourses', (k.courses || 0).toLocaleString('en-IN'));
                     setSkillText('skFees', '₹' + (k.fees_collection || 0).toLocaleString('en-IN'));
                     setSkillText('skFeesSub', 'एकूण ₹' + (k.package_expected || 0).toLocaleString('en-IN') + ' | बाकी ₹' + (k.package_remaining || 0).toLocaleString('en-IN'));

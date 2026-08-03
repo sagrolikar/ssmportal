@@ -19,3 +19,8 @@ description: The कौशल्य विकास (Skill Development) tab is b
 - Skill Development is now multi-dept: SKILL_DEPTS=('SCSHS','IZEST'); data scoped per row via department column through _skill_dept() (session context), NOT the old SKILL_DEPT constant.
 - **Why:** iZest became an independent department with its own SCSHS-style dashboard (/izest-dashboard); its skill data must never mix with SCSHS.
 - **How to apply:** adding another skill-dev dept = add code to SKILL_DEPTS + give its dashboard route session['logged_in_department']. Gate rule: even admins need an explicit skill-dept session context, else _skill_dept() would silently default to SCSHS and writes could land in the wrong dept.
+
+## Package fee KPIs (Aug 2026)
+- Per-skill fixed package price lives in SkillCourse.package_fee (edited via "कौशल्य कोर्सेस" section, /api/skill-development/package-fees GET/POST).
+- Dashboard KPI hishob: per student, paid-toward-package = min(FeeDesk fee_paid, package price) — cap prevents नियमित fee from inflating package collection; skills without a price contribute 0.
+- "सक्रिय विद्यार्थी" card was replaced by "एकूण प्रलंबित फी" (package_remaining); कोर्सेस KPI = max(SkillCourse count, distinct normalized student skills).

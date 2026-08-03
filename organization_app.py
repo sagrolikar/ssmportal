@@ -19467,8 +19467,9 @@ def skill_package_fees_set():
             fee = float(str(data.get('package_fee') or '0').replace(',', '').strip() or 0)
         except ValueError:
             return jsonify({'success': False, 'message': 'फी रक्कम चुकीची आहे'}), 400
-        if fee < 0:
-            return jsonify({'success': False, 'message': 'फी रक्कम ऋण असू शकत नाही'}), 400
+        import math
+        if not math.isfinite(fee) or fee < 0 or fee > 10000000:
+            return jsonify({'success': False, 'message': 'फी रक्कम चुकीची आहे'}), 400
         dept = _skill_dept()
         row = None
         for c in SkillCourse.query.filter_by(department=dept).all():
