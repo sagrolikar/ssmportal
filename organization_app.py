@@ -20602,6 +20602,35 @@ def _kvk_prod_sales(product_name):
     return qty, amt
 
 
+def _kvk_prod_unit_authed(unit_tab, sub_unit):
+    """Has this browser session logged into the given production sub unit?"""
+    return f'{unit_tab}|{sub_unit}' in (session.get('kvk_prod_units') or [])
+
+
+@app.route('/api/kvk/prod-unit-login', methods=['POST'])
+def kvk_prod_unit_login():
+    """Per-sub-unit login for the उत्पादन इनपुट शीट: username = sub unit name,
+    password fixed '123' for now (school will change later). Keeps each unit's
+    production data hidden from other units."""
+    if not _kvk_authorized():
+        return jsonify({'success': False, 'message': 'अनधिकृत प्रवेश'}), 403
+    data = request.get_json(silent=True) or {}
+    unit_tab = (data.get('unit_tab') or '').strip()
+    sub_unit = (data.get('sub_unit') or '').strip()
+    username = (data.get('username') or '').strip()
+    password = (data.get('password') or '').strip()
+    if unit_tab not in _KVK_PROD_TABS or not sub_unit:
+        return jsonify({'success': False, 'message': 'चुकीचे unit'}), 400
+    if username != sub_unit or password != '123':
+        return jsonify({'success': False, 'message': 'चुकीचे युजरनेम किंवा पासवर्ड'}), 401
+    units = session.get('kvk_prod_units') or []
+    key = f'{unit_tab}|{sub_unit}'
+    if key not in units:
+        units.append(key)
+    session['kvk_prod_units'] = units
+    return jsonify({'success': True, 'message': f'{sub_unit} — लॉगिन यशस्वी'})
+
+
 @app.route('/api/kvk/production-batches', methods=['GET', 'POST'])
 def kvk_production_batches():
     if not _kvk_authorized():
@@ -20619,6 +20648,8 @@ def kvk_production_batches():
         product = (data.get('product_name') or '').strip()
         if not sub_unit or not product:
             return jsonify({'success': False, 'message': 'Sub Unit व Product निवडा'}), 400
+        if not _kvk_prod_unit_authed(unit_tab, sub_unit):
+            return jsonify({'success': False, 'message': 'कृपया आधी युनिट लॉगिन करा'}), 401
         materials = data.get('materials') or []
         if not isinstance(materials, list):
             materials = []
@@ -20679,7 +20710,13 @@ def kvk_production_batches():
     if g:
         return g
     product = (request.args.get('product') or '').strip()
+    sub_unit = (request.args.get('sub_unit') or '').strip()
     q = KvkProductionBatch.query.filter_by(unit_tab=unit_tab)
+    if sub_unit:
+        # प्रत्येक sub unit चा data फक्त लॉगिन केलेल्या unit ला दिसतो
+        if not _kvk_prod_unit_authed(unit_tab, sub_unit):
+            return jsonify({'success': False, 'message': 'कृपया आधी युनिट लॉगिन करा'}), 401
+        q = q.filter_by(sub_unit=sub_unit)
     if product:
         q = q.filter_by(product_name=product)
     batches = q.order_by(KvkProductionBatch.id.desc()).limit(50).all()

@@ -59,3 +59,7 @@ A global `initializeTabAuthentication()` strips `data-bs-toggle="tab"` from ALL 
 
 ## प्रमुख डॅशबोर्ड (Head Dashboard)
 - Lives inside KVK एडमिन tab as DEFAULT-active pill (#kvk-admin-head-dash); read-only aggregate of production+store+sales; period=month/all; guard key 'super-admin'; auto-inits when admin pane opens.
+
+## Production sheet per-sub-unit login (Aug 2026)
+- उत्पादन इनपुट शीट boxes 2/3/4 + history are hidden until the selected Sub Unit logs in (username = sub-unit name, password hardcoded '123' for now — school will ask to change later).
+- Server side: /api/kvk/prod-unit-login stores 'unitTab|subUnit' keys in session['kvk_prod_units']; production-batches GET(with sub_unit param)+POST require that key, so units can't read/write each other's batches.

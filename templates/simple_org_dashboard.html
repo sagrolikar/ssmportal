@@ -3834,7 +3834,7 @@
                                             '<label class="form-label mb-0 small">उत्पादनाचे नाव (Product Name)</label>'+
                                             '<select class="form-select form-select-sm" id="'+P+'prod" disabled><option value="">-- आधी Sub Unit निवडा --</option></select>'+
                                           '</div></div>'+
-                                          '<div class="col-md-8"><div class="border rounded p-2 h-100" style="background:#fffde7;">'+
+                                          '<div class="col-md-8" id="'+P+'box2" style="display:none;"><div class="border rounded p-2 h-100" style="background:#fffde7;">'+
                                             '<div class="fw-bold mb-2">2. उत्पादन तपशील (Production Batch Details)</div>'+
                                             '<div class="row g-2">'+
                                               '<div class="col-md-4"><label class="form-label mb-0 small">बॅच क्रमांक (Batch No.)</label><input class="form-control form-control-sm" id="'+P+'batch" value="जतन केल्यावर आपोआप" readonly></div>'+
@@ -3845,6 +3845,17 @@
                                             '</div>'+
                                           '</div></div>'+
                                         '</div>'+
+                                        '<div id="'+P+'loginBox" style="display:none;max-width:420px;">'+
+                                          '<div class="border rounded p-3 mb-3" style="background:#fff3e0;">'+
+                                          '<div class="fw-bold mb-2"><i class="fas fa-lock me-1"></i>युनिट लॉगिन — <span id="'+P+'loginUnit"></span></div>'+
+                                          '<p class="small text-muted mb-2">या युनिटची माहिती पाहण्यासाठी / भरण्यासाठी लॉगिन करा.</p>'+
+                                          '<div id="'+P+'loginMsg"></div>'+
+                                          '<input class="form-control form-control-sm mb-2" id="'+P+'loginUser" placeholder="युजरनेम (युनिटचे नाव)">'+
+                                          '<input type="password" class="form-control form-control-sm mb-2" id="'+P+'loginPass" placeholder="पासवर्ड">'+
+                                          '<button class="btn btn-sm btn-success" id="'+P+'loginBtn"><i class="fas fa-sign-in-alt me-1"></i>लॉगिन</button>'+
+                                          '</div>'+
+                                        '</div>'+
+                                        '<div id="'+P+'gated" style="display:none;">'+
                                         '<div class="fw-bold mb-1" style="color:#1b5e20;">3. उत्पादनासाठी लागणारे साहित्य (Raw Material Input Details)</div>'+
                                         '<div class="table-responsive"><table class="table table-sm table-bordered align-middle" style="min-width:1100px;">'+
                                         '<thead class="table-success"><tr>'+
@@ -3867,6 +3878,7 @@
                                         '<thead class="table-light"><tr><th>बॅच</th><th>दिनांक</th><th>Sub Unit</th><th>Product</th><th class="text-end">उत्पादन</th><th class="text-end">साहित्य खर्च ₹</th></tr></thead>'+
                                         '<tbody id="'+P+'hist"><tr><td colspan="6" class="text-muted text-center">माहिती लोड होत आहे...</td></tr></tbody>'+
                                         '</table></div>'+
+                                        '</div>'+
                                         '</div></div>';
 
                                         // sub-unit / product dropdowns — same content as UNITs stock dropdowns
@@ -3876,15 +3888,44 @@
                                         Object.keys(MAP).forEach(function(u){
                                             var o=document.createElement('option'); o.value=u; o.textContent=u; subSel.appendChild(o);
                                         });
+                                        // ── Per-unit login gate: sections 2/3/4 stay hidden until the
+                                        //    selected sub unit logs in (username = unit name).
+                                        var authedUnits = {};
+                                        function show(id, on){ var el=document.getElementById(P+id); if(el) el.style.display = on ? '' : 'none'; }
+                                        function updateGate(){
+                                            var su = subSel.value, pr = prodSel.value;
+                                            if(!su || !pr){ show('box2',false); show('gated',false); show('loginBox',false); return; }
+                                            if(authedUnits[su]){ show('loginBox',false); show('box2',true); show('gated',true); refresh(); }
+                                            else {
+                                                show('box2',false); show('gated',false); show('loginBox',true);
+                                                var lu=document.getElementById(P+'loginUnit'); if(lu) lu.textContent=su;
+                                                var uu=document.getElementById(P+'loginUser'); if(uu) uu.value='';
+                                                var pp=document.getElementById(P+'loginPass'); if(pp) pp.value='';
+                                                var lm=document.getElementById(P+'loginMsg'); if(lm) lm.innerHTML='';
+                                            }
+                                        }
+                                        document.getElementById(P+'loginBtn').addEventListener('click', function(e){
+                                            e.preventDefault();
+                                            var su = subSel.value;
+                                            var lm = document.getElementById(P+'loginMsg');
+                                            fetch('/api/kvk/prod-unit-login', {method:'POST', headers:{'Content-Type':'application/json'},
+                                                body: JSON.stringify({unit_tab:unitTab, sub_unit:su,
+                                                    username:document.getElementById(P+'loginUser').value.trim(),
+                                                    password:document.getElementById(P+'loginPass').value})})
+                                            .then(function(r){ return r.json(); }).then(function(j){
+                                                if(j.success){ authedUnits[su]=true; updateGate(); }
+                                                else if(lm){ lm.innerHTML='<div class="alert alert-danger py-1 px-2 small mb-2">'+esc(j.message||'त्रुटी')+'</div>'; }
+                                            }).catch(function(er){ if(lm) lm.innerHTML='<div class="alert alert-danger py-1 px-2 small mb-2">त्रुटी: '+esc(er)+'</div>'; });
+                                        });
                                         subSel.addEventListener('change', function(){
                                             prodSel.innerHTML='';
-                                            if(!subSel.value){ prodSel.disabled=true; prodSel.innerHTML='<option value="">-- आधी Sub Unit निवडा --</option>'; refresh(); return; }
+                                            if(!subSel.value){ prodSel.disabled=true; prodSel.innerHTML='<option value="">-- आधी Sub Unit निवडा --</option>'; updateGate(); return; }
                                             prodSel.disabled=false;
                                             var d=document.createElement('option'); d.value=''; d.textContent='-- Product निवडा --'; prodSel.appendChild(d);
                                             (MAP[subSel.value]||[]).forEach(function(pn){ var o=document.createElement('option'); o.value=pn; o.textContent=pn; prodSel.appendChild(o); });
-                                            refresh();
+                                            updateGate();
                                         });
-                                        prodSel.addEventListener('change', refresh);
+                                        prodSel.addEventListener('change', updateGate);
 
                                         var tbody = document.getElementById(P+'rows');
                                         function addRow(pre){
@@ -3929,7 +3970,8 @@
 
                                         function refresh(){
                                             var prod = prodSel.value;
-                                            var url = '/api/kvk/production-batches?unit_tab='+unitTab+(prod?('&product='+encodeURIComponent(prod)):'');
+                                            if(!subSel.value || !authedUnits[subSel.value]) return; // unit login आवश्यक
+                                            var url = '/api/kvk/production-batches?unit_tab='+unitTab+'&sub_unit='+encodeURIComponent(subSel.value)+(prod?('&product='+encodeURIComponent(prod)):'');
                                             fetch(url).then(function(r){ return r.json(); }).then(function(j){
                                                 if(!j.success) return;
                                                 var hist = document.getElementById(P+'hist');
