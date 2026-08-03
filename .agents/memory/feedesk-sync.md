@@ -55,3 +55,6 @@ description: How the offline FeeDesk pushes fee-registered students into the SSM
 - feedesk_sync_keys table (department PK). If a dept has a saved key, /api/feedesk-sync MUST match it (403 otherwise); if none saved, env FEEDESK_SYNC_SECRET is the default fallback. Key lookup failures fail CLOSED (503), never fall back.
 - Key managed from प्रशासन (admin) tab card in each education dept dashboard (SCSHS/SCSSV/JBS/MES/TCS/BBA). Rotation requires proving the CURRENT key (saved key or default) — a dept session alone can't rotate, since /dashboard?dept= grants sessions freely.
 - **Why:** dashboard direct-access makes session-only auth bypassable; current-key proof is the real gate.
+
+**Prod timeout gotcha:** autoscale deploy run command needs `--timeout 300` on gunicorn (default 30s kills /api/feedesk-sync mid-dedupe → random 500/timeout in FeeDesk). Configured 03-Aug-2026; takes effect on republish.
+**FeeDesk payload reality (from prod log 03-Aug-2026):** FeeDesk sends only address, admission_number, caste, division, fee_category, fee_paid, fee_remaining, fee_type_name, mobile, name, roll_number, standard — NO aadhaar/dob/gr/father — blank aadhaar must be fixed in the FeeDesk app itself, not the portal.
