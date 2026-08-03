@@ -19264,8 +19264,20 @@ def skill_development_dashboard():
         for c in SkillCourse.query.filter_by(department=dept).all():
             if c.package_fee:
                 price_map[' '.join((c.name or '').split())] = float(c.package_fee)
-        fees_collection = int(sum(
-            price_map.get(' '.join((s.skill or '').split()), 0) for s in students))
+        # Expected = price × students; collected = each student's actual paid,
+        # capped at the package price (so नियमित fee mixed into FeeDesk's paid
+        # amount can never inflate the package collection).
+        pkg_expected = 0.0
+        pkg_paid = 0.0
+        for s in students:
+            price = price_map.get(' '.join((s.skill or '').split()), 0)
+            if not price:
+                continue
+            pkg_expected += price
+            pkg_paid += min(_num(s.fee_paid), price)
+        fees_collection = int(pkg_paid)
+        pkg_expected = int(pkg_expected)
+        pkg_remaining = int(pkg_expected - pkg_paid)
 
         # Skill-wise admission breakdown
         skill_counts = {}
@@ -19298,6 +19310,8 @@ def skill_development_dashboard():
                 'active_students': total_students,
                 'courses': courses_count,
                 'fees_collection': fees_collection,
+                'package_expected': pkg_expected,
+                'package_remaining': pkg_remaining,
                 'student_attendance_pct': 0,
                 'teacher_attendance_pct': 0,
                 'pending_certificates': 0,
@@ -19411,17 +19425,29 @@ def skill_package_fees_get():
         return jsonify({'success': False, 'message': 'अनधिकृत प्रवेश'}), 403
     try:
         dept = _skill_dept()
-        counts = {}
-        for s in SkillStudent.query.filter_by(department=dept).all():
-            k = ' '.join((s.skill or '').split())
-            if k:
-                counts[k] = counts.get(k, 0) + 1
+
+        def _num(v):
+            try:
+                return float(str(v).replace(',', '').strip() or 0)
+            except (ValueError, TypeError):
+                return 0.0
         fees = {}
         for c in SkillCourse.query.filter_by(department=dept).all():
             fees[' '.join((c.name or '').split())] = c.package_fee
+        counts = {}
+        paid = {}
+        for s in SkillStudent.query.filter_by(department=dept).all():
+            k = ' '.join((s.skill or '').split())
+            if not k:
+                continue
+            counts[k] = counts.get(k, 0) + 1
+            price = fees.get(k) or 0
+            if price:
+                paid[k] = paid.get(k, 0) + min(_num(s.fee_paid), price)
         names = sorted(set(counts) | set(fees), key=lambda n: -counts.get(n, 0))
         rows = [{'name': n, 'students': counts.get(n, 0),
-                 'package_fee': fees.get(n)} for n in names]
+                 'package_fee': fees.get(n),
+                 'paid': int(paid.get(n, 0))} for n in names]
         return jsonify({'success': True, 'skills': rows})
     except Exception as e:
         print(f"Error listing package fees: {e}")
