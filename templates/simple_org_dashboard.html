@@ -27250,6 +27250,12 @@ Save करायचा का?`;
                     renderSkillStudentList();
                 } else if (section === 'skill-courses') {
                     renderSkillPackageFees();
+                } else if (section === 'lesson-plan') {
+                    renderSkillRecordsAdmin('task', 'शिक्षक दैनिक पाठ नियोजन (Activity/Task)');
+                } else if (section === 'curriculum-planning') {
+                    renderSkillRecordsAdmin('curriculum', 'वार्षिक अभ्यासक्रम नियोजन');
+                } else if (section === 'teacher-attendance') {
+                    renderSkillTrainerAttAdmin();
                 } else if (section === 'student-attendance') {
                     renderSkillAttendanceSummary();
                 } else if (section === 'teacher-profile') {
@@ -27429,6 +27435,56 @@ Save करायचा का?`;
                 input.value = '';
             })
             .catch(function(e) { skillMsg('skillStudentMsg', 'त्रुटी: ' + e, false); input.value = ''; });
+        }
+        function renderSkillRecordsAdmin(rtype, heading) {
+            var secView = document.getElementById('skillSectionView');
+            if (!secView) return;
+            var isTask = rtype === 'task';
+            var filters = '<div class="row g-2 mb-3"><div class="col-auto"><input type="date" id="skAdmRecDate" class="form-control form-control-sm"' + (isTask ? ' value="' + new Date().toISOString().slice(0,10) + '"' : '') + '></div><div class="col-auto"><button class="btn btn-sm btn-primary" onclick="skAdmRecLoad(\'' + rtype + '\')">पहा</button></div>' + (isTask ? '<div class="col-auto"><button class="btn btn-sm btn-outline-secondary" onclick="var e=document.getElementById(\'skAdmRecDate\'); if(e) e.value=\'\'; skAdmRecLoad(\'task\')">सर्व दिवस</button></div>' : '') + '</div>';
+            secView.innerHTML = '<div class="system-card p-4"><h5 class="mb-1"><i class="fas fa-clipboard-list text-info me-2"></i>' + heading + '</h5><p class="text-muted small">कौशल्य शिक्षकांनी त्यांच्या लॉगिनमधून submit केलेल्या नोंदी.</p>' + filters + '<div id="skAdmRecBody">लोड होत आहे...</div></div>';
+            skAdmRecLoad(rtype);
+        }
+        function skAdmRecLoad(rtype) {
+            var dt = skillVal('skAdmRecDate');
+            fetch('/api/skill-development/class-records-admin?type=' + rtype + (dt ? '&date=' + dt : ''))
+            .then(function(r){ return r.json(); }).then(function(d){
+                var body = document.getElementById('skAdmRecBody');
+                if (!body) return;
+                if (!d || !d.success) { body.innerHTML = '<p class="text-danger">' + skillEsc((d && d.message) || 'त्रुटी') + '</p>'; return; }
+                var list = d.records || [];
+                if (list.length === 0) { body.innerHTML = '<p class="text-muted mb-0">' + (rtype === 'task' ? 'या दिवशी कोणतीही Activity/Task नोंदलेली नाही.' : 'अद्याप अभ्यासक्रम नोंदी नाहीत.') + '</p>'; return; }
+                var isCur = rtype === 'curriculum';
+                var t = '<div class="table-responsive"><table class="table table-bordered table-hover align-middle"><thead class="table-light"><tr><th>#</th><th>दिनांक</th>' + (isCur ? '<th>महिना</th>' : '') + '<th>कौशल्य</th><th>शीर्षक</th><th>तपशील</th><th>शिक्षक</th></tr></thead><tbody>';
+                list.forEach(function(rr, i){
+                    t += '<tr><td>' + (i+1) + '</td><td>' + skillEsc(rr.record_date) + '</td>' + (isCur ? '<td>' + skillEsc(rr.month) + '</td>' : '') + '<td>' + skillEsc(rr.skill) + '</td><td>' + skillEsc(rr.title) + '</td><td>' + skillEsc(rr.details) + '</td><td>' + skillEsc(rr.created_by) + '</td></tr>';
+                });
+                body.innerHTML = t + '</tbody></table></div><p class="text-muted small mb-0">एकूण ' + list.length + ' नोंदी</p>';
+            }).catch(function(e){ var body = document.getElementById('skAdmRecBody'); if (body) body.innerHTML = '<p class="text-danger">त्रुटी: ' + e + '</p>'; });
+        }
+        function renderSkillTrainerAttAdmin() {
+            var secView = document.getElementById('skillSectionView');
+            if (!secView) return;
+            secView.innerHTML = '<div class="system-card p-4"><h5 class="mb-1"><i class="fas fa-user-check text-success me-2"></i>शिक्षक दैनिक उपस्थिती</h5><p class="text-muted small">शिक्षकांनी त्यांच्या लॉगिनमधून "मी आज उपस्थित आहे" नोंदवलेली हजेरी.</p><div class="row g-2 mb-3"><div class="col-auto"><input type="date" id="skAdmTrAttDate" class="form-control form-control-sm" value="' + new Date().toISOString().slice(0,10) + '"></div><div class="col-auto"><button class="btn btn-sm btn-primary" onclick="skAdmTrAttLoad()">पहा</button></div></div><div id="skAdmTrAttBody">लोड होत आहे...</div></div>';
+            skAdmTrAttLoad();
+        }
+        function skAdmTrAttLoad() {
+            var dt = skillVal('skAdmTrAttDate');
+            fetch('/api/skill-development/trainer-attendance-admin' + (dt ? '?date=' + dt : ''))
+            .then(function(r){ return r.json(); }).then(function(d){
+                var body = document.getElementById('skAdmTrAttBody');
+                if (!body) return;
+                if (!d || !d.success) { body.innerHTML = '<p class="text-danger">' + skillEsc((d && d.message) || 'त्रुटी') + '</p>'; return; }
+                var list = d.trainers || [];
+                if (list.length === 0) { body.innerHTML = '<p class="text-muted mb-0">अद्याप शिक्षक नोंदलेले नाहीत.</p>'; return; }
+                var present = list.filter(function(x){ return x.status === 'P'; }).length;
+                var t = '<p class="small"><b>उपस्थित: ' + present + ' / ' + list.length + '</b></p>';
+                t += '<div class="table-responsive"><table class="table table-bordered align-middle"><thead class="table-light"><tr><th>#</th><th>शिक्षक</th><th>कौशल्य</th><th>स्थिती</th></tr></thead><tbody>';
+                list.forEach(function(tr, i){
+                    var badge = tr.status === 'P' ? '<span class="badge bg-success">उपस्थित</span>' : (tr.status === 'A' ? '<span class="badge bg-danger">अनुपस्थित</span>' : '<span class="badge bg-secondary">नोंद नाही</span>');
+                    t += '<tr><td>' + (i+1) + '</td><td>' + skillEsc(tr.name) + '</td><td>' + skillEsc(tr.skill) + '</td><td>' + badge + '</td></tr>';
+                });
+                body.innerHTML = t + '</tbody></table></div>';
+            }).catch(function(e){ var body = document.getElementById('skAdmTrAttBody'); if (body) body.innerHTML = '<p class="text-danger">त्रुटी: ' + e + '</p>'; });
         }
         function renderSkillPackageFees() {
             var secView = document.getElementById('skillSectionView');
@@ -27772,6 +27828,8 @@ Save करायचा का?`;
                 h += '<div class="col-md-4 d-flex align-items-center" style="border-left:1px solid rgba(255,255,255,.25);"><div class="me-3 ms-md-3" style="width:52px;height:52px;border-radius:12px;background:rgba(255,255,255,.15);display:flex;align-items:center;justify-content:center;"><i class="fas fa-graduation-cap fa-lg" style="color:#ffc107;"></i></div><div><div class="small opacity-75">विभाग</div><h6 class="mb-0">' + skillEsc(d.department_name) + '</h6></div></div>';
                 h += '<div class="col-md-3 text-md-end"><div class="small opacity-75">शिक्षक नाव</div><h6 class="mb-0"><i class="fas fa-user-circle me-1"></i>' + skillEsc(d.trainer.name) + '</h6><div class="small opacity-75">कौशल्य प्रशिक्षक</div></div>';
                 h += '</div></div>';
+                // Trainer self-attendance checkbox card
+                h += '<div class="system-card p-3 mb-3 d-flex flex-wrap align-items-center gap-3"><div class="form-check form-check-lg mb-0"><input class="form-check-input" type="checkbox" id="skTrSelfAttChk" style="width:1.4em;height:1.4em;"><label class="form-check-label ms-2 fw-bold" for="skTrSelfAttChk">मी आज उपस्थित आहे</label></div><button class="btn btn-success btn-sm" onclick="skTrSelfAttSubmit()"><i class="fas fa-check me-1"></i>Submit</button><span id="skTrSelfAttMsg" class="small"></span></div>';
                 // KPI cards
                 var todayLbl = d.today.marked ? (d.today.pct + '% उपस्थिती') : 'आज हजेरी बाकी';
                 h += '<div class="row g-3 mb-3">';
@@ -27830,7 +27888,31 @@ Save करायचा का?`;
                                 plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } } } } });
                     }
                 } catch (e) { console.log('chart error', e); }
+                skTrSelfAttLoad();
             }).catch(function(e){ c.innerHTML = '<p class="text-danger">त्रुटी: ' + e + '</p>'; });
+        }
+        function skTrSelfAttLoad() {
+            fetch('/api/skill-development/trainer/self-attendance')
+            .then(function(r){ return r.json(); }).then(function(d){
+                var chk = document.getElementById('skTrSelfAttChk');
+                var msg = document.getElementById('skTrSelfAttMsg');
+                if (!chk) return;
+                if (d && d.success && d.marked) {
+                    chk.checked = true;
+                    if (msg) { msg.textContent = 'आजची उपस्थिती नोंदलेली आहे ✓'; msg.className = 'small text-success'; }
+                }
+            }).catch(function(){});
+        }
+        function skTrSelfAttSubmit() {
+            var chk = document.getElementById('skTrSelfAttChk');
+            var msg = document.getElementById('skTrSelfAttMsg');
+            if (!chk) return;
+            fetch('/api/skill-development/trainer/self-attendance', {
+                method: 'POST', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ present: chk.checked })
+            }).then(function(r){ return r.json(); }).then(function(d){
+                if (msg) { msg.textContent = (d && d.message) || (d && d.success ? 'झाले' : 'त्रुटी'); msg.className = 'small ' + (d && d.success ? 'text-success' : 'text-danger'); }
+            }).catch(function(e){ if (msg) { msg.textContent = 'त्रुटी: ' + e; msg.className = 'small text-danger'; } });
         }
         var SK_TR_PAGE_SIZE = 50;
         function skTrPager(total, page, fnName) {
@@ -27951,10 +28033,18 @@ Save करायचा का?`;
             }).catch(function(e){ skillMsg('skAttMsg', 'त्रुटी: ' + e, false); });
         }
         function renderTrainerRecords(c, rtype, heading, formLabel) {
-            var h = '<div class="system-card p-3 mb-3"><h6 class="mb-3">' + heading + ' — नवीन नोंद</h6><div id="skRecMsg"></div><div class="row g-3">';
+            var h = '<div class="system-card p-3 mb-3"><h6 class="mb-3">' + heading + ' — नवीन नोंद</h6>';
+            if (rtype === 'curriculum') { h += '<p class="text-muted small">पूर्ण वर्षभराचा (१२ महिन्यांचा) अभ्यासक्रम महिन्यानुसार भरा — प्रत्येक महिन्यासाठी एक किंवा अधिक नोंदी करता येतात. Submit केलेल्या नोंदी कौशल्य व्यवस्थापनाला दिसतात.</p>'; }
+            h += '<div id="skRecMsg"></div><div class="row g-3">';
             h += skillField('दिनांक', '<input type="date" id="skRecDate" class="form-control" value="' + new Date().toISOString().slice(0,10) + '">', 3);
-            h += skillField(formLabel, '<input type="text" id="skRecTitle" class="form-control">', 5);
-            h += skillField('तपशील', '<textarea id="skRecDetails" class="form-control" rows="2"></textarea>', 4);
+            if (rtype === 'curriculum') {
+                var months = ['जून','जुलै','ऑगस्ट','सप्टेंबर','ऑक्टोबर','नोव्हेंबर','डिसेंबर','जानेवारी','फेब्रुवारी','मार्च','एप्रिल','मे'];
+                var mopts = '<option value="">-- महिना निवडा --</option>';
+                months.forEach(function(m){ mopts += '<option value="' + m + '">' + m + '</option>'; });
+                h += skillField('महिना', '<select id="skRecMonth" class="form-select">' + mopts + '</select>', 3);
+            }
+            h += skillField(formLabel, '<input type="text" id="skRecTitle" class="form-control">', rtype === 'curriculum' ? 3 : 5);
+            h += skillField('तपशील', '<textarea id="skRecDetails" class="form-control" rows="2"></textarea>', rtype === 'curriculum' ? 3 : 4);
             var btnLabel = rtype === 'task' ? 'Submit करा' : 'जतन करा';
             var btnIcon = rtype === 'task' ? 'fa-paper-plane' : 'fa-save';
             h += '</div><button class="btn btn-primary mt-3" onclick="skRecSave(\'' + rtype + '\')"><i class="fas ' + btnIcon + ' me-1"></i>' + btnLabel + '</button></div>';
@@ -27981,7 +28071,7 @@ Save करायचा का?`;
             if (!title) { skillMsg('skRecMsg', 'शीर्षक आवश्यक आहे', false); return; }
             fetch('/api/skill-development/trainer/records', {
                 method: 'POST', headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ record_type: rtype, record_date: skillVal('skRecDate'), title: title, details: skillVal('skRecDetails') })
+                body: JSON.stringify({ record_type: rtype, record_date: skillVal('skRecDate'), month: skillVal('skRecMonth'), title: title, details: skillVal('skRecDetails') })
             }).then(function(r){ return r.json(); }).then(function(d){
                 var okMsg = rtype === 'task' ? 'आजची Activity/Task यशस्वी Submit झाली — व्यवस्थापन टॅबकडे पाठवली आहे.' : ((d && d.message) || 'झाले');
                 skillMsg('skRecMsg', d && d.success ? okMsg : ((d && d.message) || 'त्रुटी'), d && d.success);

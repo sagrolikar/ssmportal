@@ -1038,10 +1038,25 @@ class SkillClassRecord(db.Model):
     skill       = db.Column(db.String(200), nullable=False)
     record_type = db.Column(db.String(20), nullable=False)  # 'curriculum' | 'task'
     record_date = db.Column(db.String(20))                  # YYYY-MM-DD
+    month       = db.Column(db.String(20))                  # वार्षिक अभ्यासक्रम: महिना (जून…मे)
     title       = db.Column(db.String(300), nullable=False)
     details     = db.Column(db.Text)
     created_by  = db.Column(db.String(100))
     created_at  = db.Column(db.DateTime, default=datetime.utcnow)
+
+class SkillTrainerAttendance(db.Model):
+    """SCSHS Skill Development: trainer's own daily 'मी आज उपस्थित आहे' mark."""
+    __tablename__ = 'skill_trainer_attendance'
+    id               = db.Column(db.Integer, primary_key=True)
+    department       = db.Column(db.String(50), default='SCSHS', nullable=False)
+    skill            = db.Column(db.String(200))
+    trainer_username = db.Column(db.String(80), nullable=False)
+    trainer_name     = db.Column(db.String(200))
+    att_date         = db.Column(db.String(20), nullable=False)  # YYYY-MM-DD
+    status           = db.Column(db.String(5), default='P')
+    created_at       = db.Column(db.DateTime, default=datetime.utcnow)
+    __table_args__ = (db.UniqueConstraint('department', 'trainer_username', 'att_date',
+                                          name='_sk_tr_att_uc'),)
 
 class HostelStudent(db.Model):
     """Hostel (वसतीगृह) resident synced from FeeDesk (student.permanent_residence).
@@ -1401,6 +1416,16 @@ def _run_startup_db_setup():
             print("✅ skill_courses package_fee column ensured")
         except Exception as _skc_mig_err:
             print(f"⚠️  skill course package_fee migration skipped: {_skc_mig_err}")
+
+        # ── Migration: skill_class_records month column (additive, safe) ─────────
+        try:
+            from sqlalchemy import text as _text
+            with db.engine.connect() as _conn:
+                _conn.execute(_text("ALTER TABLE skill_class_records ADD COLUMN IF NOT EXISTS month VARCHAR(20)"))
+                _conn.commit()
+            print("✅ skill_class_records month column ensured")
+        except Exception as _skr_mig_err:
+            print(f"⚠️  skill class record month migration skipped: {_skr_mig_err}")
 
         # ── Migration: stock_items Godown (TG) columns (additive, safe) ──────────
         try:
@@ -19302,6 +19327,17 @@ def skill_development_dashboard():
         trend_data = [month_counts[ym] for ym in trend_months]
 
         total_students = len(students)
+
+        # आजची उपस्थिती KPIs — students: today's marked P / total marked;
+        # teachers: trainers who marked 'मी आज उपस्थित' / active trainers.
+        today_str = datetime.now().strftime('%Y-%m-%d')
+        todays = SkillAttendance.query.filter_by(department=dept, att_date=today_str).all()
+        stu_att_pct = round(sum(1 for a in todays if a.status == 'P') * 100 / len(todays)) if todays else 0
+        total_trainers = SkillTrainer.query.filter_by(department=dept).count()
+        present_trainers = SkillTrainerAttendance.query.filter_by(
+            department=dept, att_date=today_str, status='P').count()
+        tr_att_pct = round(present_trainers * 100 / total_trainers) if total_trainers else 0
+
         data = {
             'success': True,
             'data_available': total_students > 0 or courses_count > 0,
@@ -19312,8 +19348,8 @@ def skill_development_dashboard():
                 'fees_collection': fees_collection,
                 'package_expected': pkg_expected,
                 'package_remaining': pkg_remaining,
-                'student_attendance_pct': 0,
-                'teacher_attendance_pct': 0,
+                'student_attendance_pct': stu_att_pct,
+                'teacher_attendance_pct': tr_att_pct,
                 'pending_certificates': 0,
                 'pending_leaves': 0,
             },
@@ -21754,7 +21790,8 @@ def skill_trainer_records():
         rows = q.order_by(SkillClassRecord.record_date.desc(), SkillClassRecord.id.desc()).limit(200).all()
         return jsonify({'success': True, 'records': [{
             'id': r.id, 'record_type': r.record_type, 'record_date': r.record_date or '',
-            'title': r.title, 'details': r.details or '', 'created_by': r.created_by or ''} for r in rows]})
+            'month': r.month or '', 'title': r.title, 'details': r.details or '',
+            'created_by': r.created_by or ''} for r in rows]})
     try:
         data = request.get_json(silent=True) or {}
         rtype = (data.get('record_type') or '').strip()
@@ -21766,6 +21803,7 @@ def skill_trainer_records():
         rec = SkillClassRecord(
             department=_skill_dept(), skill=_sk_skill(trainer), record_type=rtype,
             record_date=(data.get('record_date') or datetime.now().strftime('%Y-%m-%d')).strip(),
+            month=(data.get('month') or '').strip(),
             title=title, details=(data.get('details') or '').strip(),
             created_by=trainer.username or trainer.name)
         db.session.add(rec)
@@ -21774,6 +21812,86 @@ def skill_trainer_records():
     except Exception as e:
         db.session.rollback()
         print(f"Error saving skill class record: {e}")
+        return jsonify({'success': False, 'message': f'त्रुटी: {str(e)}'}), 500
+
+
+@app.route('/api/skill-development/trainer/self-attendance', methods=['GET', 'POST'])
+def skill_trainer_self_attendance():
+    """Trainer's own 'मी आज उपस्थित आहे' checkbox: GET today's status, POST to mark."""
+    trainer = _skill_trainer_ctx()
+    if not trainer:
+        return jsonify({'success': False, 'message': 'कृपया लॉगिन करा'}), 401
+    today_str = datetime.now().strftime('%Y-%m-%d')
+    dept = _skill_dept()
+    uname = (trainer.username or trainer.name or '').strip()
+    if request.method == 'GET':
+        row = SkillTrainerAttendance.query.filter_by(
+            department=dept, trainer_username=uname, att_date=today_str).first()
+        return jsonify({'success': True, 'date': today_str,
+                        'marked': bool(row and row.status == 'P')})
+    try:
+        data = request.get_json(silent=True) or {}
+        present = bool(data.get('present'))
+        row = SkillTrainerAttendance.query.filter_by(
+            department=dept, trainer_username=uname, att_date=today_str).first()
+        if row:
+            row.status = 'P' if present else 'A'
+        else:
+            db.session.add(SkillTrainerAttendance(
+                department=dept, skill=_sk_skill(trainer), trainer_username=uname,
+                trainer_name=trainer.name or uname, att_date=today_str,
+                status='P' if present else 'A'))
+        db.session.commit()
+        msg = 'आजची उपस्थिती नोंदवली — व्यवस्थापनाला दिसेल' if present else 'आज अनुपस्थित नोंदवले'
+        return jsonify({'success': True, 'message': msg})
+    except Exception as e:
+        db.session.rollback()
+        print(f"Error saving trainer self attendance: {e}")
+        return jsonify({'success': False, 'message': f'त्रुटी: {str(e)}'}), 500
+
+
+@app.route('/api/skill-development/class-records-admin', methods=['GET'])
+def skill_class_records_admin():
+    """Admin view: all trainers' curriculum/task records (optionally by type/date/skill)."""
+    if not _skill_dev_authorized():
+        return jsonify({'success': False, 'message': 'अनधिकृत प्रवेश'}), 403
+    try:
+        dept = _skill_dept()
+        q = SkillClassRecord.query.filter_by(department=dept)
+        rtype = (request.args.get('type') or '').strip()
+        if rtype in ('curriculum', 'task'):
+            q = q.filter_by(record_type=rtype)
+        rdate = (request.args.get('date') or '').strip()
+        if rdate:
+            q = q.filter_by(record_date=rdate)
+        rows = q.order_by(SkillClassRecord.record_date.desc(),
+                          SkillClassRecord.id.desc()).limit(500).all()
+        return jsonify({'success': True, 'records': [{
+            'id': r.id, 'record_type': r.record_type, 'record_date': r.record_date or '',
+            'month': r.month or '', 'skill': r.skill or '', 'title': r.title,
+            'details': r.details or '', 'created_by': r.created_by or ''} for r in rows]})
+    except Exception as e:
+        print(f"Error listing class records for admin: {e}")
+        return jsonify({'success': False, 'message': f'त्रुटी: {str(e)}'}), 500
+
+
+@app.route('/api/skill-development/trainer-attendance-admin', methods=['GET'])
+def skill_trainer_attendance_admin():
+    """Admin view: every trainer's self-attendance for a date (default today)."""
+    if not _skill_dev_authorized():
+        return jsonify({'success': False, 'message': 'अनधिकृत प्रवेश'}), 403
+    try:
+        dept = _skill_dept()
+        att_date = (request.args.get('date') or '').strip() or datetime.now().strftime('%Y-%m-%d')
+        marks = {a.trainer_username: a.status for a in SkillTrainerAttendance.query.filter_by(
+            department=dept, att_date=att_date).all()}
+        trainers = SkillTrainer.query.filter_by(department=dept).all()
+        rows = [{'name': t.name or t.username or '-', 'skill': t.login_skill or t.skills_taught or '',
+                 'status': marks.get((t.username or t.name or '').strip(), '')}
+                for t in trainers]
+        return jsonify({'success': True, 'date': att_date, 'trainers': rows})
+    except Exception as e:
+        print(f"Error listing trainer attendance for admin: {e}")
         return jsonify({'success': False, 'message': f'त्रुटी: {str(e)}'}), 500
 
 
