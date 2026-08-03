@@ -58,3 +58,7 @@ description: How the offline FeeDesk pushes fee-registered students into the SSM
 
 **Prod timeout gotcha:** autoscale deploy run command needs `--timeout 300` on gunicorn (default 30s kills /api/feedesk-sync mid-dedupe → random 500/timeout in FeeDesk). Configured 03-Aug-2026; takes effect on republish.
 **FeeDesk payload reality (from prod log 03-Aug-2026):** FeeDesk sends only address, admission_number, caste, division, fee_category, fee_paid, fee_remaining, fee_type_name, mobile, name, roll_number, standard — NO aadhaar/dob/gr/father — blank aadhaar must be fixed in the FeeDesk app itself, not the portal.
+
+## Skill snapshot replace (Aug 2026)
+- skill_students is a FULL SNAPSHOT of FeeDesk package students (school confirmed no manual entries): each sync deletes the dept's rows and re-inserts the payload (deduped by name+mobile+skill). Never revert to upsert-by-(name,mobile,class) — class changes created stale duplicate rows that inflated counts/fees for months.
+- Prod rows are only refreshed when the school runs a FeeDesk sync; after publishing sync changes, remind the user to re-run FeeDesk sync.

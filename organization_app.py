@@ -20068,24 +20068,20 @@ def feedesk_sync():
                 student_json_data=_json.dumps(existing, ensure_ascii=False),
                 total_students=len(existing), is_active=True))
 
+    # FeeDesk sends the COMPLETE package-student list on every sync, and skill
+    # students come ONLY from FeeDesk (confirmed by school, Aug 2026). So we
+    # replace the department's snapshot wholesale: this removes stale rows
+    # (students who left / changed class) and duplicates from older syncs.
     skill_added = 0
     skill_updated = 0
-    for sr in skill_rows:
-        existing_skill = SkillStudent.query.filter_by(
-            department=dept, name=sr['name'], mobile=sr['mobile'],
-            student_class=sr['student_class'], division=sr['division']).first()
-        if existing_skill:
-            existing_skill.student_class = sr['student_class']
-            existing_skill.division = sr['division']
-            existing_skill.skill = sr['skill']
-            existing_skill.fee_paid = sr['fee_paid']
-            existing_skill.fee_remaining = sr['fee_remaining']
-            if sr['caste']:
-                existing_skill.caste = sr['caste']
-            if sr['address']:
-                existing_skill.address = sr['address']
-            skill_updated += 1
-        else:
+    if skill_rows:
+        SkillStudent.query.filter_by(department=dept).delete(synchronize_session=False)
+        seen_keys = set()
+        for sr in skill_rows:
+            key = (sr['name'], sr['mobile'], ' '.join((sr['skill'] or '').split()))
+            if key in seen_keys:
+                continue
+            seen_keys.add(key)
             db.session.add(SkillStudent(
                 department=dept, name=sr['name'], student_class=sr['student_class'],
                 division=sr['division'], caste=sr['caste'], skill=sr['skill'],
