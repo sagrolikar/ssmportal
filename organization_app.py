@@ -19932,6 +19932,11 @@ def feedesk_sync():
                 sd['division'] = t.class_assigned.split(' ', 1)[1] if ' ' in t.class_assigned else div_norm
                 student_buckets.setdefault((t.username, t.class_assigned), []).append(sd)
         else:
+            if class_full not in no_teacher:
+                # डायग्नोस्टिक: जुळणी न झालेल्या वर्गाचा नमुना logs मध्ये (v2-stream-match)
+                print(f"FEEDESK-SYNC unmatched class sample: raw_standard={s.get('standard')!r} "
+                      f"raw_division={s.get('division')!r} std_norm={std_norm!r} div_norm={div_norm!r} "
+                      f"stream_key={stream_key!r} dept={dept}")
             no_teacher[class_full] = no_teacher.get(class_full, 0) + 1
 
         if is_package:
@@ -20222,6 +20227,7 @@ def feedesk_sync():
         'hostel_added': hostel_added,
         'hostel_updated': hostel_updated,
         'unassigned_classes': no_teacher,
+        'sync_version': 'v2-stream-match',
         'message': (f'{students_added} नवीन + {students_updated} अपडेट'
                     + (f' + {students_merged} duplicate एकत्र' if students_merged else '')
                     + ' विद्यार्थी; '
