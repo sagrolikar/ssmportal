@@ -99,10 +99,17 @@
                     {% endif %}
                 </div>
                 <div>
-                    {% if is_teacher_access %}
+                    {% if is_teacher_access and not allow_manual_upload %}
                     <button class="btn btn-secondary me-2" type="button" disabled title="विद्यार्थी आता FeeDesk मधून येतात">
                         <i class="fas fa-lock"></i> Excel Upload
                     </button>
+                    <button class="btn btn-secondary" type="button" disabled title="विद्यार्थी आता FeeDesk मधून येतात">
+                        <i class="fas fa-lock"></i> नवा विद्यार्थी
+                    </button>
+                    {% elif is_teacher_access and allow_manual_upload %}
+                    <a href="{{ url_for('upload_students') }}" class="btn btn-success me-2">
+                        <i class="fas fa-file-excel"></i> Excel Upload
+                    </a>
                     <button class="btn btn-secondary" type="button" disabled title="विद्यार्थी आता FeeDesk मधून येतात">
                         <i class="fas fa-lock"></i> नवा विद्यार्थी
                     </button>
@@ -144,7 +151,14 @@
             </div>
             
             <div class="mt-3">
-                {% if is_teacher_access %}
+                {% if is_teacher_access and allow_manual_upload %}
+                <div class="alert alert-info mb-0">
+                    <i class="fas fa-info-circle"></i>
+                    <strong>सूचना:</strong> या वर्गाची माहिती अजून FeeDesk मधून आलेली नाही,
+                    त्यामुळे तात्पुरतं <strong>Excel Upload</strong> चालू आहे.
+                    FeeDesk मधून विद्यार्थी आल्यावर upload पुन्हा बंद होईल.
+                </div>
+                {% elif is_teacher_access %}
                 <div class="alert alert-warning mb-0">
                     <i class="fas fa-lock"></i>
                     <strong>सूचना:</strong> विद्यार्थ्यांची माहिती आता थेट <strong>FeeDesk</strong> मधून येते.

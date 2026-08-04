@@ -4799,6 +4799,12 @@ def school_report_students():
         'total_students': len(student_objects),
         'is_teacher_access': session.get('teacher_logged_in', False)
     }
+    # FeeDesk data नसलेल्या वर्गांसाठी manual Excel Upload चालू ठेवा
+    context['allow_manual_upload'] = (
+        context['is_teacher_access'] and
+        not _class_has_feedesk_students(session.get('teacher_username'),
+                                        teacher_class,
+                                        session.get('teacher_department', 'SCSHS')))
     
     context['teacher_department'] = session.get('teacher_department', 'SCSHS')
     return render_template('report_students.html', **context)
@@ -17128,6 +17134,22 @@ def school_students():
                          teacher_name=teacher_name,
                          teacher_class=teacher_class)
 
+def _class_has_feedesk_students(teacher_username, teacher_class, dept):
+    """True if this teacher's class roster already holds FeeDesk-synced students.
+    Used to decide whether manual Excel upload must stay locked."""
+    try:
+        rec = StudentData.query.filter_by(
+            teacher_username=teacher_username, class_name=teacher_class,
+            department=dept, is_active=True).first()
+        if not rec or not rec.student_json_data:
+            return False
+        students = json.loads(rec.student_json_data)
+        return any((s.get('source') == 'feedesk') for s in students)
+    except Exception as e:
+        print(f"_class_has_feedesk_students error: {e}")
+        return True  # सुरक्षेसाठी: शंका असल्यास upload बंदच ठेवा
+
+
 @app.route('/school-reports/upload-students', methods=['GET', 'POST'])
 def upload_students():
     """Excel Upload for Student Data - Teacher Session Access"""
@@ -17137,8 +17159,14 @@ def upload_students():
         return redirect('/teacher-login')
     # Students now come from FeeDesk sync for ALL education departments —
     # block teacher Excel upload to prevent duplicate records.
-    flash('विद्यार्थी आता FeeDesk मधून येतात. Excel Upload बंद आहे (data double होऊ नये म्हणून).', 'warning')
-    return redirect('/school-reports/students')
+    # EXCEPTION: if this teacher's class has NO FeeDesk students yet (e.g.
+    # 11th/12th HSC_VOCATIONAL not synced), allow manual Excel upload so
+    # marks entry isn't blocked. Once FeeDesk data arrives, upload locks again.
+    if _class_has_feedesk_students(session.get('teacher_username'),
+                                   session.get('teacher_class'),
+                                   session.get('teacher_department', 'SCSHS')):
+        flash('विद्यार्थी आता FeeDesk मधून येतात. Excel Upload बंद आहे (data double होऊ नये म्हणून).', 'warning')
+        return redirect('/school-reports/students')
     if request.method == 'POST':
         if 'file' not in request.files:
             flash('कोणतीही फाइल निवडली नाही!', 'danger')
