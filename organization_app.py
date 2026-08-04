@@ -19921,7 +19921,13 @@ def feedesk_sync():
             'source': 'feedesk',
         }
 
+        # शाखा (stream) standard मधून ('11th HSC_VOCATIONAL') किंवा division मधून
+        # (standard='11th', division='HSC_VOCATIONAL') — दोन्ही रचना FeeDesk पाठवू शकते.
         stream_key = _feedesk_student_stream(s.get('standard'))
+        if not stream_key:
+            _div_raw = str(s.get('division') or '').strip()
+            if len(_div_raw) > 1:
+                stream_key = _feedesk_stream_key(_div_raw)
         matched = [t for t in teachers if _feedesk_class_matches(t.class_assigned, std_norm, div_norm, stream_key)]
         if matched:
             for t in matched:
