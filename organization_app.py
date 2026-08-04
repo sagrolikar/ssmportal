@@ -19848,7 +19848,7 @@ def feedesk_sync():
     # names are diagnosable from production logs.
     if incoming and isinstance(incoming[0], dict):
         try:
-            app.logger.info("feedesk-sync %s: payload keys = %s", dept, sorted(incoming[0].keys()))
+            app.logger.info("feedesk-sync %s (v2-stream-match): payload keys = %s", dept, sorted(incoming[0].keys()))
         except Exception:
             pass
 
@@ -19940,9 +19940,10 @@ def feedesk_sync():
         else:
             if class_full not in no_teacher:
                 # डायग्नोस्टिक: जुळणी न झालेल्या वर्गाचा नमुना logs मध्ये (v2-stream-match)
-                print(f"FEEDESK-SYNC unmatched class sample: raw_standard={s.get('standard')!r} "
-                      f"raw_division={s.get('division')!r} std_norm={std_norm!r} div_norm={div_norm!r} "
-                      f"stream_key={stream_key!r} dept={dept}")
+                app.logger.info(
+                    "FEEDESK-SYNC unmatched class sample: raw_standard=%r raw_division=%r "
+                    "std_norm=%r div_norm=%r stream_key=%r dept=%s",
+                    s.get('standard'), s.get('division'), std_norm, div_norm, stream_key, dept)
             no_teacher[class_full] = no_teacher.get(class_full, 0) + 1
 
         if is_package:
