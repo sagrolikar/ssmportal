@@ -62,3 +62,4 @@ description: How the offline FeeDesk pushes fee-registered students into the SSM
 ## Skill snapshot replace (Aug 2026)
 - skill_students is a FULL SNAPSHOT of FeeDesk package students (school confirmed no manual entries): each sync deletes the dept's rows and re-inserts the payload (deduped by name+mobile+skill). Never revert to upsert-by-(name,mobile,class) — class changes created stale duplicate rows that inflated counts/fees for months.
 - Prod rows are only refreshed when the school runs a FeeDesk sync; after publishing sync changes, remind the user to re-run FeeDesk sync.
+- Stream classes (11th/12th HSC_VOCATIONAL, SCIENCE, ART...): teacher class_assigned suffix that is NOT a single letter is a stream; matched via _feedesk_student_stream(raw standard) vs _feedesk_stream_key(suffix) (both alnum-uppercased). Before this fix such students silently fell into the no_teacher bucket and never reached student_data.

@@ -19679,15 +19679,40 @@ def _feedesk_norm_division(div):
     return _FEEDESK_DIV_MAP.get(d, d.upper())
 
 
-def _feedesk_class_matches(class_assigned, std_norm, div_norm):
+def _feedesk_stream_key(text):
+    """Normalize a stream/section suffix for comparison:
+    'HSC_VOCATIONAL' / 'HSC Vocational' / 'hsc-vocational' -> 'HSCVOCATIONAL'."""
+    import re
+    return re.sub(r'[^A-Z0-9]', '', str(text or '').upper())
+
+
+def _feedesk_student_stream(raw_standard):
+    """Stream part of a FeeDesk standard, e.g. '11th HSC_VOCATIONAL' -> 'HSCVOCATIONAL'.
+    Strips the leading number and Marathi/English ordinal words; '' for plain classes."""
+    import re
+    s = str(raw_standard or '').strip()
+    s = re.sub(r'^\s*\d+\s*(st|nd|rd|th|वी|वि)?\.?\s*', '', s, flags=re.IGNORECASE)
+    return _feedesk_stream_key(s)
+
+
+def _feedesk_class_matches(class_assigned, std_norm, div_norm, stream_key=''):
     """True if a teacher (by class_assigned) should receive this class+division.
-    A teacher whose class_assigned has no division owns all divisions of that standard."""
+    A teacher whose class_assigned has no division owns all divisions of that standard.
+    The suffix after the standard may be a division (A/B/C...) OR a stream name
+    like HSC_VOCATIONAL / SCIENCE / ART — streams match the student's standard text."""
     tc = str(class_assigned or '').strip()
     if not tc:
         return False
     if ' ' in tc:
-        t_std, t_div = tc.split(' ', 1)
-        return _feedesk_norm_standard(t_std) == std_norm and _feedesk_norm_division(t_div) == div_norm
+        t_std, t_suffix = tc.split(' ', 1)
+        if _feedesk_norm_standard(t_std) != std_norm:
+            return False
+        t_div = _feedesk_norm_division(t_suffix)
+        if len(t_div) == 1 and t_div.isalpha():
+            # साधी तुकडी (A/B/C...) — division ने जुळवा
+            return t_div == div_norm
+        # शाखा (stream) वर्ग — विद्यार्थ्याच्या standard मधील शाखेशी जुळवा
+        return _feedesk_stream_key(t_suffix) == stream_key and bool(stream_key)
     return _feedesk_norm_standard(tc) == std_norm
 
 
@@ -19896,7 +19921,8 @@ def feedesk_sync():
             'source': 'feedesk',
         }
 
-        matched = [t for t in teachers if _feedesk_class_matches(t.class_assigned, std_norm, div_norm)]
+        stream_key = _feedesk_student_stream(s.get('standard'))
+        matched = [t for t in teachers if _feedesk_class_matches(t.class_assigned, std_norm, div_norm, stream_key)]
         if matched:
             for t in matched:
                 # Align the stored standard/division with the teacher's class_assigned so
