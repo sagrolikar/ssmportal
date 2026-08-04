@@ -20245,61 +20245,72 @@
                 </div>
                 <div class="modal-body">
                     <form id="addBookForm">
+                        <!-- फील्ड Excel Upload च्या 14 columns प्रमाणेच -->
                         <div class="row">
                             <div class="col-md-6">
                                 <div class="mb-3">
-                                    <label for="bookTitle" class="form-label">पुस्तकाचे नाव *</label>
+                                    <label for="bookNo" class="form-label">BOOK-NO / पुस्तक क्रमांक</label>
+                                    <input type="text" class="form-control" id="bookNo" placeholder="उदा. 1001">
+                                </div>
+                                <div class="mb-3">
+                                    <label for="bookSubject" class="form-label">SECTION / विषय</label>
+                                    <input type="text" class="form-control" id="bookSubject" placeholder="उदा. मराठी">
+                                </div>
+                                <div class="mb-3">
+                                    <label for="bookTitle" class="form-label">TITLE / पुस्तकाचे नाव *</label>
                                     <input type="text" class="form-control" id="bookTitle" placeholder="पुस्तकाचे संपूर्ण नाव" required>
                                 </div>
                                 <div class="mb-3">
-                                    <label for="bookAuthor" class="form-label">लेखकाचे नाव *</label>
-                                    <input type="text" class="form-control" id="bookAuthor" placeholder="लेखकाचे नाव" required>
+                                    <label for="bookAuthor" class="form-label">AUTHOR / लेखकाचे नाव</label>
+                                    <input type="text" class="form-control" id="bookAuthor" placeholder="लेखकाचे नाव">
                                 </div>
                                 <div class="mb-3">
-                                    <label for="bookSubject" class="form-label">विषय *</label>
-                                    <select class="form-control" id="bookSubject" required>
-                                        <option value="">विषय निवडा</option>
-                                        <option value="मराठी">मराठी</option>
-                                        <option value="हिंदी">हिंदी</option>
-                                        <option value="इंग्रजी">इंग्रजी</option>
-                                        <option value="गणित">गणित</option>
-                                        <option value="विज्ञान">विज्ञान</option>
-                                        <option value="सामाजिक शास्त्र">सामाजिक शास्त्र</option>
-                                        <option value="इतिहास">इतिहास</option>
-                                        <option value="भूगोल">भूगोल</option>
-                                        <option value="कथा">कथा</option>
-                                        <option value="कविता">कविता</option>
-                                        <option value="संदर्भ ग्रंथ">संदर्भ ग्रंथ</option>
-                                        <option value="इतर">इतर</option>
-                                    </select>
+                                    <label for="bookPublisher" class="form-label">PUBLISHERS / प्रकाशक</label>
+                                    <input type="text" class="form-control" id="bookPublisher" placeholder="प्रकाशकाचे नाव">
                                 </div>
                                 <div class="mb-3">
-                                    <label for="bookISBN" class="form-label">ISBN क्रमांक</label>
-                                    <input type="text" class="form-control" id="bookISBN" placeholder="ISBN Number">
+                                    <label for="bookPrice" class="form-label">COST / किंमत (रु.)</label>
+                                    <input type="number" class="form-control" id="bookPrice" placeholder="किंमत" step="0.01">
+                                </div>
+                                <div class="mb-3">
+                                    <label for="bookSource" class="form-label">SOURCE / पुस्तकाचे स्रोत</label>
+                                    <input type="text" class="form-control" id="bookSource" placeholder="उदा. खरेदी / देणगी">
                                 </div>
                             </div>
                             <div class="col-md-6">
                                 <div class="mb-3">
-                                    <label for="bookPublisher" class="form-label">प्रकाशक</label>
-                                    <input type="text" class="form-control" id="bookPublisher" placeholder="प्रकाशकाचे नाव">
+                                    <label for="bookBillNo" class="form-label">BILL-NO / बिल क्रमांक</label>
+                                    <input type="text" class="form-control" id="bookBillNo" placeholder="बिल क्रमांक">
                                 </div>
                                 <div class="mb-3">
-                                    <label for="bookYear" class="form-label">प्रकाशन वर्ष</label>
-                                    <input type="number" class="form-control" id="bookYear" placeholder="2025" min="1900" max="2030">
+                                    <label for="bookBillDate" class="form-label">BILL-DATE / बिलाची तारीख</label>
+                                    <input type="date" class="form-control" id="bookBillDate">
                                 </div>
                                 <div class="mb-3">
-                                    <label for="bookQuantity" class="form-label">संख्या *</label>
-                                    <input type="number" class="form-control" id="bookQuantity" placeholder="पुस्तकांची एकूण संख्या" required min="1">
+                                    <label for="bookVendor" class="form-label">VENDOR / विक्रेता</label>
+                                    <input type="text" class="form-control" id="bookVendor" placeholder="विक्रेत्याचे नाव">
                                 </div>
                                 <div class="mb-3">
-                                    <label for="bookPrice" class="form-label">किंमत (रु.)</label>
-                                    <input type="number" class="form-control" id="bookPrice" placeholder="प्रत्येक पुस्तकाची किंमत" step="0.01">
+                                    <label for="bookISBN" class="form-label">ISBN</label>
+                                    <input type="text" class="form-control" id="bookISBN" placeholder="ISBN Number">
+                                </div>
+                                <div class="mb-3">
+                                    <label for="bookLocation" class="form-label">PHYSICAL LOCATION / भौतिक स्थान</label>
+                                    <input type="text" class="form-control" id="bookLocation" placeholder="उदा. कपाट 1 - शेल्फ 2">
+                                </div>
+                                <div class="mb-3">
+                                    <label for="bookLanguage" class="form-label">LANGUAGE / भाषा</label>
+                                    <input type="text" class="form-control" id="bookLanguage" placeholder="उदा. मराठी">
+                                </div>
+                                <div class="mb-3">
+                                    <label for="bookQuantity" class="form-label">प्रती (संख्या)</label>
+                                    <input type="number" class="form-control" id="bookQuantity" value="1" min="1">
                                 </div>
                             </div>
                         </div>
                         <div class="mb-3">
-                            <label for="bookDescription" class="form-label">पुस्तकाचे वर्णन</label>
-                            <textarea class="form-control" id="bookDescription" rows="3" placeholder="पुस्तकाबद्दल अतिरिक्त माहिती"></textarea>
+                            <label for="bookRemarks" class="form-label">REMARKS / शेरा</label>
+                            <textarea class="form-control" id="bookRemarks" rows="2" placeholder="अतिरिक्त माहिती / शेरा"></textarea>
                         </div>
                     </form>
                 </div>
@@ -20336,20 +20347,18 @@
                                 </div>
                                 <div class="mb-3">
                                     <label for="issueStudentName" class="form-label">विद्यार्थ्याचे नाव *</label>
-                                    <input type="text" class="form-control" id="issueStudentName" placeholder="स्वयंचलित भरले जाईल" readonly>
+                                    <input type="text" class="form-control" id="issueStudentName" placeholder="विद्यार्थ्याचे नाव टाका">
                                 </div>
                                 <div class="mb-3">
                                     <label for="issueStudentClass" class="form-label">वर्ग</label>
-                                    <input type="text" class="form-control" id="issueStudentClass" placeholder="स्वयंचलित भरले जाईल" readonly>
+                                    <input type="text" class="form-control" id="issueStudentClass" placeholder="उदा. 8th A">
                                 </div>
                             </div>
                             <div class="col-md-6">
                                 <div class="mb-3">
-                                    <label for="issueBookId" class="form-label">पुस्तक निवडा *</label>
-                                    <select class="form-control" id="issueBookId" required>
-                                        <option value="">पुस्तक निवडा</option>
-                                        <!-- Books will be loaded dynamically -->
-                                    </select>
+                                    <label for="issueBookKey" class="form-label">पुस्तक (ISBN / पुस्तक क्रमांक / नाव) *</label>
+                                    <input type="text" class="form-control" id="issueBookKey" placeholder="ISBN किंवा BOOK-NO किंवा नाव टाका" required>
+                                    <small class="text-muted" id="issueBookFound"></small>
                                 </div>
                                 <div class="mb-3">
                                     <label for="issueDate" class="form-label">देण्याची तारीख *</label>
@@ -20394,8 +20403,8 @@
                         <div class="row">
                             <div class="col-md-6">
                                 <div class="mb-3">
-                                    <label for="returnStudentId" class="form-label">विद्यार्थी ID *</label>
-                                    <input type="text" class="form-control" id="returnStudentId" placeholder="विद्यार्थी ID टाका" required>
+                                    <label for="returnStudentId" class="form-label">विद्यार्थ्याचे नाव / ISBN / पुस्तक क्रमांक *</label>
+                                    <input type="text" class="form-control" id="returnStudentId" placeholder="नाव किंवा ISBN टाका आणि यादीतून निवडा" required onblur="loadIssuedForReturn()">
                                 </div>
                                 <div class="mb-3">
                                     <label for="returnStudentName" class="form-label">विद्यार्थ्याचे नाव</label>
@@ -45765,6 +45774,283 @@ Check browser console for detailed logs.`);
         // END UNIVERSAL STOCK FUNCTIONS
         // =============================================
 
+</script>
+
+<script>
+/* ═══════ SCSSV ग्रंथालय — SERVER-BACKED (DB) OVERRIDES ═══════
+   पुस्तकं आता server database मध्ये जतन होतात (localStorage नाही),
+   त्यामुळे प्रत्येक login ला टिकतात. खालील definitions शेवटी असल्याने
+   जुन्या localStorage-आधारित copies ना override करतात. */
+
+async function _libGet(url) {
+    const r = await fetch(url, { credentials: 'same-origin' });
+    return r.json();
+}
+async function _libPost(url, data) {
+    const r = await fetch(url, {
+        method: 'POST', credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data || {})
+    });
+    return r.json();
+}
+function _libEsc(s) {
+    return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+/* जुने demo books (localStorage) साफ करा + आकडे server वरून */
+function initializeLibraryData() {
+    try {
+        localStorage.removeItem('scssv_library_books');
+        localStorage.removeItem('libraryBooks');
+        localStorage.removeItem('issuedBooks');
+    } catch (e) {}
+    updateLibraryStatistics();
+}
+function updateLibraryStats() { updateLibraryStatistics(); }
+async function updateLibraryStatistics() {
+    try {
+        const d = await _libGet('/api/library/stats');
+        if (!d.success) return;
+        const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+        set('totalBooks', d.total);
+        set('issuedBooks', d.issued);
+        set('availableBooks', d.available);
+        set('overdueBooks', d.overdue);
+    } catch (e) { console.error('library stats', e); }
+}
+
+/* Excel upload — server वर जतन */
+async function uploadBooksExcel() {
+    const inp = document.getElementById('bookExcelFile');
+    if (!inp || !inp.files || !inp.files.length) return;
+    const fd = new FormData();
+    fd.append('file', inp.files[0]);
+    try {
+        const r = await fetch('/api/library/parse-books-excel', { method: 'POST', body: fd, credentials: 'same-origin' });
+        const d = await r.json();
+        if (!d.success) { alert(d.error || 'Upload अयशस्वी'); inp.value = ''; return; }
+        let msg = '✅ ' + (d.added || 0) + ' पुस्तकं जतन झाली (कायमची, server वर)';
+        if (d.skipped) msg += '\n' + d.skipped + ' आधीच होती (डुप्लिकेट टाळली)';
+        if (d.errors && d.errors.length) msg += '\n\nत्रुटी:\n' + d.errors.slice(0, 5).join('\n');
+        alert(msg);
+        inp.value = '';
+        updateLibraryStatistics();
+    } catch (e) { alert('Upload त्रुटी: ' + e); }
+}
+
+/* सर्व पुस्तकं Excel download (server export) */
+function downloadAllBooksExcel() { window.location.href = '/api/library/export-books'; }
+
+/* सर्व पुस्तकं — 50/page + page numbers + Excel export */
+function _libListModal(title, bodyHtml) {
+    let m = document.getElementById('libServerListModal');
+    if (m) m.remove();
+    document.body.insertAdjacentHTML('beforeend',
+        '<div class="modal fade" id="libServerListModal" tabindex="-1">' +
+        '<div class="modal-dialog modal-xl"><div class="modal-content">' +
+        '<div class="modal-header bg-primary text-white"><h5 class="modal-title">' + title + '</h5>' +
+        '<button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button></div>' +
+        '<div class="modal-body" style="max-height:70vh;overflow-y:auto;" id="libServerListBody">' + bodyHtml + '</div>' +
+        '<div class="modal-footer">' +
+        '<button type="button" class="btn btn-success" onclick="downloadAllBooksExcel()"><i class="fas fa-file-excel"></i> Book Export Excel</button>' +
+        '<button type="button" class="btn btn-secondary" data-bs-dismiss="modal">बंद करा</button>' +
+        '</div></div></div></div>');
+    new bootstrap.Modal(document.getElementById('libServerListModal')).show();
+}
+function _libBooksTable(books) {
+    if (!books.length) return '<div class="alert alert-warning">पुस्तकं नाहीत</div>';
+    let h = '<div class="table-responsive"><table class="table table-sm table-bordered">' +
+        '<thead class="table-dark"><tr><th>क्र.</th><th>विषय</th><th>पुस्तकाचे नाव</th><th>लेखक</th>' +
+        '<th>प्रकाशक</th><th>ISBN</th><th>स्थान</th><th>किंमत</th><th>प्रती</th><th>उपलब्ध</th></tr></thead><tbody>';
+    books.forEach(function (b) {
+        const color = (b.available > 0) ? '#e8f5e8' : '#ffebee';
+        h += '<tr style="background:' + color + '"><td>' + _libEsc(b.book_no) + '</td><td>' + _libEsc(b.subject) +
+            '</td><td><b>' + _libEsc(b.title) + '</b></td><td>' + _libEsc(b.author) + '</td><td>' + _libEsc(b.publisher) +
+            '</td><td>' + _libEsc(b.isbn) + '</td><td>' + _libEsc(b.location) + '</td><td>' + (b.price || 0) +
+            '</td><td>' + (b.quantity || 1) + '</td><td>' + (b.available || 0) + '</td></tr>';
+    });
+    return h + '</tbody></table></div>';
+}
+function _libPager(page, pages, fnName) {
+    if (pages <= 1) return '';
+    let h = '<nav><ul class="pagination pagination-sm flex-wrap">';
+    for (let i = 1; i <= pages; i++) {
+        h += '<li class="page-item ' + (i === page ? 'active' : '') + '">' +
+            '<a class="page-link" href="javascript:void(0)" onclick="' + fnName + '(' + i + ')">' + i + '</a></li>';
+    }
+    return h + '</ul></nav>';
+}
+async function showAllBooks(page) {
+    page = page || 1;
+    const d = await _libGet('/api/library/books?page=' + page);
+    if (!d.success) { alert('पुस्तकं आणता आली नाहीत'); return; }
+    const html = '<p class="text-muted">एकूण ' + d.total + ' पुस्तकं — पान ' + d.page + '/' + d.pages + ' (50 प्रति पान)</p>' +
+        _libBooksTable(d.books) + _libPager(d.page, d.pages, '_libShowAllPage');
+    const body = document.getElementById('libServerListBody');
+    const modal = document.getElementById('libServerListModal');
+    if (body && modal && modal.classList.contains('show')) body.innerHTML = html;
+    else _libListModal('<i class="fas fa-book"></i> सर्व पुस्तकं (Color Coded)', html);
+}
+function _libShowAllPage(p) { showAllBooks(p); }
+async function showAvailableBooks(page) {
+    page = page || 1;
+    const d = await _libGet('/api/library/books?only=available&page=' + page);
+    if (!d.success) { alert('पुस्तकं आणता आली नाहीत'); return; }
+    const html = '<p class="text-muted">उपलब्ध ' + d.total + ' — पान ' + d.page + '/' + d.pages + '</p>' +
+        _libBooksTable(d.books) + _libPager(d.page, d.pages, '_libShowAvailPage');
+    const body = document.getElementById('libServerListBody');
+    const modal = document.getElementById('libServerListModal');
+    if (body && modal && modal.classList.contains('show')) body.innerHTML = html;
+    else _libListModal('<i class="fas fa-check-circle text-success"></i> उपलब्ध पुस्तकं (Green)', html);
+}
+function _libShowAvailPage(p) { showAvailableBooks(p); }
+async function showIssuedBooks() {
+    const d = await _libGet('/api/library/transactions?status=issued');
+    if (!d.success) { alert('नोंदी आणता आल्या नाहीत'); return; }
+    let html;
+    if (!d.transactions.length) html = '<div class="alert alert-info">सध्या एकही पुस्तक दिलेले नाही</div>';
+    else {
+        html = '<div class="table-responsive"><table class="table table-sm table-bordered">' +
+            '<thead class="table-dark"><tr><th>पुस्तक</th><th>क्र./ISBN</th><th>कोणाला</th><th>माहिती</th>' +
+            '<th>दिल्याची तारीख</th><th>परतीची तारीख</th></tr></thead><tbody>';
+        d.transactions.forEach(function (t) {
+            html += '<tr style="background:#ffebee"><td><b>' + _libEsc(t.book_title) + '</b></td><td>' +
+                _libEsc(t.book_no || t.isbn) + '</td><td>' + _libEsc(t.borrower_name) + '</td><td>' +
+                _libEsc(t.borrower_info) + '</td><td>' + _libEsc(t.issue_date) + '</td><td>' + _libEsc(t.due_date) + '</td></tr>';
+        });
+        html += '</tbody></table></div>';
+    }
+    _libListModal('<i class="fas fa-book-reader text-danger"></i> दिलेली पुस्तकं (Red)', html);
+}
+
+/* पुस्तक शोध — server वर, एकदाच render (flash/blink नाही) */
+let _libSearchTimer = null;
+function debouncedBookSearch() {
+    if (_libSearchTimer) clearTimeout(_libSearchTimer);
+    _libSearchTimer = setTimeout(performBookSearch, 400);
+}
+async function performBookSearch() {
+    const inp = document.getElementById('searchBookInput');
+    const out = document.getElementById('searchResults');
+    if (!inp || !out) return;
+    const q = inp.value.trim();
+    if (!q) {
+        out.innerHTML = '<div class="text-center text-muted"><p>पुस्तकाचे नाव टाकून search करा</p></div>';
+        return;
+    }
+    const d = await _libGet('/api/library/books?q=' + encodeURIComponent(q));
+    if (!d.success) { out.innerHTML = '<div class="alert alert-danger">शोध अयशस्वी</div>'; return; }
+    if (!d.books.length) {
+        out.innerHTML = '<div class="alert alert-warning">"' + _libEsc(q) + '" साठी पुस्तक सापडले नाही</div>';
+        return;
+    }
+    out.innerHTML = '<p class="text-muted">' + d.total + ' पुस्तकं सापडली</p>' + _libBooksTable(d.books);
+}
+
+/* नवीन पुस्तक जोडा — Excel columns प्रमाणे फील्ड */
+async function submitBook() {
+    const val = function (id) { const el = document.getElementById(id); return el ? el.value.trim() : ''; };
+    if (!val('bookTitle')) { alert('पुस्तकाचे नाव आवश्यक आहे!'); return; }
+    const d = await _libPost('/api/library/books', {
+        book_no: val('bookNo'), subject: val('bookSubject'), title: val('bookTitle'),
+        author: val('bookAuthor'), publisher: val('bookPublisher'), price: val('bookPrice'),
+        source: val('bookSource'), bill_no: val('bookBillNo'), bill_date: val('bookBillDate'),
+        vendor: val('bookVendor'), isbn: val('bookISBN'), location: val('bookLocation'),
+        language: val('bookLanguage'), remarks: val('bookRemarks'), quantity: val('bookQuantity') || 1
+    });
+    if (!d.success) { alert(d.error || 'पुस्तक जतन झाले नाही'); return; }
+    alert('✅ पुस्तक जतन झाले: ' + d.book.title);
+    const form = document.getElementById('addBookForm');
+    if (form) form.reset();
+    const m = bootstrap.Modal.getInstance(document.getElementById('addBookModal'));
+    if (m) m.hide();
+    updateLibraryStatistics();
+}
+
+/* पुस्तक देणे — ISBN/क्रमांक/नावाने शोधून record server वर */
+async function submitIssueBook() {
+    const val = function (id) { const el = document.getElementById(id); return el ? el.value.trim() : ''; };
+    const key = val('issueBookKey');
+    const name = val('issueStudentName') || val('issueStudentId');
+    if (!key) { alert('पुस्तकाचा ISBN / क्रमांक / नाव टाका!'); return; }
+    if (!name) { alert('विद्यार्थ्याचे नाव टाका!'); return; }
+    const info = [val('issueStudentId') ? 'ID: ' + val('issueStudentId') : '', val('issueStudentClass')]
+        .filter(Boolean).join(', ');
+    const d = await _libPost('/api/library/issue', {
+        book_key: key, borrower_name: name, borrower_info: info,
+        issue_date: val('issueDate'), due_date: val('returnDate')
+    });
+    if (!d.success) { alert(d.error || 'नोंद जतन झाली नाही'); return; }
+    alert('✅ "' + d.transaction.book_title + '" — ' + name + ' ला दिले.\nनोंद server वर जतन झाली. उपलब्ध: ' + d.book.available);
+    const form = document.getElementById('issueBookForm');
+    if (form) form.reset();
+    const m = bootstrap.Modal.getInstance(document.getElementById('issueBookModal'));
+    if (m) m.hide();
+    updateLibraryStatistics();
+}
+
+/* परत घेणे — नाव/ISBN टाकल्यावर दिलेल्या पुस्तकांची यादी भरा */
+async function loadIssuedForReturn() {
+    const inp = document.getElementById('returnStudentId');
+    const sel = document.getElementById('returnBookSelect');
+    if (!inp || !sel) return;
+    const q = inp.value.trim();
+    sel.innerHTML = '<option value="">शोधत आहे...</option>';
+    const d = await _libGet('/api/library/transactions?status=issued');
+    if (!d.success) { sel.innerHTML = '<option value="">त्रुटी</option>'; return; }
+    const ql = q.toLowerCase();
+    const list = d.transactions.filter(function (t) {
+        return !q ||
+            (t.borrower_name || '').toLowerCase().includes(ql) ||
+            (t.isbn || '') === q || (t.book_no || '') === q ||
+            (t.book_title || '').toLowerCase().includes(ql);
+    });
+    if (!list.length) { sel.innerHTML = '<option value="">जुळणारी नोंद नाही</option>'; return; }
+    sel.innerHTML = '<option value="">निवडा</option>' + list.map(function (t) {
+        return '<option value="' + t.id + '">' + _libEsc(t.book_title) + ' — ' + _libEsc(t.borrower_name) +
+            ' (' + _libEsc(t.issue_date) + ')</option>';
+    }).join('');
+    const nameEl = document.getElementById('returnStudentName');
+    if (nameEl && list.length) nameEl.value = list[0].borrower_name || '';
+}
+async function submitReturnBook() {
+    const sel = document.getElementById('returnBookSelect');
+    if (!sel || !sel.value) { alert('परत करण्याची नोंद निवडा! (आधी नाव/ISBN टाकून यादी भरा)'); return; }
+    const d = await _libPost('/api/library/return', { transaction_id: parseInt(sel.value, 10) });
+    if (!d.success) { alert(d.error || 'नोंद जतन झाली नाही'); return; }
+    alert('✅ "' + d.transaction.book_title + '" परत घेतले. नोंद जतन झाली.');
+    const form = document.getElementById('returnBookForm');
+    if (form) form.reset();
+    const m = bootstrap.Modal.getInstance(document.getElementById('returnBookModal'));
+    if (m) m.hide();
+    updateLibraryStatistics();
+}
+
+/* ग्रंथालय अहवाल — server आकडेवारी */
+async function generateLibraryReport() {
+    const results = await Promise.all([
+        _libGet('/api/library/stats'),
+        _libGet('/api/library/transactions?status=issued')
+    ]);
+    const s = results[0], tr = results[1];
+    if (!s.success) { alert('अहवाल आणता आला नाही'); return; }
+    let html = '<div class="row text-center mb-3">' +
+        '<div class="col-3"><div class="p-2 bg-primary text-white rounded"><h4>' + s.total + '</h4>एकूण</div></div>' +
+        '<div class="col-3"><div class="p-2 bg-danger text-white rounded"><h4>' + s.issued + '</h4>दिलेली</div></div>' +
+        '<div class="col-3"><div class="p-2 bg-success text-white rounded"><h4>' + s.available + '</h4>उपलब्ध</div></div>' +
+        '<div class="col-3"><div class="p-2 bg-warning rounded"><h4>' + s.overdue + '</h4>मुदत संपली</div></div></div>';
+    if (tr.success && tr.transactions.length) {
+        html += '<h6>सध्या दिलेली पुस्तकं:</h6><ul>' + tr.transactions.slice(0, 30).map(function (t) {
+            return '<li>' + _libEsc(t.book_title) + ' — ' + _libEsc(t.borrower_name) + ' (' + _libEsc(t.issue_date) + ')</li>';
+        }).join('') + '</ul>';
+    }
+    _libListModal('<i class="fas fa-chart-bar"></i> ग्रंथालय अहवाल', html);
+}
+
+/* पान उघडताच आकडे ताजे करा */
+document.addEventListener('DOMContentLoaded', initializeLibraryData);
 </script>
 
 </html>

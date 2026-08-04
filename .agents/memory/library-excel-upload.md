@@ -1,12 +1,13 @@
 ---
-name: Library Excel upload (ग्रंथालय)
-description: How the library books Excel upload/template works and a dangerous duplicate-JS-definition trap in the dashboard template.
+name: Library (ग्रंथालय) SCSSV
+description: Library books now live in server DB (library_books/library_transactions); override-script pattern in the dashboard template; duplicate-JS trap.
 ---
 
-# Library books Excel upload
-- Books live in browser localStorage ('scssv_library_books'), NOT the DB — deliberate, existing architecture. Backend only parses: GET /api/library/books-template (xlsx) + POST /api/library/parse-books-excel (strict 14-col bilingual header, mismatch → 400 "format data missing pls try", returns rows JSON; frontend merges into localStorage).
-- Each Excel row = ONE book (quantity/available default 1); fields book_no/subject/title/author/publisher/price/source/bill_no/bill_date/vendor/isbn/location/language/remarks.
+# Library books — server DB (Aug 2026 rework)
+- Books/transactions persist in DB tables `library_books` + `library_transactions` (dept-scoped, default SCSSV via `_library_dept()`), NOT localStorage anymore. `/api/library/*`: books (GET paginated 50/page, q search, only=available; POST add), stats, find-book, issue, return, transactions, export-books (xlsx), parse-books-excel (parses 14-col header AND saves; dedupe dept+book_no+title).
+- Frontend: a `<script>` block appended at the very END of simple_org_dashboard.html redefines all library JS functions API-based — relies on last-definition-wins over the old localStorage copies (~line 20k & 39-40k). Any future library JS change goes in that END block, not the old copies. It also clears old localStorage keys (scssv_library_books etc., incl. demo books) on load.
+- New-book form fields = the 14 Excel columns (ids bookNo/bookSubject/.../bookRemarks + bookQuantity). Issue modal uses `issueBookKey` text input (ISBN/BOOK-NO/title); return modal fills `returnBookSelect` from issued transactions via `loadIssuedForReturn()`.
 
 ## DANGEROUS trap: duplicate JS function definitions
-- simple_org_dashboard.html contains DUPLICATE definitions of library functions (showAllBooks, downloadLibraryTemplate ~line 21k AND ~39k). The LATER definition wins at runtime — always edit the LAST copy (rindex), never str.index/first match.
-- **Why:** a slice edit anchored with .index() once matched the first copy and silently deleted ~18,000 lines between anchors. Always assert slice length is small (j-i < few KB) and check `git diff --stat` after any python slice edit on this file.
+- simple_org_dashboard.html contains DUPLICATE definitions of library functions. The LATER definition wins at runtime — always edit/append the LAST copy.
+- **Why:** a slice edit anchored with .index() once matched the first copy and silently deleted ~18,000 lines between anchors. Always assert slice length is small and check `git diff --stat` after any python slice edit on this file.

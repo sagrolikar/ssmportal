@@ -1095,6 +1095,60 @@ def _normalize_hostel_name(raw):
     return t
 
 
+class LibraryBook(db.Model):
+    """SCSSV ग्रंथालय — server-side book catalog (moved out of browser localStorage
+    so books persist across logins/devices). Columns mirror the 14-column Excel."""
+    __tablename__ = 'library_books'
+    id         = db.Column(db.Integer, primary_key=True)
+    department = db.Column(db.String(50), default='SCSSV', nullable=False, index=True)
+    book_no    = db.Column(db.String(50), index=True)
+    subject    = db.Column(db.String(120))   # SECTION/विषय
+    title      = db.Column(db.String(300), nullable=False)
+    author     = db.Column(db.String(200))
+    publisher  = db.Column(db.String(200))
+    price      = db.Column(db.Float, default=0)
+    source     = db.Column(db.String(120))
+    bill_no    = db.Column(db.String(60))
+    bill_date  = db.Column(db.String(30))
+    vendor     = db.Column(db.String(200))
+    isbn       = db.Column(db.String(40), index=True)
+    location   = db.Column(db.String(200))
+    language   = db.Column(db.String(60))
+    remarks    = db.Column(db.Text)
+    quantity   = db.Column(db.Integer, default=1)
+    available  = db.Column(db.Integer, default=1)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+    def to_dict(self):
+        return {c: getattr(self, c) for c in
+                ('id', 'book_no', 'subject', 'title', 'author', 'publisher', 'price',
+                 'source', 'bill_no', 'bill_date', 'vendor', 'isbn', 'location',
+                 'language', 'remarks', 'quantity', 'available')}
+
+
+class LibraryTransaction(db.Model):
+    """SCSSV ग्रंथालय — पुस्तक देणे/परत घेणे नोंदी (issue/return records)."""
+    __tablename__ = 'library_transactions'
+    id            = db.Column(db.Integer, primary_key=True)
+    department    = db.Column(db.String(50), default='SCSSV', nullable=False, index=True)
+    book_id       = db.Column(db.Integer, db.ForeignKey('library_books.id'), nullable=False, index=True)
+    book_title    = db.Column(db.String(300))
+    book_no       = db.Column(db.String(50))
+    isbn          = db.Column(db.String(40))
+    borrower_name = db.Column(db.String(200), nullable=False)
+    borrower_info = db.Column(db.String(200))  # वर्ग / रोल नं / मोबाईल
+    issue_date    = db.Column(db.String(30))
+    due_date      = db.Column(db.String(30))
+    return_date   = db.Column(db.String(30))
+    status        = db.Column(db.String(20), default='issued', index=True)  # issued/returned
+    created_at    = db.Column(db.DateTime, default=datetime.utcnow)
+
+    def to_dict(self):
+        return {c: getattr(self, c) for c in
+                ('id', 'book_id', 'book_title', 'book_no', 'isbn', 'borrower_name',
+                 'borrower_info', 'issue_date', 'due_date', 'return_date', 'status')}
+
+
 class KvkUnit(db.Model):
     """KVK (कृषी विज्ञान केंद्र) unit names — managed only from the Superviser
     sub-tab; used as the 'Name of the Unit' dropdown in KVK Sell billing."""
@@ -28420,11 +28474,284 @@ def library_parse_books_excel():
                 'isbn': isbn, 'location': location, 'language': language,
                 'remarks': remarks, 'quantity': 1, 'available': 1, 'status': 'available',
             })
-        return jsonify({'success': True, 'books': books, 'errors': errors})
+
+        # पुस्तकं आता server DB मध्ये जतन होतात (localStorage नाही) — प्रत्येक
+        # login ला टिकतात. book_no+title जुळल्यास डुप्लिकेट टाळून skip करतो.
+        _g = _library_guard()
+        if _g:
+            return _g
+        dept = _library_dept()
+        added = skipped = 0
+        for b in books:
+            dup = LibraryBook.query.filter_by(department=dept, book_no=b['book_no'],
+                                              title=b['title']).first()
+            if dup:
+                skipped += 1
+                continue
+            db.session.add(LibraryBook(
+                department=dept, book_no=b['book_no'], subject=b['subject'],
+                title=b['title'], author=b['author'], publisher=b['publisher'],
+                price=b['price'], source=b['source'], bill_no=b['bill_no'],
+                bill_date=b['bill_date'], vendor=b['vendor'], isbn=b['isbn'],
+                location=b['location'], language=b['language'], remarks=b['remarks'],
+                quantity=1, available=1))
+            added += 1
+        db.session.commit()
+        return jsonify({'success': True, 'books': books, 'errors': errors,
+                        'added': added, 'skipped': skipped, 'saved_to_db': True})
     except Exception as e:
         import traceback
         traceback.print_exc()
         return jsonify({'success': False, 'error': str(e)}), 500
+
+
+def _library_dept():
+    """Library data is department-scoped. Requires a dashboard session
+    (logged_in_department) — no silent default for outside callers."""
+    d = session.get('logged_in_department')
+    if not d:
+        return None
+    return d if d not in ('SANTHA', 'ADMIN', 'MASTER_ADMIN') else (request.args.get('department') or 'SCSSV')
+
+
+def _library_guard():
+    """403 response if there is no dashboard session; else None."""
+    if not _library_dept():
+        return jsonify({'success': False, 'error': 'अधिकृत प्रवेश नाही — आधी dashboard उघडा'}), 403
+    return None
+
+
+LIBRARY_PAGE_SIZE = 50
+
+
+@app.route('/api/library/books', methods=['GET'])
+def library_list_books():
+    """Paginated book list (50/page) + खोज (q = title/author/subject/book_no/isbn)."""
+    _g = _library_guard()
+    if _g:
+        return _g
+    dept = _library_dept()
+    q = (request.args.get('q') or '').strip()
+    try:
+        page = max(1, int(request.args.get('page', 1)))
+    except Exception:
+        page = 1
+    query = LibraryBook.query.filter_by(department=dept)
+    if (request.args.get('only') or '') == 'available':
+        query = query.filter(LibraryBook.available > 0)
+    if q:
+        like = f'%{q}%'
+        query = query.filter(db.or_(
+            LibraryBook.title.ilike(like), LibraryBook.author.ilike(like),
+            LibraryBook.subject.ilike(like), LibraryBook.book_no.ilike(like),
+            LibraryBook.isbn.ilike(like)))
+    total = query.count()
+    pages = max(1, (total + LIBRARY_PAGE_SIZE - 1) // LIBRARY_PAGE_SIZE)
+    page = min(page, pages)
+    rows = (query.order_by(LibraryBook.book_no, LibraryBook.id)
+            .offset((page - 1) * LIBRARY_PAGE_SIZE).limit(LIBRARY_PAGE_SIZE).all())
+    return jsonify({'success': True, 'books': [b.to_dict() for b in rows],
+                    'total': total, 'page': page, 'pages': pages,
+                    'page_size': LIBRARY_PAGE_SIZE})
+
+
+@app.route('/api/library/stats', methods=['GET'])
+def library_stats():
+    _g = _library_guard()
+    if _g:
+        return _g
+    dept = _library_dept()
+    total = db.session.query(db.func.coalesce(db.func.sum(LibraryBook.quantity), 0)).filter(
+        LibraryBook.department == dept).scalar()
+    avail = db.session.query(db.func.coalesce(db.func.sum(LibraryBook.available), 0)).filter(
+        LibraryBook.department == dept).scalar()
+    issued = LibraryTransaction.query.filter_by(department=dept, status='issued').count()
+    today = datetime.now().strftime('%Y-%m-%d')
+    overdue = LibraryTransaction.query.filter(
+        LibraryTransaction.department == dept, LibraryTransaction.status == 'issued',
+        LibraryTransaction.due_date != '', LibraryTransaction.due_date != None,  # noqa: E711
+        LibraryTransaction.due_date < today).count()
+    return jsonify({'success': True, 'total': int(total), 'available': int(avail),
+                    'issued': issued, 'overdue': overdue})
+
+
+@app.route('/api/library/books', methods=['POST'])
+def library_add_book():
+    """नवीन पुस्तक जोडा — फील्ड Excel च्या 14 columns प्रमाणेच."""
+    _g = _library_guard()
+    if _g:
+        return _g
+    dept = _library_dept()
+    d = request.get_json(silent=True) or {}
+    title = (d.get('title') or '').strip()
+    if not title:
+        return jsonify({'success': False, 'error': 'पुस्तकाचे नाव आवश्यक आहे'}), 400
+    try:
+        price = float(str(d.get('price') or 0).replace(',', ''))
+    except Exception:
+        price = 0
+    try:
+        qty = max(1, int(d.get('quantity') or 1))
+    except Exception:
+        qty = 1
+    b = LibraryBook(department=dept, title=title, price=price, quantity=qty, available=qty,
+                    **{k: (d.get(k) or '').strip() for k in
+                       ('book_no', 'subject', 'author', 'publisher', 'source', 'bill_no',
+                        'bill_date', 'vendor', 'isbn', 'location', 'language', 'remarks')})
+    db.session.add(b)
+    db.session.commit()
+    return jsonify({'success': True, 'book': b.to_dict()})
+
+
+@app.route('/api/library/books/<int:book_id>', methods=['DELETE'])
+def library_delete_book(book_id):
+    _g = _library_guard()
+    if _g:
+        return _g
+    dept = _library_dept()
+    b = LibraryBook.query.filter_by(id=book_id, department=dept).first()
+    if not b:
+        return jsonify({'success': False, 'error': 'पुस्तक सापडले नाही'}), 404
+    LibraryTransaction.query.filter_by(book_id=b.id, department=dept).delete()
+    db.session.delete(b)
+    db.session.commit()
+    return jsonify({'success': True})
+
+
+@app.route('/api/library/find-book', methods=['GET'])
+def library_find_book():
+    """ISBN / BOOK-NO / नावाने एक पुस्तक शोधा (देणे-घेणे साठी)."""
+    _g = _library_guard()
+    if _g:
+        return _g
+    dept = _library_dept()
+    key = (request.args.get('key') or '').strip()
+    if not key:
+        return jsonify({'success': False, 'error': 'ISBN / पुस्तक क्रमांक द्या'}), 400
+    b = (LibraryBook.query.filter_by(department=dept)
+         .filter(db.or_(LibraryBook.isbn == key, LibraryBook.book_no == key,
+                        LibraryBook.title.ilike(f'%{key}%'))).first())
+    if not b:
+        return jsonify({'success': False, 'error': 'पुस्तक सापडले नाही'}), 404
+    return jsonify({'success': True, 'book': b.to_dict()})
+
+
+@app.route('/api/library/issue', methods=['POST'])
+def library_issue_book():
+    """पुस्तक देणे — record जतन होतो व उपलब्ध संख्या 1 ने कमी होते."""
+    _g = _library_guard()
+    if _g:
+        return _g
+    dept = _library_dept()
+    d = request.get_json(silent=True) or {}
+    key = (d.get('book_key') or '').strip()
+    borrower = (d.get('borrower_name') or '').strip()
+    if not borrower:
+        return jsonify({'success': False, 'error': 'विद्यार्थी/वाचकाचे नाव आवश्यक'}), 400
+    b = None
+    if d.get('book_id'):
+        b = LibraryBook.query.filter_by(id=d['book_id'], department=dept).first()
+    elif key:
+        b = (LibraryBook.query.filter_by(department=dept)
+             .filter(db.or_(LibraryBook.isbn == key, LibraryBook.book_no == key,
+                            LibraryBook.title.ilike(f'%{key}%'))).first())
+    if not b:
+        return jsonify({'success': False, 'error': 'पुस्तक सापडले नाही (ISBN/क्रमांक तपासा)'}), 404
+    # Atomic conditional decrement — दोन जणांनी एकाच वेळी दिल्यासही over-issue होणार नाही
+    updated = LibraryBook.query.filter(
+        LibraryBook.id == b.id, LibraryBook.available > 0).update(
+        {LibraryBook.available: LibraryBook.available - 1})
+    if not updated:
+        db.session.rollback()
+        return jsonify({'success': False, 'error': f'"{b.title}" ची एकही प्रत शिल्लक नाही'}), 400
+    db.session.refresh(b)
+    t = LibraryTransaction(
+        department=dept, book_id=b.id, book_title=b.title, book_no=b.book_no, isbn=b.isbn,
+        borrower_name=borrower, borrower_info=(d.get('borrower_info') or '').strip(),
+        issue_date=(d.get('issue_date') or datetime.now().strftime('%Y-%m-%d')),
+        due_date=(d.get('due_date') or '').strip(), status='issued')
+    db.session.add(t)
+    db.session.commit()
+    return jsonify({'success': True, 'transaction': t.to_dict(), 'book': b.to_dict()})
+
+
+@app.route('/api/library/return', methods=['POST'])
+def library_return_book():
+    """पुस्तक परत घेणे — record 'returned' होतो व उपलब्ध संख्या 1 ने वाढते."""
+    _g = _library_guard()
+    if _g:
+        return _g
+    dept = _library_dept()
+    d = request.get_json(silent=True) or {}
+    t = None
+    if d.get('transaction_id'):
+        t = LibraryTransaction.query.filter_by(id=d['transaction_id'], department=dept,
+                                               status='issued').first()
+    else:
+        key = (d.get('book_key') or '').strip()
+        borrower = (d.get('borrower_name') or '').strip()
+        qy = LibraryTransaction.query.filter_by(department=dept, status='issued')
+        if key:
+            qy = qy.filter(db.or_(LibraryTransaction.isbn == key,
+                                  LibraryTransaction.book_no == key,
+                                  LibraryTransaction.book_title.ilike(f'%{key}%')))
+        if borrower:
+            qy = qy.filter(LibraryTransaction.borrower_name.ilike(f'%{borrower}%'))
+        if key or borrower:
+            t = qy.order_by(LibraryTransaction.id.desc()).first()
+    if not t:
+        return jsonify({'success': False, 'error': 'दिलेल्या पुस्तकाची नोंद सापडली नाही'}), 404
+    t.status = 'returned'
+    t.return_date = datetime.now().strftime('%Y-%m-%d')
+    b = LibraryBook.query.filter_by(id=t.book_id, department=dept).first()
+    if b:
+        b.available = min((b.quantity or 1), (b.available or 0) + 1)
+    db.session.commit()
+    return jsonify({'success': True, 'transaction': t.to_dict()})
+
+
+@app.route('/api/library/transactions', methods=['GET'])
+def library_list_transactions():
+    _g = _library_guard()
+    if _g:
+        return _g
+    dept = _library_dept()
+    status = (request.args.get('status') or '').strip()
+    qy = LibraryTransaction.query.filter_by(department=dept)
+    if status in ('issued', 'returned'):
+        qy = qy.filter_by(status=status)
+    rows = qy.order_by(LibraryTransaction.id.desc()).limit(500).all()
+    return jsonify({'success': True, 'transactions': [t.to_dict() for t in rows]})
+
+
+@app.route('/api/library/export-books', methods=['GET'])
+def library_export_books():
+    """सर्व पुस्तकांची Excel (xlsx) — 14 columns + प्रती/उपलब्ध."""
+    import io
+    from openpyxl import Workbook
+    from openpyxl.styles import Font, PatternFill
+    _g = _library_guard()
+    if _g:
+        return _g
+    dept = _library_dept()
+    rows = LibraryBook.query.filter_by(department=dept).order_by(
+        LibraryBook.book_no, LibraryBook.id).all()
+    wb = Workbook()
+    ws = wb.active
+    ws.title = 'Books'
+    ws.append(LIBRARY_IMPORT_COLS + ['QTY/प्रती', 'AVAILABLE/उपलब्ध'])
+    for c in ws[1]:
+        c.font = Font(bold=True, color='FFFFFF')
+        c.fill = PatternFill('solid', fgColor='1B5E20')
+    for b in rows:
+        ws.append([b.book_no, b.subject, b.title, b.author, b.publisher, b.price,
+                   b.source, b.bill_no, b.bill_date, b.vendor, b.isbn, b.location,
+                   b.language, b.remarks, b.quantity, b.available])
+    buf = io.BytesIO()
+    wb.save(buf)
+    buf.seek(0)
+    return send_file(buf, as_attachment=True, download_name='library_books.xlsx',
+                     mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
 
 
 @app.route('/api/hr/employees/import-template', methods=['GET'])
