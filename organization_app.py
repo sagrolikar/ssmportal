@@ -1101,19 +1101,19 @@ class LibraryBook(db.Model):
     __tablename__ = 'library_books'
     id         = db.Column(db.Integer, primary_key=True)
     department = db.Column(db.String(50), default='SCSSV', nullable=False, index=True)
-    book_no    = db.Column(db.String(50), index=True)
-    subject    = db.Column(db.String(120))   # SECTION/विषय
-    title      = db.Column(db.String(300), nullable=False)
-    author     = db.Column(db.String(200))
-    publisher  = db.Column(db.String(200))
+    book_no    = db.Column(db.String(120), index=True)
+    subject    = db.Column(db.String(300))   # SECTION/विषय
+    title      = db.Column(db.String(500), nullable=False)
+    author     = db.Column(db.String(300))
+    publisher  = db.Column(db.String(300))
     price      = db.Column(db.Float, default=0)
-    source     = db.Column(db.String(120))
-    bill_no    = db.Column(db.String(60))
-    bill_date  = db.Column(db.String(30))
-    vendor     = db.Column(db.String(200))
-    isbn       = db.Column(db.String(40), index=True)
-    location   = db.Column(db.String(200))
-    language   = db.Column(db.String(60))
+    source     = db.Column(db.String(300))
+    bill_no    = db.Column(db.String(200))
+    bill_date  = db.Column(db.String(120))
+    vendor     = db.Column(db.String(300))
+    isbn       = db.Column(db.String(120), index=True)
+    location   = db.Column(db.String(300))
+    language   = db.Column(db.String(120))
     remarks    = db.Column(db.Text)
     quantity   = db.Column(db.Integer, default=1)
     available  = db.Column(db.Integer, default=1)
@@ -1446,6 +1446,24 @@ def _run_startup_db_setup():
             print("✅ HR pay-bill salary/deduction columns ensured")
         except Exception as _hr_mig_err:
             print(f"⚠️  HR pay-bill migration skipped: {_hr_mig_err}")
+
+        # ── Migration: library_books column widening (Excel data can be long) ─────
+        try:
+            from sqlalchemy import text as _text
+            with db.engine.connect() as _conn:
+                for _c, _n in (('book_no', 120), ('subject', 300), ('title', 500),
+                               ('author', 300), ('publisher', 300), ('source', 300),
+                               ('bill_no', 200), ('bill_date', 120), ('vendor', 300),
+                               ('isbn', 120), ('location', 300), ('language', 120)):
+                    try:
+                        _conn.execute(_text(
+                            f"ALTER TABLE library_books ALTER COLUMN {_c} TYPE VARCHAR({_n})"))
+                    except Exception as _lib_col_err:
+                        print(f"⚠️  library col widen skipped {_c}: {_lib_col_err}")
+                _conn.commit()
+            print("✅ library_books columns widened")
+        except Exception as _lib_mig_err:
+            print(f"⚠️  library migration skipped: {_lib_mig_err}")
 
         # ── Migration: KVK Sell billing v2 columns (additive, nullable, safe) ─────
         try:
@@ -28492,12 +28510,14 @@ def library_parse_books_excel():
                 continue
             existing.add(key)
             db.session.add(LibraryBook(
-                department=dept, book_no=b['book_no'], subject=b['subject'],
-                title=b['title'], author=b['author'], publisher=b['publisher'],
-                price=b['price'], source=b['source'], bill_no=b['bill_no'],
-                bill_date=b['bill_date'], vendor=b['vendor'], isbn=b['isbn'],
-                location=b['location'], language=b['language'], remarks=b['remarks'],
-                quantity=1, available=1))
+                department=dept, book_no=_lib_clip(b['book_no'], 120),
+                subject=_lib_clip(b['subject'], 300), title=_lib_clip(b['title'], 500),
+                author=_lib_clip(b['author'], 300), publisher=_lib_clip(b['publisher'], 300),
+                price=b['price'], source=_lib_clip(b['source'], 300),
+                bill_no=_lib_clip(b['bill_no'], 200), bill_date=_lib_clip(b['bill_date'], 120),
+                vendor=_lib_clip(b['vendor'], 300), isbn=_lib_clip(b['isbn'], 120),
+                location=_lib_clip(b['location'], 300), language=_lib_clip(b['language'], 120),
+                remarks=b['remarks'], quantity=1, available=1))
             added += 1
         db.session.commit()
         return jsonify({'success': True, 'books': books, 'errors': errors,
@@ -28515,6 +28535,12 @@ def _library_dept():
     if not d:
         return None
     return d if d not in ('SANTHA', 'ADMIN', 'MASTER_ADMIN') else (request.args.get('department') or 'SCSSV')
+
+
+def _lib_clip(v, n):
+    """Trim a string to fit its DB column so over-long Excel data never crashes the upload."""
+    s = str(v or '').strip()
+    return s[:n]
 
 
 def _library_guard():
@@ -28597,10 +28623,12 @@ def library_add_book():
         qty = max(1, int(d.get('quantity') or 1))
     except Exception:
         qty = 1
-    b = LibraryBook(department=dept, title=title, price=price, quantity=qty, available=qty,
-                    **{k: (d.get(k) or '').strip() for k in
-                       ('book_no', 'subject', 'author', 'publisher', 'source', 'bill_no',
-                        'bill_date', 'vendor', 'isbn', 'location', 'language', 'remarks')})
+    _lims = {'book_no': 120, 'subject': 300, 'author': 300, 'publisher': 300,
+             'source': 300, 'bill_no': 200, 'bill_date': 120, 'vendor': 300,
+             'isbn': 120, 'location': 300, 'language': 120, 'remarks': 10000}
+    b = LibraryBook(department=dept, title=_lib_clip(title, 500), price=price,
+                    quantity=qty, available=qty,
+                    **{k: _lib_clip(d.get(k), n) for k, n in _lims.items()})
     db.session.add(b)
     db.session.commit()
     return jsonify({'success': True, 'book': b.to_dict()})
