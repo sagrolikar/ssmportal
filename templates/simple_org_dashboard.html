@@ -46093,8 +46093,53 @@ async function generateLibraryReport() {
     _libListModal('<i class="fas fa-chart-bar"></i> ग्रंथालय अहवाल', html);
 }
 
-/* पान उघडताच आकडे ताजे करा */
-document.addEventListener('DOMContentLoaded', initializeLibraryData);
+/* पुस्तक देणे — नाव/ISBN टाकताच पुस्तकाची माहिती आपोआप दाखवा */
+let _libIssueLookupTimer = null;
+let _libIssueLookupSeq = 0;
+function issueBookAutoLookup() {
+    if (_libIssueLookupTimer) clearTimeout(_libIssueLookupTimer);
+    _libIssueLookupTimer = setTimeout(async function () {
+        const inp = document.getElementById('issueBookKey');
+        const hint = document.getElementById('issueBookFound');
+        if (!inp || !hint) return;
+        const key = inp.value.trim();
+        if (key.length < 2) { hint.innerHTML = ''; return; }
+        const seq = ++_libIssueLookupSeq;
+        const d = await _libGet('/api/library/find-book?key=' + encodeURIComponent(key));
+        if (seq !== _libIssueLookupSeq) return;
+        if (!d.success) {
+            hint.innerHTML = '<span class="text-danger">❌ पुस्तक सापडले नाही</span>';
+            return;
+        }
+        const b = d.book;
+        hint.innerHTML = (b.available > 0
+            ? '<span class="text-success">✅ <b>' + _libEsc(b.title) + '</b>'
+            : '<span class="text-danger">⚠️ <b>' + _libEsc(b.title) + '</b> (एकही प्रत शिल्लक नाही!)') +
+            ' — ' + _libEsc(b.author || '') +
+            (b.book_no ? ' | क्र. ' + _libEsc(b.book_no) : '') +
+            (b.isbn ? ' | ISBN ' + _libEsc(b.isbn) : '') +
+            ' | उपलब्ध: ' + (b.available || 0) + '</span>';
+    }, 450);
+}
+
+/* पान उघडताच आकडे ताजे करा + modal fixes */
+document.addEventListener('DOMContentLoaded', function () {
+    initializeLibraryData();
+    /* FLASH FIX: ग्रंथालयाचे modals tab-pane च्या आत आहेत; दर 1.5-10 सेकंदांनी
+       चालणाऱ्या tab-दुरुस्ती यंत्रणा pane च्या classes बदलतात, त्यामुळे modal
+       बंद-चालू (flash) दिसत होता. modals body मध्ये हलवले की flash थांबतो. */
+    ['searchBookModal', 'addBookModal', 'issueBookModal', 'returnBookModal',
+     'allBooksModal', 'libServerListModal'].forEach(function (id) {
+        const m = document.getElementById(id);
+        if (m && m.parentElement !== document.body) document.body.appendChild(m);
+    });
+    /* पुस्तक-नाव टाकताच माहिती दाखवणारा listener */
+    const ik = document.getElementById('issueBookKey');
+    if (ik) {
+        ik.addEventListener('input', issueBookAutoLookup);
+        ik.addEventListener('blur', issueBookAutoLookup);
+    }
+});
 </script>
 
 </html>

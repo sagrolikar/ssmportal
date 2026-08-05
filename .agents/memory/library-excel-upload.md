@@ -8,6 +8,10 @@ description: Library books now live in server DB (library_books/library_transact
 - Frontend: a `<script>` block appended at the very END of simple_org_dashboard.html redefines all library JS functions API-based — relies on last-definition-wins over the old localStorage copies (~line 20k & 39-40k). Any future library JS change goes in that END block, not the old copies. It also clears old localStorage keys (scssv_library_books etc., incl. demo books) on load.
 - New-book form fields = the 14 Excel columns (ids bookNo/bookSubject/.../bookRemarks + bookQuantity). Issue modal uses `issueBookKey` text input (ISBN/BOOK-NO/title); return modal fills `returnBookSelect` from issued transactions via `loadIssuedForReturn()`.
 
+## Modal flash trap (dashboard-wide)
+- Modals defined inside a `.tab-pane` in simple_org_dashboard.html FLASH (open-close frame) because background intervals (ssmDedupeActivePanes 1.5s, forceTabActivation 10s, preserve/restore tab state) toggle pane classes. Fix: on DOMContentLoaded `document.body.appendChild(modal)` to move them out of the pane. Also never attach a second bootstrap.Modal instance to the same element (old initializeSearchModal did — now a no-op override).
+- Live search: use a request sequence counter so a late (stale) response never overwrites a newer render.
+
 ## DANGEROUS trap: duplicate JS function definitions
 - simple_org_dashboard.html contains DUPLICATE definitions of library functions. The LATER definition wins at runtime — always edit/append the LAST copy.
 - **Why:** a slice edit anchored with .index() once matched the first copy and silently deleted ~18,000 lines between anchors. Always assert slice length is small and check `git diff --stat` after any python slice edit on this file.
