@@ -28482,12 +28482,15 @@ def library_parse_books_excel():
             return _g
         dept = _library_dept()
         added = skipped = 0
+        # आधीची (book_no, title) जोडी एका query त बघतो — मोठ्या यादीसाठीही जलद
+        existing = set(db.session.query(LibraryBook.book_no, LibraryBook.title)
+                       .filter(LibraryBook.department == dept).all())
         for b in books:
-            dup = LibraryBook.query.filter_by(department=dept, book_no=b['book_no'],
-                                              title=b['title']).first()
-            if dup:
+            key = (b['book_no'], b['title'])
+            if key in existing:
                 skipped += 1
                 continue
+            existing.add(key)
             db.session.add(LibraryBook(
                 department=dept, book_no=b['book_no'], subject=b['subject'],
                 title=b['title'], author=b['author'], publisher=b['publisher'],
