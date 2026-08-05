@@ -8797,7 +8797,11 @@
                                                                 <div class="row">
                                                                     <div class="col-md-6">
                                                                         <label class="form-label">पुस्तक यादी Excel Upload करा</label>
-                                                                        <input type="file" class="form-control" id="bookExcelFile" accept=".xlsx,.xls" onchange="uploadBooksExcel()">
+                                                                        <div class="input-group">
+                                                                            <input type="file" class="form-control" id="bookExcelFile" accept=".xlsx,.xls">
+                                                                            <button type="button" class="btn btn-primary" id="bookExcelSubmitBtn" onclick="uploadBooksExcel()"><i class="fas fa-upload"></i> Upload करा</button>
+                                                                        </div>
+                                                                        <div id="bookExcelUploadStatus" class="small mt-1"></div>
                                                                         <small class="text-muted">Headers: BOOK-NO, SECTION, TITLE, AUTHOR, PUBLISHERS, COST, SOURCE, BILL-NO, BILL-DATE, VENDOR, ISBN, PHYSICAL LOCATION, LANGUAGE, REMARKS (Template प्रमाणे)</small>
                                                                     </div>
                                                                     <div class="col-md-6">
@@ -45824,20 +45828,35 @@ async function updateLibraryStatistics() {
 /* Excel upload — server वर जतन */
 async function uploadBooksExcel() {
     const inp = document.getElementById('bookExcelFile');
-    if (!inp || !inp.files || !inp.files.length) return;
+    const btn = document.getElementById('bookExcelSubmitBtn');
+    const status = document.getElementById('bookExcelUploadStatus');
+    const setStatus = function (html) { if (status) status.innerHTML = html; };
+    if (!inp || !inp.files || !inp.files.length) {
+        setStatus('<span class="text-danger">आधी Excel file निवडा, मग Upload करा दाबा.</span>');
+        return;
+    }
     const fd = new FormData();
     fd.append('file', inp.files[0]);
+    if (btn) { btn.disabled = true; btn.innerHTML = 'Upload होत आहे...'; }
+    setStatus('<span class="text-primary"><i class="fas fa-spinner fa-spin"></i> Upload होत आहे, थांबा...</span>');
     try {
         const r = await fetch('/api/library/parse-books-excel', { method: 'POST', body: fd, credentials: 'same-origin' });
         const d = await r.json();
-        if (!d.success) { alert(d.error || 'Upload अयशस्वी'); inp.value = ''; return; }
-        let msg = '✅ ' + (d.added || 0) + ' पुस्तकं जतन झाली (कायमची, server वर)';
-        if (d.skipped) msg += '\n' + d.skipped + ' आधीच होती (डुप्लिकेट टाळली)';
-        if (d.errors && d.errors.length) msg += '\n\nत्रुटी:\n' + d.errors.slice(0, 5).join('\n');
-        alert(msg);
+        if (!d.success) {
+            setStatus('<span class="text-danger">❌ ' + _libEsc(d.error || 'Upload अयशस्वी') + '</span>');
+            return;
+        }
+        let msg = '✅ <b>' + (d.added || 0) + ' पुस्तकं जतन झाली</b> (कायमची, server वर)';
+        if (d.skipped) msg += ' — ' + d.skipped + ' आधीच होती (डुप्लिकेट टाळली)';
+        if (d.errors && d.errors.length) msg += '<br><span class="text-danger">त्रुटी: ' + _libEsc(d.errors.slice(0, 3).join('; ')) + '</span>';
+        setStatus('<span class="text-success">' + msg + '</span>');
         inp.value = '';
         updateLibraryStatistics();
-    } catch (e) { alert('Upload त्रुटी: ' + e); }
+    } catch (e) {
+        setStatus('<span class="text-danger">❌ Upload त्रुटी: ' + _libEsc(e) + '</span>');
+    } finally {
+        if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fas fa-upload"></i> Upload करा'; }
+    }
 }
 
 /* सर्व पुस्तकं Excel download (server export) */
