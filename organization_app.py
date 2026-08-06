@@ -587,6 +587,18 @@ class HRDesignation(db.Model):
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     __table_args__ = (db.UniqueConstraint('department_code', 'name', name='uq_hr_designation'),)
 
+class HREmploymentType(db.Model):
+    """Custom नोकरीचा प्रकार / Employment Type options a department adds via the
+    '+' button on the HR employee registration form. Base types stay in the
+    frontend; this table only holds the EXTRA ones (department-scoped)."""
+    __tablename__ = 'hr_employment_types'
+
+    id = db.Column(db.Integer, primary_key=True)
+    department_code = db.Column(db.String(30), nullable=False, index=True)
+    name = db.Column(db.String(150), nullable=False)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    __table_args__ = (db.UniqueConstraint('department_code', 'name', name='uq_hr_emptype'),)
+
 class KKNLoan(db.Model):
     """KKN Loan record managed by the central office (मुख्य संस्था / SANTHA HR).
     The loan's EMI is automatically deducted in the KKN Loan (nkn_loan) column of
@@ -22835,6 +22847,49 @@ def hr_delete_designation(designation_id):
     except Exception as e:
         db.session.rollback()
         print(f"Error deleting HR designation: {e}")
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+@app.route('/api/hr/employment-types/<dept_code>', methods=['GET'])
+def hr_get_employment_types(dept_code):
+    """Custom नोकरीचा प्रकार list for a department (base types live in the frontend)."""
+    try:
+        caller_dept, is_admin = _hr_caller_context()
+        if not is_admin:
+            if not caller_dept:
+                return jsonify({'success': False, 'error': 'अधिकृत प्रवेश नाही'}), 403
+            dept_code = caller_dept
+        rows = HREmploymentType.query.filter_by(department_code=dept_code)\
+            .order_by(HREmploymentType.name).all()
+        return jsonify({'success': True,
+                        'employment_types': [{'id': r.id, 'name': r.name} for r in rows]})
+    except Exception as e:
+        print(f"Error fetching HR employment types: {e}")
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+@app.route('/api/hr/add-employment-type', methods=['POST'])
+def hr_add_employment_type():
+    """Add a custom नोकरीचा प्रकार (the '+' beside the Employment Type dropdown)."""
+    try:
+        caller_dept, is_admin = _hr_caller_context()
+        data = request.get_json() or {}
+        dept_code = (data.get('department_code') or '').strip()
+        name = (data.get('name') or '').strip()
+        if not is_admin:
+            if not caller_dept:
+                return jsonify({'success': False, 'error': 'अधिकृत प्रवेश नाही'}), 403
+            dept_code = caller_dept
+        if not dept_code or not name:
+            return jsonify({'success': False, 'error': 'विभाग व प्रकाराचे नाव आवश्यक आहे'}), 400
+        if HREmploymentType.query.filter_by(department_code=dept_code, name=name).first():
+            return jsonify({'success': False, 'error': 'हा प्रकार आधीच अस्तित्वात आहे!'}), 409
+        db.session.add(HREmploymentType(department_code=dept_code, name=name))
+        db.session.commit()
+        return jsonify({'success': True, 'message': f'नोकरीचा प्रकार "{name}" जोडला गेला!'})
+    except Exception as e:
+        db.session.rollback()
+        print(f"Error adding HR employment type: {e}")
         return jsonify({'success': False, 'error': str(e)}), 500
 
 

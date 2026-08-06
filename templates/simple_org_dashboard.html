@@ -17597,7 +17597,7 @@
             const isAdmin = (mode === 'admin');
             window._hrIsAdmin = isAdmin;
             const deptFieldHtml = isAdmin
-                ? `<div class="mb-3"><label class="form-label">विभाग/शाळा *</label><select class="form-control" id="hrDepartment" required><option value="">निवडा</option>${deptOptions('')}</select></div>`
+                ? `<div class="mb-3"><label class="form-label">विभाग/शाळा *</label><select class="form-control" id="hrDepartment" required onchange="try{hrLoadCreateFormOptions();}catch(e){}"><option value="">निवडा</option>${deptOptions('')}</select></div>`
                 : `<input type="hidden" id="hrDepartment" value="${hrEffDept()}"><div class="mb-3"><label class="form-label">विभाग/शाळा</label><input type="text" class="form-control" value="${esc(deptLabel(hrEffDept()))}" readonly></div>`;
 
             const adminFilterHtml = isAdmin
@@ -17723,7 +17723,7 @@
                     <div class="system-card p-3">
                         <h6 class="mb-3"><i class="fas fa-bolt text-warning me-2"></i>त्वरित प्रवेश (Quick Actions)</h6>
                         <div class="row row-cols-2 row-cols-md-4 g-3">
-                            <div class="col"><button class="btn btn-light w-100 py-3 border" type="button" onclick="hrDashGo('hrProfilePane'); setTimeout(function(){try{hrToggle('hrFormBox');}catch(e){}},150);"><i class="fas fa-user-plus fa-lg text-primary d-block mb-2"></i>नवीन कर्मचारी</button></div>
+                            <div class="col"><button class="btn btn-light w-100 py-3 border" type="button" onclick="hrDashGo('hrProfilePane'); setTimeout(function(){try{hrToggle('hrFormBox'); hrLoadCreateFormOptions();}catch(e){}},150);"><i class="fas fa-user-plus fa-lg text-primary d-block mb-2"></i>नवीन कर्मचारी</button></div>
                             <div class="col"><button class="btn btn-light w-100 py-3 border" type="button" onclick="hrDashGo('hrAttendancePane')"><i class="fas fa-calendar-check fa-lg text-success d-block mb-2"></i>हजेरी नोंद</button></div>
                             <div class="col"><button class="btn btn-light w-100 py-3 border" type="button" onclick="hrDashGo('hrSalaryPane')"><i class="fas fa-money-check-alt fa-lg text-info d-block mb-2"></i>पे बिल तयार करा</button></div>
                             <div class="col"><button class="btn btn-light w-100 py-3 border" type="button" onclick="hrDashGo('hrApprovalPane')"><i class="fas fa-user-check fa-lg text-danger d-block mb-2"></i>अप्रुव्हल</button></div>
@@ -17737,7 +17737,7 @@
                 <!-- PROFILE -->
                 <div class="tab-pane fade ${isAdmin ? '' : 'show active'}" id="hrProfilePane" role="tabpanel">
                     ${adminFilterHtml}
-                    <button class="btn btn-primary mb-3 me-2" onclick="hrToggle('hrFormBox')" style="background:linear-gradient(135deg,#667eea,#764ba2);border:none;box-shadow:0 4px 12px rgba(102,126,234,0.4);"><i class="fas fa-user-plus me-1"></i>नवीन कर्मचारी नोंदवा / Add Employee</button><button class="btn btn-success mb-3 me-2" onclick="document.getElementById('hrExcelFile').click()" style="background:linear-gradient(135deg,#11998e,#38ef7d);border:none;box-shadow:0 4px 12px rgba(17,153,142,0.4);"><i class="fas fa-file-excel me-1"></i>Excel अपलोड / Upload Excel</button><button class="btn btn-outline-success mb-3" onclick="hrDownloadImportTemplate()"><i class="fas fa-download me-1"></i>टेम्प्लेट डाउनलोड / Template</button><input type="file" id="hrExcelFile" accept=".xlsx" style="display:none;" onchange="hrUploadEmployeeExcel(this)">
+                    <button class="btn btn-primary mb-3 me-2" onclick="hrToggle('hrFormBox'); try{hrLoadCreateFormOptions();}catch(e){}" style="background:linear-gradient(135deg,#667eea,#764ba2);border:none;box-shadow:0 4px 12px rgba(102,126,234,0.4);"><i class="fas fa-user-plus me-1"></i>नवीन कर्मचारी नोंदवा / Add Employee</button><button class="btn btn-success mb-3 me-2" onclick="document.getElementById('hrExcelFile').click()" style="background:linear-gradient(135deg,#11998e,#38ef7d);border:none;box-shadow:0 4px 12px rgba(17,153,142,0.4);"><i class="fas fa-file-excel me-1"></i>Excel अपलोड / Upload Excel</button><button class="btn btn-outline-success mb-3" onclick="hrDownloadImportTemplate()"><i class="fas fa-download me-1"></i>टेम्प्लेट डाउनलोड / Template</button><input type="file" id="hrExcelFile" accept=".xlsx" style="display:none;" onchange="hrUploadEmployeeExcel(this)">
                     <div id="hrFormBox" class="mb-4" style="display:none;border-radius:14px;overflow:hidden;box-shadow:0 10px 30px rgba(0,0,0,0.12);border:1px solid #e3e8f0;">
                         <div style="background:linear-gradient(135deg,#667eea 0%,#764ba2 100%);color:#fff;padding:14px 20px;">
                             <h5 class="mb-0"><i class="fas fa-id-card-alt me-2"></i>कर्मचारी नोंदणी फॉर्म / Employee Registration Form</h5>
@@ -17754,9 +17754,9 @@
                                 </div>
                                 <div class="col-md-9">
                                     <div class="row">
-                                        <div class="col-md-4"><div class="mb-3"><label class="form-label fw-semibold">पहिले नाव / First Name *</label><input type="text" class="form-control" id="hrFirstName" required></div></div>
-                                        <div class="col-md-4"><div class="mb-3"><label class="form-label fw-semibold">मधले नाव / Middle Name</label><input type="text" class="form-control" id="hrMiddleName"></div></div>
-                                        <div class="col-md-4"><div class="mb-3"><label class="form-label fw-semibold">आडनाव / Last Name *</label><input type="text" class="form-control" id="hrLastName" required></div></div>
+                                        <div class="col-md-4"><div class="mb-3"><label class="form-label fw-semibold">पहिले नाव / First Name *</label><input type="text" class="form-control" id="hrFirstName" placeholder="ENGLISH ONLY" oninput="hrEngUpper(this)" required></div></div>
+                                        <div class="col-md-4"><div class="mb-3"><label class="form-label fw-semibold">मधले नाव / Middle Name</label><input type="text" class="form-control" id="hrMiddleName" placeholder="ENGLISH ONLY" oninput="hrEngUpper(this)"></div></div>
+                                        <div class="col-md-4"><div class="mb-3"><label class="form-label fw-semibold">आडनाव / Last Name *</label><input type="text" class="form-control" id="hrLastName" placeholder="ENGLISH ONLY" oninput="hrEngUpper(this)" required></div></div>
                                         <div class="col-md-6">${deptFieldHtml}</div>
                                         <div class="col-md-6"><div class="mb-3"><label class="form-label fw-semibold">लिंग / Gender *</label><select class="form-control" id="hrGender" required><option value="">निवडा / Select</option><option value="Male">पुरुष / Male</option><option value="Female">स्त्री / Female</option><option value="Other">इतर / Other</option></select></div></div>
                                         <div class="col-md-6"><div class="mb-3"><label class="form-label fw-semibold">जन्मतारीख / DOB *</label><input type="date" class="form-control" id="hrDob" required onchange="hrCalcRetire()"><small id="hrDobMsg" class="text-danger" style="display:none;"></small></div></div>
@@ -17768,20 +17768,24 @@
                                 </div>
                             </div>
                             <div class="row">
-                                <div class="col-md-12"><div class="mb-3"><label class="form-label fw-semibold">सध्याचा पत्ता / Current Address *</label><textarea class="form-control" id="hrAddress" rows="2"></textarea></div></div>
+                                <div class="col-md-12"><label class="form-label fw-semibold">सध्याचा पत्ता / Current Address * <small class="text-muted">(फक्त English — आपोआप CAPITAL होईल)</small></label></div>
+                                <div class="col-md-3"><div class="mb-3"><label class="form-label">घर क्र. / House No</label><input type="text" class="form-control" id="hrAddrHouse" placeholder="HOUSE NO" oninput="hrEngUpperAddr(this)"></div></div>
+                                <div class="col-md-3"><div class="mb-3"><label class="form-label">वॉर्ड / परिसर / Ward / Area *</label><input type="text" class="form-control" id="hrAddrWard" placeholder="WARD / AREA" oninput="hrEngUpperAddr(this)"></div></div>
+                                <div class="col-md-3"><div class="mb-3"><label class="form-label">गाव / शहर / Village / City *</label><input type="text" class="form-control" id="hrAddrVillage" placeholder="VILLAGE / CITY" oninput="hrEngUpperAddr(this)"></div></div>
+                                <div class="col-md-3"><div class="mb-3"><label class="form-label">पिन कोड / PIN Code *</label><input type="text" class="form-control" id="hrAddrPin" maxlength="6" inputmode="numeric" placeholder="6 अंकी" oninput="this.value=this.value.replace(/[^0-9]/g,'').slice(0,6)"></div></div>
                             </div>
                             <div class="hr-sec-head" style="display:flex;align-items:center;gap:8px;margin:6px 0 14px;padding:8px 12px;border-left:5px solid #11998e;background:#e7f7f4;border-radius:6px;"><i class="fas fa-briefcase" style="color:#11998e;"></i><strong style="color:#0c7268;">नोकरी माहिती / Employment Information</strong></div>
                             <div class="row">
-                                <div class="col-md-4"><div class="mb-3"><label class="form-label fw-semibold">युनिट / स्थान / Unit / Location</label><input type="text" class="form-control" id="hrCreUnit"></div></div>
-                                <div class="col-md-4"><div class="mb-3"><label class="form-label fw-semibold">पदनाम / Designation</label><input type="text" class="form-control" id="hrCreDesignation"></div></div>
-                                <div class="col-md-4"><div class="mb-3"><label class="form-label fw-semibold">नोकरीचा प्रकार / Employment Type</label><select class="form-control" id="hrCreEmpType"><option value="">निवडा / Select</option><option value="Institutional">संस्था अंतर्गत कर्मचारी / Institutional</option><option value="Government Aided">शासन अनुदानित / Gov. Aided</option><option value="Project">प्रोजेक्ट / Project</option><option value="Contract">कंत्राटी / Contract</option><option value="Full-Time">पूर्ण वेळ / Full-Time</option><option value="Part-Time">पार्ट टाइम / Part-Time</option></select></div></div>
-                                <div class="col-md-4"><div class="mb-3"><label class="form-label fw-semibold">स्थिती / Employment Status</label><select class="form-control" id="hrCreEmpStatus"><option value="Active">सक्रिय / Active</option><option value="Inactive">निष्क्रिय / Inactive</option></select></div></div>
+                                <div class="col-md-4"><div class="mb-3"><label class="form-label fw-semibold">युनिट / स्थान / Unit / Location</label>${isAdmin ? `<input type="text" class="form-control" id="hrCreUnit">` : `<input type="text" class="form-control bg-light" id="hrCreUnit" value="${esc(deptLabel(hrEffDept()))}" readonly tabindex="-1"><small class="text-muted">तुमच्या login प्रमाणे आपोआप</small>`}</div></div>
+                                <div class="col-md-4"><div class="mb-3"><label class="form-label fw-semibold">उपयुनिट / Sub Unit</label><select class="form-control" id="hrCreSubUnit"><option value="">निवडा / Select</option></select></div></div>
+                                <div class="col-md-4"><div class="mb-3"><label class="form-label fw-semibold">पदनाम / Designation</label><div class="input-group"><select class="form-control" id="hrCreDesignation"><option value="">निवडा / Select</option></select><button class="btn btn-outline-success" type="button" onclick="hrCreAddDesignation()" title="नवीन पदनाम जोडा / Add"><i class="fas fa-plus"></i></button></div></div></div>
+                                <div class="col-md-4"><div class="mb-3"><label class="form-label fw-semibold">नोकरीचा प्रकार / Employment Type</label><div class="input-group"><select class="form-control" id="hrCreEmpType"><option value="">निवडा / Select</option></select><button class="btn btn-outline-success" type="button" onclick="hrCreAddEmpType()" title="नवीन प्रकार जोडा / Add"><i class="fas fa-plus"></i></button></div></div></div>
                                 <div class="col-md-4"><div class="mb-3"><label class="form-label fw-semibold">रुजू दिनांक / Date of Joining (DOJ)</label><input type="date" class="form-control" id="hrCreDoj"></div></div>
                                 <div class="col-md-4"><div class="mb-3"><label class="form-label fw-semibold">मासिक एकूण पगार (रु.) / Monthly Gross Salary</label><input type="number" class="form-control" id="hrCreSalary"></div></div>
                             </div>
                             <div class="hr-sec-head" style="display:flex;align-items:center;gap:8px;margin:6px 0 14px;padding:8px 12px;border-left:5px solid #f5576c;background:#fdeef1;border-radius:6px;"><i class="fas fa-university" style="color:#f5576c;"></i><strong style="color:#c2334d;">बँक व ओळख / Bank &amp; Identity</strong></div>
                             <div class="row">
-                                <div class="col-md-4"><div class="mb-3"><label class="form-label fw-semibold">बँकेचे नाव / Bank Name</label><input type="text" class="form-control" id="hrCreBank"></div></div>
+                                <div class="col-md-4"><div class="mb-3"><label class="form-label fw-semibold">बँकेचे नाव / Bank Name</label><select class="form-control" id="hrCreBank"><option value="">निवडा / Select</option><option>BANK OF MAHARASHTRA</option><option>STATE BANK OF INDIA (SBI)</option><option>BANK OF INDIA</option><option>BANK OF BARODA</option><option>CENTRAL BANK OF INDIA</option><option>PUNJAB NATIONAL BANK</option><option>CANARA BANK</option><option>UNION BANK OF INDIA</option><option>INDIAN BANK</option><option>UCO BANK</option><option>IDBI BANK</option><option>HDFC BANK</option><option>ICICI BANK</option><option>AXIS BANK</option><option>KOTAK MAHINDRA BANK</option><option>MAHARASHTRA GRAMIN BANK</option><option>DISTRICT CENTRAL CO-OP BANK</option><option value="OTHER">इतर / OTHER</option></select></div></div>
                                 <div class="col-md-4"><div class="mb-3"><label class="form-label fw-semibold">खाते क्रमांक / Account Number</label><input type="text" class="form-control" id="hrCreAccount"></div></div>
                                 <div class="col-md-4"><div class="mb-3"><label class="form-label fw-semibold">IFSC कोड / IFSC Code</label><input type="text" class="form-control" id="hrCreIfsc" style="text-transform:uppercase;"></div></div>
                                 <div class="col-md-4"><div class="mb-3"><label class="form-label fw-semibold">PAN क्रमांक / PAN Number</label><input type="text" class="form-control" id="hrCrePan" maxlength="10" style="text-transform:uppercase;"></div></div>
@@ -18677,7 +18681,8 @@
                 HR_DED_CUSTOM = d.custom_fields || [];
                 HR_HIDDEN_STD = d.hidden_std || [];
                 hrLoadDeductionFieldChips();
-                const visibleStd = HR_DED_COLS.filter(c=> !HR_HIDDEN_STD.includes(c.key));
+                // KKN Loan कॉलम फक्त central HR (admin) ला — विभागांना दिसू नये
+                const visibleStd = HR_DED_COLS.filter(c=> !HR_HIDDEN_STD.includes(c.key) && (isAdmin || c.key!=='nkn_loan'));
                 const allCols = visibleStd.concat(HR_DED_CUSTOM.map(c=>({key:c.field_key, label:c.field_label, custom:true})));
                 const cols = (isAdmin?0:1) + 4 + payCols.length + allCols.length + 2;
                 // Build header
@@ -18856,6 +18861,73 @@
             if(age<18){ if(msg){ msg.textContent='कर्मचाऱ्याचे वय किमान १८ वर्षे पूर्ण असावे (सध्याचे वय: '+age+' वर्षे)'; msg.style.display='block'; } return false; }
             return true;
         };
+        // फक्त English अक्षरे — दुसरी भाषा टाइप होणार नाही; आपोआप CAPITAL
+        window.hrEngUpper = function(el){ el.value = el.value.replace(/[^A-Za-z .']/g,'').toUpperCase(); };
+        window.hrEngUpperAddr = function(el){ el.value = el.value.replace(/[^A-Za-z0-9 .,\/-]/g,'').toUpperCase(); };
+        // नोंदणी form चे dropdowns (उपयुनिट / पदनाम / नोकरीचा प्रकार) server वरून भरा
+        const HR_CRE_EMPTYPE_BASE = ['संस्था अंतर्गत कर्मचारी / Institutional','शासन अनुदानित / Government Aided','प्रोजेक्ट / Project','कंत्राटी / Contract','पूर्ण वेळ / Full-Time','पार्ट टाइम / Part-Time'];
+        window.hrCreFormDept = function(){
+            const el=document.getElementById('hrDepartment');
+            return (el && el.value) ? el.value : hrEffDept();
+        };
+        window.hrLoadCreateFormOptions = function(keepDesig, keepType){
+            const dept = hrCreFormDept();
+            if(!dept) return;
+            // उपयुनिट
+            const su=document.getElementById('hrCreSubUnit');
+            if(su){
+                const cur = keepDesig!==undefined ? su.value : su.value;
+                fetch('/api/hr/sub-departments/'+encodeURIComponent(dept)).then(r=>r.json()).then(d=>{
+                    let h='<option value="">निवडा / Select</option>';
+                    ((d&&d.sub_departments)||[]).forEach(s=>{ h+='<option value="'+esc(s.sub_department_name)+'">'+esc(s.sub_department_name)+'</option>'; });
+                    su.innerHTML=h; if(cur) su.value=cur;
+                }).catch(()=>{});
+            }
+            // पदनाम (custom फक्त — dept ने + ने जोडलेली)
+            const ds=document.getElementById('hrCreDesignation');
+            if(ds){
+                const cur = keepDesig || ds.value;
+                fetch('/api/hr/designations/'+encodeURIComponent(dept)).then(r=>r.json()).then(d=>{
+                    let h='<option value="">निवडा / Select</option>';
+                    const seen={};
+                    (typeof DESIGNATIONS!=='undefined'?DESIGNATIONS:[]).forEach(nm=>{ if(nm&&!seen[nm]){seen[nm]=1; h+='<option value="'+esc(nm)+'">'+esc(nm)+'</option>';} });
+                    ((d&&d.designations)||[]).forEach(c=>{ if(c.name&&!seen[c.name]){seen[c.name]=1; h+='<option value="'+esc(c.name)+'">'+esc(c.name)+'</option>';} });
+                    if(cur&&!seen[cur]) h+='<option value="'+esc(cur)+'">'+esc(cur)+'</option>';
+                    ds.innerHTML=h; if(cur) ds.value=cur;
+                }).catch(()=>{});
+            }
+            // नोकरीचा प्रकार (base + dept ने जोडलेले)
+            const et=document.getElementById('hrCreEmpType');
+            if(et){
+                const cur = keepType || et.value;
+                fetch('/api/hr/employment-types/'+encodeURIComponent(dept)).then(r=>r.json()).then(d=>{
+                    let h='<option value="">निवडा / Select</option>';
+                    const seen={};
+                    HR_CRE_EMPTYPE_BASE.forEach(nm=>{ if(!seen[nm]){seen[nm]=1; h+='<option value="'+esc(nm)+'">'+esc(nm)+'</option>';} });
+                    ((d&&d.employment_types)||[]).forEach(c=>{ if(c.name&&!seen[c.name]){seen[c.name]=1; h+='<option value="'+esc(c.name)+'">'+esc(c.name)+'</option>';} });
+                    if(cur&&!seen[cur]) h+='<option value="'+esc(cur)+'">'+esc(cur)+'</option>';
+                    et.innerHTML=h; if(cur) et.value=cur;
+                }).catch(()=>{});
+            }
+        };
+        window.hrCreAddDesignation = function(){
+            const dept = hrCreFormDept();
+            if(!dept){ alert('प्रथम विभाग निवडा'); return; }
+            const name=(prompt('नवीन पदनाम / New Designation:')||'').trim();
+            if(!name) return;
+            fetch('/api/hr/add-designation',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({department_code:dept,name:name})})
+                .then(r=>r.json()).then(d=>{ if(d.success||/(आधीच)/.test(d.error||'')){ hrLoadCreateFormOptions(name, undefined); } if(!d.success) alert(d.error||'त्रुटी'); })
+                .catch(()=>alert('जोडता आले नाही'));
+        };
+        window.hrCreAddEmpType = function(){
+            const dept = hrCreFormDept();
+            if(!dept){ alert('प्रथम विभाग निवडा'); return; }
+            const name=(prompt('नवीन नोकरीचा प्रकार / New Employment Type:')||'').trim();
+            if(!name) return;
+            fetch('/api/hr/add-employment-type',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({department_code:dept,name:name})})
+                .then(r=>r.json()).then(d=>{ if(d.success||/(आधीच)/.test(d.error||'')){ hrLoadCreateFormOptions(undefined, name); } if(!d.success) alert(d.error||'त्रुटी'); })
+                .catch(()=>alert('जोडता आले नाही'));
+        };
         window.hrSubmitEmployee = function(){
             const fname=(document.getElementById('hrFirstName').value||'').trim();
             const mname=(document.getElementById('hrMiddleName').value||'').trim();
@@ -18866,7 +18938,9 @@
             const dob=(document.getElementById('hrDob').value||'').trim();
             const contact=(document.getElementById('hrContact').value||'').trim();
             const email=(document.getElementById('hrEmail').value||'').trim();
-            const address=(document.getElementById('hrAddress').value||'').trim();
+            const _av=id=>{const el=document.getElementById(id);return el?(el.value||'').trim():'';};
+            const addrHouse=_av('hrAddrHouse'), addrWard=_av('hrAddrWard'), addrVillage=_av('hrAddrVillage'), addrPin=_av('hrAddrPin');
+            const address=[addrHouse, addrWard, addrVillage, addrPin?('PIN-'+addrPin):''].filter(Boolean).join(', ');
             const aadhaar=(document.getElementById('hrCreateAadhaar').value||'').trim();
             const photo=document.getElementById('hrPhoto');
             if(!fname){ alert('पहिले नाव आवश्यक आहे'); return; }
@@ -18878,7 +18952,9 @@
             if(!/^[0-9]{10}$/.test(contact)){ alert('संपर्क क्रमांक १० अंकी असावा'); return; }
             if(!email){ alert('ई-मेल आवश्यक आहे'); return; }
             if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){ alert('वैध ई-मेल पत्ता टाका'); return; }
-            if(!address){ alert('सध्याचा पत्ता आवश्यक आहे'); return; }
+            if(!addrWard){ alert('वॉर्ड / परिसर आवश्यक आहे'); return; }
+            if(!addrVillage){ alert('गाव / शहर आवश्यक आहे'); return; }
+            if(!/^[0-9]{6}$/.test(addrPin)){ alert('पिन कोड ६ अंकी असावा'); return; }
             if(!/^[0-9]{12}$/.test(aadhaar)){ alert('आधार क्रमांक १२ अंकी असावा'); return; }
             if(!photo || !photo.files || !photo.files[0]){ alert('पासपोर्ट फोटो आवश्यक आहे'); return; }
             const fd=new FormData();
@@ -18897,9 +18973,10 @@
             if(_ret && _ret.value) fd.append('date_of_leaving', _ret.value);
             const _gv=id=>{const el=document.getElementById(id);return el?(el.value||'').trim():'';};
             fd.append('unit_location', _gv('hrCreUnit'));
+            fd.append('sub_department', _gv('hrCreSubUnit'));
             fd.append('designation', _gv('hrCreDesignation'));
             fd.append('employment_type', _gv('hrCreEmpType'));
-            fd.append('employment_status', _gv('hrCreEmpStatus')||'Active');
+            fd.append('employment_status', 'Active');
             fd.append('date_of_joining', _gv('hrCreDoj'));
             fd.append('monthly_gross_salary', _gv('hrCreSalary'));
             fd.append('bank_name', _gv('hrCreBank'));
