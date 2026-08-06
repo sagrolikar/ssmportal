@@ -17852,7 +17852,6 @@
                                             <button class="btn btn-outline-danger" type="button" onclick="hrDeleteDesignation()" title="निवडलेले पदनाम delete करा / Delete"><i class="fas fa-trash"></i></button>
                                         </div>
                                     </div></div>
-                                    <div class="col-md-4"><div class="mb-3"><label class="form-label fw-semibold">नोकरीचा प्रकार / Employment Type</label><select class="form-control" id="hrEmpType"><option value="">निवडा / Select</option><option value="Institutional">संस्था अंतर्गत कर्मचारी / Institutional</option><option value="Government Aided">शासन अनुदानित / Gov. Aided</option><option value="Project">प्रोजेक्ट / Project</option><option value="Contract">कंत्राटी / Contract</option><option value="Full-Time">पूर्ण वेळ / Full-Time</option><option value="Part-Time">पार्ट टाइम / Part-Time</option></select></div></div>
                                     <div class="col-md-4"><div class="mb-3"><label class="form-label fw-semibold">स्थिती / Status</label><select class="form-control" id="hrEmpStatus"><option value="Active">सक्रिय / Active</option><option value="Inactive">निष्क्रिय / Inactive</option></select></div></div>
                                     <div class="col-md-4"><div class="mb-3"><label class="form-label fw-semibold">रुजू दिनांक / DOJ</label><input type="date" class="form-control" id="hrDoj"></div></div>
                                     <div class="col-md-4"><div class="mb-3"><label class="form-label fw-semibold">सोडल्याचा दिनांक / DOL</label><input type="date" class="form-control" id="hrDoe"></div></div>
@@ -18581,7 +18580,6 @@
             const _sd=document.getElementById('hrSubDept'); if(_sd) _sd.dataset.subdeptTouched='0';
             hrLoadSubDeptOptions(e.department, 'hrSubDept', e.sub_department || '', false);
             hrLoadDesignationOptions(e.department, 'hrDesignation', e.designation || '');
-            hrSetVal('hrEmpType', e.employment_type);
             hrSetVal('hrEmpStatus', e.employment_status || 'Active');
             hrSetVal('hrDoj', e.date_of_joining);
             hrSetVal('hrDoe', e.date_of_leaving || (e.dob ? hrRetireFromDob(e.dob) : ''));
@@ -18642,7 +18640,6 @@
                 unit_location: document.getElementById('hrUnit').value,
                 sub_department: (document.getElementById('hrSubDept')||{}).value || '',
                 designation: document.getElementById('hrDesignation').value,
-                employment_type: document.getElementById('hrEmpType').value,
                 employment_status: document.getElementById('hrEmpStatus').value,
                 date_of_joining: document.getElementById('hrDoj').value,
                 date_of_leaving: document.getElementById('hrDoe').value,

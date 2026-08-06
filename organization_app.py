@@ -29101,7 +29101,9 @@ def hr_update_employee(emp_pk):
         emp.unit_location = (data.get('unit_location') or '').strip()
         emp.sub_department = (data.get('sub_department') or '').strip()
         emp.designation = (data.get('designation') or '').strip()
-        emp.employment_type = (data.get('employment_type') or '').strip()
+        # नोकरीचा प्रकार नोंदणी form मध्येच सेट होतो; पगार tab पाठवत नाही — असेल तरच बदला
+        if 'employment_type' in data:
+            emp.employment_type = (data.get('employment_type') or '').strip()
         emp.employment_status = (data.get('employment_status') or 'Active').strip()
         emp.date_of_joining = (data.get('date_of_joining') or '').strip()
         emp.date_of_leaving = (data.get('date_of_leaving') or '').strip()
