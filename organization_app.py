@@ -591,6 +591,19 @@ class HRDesignation(db.Model):
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     __table_args__ = (db.UniqueConstraint('department_code', 'name', name='uq_hr_designation'),)
 
+class HREmployeeFile(db.Model):
+    """कर्मचारी photo / आधार / PAN images stored IN THE DATABASE so they survive
+    autoscale deployments (the deploy filesystem is wiped on every restart)."""
+    __tablename__ = 'hr_employee_files'
+
+    id = db.Column(db.Integer, primary_key=True)
+    emp_pk = db.Column(db.Integer, nullable=False, index=True)  # hr_employees.id
+    kind = db.Column(db.String(20), nullable=False)  # 'photo' | 'aadhaar' | 'pan'
+    mimetype = db.Column(db.String(60), default='image/jpeg')
+    data = db.Column(db.LargeBinary, nullable=False)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    __table_args__ = (db.UniqueConstraint('emp_pk', 'kind', name='uq_hr_emp_file'),)
+
 class HREmploymentType(db.Model):
     """Custom नोकरीचा प्रकार / Employment Type options a department adds via the
     '+' button on the HR employee registration form. Base types stay in the
@@ -1436,6 +1449,37 @@ def _run_startup_db_setup():
                 _conn.execute(_text(
                     "ALTER TABLE hr_employees ADD COLUMN IF NOT EXISTS pan_card_path VARCHAR(300)"
                 ))
+            # जुने /static/uploads photo/doc files → DB (hr_employee_files) मध्ये आयात.
+            # Autoscale deploy filesystem दर restart ला पुसला जातो, म्हणून DB हेच कायम स्थान.
+            try:
+                _kind_cols = {'photo': 'photo_path', 'aadhaar': 'aadhaar_card_path', 'pan': 'pan_card_path'}
+                for _kind, _col in _kind_cols.items():
+                    rows = db.session.execute(_text(
+                        f"SELECT id, {_col} FROM hr_employees WHERE {_col} LIKE '/static/uploads/%'"
+                    )).fetchall()
+                    for _pk, _path in rows:
+                        local = _path.lstrip('/')
+                        if os.path.isfile(local):
+                            with open(local, 'rb') as fh:
+                                _blob = fh.read()
+                            comp = _hr_compress_photo(_blob, max_px=1000) or _blob
+                            db.session.execute(_text(
+                                "INSERT INTO hr_employee_files (emp_pk, kind, mimetype, data, created_at) "
+                                "VALUES (:p, :k, 'image/jpeg', :d, NOW()) "
+                                "ON CONFLICT (emp_pk, kind) DO UPDATE SET data=EXCLUDED.data, mimetype=EXCLUDED.mimetype"
+                            ), {'p': _pk, 'k': _kind, 'd': comp})
+                            db.session.execute(_text(
+                                f"UPDATE hr_employees SET {_col} = :u WHERE id = :p"
+                            ), {'u': f'/hr/emp-file/{_pk}/{_kind}', 'p': _pk})
+                        else:
+                            # फाइल गेली आहे — मृत path काढा म्हणजे placeholder दिसेल व पुन्हा अपलोड करता येईल
+                            db.session.execute(_text(
+                                f"UPDATE hr_employees SET {_col} = '' WHERE id = :p"
+                            ), {'p': _pk})
+                db.session.commit()
+            except Exception as _mig_e:
+                db.session.rollback()
+                print(f"HR photo→DB import skipped: {_mig_e}")
                 # Name split (first/middle/last) — additive, existing employee_name untouched.
                 for _nc in ('first_name', 'middle_name', 'last_name'):
                     _conn.execute(_text(
@@ -28023,6 +28067,27 @@ def get_akarik_results():
 # ========================= HR (मानव संसाधन) Module Routes =========================
 HR_PHOTO_DIR = os.path.join('static', 'uploads', 'employee_photos')
 HR_ALLOWED_PHOTO_EXT = {'.jpg', '.jpeg', '.png', '.webp', '.gif'}
+
+
+def _hr_compress_photo(blob, max_px=600, quality=82):
+    """Validate + re-encode an uploaded image to a small JPEG (DB-friendly).
+    Returns bytes or None if the payload isn't a real image."""
+    try:
+        from PIL import Image
+        import io as _io
+        img = Image.open(_io.BytesIO(blob))
+        img.load()
+        if img.mode not in ('RGB', 'L'):
+            img = img.convert('RGB')
+        w, h = img.size
+        scale = min(1.0, float(max_px) / max(w, h))
+        if scale < 1.0:
+            img = img.resize((max(1, int(w * scale)), max(1, int(h * scale))))
+        out = _io.BytesIO()
+        img.save(out, format='JPEG', quality=quality)
+        return out.getvalue()
+    except Exception:
+        return None
 HR_ADMIN_DEPTS = {'SANTHA', 'MASTER_ADMIN', 'ADMIN'}
 HR_MASTER_PASSWORD = '2554'
 HR_DEFAULT_PASSWORD = '123'
@@ -28389,19 +28454,17 @@ def hr_create_employee():
                 extra[f.field_key] = val
 
         # handle photo upload (passport photo is mandatory for new registrations)
-        photo_path = ''
+        # Photo is stored IN THE DATABASE (hr_employee_files) — the deploy
+        # filesystem is wiped on every restart, so /static uploads vanish.
         photo = request.files.get('photo')
         if not (photo and photo.filename):
             return jsonify({'success': False, 'error': 'पासपोर्ट फोटो आवश्यक आहे'}), 400
-        if photo and photo.filename:
-            ext = os.path.splitext(secure_filename(photo.filename))[1].lower()
-            if ext not in HR_ALLOWED_PHOTO_EXT:
-                return jsonify({'success': False, 'error': 'फक्त प्रतिमा फाइल (jpg, png, webp, gif) चालेल'}), 400
-            os.makedirs(HR_PHOTO_DIR, exist_ok=True)
-            fname = f"{emp_id}_{int(time.time())}{ext}"
-            save_path = os.path.join(HR_PHOTO_DIR, fname)
-            photo.save(save_path)
-            photo_path = f"/static/uploads/employee_photos/{fname}"
+        ext = os.path.splitext(secure_filename(photo.filename))[1].lower()
+        if ext not in HR_ALLOWED_PHOTO_EXT:
+            return jsonify({'success': False, 'error': 'फक्त प्रतिमा फाइल (jpg, png, webp, gif) चालेल'}), 400
+        photo_blob = _hr_compress_photo(photo.read())
+        if photo_blob is None:
+            return jsonify({'success': False, 'error': 'ही फाइल योग्य प्रतिमा (image) नाही'}), 400
 
         def numf(v):
             try:
@@ -28442,7 +28505,7 @@ def hr_create_employee():
             ifsc_code=form.get('ifsc_code', ''),
             aadhaar_number=form.get('aadhaar_number', ''),
             pan=form.get('pan', ''),
-            photo_path=photo_path,
+            photo_path='',
             extra_data=json.dumps(extra, ensure_ascii=False) if extra else None,
             # Department-created employees await Central HR (SANTHA) approval before
             # they flow into salary/attendance/paybill. Central admin's own adds are
@@ -28454,6 +28517,10 @@ def hr_create_employee():
         from sqlalchemy.exc import IntegrityError
         try:
             db.session.add(emp)
+            db.session.flush()  # emp.id मिळवण्यासाठी
+            db.session.add(HREmployeeFile(emp_pk=emp.id, kind='photo',
+                                          mimetype='image/jpeg', data=photo_blob))
+            emp.photo_path = f"/hr/emp-file/{emp.id}/photo"
             db.session.commit()
             return jsonify({'success': True, 'emp_id': emp.emp_id, 'employee': emp.to_dict()})
         except IntegrityError:
@@ -29024,6 +29091,31 @@ def hr_delete_employee(emp_pk):
         db.session.rollback()
         return jsonify({'success': False, 'error': str(e)}), 500
 
+@app.route('/hr/emp-file/<int:emp_pk>/<kind>')
+def hr_serve_employee_file(emp_pk, kind):
+    """Serve employee photo / Aadhaar / PAN image from the database."""
+    try:
+        if kind not in ('photo', 'aadhaar', 'pan'):
+            return '', 404
+        caller_dept, is_admin = _hr_caller_context()
+        if not is_admin and not caller_dept:
+            return '', 403
+        emp = Employee.query.get(emp_pk)
+        if not emp:
+            return '', 404
+        if not is_admin and emp.department != caller_dept:
+            return '', 403
+        rec = HREmployeeFile.query.filter_by(emp_pk=emp_pk, kind=kind).first()
+        if not rec:
+            return '', 404
+        from flask import Response
+        return Response(rec.data, mimetype=rec.mimetype or 'image/jpeg',
+                        headers={'Cache-Control': 'private, max-age=300'})
+    except Exception as e:
+        print(f"Error serving employee file: {e}")
+        return '', 500
+
+
 @app.route('/api/hr/employee/<int:emp_pk>/upload-doc', methods=['POST'])
 def hr_upload_employee_doc(emp_pk):
     """Upload Aadhaar / PAN card image (≤100KB) for an employee — salary tab."""
@@ -29049,19 +29141,18 @@ def hr_upload_employee_doc(emp_pk):
         blob = f.read()
         if len(blob) > 100 * 1024:
             return jsonify({'success': False, 'error': 'फाइल 100KB पेक्षा लहान असावी'}), 400
-        # खरी image आहे का ते तपासा (extension फसवी असू शकते)
-        try:
-            from PIL import Image
-            import io as _io
-            Image.open(_io.BytesIO(blob)).verify()
-        except Exception:
+        # खरी image आहे का ते तपासा + DB मध्ये जतन (deploy filesystem टिकत नाही)
+        comp = _hr_compress_photo(blob, max_px=1000)
+        if comp is None:
             return jsonify({'success': False, 'error': 'ही फाइल योग्य प्रतिमा (image) नाही'}), 400
-        doc_dir = os.path.join('static', 'uploads', 'employee_docs')
-        os.makedirs(doc_dir, exist_ok=True)
-        fname = f"{emp.emp_id or emp.id}_{doc_type}_{int(time.time())}{ext}"
-        with open(os.path.join(doc_dir, fname), 'wb') as out:
-            out.write(blob)
-        url = f"/static/uploads/employee_docs/{fname}"
+        rec = HREmployeeFile.query.filter_by(emp_pk=emp.id, kind=doc_type).first()
+        if rec:
+            rec.data = comp
+            rec.mimetype = 'image/jpeg'
+        else:
+            db.session.add(HREmployeeFile(emp_pk=emp.id, kind=doc_type,
+                                          mimetype='image/jpeg', data=comp))
+        url = f"/hr/emp-file/{emp.id}/{doc_type}"
         if doc_type == 'aadhaar':
             emp.aadhaar_card_path = url
         else:
