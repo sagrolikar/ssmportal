@@ -411,6 +411,8 @@ class Employee(db.Model):
     aadhaar_number = db.Column(db.String(20))
     pan = db.Column(db.String(20))
     photo_path = db.Column(db.String(300))
+    aadhaar_card_path = db.Column(db.String(300))  # uploaded Aadhaar card image (≤100KB)
+    pan_card_path = db.Column(db.String(300))      # uploaded PAN card image (≤100KB)
     extra_data = db.Column(db.Text)  # JSON dict for admin-added custom fields
     created_date = db.Column(db.DateTime, default=datetime.utcnow)
     is_active = db.Column(db.Boolean, default=True)
@@ -458,6 +460,8 @@ class Employee(db.Model):
             'aadhaar_number': self.aadhaar_number or '',
             'pan': self.pan or '',
             'photo_path': self.photo_path or '',
+            'aadhaar_card_path': self.aadhaar_card_path or '',
+            'pan_card_path': self.pan_card_path or '',
             'approval_status': self.approval_status or 'approved',
             'extra': extra,
         }
@@ -1425,6 +1429,12 @@ def _run_startup_db_setup():
                 ))
                 _conn.execute(_text(
                     "ALTER TABLE hr_employees ADD COLUMN IF NOT EXISTS sub_department VARCHAR(120)"
+                ))
+                _conn.execute(_text(
+                    "ALTER TABLE hr_employees ADD COLUMN IF NOT EXISTS aadhaar_card_path VARCHAR(300)"
+                ))
+                _conn.execute(_text(
+                    "ALTER TABLE hr_employees ADD COLUMN IF NOT EXISTS pan_card_path VARCHAR(300)"
                 ))
                 # Name split (first/middle/last) — additive, existing employee_name untouched.
                 for _nc in ('first_name', 'middle_name', 'last_name'):
@@ -29013,6 +29023,56 @@ def hr_delete_employee(emp_pk):
     except Exception as e:
         db.session.rollback()
         return jsonify({'success': False, 'error': str(e)}), 500
+
+@app.route('/api/hr/employee/<int:emp_pk>/upload-doc', methods=['POST'])
+def hr_upload_employee_doc(emp_pk):
+    """Upload Aadhaar / PAN card image (≤100KB) for an employee — salary tab."""
+    try:
+        caller_dept, is_admin = _hr_caller_context()
+        emp = Employee.query.get(emp_pk)
+        if not emp:
+            return jsonify({'success': False, 'error': 'सापडले नाही'}), 404
+        if not is_admin:
+            if not caller_dept:
+                return jsonify({'success': False, 'error': 'अधिकृत प्रवेश नाही'}), 403
+            if emp.department != caller_dept:
+                return jsonify({'success': False, 'error': 'फक्त स्वतःच्या विभागातील कर्मचारी बदलता येतो'}), 403
+        doc_type = (request.form.get('doc_type') or '').strip().lower()
+        if doc_type not in ('aadhaar', 'pan'):
+            return jsonify({'success': False, 'error': 'doc_type चुकीचा आहे'}), 400
+        f = request.files.get('file')
+        if not (f and f.filename):
+            return jsonify({'success': False, 'error': 'फाइल निवडा'}), 400
+        ext = os.path.splitext(secure_filename(f.filename))[1].lower()
+        if ext not in HR_ALLOWED_PHOTO_EXT:
+            return jsonify({'success': False, 'error': 'फक्त प्रतिमा फाइल (jpg, png, webp, gif) चालेल'}), 400
+        blob = f.read()
+        if len(blob) > 100 * 1024:
+            return jsonify({'success': False, 'error': 'फाइल 100KB पेक्षा लहान असावी'}), 400
+        # खरी image आहे का ते तपासा (extension फसवी असू शकते)
+        try:
+            from PIL import Image
+            import io as _io
+            Image.open(_io.BytesIO(blob)).verify()
+        except Exception:
+            return jsonify({'success': False, 'error': 'ही फाइल योग्य प्रतिमा (image) नाही'}), 400
+        doc_dir = os.path.join('static', 'uploads', 'employee_docs')
+        os.makedirs(doc_dir, exist_ok=True)
+        fname = f"{emp.emp_id or emp.id}_{doc_type}_{int(time.time())}{ext}"
+        with open(os.path.join(doc_dir, fname), 'wb') as out:
+            out.write(blob)
+        url = f"/static/uploads/employee_docs/{fname}"
+        if doc_type == 'aadhaar':
+            emp.aadhaar_card_path = url
+        else:
+            emp.pan_card_path = url
+        db.session.commit()
+        return jsonify({'success': True, 'path': url})
+    except Exception as e:
+        db.session.rollback()
+        print(f"Error uploading employee doc: {e}")
+        return jsonify({'success': False, 'error': str(e)}), 500
+
 
 @app.route('/api/hr/employee/<int:emp_pk>/update', methods=['POST'])
 def hr_update_employee(emp_pk):

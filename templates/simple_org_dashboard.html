@@ -17837,7 +17837,7 @@
                             <div id="hrSalaryEditFields" style="display:none;">
                                 <div class="hr-sec-head" style="display:flex;align-items:center;gap:8px;margin:6px 0 14px;padding:8px 12px;border-left:5px solid #11998e;background:#e7f7f4;border-radius:6px;"><i class="fas fa-briefcase" style="color:#11998e;"></i><strong style="color:#0c7268;">नोकरी माहिती / Employment Information</strong></div>
                                 <div class="row">
-                                    <div class="col-md-4"><div class="mb-3"><label class="form-label fw-semibold">युनिट / स्थान / Unit / Location</label><input type="text" class="form-control" id="hrUnit"></div></div>
+                                    <div class="col-md-4"><div class="mb-3"><label class="form-label fw-semibold">युनिट / स्थान / Unit / Location</label>${isAdmin ? `<input type="text" class="form-control" id="hrUnit">` : `<input type="text" class="form-control bg-light" id="hrUnit" readonly tabindex="-1"><small class="text-muted">तुमच्या login प्रमाणे आपोआप</small>`}</div></div>
                                     <div class="col-md-4"><div class="mb-3"><label class="form-label fw-semibold">उपविभाग / Sub-Department</label>
                                         <div class="input-group">
                                             <select class="form-select" id="hrSubDept" onchange="this.dataset.subdeptTouched='1'"><option value="">-- निवडा / Select --</option></select>
@@ -17878,6 +17878,22 @@
                                     <div class="col-md-4"><div class="mb-3"><label class="form-label fw-semibold">IFSC कोड / IFSC Code</label><input type="text" class="form-control" id="hrIfsc"></div></div>
                                     <div class="col-md-4"><div class="mb-3"><label class="form-label fw-semibold">आधार क्रमांक / Aadhaar Number</label><input type="text" class="form-control" id="hrAadhaar" maxlength="12" inputmode="numeric" placeholder="१२ अंकी / 12 digits" oninput="this.value=this.value.replace(/[^0-9]/g,'').slice(0,12)"></div></div>
                                     <div class="col-md-4"><div class="mb-3"><label class="form-label fw-semibold">PAN / PAN</label><input type="text" class="form-control" id="hrPan"></div></div>
+                                    <div class="col-md-6"><div class="mb-3"><label class="form-label fw-semibold">आधार कार्ड फोटो / Aadhaar Card <small class="text-muted">(image, 100KB च्या आत)</small></label>
+                                        <div class="d-flex align-items-center gap-2">
+                                            <button class="btn btn-outline-primary btn-sm" type="button" onclick="document.getElementById('hrAadhaarFile').click()"><i class="fas fa-upload me-1"></i>अपलोड</button>
+                                            <input type="file" id="hrAadhaarFile" accept="image/*" style="display:none;" onchange="hrUploadEmpDoc('aadhaar', this)">
+                                            <span id="hrAadhaarDocMsg" class="small"></span>
+                                            <img id="hrAadhaarDocThumb" src="" alt="" style="display:none;height:56px;border:1px solid #ccc;border-radius:6px;cursor:pointer;" onclick="window.open(this.src,'_blank')">
+                                        </div>
+                                    </div></div>
+                                    <div class="col-md-6"><div class="mb-3"><label class="form-label fw-semibold">PAN कार्ड फोटो / PAN Card <small class="text-muted">(image, 100KB च्या आत)</small></label>
+                                        <div class="d-flex align-items-center gap-2">
+                                            <button class="btn btn-outline-primary btn-sm" type="button" onclick="document.getElementById('hrPanFile').click()"><i class="fas fa-upload me-1"></i>अपलोड</button>
+                                            <input type="file" id="hrPanFile" accept="image/*" style="display:none;" onchange="hrUploadEmpDoc('pan', this)">
+                                            <span id="hrPanDocMsg" class="small"></span>
+                                            <img id="hrPanDocThumb" src="" alt="" style="display:none;height:56px;border:1px solid #ccc;border-radius:6px;cursor:pointer;" onclick="window.open(this.src,'_blank')">
+                                        </div>
+                                    </div></div>
                                 </div>
                                 <div class="text-end">
                                     <button type="button" class="btn btn-success" onclick="hrSaveSalaryInfo()" style="background:linear-gradient(135deg,#11998e,#38ef7d);border:none;"><i class="fas fa-save"></i> माहिती जतन करा / Save</button>
@@ -18550,6 +18566,18 @@
             if(!e){ if(box) box.style.display='none'; return; }
             if(box) box.style.display='block';
             hrSetVal('hrUnit', e.unit_location || deptLabel(e.department));
+            // नोंदणीत भरलेली माहिती आपोआप — पगार रचना रिकामी असेल तर मूळ पगार = एकूण पगार
+            const _comps=[e.basic_salary,e.sal_hra,e.sal_ca,e.sal_ma,e.sal_ea].map(x=>Number(x)||0);
+            const _gross=Number(e.monthly_gross_salary)||0;
+            const _basicPrefill = (_gross>0 && _comps.every(x=>x===0)) ? _gross : (e.basic_salary||'');
+            // आधार / PAN कार्ड thumbnail
+            const _thumb=(imgId,msgId,path)=>{
+                const im=document.getElementById(imgId), ms=document.getElementById(msgId);
+                if(im){ if(path){ im.src=path; im.style.display='inline-block'; } else { im.src=''; im.style.display='none'; } }
+                if(ms){ ms.textContent = path ? 'अपलोड झाले ✓' : 'अद्याप अपलोड नाही'; ms.className = 'small ' + (path?'text-success':'text-muted'); }
+            };
+            _thumb('hrAadhaarDocThumb','hrAadhaarDocMsg', e.aadhaar_card_path||'');
+            _thumb('hrPanDocThumb','hrPanDocMsg', e.pan_card_path||'');
             const _sd=document.getElementById('hrSubDept'); if(_sd) _sd.dataset.subdeptTouched='0';
             hrLoadSubDeptOptions(e.department, 'hrSubDept', e.sub_department || '', false);
             hrLoadDesignationOptions(e.department, 'hrDesignation', e.designation || '');
@@ -18558,7 +18586,7 @@
             hrSetVal('hrDoj', e.date_of_joining);
             hrSetVal('hrDoe', e.date_of_leaving || (e.dob ? hrRetireFromDob(e.dob) : ''));
             hrSetVal('hrSalary', e.monthly_gross_salary);
-            hrSetVal('hrBasicSalary', e.basic_salary);
+            hrSetVal('hrBasicSalary', _basicPrefill);
             hrSetVal('hrSalHra', e.sal_hra);
             hrSetVal('hrSalCa', e.sal_ca);
             hrSetVal('hrSalMa', e.sal_ma);
@@ -18572,6 +18600,32 @@
             hrSetVal('hrAadhaar', e.aadhaar_number);
             hrSetVal('hrPan', e.pan);
             hrUpdatePayTotal();
+        };
+        window.hrUploadEmpDoc = function(docType, input){
+            const sel = document.getElementById('hrSalaryEmpSelect');
+            const id = sel && sel.value;
+            const file = input.files && input.files[0];
+            input.value='';
+            if(!id){ alert('प्रथम कर्मचारी निवडा'); return; }
+            if(!file) return;
+            if(file.size > 100*1024){ alert('फाइल 100KB पेक्षा लहान असावी. सध्याची: '+Math.round(file.size/1024)+'KB'); return; }
+            const fd = new FormData();
+            fd.append('doc_type', docType);
+            fd.append('file', file);
+            const msgId = docType==='aadhaar' ? 'hrAadhaarDocMsg' : 'hrPanDocMsg';
+            const imgId = docType==='aadhaar' ? 'hrAadhaarDocThumb' : 'hrPanDocThumb';
+            const ms=document.getElementById(msgId); if(ms){ ms.textContent='अपलोड होत आहे...'; ms.className='small text-primary'; }
+            fetch('/api/hr/employee/'+id+'/upload-doc',{method:'POST',body:fd})
+                .then(r=>r.json()).then(d=>{
+                    if(d.success){
+                        const im=document.getElementById(imgId); if(im){ im.src=d.path; im.style.display='inline-block'; }
+                        if(ms){ ms.textContent='अपलोड झाले ✓'; ms.className='small text-success'; }
+                        const row = HR_ROWS.find(x=>String(x.id)===String(id));
+                        if(row){ if(docType==='aadhaar') row.aadhaar_card_path=d.path; else row.pan_card_path=d.path; }
+                    } else {
+                        if(ms){ ms.textContent=d.error||'त्रुटी'; ms.className='small text-danger'; }
+                    }
+                }).catch(()=>{ if(ms){ ms.textContent='अपलोड करता आले नाही'; ms.className='small text-danger'; } });
         };
         window.hrUpdatePayTotal = function(){
             const v=id=>{ const el=document.getElementById(id); return el?(Number(el.value)||0):0; };
