@@ -17777,7 +17777,7 @@
                             <div class="hr-sec-head" style="display:flex;align-items:center;gap:8px;margin:6px 0 14px;padding:8px 12px;border-left:5px solid #11998e;background:#e7f7f4;border-radius:6px;"><i class="fas fa-briefcase" style="color:#11998e;"></i><strong style="color:#0c7268;">नोकरी माहिती / Employment Information</strong></div>
                             <div class="row">
                                 <div class="col-md-4"><div class="mb-3"><label class="form-label fw-semibold">युनिट / स्थान / Unit / Location</label>${isAdmin ? `<input type="text" class="form-control" id="hrCreUnit">` : `<input type="text" class="form-control bg-light" id="hrCreUnit" value="${esc(deptLabel(hrEffDept()))}" readonly tabindex="-1"><small class="text-muted">तुमच्या login प्रमाणे आपोआप</small>`}</div></div>
-                                <div class="col-md-4"><div class="mb-3"><label class="form-label fw-semibold">उपयुनिट / Sub Unit</label><select class="form-control" id="hrCreSubUnit"><option value="">निवडा / Select</option></select></div></div>
+                                <div class="col-md-4"><div class="mb-3"><label class="form-label fw-semibold">उपयुनिट / Sub Unit</label><div class="input-group"><select class="form-control" id="hrCreSubUnit"><option value="">निवडा / Select</option></select><button class="btn btn-outline-success" type="button" onclick="hrCreAddSubUnit()" title="नवीन उपयुनिट जोडा / Add"><i class="fas fa-plus"></i></button></div></div></div>
                                 <div class="col-md-4"><div class="mb-3"><label class="form-label fw-semibold">पदनाम / Designation</label><div class="input-group"><select class="form-control" id="hrCreDesignation"><option value="">निवडा / Select</option></select><button class="btn btn-outline-success" type="button" onclick="hrCreAddDesignation()" title="नवीन पदनाम जोडा / Add"><i class="fas fa-plus"></i></button></div></div></div>
                                 <div class="col-md-4"><div class="mb-3"><label class="form-label fw-semibold">नोकरीचा प्रकार / Employment Type</label><div class="input-group"><select class="form-control" id="hrCreEmpType"><option value="">निवडा / Select</option></select><button class="btn btn-outline-success" type="button" onclick="hrCreAddEmpType()" title="नवीन प्रकार जोडा / Add"><i class="fas fa-plus"></i></button></div></div></div>
                                 <div class="col-md-4"><div class="mb-3"><label class="form-label fw-semibold">रुजू दिनांक / Date of Joining (DOJ)</label><input type="date" class="form-control" id="hrCreDoj"></div></div>
@@ -18357,7 +18357,9 @@
         function hrRenderCustomInputs(fields){
             const box=document.getElementById('hrCustomFieldInputs');
             if(!box) return;
-            box.innerHTML = fields.map(f=>`<div class="col-md-4"><div class="mb-3"><label class="form-label">${esc(f.field_label)}</label><input type="text" class="form-control hr-custom-input" data-key="${esc(f.field_key)}"></div></div>`).join('');
+            // NKN/KKN Lone सारखी लोन fields विभागांच्या form मध्ये दाखवू नयेत — ती central HR (KKN Loan pane) कडे
+            const vis = window._hrIsAdmin ? fields : fields.filter(f=>!/(nkn|kkn)/i.test((f.field_label||'')+' '+(f.field_key||'')));
+            box.innerHTML = vis.map(f=>`<div class="col-md-4"><div class="mb-3"><label class="form-label">${esc(f.field_label)}</label><input type="text" class="form-control hr-custom-input" data-key="${esc(f.field_key)}"></div></div>`).join('');
         }
         function hrRenderCustomFieldList(fields){
             const box=document.getElementById('hrCustomFieldList');
@@ -18909,6 +18911,20 @@
                     et.innerHTML=h; if(cur) et.value=cur;
                 }).catch(()=>{});
             }
+        };
+        window.hrCreAddSubUnit = function(){
+            const dept = hrCreFormDept();
+            if(!dept){ alert('प्रथम विभाग निवडा'); return; }
+            const name=(prompt('नवीन उपयुनिट / New Sub Unit:')||'').trim();
+            if(!name) return;
+            fetch('/api/hr/add-sub-department',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({department_code:dept,sub_department_name:name})})
+                .then(r=>r.json()).then(d=>{
+                    if(d.success||/(आधीच)/.test(d.error||'')){
+                        hrLoadCreateFormOptions();
+                        setTimeout(function(){ const su=document.getElementById('hrCreSubUnit'); if(su){ su.value=name; } },600);
+                    }
+                    if(!d.success) alert(d.error||'त्रुटी');
+                }).catch(()=>alert('जोडता आले नाही'));
         };
         window.hrCreAddDesignation = function(){
             const dept = hrCreFormDept();
