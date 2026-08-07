@@ -4727,6 +4727,12 @@
                                                     <i class="fas fa-users-cog me-1"></i>मानव संसाधन
                                                 </button>
                                             </li>
+                                            <li class="nav-item" role="presentation">
+                                                <button class="nav-link" id="santha-hostel-students-tab" type="button" onclick="switchSanthaHostelTab('santha-hostel-students', this)"
+                                                        style="font-weight: 600; color: #495057; border: 1px solid #dee2e6; border-bottom: none;">
+                                                    <i class="fas fa-user-graduate me-1"></i>विद्यार्थी व्यवस्थापन
+                                                </button>
+                                            </li>
                                         </ul>
                                     </div>
                                 </div>
@@ -4817,6 +4823,11 @@
                                 </div>
                                     </div>
                                     <!-- End of Main Hostel Tab -->
+
+                                    <!-- विद्यार्थी व्यवस्थापन Tab (hostel residents synced from FeeDesk) -->
+                                    <div class="tab-pane fade" id="santha-hostel-students" role="tabpanel" style="display: none; min-height: 300px;">
+                                        <div id="hostelStuRoot"><div class="text-center text-muted p-5">लोड होत आहे...</div></div>
+                                    </div>
                                     
                                     <!-- Stock Management Tab for SANTHA Hostel - Full SCSHS Style -->
                                     <div class="tab-pane fade" id="santha-hostel-hr" role="tabpanel" style="display: none; min-height: 300px;">
@@ -41145,6 +41156,9 @@ Check browser console for detailed logs.`);
             if (tabId === 'santha-hostel-stock') {
                 loadHostelSubDeptsDropdown();
             }
+            if (tabId === 'santha-hostel-students') {
+                try { hostelStuInit(); } catch(e) { console.error(e); }
+            }
             if (tabId === 'santha-hostel-hr') {
                 window.HR_DEPT_OVERRIDE = 'VASTIGRUHA';
                 var _hrAdminRoot = document.getElementById('hrRootAdmin');
@@ -41154,6 +41168,220 @@ Check browser console for detailed logs.`);
                 // Leaving housing HR: drop the override so no other /api/hr call inherits VASTIGRUHA.
                 window.HR_DEPT_OVERRIDE = null;
             }
+        }
+
+        // ── SANTHA वसतीगृह — विद्यार्थी व्यवस्थापन tab ─────────────────────────
+        var _hstData = null;      // {hostels:[...], totals:{...}}
+        var _hstSection = 'overview';
+        function _hstEsc(s){ return String(s==null?'':s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+        function _hstMoney(n){ try { return Number(n||0).toLocaleString('en-IN'); } catch(e){ return n; } }
+
+        function hostelStuInit(force){
+            const root = document.getElementById('hostelStuRoot');
+            if (!root) return;
+            if (_hstData && !force) { hostelStuRender(); return; }
+            root.innerHTML = '<div class="text-center text-muted p-5"><i class="fas fa-spinner fa-spin me-2"></i>विद्यार्थी माहिती लोड होत आहे...</div>';
+            fetch('/api/santha/hostel-students')
+                .then(r=>r.json())
+                .then(d=>{
+                    if (!d.success) throw new Error(d.error||'error');
+                    _hstData = d;
+                    hostelStuRender();
+                })
+                .catch(e=>{ root.innerHTML = '<div class="alert alert-danger">माहिती लोड झाली नाही: '+_hstEsc(e.message)+'</div>'; });
+        }
+
+        function hostelStuRender(){
+            const root = document.getElementById('hostelStuRoot');
+            const d = _hstData; if (!root || !d) return;
+            const t = d.totals || {students:0,paid:0,remaining:0};
+            let cards = `
+            <div class="row g-3 mb-4">
+                <div class="col-6 col-md-3"><div class="text-center p-3" style="background:#e3f2fd;border-radius:10px;">
+                    <h3 class="text-primary mb-1">${t.students}</h3><small>एकूण विद्यार्थी</small></div></div>
+                <div class="col-6 col-md-3"><div class="text-center p-3" style="background:#ede7f6;border-radius:10px;">
+                    <h3 style="color:#5e35b1" class="mb-1">${(d.hostels||[]).length}</h3><small>वसतीगृह</small></div></div>
+                <div class="col-6 col-md-3"><div class="text-center p-3" style="background:#d4edda;border-radius:10px;">
+                    <h3 class="text-success mb-1">₹${_hstMoney(t.paid)}</h3><small>फी जमा</small></div></div>
+                <div class="col-6 col-md-3"><div class="text-center p-3" style="background:#f8d7da;border-radius:10px;">
+                    <h3 class="text-danger mb-1">₹${_hstMoney(t.remaining)}</h3><small>फी बाकी</small></div></div>
+            </div>`;
+            let side = '<div class="list-group" id="hstSideBar">';
+            side += `<button class="list-group-item list-group-item-action ${_hstSection==='overview'?'active':''}" onclick="hostelStuShow('overview')"><i class="fas fa-chart-pie me-2"></i>आढावा</button>`;
+            (d.hostels||[]).forEach((g,i)=>{
+                side += `<button class="list-group-item list-group-item-action d-flex justify-content-between align-items-center ${_hstSection==='h'+i?'active':''}" onclick="hostelStuShow('h${i}')">
+                    <span><i class="fas fa-home me-2"></i>${_hstEsc(g.name)}</span>
+                    <span class="badge bg-primary rounded-pill">${g.students.length}</span></button>`;
+            });
+            side += `<button class="list-group-item list-group-item-action ${_hstSection==='att'?'active':''}" onclick="hostelStuShow('att')"><i class="fas fa-clipboard-check me-2"></i>हजेरी</button>`;
+            side += '</div>';
+            root.innerHTML = cards + `
+            <div class="row">
+                <div class="col-md-3 mb-3">${side}
+                    <button class="btn btn-success w-100 mt-3" onclick="window.location='/api/santha/hostel-students/export'">
+                        <i class="fas fa-file-excel me-1"></i>सर्व Excel Export</button>
+                </div>
+                <div class="col-md-9"><div id="hstContent"></div></div>
+            </div>`;
+            hostelStuShow(_hstSection, true);
+        }
+
+        function hostelStuShow(sec, keep){
+            _hstSection = sec;
+            if (!keep) { hostelStuRender(); return; }
+            const box = document.getElementById('hstContent');
+            const d = _hstData; if (!box || !d) return;
+            if (sec === 'overview') {
+                let rows = (d.hostels||[]).map((g,i)=>`
+                    <tr style="cursor:pointer" onclick="hostelStuShow('h${i}')">
+                        <td>${i+1}</td><td><b>${_hstEsc(g.name)}</b></td>
+                        <td class="text-center">${g.students.length}</td>
+                        <td class="text-end text-success">₹${_hstMoney(g.paid)}</td>
+                        <td class="text-end text-danger">₹${_hstMoney(g.remaining)}</td></tr>`).join('');
+                box.innerHTML = `<div class="card"><div class="card-header bg-primary text-white"><i class="fas fa-chart-pie me-2"></i>वसतीगृहनिहाय आढावा</div>
+                    <div class="table-responsive"><table class="table table-hover mb-0">
+                    <thead class="table-light"><tr><th>क्र.</th><th>वसतीगृह</th><th class="text-center">विद्यार्थी</th><th class="text-end">फी जमा</th><th class="text-end">फी बाकी</th></tr></thead>
+                    <tbody>${rows || '<tr><td colspan="5" class="text-center text-muted p-4">अजून विद्यार्थी आलेले नाहीत — FeeDesk मधून sync झाल्यावर इथे दिसतील</td></tr>'}</tbody></table></div></div>`;
+                return;
+            }
+            if (sec === 'att') { hostelAttRender(); return; }
+            const idx = parseInt(sec.slice(1)); const g = (d.hostels||[])[idx];
+            if (!g) { box.innerHTML=''; return; }
+            const rows = g.students.map((s,i)=>`
+                <tr><td>${i+1}</td><td>${_hstEsc(s.name)}</td><td>${_hstEsc(s.student_class)}</td>
+                <td>${_hstEsc(s.division)}</td><td>${_hstEsc(s.mobile)}</td>
+                <td class="text-end text-success">₹${_hstMoney(s.fee_paid)}</td>
+                <td class="text-end ${s.fee_remaining>0?'text-danger fw-bold':'text-muted'}">₹${_hstMoney(s.fee_remaining)}</td></tr>`).join('');
+            box.innerHTML = `
+                <div class="card"><div class="card-header d-flex justify-content-between align-items-center bg-success text-white">
+                    <span><i class="fas fa-home me-2"></i>${_hstEsc(g.name)} — ${g.students.length} विद्यार्थी</span>
+                    <span>
+                        <button class="btn btn-sm btn-light me-1" onclick="hostelStuPrint(${idx})"><i class="fas fa-print me-1"></i>Print</button>
+                        <button class="btn btn-sm btn-light" onclick="window.location='/api/santha/hostel-students/export?hostel='+encodeURIComponent(_hstData.hostels[${idx}].name)"><i class="fas fa-file-excel me-1 text-success"></i>Excel</button>
+                    </span></div>
+                <div class="p-2"><input class="form-control" placeholder="🔍 नाव / वर्ग / मोबाईल शोधा..." oninput="hostelStuFilter(this.value)"></div>
+                <div class="table-responsive" id="hstTableWrap"><table class="table table-striped table-hover mb-0" id="hstTable">
+                    <thead class="table-light"><tr><th>क्र.</th><th>विद्यार्थ्याचे नाव</th><th>वर्ग</th><th>तुकडी</th><th>मोबाईल</th><th class="text-end">फी जमा</th><th class="text-end">फी बाकी</th></tr></thead>
+                    <tbody>${rows}</tbody></table></div>
+                <div class="p-2 text-end text-muted">एकूण: फी जमा <b class="text-success">₹${_hstMoney(g.paid)}</b> &nbsp;|&nbsp; फी बाकी <b class="text-danger">₹${_hstMoney(g.remaining)}</b></div></div>`;
+        }
+
+        function hostelStuFilter(q){
+            q = (q||'').trim().toLowerCase();
+            document.querySelectorAll('#hstTable tbody tr').forEach(tr=>{
+                tr.style.display = (!q || tr.textContent.toLowerCase().includes(q)) ? '' : 'none';
+            });
+        }
+
+        function hostelStuPrint(idx){
+            const g = _hstData && _hstData.hostels[idx]; if (!g) return;
+            const rows = g.students.map((s,i)=>`<tr><td>${i+1}</td><td>${_hstEsc(s.name)}</td><td>${_hstEsc(s.student_class)}</td><td>${_hstEsc(s.division)}</td><td>${_hstEsc(s.mobile)}</td><td style="text-align:right">${_hstMoney(s.fee_paid)}</td><td style="text-align:right">${_hstMoney(s.fee_remaining)}</td></tr>`).join('');
+            const w = window.open('', '_blank');
+            w.document.write(`<html><head><title>${_hstEsc(g.name)}</title><style>
+                body{font-family:sans-serif;margin:20px} h3{text-align:center;margin-bottom:4px}
+                table{width:100%;border-collapse:collapse;font-size:13px} th,td{border:1px solid #444;padding:4px 6px}
+                th{background:#eee}</style></head><body>
+                <h3>${_hstEsc(g.name)} — विद्यार्थी यादी</h3>
+                <p style="text-align:center">एकूण विद्यार्थी: ${g.students.length} | फी जमा: ₹${_hstMoney(g.paid)} | फी बाकी: ₹${_hstMoney(g.remaining)} | दिनांक: ${new Date().toLocaleDateString('en-IN')}</p>
+                <table><thead><tr><th>क्र.</th><th>विद्यार्थ्याचे नाव</th><th>वर्ग</th><th>तुकडी</th><th>मोबाईल</th><th>फी जमा</th><th>फी बाकी</th></tr></thead>
+                <tbody>${rows}</tbody></table></body></html>`);
+            w.document.close(); w.focus(); w.print();
+        }
+
+        // ── हजेरी (attendance) ────────────────────────────────────────────────
+        var _hstAttDate = null, _hstAttHostelIdx = 0, _hstAttMarks = {};
+        function hostelAttRender(){
+            const box = document.getElementById('hstContent');
+            const d = _hstData; if (!box || !d) return;
+            if (!(d.hostels||[]).length) { box.innerHTML = '<div class="alert alert-info">अजून विद्यार्थी नाहीत.</div>'; return; }
+            if (!_hstAttDate) _hstAttDate = new Date().toISOString().slice(0,10);
+            const opts = d.hostels.map((g,i)=>`<option value="${i}" ${i===_hstAttHostelIdx?'selected':''}>${_hstEsc(g.name)}</option>`).join('');
+            box.innerHTML = `
+                <div class="card"><div class="card-header bg-info text-white"><i class="fas fa-clipboard-check me-2"></i>वसतीगृह हजेरी</div>
+                <div class="p-3">
+                    <div class="row g-2 mb-3">
+                        <div class="col-md-5"><label class="form-label mb-1">वसतीगृह</label>
+                            <select class="form-select" id="hstAttHostel" onchange="_hstAttHostelIdx=parseInt(this.value);hostelAttLoad()">${opts}</select></div>
+                        <div class="col-md-4"><label class="form-label mb-1">दिनांक</label>
+                            <input type="date" class="form-control" id="hstAttDate" value="${_hstAttDate}" onchange="_hstAttDate=this.value;hostelAttLoad()"></div>
+                        <div class="col-md-3 d-flex align-items-end">
+                            <button class="btn btn-primary w-100" onclick="hostelAttSave()"><i class="fas fa-save me-1"></i>हजेरी जतन करा</button></div>
+                    </div>
+                    <div id="hstAttList" class="text-center text-muted p-3">लोड होत आहे...</div>
+                </div></div>`;
+            hostelAttLoad();
+        }
+
+        function hostelAttLoad(){
+            const list = document.getElementById('hstAttList'); if (!list) return;
+            list.innerHTML = '<div class="text-center text-muted p-3"><i class="fas fa-spinner fa-spin me-2"></i>लोड होत आहे...</div>';
+            fetch('/api/santha/hostel-attendance?date='+encodeURIComponent(_hstAttDate))
+                .then(r=>r.json())
+                .then(d=>{
+                    if (!d.success) throw new Error(d.error||'error');
+                    _hstAttMarks = d.statuses || {};
+                    const mc = d.month_counts || {};
+                    const g = _hstData.hostels[_hstAttHostelIdx];
+                    if (!g) { list.innerHTML=''; return; }
+                    const rows = g.students.map((s,i)=>{
+                        const st = _hstAttMarks[String(s.id)] || '';
+                        const m = mc[String(s.id)] || {present:0,absent:0};
+                        return `<tr>
+                            <td>${i+1}</td><td>${_hstEsc(s.name)}</td><td>${_hstEsc(s.student_class)} ${_hstEsc(s.division)}</td>
+                            <td class="text-center">
+                                <div class="btn-group btn-group-sm" role="group">
+                                    <button type="button" class="btn ${st==='present'?'btn-success':'btn-outline-success'}" onclick="hostelAttMark(${s.id},'present',this)">उपस्थित</button>
+                                    <button type="button" class="btn ${st==='absent'?'btn-danger':'btn-outline-danger'}" onclick="hostelAttMark(${s.id},'absent',this)">गैरहजर</button>
+                                </div></td>
+                            <td class="text-center text-muted small">या महिन्यात: <span class="text-success">${m.present}</span>/<span class="text-danger">${m.absent}</span></td></tr>`;
+                    }).join('');
+                    list.innerHTML = `<div class="d-flex justify-content-between mb-2">
+                        <button class="btn btn-sm btn-outline-success" onclick="hostelAttAll('present')">सर्व उपस्थित</button>
+                        <span class="text-muted small">बटण पुन्हा दाबल्यास खूण निघते</span></div>
+                        <div class="table-responsive"><table class="table table-sm table-striped mb-0">
+                        <thead class="table-light"><tr><th>क्र.</th><th>नाव</th><th>वर्ग</th><th class="text-center">हजेरी</th><th class="text-center">उपस्थित/गैरहजर</th></tr></thead>
+                        <tbody id="hstAttBody">${rows}</tbody></table></div>
+                        <div class="text-end mt-3"><button class="btn btn-primary" onclick="hostelAttSave()"><i class="fas fa-save me-1"></i>हजेरी जतन करा</button></div>`;
+                })
+                .catch(e=>{ list.innerHTML = '<div class="alert alert-danger">'+_hstEsc(e.message)+'</div>'; });
+        }
+
+        function hostelAttMark(id, status, btn){
+            const cur = _hstAttMarks[String(id)] || '';
+            _hstAttMarks[String(id)] = (cur === status) ? '' : status;   // toggle off on second click
+            const grp = btn.closest('.btn-group');
+            const now = _hstAttMarks[String(id)];
+            grp.children[0].className = 'btn ' + (now==='present'?'btn-success':'btn-outline-success');
+            grp.children[1].className = 'btn ' + (now==='absent'?'btn-danger':'btn-outline-danger');
+        }
+
+        function hostelAttAll(status){
+            const g = _hstData.hostels[_hstAttHostelIdx]; if (!g) return;
+            g.students.forEach(s=>{ _hstAttMarks[String(s.id)] = status; });
+            hostelAttReloadButtons();
+        }
+
+        function hostelAttReloadButtons(){
+            const g = _hstData.hostels[_hstAttHostelIdx]; if (!g) return;
+            const body = document.getElementById('hstAttBody'); if (!body) return;
+            Array.from(body.querySelectorAll('.btn-group')).forEach((grp,i)=>{
+                const s = g.students[i]; if (!s) return;
+                const now = _hstAttMarks[String(s.id)] || '';
+                grp.children[0].className = 'btn ' + (now==='present'?'btn-success':'btn-outline-success');
+                grp.children[1].className = 'btn ' + (now==='absent'?'btn-danger':'btn-outline-danger');
+            });
+        }
+
+        function hostelAttSave(){
+            const g = _hstData.hostels[_hstAttHostelIdx]; if (!g) return;
+            const marks = g.students.map(s=>({ id: s.id, status: _hstAttMarks[String(s.id)] || '' }));
+            fetch('/api/santha/hostel-attendance', {
+                method: 'POST', headers: {'Content-Type':'application/json'},
+                body: JSON.stringify({ date: _hstAttDate, marks: marks })
+            }).then(r=>r.json()).then(d=>{
+                if (d.success) { alert('✅ हजेरी जतन झाली'); hostelAttLoad(); }
+                else { alert('❌ ' + (d.error||'हजेरी जतन झाली नाही')); }
+            }).catch(e=>alert('❌ ' + e.message));
         }
         
         // Upload Hostel Stock File (Full SCSHS-style)

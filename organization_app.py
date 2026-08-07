@@ -1110,6 +1110,17 @@ class HostelStudent(db.Model):
     created_at       = db.Column(db.DateTime, default=datetime.utcnow)
 
 
+class HostelAttendance(db.Model):
+    """वसतीगृह विद्यार्थी हजेरी — daily present/absent per HostelStudent."""
+    __tablename__ = 'hostel_attendance'
+    id         = db.Column(db.Integer, primary_key=True)
+    student_id = db.Column(db.Integer, nullable=False)  # hostel_students.id
+    date       = db.Column(db.String(10), nullable=False)  # YYYY-MM-DD
+    status     = db.Column(db.String(10), nullable=False)  # present | absent
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    __table_args__ = (db.UniqueConstraint('student_id', 'date', name='uq_hostel_att'),)
+
+
 def _normalize_hostel_name(raw):
     """Map FeeDesk hostel labels (spelling varies) to the 3 canonical buckets."""
     t = (raw or '').strip()
@@ -20482,6 +20493,161 @@ def santha_hostel_dashboard():
         'hostels': len(hostels),
     }
     return render_template('hostel_dashboard.html', hostels=hostels, totals=totals)
+
+
+# ── SANTHA वसतीगृह — विद्यार्थी व्यवस्थापन (dashboard tab) APIs ────────────────
+def _santha_hostel_authorized():
+    return session.get('logged_in_department') in ('SANTHA', 'ADMIN', 'MASTER_ADMIN')
+
+
+def _hostel_money(v):
+    try:
+        return float(str(v).replace(',', '').strip() or 0)
+    except Exception:
+        return 0.0
+
+
+def _santha_hostel_groups():
+    """HostelStudent rows grouped by canonical hostel, with fee totals."""
+    order = ['सरदार वसतीगृह', 'समर्थ वसतीगृह', 'अनुसया मुलींचे वसतीगृह']
+    groups = {h: {'name': h, 'students': [], 'paid': 0.0, 'remaining': 0.0} for h in order}
+    other = {'name': 'इतर वसतीगृह', 'students': [], 'paid': 0.0, 'remaining': 0.0}
+    rows = HostelStudent.query.order_by(
+        HostelStudent.hostel_name, HostelStudent.student_class,
+        HostelStudent.division, HostelStudent.name).all()
+    for r in rows:
+        g = groups.get(_normalize_hostel_name(r.hostel_name), other)
+        p, rem = _hostel_money(r.fee_paid), _hostel_money(r.fee_remaining)
+        g['paid'] += p
+        g['remaining'] += rem
+        g['students'].append({
+            'id': r.id, 'name': r.name, 'student_class': r.student_class or '',
+            'division': r.division or '', 'mobile': r.mobile or '',
+            'caste': r.caste or '', 'admission_number': r.admission_number or '',
+            'department': r.department or '',
+            'fee_paid': p, 'fee_remaining': rem,
+        })
+    return [g for g in (list(groups.values()) + [other]) if g['students']]
+
+
+@app.route('/api/santha/hostel-students')
+def api_santha_hostel_students():
+    """Hostel-wise resident list + fee totals for the SANTHA विद्यार्थी व्यवस्थापन tab."""
+    if not _santha_hostel_authorized():
+        return jsonify({'success': False, 'error': 'unauthorized'}), 403
+    try:
+        hostels = _santha_hostel_groups()
+        totals = {
+            'students': sum(len(g['students']) for g in hostels),
+            'paid': sum(g['paid'] for g in hostels),
+            'remaining': sum(g['remaining'] for g in hostels),
+            'hostels': len(hostels),
+        }
+        return jsonify({'success': True, 'hostels': hostels, 'totals': totals})
+    except Exception as e:
+        print(f"Hostel students API error: {e}")
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+@app.route('/api/santha/hostel-students/export')
+def api_santha_hostel_students_export():
+    """Excel export — all hostels or one (?hostel=<name>)."""
+    if not _santha_hostel_authorized():
+        return jsonify({'success': False, 'error': 'unauthorized'}), 403
+    try:
+        from openpyxl import Workbook
+        from openpyxl.styles import Font, PatternFill
+        from io import BytesIO
+        want = (request.args.get('hostel') or '').strip()
+        hostels = _santha_hostel_groups()
+        if want:
+            hostels = [g for g in hostels if g['name'] == want]
+        wb = Workbook()
+        ws = wb.active
+        ws.title = 'वसतीगृह विद्यार्थी'
+        headers = ['अ.क्र.', 'वसतीगृह', 'विद्यार्थ्याचे नाव', 'वर्ग', 'तुकडी',
+                   'प्रवेश क्र.', 'मोबाईल', 'फी जमा', 'फी बाकी']
+        ws.append(headers)
+        hfill = PatternFill('solid', fgColor='2E7D32')
+        for c in ws[1]:
+            c.font = Font(bold=True, color='FFFFFF')
+            c.fill = hfill
+        i = 0
+        for g in hostels:
+            for s in g['students']:
+                i += 1
+                ws.append([i, g['name'], s['name'], s['student_class'], s['division'],
+                           s['admission_number'], s['mobile'], s['fee_paid'], s['fee_remaining']])
+        for col, w in zip('ABCDEFGHI', [7, 26, 32, 10, 10, 14, 14, 12, 12]):
+            ws.column_dimensions[col].width = w
+        buf = BytesIO()
+        wb.save(buf)
+        buf.seek(0)
+        fname = f"hostel_students_{datetime.now().strftime('%Y%m%d')}.xlsx"
+        return send_file(buf, as_attachment=True, download_name=fname,
+                         mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+    except Exception as e:
+        print(f"Hostel export error: {e}")
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+@app.route('/api/santha/hostel-attendance', methods=['GET', 'POST'])
+def api_santha_hostel_attendance():
+    """GET ?date=YYYY-MM-DD → {statuses:{student_id:status}, month_counts:{id:{present,absent}}}
+    POST {date, marks:[{id,status(present|absent|'')}]} — upsert/delete daily marks."""
+    if not _santha_hostel_authorized():
+        return jsonify({'success': False, 'error': 'unauthorized'}), 403
+    try:
+        import re as _re
+        if request.method == 'GET':
+            date = (request.args.get('date') or '').strip()
+            if not _re.fullmatch(r'\d{4}-\d{2}-\d{2}', date):
+                return jsonify({'success': False, 'error': 'अवैध दिनांक'}), 400
+            statuses = {str(a.student_id): a.status
+                        for a in HostelAttendance.query.filter_by(date=date).all()}
+            month = date[:7]
+            month_counts = {}
+            for a in HostelAttendance.query.filter(HostelAttendance.date.like(month + '-%')).all():
+                d = month_counts.setdefault(str(a.student_id), {'present': 0, 'absent': 0})
+                if a.status in d:
+                    d[a.status] += 1
+            return jsonify({'success': True, 'statuses': statuses, 'month_counts': month_counts})
+        data = request.get_json(silent=True) or {}
+        date = str(data.get('date') or '').strip()
+        if not _re.fullmatch(r'\d{4}-\d{2}-\d{2}', date):
+            return jsonify({'success': False, 'error': 'अवैध दिनांक'}), 400
+        marks = data.get('marks') or []
+        if not isinstance(marks, list):
+            return jsonify({'success': False, 'error': 'अवैध data'}), 400
+        valid_ids = {r.id for r in HostelStudent.query.with_entities(HostelStudent.id).all()}
+        saved = 0
+        for m in marks:
+            try:
+                sid = int(m.get('id'))
+            except Exception:
+                continue
+            if sid not in valid_ids:
+                continue
+            status = str(m.get('status') or '').strip()
+            rec = HostelAttendance.query.filter_by(student_id=sid, date=date).first()
+            if status not in ('present', 'absent'):
+                if rec:
+                    db.session.delete(rec)
+                    saved += 1
+                continue
+            if rec:
+                if rec.status != status:
+                    rec.status = status
+                    saved += 1
+            else:
+                db.session.add(HostelAttendance(student_id=sid, date=date, status=status))
+                saved += 1
+        db.session.commit()
+        return jsonify({'success': True, 'saved': saved})
+    except Exception as e:
+        db.session.rollback()
+        print(f"Hostel attendance error: {e}")
+        return jsonify({'success': False, 'error': str(e)}), 500
 
 
 # ── KVK (कृषी विज्ञान केंद्र) — Units + Sell billing APIs ─────────────────────
