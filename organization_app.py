@@ -21277,6 +21277,71 @@ def _kvk_prod_batch_no():
     return f'{pref}{n:03d}'
 
 
+def _kvk_qty_num(qty_txt):
+    """'10', '10 किलो', '2.5kg' सारख्या मजकुरातून संख्या काढा."""
+    import re as _re
+    m = _re.findall(r'[\d.]+', str(qty_txt or ''))
+    try:
+        return float(m[0]) if m else 0.0
+    except Exception:
+        return 0.0
+
+
+def _kvk_bill_store_deduct(bill, items):
+    """बिल जतन झाल्यावर स्टोअरमधील तयार (finished) स्टॉकमधून विक्री केलेले प्रमाण वजा करा.
+
+    स्टोअरमध्ये ते उत्पादन नसेल तर बिल अडवत नाही — जेवढे शिल्लक आहे तेवढेच वजा होते.
+    प्रत्येक वजावटीची OUT नोंद reference_no = बिल कोडसह होते (बिल रद्द झाल्यास परत जोडण्यासाठी).
+    """
+    ref = (bill.bill_code or f'BILL-{bill.bill_no}')[:80]
+    changed = False
+    for it in items:
+        name = str(it.get('product') or '').strip()
+        qn = _kvk_qty_num(it.get('qty'))
+        if not name or qn <= 0:
+            continue
+        item = KvkStoreItem.query.filter_by(item_type='finished', name=name).with_for_update().first()
+        if not item or (item.qty or 0) <= 0:
+            continue
+        deduct = min(qn, item.qty or 0)
+        item.qty = round((item.qty or 0) - deduct, 2)
+        db.session.add(KvkStoreMovement(
+            move_date=datetime.now().strftime('%Y-%m-%d'),
+            item_type='finished', item_name=name, unit=(item.unit or '')[:30],
+            qty=deduct, direction='OUT', from_to='विक्री बिल (Input Shop)',
+            reference_no=ref, recorded_by='Input Shop विक्री'))
+        changed = True
+    if changed:
+        db.session.commit()
+
+
+def _kvk_bill_store_restore(bill):
+    """बिल रद्द झाल्यावर त्या बिलामुळे वजा झालेला स्टॉक परत जोडा (IN नोंदीसह)."""
+    ref = (bill.bill_code or f'BILL-{bill.bill_no}')[:80]
+    # lock the OUT rows first so concurrent deletes serialize here
+    outs = (KvkStoreMovement.query.filter_by(direction='OUT', reference_no=ref,
+                                             recorded_by='Input Shop विक्री')
+            .with_for_update().all())
+    if not outs:
+        return
+    # idempotency: if reversal IN entries already exist for this bill, skip
+    already = KvkStoreMovement.query.filter_by(direction='IN', reference_no=ref,
+                                               from_to='बिल रद्द — स्टॉक परत').count()
+    if already:
+        return
+    for mv in outs:
+        item = KvkStoreItem.query.filter_by(item_type=mv.item_type, name=mv.item_name).with_for_update().first()
+        if not item:
+            item = KvkStoreItem(item_type=mv.item_type, name=mv.item_name, unit=mv.unit or '')
+            db.session.add(item)
+        item.qty = round((item.qty or 0) + (mv.qty or 0), 2)
+        db.session.add(KvkStoreMovement(
+            move_date=datetime.now().strftime('%Y-%m-%d'),
+            item_type=mv.item_type, item_name=mv.item_name, unit=mv.unit or '',
+            qty=mv.qty or 0, direction='IN', from_to='बिल रद्द — स्टॉक परत',
+            reference_no=ref, recorded_by='Input Shop विक्री'))
+
+
 def _kvk_prod_sales(product_name):
     """Sales summary for a product from KVK Sell bills (qty + amount)."""
     qty = 0.0
@@ -21289,8 +21354,8 @@ def _kvk_prod_sales(product_name):
                 continue
             for it in items:
                 if str(it.get('product', '')).strip() == product_name:
+                    qty += _kvk_qty_num(it.get('qty'))
                     try:
-                        qty += float(it.get('qty') or 0)
                         amt += float(it.get('total') or 0)
                     except Exception:
                         pass
@@ -21910,6 +21975,11 @@ def kvk_bills():
                 bill = None
         if bill is None:
             return jsonify({'success': False, 'message': 'बिल क्रमांक देताना त्रुटी — पुन्हा प्रयत्न करा'}), 500
+        try:
+            _kvk_bill_store_deduct(bill, _items)
+        except Exception as e:
+            db.session.rollback()
+            print(f'KVK bill store deduct error: {e}')
         return jsonify({'success': True, 'message': f'बिल क्र. {bill.bill_no} तयार झाले',
                         'bill': _kvk_bill_dict(bill)})
     bills = KvkBill.query.order_by(KvkBill.bill_no.desc()).all()
@@ -21928,6 +21998,10 @@ def kvk_bill_modify(bill_id):
     if not b:
         return jsonify({'success': False, 'message': 'बिल सापडले नाही'}), 404
     if request.method == 'DELETE':
+        try:
+            _kvk_bill_store_restore(b)
+        except Exception as e:
+            print(f'KVK bill store restore error: {e}')
         db.session.delete(b)
         db.session.commit()
         return jsonify({'success': True, 'message': f'बिल क्र. {b.bill_no} काढून टाकले'})
