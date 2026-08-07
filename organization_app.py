@@ -1360,6 +1360,9 @@ class KvkBill(db.Model):
     state         = db.Column(db.String(100))
     extra_json    = db.Column(db.Text)          # {custom field label: value}
     created_at    = db.Column(db.DateTime, default=datetime.utcnow)
+    # उधारी (Credit) वसुली — Credit बिलाचे पैसे नंतर मिळाल्यावर नोंद
+    credit_settled_mode = db.Column(db.String(20))   # Cash / Online (वसुली कशी झाली)
+    credit_settled_at   = db.Column(db.DateTime)     # वसुलीची तारीख
 
 
 class KvkProdUnitCred(db.Model):
@@ -1643,7 +1646,9 @@ def _run_startup_db_setup():
             with db.engine.connect() as _conn:
                 _conn.execute(_text("ALTER TABLE kvk_units ADD COLUMN IF NOT EXISTS code VARCHAR(20)"))
                 for _c, _t in (('bank_name', 'VARCHAR(200)'), ('bill_code', 'VARCHAR(60)'),
-                               ('state', 'VARCHAR(100)'), ('extra_json', 'TEXT')):
+                               ('state', 'VARCHAR(100)'), ('extra_json', 'TEXT'),
+                               ('credit_settled_mode', 'VARCHAR(20)'),
+                               ('credit_settled_at', 'TIMESTAMP')):
                     _conn.execute(_text(f"ALTER TABLE kvk_bills ADD COLUMN IF NOT EXISTS {_c} {_t}"))
                 _conn.commit()
             print("✅ KVK billing v2 columns ensured")
@@ -21245,7 +21250,9 @@ def _kvk_bill_dict(b):
             'total_words': b.total_words or '', 'payment_mode': b.payment_mode or 'Cash',
             'utr_no': b.utr_no or '', 'cheque_no': b.cheque_no or '',
             'bank_name': b.bank_name or '', 'bank_qr': bank_qr, 'extra': extra,
-            'date': b.created_at.strftime('%d/%m/%Y') if b.created_at else ''}
+            'date': b.created_at.strftime('%d/%m/%Y') if b.created_at else '',
+            'credit_settled_mode': b.credit_settled_mode or '',
+            'credit_settled_date': b.credit_settled_at.strftime('%d/%m/%Y') if b.credit_settled_at else ''}
 
 
 # ── KVK UNITs उत्पादन व्यवस्थापन इनपुट शीट (Demo / Farm / Tejaswini Garment) ──
@@ -21895,6 +21902,39 @@ def kvk_bill_modify(bill_id):
     b.bill_code = _kvk_bill_code(b.bill_no, _json.loads(p['items_json']))
     db.session.commit()
     return jsonify({'success': True, 'message': f'बिल क्र. {b.bill_no} अपडेट झाले',
+                    'bill': _kvk_bill_dict(b)})
+
+
+@app.route('/api/kvk/bills/<int:bill_id>/settle-credit', methods=['POST'])
+def kvk_bill_settle_credit(bill_id):
+    """उधारी वसुली — Credit बिलाचे पैसे नंतर मिळाल्यावर Cash/Online नोंद.
+    payment_mode बदलतो (त्यामुळे सर्व अहवाल आपोआप अपडेट), वसुलीची तारीख व मूळ
+    उधारी असल्याची खूण credit_settled_* मध्ये राहते."""
+    if not _kvk_authorized():
+        return jsonify({'success': False, 'message': 'अनधिकृत प्रवेश'}), 403
+    g = _kvk_tab_guard('kvk-sell-vikri')
+    if g:
+        return g
+    b = db.session.get(KvkBill, bill_id)
+    if not b:
+        return jsonify({'success': False, 'message': 'बिल सापडले नाही'}), 404
+    if (b.payment_mode or '') != 'Credit':
+        return jsonify({'success': False, 'message': f'बिल क्र. {b.bill_no} उधारीवर नाही (सध्या: {b.payment_mode})'}), 400
+    data = request.get_json(silent=True) or {}
+    mode = (data.get('mode') or '').strip()
+    if mode not in ('Cash', 'Online'):
+        return jsonify({'success': False, 'message': 'वसुली प्रकार निवडा — Cash किंवा Online'}), 400
+    b.payment_mode = mode
+    b.credit_settled_mode = mode
+    b.credit_settled_at = datetime.utcnow()
+    if mode == 'Online':
+        if (data.get('bank_name') or '').strip():
+            b.bank_name = data.get('bank_name').strip()
+        if (data.get('utr_no') or '').strip():
+            b.utr_no = data.get('utr_no').strip()
+    db.session.commit()
+    return jsonify({'success': True,
+                    'message': f'बिल क्र. {b.bill_no} ची उधारी वसूल झाली ({mode})',
                     'bill': _kvk_bill_dict(b)})
 
 

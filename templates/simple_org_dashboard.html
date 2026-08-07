@@ -2503,6 +2503,28 @@
                                         </div>
                                     </div>
 
+                                    <!-- उधारी वसुली (Credit Recovery) -->
+                                    <div class="card mt-3 shadow-sm">
+                                        <div class="card-header text-white" style="background:linear-gradient(135deg,#fd7e14,#dc3545)">
+                                            <h6 class="mb-0"><i class="fas fa-hand-holding-usd me-2"></i>उधारी वसुली (Credit Recovery)</h6>
+                                        </div>
+                                        <div class="card-body">
+                                            <div class="row g-2 align-items-end mb-2">
+                                                <div class="col-md-6">
+                                                    <label class="form-label mb-1">बिल क्रमांक / ग्राहकाचे नाव / मोबाईल</label>
+                                                    <input class="form-control" id="kvkCreditSearch" placeholder="उदा. KVK-BIO-0009 किंवा 9 किंवा नाव" onkeydown="if(event.key==='Enter')kvkCreditFind()">
+                                                </div>
+                                                <div class="col-md-3">
+                                                    <button class="btn btn-warning w-100" onclick="kvkCreditFind()"><i class="fas fa-search me-1"></i>उधारी बिले शोधा</button>
+                                                </div>
+                                                <div class="col-md-3">
+                                                    <button class="btn btn-outline-warning w-100" onclick="document.getElementById('kvkCreditSearch').value='';kvkCreditFind()"><i class="fas fa-list me-1"></i>सर्व उधारी बिले</button>
+                                                </div>
+                                            </div>
+                                            <div id="kvkCreditResults" class="table-responsive"><div class="text-muted small">बिल क्रमांक टाकून शोधा किंवा "सर्व उधारी बिले" दाबा</div></div>
+                                        </div>
+                                    </div>
+
                                 </div>
 
                                 <!-- अहवाल sub-tab -->
@@ -3366,6 +3388,60 @@
                     }
                 }
 
+                // ── उधारी वसुली (Credit Recovery) ──
+                function kvkCreditFind() {
+                    var q = (document.getElementById('kvkCreditSearch').value || '').trim().toLowerCase();
+                    var box = document.getElementById('kvkCreditResults');
+                    box.innerHTML = '<div class="text-muted"><i class="fas fa-spinner fa-spin me-1"></i>शोधत आहे...</div>';
+                    fetch('/api/kvk/bills').then(function(r){ return r.json(); }).then(function(d){
+                        if (!d.success) { box.innerHTML = '<div class="text-danger">' + kvkEsc(d.message || 'त्रुटी') + '</div>'; return; }
+                        kvkBillsCache = d.bills || [];
+                        var credits = kvkBillsCache.filter(function(b){ return b.payment_mode === 'Credit'; });
+                        if (q) {
+                            credits = credits.filter(function(b){
+                                return String(b.bill_no) === q ||
+                                    (b.bill_code || '').toLowerCase().indexOf(q) !== -1 ||
+                                    (b.customer_name || '').toLowerCase().indexOf(q) !== -1 ||
+                                    (b.mobile || '').indexOf(q) !== -1;
+                            });
+                        }
+                        if (!credits.length) { box.innerHTML = '<div class="alert alert-success mb-0"><i class="fas fa-check-circle me-1"></i>उधारी बिल सापडले नाही' + (q ? ' — शोध: ' + kvkEsc(q) : ' (सर्व वसूल!)') + '</div>'; return; }
+                        var bankOpts = '<option value="">-- बँक निवडा --</option>' + (kvkBanks || []).map(function(bk){ return '<option>' + kvkEsc(bk.name) + '</option>'; }).join('');
+                        var html = '<table class="table table-sm table-bordered align-middle mb-0"><thead class="table-warning"><tr>' +
+                            '<th>बिल क्र.</th><th>दिनांक</th><th>ग्राहक</th><th>मोबाईल</th><th class="text-end">रक्कम (₹)</th><th style="min-width:340px">वसुली नोंद</th></tr></thead><tbody>';
+                        credits.forEach(function(b){
+                            html += '<tr><td><b>' + kvkEsc(b.bill_code || b.bill_no) + '</b></td><td>' + kvkEsc(b.date) + '</td><td>' + kvkEsc(b.customer_name) + '</td><td>' + kvkEsc(b.mobile) + '</td>' +
+                                '<td class="text-end text-danger fw-bold">' + (b.total || 0) + '</td>' +
+                                '<td><div class="d-flex gap-1 flex-wrap align-items-center">' +
+                                '<select class="form-select form-select-sm" style="width:auto" id="kvkCrMode' + b.id + '" onchange="document.getElementById(\'kvkCrOnline' + b.id + '\').style.display=this.value===\'Online\'?\'flex\':\'none\'">' +
+                                '<option value="Cash">रोख (Cash)</option><option value="Online">Online</option></select>' +
+                                '<span id="kvkCrOnline' + b.id + '" style="display:none" class="d-flex gap-1">' +
+                                '<select class="form-select form-select-sm" style="width:auto" id="kvkCrBank' + b.id + '">' + bankOpts + '</select>' +
+                                '<input class="form-control form-control-sm" style="width:120px" id="kvkCrUtr' + b.id + '" placeholder="UTR क्र."></span>' +
+                                '<button class="btn btn-sm btn-success" onclick="kvkCreditSettle(' + b.id + ')"><i class="fas fa-check me-1"></i>पैसे मिळाले</button>' +
+                                '</div></td></tr>';
+                        });
+                        box.innerHTML = html + '</tbody></table>';
+                    }).catch(function(){ box.innerHTML = '<div class="text-danger">यादी लोड झाली नाही</div>'; });
+                }
+
+                function kvkCreditSettle(id) {
+                    var mode = document.getElementById('kvkCrMode' + id).value;
+                    var payload = { mode: mode };
+                    if (mode === 'Online') {
+                        payload.bank_name = (document.getElementById('kvkCrBank' + id).value || '').trim();
+                        payload.utr_no = (document.getElementById('kvkCrUtr' + id).value || '').trim();
+                    }
+                    if (!confirm('या बिलाची उधारी ' + (mode === 'Cash' ? 'रोख' : 'Online') + ' वसूल झाली — नोंद करायची?')) return;
+                    fetch('/api/kvk/bills/' + id + '/settle-credit', {
+                        method: 'POST', headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    }).then(function(r){ return r.json(); }).then(function(d){
+                        alert(d.message || (d.success ? 'नोंद झाली' : 'त्रुटी'));
+                        if (d.success) { kvkCreditFind(); kvkLoadBills(); }
+                    }).catch(function(){ alert('नोंद झाली नाही — पुन्हा प्रयत्न करा'); });
+                }
+
                 function kvkLoadBills() {
                     fetch('/api/kvk/bills').then(function(r){ return r.json(); }).then(function(d){
                         if (!d.success) return;
@@ -3386,7 +3462,10 @@
                         sup.innerHTML = '';
                         kvkBillsCache.forEach(function(b){
                             var tr = document.createElement('tr');
-                            tr.innerHTML = '<td>' + kvkEsc(b.bill_code || b.bill_no) + '</td><td>' + kvkEsc(b.date) + '</td><td>' + kvkEsc(b.customer_name) + '</td><td>' + kvkEsc(b.village) + '</td><td>' + kvkEsc(b.mobile) + '</td><td>' + kvkEsc(b.payment_mode) + '</td><td>' + (b.total || 0) + '</td><td></td>';
+                            var payTxt = kvkEsc(b.payment_mode);
+                            if (b.credit_settled_date) payTxt += ' <span class="badge bg-success">उधारी वसूल ' + kvkEsc(b.credit_settled_date) + '</span>';
+                            else if (b.payment_mode === 'Credit') payTxt = '<span class="badge bg-danger">Credit (बाकी)</span>';
+                            tr.innerHTML = '<td>' + kvkEsc(b.bill_code || b.bill_no) + '</td><td>' + kvkEsc(b.date) + '</td><td>' + kvkEsc(b.customer_name) + '</td><td>' + kvkEsc(b.village) + '</td><td>' + kvkEsc(b.mobile) + '</td><td>' + payTxt + '</td><td>' + (b.total || 0) + '</td><td></td>';
                             var pbtn = document.createElement('button');
                             pbtn.className = 'btn btn-sm btn-outline-secondary';
                             pbtn.innerHTML = '<i class="fas fa-print"></i>';
