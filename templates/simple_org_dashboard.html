@@ -41195,30 +41195,35 @@ Check browser console for detailed logs.`);
             const root = document.getElementById('hostelStuRoot');
             const d = _hstData; if (!root || !d) return;
             const t = d.totals || {students:0,paid:0,remaining:0};
+            const gcard = (val,label,g1,g2,icon)=>`<div class="col-6 col-md-3"><div class="text-center p-3 text-white shadow-sm"
+                style="background:linear-gradient(135deg,${g1},${g2});border-radius:14px;">
+                <div class="d-flex justify-content-center align-items-center gap-2">
+                <i class="fas fa-${icon} opacity-75"></i><h3 class="mb-0">${val}</h3></div><small>${label}</small></div></div>`;
             let cards = `
             <div class="row g-3 mb-4">
-                <div class="col-6 col-md-3"><div class="text-center p-3" style="background:#e3f2fd;border-radius:10px;">
-                    <h3 class="text-primary mb-1">${t.students}</h3><small>एकूण विद्यार्थी</small></div></div>
-                <div class="col-6 col-md-3"><div class="text-center p-3" style="background:#ede7f6;border-radius:10px;">
-                    <h3 style="color:#5e35b1" class="mb-1">${(d.hostels||[]).length}</h3><small>वसतीगृह</small></div></div>
-                <div class="col-6 col-md-3"><div class="text-center p-3" style="background:#d4edda;border-radius:10px;">
-                    <h3 class="text-success mb-1">₹${_hstMoney(t.paid)}</h3><small>फी जमा</small></div></div>
-                <div class="col-6 col-md-3"><div class="text-center p-3" style="background:#f8d7da;border-radius:10px;">
-                    <h3 class="text-danger mb-1">₹${_hstMoney(t.remaining)}</h3><small>फी बाकी</small></div></div>
+                ${gcard(t.students,'एकूण विद्यार्थी','#2196f3','#0d47a1','user-graduate')}
+                ${gcard((d.hostels||[]).length,'वसतीगृह','#7e57c2','#4527a0','building')}
+                ${gcard('₹'+_hstMoney(t.paid),'फी जमा','#43a047','#1b5e20','circle-check')}
+                ${gcard('₹'+_hstMoney(t.remaining),'फी बाकी','#ef5350','#b71c1c','triangle-exclamation')}
             </div>`;
-            let side = '<div class="list-group" id="hstSideBar">';
-            side += `<button class="list-group-item list-group-item-action ${_hstSection==='overview'?'active':''}" onclick="hostelStuShow('overview')"><i class="fas fa-chart-pie me-2"></i>आढावा</button>`;
+            const sideBtn = (sec, icon, label, clr, badge) => `
+                <button class="list-group-item list-group-item-action d-flex justify-content-between align-items-center ${_hstSection===sec?'active':''}"
+                    style="border-left:5px solid ${clr};${_hstSection===sec?`background:${clr};border-color:${clr};color:#fff;`:''}"
+                    onclick="hostelStuShow('${sec}')">
+                    <span><i class="fas fa-${icon} me-2" style="${_hstSection===sec?'color:#fff':'color:'+clr}"></i>${label}</span>
+                    ${badge!==undefined?`<span class="badge rounded-pill" style="background:${clr}">${badge}</span>`:''}</button>`;
+            let side = '<div class="list-group shadow-sm" id="hstSideBar" style="border-radius:12px;overflow:hidden">';
+            side += sideBtn('overview','chart-pie','आढावा','#6610f2');
+            side += sideBtn('students','users','विद्यार्थी यादी','#e83e8c',(d.hostels||[]).reduce((a,g)=>a+g.students.length,0));
             (d.hostels||[]).forEach((g,i)=>{
-                side += `<button class="list-group-item list-group-item-action d-flex justify-content-between align-items-center ${_hstSection==='h'+i?'active':''}" onclick="hostelStuShow('h${i}')">
-                    <span><i class="fas fa-home me-2"></i>${_hstEsc(g.name)}</span>
-                    <span class="badge bg-primary rounded-pill">${g.students.length}</span></button>`;
+                side += sideBtn('h'+i,'home',_hstEsc(g.name),'#198754',g.students.length);
             });
-            side += `<button class="list-group-item list-group-item-action ${_hstSection==='att'?'active':''}" onclick="hostelStuShow('att')"><i class="fas fa-clipboard-check me-2"></i>हजेरी</button>`;
-            [['rooms','door-open','खोल्या वाटप'],['rectors','user-shield','रेक्टर / वॉर्डन'],
-             ['leaves','envelope-open-text','रजा अर्ज'],['health','heartbeat','आरोग्य नोंदी'],
-             ['meals','utensils','भोजन व्यवस्थापन'],['complaints','exclamation-circle','तक्रार निवारण'],
-             ['notices','bullhorn','सूचना व परिपत्रके']].forEach(m=>{
-                side += `<button class="list-group-item list-group-item-action ${_hstSection===m[0]?'active':''}" onclick="hostelStuShow('${m[0]}')"><i class="fas fa-${m[1]} me-2"></i>${m[2]}</button>`;
+            side += sideBtn('att','clipboard-check','हजेरी','#0dcaf0');
+            [['rooms','door-open','खोल्या वाटप','#6f42c1'],['rectors','user-shield','रेक्टर / वॉर्डन','#0d6efd'],
+             ['leaves','envelope-open-text','रजा अर्ज','#fd7e14'],['health','heartbeat','आरोग्य नोंदी','#dc3545'],
+             ['meals','utensils','भोजन व्यवस्थापन','#20c997'],['complaints','exclamation-circle','तक्रार निवारण','#d63384'],
+             ['notices','bullhorn','सूचना व परिपत्रके','#795548']].forEach(m=>{
+                side += sideBtn(m[0],m[1],m[2],m[3]);
             });
             side += '</div>';
             root.innerHTML = cards + `
@@ -41244,7 +41249,7 @@ Check browser console for detailed logs.`);
                         <td class="text-center">${g.students.length}</td>
                         <td class="text-end text-success">₹${_hstMoney(g.paid)}</td>
                         <td class="text-end text-danger">₹${_hstMoney(g.remaining)}</td></tr>`).join('');
-                box.innerHTML = `<div class="card"><div class="card-header bg-primary text-white"><i class="fas fa-chart-pie me-2"></i>वसतीगृहनिहाय आढावा</div>
+                box.innerHTML = `<div class="card shadow-sm" style="border-radius:12px;overflow:hidden"><div class="card-header text-white" style="background:linear-gradient(135deg,#6610f2,#0d6efd)"><i class="fas fa-chart-pie me-2"></i>वसतीगृहनिहाय आढावा</div>
                     <div class="table-responsive"><table class="table table-hover mb-0">
                     <thead class="table-light"><tr><th>क्र.</th><th>वसतीगृह</th><th class="text-center">विद्यार्थी</th><th class="text-end">फी जमा</th><th class="text-end">फी बाकी</th></tr></thead>
                     <tbody>${rows || '<tr><td colspan="5" class="text-center text-muted p-4">अजून विद्यार्थी आलेले नाहीत — FeeDesk मधून sync झाल्यावर इथे दिसतील</td></tr>'}</tbody></table></div></div>
@@ -41267,33 +41272,121 @@ Check browser console for detailed logs.`);
                 return;
             }
             if (sec === 'att') { hostelAttRender(); return; }
+            if (sec === 'students') { hostelStuListRender(); return; }
             if (_hstModCfg[sec]) { hostelModRender(sec); return; }
             const idx = parseInt(sec.slice(1)); const g = (d.hostels||[])[idx];
             if (!g) { box.innerHTML=''; return; }
-            const rows = g.students.map((s,i)=>`
-                <tr><td>${i+1}</td><td>${_hstEsc(s.name)}</td><td>${_hstEsc(s.student_class)}</td>
-                <td>${_hstEsc(s.division)}</td><td>${_hstEsc(s.mobile)}</td>
-                <td class="text-end text-success">₹${_hstMoney(s.fee_paid)}</td>
-                <td class="text-end ${s.fee_remaining>0?'text-danger fw-bold':'text-muted'}">₹${_hstMoney(s.fee_remaining)}</td></tr>`).join('');
             box.innerHTML = `
-                <div class="card"><div class="card-header d-flex justify-content-between align-items-center bg-success text-white">
+                <div class="card shadow-sm" style="border-radius:12px;overflow:hidden"><div class="card-header d-flex justify-content-between align-items-center text-white" style="background:linear-gradient(135deg,#43a047,#1b5e20)">
                     <span><i class="fas fa-home me-2"></i>${_hstEsc(g.name)} — ${g.students.length} विद्यार्थी</span>
                     <span>
                         <button class="btn btn-sm btn-light me-1" onclick="hostelStuPrint(${idx})"><i class="fas fa-print me-1"></i>Print</button>
                         <button class="btn btn-sm btn-light" onclick="window.location='/api/santha/hostel-students/export?hostel='+encodeURIComponent(_hstData.hostels[${idx}].name)"><i class="fas fa-file-excel me-1 text-success"></i>Excel</button>
                     </span></div>
-                <div class="p-2"><input class="form-control" placeholder="🔍 नाव / वर्ग / मोबाईल शोधा..." oninput="hostelStuFilter(this.value)"></div>
-                <div class="table-responsive" id="hstTableWrap"><table class="table table-striped table-hover mb-0" id="hstTable">
-                    <thead class="table-light"><tr><th>क्र.</th><th>विद्यार्थ्याचे नाव</th><th>वर्ग</th><th>तुकडी</th><th>मोबाईल</th><th class="text-end">फी जमा</th><th class="text-end">फी बाकी</th></tr></thead>
-                    <tbody>${rows}</tbody></table></div>
-                <div class="p-2 text-end text-muted">एकूण: फी जमा <b class="text-success">₹${_hstMoney(g.paid)}</b> &nbsp;|&nbsp; फी बाकी <b class="text-danger">₹${_hstMoney(g.remaining)}</b></div></div>`;
+                <div class="p-2" style="background:#f1f8e9"><input class="form-control" placeholder="🔍 नाव / वर्ग / मोबाईल शोधा..." oninput="hostelStuFilter(this.value, ${idx})"></div>
+                <div id="hstHostelBody"></div>
+                <div class="p-2 text-end text-muted" style="background:#f1f8e9">एकूण: फी जमा <b class="text-success">₹${_hstMoney(g.paid)}</b> &nbsp;|&nbsp; फी बाकी <b class="text-danger">₹${_hstMoney(g.remaining)}</b></div></div>`;
+            _hstHostelPage = 1; _hstHostelQ = '';
+            hostelStuHostelDraw(idx);
         }
 
-        function hostelStuFilter(q){
-            q = (q||'').trim().toLowerCase();
-            document.querySelectorAll('#hstTable tbody tr').forEach(tr=>{
-                tr.style.display = (!q || tr.textContent.toLowerCase().includes(q)) ? '' : 'none';
-            });
+        // ── एका वसतीगृहाची यादी — 50 प्रति पान ──
+        var _hstHostelPage = 1, _hstHostelQ = '';
+        function hostelStuFilter(q, idx){
+            _hstHostelQ = (q||'').trim().toLowerCase();
+            _hstHostelPage = 1;
+            hostelStuHostelDraw(idx);
+        }
+        function _hstPager(page, pages, fn){
+            if (pages <= 1) return '';
+            let h = '<nav class="p-2 d-flex justify-content-center flex-wrap gap-1">';
+            const btn = (p, lbl, on) => `<button class="btn btn-sm ${on?'btn-primary':'btn-outline-primary'}" ${p?`onclick="${fn}(${p})"`:'disabled'}>${lbl}</button>`;
+            h += btn(page>1?page-1:0,'&laquo;');
+            for (let p=1; p<=pages; p++){
+                if (pages>9 && p>2 && p<pages-1 && Math.abs(p-page)>1){
+                    if (p===3 || p===pages-2) h += '<span class="px-1 align-self-center">…</span>';
+                    continue;
+                }
+                h += btn(p, p, p===page);
+            }
+            h += btn(page<pages?page+1:0,'&raquo;');
+            return h + '</nav>';
+        }
+        function hostelStuHostelDraw(idx, page){
+            if (page) _hstHostelPage = page;
+            window._hstCurHostelIdx = (idx!==undefined) ? idx : window._hstCurHostelIdx;
+            idx = window._hstCurHostelIdx;
+            const g = _hstData && _hstData.hostels[idx];
+            const body = document.getElementById('hstHostelBody');
+            if (!g || !body) return;
+            const q = _hstHostelQ;
+            const all = g.students.filter(s => !q || `${s.name} ${s.student_class} ${s.division} ${s.mobile}`.toLowerCase().includes(q));
+            const per = 50, pages = Math.max(1, Math.ceil(all.length/per));
+            if (_hstHostelPage > pages) _hstHostelPage = pages;
+            const start = (_hstHostelPage-1)*per;
+            const rows = all.slice(start, start+per).map((s,i)=>`
+                <tr><td>${start+i+1}</td><td>${_hstEsc(s.name)}</td><td>${_hstEsc(s.student_class)}</td>
+                <td>${_hstEsc(s.division)}</td><td>${_hstEsc(s.mobile)}</td>
+                <td class="text-end text-success">₹${_hstMoney(s.fee_paid)}</td>
+                <td class="text-end ${s.fee_remaining>0?'text-danger fw-bold':'text-muted'}">₹${_hstMoney(s.fee_remaining)}</td></tr>`).join('');
+            body.innerHTML = `
+                <div style="max-height:60vh;overflow:auto"><table class="table table-striped table-hover mb-0">
+                    <thead class="table-success" style="position:sticky;top:0"><tr><th>क्र.</th><th>विद्यार्थ्याचे नाव</th><th>वर्ग</th><th>तुकडी</th><th>मोबाईल</th><th class="text-end">फी जमा</th><th class="text-end">फी बाकी</th></tr></thead>
+                    <tbody>${rows || '<tr><td colspan="7" class="text-center text-muted p-4">विद्यार्थी सापडले नाहीत</td></tr>'}</tbody></table></div>
+                <div class="text-center text-muted small">एकूण ${all.length} पैकी ${all.length?start+1:0}–${Math.min(start+per, all.length)}</div>
+                ${_hstPager(_hstHostelPage, pages, 'hostelStuHostelPage')}`;
+        }
+        function hostelStuHostelPage(p){ hostelStuHostelDraw(undefined, p); }
+
+        // ── विद्यार्थी यादी (सर्व वसतीगृहे एकत्र) — 50 प्रति पान ──
+        var _hstListPage = 1, _hstListQ = '', _hstListHostel = '';
+        function hostelStuListRender(){
+            const box = document.getElementById('hstContent');
+            const d = _hstData; if (!box || !d) return;
+            const opts = (d.hostels||[]).map(g=>`<option ${_hstListHostel===g.name?'selected':''}>${_hstEsc(g.name)}</option>`).join('');
+            box.innerHTML = `
+                <div class="card shadow-sm" style="border-radius:12px;overflow:hidden">
+                <div class="card-header d-flex justify-content-between align-items-center text-white" style="background:linear-gradient(135deg,#e83e8c,#6f42c1)">
+                    <span><i class="fas fa-users me-2"></i>विद्यार्थी यादी</span>
+                    <button class="btn btn-sm btn-light" onclick="hostelStuListExport()"><i class="fas fa-file-excel me-1 text-success"></i>Excel Export</button></div>
+                <div class="p-2 d-flex gap-2 flex-wrap" style="background:#fce4ec">
+                    <select class="form-select" style="max-width:260px" onchange="_hstListHostel=this.value;_hstListPage=1;hostelStuListDraw()">
+                        <option value="">-- सर्व वसतीगृहे --</option>${opts}</select>
+                    <input class="form-control" style="min-width:200px;flex:1" placeholder="🔍 नाव / वर्ग / मोबाईल शोधा..." value="${_hstEsc(_hstListQ)}"
+                        oninput="_hstListQ=this.value.trim().toLowerCase();_hstListPage=1;hostelStuListDraw()"></div>
+                <div id="hstListBody"></div></div>`;
+            hostelStuListDraw();
+        }
+        function _hstAllStudents(){
+            const out = [];
+            (_hstData.hostels||[]).forEach(g=> g.students.forEach(s=> out.push(Object.assign({hostel:g.name}, s))));
+            return out;
+        }
+        function hostelStuListDraw(page){
+            if (page) _hstListPage = page;
+            const body = document.getElementById('hstListBody'); if (!body) return;
+            let all = _hstAllStudents();
+            if (_hstListHostel) all = all.filter(s=>s.hostel===_hstListHostel);
+            const q = _hstListQ;
+            if (q) all = all.filter(s=>`${s.name} ${s.student_class} ${s.division} ${s.mobile} ${s.hostel}`.toLowerCase().includes(q));
+            const per = 50, pages = Math.max(1, Math.ceil(all.length/per));
+            if (_hstListPage > pages) _hstListPage = pages;
+            const start = (_hstListPage-1)*per;
+            const rows = all.slice(start, start+per).map((s,i)=>`
+                <tr><td>${start+i+1}</td><td>${_hstEsc(s.name)}</td>
+                <td><span class="badge" style="background:#6f42c1">${_hstEsc(s.hostel)}</span></td>
+                <td>${_hstEsc(s.student_class)}</td><td>${_hstEsc(s.division)}</td><td>${_hstEsc(s.mobile)}</td>
+                <td class="text-end text-success">₹${_hstMoney(s.fee_paid)}</td>
+                <td class="text-end ${s.fee_remaining>0?'text-danger fw-bold':'text-muted'}">₹${_hstMoney(s.fee_remaining)}</td></tr>`).join('');
+            body.innerHTML = `
+                <div style="max-height:60vh;overflow:auto"><table class="table table-striped table-hover mb-0">
+                    <thead style="position:sticky;top:0;background:#fce4ec"><tr><th>क्र.</th><th>विद्यार्थ्याचे नाव</th><th>वसतीगृह</th><th>वर्ग</th><th>तुकडी</th><th>मोबाईल</th><th class="text-end">फी जमा</th><th class="text-end">फी बाकी</th></tr></thead>
+                    <tbody>${rows || '<tr><td colspan="8" class="text-center text-muted p-4">अजून विद्यार्थी आलेले नाहीत — FeeDesk मधून sync झाल्यावर इथे दिसतील</td></tr>'}</tbody></table></div>
+                <div class="text-center text-muted small mt-1">एकूण ${all.length} पैकी ${all.length?start+1:0}–${Math.min(start+per, all.length)}</div>
+                ${_hstPager(_hstListPage, pages, 'hostelStuListDraw')}`;
+        }
+        function hostelStuListExport(){
+            window.location = '/api/santha/hostel-students/export' + (_hstListHostel ? ('?hostel='+encodeURIComponent(_hstListHostel)) : '');
         }
 
         function hostelStuPrint(idx){
