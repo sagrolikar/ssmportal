@@ -1,0 +1,27 @@
+[
+  {
+    "roll_no": "864",
+    "gr_no": "9Z-777",
+    "marathi_name": "ZTEST Vidyarthi",
+    "english_name": "ZTEST Vidyarthi",
+    "standard": "9th Z",
+    "division": "Z",
+    "mobile": "9000000001",
+    "date_of_birth": "2010-05-05",
+    "source": "feedesk",
+    "name": "",
+    "roll_number": "",
+    "admission_number": "9Z-777",
+    "father_name": "",
+    "mother_name": "",
+    "mobile_number": "",
+    "address": "",
+    "class": "9th Z",
+    "updated_date": "2026-08-07T06:18:26.493592",
+    "teacher_locked": [
+      "admission_number",
+      "date_of_birth",
+      "gr_no"
+    ]
+  }
+]

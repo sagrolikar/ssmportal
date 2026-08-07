@@ -226,7 +226,7 @@
                                 <input type="checkbox" class="student-checkbox form-check-input" 
                                        value="{{ student.roll_number }}" data-name="{{ student.display_name or student.name }}">
                             </td>
-                            <td>{{ student.roll_number }}</td>
+                            <td>{{ student.display_roll or student.roll_number }}</td>
                             <td{% if student.is_hostel_row %} style="color:#a1560a;font-weight:600;"{% endif %}>{{ student.display_name or student.name }}</td>
                             <td>{{ student.standard }}</td>
                             <td>{{ student.division }}</td>

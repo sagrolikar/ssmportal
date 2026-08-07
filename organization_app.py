@@ -2432,7 +2432,8 @@ def edit_student_data(student_id):
         if student_index is None:
             return jsonify({'success': False, 'message': 'Student not found'}), 404
         original_roll = students[student_index].get('roll_number', '')
-        
+        _before_edit = dict(students[student_index])  # शिक्षकाने काय बदलले ते ओळखण्यासाठी
+
         # Update student fields
         students[student_index].update({
             'name': data.get('name', students[student_index].get('name', '')),
@@ -2488,7 +2489,22 @@ def edit_student_data(student_id):
         _cf = data.get('custom_fields')
         if isinstance(_cf, dict):
             _st['custom_fields'] = {str(k): str(v) for k, v in _cf.items()}
-        
+
+        # शिक्षकाने प्रत्यक्ष बदललेली fields 'teacher_locked' मध्ये नोंदवा —
+        # FeeDesk sync ही fields पुन्हा overwrite करणार नाही (gr_no, date_of_birth
+        # वगैरे शिक्षकाची दुरुस्ती sync नंतरही कायम राहते).
+        _locked = set(_st.get('teacher_locked') or [])
+        for _k, _v in _st.items():
+            if _k in ('updated_date', 'teacher_locked', 'display_name', 'class'):
+                continue
+            # फक्त खरोखर भरलेली (non-blank) नवी value लॉक करा — edit form मध्ये
+            # न आलेल्या fields '' म्हणून तयार होतात, त्या लॉक करू नयेत.
+            if isinstance(_v, str) and _v.strip() == '':
+                continue
+            if _before_edit.get(_k) != _v:
+                _locked.add(_k)
+        _st['teacher_locked'] = sorted(_locked)
+
         # Save updated list to file
         with open(temp_file, 'w', encoding='utf-8') as f:
             json.dump(students, f, ensure_ascii=False, indent=2)
@@ -4954,6 +4970,11 @@ def school_report_students():
     for _i, s_ in enumerate(filtered_students):
         if s_.get('is_hostel_row'):
             s_['hostel_sep'] = (_i == 0) or (not filtered_students[_i - 1].get('is_hostel_row'))
+    # SCSHS: यादीतील क्रमानुसार वर्गाचा हजेरी क्रमांक (1,2,3...) दाखवा —
+    # FeeDesk चा roll_no काहीही असो, वर्गात A→Z प्रमाणे क्रमांक मिळतो (display-only).
+    if _sort_dept == 'SCSHS':
+        for _i, s_ in enumerate(filtered_students):
+            s_['display_roll'] = _i + 1
 
     # Convert dictionaries to objects with attributes
     class StudentObj:
@@ -20182,7 +20203,12 @@ def feedesk_sync():
         english_name is never overwritten by a Devanagari value."""
         def _is_dev(v):
             return bool(_re2.search(r'[\u0900-\u097F]', str(v or '')))
+        # शिक्षकाने edit करून जतन केलेली fields (teacher_locked) sync ने
+        # पुन्हा बदलू नयेत — शिक्षकाची दुरुस्तीच कायम राहते.
+        _tlocked = set(cur.get('teacher_locked') or [])
         for fk, fv in ns.items():
+            if fk in _tlocked:
+                continue
             if isinstance(fv, str) and fv.strip() == '':
                 if fk not in cur:
                     cur[fk] = fv
