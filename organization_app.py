@@ -21685,6 +21685,45 @@ def kvk_store_movement():
     return jsonify({'success': True, 'message': f'{mv.direction} नोंद जतन झाली ({mv.item_name}: {mv.qty})'})
 
 
+@app.route('/api/kvk/store/incoming-for-sale', methods=['GET'])
+def kvk_store_incoming_for_sale():
+    """Input Shop साठी: स्टोअरमधून विक्रीसाठी पाठवलेला माल (OUT → Input Shop/सेल)."""
+    if not _kvk_authorized():
+        return jsonify({'success': False, 'message': 'अनधिकृत प्रवेश'}), 403
+    g = _kvk_tab_guard('kvk-sell-vikri')
+    if g:
+        return g
+    moves = (KvkStoreMovement.query
+             .filter(KvkStoreMovement.direction == 'OUT')
+             .filter(db.or_(KvkStoreMovement.from_to.ilike('%input%'),
+                            KvkStoreMovement.from_to.ilike('%सेल%')))
+             .order_by(KvkStoreMovement.id.desc()).limit(100).all())
+    # sale rate / batch from store item metadata (if available)
+    names = {(m.item_type, m.item_name) for m in moves}
+    meta = {}
+    for it, nm in names:
+        item = KvkStoreItem.query.filter_by(item_type=it, name=nm).first()
+        if item:
+            meta[(it, nm)] = item
+    out = []
+    for m in moves:
+        item = meta.get((m.item_type, m.item_name))
+        out.append({
+            'id': m.id,
+            'date': m.move_date or (m.created_at.strftime('%Y-%m-%d') if m.created_at else ''),
+            'item_name': m.item_name,
+            'item_type': m.item_type,
+            'unit': m.unit or '',
+            'qty': m.qty or 0,
+            'from_to': m.from_to or '',
+            'reference_no': m.reference_no or '',
+            'recorded_by': m.recorded_by or '',
+            'sale_rate': (getattr(item, 'sale_rate', None) or 0) if item else 0,
+            'batch_no': (getattr(item, 'batch_no', '') or '') if item else '',
+        })
+    return jsonify({'success': True, 'movements': out})
+
+
 @app.route('/api/kvk/store/items/<int:item_id>', methods=['PUT'])
 def kvk_store_item_update(item_id):
     if not _kvk_authorized():

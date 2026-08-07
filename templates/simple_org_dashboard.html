@@ -2423,6 +2423,24 @@
                                 </div>
 
                                     <div class="card mb-3">
+                                        <div class="card-header text-white d-flex justify-content-between align-items-center" style="background:#00897b;">
+                                            <h6 class="mb-0"><i class="fas fa-truck-loading me-2"></i>स्टोअरमधून विक्रीसाठी आलेला माल</h6>
+                                            <button type="button" class="btn btn-sm btn-light" onclick="kvkLoadStoreIncoming()"><i class="fas fa-sync-alt me-1"></i>Refresh</button>
+                                        </div>
+                                        <div class="card-body p-2">
+                                            <div style="max-height:40vh;overflow:auto;">
+                                                <table class="table table-sm table-striped align-middle mb-0">
+                                                    <thead style="position:sticky;top:0;background:#e0f2f1;">
+                                                        <tr><th>#</th><th>दिनांक</th><th>उत्पादन/साहित्य</th><th>युनिट</th><th>प्रमाण</th><th>विक्री दर ₹</th><th>बॅच क्र.</th><th>संदर्भ</th><th>कुठून/कुठे</th></tr>
+                                                    </thead>
+                                                    <tbody id="kvkIncomingBody"><tr><td colspan="9" class="text-center text-muted">नोंदी नाहीत</td></tr></tbody>
+                                                </table>
+                                            </div>
+                                            <small class="text-muted">टीप: स्टोअरहाऊसमध्ये OUT नोंद करताना "कुठून/कुठे" मध्ये Input Shop / सेल लिहिल्यासच इथे दिसते.</small>
+                                        </div>
+                                    </div>
+
+                                    <div class="card mb-3">
                                         <div class="card-header bg-success text-white d-flex justify-content-between align-items-center">
                                             <h6 class="mb-0"><i class="fas fa-file-invoice me-2"></i>विक्री बिल तयार करा</h6>
                                             <span class="badge bg-light text-dark" id="kvkEditBadge" style="display:none;">बिल संपादन चालू</span>
@@ -2692,6 +2710,25 @@
                     } else {
                         box.style.display = 'none';
                     }
+                }
+
+                function kvkLoadStoreIncoming() {
+                    var tb = document.getElementById('kvkIncomingBody');
+                    if (!tb) return;
+                    fetch('/api/kvk/store/incoming-for-sale')
+                        .then(function(r){ return r.json(); }).then(function(d){
+                            if (!d.success || !d.movements || !d.movements.length) {
+                                tb.innerHTML = '<tr><td colspan="9" class="text-center text-muted">' + kvkEsc((d && d.message) || 'नोंदी नाहीत') + '</td></tr>';
+                                return;
+                            }
+                            tb.innerHTML = d.movements.map(function(m, i){
+                                return '<tr><td>' + (i + 1) + '</td><td>' + kvkEsc(m.date) + '</td><td>' + kvkEsc(m.item_name) +
+                                    (m.item_type === 'finished' ? ' <span class="badge bg-success">तयार</span>' : '') + '</td><td>' + kvkEsc(m.unit) +
+                                    '</td><td><b>' + m.qty + '</b></td><td>' + (m.sale_rate ? '₹' + m.sale_rate : '-') +
+                                    '</td><td>' + kvkEsc(m.batch_no || '-') + '</td><td>' + kvkEsc(m.reference_no || '-') +
+                                    '</td><td>' + kvkEsc(m.from_to) + '</td></tr>';
+                            }).join('');
+                        }).catch(function(){ tb.innerHTML = '<tr><td colspan="9" class="text-center text-danger">माहिती मिळाली नाही</td></tr>'; });
                 }
 
                 function kvkLoadBanks() {
@@ -3816,7 +3853,7 @@
                         });
                     }, 700);
                     var vk = document.getElementById('kvk-sell-vikri-tab');
-                    if (vk) vk.addEventListener('shown.bs.tab', function(){ kvkRenderDashboards(); });
+                    if (vk) vk.addEventListener('shown.bs.tab', function(){ kvkRenderDashboards(); kvkLoadStoreIncoming(); });
                 });
                 </script>
 
