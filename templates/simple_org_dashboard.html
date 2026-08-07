@@ -2567,6 +2567,7 @@
                                                         <option value="month">मासिक अहवाल</option>
                                                         <option value="unit">विभाग (Unit) नुसार</option>
                                                         <option value="product">प्रॉडक्टनुसार</option>
+                                                        <option value="payment">Payment नुसार (Cash/Online/Credit)</option>
                                                     </select>
                                                 </div>
                                                 <div class="col-md-2" id="kvkRptFromBox" style="display:none;">
@@ -2588,6 +2589,15 @@
                                                 <div class="col-md-3" id="kvkRptProductBox" style="display:none;">
                                                     <label class="form-label mb-1">प्रॉडक्ट निवडा</label>
                                                     <select class="form-select" id="kvkRptProduct"></select>
+                                                </div>
+                                                <div class="col-md-3" id="kvkRptPayBox" style="display:none;">
+                                                    <label class="form-label mb-1">Payment प्रकार निवडा</label>
+                                                    <select class="form-select" id="kvkRptPayment">
+                                                        <option value="Cash">Cash</option>
+                                                        <option value="Online">Online</option>
+                                                        <option value="Bank">Bank</option>
+                                                        <option value="Credit">Credit (उधारी बाकी)</option>
+                                                    </select>
                                                 </div>
                                                 <div class="col-md-3">
                                                     <button class="btn btn-success w-100" onclick="kvkDownloadReport()"><i class="fas fa-download me-1"></i>Excel डाउनलोड करा</button>
@@ -3236,6 +3246,7 @@
                     show('kvkRptMonthBox', t === 'month');
                     show('kvkRptUnitBox', t === 'unit');
                     show('kvkRptProductBox', t === 'product');
+                    show('kvkRptPayBox', t === 'payment');
                     if (t === 'unit') kvkRptFillSelect('kvkRptUnit', kvkUnits.map(function(u){ return u.name; }));
                     if (t === 'product') kvkRptFillSelect('kvkRptProduct', kvkProducts.map(function(p){ return p.name; }));
                 }
@@ -3274,6 +3285,10 @@
                         var p = document.getElementById('kvkRptProduct').value;
                         if (!p) { alert('कृपया प्रॉडक्ट निवडा'); return; }
                         q.push('product=' + encodeURIComponent(p));
+                    } else if (t === 'payment') {
+                        var pm = document.getElementById('kvkRptPayment').value;
+                        if (!pm) { alert('कृपया Payment प्रकार निवडा'); return; }
+                        q.push('payment=' + encodeURIComponent(pm));
                     }
                     window.location.href = '/api/kvk/report-excel?' + q.join('&');
                 }

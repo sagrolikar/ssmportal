@@ -22112,6 +22112,7 @@ def kvk_report_excel():
         v_month = (request.args.get('month') or '').strip()      # YYYY-MM
         v_unit = (request.args.get('unit') or '').strip()
         v_product = (request.args.get('product') or '').strip()
+        v_payment = (request.args.get('payment') or '').strip()
 
         bills = KvkBill.query.order_by(KvkBill.bill_no.asc()).all()
 
@@ -22137,6 +22138,10 @@ def kvk_report_excel():
             sub = f"विभाग (Unit) अहवाल: {v_unit}"
         elif rtype == 'product' and v_product:
             sub = f"प्रॉडक्ट अहवाल: {v_product}"
+        elif rtype == 'payment' and v_payment:
+            bills = [b for b in bills if (b.payment_mode or '') == v_payment]
+            _pm_label = 'Credit (उधारी बाकी)' if v_payment == 'Credit' else v_payment
+            sub = f"Payment अहवाल: {_pm_label}"
         else:
             sub = 'संपूर्ण विक्री अहवाल'
 
