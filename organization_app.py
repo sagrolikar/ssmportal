@@ -2130,10 +2130,27 @@ def _first_name_first(name):
         return ' '.join(parts[1:] + [parts[0]])
     return ' '.join(parts)
 
-def _display_index_to_storage_index(students, display_id):
+def _student_is_hostel(st):
+    """SCSHS: विद्यार्थी सैनिकी वसतिगृहात राहतो का (hostel field भरलेले असल्यास)."""
+    v = str((st.get('hostel') if isinstance(st, dict) else '') or '').strip().lower()
+    return bool(v) and v not in ('नाही', 'no', '-', 'n/a', 'na', '0', 'none')
+
+
+def _student_report_sort_key(name, st=None, dept=None):
+    """Sort key for the students report page. SCSHS: case-insensitive
+    surname-first A→Z, with hostel (वसतिगृह) students grouped at the end.
+    Other departments keep the old (case-sensitive) order untouched."""
+    key = _surname_first(name).strip()
+    if dept == 'SCSHS':
+        return (1 if (st and _student_is_hostel(st)) else 0, key.casefold(), key)
+    return (0, key, key)
+
+
+def _display_index_to_storage_index(students, display_id, dept=None):
     """Students page shows the list sorted alphabetically by name, but the
     stored JSON list keeps upload order. Map the 1-based display row number
-    back to the index in the stored list so edit/delete hit the right student."""
+    back to the index in the stored list so edit/delete hit the right student.
+    MUST mirror the exact sort used on the page (incl. SCSHS hostel-last)."""
     def _disp_name(st, pos):
         # EXACT mirror of the students page display name:
         # english_name -> marathi_name -> 'विद्यार्थी {i}' (i = 1-based position),
@@ -2142,7 +2159,8 @@ def _display_index_to_storage_index(students, display_id):
                 or str(st.get('marathi_name') or '').strip()
                 or f'विद्यार्थी {pos}')
     order = sorted(range(len(students)),
-                   key=lambda i: _surname_first(_disp_name(students[i], i + 1)))
+                   key=lambda i: _student_report_sort_key(
+                       _disp_name(students[i], i + 1), students[i], dept))
     if display_id < 1 or display_id > len(order):
         return None
     return order[display_id - 1]
@@ -2197,7 +2215,7 @@ def delete_student_from_main_data(student_id):
                 students = json.load(f)
 
         # Find and delete student by DISPLAY index (list is shown sorted by name)
-        _idx = _display_index_to_storage_index(students, student_id)
+        _idx = _display_index_to_storage_index(students, student_id, current_dept)
         if _idx is None:
             return jsonify({'success': False, 'message': 'Student not found'}), 404
         
@@ -2399,7 +2417,7 @@ def edit_student_data(student_id):
                 students = json.load(f)
 
         # Find student by DISPLAY index (list is shown sorted by name)
-        student_index = _display_index_to_storage_index(students, student_id)
+        student_index = _display_index_to_storage_index(students, student_id, current_dept)
         if student_index is None:
             return jsonify({'success': False, 'message': 'Student not found'}), 404
         original_roll = students[student_index].get('roll_number', '')
@@ -4914,9 +4932,17 @@ def school_report_students():
     
     # Alphabetical order by SURNAME (last word of name shown first, e.g.
     # 'Aishwarya Laxman Barge' -> 'Barge Aishwarya Laxman')
+    _sort_dept = teacher_dept or session.get('logged_in_department', 'SCSHS')
     for s_ in filtered_students:
         s_['display_name'] = _surname_first(s_.get('name', ''))
-    filtered_students = sorted(filtered_students, key=lambda s: str(s.get('display_name', '') or '').strip())
+        s_['is_hostel_row'] = bool(_sort_dept == 'SCSHS' and _student_is_hostel(s_))
+    filtered_students = sorted(
+        filtered_students,
+        key=lambda s: _student_report_sort_key(s.get('name', ''), s, _sort_dept))
+    # पहिल्या वसतिगृह-विद्यार्थ्याआधी रिकामी separator ओळ दाखवण्यासाठी खूण
+    for _i, s_ in enumerate(filtered_students):
+        if s_.get('is_hostel_row'):
+            s_['hostel_sep'] = (_i == 0) or (not filtered_students[_i - 1].get('is_hostel_row'))
 
     # Convert dictionaries to objects with attributes
     class StudentObj:
