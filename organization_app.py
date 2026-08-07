@@ -21067,8 +21067,10 @@ def kvk_banks():
     if not _kvk_authorized():
         return jsonify({'success': False, 'message': 'अनधिकृत प्रवेश'}), 403
     if request.method == 'POST':
+        # बँक जोडणे Superviser किंवा Sell (विक्री) tab मधून — बिल बनवताना/
+        # उधारी वसुलीत नवीन बँक लगेच जोडता यावी.
         g = _kvk_tab_guard('kvk-sell-super')
-        if g:
+        if g and _kvk_tab_guard('kvk-sell-vikri') is not None:
             return g
         name = (request.form.get('name') or '').strip()
         if not name:

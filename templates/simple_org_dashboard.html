@@ -2485,7 +2485,10 @@
                                                     </select>
                                                 </div>
                                                 <div class="col-md-3 mb-2 kvk-online-field" style="display:none;"><label class="form-label">बँक (Bank)</label>
-                                                    <select class="form-select" id="kvkBankName" onchange="kvkBankChanged()"><option value="">बँक निवडा...</option></select>
+                                                    <div class="input-group">
+                                                        <select class="form-select" id="kvkBankName" onchange="kvkBankChanged()"><option value="">बँक निवडा...</option></select>
+                                                        <button type="button" class="btn btn-outline-success" title="नवीन बँक जोडा" onclick="kvkQuickAddBank('kvkBankName')"><i class="fas fa-plus"></i></button>
+                                                    </div>
                                                 </div>
                                                 <div class="col-md-3 mb-2 kvk-bank-field kvk-online-field" style="display:none;"><label class="form-label">UTR No.</label><input type="text" class="form-control" id="kvkUtr"></div>
                                                 <div class="col-md-3 mb-2 kvk-bank-field" style="display:none;"><label class="form-label">Cheque No.</label><input type="text" class="form-control" id="kvkCheque"></div>
@@ -3388,6 +3391,35 @@
                     }
                 }
 
+                // ── नवीन बँक झटपट जोडणे (बिल form / उधारी वसुली मधून) ──
+                function kvkQuickAddBank(selectId) {
+                    var name = prompt('नवीन बँकेचे नाव:');
+                    if (name === null) return;
+                    name = name.trim();
+                    if (!name) { alert('बँकेचे नाव भरा'); return; }
+                    var fd = new FormData();
+                    fd.append('name', name);
+                    fetch('/api/kvk/banks', { method: 'POST', body: fd })
+                        .then(function(r){ return r.json(); }).then(function(d){
+                            alert(d.message || (d.success ? 'बँक जोडली' : 'त्रुटी'));
+                            if (!d.success) return;
+                            fetch('/api/kvk/banks').then(function(r){ return r.json(); }).then(function(bd){
+                                if (bd.success) kvkBanks = bd.banks || [];
+                                kvkLoadBanks();
+                                var sel = selectId && document.getElementById(selectId);
+                                if (sel) {
+                                    if (!Array.prototype.some.call(sel.options, function(o){ return o.value === name || o.textContent === name; })) {
+                                        var o = document.createElement('option');
+                                        o.value = name; o.textContent = name;
+                                        sel.appendChild(o);
+                                    }
+                                    sel.value = name;
+                                    if (sel.id === 'kvkBankName') kvkBankChanged();
+                                }
+                            });
+                        }).catch(function(){ alert('बँक जोडली नाही — पुन्हा प्रयत्न करा'); });
+                }
+
                 // ── उधारी वसुली (Credit Recovery) ──
                 function kvkCreditFind() {
                     var q = (document.getElementById('kvkCreditSearch').value || '').trim().toLowerCase();
@@ -3417,6 +3449,7 @@
                                 '<option value="Cash">रोख (Cash)</option><option value="Online">Online</option></select>' +
                                 '<span id="kvkCrOnline' + b.id + '" style="display:none" class="d-flex gap-1">' +
                                 '<select class="form-select form-select-sm" style="width:auto" id="kvkCrBank' + b.id + '">' + bankOpts + '</select>' +
+                                '<button type="button" class="btn btn-sm btn-outline-success" title="नवीन बँक जोडा" onclick="kvkQuickAddBank(\'kvkCrBank' + b.id + '\')"><i class="fas fa-plus"></i></button>' +
                                 '<input class="form-control form-control-sm" style="width:120px" id="kvkCrUtr' + b.id + '" placeholder="UTR क्र."></span>' +
                                 '<button class="btn btn-sm btn-success" onclick="kvkCreditSettle(' + b.id + ')"><i class="fas fa-check me-1"></i>पैसे मिळाले</button>' +
                                 '</div></td></tr>';
