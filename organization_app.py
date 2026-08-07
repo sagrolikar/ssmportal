@@ -1121,6 +1121,101 @@ class HostelAttendance(db.Model):
     __table_args__ = (db.UniqueConstraint('student_id', 'date', name='uq_hostel_att'),)
 
 
+class HostelRoom(db.Model):
+    """वसतीगृह खोल्या — खोली क्रमांक, क्षमता; विद्यार्थी वाटप HostelRoomAssign मध्ये."""
+    __tablename__ = 'hostel_rooms'
+    id          = db.Column(db.Integer, primary_key=True)
+    department  = db.Column(db.String(50), default='SCSHS', nullable=False)
+    hostel_name = db.Column(db.String(120), nullable=False)
+    room_no     = db.Column(db.String(30), nullable=False)
+    capacity    = db.Column(db.Integer, default=0)
+    note        = db.Column(db.Text)
+    created_at  = db.Column(db.DateTime, default=datetime.utcnow)
+
+
+class HostelRoomAssign(db.Model):
+    """खोली-विद्यार्थी वाटप (student_id → hostel_students.id, room_id → hostel_rooms.id)."""
+    __tablename__ = 'hostel_room_assign'
+    id         = db.Column(db.Integer, primary_key=True)
+    room_id    = db.Column(db.Integer, nullable=False)
+    student_id = db.Column(db.Integer, nullable=False)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    __table_args__ = (db.UniqueConstraint('student_id', name='uq_hostel_room_student'),)
+
+
+class HostelRector(db.Model):
+    """रेक्टर / वॉर्डन नोंदी."""
+    __tablename__ = 'hostel_rectors'
+    id          = db.Column(db.Integer, primary_key=True)
+    department  = db.Column(db.String(50), default='SCSHS', nullable=False)
+    hostel_name = db.Column(db.String(120))
+    name        = db.Column(db.String(200), nullable=False)
+    role        = db.Column(db.String(100))   # रेक्टर / वॉर्डन / सहाय्यक
+    mobile      = db.Column(db.String(15))
+    note        = db.Column(db.Text)
+    is_active   = db.Column(db.Boolean, default=True)
+    created_at  = db.Column(db.DateTime, default=datetime.utcnow)
+
+
+class HostelLeave(db.Model):
+    """विद्यार्थी रजा अर्ज."""
+    __tablename__ = 'hostel_leaves'
+    id         = db.Column(db.Integer, primary_key=True)
+    student_id = db.Column(db.Integer, nullable=False)  # hostel_students.id
+    from_date  = db.Column(db.String(10))
+    to_date    = db.Column(db.String(10))
+    reason     = db.Column(db.Text)
+    status     = db.Column(db.String(20), default='प्रलंबित')  # प्रलंबित/मंजूर/नामंजूर
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+
+class HostelHealth(db.Model):
+    """आरोग्य नोंदी / अलर्ट."""
+    __tablename__ = 'hostel_health'
+    id         = db.Column(db.Integer, primary_key=True)
+    student_id = db.Column(db.Integer)   # hostel_students.id (रिकामे = सर्वसाधारण अलर्ट)
+    date       = db.Column(db.String(10))
+    note       = db.Column(db.Text, nullable=False)
+    severity   = db.Column(db.String(20), default='सामान्य')  # सामान्य/गंभीर
+    resolved   = db.Column(db.Boolean, default=False)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+
+class HostelMeal(db.Model):
+    """साप्ताहिक भोजन मेनू — वार + वेळ (सकाळ/दुपार/रात्री) → मेनू."""
+    __tablename__ = 'hostel_meals'
+    id          = db.Column(db.Integer, primary_key=True)
+    department  = db.Column(db.String(50), default='SCSHS', nullable=False)
+    day         = db.Column(db.String(20), nullable=False)   # सोमवार...रविवार
+    meal_type   = db.Column(db.String(20), nullable=False)   # सकाळ/दुपार/रात्री
+    menu        = db.Column(db.Text)
+    __table_args__ = (db.UniqueConstraint('department', 'day', 'meal_type', name='uq_hostel_meal'),)
+
+
+class HostelComplaint(db.Model):
+    """तक्रार निवारण."""
+    __tablename__ = 'hostel_complaints'
+    id          = db.Column(db.Integer, primary_key=True)
+    department  = db.Column(db.String(50), default='SCSHS', nullable=False)
+    hostel_name = db.Column(db.String(120))
+    student_id  = db.Column(db.Integer)
+    title       = db.Column(db.String(300), nullable=False)
+    detail      = db.Column(db.Text)
+    status      = db.Column(db.String(20), default='नवीन')  # नवीन/चालू/निकाली
+    created_at  = db.Column(db.DateTime, default=datetime.utcnow)
+
+
+class HostelNotice(db.Model):
+    """सूचना व परिपत्रके."""
+    __tablename__ = 'hostel_notices'
+    id         = db.Column(db.Integer, primary_key=True)
+    department = db.Column(db.String(50), default='SCSHS', nullable=False)
+    title      = db.Column(db.String(300), nullable=False)
+    detail     = db.Column(db.Text)
+    date       = db.Column(db.String(10))
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+
 def _normalize_hostel_name(raw):
     """Map FeeDesk hostel labels (spelling varies) to the 3 canonical buckets."""
     t = (raw or '').strip()
@@ -20679,6 +20774,159 @@ def api_santha_hostel_attendance():
     except Exception as e:
         db.session.rollback()
         print(f"Hostel attendance error: {e}")
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+# ── SANTHA वसतीगृह — खोल्या/रेक्टर/रजा/आरोग्य/भोजन/तक्रार/सूचना CRUD ──────────
+_HOSTEL_CRUD = {
+    'rooms':      (HostelRoom,      ['hostel_name', 'room_no', 'capacity', 'note']),
+    'assign':     (HostelRoomAssign, ['room_id', 'student_id']),
+    'rectors':    (HostelRector,    ['hostel_name', 'name', 'role', 'mobile', 'note', 'is_active']),
+    'leaves':     (HostelLeave,     ['student_id', 'from_date', 'to_date', 'reason', 'status']),
+    'health':     (HostelHealth,    ['student_id', 'date', 'note', 'severity', 'resolved']),
+    'meals':      (HostelMeal,      ['day', 'meal_type', 'menu']),
+    'complaints': (HostelComplaint, ['hostel_name', 'student_id', 'title', 'detail', 'status']),
+    'notices':    (HostelNotice,    ['title', 'detail', 'date']),
+}
+_HOSTEL_INT_COLS = {'capacity', 'room_id', 'student_id'}
+_HOSTEL_BOOL_COLS = {'is_active', 'resolved'}
+
+
+@app.route('/api/santha/hostel/<module>', methods=['GET', 'POST'])
+def api_santha_hostel_crud(module):
+    """Generic CRUD for hostel dashboard modules.
+    GET → {rows:[{...}]}; POST {action:'save'|'delete', id?, ...fields}."""
+    if not _santha_hostel_authorized():
+        return jsonify({'success': False, 'error': 'unauthorized'}), 403
+    entry = _HOSTEL_CRUD.get(module)
+    if not entry:
+        return jsonify({'success': False, 'error': 'अवैध module'}), 404
+    Model, fields = entry
+    has_dept = hasattr(Model, 'department')
+    try:
+        if request.method == 'GET':
+            q = Model.query
+            rows = []
+            for r in q.order_by(Model.id.desc()).limit(1000).all():
+                d = {'id': r.id}
+                for f in fields:
+                    d[f] = getattr(r, f, None)
+                if hasattr(r, 'created_at') and r.created_at:
+                    d['created_at'] = r.created_at.strftime('%Y-%m-%d')
+                rows.append(d)
+            return jsonify({'success': True, 'rows': rows})
+        data = request.get_json(silent=True) or {}
+        action = str(data.get('action') or 'save')
+        if action == 'delete':
+            r = Model.query.get(int(data.get('id') or 0))
+            if not r:
+                return jsonify({'success': False, 'error': 'नोंद सापडली नाही'}), 404
+            db.session.delete(r)
+            if Model is HostelRoom:
+                HostelRoomAssign.query.filter_by(room_id=r.id).delete()
+            db.session.commit()
+            return jsonify({'success': True})
+        rid = data.get('id')
+        r = Model.query.get(int(rid)) if rid else None
+        if rid and not r:
+            return jsonify({'success': False, 'error': 'नोंद सापडली नाही'}), 404
+        if not r and Model is HostelMeal:
+            # वार+वेळ आधीच असेल तर तीच नोंद अपडेट (upsert)
+            r = HostelMeal.query.filter_by(
+                day=str(data.get('day') or '').strip(),
+                meal_type=str(data.get('meal_type') or '').strip()).first()
+        if not r:
+            r = Model()
+            if has_dept:
+                r.department = 'SCSHS'
+            db.session.add(r)
+        for f in fields:
+            if f not in data:
+                continue
+            v = data.get(f)
+            if f in _HOSTEL_INT_COLS:
+                try:
+                    v = int(v) if str(v).strip() != '' else None
+                except Exception:
+                    v = None
+            elif f in _HOSTEL_BOOL_COLS:
+                v = bool(v) if not isinstance(v, str) else v.strip().lower() in ('1', 'true', 'होय', 'yes', 'on')
+            else:
+                v = str(v or '').strip()
+            setattr(r, f, v)
+        # module-specific validation (no_autoflush — pending r आधी insert होऊ नये)
+        if Model in (HostelLeave,) and not r.student_id:
+            return jsonify({'success': False, 'error': 'विद्यार्थी निवडा'}), 400
+        # student_id दिला असेल तर तो खरोखर hostel_students मध्ये आहे का तपासा
+        if hasattr(r, 'student_id') and r.student_id:
+            with db.session.no_autoflush:
+                _stu_ok = HostelStudent.query.get(r.student_id)
+            if not _stu_ok:
+                return jsonify({'success': False, 'error': 'विद्यार्थी सापडला नाही'}), 400
+        if Model is HostelRoomAssign:
+            if not r.room_id or not r.student_id:
+                return jsonify({'success': False, 'error': 'खोली व विद्यार्थी निवडा'}), 400
+            with db.session.no_autoflush:
+                room = HostelRoom.query.get(r.room_id)
+            if not room:
+                return jsonify({'success': False, 'error': 'खोली सापडली नाही'}), 400
+            with db.session.no_autoflush:
+                old = HostelRoomAssign.query.filter(
+                    HostelRoomAssign.student_id == r.student_id,
+                    HostelRoomAssign.id != (r.id or 0)).first()
+            if old and old.room_id == r.room_id:
+                # आधीच त्याच खोलीत — पुनर्नोंद नको
+                if r.id is None:
+                    db.session.expunge(r)
+                    db.session.commit()
+                    return jsonify({'success': True, 'id': old.id})
+            elif old:
+                db.session.delete(old)   # विद्यार्थी एका वेळी एकाच खोलीत
+                db.session.flush([old])  # फक्त जुनी नोंद आधी delete व्हावी (नवीन insert नंतर)
+            # क्षमता तपासा (त्याच विद्यार्थ्याची त्याच खोलीत पुनर्नोंद वगळून)
+            if room.capacity and room.capacity > 0:
+                with db.session.no_autoflush:
+                    occ = HostelRoomAssign.query.filter(
+                        HostelRoomAssign.room_id == r.room_id,
+                        HostelRoomAssign.id != (r.id or 0),
+                        HostelRoomAssign.student_id != r.student_id).count()
+                if occ >= room.capacity:
+                    return jsonify({'success': False, 'error': f'खोली {room.room_no} भरली आहे (क्षमता {room.capacity})'}), 400
+        db.session.commit()
+        return jsonify({'success': True, 'id': r.id})
+    except Exception as e:
+        db.session.rollback()
+        print(f"Hostel CRUD ({module}) error: {e}")
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+@app.route('/api/santha/hostel/overview')
+def api_santha_hostel_overview():
+    """डॅशबोर्ड आढावा — एकूण विद्यार्थी/खोल्या/रेक्टर, प्रलंबित रजा, आरोग्य अलर्ट, आजची हजेरी."""
+    if not _santha_hostel_authorized():
+        return jsonify({'success': False, 'error': 'unauthorized'}), 403
+    try:
+        from datetime import date as _date
+        today = _date.today().strftime('%Y-%m-%d')
+        total_students = HostelStudent.query.count()
+        rooms = HostelRoom.query.count()
+        capacity = db.session.query(db.func.coalesce(db.func.sum(HostelRoom.capacity), 0)).scalar()
+        assigned = HostelRoomAssign.query.count()
+        rectors = HostelRector.query.filter_by(is_active=True).count()
+        pending_leaves = HostelLeave.query.filter_by(status='प्रलंबित').count()
+        open_health = HostelHealth.query.filter_by(resolved=False).count()
+        open_complaints = HostelComplaint.query.filter(HostelComplaint.status != 'निकाली').count()
+        att = {'present': 0, 'absent': 0}
+        for a in HostelAttendance.query.filter_by(date=today).all():
+            if a.status in att:
+                att[a.status] += 1
+        return jsonify({'success': True, 'total_students': total_students,
+                        'rooms': rooms, 'capacity': int(capacity or 0), 'assigned': assigned,
+                        'rectors': rectors, 'pending_leaves': pending_leaves,
+                        'open_health': open_health, 'open_complaints': open_complaints,
+                        'attendance_today': att, 'today': today})
+    except Exception as e:
+        print(f"Hostel overview error: {e}")
         return jsonify({'success': False, 'error': str(e)}), 500
 
 

@@ -17,3 +17,4 @@
 - [Deploy boot speed](deploy-boot-speed.md) — keep weasyprint lazy + startup migrations in background thread or autoscale healthchecks fail; ssmportal.net is a Replit-purchased domain.
 - [HR uploads live in DB](hr-uploads-db.md) — autoscale FS wipes /static uploads; employee photo/aadhaar/pan blobs go in hr_employee_files served via /hr/emp-file/.
 - [iZest independent dept](skill-development-module.md) — IZEST has its own SCSHS-clone dashboard; skill-dev is multi-dept via _skill_dept(); admins need explicit dept context.
+- [Hostel dashboard modules](hostel-dashboard.md) — one generic CRUD endpoint+registry; add(r)-before-validation autoflush gotcha; FeeDesk must send hostel_students key.

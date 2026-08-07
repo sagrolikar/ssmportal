@@ -41214,6 +41214,12 @@ Check browser console for detailed logs.`);
                     <span class="badge bg-primary rounded-pill">${g.students.length}</span></button>`;
             });
             side += `<button class="list-group-item list-group-item-action ${_hstSection==='att'?'active':''}" onclick="hostelStuShow('att')"><i class="fas fa-clipboard-check me-2"></i>हजेरी</button>`;
+            [['rooms','door-open','खोल्या वाटप'],['rectors','user-shield','रेक्टर / वॉर्डन'],
+             ['leaves','envelope-open-text','रजा अर्ज'],['health','heartbeat','आरोग्य नोंदी'],
+             ['meals','utensils','भोजन व्यवस्थापन'],['complaints','exclamation-circle','तक्रार निवारण'],
+             ['notices','bullhorn','सूचना व परिपत्रके']].forEach(m=>{
+                side += `<button class="list-group-item list-group-item-action ${_hstSection===m[0]?'active':''}" onclick="hostelStuShow('${m[0]}')"><i class="fas fa-${m[1]} me-2"></i>${m[2]}</button>`;
+            });
             side += '</div>';
             root.innerHTML = cards + `
             <div class="row">
@@ -41241,10 +41247,27 @@ Check browser console for detailed logs.`);
                 box.innerHTML = `<div class="card"><div class="card-header bg-primary text-white"><i class="fas fa-chart-pie me-2"></i>वसतीगृहनिहाय आढावा</div>
                     <div class="table-responsive"><table class="table table-hover mb-0">
                     <thead class="table-light"><tr><th>क्र.</th><th>वसतीगृह</th><th class="text-center">विद्यार्थी</th><th class="text-end">फी जमा</th><th class="text-end">फी बाकी</th></tr></thead>
-                    <tbody>${rows || '<tr><td colspan="5" class="text-center text-muted p-4">अजून विद्यार्थी आलेले नाहीत — FeeDesk मधून sync झाल्यावर इथे दिसतील</td></tr>'}</tbody></table></div></div>`;
+                    <tbody>${rows || '<tr><td colspan="5" class="text-center text-muted p-4">अजून विद्यार्थी आलेले नाहीत — FeeDesk मधून sync झाल्यावर इथे दिसतील</td></tr>'}</tbody></table></div></div>
+                    <div id="hstOverviewExtra" class="mt-3"></div>`;
+                fetch('/api/santha/hostel/overview').then(r=>r.json()).then(o=>{
+                    const el = document.getElementById('hstOverviewExtra');
+                    if (!el || !o.success) return;
+                    const at = o.attendance_today||{present:0,absent:0};
+                    const card = (val,label,clr,sec)=>`<div class="col-6 col-md-3"><div class="text-center p-3" style="background:${clr};border-radius:10px;cursor:pointer" onclick="hostelStuShow('${sec}')">
+                        <h4 class="mb-1">${val}</h4><small>${label}</small></div></div>`;
+                    el.innerHTML = `<div class="row g-3">
+                        ${card(o.rooms+(o.capacity?' <small>('+o.assigned+'/'+o.capacity+')</small>':''),'खोल्या (वाटप/क्षमता)','#ede7f6','rooms')}
+                        ${card(o.rectors,'रेक्टर / वॉर्डन','#e3f2fd','rectors')}
+                        ${card(o.pending_leaves,'प्रलंबित रजा अर्ज','#fff3cd','leaves')}
+                        ${card(o.open_health,'आरोग्य अलर्ट','#f8d7da','health')}
+                        ${card(o.open_complaints,'प्रलंबित तक्रारी','#fde2ef','complaints')}
+                        ${card(at.present+' / '+at.absent,'आज उपस्थित / अनुपस्थित','#d4edda','att')}
+                    </div>`;
+                }).catch(()=>{});
                 return;
             }
             if (sec === 'att') { hostelAttRender(); return; }
+            if (_hstModCfg[sec]) { hostelModRender(sec); return; }
             const idx = parseInt(sec.slice(1)); const g = (d.hostels||[])[idx];
             if (!g) { box.innerHTML=''; return; }
             const rows = g.students.map((s,i)=>`
@@ -41286,6 +41309,208 @@ Check browser console for detailed logs.`);
                 <table><thead><tr><th>क्र.</th><th>विद्यार्थ्याचे नाव</th><th>वर्ग</th><th>तुकडी</th><th>मोबाईल</th><th>फी जमा</th><th>फी बाकी</th></tr></thead>
                 <tbody>${rows}</tbody></table></body></html>`);
             w.document.close(); w.focus(); w.print();
+        }
+
+        // ── वसतीगृह dashboard विभाग (खोल्या/रेक्टर/रजा/आरोग्य/भोजन/तक्रार/सूचना) ──
+        var _hstModCfg = {
+            rooms:      {title:'खोल्या वाटप', icon:'door-open', color:'#6f42c1',
+                fields:[{k:'hostel_name',l:'वसतीगृह',t:'hostel'},{k:'room_no',l:'खोली क्रमांक',t:'text',req:1},{k:'capacity',l:'क्षमता',t:'number'},{k:'note',l:'टीप',t:'text'}],
+                cols:[['hostel_name','वसतीगृह'],['room_no','खोली'],['capacity','क्षमता'],['note','टीप']]},
+            rectors:    {title:'रेक्टर / वॉर्डन', icon:'user-shield', color:'#0d6efd',
+                fields:[{k:'hostel_name',l:'वसतीगृह',t:'hostel'},{k:'name',l:'नाव',t:'text',req:1},{k:'role',l:'पद',t:'select',opts:['रेक्टर','वॉर्डन','सहाय्यक']},{k:'mobile',l:'मोबाईल',t:'text'},{k:'note',l:'टीप',t:'text'}],
+                cols:[['hostel_name','वसतीगृह'],['name','नाव'],['role','पद'],['mobile','मोबाईल'],['note','टीप']]},
+            leaves:     {title:'रजा अर्ज', icon:'envelope-open-text', color:'#fd7e14',
+                fields:[{k:'student_id',l:'विद्यार्थी',t:'student',req:1},{k:'from_date',l:'पासून',t:'date'},{k:'to_date',l:'पर्यंत',t:'date'},{k:'reason',l:'कारण',t:'text'},{k:'status',l:'स्थिती',t:'select',opts:['प्रलंबित','मंजूर','नामंजूर']}],
+                cols:[['student_id','विद्यार्थी'],['from_date','पासून'],['to_date','पर्यंत'],['reason','कारण'],['status','स्थिती']]},
+            health:     {title:'आरोग्य नोंदी', icon:'heartbeat', color:'#dc3545',
+                fields:[{k:'student_id',l:'विद्यार्थी (ऐच्छिक)',t:'student'},{k:'date',l:'दिनांक',t:'date'},{k:'note',l:'नोंद',t:'text',req:1},{k:'severity',l:'गांभीर्य',t:'select',opts:['सामान्य','गंभीर']},{k:'resolved',l:'निकाली',t:'check'}],
+                cols:[['student_id','विद्यार्थी'],['date','दिनांक'],['note','नोंद'],['severity','गांभीर्य'],['resolved','निकाली']]},
+            complaints: {title:'तक्रार निवारण', icon:'exclamation-circle', color:'#d63384',
+                fields:[{k:'hostel_name',l:'वसतीगृह',t:'hostel'},{k:'student_id',l:'विद्यार्थी (ऐच्छिक)',t:'student'},{k:'title',l:'तक्रार',t:'text',req:1},{k:'detail',l:'तपशील',t:'text'},{k:'status',l:'स्थिती',t:'select',opts:['नवीन','चालू','निकाली']}],
+                cols:[['hostel_name','वसतीगृह'],['student_id','विद्यार्थी'],['title','तक्रार'],['detail','तपशील'],['status','स्थिती']]},
+            notices:    {title:'सूचना व परिपत्रके', icon:'bullhorn', color:'#198754',
+                fields:[{k:'date',l:'दिनांक',t:'date'},{k:'title',l:'सूचना',t:'text',req:1},{k:'detail',l:'तपशील',t:'text'}],
+                cols:[['date','दिनांक'],['title','सूचना'],['detail','तपशील']]},
+            meals:      {title:'भोजन व्यवस्थापन', icon:'utensils', color:'#20c997', special:'meals'}
+        };
+        var _hstModRows = {}, _hstStudentMap = null;
+
+        function _hstStudents(){
+            const out = [];
+            ((_hstData&&_hstData.hostels)||[]).forEach(g=>g.students.forEach(s=>out.push(s)));
+            return out;
+        }
+        function _hstStudentName(id){
+            if (!_hstStudentMap) { _hstStudentMap = {}; _hstStudents().forEach(s=>_hstStudentMap[String(s.id)]=s.name); }
+            return id ? (_hstStudentMap[String(id)] || ('#'+id)) : '';
+        }
+        function _hstFieldInput(f, v){
+            v = (v==null?'':v);
+            const id = 'hstF_'+f.k;
+            if (f.t==='hostel') {
+                const names = ((_hstData&&_hstData.hostels)||[]).map(g=>g.name);
+                ['सरदार वसतीगृह','समर्थ वसतीगृह','अनुसया मुलींचे वसतीगृह'].forEach(n=>{ if(!names.some(x=>x&&x.includes(n.split(' ')[0]))) names.push(n); });
+                return `<select class="form-select" id="${id}"><option value="">-- निवडा --</option>${names.map(n=>`<option ${n===v?'selected':''}>${_hstEsc(n)}</option>`).join('')}</select>`;
+            }
+            if (f.t==='student') {
+                return `<select class="form-select" id="${id}"><option value="">-- निवडा --</option>${_hstStudents().map(s=>`<option value="${s.id}" ${String(s.id)===String(v)?'selected':''}>${_hstEsc(s.name)} (${_hstEsc(s.student_class||'')})</option>`).join('')}</select>`;
+            }
+            if (f.t==='select') return `<select class="form-select" id="${id}">${f.opts.map(o=>`<option ${o===v?'selected':''}>${o}</option>`).join('')}</select>`;
+            if (f.t==='check') return `<div class="form-check mt-2"><input type="checkbox" class="form-check-input" id="${id}" ${v?'checked':''}><label class="form-check-label" for="${id}">होय</label></div>`;
+            const typ = f.t==='date'?'date':(f.t==='number'?'number':'text');
+            return `<input type="${typ}" class="form-control" id="${id}" value="${_hstEsc(v)}">`;
+        }
+
+        function hostelModRender(mod){
+            const box = document.getElementById('hstContent');
+            const cfg = _hstModCfg[mod]; if (!box || !cfg) return;
+            if (cfg.special === 'meals') { hostelMealsRender(); return; }
+            box.innerHTML = '<div class="text-center text-muted p-4"><i class="fas fa-spinner fa-spin me-2"></i>लोड होत आहे...</div>';
+            fetch('/api/santha/hostel/'+mod).then(r=>r.json()).then(d=>{
+                if (!d.success) throw new Error(d.error||'error');
+                _hstModRows[mod] = d.rows || [];
+                hostelModDraw(mod, null);
+            }).catch(e=>{ box.innerHTML = '<div class="alert alert-danger">'+_hstEsc(e.message)+'</div>'; });
+        }
+
+        function hostelModDraw(mod, editId){
+            const box = document.getElementById('hstContent');
+            const cfg = _hstModCfg[mod]; const rows = _hstModRows[mod]||[];
+            const editRow = editId ? rows.find(r=>r.id===editId) : null;
+            const form = cfg.fields.map(f=>`<div class="col-md-4 mb-2"><label class="form-label mb-1">${f.l}${f.req?' *':''}</label>${_hstFieldInput(f, editRow?editRow[f.k]:'')}</div>`).join('');
+            const tbody = rows.map((r,i)=>{
+                const tds = cfg.cols.map(c=>{
+                    let v = r[c[0]];
+                    if (c[0]==='student_id') v = _hstStudentName(v);
+                    if (typeof v === 'boolean') v = v ? '<span class="badge bg-success">होय</span>' : '<span class="badge bg-secondary">नाही</span>';
+                    else v = _hstEsc(v==null?'':v);
+                    if (c[0]==='status') {
+                        const clr = {'प्रलंबित':'warning text-dark','मंजूर':'success','नामंजूर':'danger','नवीन':'danger','चालू':'warning text-dark','निकाली':'success'}[r[c[0]]]||'secondary';
+                        v = `<span class="badge bg-${clr}">${_hstEsc(r[c[0]])}</span>`;
+                    }
+                    return `<td>${v}</td>`;
+                }).join('');
+                return `<tr>${`<td>${i+1}</td>`}${tds}<td class="text-nowrap">
+                    <button class="btn btn-sm btn-outline-primary me-1" onclick="hostelModDraw('${mod}',${r.id})"><i class="fas fa-pen"></i></button>
+                    <button class="btn btn-sm btn-outline-danger" onclick="hostelModDelete('${mod}',${r.id})"><i class="fas fa-trash"></i></button></td></tr>`;
+            }).join('');
+            const extra = (mod==='rooms') ? hostelRoomAssignHtml() : '';
+            box.innerHTML = `
+                <div class="card mb-3"><div class="card-header text-white" style="background:${cfg.color}">
+                    <i class="fas fa-${cfg.icon} me-2"></i>${cfg.title} ${editRow?'— नोंद बदला (#'+editRow.id+')':'— नवीन नोंद'}</div>
+                <div class="p-3"><div class="row">${form}</div>
+                    <button class="btn btn-primary" onclick="hostelModSave('${mod}',${editRow?editRow.id:'null'})"><i class="fas fa-save me-1"></i>${editRow?'बदल जतन करा':'जतन करा'}</button>
+                    ${editRow?`<button class="btn btn-outline-secondary ms-2" onclick="hostelModDraw('${mod}',null)">रद्द</button>`:''}
+                </div></div>
+                <div class="card"><div class="card-header bg-light"><b>${cfg.title} — यादी (${rows.length})</b></div>
+                <div class="table-responsive"><table class="table table-striped table-hover mb-0">
+                    <thead class="table-light"><tr><th>क्र.</th>${cfg.cols.map(c=>`<th>${c[1]}</th>`).join('')}<th></th></tr></thead>
+                    <tbody>${tbody || `<tr><td colspan="${cfg.cols.length+2}" class="text-center text-muted p-4">अजून नोंदी नाहीत</td></tr>`}</tbody></table></div></div>
+                ${extra}`;
+        }
+
+        function hostelModSave(mod, id){
+            const cfg = _hstModCfg[mod];
+            const payload = {action:'save'}; if (id) payload.id = id;
+            for (const f of cfg.fields) {
+                const el = document.getElementById('hstF_'+f.k); if (!el) continue;
+                let v = (f.t==='check') ? el.checked : el.value;
+                if (f.req && (v===''||v==null)) { alert(f.l+' आवश्यक आहे'); return; }
+                payload[f.k] = v;
+            }
+            fetch('/api/santha/hostel/'+mod, {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)})
+                .then(r=>r.json()).then(d=>{
+                    if (!d.success) throw new Error(d.error||'error');
+                    hostelModRender(mod);
+                }).catch(e=>alert('जतन झाले नाही: '+e.message));
+        }
+
+        function hostelModDelete(mod, id){
+            if (!confirm('ही नोंद काढायची?')) return;
+            fetch('/api/santha/hostel/'+mod, {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'delete',id:id})})
+                .then(r=>r.json()).then(d=>{
+                    if (!d.success) throw new Error(d.error||'error');
+                    hostelModRender(mod);
+                }).catch(e=>alert('काढता आले नाही: '+e.message));
+        }
+
+        // खोली-विद्यार्थी वाटप (rooms section च्या खाली)
+        var _hstAssignRows = [];
+        function hostelRoomAssignHtml(){
+            setTimeout(hostelAssignLoad, 50);
+            return `<div class="card mt-3"><div class="card-header bg-secondary text-white"><i class="fas fa-bed me-2"></i>विद्यार्थी → खोली वाटप</div>
+                <div class="p-3">
+                    <div class="row">
+                        <div class="col-md-5 mb-2"><label class="form-label mb-1">विद्यार्थी</label>
+                            <select class="form-select" id="hstAsgStudent"><option value="">-- निवडा --</option>${_hstStudents().map(s=>`<option value="${s.id}">${_hstEsc(s.name)} (${_hstEsc(s.student_class||'')})</option>`).join('')}</select></div>
+                        <div class="col-md-4 mb-2"><label class="form-label mb-1">खोली</label>
+                            <select class="form-select" id="hstAsgRoom"><option value="">-- निवडा --</option>${(_hstModRows['rooms']||[]).map(r=>`<option value="${r.id}">${_hstEsc(r.hostel_name||'')} — खोली ${_hstEsc(r.room_no)}</option>`).join('')}</select></div>
+                        <div class="col-md-3 d-flex align-items-end mb-2">
+                            <button class="btn btn-primary w-100" onclick="hostelAssignSave()"><i class="fas fa-plus me-1"></i>वाटप करा</button></div>
+                    </div>
+                    <div id="hstAsgList" class="text-muted">लोड होत आहे...</div>
+                </div></div>`;
+        }
+        function hostelAssignLoad(){
+            fetch('/api/santha/hostel/assign').then(r=>r.json()).then(d=>{
+                if (!d.success) throw new Error(d.error||'error');
+                _hstAssignRows = d.rows||[];
+                const el = document.getElementById('hstAsgList'); if (!el) return;
+                const roomMap = {}; (_hstModRows['rooms']||[]).forEach(r=>roomMap[r.id]=(r.hostel_name?r.hostel_name+' — ':'')+'खोली '+r.room_no);
+                const byRoom = {};
+                _hstAssignRows.forEach(a=>{ (byRoom[a.room_id]=byRoom[a.room_id]||[]).push(a); });
+                let html = '';
+                Object.keys(byRoom).forEach(rid=>{
+                    const cap = ((_hstModRows['rooms']||[]).find(r=>String(r.id)===String(rid))||{}).capacity;
+                    html += `<div class="mb-2"><b>${_hstEsc(roomMap[rid]||('खोली #'+rid))}</b> <small class="text-muted">(${byRoom[rid].length}${cap?'/'+cap:''})</small><br>`;
+                    html += byRoom[rid].map(a=>`<span class="badge bg-light text-dark border me-1 mb-1">${_hstEsc(_hstStudentName(a.student_id))}
+                        <a href="#" class="text-danger ms-1" onclick="hostelAssignDel(${a.id});return false;">&times;</a></span>`).join('');
+                    html += '</div>';
+                });
+                el.innerHTML = html || '<span class="text-muted">अजून वाटप झालेले नाही</span>';
+            }).catch(e=>{ const el=document.getElementById('hstAsgList'); if(el) el.innerHTML='<span class="text-danger">'+_hstEsc(e.message)+'</span>'; });
+        }
+        function hostelAssignSave(){
+            const sid = document.getElementById('hstAsgStudent').value, rid = document.getElementById('hstAsgRoom').value;
+            if (!sid || !rid) { alert('विद्यार्थी व खोली निवडा'); return; }
+            fetch('/api/santha/hostel/assign', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'save',student_id:sid,room_id:rid})})
+                .then(r=>r.json()).then(d=>{ if(!d.success) throw new Error(d.error||'error'); hostelAssignLoad(); })
+                .catch(e=>alert('वाटप झाले नाही: '+e.message));
+        }
+        function hostelAssignDel(id){
+            fetch('/api/santha/hostel/assign', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'delete',id:id})})
+                .then(r=>r.json()).then(d=>{ if(!d.success) throw new Error(d.error||'error'); hostelAssignLoad(); })
+                .catch(e=>alert(e.message));
+        }
+
+        // भोजन — साप्ताहिक मेनू grid
+        function hostelMealsRender(){
+            const box = document.getElementById('hstContent'); if (!box) return;
+            box.innerHTML = '<div class="text-center text-muted p-4"><i class="fas fa-spinner fa-spin me-2"></i>लोड होत आहे...</div>';
+            fetch('/api/santha/hostel/meals').then(r=>r.json()).then(d=>{
+                if (!d.success) throw new Error(d.error||'error');
+                const days = ['सोमवार','मंगळवार','बुधवार','गुरुवार','शुक्रवार','शनिवार','रविवार'];
+                const types = ['सकाळ','दुपार','रात्री'];
+                const map = {}; (d.rows||[]).forEach(r=>map[r.day+'|'+r.meal_type]=r.menu||'');
+                const rows = days.map(day=>`<tr><th class="table-light">${day}</th>${types.map(t=>
+                    `<td><input class="form-control form-control-sm hstMealCell" data-day="${day}" data-type="${t}" value="${_hstEsc(map[day+'|'+t]||'')}" placeholder="मेनू..."></td>`).join('')}</tr>`).join('');
+                box.innerHTML = `<div class="card"><div class="card-header text-white" style="background:#20c997"><i class="fas fa-utensils me-2"></i>भोजन व्यवस्थापन — साप्ताहिक मेनू</div>
+                    <div class="table-responsive p-2"><table class="table table-bordered mb-2">
+                    <thead class="table-light"><tr><th>वार</th>${types.map(t=>`<th>${t}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table>
+                    <button class="btn btn-primary" onclick="hostelMealsSave()"><i class="fas fa-save me-1"></i>मेनू जतन करा</button></div></div>`;
+            }).catch(e=>{ box.innerHTML = '<div class="alert alert-danger">'+_hstEsc(e.message)+'</div>'; });
+        }
+        function hostelMealsSave(){
+            const cells = Array.from(document.querySelectorAll('.hstMealCell'));
+            let pending = cells.length, failed = 0;
+            if (!pending) return;
+            cells.forEach(c=>{
+                fetch('/api/santha/hostel/meals', {method:'POST',headers:{'Content-Type':'application/json'},
+                    body:JSON.stringify({action:'save',day:c.dataset.day,meal_type:c.dataset.type,menu:c.value})})
+                    .then(r=>r.json()).then(d=>{ if(!d.success) failed++; })
+                    .catch(()=>failed++)
+                    .finally(()=>{ if(--pending===0) alert(failed?'काही नोंदी जतन झाल्या नाहीत':'✅ मेनू जतन झाला'); });
+            });
         }
 
         // ── हजेरी (attendance) ────────────────────────────────────────────────
