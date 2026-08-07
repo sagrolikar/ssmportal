@@ -1,27 +1,47 @@
 [
   {
     "roll_no": "864",
-    "gr_no": "9Z-777",
+    "gr_no": "9A-864",
     "marathi_name": "ZTEST Vidyarthi",
     "english_name": "ZTEST Vidyarthi",
     "standard": "9th Z",
     "division": "Z",
     "mobile": "9000000001",
-    "date_of_birth": "2010-05-05",
+    "aadhar": "123412341234",
     "source": "feedesk",
     "name": "",
     "roll_number": "",
-    "admission_number": "9Z-777",
+    "admission_number": "",
     "father_name": "",
     "mother_name": "",
     "mobile_number": "",
     "address": "",
     "class": "9th Z",
-    "updated_date": "2026-08-07T06:18:26.493592",
+    "updated_date": "2026-08-07T06:23:58.267869",
+    "date_of_birth": "2011-02-02",
     "teacher_locked": [
-      "admission_number",
-      "date_of_birth",
-      "gr_no"
+      "date_of_birth"
     ]
+  },
+  {
+    "roll_no": "865",
+    "gr_no": "9A-865",
+    "marathi_name": "ZTEST Dusra",
+    "english_name": "ZTEST Dusra",
+    "standard": "9th Z",
+    "division": "Z",
+    "mobile": "9000000002",
+    "aadhar": "999999999999",
+    "source": "feedesk",
+    "name": "",
+    "roll_number": "",
+    "admission_number": "",
+    "father_name": "",
+    "mother_name": "",
+    "mobile_number": "",
+    "address": "",
+    "class": "9th Z",
+    "updated_date": "2026-08-07T06:23:58.244515",
+    "teacher_locked": []
   }
 ]

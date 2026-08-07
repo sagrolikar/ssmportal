@@ -1102,6 +1102,15 @@
             document.getElementById('editMobile').value = data.mobile || '';
             document.getElementById('editEmail').value = data.email_id || '';
             document.getElementById('editAadhar').value = data.aadhar || '';
+            // आधार क्रमांक हा विद्यार्थ्याचा कायमचा ओळख-क्रमांक (फी tracking FeeDesk
+            // मध्ये याच क्रमांकावर होते) — आधीच भरलेला असेल तर शिक्षकाला बदलता येत नाही.
+            (function(){
+                const a = document.getElementById('editAadhar');
+                const has = String(data.aadhar || '').trim() !== '';
+                a.readOnly = has;
+                a.style.background = has ? '#e9ecef' : '';
+                a.title = has ? 'आधार क्रमांक बदलता येत नाही (फी याच क्रमांकावर जोडलेली आहे)' : '';
+            })();
             
             // Address
             document.getElementById('editAddress').value = data.address || '';

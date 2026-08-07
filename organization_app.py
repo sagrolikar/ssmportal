@@ -2477,6 +2477,11 @@ def edit_student_data(student_id):
             _st['english_name'] = data.get('english_name')
         # Extra details teachers fill in (FeeDesk doesn't send these yet) —
         # save whatever was provided so no teacher-entered info is lost.
+        # आधार क्रमांक शिक्षकाला बदलता येत नाही — FeeDesk मध्ये फी याच क्रमांकावर
+        # जोडलेली असते व पुढील वर्षीची old-fee-बाकी यावरूनच trace होते.
+        # आधीच भरलेला असेल तर येणारी वेगळी value दुर्लक्षित; रिकामा असेल तरच भरता येतो.
+        if str(_st.get('aadhar') or '').strip():
+            data.pop('aadhar', None)
         _extra_keys = ['date_of_birth', 'gender', 'aadhar', 'email_id', 'village',
                        'taluka', 'district', 'pin_code', 'caste', 'sub_caste',
                        'religion', 'category', 'bank_name', 'account_no', 'ifsc',
@@ -2495,7 +2500,8 @@ def edit_student_data(student_id):
         # वगैरे शिक्षकाची दुरुस्ती sync नंतरही कायम राहते).
         _locked = set(_st.get('teacher_locked') or [])
         for _k, _v in _st.items():
-            if _k in ('updated_date', 'teacher_locked', 'display_name', 'class'):
+            # aadhar कधीही लॉक करू नये — FeeDesk हा आधारसाठी अधिकृत स्रोत आहे
+            if _k in ('updated_date', 'teacher_locked', 'display_name', 'class', 'aadhar'):
                 continue
             # फक्त खरोखर भरलेली (non-blank) नवी value लॉक करा — edit form मध्ये
             # न आलेल्या fields '' म्हणून तयार होतात, त्या लॉक करू नयेत.
