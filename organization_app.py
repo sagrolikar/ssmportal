@@ -4531,7 +4531,6 @@ def school_reports_set_year():
 # existing report route is shadowed.
 _COMING_SOON_PAGES = {
     'student-id-card': 'विद्यार्थी ओळखपत्र',
-    'hostel-students': 'वसतिगृहातील विद्यार्थी',
     'other-village-students': 'परगावचे विद्यार्थी',
     'ebc-holders': 'ईबीसी धारक',
     'pat-exam': 'पॅट परीक्षा',
@@ -4783,6 +4782,73 @@ def school_reports_kaushlya():
                          total=len(students),
                          class_breakdown=class_breakdown,
                          skill_breakdown=skill_breakdown,
+                         report_year=cur_report_year(),
+                         teacher_department=dept or 'SCSHS')
+
+
+@app.route('/school-reports/hostel-students')
+def school_reports_hostel_students():
+    """वसतिगृहातील विद्यार्थी — class teacher ला त्याच्या वर्गातील वसतीगृह
+    विद्यार्थी दिसतात (master admin 2554 ला संपूर्ण शाळेचे). Read-only;
+    data FeeDesk sync च्या hostel_students टेबलातून येतो."""
+    if not session.get('teacher_logged_in'):
+        flash('कृपया आधी शिक्षक Login करा', 'warning')
+        return redirect('/teacher-login')
+    teacher_dept = session.get('teacher_department')
+    current_dept = session.get('logged_in_department') or session.get('user_department')
+    if teacher_dept and current_dept and teacher_dept != current_dept:
+        flash('Security Error! आपले teacher account दुसऱ्या विभागात आहे.', 'danger')
+        session.clear()
+        return redirect('/login')
+    dept = teacher_dept or current_dept
+    if not dept:
+        flash('विभाग संदर्भ सापडला नाही. कृपया पुन्हा Login करा.', 'warning')
+        return redirect('/teacher-login')
+
+    teacher_class = session.get('teacher_class')
+    is_master_admin = (session.get('teacher_username') == '2554')
+    allowed = ('सरदार वसतीगृह', 'समर्थ वसतीगृह', 'अनुसया मुलींचे वसतीगृह', 'सैनिकी शाळा')
+    rows = []
+    try:
+        _q = HostelStudent.query.filter_by(department=dept)
+        if not is_master_admin and teacher_class and ' ' in teacher_class.strip():
+            _cls, _div = teacher_class.strip().rsplit(' ', 1)
+            _q = _q.filter(HostelStudent.student_class == _cls.strip(),
+                           HostelStudent.division == _div.strip())
+        rows = _q.order_by(HostelStudent.hostel_name, HostelStudent.name).all()
+    except Exception as e:
+        print(f"Hostel report list error: {e}")
+
+    students = []
+    for r in rows:
+        hname = _normalize_hostel_name(r.hostel_name)
+        if hname not in allowed:
+            continue   # गाव-पत्ता/अनोळखी नोंदी दाखवत नाही
+        students.append({
+            'name': r.name or '',
+            'hostel': hname,
+            'student_class': r.student_class or '',
+            'division': r.division or '',
+            'fee_paid': r.fee_paid or '',
+            'fee_remaining': r.fee_remaining or '',
+            'mobile': r.mobile or '',
+        })
+    students.sort(key=lambda s: (s['hostel'], s['name']))
+
+    by_class = {}
+    by_hostel = {}
+    for s in students:
+        ckey = (f"{s['student_class']} {s['division']}").strip() or '—'
+        by_class[ckey] = by_class.get(ckey, 0) + 1
+        by_hostel[s['hostel']] = by_hostel.get(s['hostel'], 0) + 1
+    class_breakdown = sorted(by_class.items(), key=lambda kv: kv[0])
+    hostel_breakdown = sorted(by_hostel.items(), key=lambda kv: -kv[1])
+
+    return render_template('report_hostel_students.html',
+                         students=students,
+                         total=len(students),
+                         class_breakdown=class_breakdown,
+                         hostel_breakdown=hostel_breakdown,
                          report_year=cur_report_year(),
                          teacher_department=dept or 'SCSHS')
 
