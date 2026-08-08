@@ -4556,7 +4556,6 @@ def school_reports_set_year():
 # existing report route is shadowed.
 _COMING_SOON_PAGES = {
     'student-id-card': 'विद्यार्थी ओळखपत्र',
-    'other-village-students': 'परगावचे विद्यार्थी',
     'ebc-holders': 'ईबीसी धारक',
     'pat-exam': 'पॅट परीक्षा',
     'student-fee': 'विद्यार्थी फी',
@@ -4882,6 +4881,109 @@ def school_reports_hostel_students():
                          hostel_breakdown=hostel_breakdown,
                          report_year=cur_report_year(),
                          teacher_department=dept or 'SCSHS')
+
+
+def _other_village_rows():
+    """Teacher-scoped rows whose वसतीगृह field holds a village address (not a
+    canonical hostel). Returns (dept, students) or a redirect response."""
+    if not session.get('teacher_logged_in'):
+        flash('कृपया आधी शिक्षक Login करा', 'warning')
+        return redirect('/teacher-login'), None
+    teacher_dept = session.get('teacher_department')
+    current_dept = session.get('logged_in_department') or session.get('user_department')
+    if teacher_dept and current_dept and teacher_dept != current_dept:
+        flash('Security Error! आपले teacher account दुसऱ्या विभागात आहे.', 'danger')
+        session.clear()
+        return redirect('/login'), None
+    dept = teacher_dept or current_dept
+    if not dept:
+        flash('विभाग संदर्भ सापडला नाही. कृपया पुन्हा Login करा.', 'warning')
+        return redirect('/teacher-login'), None
+
+    teacher_class = session.get('teacher_class')
+    is_master_admin = (session.get('teacher_username') == '2554')
+    rows = []
+    try:
+        _q = HostelStudent.query.filter_by(
+            department=dept, academic_year=cur_report_year())
+        if not is_master_admin and teacher_class and ' ' in teacher_class.strip():
+            _cls, _div = teacher_class.strip().rsplit(' ', 1)
+            _q = _q.filter(HostelStudent.student_class == _cls.strip(),
+                           HostelStudent.division == _div.strip())
+        rows = _q.order_by(HostelStudent.hostel_name, HostelStudent.name).all()
+    except Exception as e:
+        print(f"Other village list error: {e}")
+
+    students = []
+    for r in rows:
+        raw = (r.hostel_name or '').strip()
+        if not raw:
+            continue
+        if _normalize_hostel_name(raw) in CANONICAL_HOSTELS:
+            continue   # खरी वसतीगृहे इथे नको — फक्त गाव-पत्ते
+        students.append({
+            'name': r.name or '',
+            'village': raw,
+            'student_class': r.student_class or '',
+            'division': r.division or '',
+            'mobile': r.mobile or '',
+        })
+    students.sort(key=lambda s: (s['village'], s['name']))
+    return None, (dept, students)
+
+
+@app.route('/school-reports/other-village-students')
+def school_reports_other_village_students():
+    """इतर गावातील विद्यार्थी — वसतीगृह नसलेले, गावाहून ये-जा करणारे विद्यार्थी
+    गावानुसार यादी (बसच्या यादीसाठी Excel export सह)."""
+    resp, payload = _other_village_rows()
+    if resp is not None:
+        return resp
+    dept, students = payload
+    by_village = {}
+    for s in students:
+        by_village[s['village']] = by_village.get(s['village'], 0) + 1
+    village_breakdown = sorted(by_village.items(), key=lambda kv: -kv[1])
+    return render_template('report_other_village.html',
+                         students=students,
+                         total=len(students),
+                         village_breakdown=village_breakdown,
+                         report_year=cur_report_year(),
+                         teacher_department=dept or 'SCSHS')
+
+
+@app.route('/school-reports/other-village-students/export')
+def school_reports_other_village_export():
+    """Excel — सर्व किंवा एका गावाची यादी (?village=<नाव>) बसच्या यादीसाठी."""
+    resp, payload = _other_village_rows()
+    if resp is not None:
+        return resp
+    dept, students = payload
+    want = (request.args.get('village') or '').strip()
+    if want:
+        students = [s for s in students if s['village'] == want]
+    from openpyxl import Workbook
+    from openpyxl.styles import Font, PatternFill
+    from io import BytesIO
+    wb = Workbook()
+    ws = wb.active
+    ws.title = 'इतर गावातील विद्यार्थी'
+    ws.append(['अ.क्र.', 'विद्यार्थ्याचे नाव', 'गाव / पत्ता', 'वर्ग', 'तुकडी', 'मोबाईल'])
+    hfill = PatternFill('solid', fgColor='1565C0')
+    for c in ws[1]:
+        c.font = Font(bold=True, color='FFFFFF')
+        c.fill = hfill
+    for i, s in enumerate(students, 1):
+        ws.append([i, s['name'], s['village'], s['student_class'],
+                   s['division'], s['mobile']])
+    for col, w in zip('ABCDEF', (8, 32, 34, 10, 10, 16)):
+        ws.column_dimensions[col].width = w
+    buf = BytesIO()
+    wb.save(buf)
+    buf.seek(0)
+    fname = f"other_village_students_{cur_report_year()}.xlsx"
+    return send_file(buf, as_attachment=True, download_name=fname,
+                     mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
 
 
 @app.route('/school-reports/students')
