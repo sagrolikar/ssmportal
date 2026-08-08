@@ -21070,7 +21070,13 @@ def santha_hostel_dashboard():
 
 # ── SANTHA वसतीगृह — विद्यार्थी व्यवस्थापन (dashboard tab) APIs ────────────────
 def _santha_hostel_authorized():
-    return session.get('logged_in_department') in ('SANTHA', 'ADMIN', 'MASTER_ADMIN')
+    # dept session दुसऱ्या browser-tab मधून बदलू शकते (shared cookie), म्हणून
+    # एकदा SANTHA म्हणून प्रवेश मिळाला की sticky flag ठेवतो — नाहीतर यादी
+    # दिसते पण delete/हजेरी 'unauthorized' होते.
+    if session.get('logged_in_department') in ('SANTHA', 'ADMIN', 'MASTER_ADMIN'):
+        session['santha_hostel_ok'] = True
+        return True
+    return bool(session.get('santha_hostel_ok'))
 
 
 def _hostel_money(v):
