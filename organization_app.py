@@ -4678,7 +4678,13 @@ def school_reports_dashboard():
             _hcls, _hdiv = teacher_class.strip().rsplit(' ', 1)
             _hq = _hq.filter(HostelStudent.student_class == _hcls.strip(),
                              HostelStudent.division == _hdiv.strip())
-        hostel_students = _hq.count()
+        # यादी-पानाशी सुसंगत ठेवा: फक्त 4 मान्य वसतीगृहेच मोजा (गाव-पत्ता
+        # नोंदी वगळा) — नाहीतर card व यादीतील संख्या वेगळी दिसते.
+        _allowed_h = ('सरदार वसतीगृह', 'समर्थ वसतीगृह',
+                      'अनुसया मुलींचे वसतीगृह', 'सैनिकी शाळा')
+        hostel_students = sum(
+            1 for _hr in _hq.all()
+            if _normalize_hostel_name(_hr.hostel_name) in _allowed_h)
         # Legacy fallback: SCSSV-only JSON roster (no department field — never
         # surface it to other schools).
         if hostel_students == 0 and dept == 'SCSSV':
