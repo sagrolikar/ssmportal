@@ -20210,9 +20210,15 @@ def feedesk_sync():
         if aad:
             return 'A:' + aad
         nm = _re2.sub(r'\s+', ' ', str(s.get('name') or '').strip()).lower()
+        if not nm:
+            return None
+        # पूर्ण नाव (नाव+वडील+आडनाव, ≥3 शब्द) असेल तर तेच पुरेसे — FeeDesk बहुतेक
+        # नोंदींत मोबाईल/आधार पाठवत नाही, म्हणून पूर्ण-नावावर ओळख.
+        if len(nm.split()) >= 3:
+            return 'F:' + nm
         mob = _pick(s, 'mobile', 'mobile_number', 'mobile_no', 'phone', 'contact_number', 'parent_mobile')
-        # नाव+मोबाईल ओळख फक्त दोन्ही असतील तरच — नाहीतर दोन वेगळे विद्यार्थी एक धरले जातील
-        if not nm or not mob:
+        # लहान (२-शब्दी) नावासाठी मोबाईल आवश्यक — नाहीतर वेगळे विद्यार्थी एक धरले जातील
+        if not mob:
             return None
         return f'N:{nm}|{mob}'
 
@@ -20551,8 +20557,12 @@ def feedesk_sync():
             if len(_re2.sub(r'\D', '', aad)) == 12:
                 return 'A:' + _re2.sub(r'\D', '', aad)
             nm = _re2.sub(r'\s+', ' ', str(d.get('marathi_name') or d.get('english_name') or '').strip()).lower()
+            if not nm:
+                return None
+            if len(nm.split()) >= 3:
+                return 'F:' + nm
             mob = str(d.get('mobile') or '').strip()
-            if not nm or not mob:
+            if not mob:
                 return None
             return f"N:{nm}|{mob}"
         for (t_user, cls), studs in student_buckets.items():
@@ -20575,6 +20585,9 @@ def feedesk_sync():
                             and k in ident_class and ident_class[k] != other.class_name):
                         moved_removed += 1
                         changed = True
+                        app.logger.info("feedesk-sync cleanup: '%s' removed from %s (now in %s)",
+                                        d.get('marathi_name') or d.get('english_name'),
+                                        other.class_name, ident_class[k])
                         continue
                     kept.append(d)
                 if changed:
