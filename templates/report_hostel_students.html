@@ -108,6 +108,12 @@
                             <td>{{ s.fee_remaining }}</td>
                             <td>{{ s.mobile }}</td>
                         </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="8" class="text-center text-muted py-4">
+                                <i class="fas fa-inbox me-2"></i>NO DATA — या शैक्षणिक वर्षात वसतीगृह विद्यार्थ्यांची नोंद नाही
+                            </td>
+                        </tr>
                         {% endfor %}
                     </tbody>
                 </table>
@@ -117,8 +123,7 @@
             </div>
             {% else %}
             <div class="alert alert-warning mb-0">
-                <i class="fas fa-info-circle me-1"></i>आपल्या वर्गात अद्याप वसतिगृहातील विद्यार्थी नोंदलेला नाही.
-                फी कार्यालयातून (FeeDesk) "Synchronize" केल्यावर वसतिगृह विद्यार्थी येथे दिसतील.
+                <i class="fas fa-info-circle me-1"></i><b>NO DATA</b> — निवडलेल्या शैक्षणिक वर्षात आपल्या वर्गात वसतिगृहातील विद्यार्थ्यांची नोंद नाही.
             </div>
             {% endif %}
         </div>
