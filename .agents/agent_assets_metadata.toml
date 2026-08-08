@@ -19,3 +19,10 @@ uri = "file://attached_assets/feedesk_v1.11.zip"
 type = "unspecified"
 title = "FeeDesk v1.11"
 description = "सुधारित FeeDesk — आधार/जन्मतारीख/RTE sync, hostel मध्ये फक्त वसतीगृह-नाव, hostel_students यादी portal ला पाठवते."
+
+[[outputs]]
+id = "GV2nQK58BY6I4LeMQkGUn"
+uri = "file://attached_assets/feedesk_v1.12.zip"
+type = "unspecified"
+title = "FeeDesk v1.12"
+description = "नवीन आवृत्ती — उघडल्यावर वर 'फी व्यवस्थापन प्रणाली v1.12' असे दिसते; आधार/जन्मतारीख/RTE + वसतीगृह फी sync."
