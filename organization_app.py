@@ -5011,6 +5011,7 @@ def school_report_students():
                     'previous_school': student.get('previous_school', ''),
                     'remarks': student.get('remarks', ''),
                     'admission_date': str(student.get('admission_date', '')),
+                    'hostel': student.get('hostel', ''),
                     'custom_fields': student.get('custom_fields', {}),
                     'subjects': {'मराठी': 0, 'गणित': 0, 'विज्ञान': 0, 'इंग्रजी': 0, 'इतिहास': 0}  # Default empty marks
                 }
