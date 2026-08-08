@@ -2242,9 +2242,10 @@ def _first_name_first(name):
     return ' '.join(parts)
 
 def _student_is_hostel(st):
-    """SCSHS: विद्यार्थी सैनिकी वसतिगृहात राहतो का (hostel field भरलेले असल्यास)."""
+    """SCSHS: विद्यार्थी सैनिकी वसतिगृहात राहतो का — फक्त 'सैनिकी' वसतिगृह
+    भरलेले विद्यार्थीच वेगळे गटात दाखवायचे (इतर वसतिगृहे/गावांची नावे नाही)."""
     v = str((st.get('hostel') if isinstance(st, dict) else '') or '').strip().lower()
-    return bool(v) and v not in ('नाही', 'no', '-', 'n/a', 'na', '0', 'none')
+    return 'सैनिकी' in v or 'sainiki' in v or 'sainik' in v
 
 
 def _student_report_sort_key(name, st=None, dept=None):
