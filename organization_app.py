@@ -20565,10 +20565,26 @@ def feedesk_sync():
             if not mob:
                 return None
             return f"N:{nm}|{mob}"
+        def _dict_identities(d):
+            """एका विद्यार्थ्यासाठी सर्व शक्य ओळखी — आधार आणि पूर्ण नाव दोन्ही.
+            जुन्या शिळ्या नोंदींत आधार रिकामा असतो, त्यामुळे फक्त आधाराने
+            जुळवले तर त्या सुटतात; नावानेही नोंदवतो."""
+            keys = []
+            aad = _re2.sub(r'\D', '', str(d.get('aadhar') or ''))
+            if len(aad) == 12:
+                keys.append('A:' + aad)
+            nm = _re2.sub(r'\s+', ' ', str(d.get('marathi_name') or d.get('english_name') or '').strip()).lower()
+            if nm and len(nm.split()) >= 3:
+                keys.append('F:' + nm)
+            elif nm:
+                mob = str(d.get('mobile') or '').strip()
+                if mob:
+                    keys.append(f'N:{nm}|{mob}')
+            return keys
+
         for (t_user, cls), studs in student_buckets.items():
             for d in studs:
-                k = _dict_identity(d)
-                if k:
+                for k in _dict_identities(d):
                     ident_class[k] = cls
         if ident_class:
             for other in StudentData.query.filter_by(department=dept, academic_year=year,
@@ -20580,14 +20596,17 @@ def feedesk_sync():
                 kept = []
                 changed = False
                 for d in lst:
-                    k = _dict_identity(d) if isinstance(d, dict) else None
-                    if (k and str(d.get('source') or '') == 'feedesk'
-                            and k in ident_class and ident_class[k] != other.class_name):
+                    ks = _dict_identities(d) if isinstance(d, dict) else []
+                    hits = [ident_class[k] for k in ks if k in ident_class]
+                    # काढा फक्त जेव्हा: कुठलीतरी ओळख दुसऱ्या वर्गाकडे निर्देश करते
+                    # आणि एकही ओळख या वर्गाकडे नाही (सुरक्षितता).
+                    if (hits and str(d.get('source') or '') == 'feedesk'
+                            and other.class_name not in hits):
                         moved_removed += 1
                         changed = True
                         app.logger.info("feedesk-sync cleanup: '%s' removed from %s (now in %s)",
                                         d.get('marathi_name') or d.get('english_name'),
-                                        other.class_name, ident_class[k])
+                                        other.class_name, hits[0])
                         continue
                     kept.append(d)
                 if changed:
