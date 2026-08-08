@@ -20199,6 +20199,16 @@ def feedesk_sync():
         return digits if len(digits) == 12 else ''
     import re as _re2
 
+    def _fd_hostel(raw):
+        """FeeDesk काही आवृत्त्या hostel रकान्यात गावाचा पत्ता पाठवतात; फक्त
+        ज्ञात वसतीगृह-नावेच स्वीकारतो, बाकी रिकामे — म्हणजे blank incoming value
+        कधीच जतन केलेली सैनिकी/वसतीगृह माहिती पुसत नाही (merge blank टाळतो)."""
+        t = (raw or '').strip()
+        tl = t.lower()
+        known = ('सैनिकी', 'sainik', 'सरदार', 'sardar', 'समर्थ', 'samarth',
+                 'अनुसया', 'अनुसुया', 'anusaya', 'बालक', 'balak')
+        return t if any(k in t or k in tl for k in known) else ''
+
     # ── एकाच विद्यार्थ्याच्या अनेक वर्ग-नोंदी (जुना वर्ग + नवीन वर्ग) ──
     # FeeDesk काही आवृत्त्यांमध्ये प्रत्येक फी-रेकॉर्डची स्वतंत्र ओळ पाठवते, त्यामुळे
     # बढती झालेला विद्यार्थी जुन्या आणि नवीन दोन्ही वर्गांत येतो व संख्या फुगते.
@@ -20300,7 +20310,7 @@ def feedesk_sync():
             'father_name': _pick(s, 'father_name', 'fathers_name'),
             'mother_name': _pick(s, 'mother_name', 'mothers_name'),
             'remarks': _pick(s, 'remarks', 'note', 'notes'),
-            'hostel': (s.get('hostel') or '').strip(),
+            'hostel': _fd_hostel(s.get('hostel')),
             'academic_year': (s.get('academic_year') or '').strip(),
             'is_rte': _feedesk_norm_rte(s.get('is_rte')),
             'fee_paid': fee_paid,
