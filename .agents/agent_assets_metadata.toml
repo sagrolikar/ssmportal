@@ -12,3 +12,10 @@ id = "oxRktWWZZqpIoRXMZQLMx"
 uri = "file://feedesk_v1.5.zip"
 type = "unspecified"
 title = "FeeDesk v1.5 — SSL त्रुटी दुरुस्त (button + SSL fixed)"
+
+[[outputs]]
+id = "4_r-bvWt6qOLOHYCwX46s"
+uri = "file://attached_assets/feedesk_v1.11.zip"
+type = "unspecified"
+title = "FeeDesk v1.11"
+description = "सुधारित FeeDesk — आधार/जन्मतारीख/RTE sync, hostel मध्ये फक्त वसतीगृह-नाव, hostel_students यादी portal ला पाठवते."
