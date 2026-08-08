@@ -1107,6 +1107,7 @@ class HostelStudent(db.Model):
     fee_paid         = db.Column(db.String(30))
     fee_remaining    = db.Column(db.String(30))
     source           = db.Column(db.String(30), default='feedesk')
+    academic_year    = db.Column(db.String(20), default='2026-27')
     created_at       = db.Column(db.DateTime, default=datetime.utcnow)
 
 
@@ -1229,7 +1230,20 @@ def _normalize_hostel_name(raw):
         return 'अनुसया मुलींचे वसतीगृह'
     if 'सैनिकी' in t or 'sainik' in t.lower():
         return 'सैनिकी शाळा'
+    # नवीन वसतीगृहे (देवनागरी नावानेच ओळख — जुन्या latin/पत्ता नोंदी मॅप होत नाहीत)
+    if 'बालक' in t and 'ग्राम' in t:
+        return 'बालक ग्राम'
+    if 'बालक' in t or 'मंदिर' in t:
+        return 'बालक मंदिर'
+    if 'सेवाश्रम' in t:
+        return 'सेवाश्रम'
     return t
+
+
+# Portal वर दाखवली जाणारी अधिकृत वसतीगृहे (क्रमानुसार). नवीन वसतीगृह आले की
+# फक्त येथे + _normalize_hostel_name मध्ये जोडा — सर्व पाने आपोआप अपडेट होतात.
+CANONICAL_HOSTELS = ('सरदार वसतीगृह', 'समर्थ वसतीगृह', 'अनुसया मुलींचे वसतीगृह',
+                     'सैनिकी शाळा', 'बालक ग्राम', 'बालक मंदिर', 'सेवाश्रम')
 
 
 class LibraryBook(db.Model):
@@ -1785,6 +1799,17 @@ def _run_startup_db_setup():
             print("✅ academic-year columns + per-year unique constraints ensured")
         except Exception as _ay_mig_err:
             print(f"⚠️  academic-year migration skipped: {_ay_mig_err}")
+
+        try:
+            # hostel_students: वर्षनिहाय यादीसाठी academic_year (जुने rows = 2026-27)
+            with db.engine.connect() as _conn:
+                _conn.execute(_text(
+                    "ALTER TABLE hostel_students ADD COLUMN IF NOT EXISTS academic_year "
+                    "VARCHAR(20) NOT NULL DEFAULT '2026-27'"))
+                _conn.commit()
+            print("✅ hostel_students academic_year column ensured")
+        except Exception as _hs_mig_err:
+            print(f"⚠️  hostel_students year migration skipped: {_hs_mig_err}")
 
         # HR sub-departments (उपविभाग) are fully independent of stock and start EMPTY.
         # The department itself adds its own pay-bill उपविभाग — they are NOT copied
@@ -4680,11 +4705,10 @@ def school_reports_dashboard():
                              HostelStudent.division == _hdiv.strip())
         # यादी-पानाशी सुसंगत ठेवा: फक्त 4 मान्य वसतीगृहेच मोजा (गाव-पत्ता
         # नोंदी वगळा) — नाहीतर card व यादीतील संख्या वेगळी दिसते.
-        _allowed_h = ('सरदार वसतीगृह', 'समर्थ वसतीगृह',
-                      'अनुसया मुलींचे वसतीगृह', 'सैनिकी शाळा')
+        _hq = _hq.filter(HostelStudent.academic_year == cur_report_year())
         hostel_students = sum(
             1 for _hr in _hq.all()
-            if _normalize_hostel_name(_hr.hostel_name) in _allowed_h)
+            if _normalize_hostel_name(_hr.hostel_name) in CANONICAL_HOSTELS)
         # Legacy fallback: SCSSV-only JSON roster (no department field — never
         # surface it to other schools).
         if hostel_students == 0 and dept == 'SCSSV':
@@ -4813,10 +4837,11 @@ def school_reports_hostel_students():
 
     teacher_class = session.get('teacher_class')
     is_master_admin = (session.get('teacher_username') == '2554')
-    allowed = ('सरदार वसतीगृह', 'समर्थ वसतीगृह', 'अनुसया मुलींचे वसतीगृह', 'सैनिकी शाळा')
+    allowed = CANONICAL_HOSTELS
     rows = []
     try:
-        _q = HostelStudent.query.filter_by(department=dept)
+        _q = HostelStudent.query.filter_by(
+            department=dept, academic_year=cur_report_year())
         if not is_master_admin and teacher_class and ' ' in teacher_class.strip():
             _cls, _div = teacher_class.strip().rsplit(' ', 1)
             _q = _q.filter(HostelStudent.student_class == _cls.strip(),
@@ -20280,7 +20305,8 @@ def feedesk_sync():
         t = (raw or '').strip()
         tl = t.lower()
         known = ('सैनिकी', 'sainik', 'सरदार', 'sardar', 'समर्थ', 'samarth',
-                 'अनुसया', 'अनुसुया', 'anusaya', 'बालक', 'balak')
+                 'अनुसया', 'अनुसुया', 'anusaya', 'बालक', 'balak',
+                 'सेवाश्रम', 'sevashram')
         return t if any(k in t or k in tl for k in known) else ''
 
     # ── एकाच विद्यार्थ्याच्या अनेक वर्ग-नोंदी (जुना वर्ग + नवीन वर्ग) ──
@@ -20789,7 +20815,8 @@ def feedesk_sync():
             hstd = _feedesk_norm_standard(h.get('standard'))
             hdiv = _feedesk_norm_division(h.get('division'))
             existing_h = HostelStudent.query.filter_by(
-                department=dept, hostel_name=hname, name=hstudent, mobile=hmobile).first()
+                department=dept, hostel_name=hname, name=hstudent,
+                mobile=hmobile, academic_year=year).first()
             if existing_h:
                 existing_h.student_class = hstd
                 existing_h.division = hdiv
@@ -20804,6 +20831,7 @@ def feedesk_sync():
             else:
                 db.session.add(HostelStudent(
                     department=dept, hostel_name=hname, name=hstudent,
+                    academic_year=year,
                     student_class=hstd, division=hdiv,
                     caste=(h.get('caste') or '').strip(),
                     admission_number=str(h.get('admission_number') or '').strip(),
@@ -20858,14 +20886,15 @@ def santha_hostel_dashboard():
         except Exception:
             return 0.0
 
-    # फक्त 3 खरी वसतीगृहे + सैनिकी शाळा (वेगळा गट); गावाचे पत्ते/इतर नोंदी
+    # फक्त अधिकृत वसतीगृहे (CANONICAL_HOSTELS); गावाचे पत्ते/इतर नोंदी
     # दाखवत नाही (वापरकर्त्याची स्पष्ट सूचना — 'इतर वसतीगृह' गट नको).
-    order = ['सरदार वसतीगृह', 'समर्थ वसतीगृह', 'अनुसया मुलींचे वसतीगृह', 'सैनिकी शाळा']
-    groups = {h: {'name': h, 'students': [], 'paid': 0.0, 'remaining': 0.0} for h in order}
+    groups = {h: {'name': h, 'students': [], 'paid': 0.0, 'remaining': 0.0}
+              for h in CANONICAL_HOSTELS}
 
     rows = []
     try:
-        rows = HostelStudent.query.order_by(
+        rows = HostelStudent.query.filter_by(
+            academic_year=cur_report_year()).order_by(
             HostelStudent.hostel_name, HostelStudent.student_class,
             HostelStudent.division, HostelStudent.name).all()
     except Exception as e:
@@ -20885,7 +20914,7 @@ def santha_hostel_dashboard():
             'fee_paid': p, 'fee_remaining': rem,
         })
 
-    hostels = [g for g in list(groups.values()) if g['students']]
+    hostels = list(groups.values())   # रिकामी वसतीगृहेही 0 सह दाखवा
     totals = {
         'students': sum(len(g['students']) for g in hostels),
         'paid': sum(g['paid'] for g in hostels),
@@ -20907,11 +20936,13 @@ def _hostel_money(v):
         return 0.0
 
 
-def _santha_hostel_groups():
-    """HostelStudent rows grouped by canonical hostel, with fee totals."""
-    order = ['सरदार वसतीगृह', 'समर्थ वसतीगृह', 'अनुसया मुलींचे वसतीगृह', 'सैनिकी शाळा']
-    groups = {h: {'name': h, 'students': [], 'paid': 0.0, 'remaining': 0.0} for h in order}
-    rows = HostelStudent.query.order_by(
+def _santha_hostel_groups(year=None):
+    """HostelStudent rows grouped by canonical hostel, with fee totals.
+    रिकामी वसतीगृहेही 0 सह परत येतात (नवीन वसतीगृह लगेच दिसावे म्हणून)."""
+    groups = {h: {'name': h, 'students': [], 'paid': 0.0, 'remaining': 0.0}
+              for h in CANONICAL_HOSTELS}
+    rows = HostelStudent.query.filter_by(
+        academic_year=(year or '2026-27')).order_by(
         HostelStudent.hostel_name, HostelStudent.student_class,
         HostelStudent.division, HostelStudent.name).all()
     for r in rows:
@@ -20928,7 +20959,7 @@ def _santha_hostel_groups():
             'department': r.department or '',
             'fee_paid': p, 'fee_remaining': rem,
         })
-    return [g for g in list(groups.values()) if g['students']]
+    return list(groups.values())
 
 
 @app.route('/api/santha/hostel-students')
@@ -20937,14 +20968,16 @@ def api_santha_hostel_students():
     if not _santha_hostel_authorized():
         return jsonify({'success': False, 'error': 'unauthorized'}), 403
     try:
-        hostels = _santha_hostel_groups()
+        year = (request.args.get('year') or '2026-27').strip()
+        hostels = _santha_hostel_groups(year)
         totals = {
             'students': sum(len(g['students']) for g in hostels),
             'paid': sum(g['paid'] for g in hostels),
             'remaining': sum(g['remaining'] for g in hostels),
             'hostels': len(hostels),
         }
-        return jsonify({'success': True, 'hostels': hostels, 'totals': totals})
+        return jsonify({'success': True, 'hostels': hostels, 'totals': totals,
+                        'year': year})
     except Exception as e:
         print(f"Hostel students API error: {e}")
         return jsonify({'success': False, 'error': str(e)}), 500
@@ -20960,7 +20993,8 @@ def api_santha_hostel_students_export():
         from openpyxl.styles import Font, PatternFill
         from io import BytesIO
         want = (request.args.get('hostel') or '').strip()
-        hostels = _santha_hostel_groups()
+        _yr = (request.args.get('year') or '2026-27').strip()
+        hostels = _santha_hostel_groups(_yr)
         if want:
             hostels = [g for g in hostels if g['name'] == want]
         wb = Workbook()
@@ -21020,7 +21054,9 @@ def api_santha_hostel_attendance():
         marks = data.get('marks') or []
         if not isinstance(marks, list):
             return jsonify({'success': False, 'error': 'अवैध data'}), 400
-        valid_ids = {r.id for r in HostelStudent.query.with_entities(HostelStudent.id).all()}
+        _att_year = str(data.get('year') or '2026-27').strip()
+        valid_ids = {r.id for r in HostelStudent.query.filter_by(
+            academic_year=_att_year).with_entities(HostelStudent.id).all()}
         saved = 0
         for m in marks:
             try:

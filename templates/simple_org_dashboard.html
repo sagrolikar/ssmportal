@@ -41337,6 +41337,20 @@ Check browser console for detailed logs.`);
         // ── SANTHA वसतीगृह — विद्यार्थी व्यवस्थापन tab ─────────────────────────
         var _hstData = null;      // {hostels:[...], totals:{...}}
         var _hstSection = 'overview';
+        var _hstYear = '2026-27'; // निवडलेले शैक्षणिक वर्ष (default 2026-27)
+        function _hstYearOptions(){
+            // 2026-27 पासून 2042-43 पर्यंत
+            let opts = '';
+            for (let y = 2026; y <= 2042; y++) {
+                const label = y + '-' + String((y+1) % 100).padStart(2,'0');
+                opts += `<option value="${label}" ${label===_hstYear?'selected':''}>${label}</option>`;
+            }
+            return opts;
+        }
+        function hostelStuYearChange(sel){
+            _hstYear = sel.value;
+            hostelStuInit(true);
+        }
         function _hstEsc(s){ return String(s==null?'':s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
         function _hstMoney(n){ try { return Number(n||0).toLocaleString('en-IN'); } catch(e){ return n; } }
 
@@ -41345,7 +41359,7 @@ Check browser console for detailed logs.`);
             if (!root) return;
             if (_hstData && !force) { hostelStuRender(); return; }
             root.innerHTML = '<div class="text-center text-muted p-5"><i class="fas fa-spinner fa-spin me-2"></i>विद्यार्थी माहिती लोड होत आहे...</div>';
-            fetch('/api/santha/hostel-students')
+            fetch('/api/santha/hostel-students?year=' + encodeURIComponent(_hstYear))
                 .then(r=>r.json())
                 .then(d=>{
                     if (!d.success) throw new Error(d.error||'error');
@@ -41390,10 +41404,17 @@ Check browser console for detailed logs.`);
                 side += sideBtn(m[0],m[1],m[2],m[3]);
             });
             side += '</div>';
-            root.innerHTML = cards + `
+            const yearBar = `
+            <div class="d-flex justify-content-end align-items-center mb-2 gap-2">
+                <span class="fw-bold text-muted"><i class="fas fa-calendar-alt me-1"></i>शैक्षणिक वर्ष:</span>
+                <select class="form-select form-select-sm" style="max-width:130px;" onchange="hostelStuYearChange(this)">
+                    ${_hstYearOptions()}
+                </select>
+            </div>`;
+            root.innerHTML = yearBar + cards + `
             <div class="row">
                 <div class="col-md-3 mb-3">${side}
-                    <button class="btn btn-success w-100 mt-3" onclick="window.location='/api/santha/hostel-students/export'">
+                    <button class="btn btn-success w-100 mt-3" onclick="window.location='/api/santha/hostel-students/export?year='+encodeURIComponent(_hstYear)">
                         <i class="fas fa-file-excel me-1"></i>सर्व Excel Export</button>
                 </div>
                 <div class="col-md-9"><div id="hstContent"></div></div>
@@ -41445,7 +41466,7 @@ Check browser console for detailed logs.`);
                     <span><i class="fas fa-home me-2"></i>${_hstEsc(g.name)} — ${g.students.length} विद्यार्थी</span>
                     <span>
                         <button class="btn btn-sm btn-light me-1" onclick="hostelStuPrint(${idx})"><i class="fas fa-print me-1"></i>Print</button>
-                        <button class="btn btn-sm btn-light" onclick="window.location='/api/santha/hostel-students/export?hostel='+encodeURIComponent(_hstData.hostels[${idx}].name)"><i class="fas fa-file-excel me-1 text-success"></i>Excel</button>
+                        <button class="btn btn-sm btn-light" onclick="window.location='/api/santha/hostel-students/export?year='+encodeURIComponent(_hstYear)+'&hostel='+encodeURIComponent(_hstData.hostels[${idx}].name)"><i class="fas fa-file-excel me-1 text-success"></i>Excel</button>
                     </span></div>
                 <div class="p-2" style="background:#f1f8e9"><input class="form-control" placeholder="🔍 नाव / वर्ग / मोबाईल शोधा..." oninput="hostelStuFilter(this.value, ${idx})"></div>
                 <div id="hstHostelBody"></div>
@@ -41550,7 +41571,7 @@ Check browser console for detailed logs.`);
                 ${_hstPager(_hstListPage, pages, 'hostelStuListDraw')}`;
         }
         function hostelStuListExport(){
-            window.location = '/api/santha/hostel-students/export' + (_hstListHostel ? ('?hostel='+encodeURIComponent(_hstListHostel)) : '');
+            window.location = '/api/santha/hostel-students/export?year='+encodeURIComponent(_hstYear) + (_hstListHostel ? ('&hostel='+encodeURIComponent(_hstListHostel)) : '');
         }
 
         function hostelStuPrint(idx){
@@ -41859,7 +41880,7 @@ Check browser console for detailed logs.`);
             const marks = g.students.map(s=>({ id: s.id, status: _hstAttMarks[String(s.id)] || '' }));
             fetch('/api/santha/hostel-attendance', {
                 method: 'POST', headers: {'Content-Type':'application/json'},
-                body: JSON.stringify({ date: _hstAttDate, marks: marks })
+                body: JSON.stringify({ date: _hstAttDate, marks: marks, year: _hstYear })
             }).then(r=>r.json()).then(d=>{
                 if (d.success) { alert('✅ हजेरी जतन झाली'); hostelAttLoad(); }
                 else { alert('❌ ' + (d.error||'हजेरी जतन झाली नाही')); }
