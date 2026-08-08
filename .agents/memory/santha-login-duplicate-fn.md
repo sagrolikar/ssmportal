@@ -52,3 +52,4 @@ templates/simple_org_dashboard.html + organization_app.py from .local/backup_bef
 (pre-session snapshot). Broken state saved to .local/broken_state_before_rollback/.
 **Lesson:** Do NOT reattempt the green-login swap without first reproducing the exact
 click behavior the user sees. Treat green-login as a known-risky change for this repo.
+- Aug 2026: the duplicate came back ACTIVE again (both fns named checkSanthaTabAccess; the later/orange one wins and kills the वसतीगृह tab → "tab inactive"). Re-renamed to checkSanthaTabAccess_DISABLED_DUPLICATE. If a SANTHA tab goes dead after a rollback/merge, FIRST check `grep -c "function checkSanthaTabAccess("` == 1.

@@ -43517,7 +43517,10 @@ Check browser console for detailed logs.`);
         // ======================================
 
         // SANTHA Tab Authentication Check
-        function checkSanthaTabAccess(tabType, event) {
+        // DISABLED DUPLICATE — the live checkSanthaTabAccess is the earlier (green modal)
+        // definition. This orange duplicate hijacked the tabs when both share a name
+        // (the later JS definition wins). Renamed so it never overrides the live one.
+        function checkSanthaTabAccess_DISABLED_DUPLICATE(tabType, event) {
             console.log(`🔐 SANTHA ${tabType} access check initiated`);
             
             // Check if already logged in to this specific tab
