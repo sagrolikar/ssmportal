@@ -1227,6 +1227,8 @@ def _normalize_hostel_name(raw):
         return 'समर्थ वसतीगृह'
     if 'अनुसया' in t or 'अनुसुया' in t:
         return 'अनुसया मुलींचे वसतीगृह'
+    if 'सैनिकी' in t or 'sainik' in t.lower():
+        return 'सैनिकी शाळा'
     return t
 
 
@@ -20784,10 +20786,10 @@ def santha_hostel_dashboard():
         except Exception:
             return 0.0
 
-    # Canonical hostel order; anything unmatched lands in इतर.
-    order = ['सरदार वसतीगृह', 'समर्थ वसतीगृह', 'अनुसया मुलींचे वसतीगृह']
+    # फक्त 3 खरी वसतीगृहे + सैनिकी शाळा (वेगळा गट); गावाचे पत्ते/इतर नोंदी
+    # दाखवत नाही (वापरकर्त्याची स्पष्ट सूचना — 'इतर वसतीगृह' गट नको).
+    order = ['सरदार वसतीगृह', 'समर्थ वसतीगृह', 'अनुसया मुलींचे वसतीगृह', 'सैनिकी शाळा']
     groups = {h: {'name': h, 'students': [], 'paid': 0.0, 'remaining': 0.0} for h in order}
-    other = {'name': 'इतर वसतीगृह', 'students': [], 'paid': 0.0, 'remaining': 0.0}
 
     rows = []
     try:
@@ -20798,7 +20800,9 @@ def santha_hostel_dashboard():
         print(f"Hostel dashboard query error: {e}")
 
     for r in rows:
-        g = groups.get(_normalize_hostel_name(r.hostel_name), other)
+        g = groups.get(_normalize_hostel_name(r.hostel_name))
+        if g is None:
+            continue
         p, rem = _money(r.fee_paid), _money(r.fee_remaining)
         g['paid'] += p
         g['remaining'] += rem
@@ -20833,14 +20837,15 @@ def _hostel_money(v):
 
 def _santha_hostel_groups():
     """HostelStudent rows grouped by canonical hostel, with fee totals."""
-    order = ['सरदार वसतीगृह', 'समर्थ वसतीगृह', 'अनुसया मुलींचे वसतीगृह']
+    order = ['सरदार वसतीगृह', 'समर्थ वसतीगृह', 'अनुसया मुलींचे वसतीगृह', 'सैनिकी शाळा']
     groups = {h: {'name': h, 'students': [], 'paid': 0.0, 'remaining': 0.0} for h in order}
-    other = {'name': 'इतर वसतीगृह', 'students': [], 'paid': 0.0, 'remaining': 0.0}
     rows = HostelStudent.query.order_by(
         HostelStudent.hostel_name, HostelStudent.student_class,
         HostelStudent.division, HostelStudent.name).all()
     for r in rows:
-        g = groups.get(_normalize_hostel_name(r.hostel_name), other)
+        g = groups.get(_normalize_hostel_name(r.hostel_name))
+        if g is None:
+            continue
         p, rem = _hostel_money(r.fee_paid), _hostel_money(r.fee_remaining)
         g['paid'] += p
         g['remaining'] += rem

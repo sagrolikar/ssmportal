@@ -8,3 +8,5 @@ description: वसतीगृह dashboard — generic CRUD registry, assign/c
 - Meals upsert by day+meal_type BEFORE creating a new row (dup-check-after-add was broken).
 - Frontend: generic hostelModRender/Draw/Save/Delete driven by _hstModCfg in simple_org_dashboard.html; sidebar buttons are plain onclick (no data-bs-toggle).
 - Student/fee data still comes ONLY from FeeDesk sync `hostel_students` payload key — FeeDesk repl must send it or lists stay empty.
+- SANTHA hostel dashboard shows ONLY 4 groups: सरदार/समर्थ/अनुसया + सैनिकी शाळा (separate) — user explicitly killed the 'इतर वसतीगृह' bucket; unmatched hostel_name rows (village addresses like 'Sagroli, Tq. Biloli') are skipped in display, still stored (cleanup = task on sync-side whitelist).
+- _normalize_hostel_name maps सैनिकी/sainik → 'सैनिकी शाळा'. Hostel fee data comes from FeeDesk assignments−receipts; portal can push hostel_students-only payload directly to prod /api/feedesk-sync to fix counts/fees.
