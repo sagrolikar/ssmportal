@@ -20879,7 +20879,7 @@ def santha_hostel_dashboard():
             'fee_paid': p, 'fee_remaining': rem,
         })
 
-    hostels = [g for g in (list(groups.values()) + [other]) if g['students']]
+    hostels = [g for g in list(groups.values()) if g['students']]
     totals = {
         'students': sum(len(g['students']) for g in hostels),
         'paid': sum(g['paid'] for g in hostels),
@@ -20922,7 +20922,7 @@ def _santha_hostel_groups():
             'department': r.department or '',
             'fee_paid': p, 'fee_remaining': rem,
         })
-    return [g for g in (list(groups.values()) + [other]) if g['students']]
+    return [g for g in list(groups.values()) if g['students']]
 
 
 @app.route('/api/santha/hostel-students')
