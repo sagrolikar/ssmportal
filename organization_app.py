@@ -20625,18 +20625,21 @@ def feedesk_sync():
         for (t_user, cls), studs in student_buckets.items():
             for d in studs:
                 all_sync_idents.update(_dict_identities(d))
-        # सुरक्षा: incoming यादी सध्याच्या feedesk-नोंदींच्या किमान 60% असेल
-        # तरच सफाई — अर्धवट/वर्गनिहाय sync ने इतर विद्यार्थी उडू नयेत.
-        _existing_fd = 0
+        # सुरक्षा: incoming यादी सध्याच्या feedesk-विद्यार्थ्यांच्या (unique
+        # ओळखी — दुप्पट नोंदी न मोजता) किमान 50% असेल तरच सफाई — अर्धवट/
+        # वर्गनिहाय sync ने इतर विद्यार्थी उडू नयेत.
+        _existing_ids = set()
         for _row in StudentData.query.filter_by(department=dept, academic_year=year,
                                                 is_active=True).all():
             try:
-                _existing_fd += sum(1 for d in _json.loads(_row.student_json_data or '[]')
-                                    if isinstance(d, dict) and str(d.get('source') or '') == 'feedesk')
+                for d in _json.loads(_row.student_json_data or '[]'):
+                    if isinstance(d, dict) and str(d.get('source') or '') == 'feedesk':
+                        ks = _dict_identities(d)
+                        _existing_ids.add(ks[0] if ks else id(d))
             except Exception:
                 pass
         if (len(incoming) >= 100 and all_sync_idents
-                and len(incoming) >= 0.6 * _existing_fd):
+                and len(incoming) >= 0.5 * len(_existing_ids)):
             for other in StudentData.query.filter_by(department=dept, academic_year=year,
                                                      is_active=True).all():
                 try:
