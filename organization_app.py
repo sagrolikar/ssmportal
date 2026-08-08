@@ -20197,6 +20197,56 @@ def feedesk_sync():
         return digits if len(digits) == 12 else ''
     import re as _re2
 
+    # ── एकाच विद्यार्थ्याच्या अनेक वर्ग-नोंदी (जुना वर्ग + नवीन वर्ग) ──
+    # FeeDesk काही आवृत्त्यांमध्ये प्रत्येक फी-रेकॉर्डची स्वतंत्र ओळ पाठवते, त्यामुळे
+    # बढती झालेला विद्यार्थी जुन्या आणि नवीन दोन्ही वर्गांत येतो व संख्या फुगते.
+    # ओळख (आधार, नाहीतर नाव+मोबाईल) एकच असून वर्ग वेगवेगळे असतील तर फक्त
+    # सर्वात वरचा वर्ग (बढतीनंतरचा) ठेवतो; समान वर्गात शेवटची नोंद जिंकते.
+    def _inc_identity(s):
+        aad = _valid_aadhar(_pick(s, 'aadhaar_number', 'aadhar', 'aadhaar', 'aadhar_number',
+                                  'aadhar_no', 'aadhaar_no', 'adhar', 'adhar_number'))
+        if aad:
+            return 'A:' + aad
+        nm = _re2.sub(r'\s+', ' ', str(s.get('name') or '').strip()).lower()
+        mob = _pick(s, 'mobile', 'mobile_number', 'mobile_no', 'phone', 'contact_number', 'parent_mobile')
+        # नाव+मोबाईल ओळख फक्त दोन्ही असतील तरच — नाहीतर दोन वेगळे विद्यार्थी एक धरले जातील
+        if not nm or not mob:
+            return None
+        return f'N:{nm}|{mob}'
+
+    def _inc_std_num(s):
+        m = _re2.search(r'(\d+)', str(s.get('standard') or ''))
+        return int(m.group(1)) if m else 0
+
+    def _inc_class(s):
+        return (f"{_feedesk_norm_standard(s.get('standard'))} "
+                f"{_feedesk_norm_division(s.get('division'))}").strip()
+
+    _best = {}   # identity -> (std_num, index, class)
+    for _i, _s in enumerate(incoming):
+        if not isinstance(_s, dict):
+            continue
+        _idn = _inc_identity(_s)
+        if not _idn:
+            continue
+        _cur = _best.get(_idn)
+        if _cur is None or (_inc_std_num(_s), _i) >= (_cur[0], _cur[1]):
+            _best[_idn] = (_inc_std_num(_s), _i, _inc_class(_s))
+    multiclass_skipped = 0
+    _filtered = []
+    for _i, _s in enumerate(incoming):
+        _idn = _inc_identity(_s) if isinstance(_s, dict) else None
+        # फक्त वेगळ्या वर्गातील (जुन्या वर्गाच्या) ओळी वगळा — त्याच वर्गातील
+        # अनेक फी-ओळी existing merge logic कडेच जाऊ द्या.
+        if _idn and _idn in _best and _inc_class(_s) != _best[_idn][2]:
+            multiclass_skipped += 1
+            continue
+        _filtered.append(_s)
+    if multiclass_skipped:
+        app.logger.info("feedesk-sync %s: %d duplicate class-rows of same students skipped (kept highest class)",
+                        dept, multiclass_skipped)
+    incoming = _filtered
+
     for s in incoming:
         name = (s.get('name') or '').strip()
         if not name:
@@ -20488,6 +20538,52 @@ def feedesk_sync():
                 student_json_data=_json.dumps(existing, ensure_ascii=False),
                 total_students=len(existing), is_active=True))
 
+    # ── वर्ग-बदल सफाई: याच sync मध्ये विद्यार्थी ज्या वर्गात आला, त्याच्या
+    # feedesk-नोंदी इतर वर्गांच्या याद्यांमधून काढा (बढतीनंतर जुन्या वर्गात
+    # राहिलेल्या शिळ्या प्रती). फक्त source='feedesk' नोंदीच काढल्या जातात.
+    moved_removed = 0
+    try:
+        ident_class = {}   # identity -> class_name (या sync मधील अंतिम वर्ग)
+        def _dict_identity(d):
+            aad = str(d.get('aadhar') or '').strip()
+            if len(_re2.sub(r'\D', '', aad)) == 12:
+                return 'A:' + _re2.sub(r'\D', '', aad)
+            nm = _re2.sub(r'\s+', ' ', str(d.get('marathi_name') or d.get('english_name') or '').strip()).lower()
+            mob = str(d.get('mobile') or '').strip()
+            if not nm or not mob:
+                return None
+            return f"N:{nm}|{mob}"
+        for (t_user, cls), studs in student_buckets.items():
+            for d in studs:
+                k = _dict_identity(d)
+                if k:
+                    ident_class[k] = cls
+        if ident_class:
+            for other in StudentData.query.filter_by(department=dept, academic_year=year,
+                                                     is_active=True).all():
+                try:
+                    lst = _json.loads(other.student_json_data or '[]')
+                except Exception:
+                    continue
+                kept = []
+                changed = False
+                for d in lst:
+                    k = _dict_identity(d) if isinstance(d, dict) else None
+                    if (k and str(d.get('source') or '') == 'feedesk'
+                            and k in ident_class and ident_class[k] != other.class_name):
+                        moved_removed += 1
+                        changed = True
+                        continue
+                    kept.append(d)
+                if changed:
+                    other.student_json_data = _json.dumps(kept, ensure_ascii=False)
+                    other.total_students = len(kept)
+                    other.last_updated = datetime.utcnow()
+        if moved_removed:
+            app.logger.info("feedesk-sync %s: %d stale old-class copies removed", dept, moved_removed)
+    except Exception as e:
+        app.logger.error(f"feedesk-sync cross-class cleanup error: {e}")
+
     # FeeDesk sends the COMPLETE package-student list on every sync, and skill
     # students come ONLY from FeeDesk (confirmed by school, Aug 2026). So we
     # replace the department's snapshot wholesale: this removes stale rows
@@ -20572,6 +20668,8 @@ def feedesk_sync():
         'sync_version': 'v2-stream-match',
         'message': (f'{students_added} नवीन + {students_updated} अपडेट'
                     + (f' + {students_merged} duplicate एकत्र' if students_merged else '')
+                    + (f' + {multiclass_skipped} जुन्या-वर्गाच्या ओळी वगळल्या' if multiclass_skipped else '')
+                    + (f' + {moved_removed} जुन्या वर्गातील शिळ्या प्रती काढल्या' if moved_removed else '')
                     + ' विद्यार्थी; '
                     f'{skill_added + skill_updated} कौशल्य विद्यार्थी; '
                     f'{hostel_added + hostel_updated} वसतीगृह विद्यार्थी ({dept}, {year})')
