@@ -20550,6 +20550,7 @@ def feedesk_sync():
     # feedesk-नोंदी इतर वर्गांच्या याद्यांमधून काढा (बढतीनंतर जुन्या वर्गात
     # राहिलेल्या शिळ्या प्रती). फक्त source='feedesk' नोंदीच काढल्या जातात.
     moved_removed = 0
+    left_removed = 0
     try:
         ident_class = {}   # identity -> class_name (या sync मधील अंतिम वर्ग)
         def _dict_identity(d):
@@ -20615,6 +20616,51 @@ def feedesk_sync():
                     other.last_updated = datetime.utcnow()
         if moved_removed:
             app.logger.info("feedesk-sync %s: %d stale old-class copies removed", dept, moved_removed)
+
+        # ── TC/शाळा सोडलेले विद्यार्थी: FeeDesk आता ज्यांना पाठवतच नाही अशा
+        # feedesk-नोंदी काढा. सुरक्षितता: FeeDesk पूर्ण यादी पाठवतो तेव्हाच
+        # (मोठा payload, >=100 विद्यार्थी) — अर्धवट sync ने कोणी उडू नये.
+        left_removed = 0
+        all_sync_idents = set()
+        for (t_user, cls), studs in student_buckets.items():
+            for d in studs:
+                all_sync_idents.update(_dict_identities(d))
+        # सुरक्षा: incoming यादी सध्याच्या feedesk-नोंदींच्या किमान 60% असेल
+        # तरच सफाई — अर्धवट/वर्गनिहाय sync ने इतर विद्यार्थी उडू नयेत.
+        _existing_fd = 0
+        for _row in StudentData.query.filter_by(department=dept, academic_year=year,
+                                                is_active=True).all():
+            try:
+                _existing_fd += sum(1 for d in _json.loads(_row.student_json_data or '[]')
+                                    if isinstance(d, dict) and str(d.get('source') or '') == 'feedesk')
+            except Exception:
+                pass
+        if (len(incoming) >= 100 and all_sync_idents
+                and len(incoming) >= 0.6 * _existing_fd):
+            for other in StudentData.query.filter_by(department=dept, academic_year=year,
+                                                     is_active=True).all():
+                try:
+                    lst = _json.loads(other.student_json_data or '[]')
+                except Exception:
+                    continue
+                kept = []
+                changed = False
+                for d in lst:
+                    ks = _dict_identities(d) if isinstance(d, dict) else []
+                    if (ks and str(d.get('source') or '') == 'feedesk'
+                            and not any(k in all_sync_idents for k in ks)):
+                        left_removed += 1
+                        changed = True
+                        app.logger.info("feedesk-sync cleanup: '%s' (%s) no longer in FeeDesk — removed (TC/left)",
+                                        d.get('marathi_name') or d.get('english_name'), other.class_name)
+                        continue
+                    kept.append(d)
+                if changed:
+                    other.student_json_data = _json.dumps(kept, ensure_ascii=False)
+                    other.total_students = len(kept)
+                    other.last_updated = datetime.utcnow()
+            if left_removed:
+                app.logger.info("feedesk-sync %s: %d left/TC students removed", dept, left_removed)
     except Exception as e:
         app.logger.error(f"feedesk-sync cross-class cleanup error: {e}")
 
@@ -20704,6 +20750,7 @@ def feedesk_sync():
                     + (f' + {students_merged} duplicate एकत्र' if students_merged else '')
                     + (f' + {multiclass_skipped} जुन्या-वर्गाच्या ओळी वगळल्या' if multiclass_skipped else '')
                     + (f' + {moved_removed} जुन्या वर्गातील शिळ्या प्रती काढल्या' if moved_removed else '')
+                    + (f' + {left_removed} TC/सोडलेले विद्यार्थी काढले' if left_removed else '')
                     + ' विद्यार्थी; '
                     f'{skill_added + skill_updated} कौशल्य विद्यार्थी; '
                     f'{hostel_added + hostel_updated} वसतीगृह विद्यार्थी ({dept}, {year})')
