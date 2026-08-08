@@ -20961,6 +20961,15 @@ def feedesk_sync():
             existing_h = HostelStudent.query.filter_by(
                 department=dept, hostel_name=hname, name=hstudent,
                 mobile=hmobile, academic_year=year).first()
+            if not existing_h:
+                # FeeDesk मध्ये विद्यार्थ्याचे वसतीगृह बदलले असेल तर जुनी नोंद
+                # (दुसऱ्या hostel खालील) शोधून तिचेच hostel_name बदलतो —
+                # नाहीतर दोन्ही वसतीगृहांत दुप्पट नोंद राहते.
+                existing_h = HostelStudent.query.filter_by(
+                    department=dept, name=hstudent, mobile=hmobile,
+                    academic_year=year).first()
+                if existing_h:
+                    existing_h.hostel_name = hname
             if existing_h:
                 existing_h.student_class = hstd
                 existing_h.division = hdiv
