@@ -1118,6 +1118,7 @@ class HostelAttendance(db.Model):
     student_id = db.Column(db.Integer, nullable=False)  # hostel_students.id
     date       = db.Column(db.String(10), nullable=False)  # YYYY-MM-DD
     status     = db.Column(db.String(10), nullable=False)  # present | absent
+    remark     = db.Column(db.String(300))  # गैरहजेरीचे कारण (absent असल्यास बंधनकारक)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     __table_args__ = (db.UniqueConstraint('student_id', 'date', name='uq_hostel_att'),)
 
@@ -1244,6 +1245,13 @@ def _normalize_hostel_name(raw):
 # फक्त येथे + _normalize_hostel_name मध्ये जोडा — सर्व पाने आपोआप अपडेट होतात.
 CANONICAL_HOSTELS = ('सरदार वसतीगृह', 'समर्थ वसतीगृह', 'अनुसया मुलींचे वसतीगृह',
                      'सैनिकी शाळा', 'बालक ग्राम', 'बालक मंदिर', 'सेवाश्रम')
+
+
+def _odd_division(div):
+    """CONCEPT / 'HSC होकेशनल -EM' / '0' सारख्या विशेष तुकड्या — यादीत खाली,
+    वेगळ्या रंगात दाखवायच्या. सामान्य तुकडी = रिकामी किंवा एकच अक्षर (A–F इ.)."""
+    d = (div or '').strip()
+    return not (d == '' or (len(d) == 1 and d.isalpha()))
 
 
 class LibraryBook(db.Model):
@@ -1806,6 +1814,9 @@ def _run_startup_db_setup():
                 _conn.execute(_text(
                     "ALTER TABLE hostel_students ADD COLUMN IF NOT EXISTS academic_year "
                     "VARCHAR(20) NOT NULL DEFAULT '2026-27'"))
+                _conn.execute(_text(
+                    "ALTER TABLE hostel_attendance ADD COLUMN IF NOT EXISTS remark "
+                    "VARCHAR(300)"))
                 _conn.commit()
             print("✅ hostel_students academic_year column ensured")
         except Exception as _hs_mig_err:
@@ -4647,6 +4658,7 @@ def school_reports_dashboard():
     fee_paid_students = 0
     kaushlya_students = 0
     hostel_students = 0
+    hostel_absent_today = 0
     try:
         # Institution-wide fee system (student/receipt/fee_payment) lives in a
         # separate model set sharing the same Postgres DB -> use raw SQL. There
@@ -4705,9 +4717,18 @@ def school_reports_dashboard():
         # यादी-पानाशी सुसंगत ठेवा: फक्त 4 मान्य वसतीगृहेच मोजा (गाव-पत्ता
         # नोंदी वगळा) — नाहीतर card व यादीतील संख्या वेगळी दिसते.
         _hq = _hq.filter(HostelStudent.academic_year == cur_report_year())
-        hostel_students = sum(
-            1 for _hr in _hq.all()
-            if _normalize_hostel_name(_hr.hostel_name) in CANONICAL_HOSTELS)
+        _hrows = [_hr for _hr in _hq.all()
+                  if _normalize_hostel_name(_hr.hostel_name) in CANONICAL_HOSTELS]
+        hostel_students = len(_hrows)
+        # आजचे वसतीगृह गैरहजर (card वर दाखवण्यासाठी)
+        try:
+            _today = datetime.now().strftime('%Y-%m-%d')
+            _hids = {_hr.id for _hr in _hrows}
+            hostel_absent_today = sum(
+                1 for a in HostelAttendance.query.filter_by(
+                    date=_today, status='absent').all() if a.student_id in _hids)
+        except Exception:
+            hostel_absent_today = 0
         # Legacy fallback: SCSSV-only JSON roster (no department field — never
         # surface it to other schools).
         if hostel_students == 0 and dept == 'SCSSV':
@@ -4730,6 +4751,7 @@ def school_reports_dashboard():
         'fee_paid_students': fee_paid_students,
         'kaushlya_students': kaushlya_students,
         'hostel_students': hostel_students,
+        'hostel_absent_today': hostel_absent_today,
         'total_exams': total_marks,
         'total_results': total_marks,
         'teacher_class': teacher_class,
@@ -4855,6 +4877,7 @@ def school_reports_hostel_students():
         if hname not in allowed:
             continue   # गाव-पत्ता/अनोळखी नोंदी दाखवत नाही
         students.append({
+            'id': r.id,
             'name': r.name or '',
             'hostel': hname,
             'student_class': r.student_class or '',
@@ -4864,6 +4887,23 @@ def school_reports_hostel_students():
             'mobile': r.mobile or '',
         })
     students.sort(key=lambda s: (s['hostel'], s['name']))
+
+    # आजचे गैरहजर वसतीगृह विद्यार्थी (कारणासह) — dashboard card वरून इथे यादी
+    absent_today = []
+    today_str = datetime.now().strftime('%Y-%m-%d')
+    try:
+        _by_id = {s['id']: s for s in students}
+        for a in HostelAttendance.query.filter_by(date=today_str, status='absent').all():
+            s = _by_id.get(a.student_id)
+            if s:
+                absent_today.append({'name': s['name'], 'hostel': s['hostel'],
+                                     'student_class': s['student_class'],
+                                     'division': s['division'],
+                                     'mobile': s['mobile'],
+                                     'remark': a.remark or ''})
+        absent_today.sort(key=lambda x: (x['hostel'], x['name']))
+    except Exception as e:
+        print(f"Hostel absent-today error: {e}")
 
     by_class = {}
     by_hostel = {}
@@ -4879,6 +4919,8 @@ def school_reports_hostel_students():
                          total=len(students),
                          class_breakdown=class_breakdown,
                          hostel_breakdown=hostel_breakdown,
+                         absent_today=absent_today,
+                         today_str=today_str,
                          report_year=cur_report_year(),
                          teacher_department=dept or 'SCSHS')
 
@@ -21059,8 +21101,13 @@ def _santha_hostel_groups(year=None):
             'division': r.division or '', 'mobile': r.mobile or '',
             'caste': r.caste or '', 'admission_number': r.admission_number or '',
             'department': r.department or '',
+            'odd_div': _odd_division(r.division),
             'fee_paid': p, 'fee_remaining': rem,
         })
+    for g in groups.values():
+        # CONCEPT / HSC व्होकेशनल सारख्या विशेष तुकड्या यादीच्या शेवटी
+        g['students'].sort(key=lambda s: (s['odd_div'], s['student_class'],
+                                          s['division'], s['name']))
     return list(groups.values())
 
 
@@ -21082,6 +21129,43 @@ def api_santha_hostel_students():
                         'year': year})
     except Exception as e:
         print(f"Hostel students API error: {e}")
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+@app.route('/api/santha/hostel-students/delete', methods=['POST'])
+def api_santha_hostel_students_delete():
+    """निवडलेले विद्यार्थी हटवा — master password (2554) आवश्यक."""
+    if not _santha_hostel_authorized():
+        return jsonify({'success': False, 'error': 'unauthorized'}), 403
+    data = request.get_json(silent=True) or {}
+    if str(data.get('password') or '').strip() != '2554':
+        return jsonify({'success': False, 'error': 'चुकीचा password'}), 403
+    ids = data.get('ids') or []
+    try:
+        ids = [int(i) for i in ids][:500]
+    except Exception:
+        return jsonify({'success': False, 'error': 'अवैध data'}), 400
+    if not ids:
+        return jsonify({'success': False, 'error': 'विद्यार्थी निवडलेले नाहीत'}), 400
+    try:
+        # फक्त निवडलेल्या शैक्षणिक वर्षातीलच नोंदी हटतात (चुकून दुसऱ्या
+        # वर्षाचा data जाऊ नये म्हणून)
+        _del_year = str(data.get('year') or '2026-27').strip()
+        ids = [r.id for r in HostelStudent.query.filter(
+            HostelStudent.id.in_(ids),
+            HostelStudent.academic_year == _del_year).with_entities(
+            HostelStudent.id).all()]
+        if not ids:
+            return jsonify({'success': False,
+                            'error': 'निवडलेले विद्यार्थी या वर्षात सापडले नाहीत'}), 400
+        HostelAttendance.query.filter(HostelAttendance.student_id.in_(ids)).delete(
+            synchronize_session=False)
+        deleted = HostelStudent.query.filter(HostelStudent.id.in_(ids)).delete(
+            synchronize_session=False)
+        db.session.commit()
+        return jsonify({'success': True, 'deleted': deleted})
+    except Exception as e:
+        db.session.rollback()
         return jsonify({'success': False, 'error': str(e)}), 500
 
 
@@ -21140,15 +21224,23 @@ def api_santha_hostel_attendance():
             date = (request.args.get('date') or '').strip()
             if not _re.fullmatch(r'\d{4}-\d{2}-\d{2}', date):
                 return jsonify({'success': False, 'error': 'अवैध दिनांक'}), 400
-            statuses = {str(a.student_id): a.status
-                        for a in HostelAttendance.query.filter_by(date=date).all()}
+            _g_year = (request.args.get('year') or '2026-27').strip()
+            _year_ids = {r.id for r in HostelStudent.query.filter_by(
+                academic_year=_g_year).with_entities(HostelStudent.id).all()}
+            _day = [a for a in HostelAttendance.query.filter_by(date=date).all()
+                    if a.student_id in _year_ids]
+            statuses = {str(a.student_id): a.status for a in _day}
+            remarks = {str(a.student_id): (a.remark or '') for a in _day}
             month = date[:7]
             month_counts = {}
             for a in HostelAttendance.query.filter(HostelAttendance.date.like(month + '-%')).all():
+                if a.student_id not in _year_ids:
+                    continue
                 d = month_counts.setdefault(str(a.student_id), {'present': 0, 'absent': 0})
                 if a.status in d:
                     d[a.status] += 1
-            return jsonify({'success': True, 'statuses': statuses, 'month_counts': month_counts})
+            return jsonify({'success': True, 'statuses': statuses,
+                            'remarks': remarks, 'month_counts': month_counts})
         data = request.get_json(silent=True) or {}
         date = str(data.get('date') or '').strip()
         if not _re.fullmatch(r'\d{4}-\d{2}-\d{2}', date):
@@ -21168,18 +21260,27 @@ def api_santha_hostel_attendance():
             if sid not in valid_ids:
                 continue
             status = str(m.get('status') or '').strip()
+            remark = str(m.get('remark') or '').strip()[:300]
             rec = HostelAttendance.query.filter_by(student_id=sid, date=date).first()
             if status not in ('present', 'absent'):
                 if rec:
                     db.session.delete(rec)
                     saved += 1
                 continue
+            if status == 'absent' and not remark:
+                db.session.rollback()
+                return jsonify({'success': False,
+                                'error': 'गैरहजर विद्यार्थ्याचे कारण लिहिणे बंधनकारक आहे'}), 400
+            if status == 'present':
+                remark = ''
             if rec:
-                if rec.status != status:
+                if rec.status != status or (rec.remark or '') != remark:
                     rec.status = status
+                    rec.remark = remark
                     saved += 1
             else:
-                db.session.add(HostelAttendance(student_id=sid, date=date, status=status))
+                db.session.add(HostelAttendance(student_id=sid, date=date,
+                                                status=status, remark=remark))
                 saved += 1
         db.session.commit()
         return jsonify({'success': True, 'saved': saved})

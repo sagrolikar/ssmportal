@@ -41510,16 +41510,37 @@ Check browser console for detailed logs.`);
             if (_hstHostelPage > pages) _hstHostelPage = pages;
             const start = (_hstHostelPage-1)*per;
             const rows = all.slice(start, start+per).map((s,i)=>`
-                <tr><td>${start+i+1}</td><td>${_hstEsc(s.name)}</td><td>${_hstEsc(s.student_class)}</td>
-                <td>${_hstEsc(s.division)}</td><td>${_hstEsc(s.mobile)}</td>
+                <tr ${s.odd_div?'style="background:#fff3e0"':''}>
+                <td><input type="checkbox" class="form-check-input hst-del-chk" value="${s.id}"></td>
+                <td>${start+i+1}</td><td>${_hstEsc(s.name)}</td><td>${_hstEsc(s.student_class)}</td>
+                <td>${s.odd_div?`<span class="badge" style="background:#e65100">${_hstEsc(s.division)}</span>`:_hstEsc(s.division)}</td><td>${_hstEsc(s.mobile)}</td>
                 <td class="text-end text-success">₹${_hstMoney(s.fee_paid)}</td>
                 <td class="text-end ${s.fee_remaining>0?'text-danger fw-bold':'text-muted'}">₹${_hstMoney(s.fee_remaining)}</td></tr>`).join('');
             body.innerHTML = `
                 <div style="max-height:60vh;overflow:auto"><table class="table table-striped table-hover mb-0">
-                    <thead class="table-success" style="position:sticky;top:0"><tr><th>क्र.</th><th>विद्यार्थ्याचे नाव</th><th>वर्ग</th><th>तुकडी</th><th>मोबाईल</th><th class="text-end">फी जमा</th><th class="text-end">फी बाकी</th></tr></thead>
-                    <tbody>${rows || '<tr><td colspan="7" class="text-center text-muted p-4">विद्यार्थी सापडले नाहीत</td></tr>'}</tbody></table></div>
-                <div class="text-center text-muted small">एकूण ${all.length} पैकी ${all.length?start+1:0}–${Math.min(start+per, all.length)}</div>
+                    <thead class="table-success" style="position:sticky;top:0"><tr><th></th><th>क्र.</th><th>विद्यार्थ्याचे नाव</th><th>वर्ग</th><th>तुकडी</th><th>मोबाईल</th><th class="text-end">फी जमा</th><th class="text-end">फी बाकी</th></tr></thead>
+                    <tbody>${rows || '<tr><td colspan="8" class="text-center text-muted p-4">विद्यार्थी सापडले नाहीत</td></tr>'}</tbody></table></div>
+                <div class="d-flex justify-content-between align-items-center mt-1">
+                    <button class="btn btn-sm btn-outline-danger" onclick="hostelStuDeleteSelected('hstHostelBody')"><i class="fas fa-trash me-1"></i>निवडलेले हटवा</button>
+                    <div class="text-muted small">एकूण ${all.length} पैकी ${all.length?start+1:0}–${Math.min(start+per, all.length)}</div>
+                </div>
                 ${_hstPager(_hstHostelPage, pages, 'hostelStuHostelPage')}`;
+        }
+
+        function hostelStuDeleteSelected(containerId){
+            const box = document.getElementById(containerId); if (!box) return;
+            const ids = Array.from(box.querySelectorAll('.hst-del-chk:checked')).map(c=>parseInt(c.value));
+            if (!ids.length) { alert('आधी checkbox ने विद्यार्थी निवडा'); return; }
+            const pw = prompt('हटवण्यासाठी master password टाका:');
+            if (pw === null) return;
+            if (!confirm(`निवडलेले ${ids.length} विद्यार्थी कायमचे हटवायचे का?`)) return;
+            fetch('/api/santha/hostel-students/delete', {
+                method:'POST', headers:{'Content-Type':'application/json'},
+                body: JSON.stringify({ ids: ids, password: pw, year: _hstYear })
+            }).then(r=>r.json()).then(d=>{
+                if (d.success) { alert('✅ ' + d.deleted + ' विद्यार्थी हटवले'); hostelStuInit(true); }
+                else { alert('❌ ' + (d.error||'हटवता आले नाही')); }
+            }).catch(e=>alert('❌ ' + e.message));
         }
         function hostelStuHostelPage(p){ hostelStuHostelDraw(undefined, p); }
 
@@ -41558,16 +41579,21 @@ Check browser console for detailed logs.`);
             if (_hstListPage > pages) _hstListPage = pages;
             const start = (_hstListPage-1)*per;
             const rows = all.slice(start, start+per).map((s,i)=>`
-                <tr><td>${start+i+1}</td><td>${_hstEsc(s.name)}</td>
+                <tr ${s.odd_div?'style="background:#fff3e0"':''}>
+                <td><input type="checkbox" class="form-check-input hst-del-chk" value="${s.id}"></td>
+                <td>${start+i+1}</td><td>${_hstEsc(s.name)}</td>
                 <td><span class="badge" style="background:#6f42c1">${_hstEsc(s.hostel)}</span></td>
-                <td>${_hstEsc(s.student_class)}</td><td>${_hstEsc(s.division)}</td><td>${_hstEsc(s.mobile)}</td>
+                <td>${_hstEsc(s.student_class)}</td><td>${s.odd_div?`<span class="badge" style="background:#e65100">${_hstEsc(s.division)}</span>`:_hstEsc(s.division)}</td><td>${_hstEsc(s.mobile)}</td>
                 <td class="text-end text-success">₹${_hstMoney(s.fee_paid)}</td>
                 <td class="text-end ${s.fee_remaining>0?'text-danger fw-bold':'text-muted'}">₹${_hstMoney(s.fee_remaining)}</td></tr>`).join('');
             body.innerHTML = `
                 <div style="max-height:60vh;overflow:auto"><table class="table table-striped table-hover mb-0">
-                    <thead style="position:sticky;top:0;background:#fce4ec"><tr><th>क्र.</th><th>विद्यार्थ्याचे नाव</th><th>वसतीगृह</th><th>वर्ग</th><th>तुकडी</th><th>मोबाईल</th><th class="text-end">फी जमा</th><th class="text-end">फी बाकी</th></tr></thead>
-                    <tbody>${rows || '<tr><td colspan="8" class="text-center text-muted p-4">अजून विद्यार्थी आलेले नाहीत — FeeDesk मधून sync झाल्यावर इथे दिसतील</td></tr>'}</tbody></table></div>
-                <div class="text-center text-muted small mt-1">एकूण ${all.length} पैकी ${all.length?start+1:0}–${Math.min(start+per, all.length)}</div>
+                    <thead style="position:sticky;top:0;background:#fce4ec"><tr><th></th><th>क्र.</th><th>विद्यार्थ्याचे नाव</th><th>वसतीगृह</th><th>वर्ग</th><th>तुकडी</th><th>मोबाईल</th><th class="text-end">फी जमा</th><th class="text-end">फी बाकी</th></tr></thead>
+                    <tbody>${rows || '<tr><td colspan="9" class="text-center text-muted p-4">अजून विद्यार्थी आलेले नाहीत — FeeDesk मधून sync झाल्यावर इथे दिसतील</td></tr>'}</tbody></table></div>
+                <div class="d-flex justify-content-between align-items-center mt-1">
+                    <button class="btn btn-sm btn-outline-danger" onclick="hostelStuDeleteSelected('hstListBody')"><i class="fas fa-trash me-1"></i>निवडलेले हटवा</button>
+                    <div class="text-muted small">एकूण ${all.length} पैकी ${all.length?start+1:0}–${Math.min(start+per, all.length)}</div>
+                </div>
                 ${_hstPager(_hstListPage, pages, 'hostelStuListDraw')}`;
         }
         function hostelStuListExport(){
@@ -41792,7 +41818,7 @@ Check browser console for detailed logs.`);
         }
 
         // ── हजेरी (attendance) ────────────────────────────────────────────────
-        var _hstAttDate = null, _hstAttHostelIdx = 0, _hstAttMarks = {};
+        var _hstAttDate = null, _hstAttHostelIdx = 0, _hstAttMarks = {}, _hstAttRemarks = {};
         function hostelAttRender(){
             const box = document.getElementById('hstContent');
             const d = _hstData; if (!box || !d) return;
@@ -41818,31 +41844,36 @@ Check browser console for detailed logs.`);
         function hostelAttLoad(){
             const list = document.getElementById('hstAttList'); if (!list) return;
             list.innerHTML = '<div class="text-center text-muted p-3"><i class="fas fa-spinner fa-spin me-2"></i>लोड होत आहे...</div>';
-            fetch('/api/santha/hostel-attendance?date='+encodeURIComponent(_hstAttDate))
+            fetch('/api/santha/hostel-attendance?date='+encodeURIComponent(_hstAttDate)+'&year='+encodeURIComponent(_hstYear))
                 .then(r=>r.json())
                 .then(d=>{
                     if (!d.success) throw new Error(d.error||'error');
                     _hstAttMarks = d.statuses || {};
+                    _hstAttRemarks = d.remarks || {};
                     const mc = d.month_counts || {};
                     const g = _hstData.hostels[_hstAttHostelIdx];
                     if (!g) { list.innerHTML=''; return; }
                     const rows = g.students.map((s,i)=>{
                         const st = _hstAttMarks[String(s.id)] || '';
+                        const rm = _hstAttRemarks[String(s.id)] || '';
                         const m = mc[String(s.id)] || {present:0,absent:0};
-                        return `<tr>
-                            <td>${i+1}</td><td>${_hstEsc(s.name)}</td><td>${_hstEsc(s.student_class)} ${_hstEsc(s.division)}</td>
+                        return `<tr ${s.odd_div?'style="background:#fff3e0"':''}>
+                            <td>${i+1}</td><td>${_hstEsc(s.name)}</td><td>${_hstEsc(s.student_class)} ${s.odd_div?`<span class="badge" style="background:#e65100">${_hstEsc(s.division)}</span>`:_hstEsc(s.division)}</td>
                             <td class="text-center">
                                 <div class="btn-group btn-group-sm" role="group">
                                     <button type="button" class="btn ${st==='present'?'btn-success':'btn-outline-success'}" onclick="hostelAttMark(${s.id},'present',this)">उपस्थित</button>
                                     <button type="button" class="btn ${st==='absent'?'btn-danger':'btn-outline-danger'}" onclick="hostelAttMark(${s.id},'absent',this)">गैरहजर</button>
                                 </div></td>
+                            <td><input type="text" class="form-control form-control-sm hst-att-remark" id="hstRm${s.id}" maxlength="300"
+                                placeholder="गैरहजर असल्यास कारण लिहा..." value="${_hstEsc(rm)}" ${st==='absent'?'':'style="display:none"'}
+                                oninput="_hstAttRemarks['${s.id}']=this.value"></td>
                             <td class="text-center text-muted small">या महिन्यात: <span class="text-success">${m.present}</span>/<span class="text-danger">${m.absent}</span></td></tr>`;
                     }).join('');
                     list.innerHTML = `<div class="d-flex justify-content-between mb-2">
                         <button class="btn btn-sm btn-outline-success" onclick="hostelAttAll('present')">सर्व उपस्थित</button>
-                        <span class="text-muted small">बटण पुन्हा दाबल्यास खूण निघते</span></div>
+                        <span class="text-muted small">गैरहजर करण्यासाठी कारण लिहिणे बंधनकारक आहे</span></div>
                         <div class="table-responsive"><table class="table table-sm table-striped mb-0">
-                        <thead class="table-light"><tr><th>क्र.</th><th>नाव</th><th>वर्ग</th><th class="text-center">हजेरी</th><th class="text-center">उपस्थित/गैरहजर</th></tr></thead>
+                        <thead class="table-light"><tr><th>क्र.</th><th>नाव</th><th>वर्ग</th><th class="text-center">हजेरी</th><th>कारण (गैरहजर)</th><th class="text-center">उपस्थित/गैरहजर</th></tr></thead>
                         <tbody id="hstAttBody">${rows}</tbody></table></div>
                         <div class="text-end mt-3"><button class="btn btn-primary" onclick="hostelAttSave()"><i class="fas fa-save me-1"></i>हजेरी जतन करा</button></div>`;
                 })
@@ -41856,6 +41887,11 @@ Check browser console for detailed logs.`);
             const now = _hstAttMarks[String(id)];
             grp.children[0].className = 'btn ' + (now==='present'?'btn-success':'btn-outline-success');
             grp.children[1].className = 'btn ' + (now==='absent'?'btn-danger':'btn-outline-danger');
+            const rm = document.getElementById('hstRm'+id);
+            if (rm) {
+                rm.style.display = (now==='absent') ? '' : 'none';
+                if (now==='absent') rm.focus();
+            }
         }
 
         function hostelAttAll(status){
@@ -41872,12 +41908,24 @@ Check browser console for detailed logs.`);
                 const now = _hstAttMarks[String(s.id)] || '';
                 grp.children[0].className = 'btn ' + (now==='present'?'btn-success':'btn-outline-success');
                 grp.children[1].className = 'btn ' + (now==='absent'?'btn-danger':'btn-outline-danger');
+                const rm = document.getElementById('hstRm'+s.id);
+                if (rm) rm.style.display = (now==='absent') ? '' : 'none';
             });
         }
 
         function hostelAttSave(){
             const g = _hstData.hostels[_hstAttHostelIdx]; if (!g) return;
-            const marks = g.students.map(s=>({ id: s.id, status: _hstAttMarks[String(s.id)] || '' }));
+            // गैरहजर = कारण बंधनकारक
+            const missing = g.students.filter(s => (_hstAttMarks[String(s.id)]||'')==='absent'
+                && !String(_hstAttRemarks[String(s.id)]||'').trim());
+            if (missing.length) {
+                alert('❌ गैरहजर विद्यार्थ्याचे कारण लिहिणे बंधनकारक आहे:\n' + missing.map(s=>s.name).join(', '));
+                const rm = document.getElementById('hstRm'+missing[0].id);
+                if (rm) { rm.style.display=''; rm.focus(); }
+                return;
+            }
+            const marks = g.students.map(s=>({ id: s.id, status: _hstAttMarks[String(s.id)] || '',
+                remark: String(_hstAttRemarks[String(s.id)]||'').trim() }));
             fetch('/api/santha/hostel-attendance', {
                 method: 'POST', headers: {'Content-Type':'application/json'},
                 body: JSON.stringify({ date: _hstAttDate, marks: marks, year: _hstYear })
