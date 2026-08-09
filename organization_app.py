@@ -29852,6 +29852,14 @@ def library_list_books():
         page = max(1, int(request.args.get('page', 1)))
     except Exception:
         page = 1
+    def _book_no_numeric_order():
+        # book_no हा text रकाना आहे — साधे sort 1,10,100,1000 असे लागते.
+        # आकडी क्रमांक संख्येप्रमाणे (1,2,3,...) व अ-आकडी शेवटी.
+        return (db.case((LibraryBook.book_no.op('~')('^[0-9]+$'),
+                         db.cast(LibraryBook.book_no, db.BigInteger)),
+                        else_=None).asc().nullslast(),
+                LibraryBook.book_no, LibraryBook.id)
+
     query = LibraryBook.query.filter_by(department=dept)
     if (request.args.get('only') or '') == 'available':
         query = query.filter(LibraryBook.available > 0)
@@ -29864,7 +29872,7 @@ def library_list_books():
     total = query.count()
     pages = max(1, (total + LIBRARY_PAGE_SIZE - 1) // LIBRARY_PAGE_SIZE)
     page = min(page, pages)
-    rows = (query.order_by(LibraryBook.book_no, LibraryBook.id)
+    rows = (query.order_by(*_book_no_numeric_order())
             .offset((page - 1) * LIBRARY_PAGE_SIZE).limit(LIBRARY_PAGE_SIZE).all())
     return jsonify({'success': True, 'books': [b.to_dict() for b in rows],
                     'total': total, 'page': page, 'pages': pages,
@@ -30053,6 +30061,9 @@ def library_export_books():
         return _g
     dept = _library_dept()
     rows = LibraryBook.query.filter_by(department=dept).order_by(
+        db.case((LibraryBook.book_no.op('~')('^[0-9]+$'),
+                 db.cast(LibraryBook.book_no, db.BigInteger)),
+                else_=None).asc().nullslast(),
         LibraryBook.book_no, LibraryBook.id).all()
     wb = Workbook()
     ws = wb.active
