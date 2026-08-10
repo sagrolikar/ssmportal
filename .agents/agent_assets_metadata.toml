@@ -33,3 +33,10 @@ uri = "file://attached_assets/feedesk_v1.13.zip"
 type = "unspecified"
 title = "FeeDesk v1.13"
 description = "शाळा माहिती मध्ये SSM Portal Sync Key field परत आणली + सेवाश्रम वसतीगृह keyword जोडला"
+
+[[outputs]]
+id = "imu2XlivBr2Ob2qXRrUgo"
+uri = "file://attached_assets/feedesk_v1.14.zip"
+type = "unspecified"
+title = "FeeDesk v1.14 (JBS/सर्व शाळांसाठी)"
+description = "शाळा माहिती मध्ये Portal विभाग (SCSHS/JBS/MES...) निवडायची सोय — JBS ची key आता जुळेल"
