@@ -853,7 +853,7 @@
                                                         <input type="text" class="form-control" id="editMarathiName" required>
                                                     </div>
                                                     <div class="col-md-6">
-                                                        <label class="form-label">इंग्रजी नाव *</label>
+                                                        <label class="form-label">इंग्रजी नाव</label>
                                                         <input type="text" class="form-control" id="editEnglishName" required>
                                                     </div>
                                                 </div>
@@ -1205,8 +1205,10 @@
             };
             
             // Validate required fields
-            if (!formData.roll_no || !formData.marathi_name || !formData.english_name || !formData.class || !formData.division) {
-                alert('कृपया सर्व आवश्यक माहिती भरा! (रोल नंबर, मराठी नाव, इंग्रजी नाव, वर्ग, गट)');
+            // इंग्रजी नाव ऐच्छिक — FeeDesk मधून फक्त मराठी नाव येते; मराठी किंवा
+            // इंग्रजी यापैकी किमान एक नाव असले की जतन होते.
+            if (!formData.roll_no || (!formData.marathi_name && !formData.english_name) || !formData.class || !formData.division) {
+                alert('कृपया सर्व आवश्यक माहिती भरा! (रोल नंबर, नाव (मराठी किंवा इंग्रजी), वर्ग, गट)');
                 return;
             }
             // DOB must be a valid DD/MM/YYYY date (or empty)

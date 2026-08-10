@@ -2287,13 +2287,11 @@ def _student_is_hostel(st):
 
 
 def _student_report_sort_key(name, st=None, dept=None):
-    """Sort key for the students report page. SCSHS: case-insensitive
-    surname-first A→Z, with hostel (वसतिगृह) students grouped at the end.
-    Other departments keep the old (case-sensitive) order untouched."""
+    """Sort key for the students report page. ALL education departments use the
+    same format (user asked for SCSHS-style everywhere): case-insensitive
+    surname-first A→Z, with hostel (वसतिगृह) students grouped at the end."""
     key = _surname_first(name).strip()
-    if dept == 'SCSHS':
-        return (1 if (st and _student_is_hostel(st)) else 0, key.casefold(), key)
-    return (0, key, key)
+    return (1 if (st and _student_is_hostel(st)) else 0, key.casefold(), key)
 
 
 def _display_index_to_storage_index(students, display_id, dept=None):
@@ -5329,7 +5327,7 @@ def school_report_students():
             print(f"Sainiki cross-ref error: {_e}")
     for s_ in filtered_students:
         s_['display_name'] = _surname_first(s_.get('name', ''))
-        s_['is_hostel_row'] = bool(_sort_dept == 'SCSHS' and _student_is_hostel(s_))
+        s_['is_hostel_row'] = bool(_student_is_hostel(s_))
     filtered_students = sorted(
         filtered_students,
         key=lambda s: _student_report_sort_key(s.get('name', ''), s, _sort_dept))
@@ -5337,11 +5335,10 @@ def school_report_students():
     for _i, s_ in enumerate(filtered_students):
         if s_.get('is_hostel_row'):
             s_['hostel_sep'] = (_i == 0) or (not filtered_students[_i - 1].get('is_hostel_row'))
-    # SCSHS: यादीतील क्रमानुसार वर्गाचा हजेरी क्रमांक (1,2,3...) दाखवा —
+    # सर्व शैक्षणिक विभाग: यादीतील क्रमानुसार वर्गाचा हजेरी क्रमांक (1,2,3...) दाखवा —
     # FeeDesk चा roll_no काहीही असो, वर्गात A→Z प्रमाणे क्रमांक मिळतो (display-only).
-    if _sort_dept == 'SCSHS':
-        for _i, s_ in enumerate(filtered_students):
-            s_['display_roll'] = _i + 1
+    for _i, s_ in enumerate(filtered_students):
+        s_['display_roll'] = _i + 1
 
     # Convert dictionaries to objects with attributes
     class StudentObj:
