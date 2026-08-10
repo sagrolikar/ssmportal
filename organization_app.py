@@ -5311,6 +5311,22 @@ def school_report_students():
     # Alphabetical order by SURNAME (last word of name shown first, e.g.
     # 'Aishwarya Laxman Barge' -> 'Barge Aishwarya Laxman')
     _sort_dept = teacher_dept or session.get('logged_in_department', 'SCSHS')
+    # काही विद्यार्थ्यांच्या नोंदीत hostel रकाना रिकामा असतो (जुना FeeDesk data),
+    # पण तेच विद्यार्थी वसतीगृह-यादीत 'सैनिकी शाळा' खाली असतात. म्हणून
+    # HostelStudent टेबलाशी नाव जुळवून सैनिकी खूण भरून घेतो (शब्दक्रम-निरपेक्ष).
+    if _sort_dept == 'SCSHS' and filtered_students:
+        try:
+            def _namekey(n):
+                return ' '.join(sorted(str(n or '').strip().lower().split()))
+            _sainiki_names = {_namekey(r.name) for r in HostelStudent.query.filter(
+                HostelStudent.hostel_name.like('%सैनिकी%'),
+                HostelStudent.academic_year == cur_report_year()).with_entities(
+                HostelStudent.name).all()}
+            for s_ in filtered_students:
+                if not _student_is_hostel(s_) and _namekey(s_.get('name')) in _sainiki_names:
+                    s_['hostel'] = 'सैनिकी शाळा'
+        except Exception as _e:
+            print(f"Sainiki cross-ref error: {_e}")
     for s_ in filtered_students:
         s_['display_name'] = _surname_first(s_.get('name', ''))
         s_['is_hostel_row'] = bool(_sort_dept == 'SCSHS' and _student_is_hostel(s_))
