@@ -26,3 +26,10 @@ uri = "file://attached_assets/feedesk_v1.12.zip"
 type = "unspecified"
 title = "FeeDesk v1.12"
 description = "नवीन आवृत्ती — उघडल्यावर वर 'फी व्यवस्थापन प्रणाली v1.12' असे दिसते; आधार/जन्मतारीख/RTE + वसतीगृह फी sync."
+
+[[outputs]]
+id = "1H6R2HyPaLgYeDCsImBtD"
+uri = "file://attached_assets/feedesk_v1.13.zip"
+type = "unspecified"
+title = "FeeDesk v1.13"
+description = "शाळा माहिती मध्ये SSM Portal Sync Key field परत आणली + सेवाश्रम वसतीगृह keyword जोडला"
