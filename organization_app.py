@@ -1822,6 +1822,80 @@ def _run_startup_db_setup():
         except Exception as _hs_mig_err:
             print(f"⚠️  hostel_students year migration skipped: {_hs_mig_err}")
 
+        try:
+            # JBS: नावांतील 'कु.' उपसर्ग काढणे (one-time cleanup; idempotent).
+            # (module अजून load होत असू शकते म्हणून strip logic इथेच local.)
+            # अनेक gunicorn workers एकाच वेळी हे चालवू नयेत — advisory lock.
+            # lock/unlock एकाच dedicated connection वर (pooled session वर unlock
+            # दुसऱ्या connection ला जाऊन lock leak होतो); connection बंद केला की
+            # lock आपोआप सुटतो.
+            _lock_conn = db.engine.connect()
+            try:
+                _got_lock = _lock_conn.execute(
+                    _text("SELECT pg_try_advisory_lock(918273645)")).scalar()
+            except Exception:
+                _lock_conn.close()
+                raise
+            if not _got_lock:
+                _lock_conn.close()
+                raise RuntimeError('another worker is running the JBS cleanup')
+            # जुने '1th'/'2th'/'3th' वर्ग योग्य ordinal मध्ये (सर्व विभाग — फक्त
+            # चुकीच्या spelling चीच दुरुस्ती, बाकी data बदलत नाही).
+            for _tbl in ('skill_students', 'hostel_students'):
+                for _bad, _good in (('1th', '1st'), ('2th', '2nd'), ('3th', '3rd')):
+                    db.session.execute(_text(
+                        f"UPDATE {_tbl} SET student_class='{_good}' "
+                        f"WHERE student_class='{_bad}'"))
+            db.session.commit()
+            import re as _kre, json as _kjson
+            _ku_re = _kre.compile(r'(?:(?<=\s)|^)कु\.?(?=\s|$)')
+            def _ku_strip(v):
+                s = str(v or '')
+                return ' '.join(_ku_re.sub(' ', s).split()) if 'कु' in s else s.strip()
+            _changed = 0
+            for _r in StudentData.query.filter_by(department='JBS').all():
+                if not _r.student_json_data or 'कु' not in _r.student_json_data:
+                    continue
+                try:
+                    _studs = _kjson.loads(_r.student_json_data)
+                except Exception:
+                    continue
+                _dirty = False
+                for _st in _studs:
+                    if not isinstance(_st, dict):
+                        continue
+                    for _k in ('marathi_name', 'english_name', 'name', 'display_name'):
+                        _v = _st.get(_k)
+                        if isinstance(_v, str) and _ku_re.search(_v):
+                            _st[_k] = _ku_strip(_v)
+                            _dirty = True
+                if _dirty:
+                    _r.student_json_data = _kjson.dumps(_studs, ensure_ascii=False)
+                    _changed += 1
+            for _model in (SkillStudent, HostelStudent):
+                for _row in _model.query.filter_by(department='JBS').all():
+                    if _row.name and _ku_re.search(_row.name):
+                        _row.name = _ku_strip(_row.name)
+                        _changed += 1
+            if _changed:
+                db.session.commit()
+            # close() connection pool मध्ये परतवतो (खरा disconnect नाही) —
+            # म्हणून त्याच connection वर explicit unlock आवश्यक.
+            _lock_conn.execute(_text("SELECT pg_advisory_unlock(918273645)"))
+            _lock_conn.close()
+            print(f"✅ JBS 'कु.' name cleanup done ({_changed} records)")
+        except Exception as _ku_err:
+            db.session.rollback()
+            try:
+                _lock_conn.execute(_text("SELECT pg_advisory_unlock(918273645)"))
+            except Exception:
+                pass
+            try:
+                _lock_conn.close()
+            except Exception:
+                pass
+            print(f"⚠️  JBS 'कु.' cleanup skipped: {_ku_err}")
+
         # HR sub-departments (उपविभाग) are fully independent of stock and start EMPTY.
         # The department itself adds its own pay-bill उपविभाग — they are NOT copied
         # from the stock sub_departments list (HR & stock are unrelated).
@@ -2279,6 +2353,28 @@ def _first_name_first(name):
         return ' '.join(parts[1:] + [parts[0]])
     return ' '.join(parts)
 
+_KU_RE = re.compile(r'(?:(?<=\s)|^)कु\.?(?=\s|$)')
+
+def _strip_ku_jbs(name):
+    """JBS: FeeDesk मधून मुलींच्या नावात येणारा 'कु.' उपसर्ग काढा
+    ('आंबे कु. श्रुतिका' -> 'आंबे श्रुतिका'). फक्त JBS साठी वापरायचे."""
+    s = str(name or '')
+    if 'कु' not in s:
+        return s.strip()
+    return ' '.join(_KU_RE.sub(' ', s).split())
+
+
+def _report_disp_name(st, pos, dept=None):
+    """Students page display name — MUST be identical on the page and in
+    _display_index_to_storage_index. JBS: मराठी नाव आधी (इंग्रजी नाव भरले तरी
+    यादीत मराठीच दिसते) + 'कु.' काढलेले; इतर विभाग: english -> marathi."""
+    eng = str(st.get('english_name') or '').strip()
+    mar = str(st.get('marathi_name') or '').strip()
+    if dept == 'JBS':
+        return _strip_ku_jbs(mar or eng) or f'विद्यार्थी {pos}'
+    return eng or mar or f'विद्यार्थी {pos}'
+
+
 def _student_is_hostel(st):
     """SCSHS: विद्यार्थी सैनिकी वसतिगृहात राहतो का — फक्त 'सैनिकी' वसतिगृह
     भरलेले विद्यार्थीच वेगळे गटात दाखवायचे (इतर वसतिगृहे/गावांची नावे नाही)."""
@@ -2299,16 +2395,9 @@ def _display_index_to_storage_index(students, display_id, dept=None):
     stored JSON list keeps upload order. Map the 1-based display row number
     back to the index in the stored list so edit/delete hit the right student.
     MUST mirror the exact sort used on the page (incl. SCSHS hostel-last)."""
-    def _disp_name(st, pos):
-        # EXACT mirror of the students page display name:
-        # english_name -> marathi_name -> 'विद्यार्थी {i}' (i = 1-based position),
-        # then the page sorts surname-first.
-        return (str(st.get('english_name') or '').strip()
-                or str(st.get('marathi_name') or '').strip()
-                or f'विद्यार्थी {pos}')
     order = sorted(range(len(students)),
                    key=lambda i: _student_report_sort_key(
-                       _disp_name(students[i], i + 1), students[i], dept))
+                       _report_disp_name(students[i], i + 1, dept), students[i], dept))
     if display_id < 1 or display_id > len(order):
         return None
     return order[display_id - 1]
@@ -4796,12 +4885,18 @@ def school_reports_kaushlya():
     is_master_admin = (session.get('teacher_username') == '2554')
     try:
         _q = SkillStudent.query.filter_by(department=dept)
-        if not is_master_admin and teacher_class and ' ' in teacher_class.strip():
-            _cls, _div = teacher_class.strip().rsplit(' ', 1)
-            _q = _q.filter(SkillStudent.student_class == _cls.strip(),
-                           SkillStudent.division == _div.strip())
         rows = _q.order_by(
             SkillStudent.student_class, SkillStudent.division, SkillStudent.name).all()
+        if not is_master_admin and teacher_class and ' ' in teacher_class.strip():
+            _cls, _div = teacher_class.strip().rsplit(' ', 1)
+            # वर्ग-जुळणी अंकावर करा ('3rd' == जुन्या नोंदीतील '3th' == '3') —
+            # FeeDesk ने आधी '3th' असे पाठवलेले जुने rows देखील जुळावेत.
+            def _stdnum(v):
+                m = re.search(r'\d+', str(v or ''))
+                return m.group(0) if m else str(v or '').strip()
+            rows = [r for r in rows
+                    if _stdnum(r.student_class) == _stdnum(_cls)
+                    and (r.division or '').strip().upper() == _div.strip().upper()]
     except Exception as e:
         print(f"Kaushlya list error: {e}")
 
@@ -5212,9 +5307,7 @@ def school_report_students():
                 
                 student_dict = {
                     'id': i,
-                    'name': (str(student.get('english_name') or '').strip()
-                             or str(student.get('marathi_name') or '').strip()
-                             or f'विद्यार्थी {i}'),
+                    'name': _report_disp_name(student, i, current_dept),
                     'english_name': student.get('english_name', ''),
                     'standard': normalized_standard,
                     'division': division,
@@ -20255,11 +20348,20 @@ _FEEDESK_DIV_MAP = {'अ': 'A', 'ब': 'B', 'क': 'C', 'ड': 'D', 'इ': 'E', 
 
 
 def _feedesk_norm_standard(std):
-    """'8' / '8th' / '8 वी' -> '8th'. Returns the raw value if no digit found."""
+    """'8' / '8th' / '8 वी' -> '8th'; '1'->'1st', '2'->'2nd', '3'->'3rd'
+    (JBS सारख्या प्राथमिक शाळांचे वर्ग '1th' नको, '1st' हवे — शिक्षकाच्या
+    class_assigned '1st A' शी तंतोतंत जुळण्यासाठी). Raw value if no digit."""
     import re
     s = str(std or '').strip()
     m = re.search(r'(\d+)', s)
-    return f"{m.group(1)}th" if m else s
+    if not m:
+        return s
+    n = int(m.group(1))
+    if 10 <= n % 100 <= 20:
+        suf = 'th'
+    else:
+        suf = {1: 'st', 2: 'nd', 3: 'rd'}.get(n % 10, 'th')
+    return f"{n}{suf}"
 
 
 def _feedesk_norm_division(div):
@@ -20524,6 +20626,8 @@ def feedesk_sync():
 
     for s in incoming:
         name = (s.get('name') or '').strip()
+        if dept == 'JBS':
+            name = _strip_ku_jbs(name)   # मुलींच्या नावातील 'कु.' JBS मध्ये नको
         if not name:
             continue
         std_norm = _feedesk_norm_standard(s.get('standard'))
@@ -20966,6 +21070,8 @@ def feedesk_sync():
             hname = _normalize_hostel_name(h.get('hostel') or h.get('hostel_name')
                                            or h.get('permanent_residence'))
             hstudent = (h.get('name') or '').strip()
+            if dept == 'JBS':
+                hstudent = _strip_ku_jbs(hstudent)
             if not hname or not hstudent:
                 continue
             hmobile = str(h.get('mobile') or h.get('mobile_number') or '').strip()
