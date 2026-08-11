@@ -25058,80 +25058,58 @@ def stock_item_barcode(item_id):
             except Exception:
                 return _font(sz)
 
+        # ── Compact label: QR डावीकडे, माहिती उजवीकडे, पातळ काळी border ──
+        # (जुना उभा 'SSM CENTRAL STOCK / Product Details Barcode' header काढला)
         qw, qh = qr_img.size
-        side_pad = 20
-        line_gap = 6
-        title_font = _font(max(20, qw // 13))
-        sub_font = _font(max(15, qw // 20))
-
-        title_lines = ["SSM CENTRAL STOCK", "Product Details Barcode"]
-        bottom_lines = [f"Item ID: {item_id}"]
-        if item_name and item_name.isascii():
-            bottom_lines.append(item_name if len(item_name) <= 28 else item_name[:25] + '...')
-
-        detail_font = _unifont(max(17, qw // 14))
+        line_gap = 5
+        sub_font = _font(max(15, qw // 15))
+        detail_font = _unifont(max(17, qw // 12))
 
         _tmp = ImageDraw.Draw(qr_img)
         def _measure(txt, fnt):
             b = _tmp.textbbox((0, 0), txt, font=fnt)
             return (b[2] - b[0], b[3] - b[1])
 
-        # Wrap the detail line so a long value does not make the image too wide.
-        detail_lines = []
+        text_lines = [(f"Item ID: {item_id}", sub_font)]
+        if item_name and item_name.isascii():
+            text_lines.append((item_name if len(item_name) <= 28
+                               else item_name[:25] + '...', sub_font))
+
+        # Wrap detail line to a fixed right-column width.
+        text_col_w = max(int(qw * 1.5), 240)
         if detail_line:
-            _max_w = max(qw, 360)
             _cur = ''
             for _ch in detail_line:
-                if _measure(_cur + _ch, detail_font)[0] <= _max_w:
+                if _measure(_cur + _ch, detail_font)[0] <= text_col_w:
                     _cur += _ch
                 else:
                     if _cur:
-                        detail_lines.append(_cur)
+                        text_lines.append((_cur, detail_font))
                     _cur = _ch
             if _cur:
-                detail_lines.append(_cur)
+                text_lines.append((_cur, detail_font))
 
-        title_h = sum(_measure(t, title_font)[1] + line_gap for t in title_lines)
-        bottom_h = sum(_measure(t, sub_font)[1] + line_gap for t in bottom_lines)
-        detail_h = sum(_measure(t, detail_font)[1] + line_gap for t in detail_lines)
-        if detail_lines:
-            detail_h += 8  # small separation above the detail line
-        top_block = 18 + title_h + 14
-        bottom_block = 12 + bottom_h + detail_h + 16
-
-        widths = [qw]
-        widths += [_measure(t, title_font)[0] for t in title_lines]
-        widths += [_measure(t, sub_font)[0] for t in bottom_lines]
-        widths += [_measure(t, detail_font)[0] for t in detail_lines]
-        canvas_w = max(widths) + side_pad * 2
-        canvas_h = top_block + qh + bottom_block
+        pad = 12
+        gap = 14  # QR व मजकुरामधील अंतर
+        text_w = max([_measure(t, f)[0] for t, f in text_lines] + [1])
+        text_h = sum(_measure(t, f)[1] + line_gap for t, f in text_lines) - line_gap
+        canvas_w = pad + qw + gap + min(text_w, text_col_w) + pad
+        canvas_h = pad + max(qh, text_h) + pad
 
         canvas = Image.new("RGB", (canvas_w, canvas_h), "white")
         draw = ImageDraw.Draw(canvas)
+        draw.rectangle([0, 0, canvas_w - 1, canvas_h - 1], outline=(0, 0, 0), width=2)
 
-        y = 18
-        for i, t in enumerate(title_lines):
-            tw, th = _measure(t, title_font)
-            draw.text(((canvas_w - tw) // 2, y), t,
-                      fill=(19, 90, 8) if i == 0 else (0, 0, 0), font=title_font)
+        canvas.paste(qr_img, (pad, (canvas_h - qh) // 2))
+
+        tx = pad + qw + gap
+        y = max(pad, (canvas_h - text_h) // 2)
+        avail_w = canvas_w - tx - pad
+        for t, f in text_lines:
+            tw, th = _measure(t, f)
+            draw.text((tx + max(0, (avail_w - tw) // 2), y), t,
+                      fill=(0, 0, 0), font=f)
             y += th + line_gap
-
-        qr_x = (canvas_w - qw) // 2
-        qr_y = top_block
-        canvas.paste(qr_img, (qr_x, qr_y))
-
-        y = qr_y + qh + 12
-        for t in bottom_lines:
-            tw, th = _measure(t, sub_font)
-            draw.text(((canvas_w - tw) // 2, y), t, fill=(0, 0, 0), font=sub_font)
-            y += th + line_gap
-
-        if detail_lines:
-            y += 8
-            for t in detail_lines:
-                tw, th = _measure(t, detail_font)
-                draw.text(((canvas_w - tw) // 2, y), t, fill=(0, 0, 0), font=detail_font)
-                y += th + line_gap
 
         buf = BytesIO()
         canvas.save(buf, format="PNG")
