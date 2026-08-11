@@ -24978,6 +24978,15 @@ def get_stock_item(item_id):
         return jsonify({'success': False, 'error': str(e)})
 
 
+def _barcode_download_name(item_name, item_id):
+    """Download filename = वस्तूचे नाव (filesystem-सुरक्षित) + id."""
+    import re as _re
+    nm = (item_name or '').strip()
+    nm = _re.sub(r'[\\/:*?"<>|]+', '-', nm)      # Windows-अवैध अक्षरे काढा
+    nm = _re.sub(r'\s+', ' ', nm).strip(' .-')[:60]
+    return f"{nm}_{item_id}.png" if nm else f"barcode_stock_{item_id}.png"
+
+
 @app.route('/api/stock/barcode/<int:item_id>')
 def stock_item_barcode(item_id):
     """Generate a scannable QR/barcode PNG for a stock item.
@@ -25120,7 +25129,7 @@ def stock_item_barcode(item_id):
             buf,
             mimetype='image/png',
             as_attachment=bool(download),
-            download_name=f'barcode_stock_{item_id}.png'
+            download_name=_barcode_download_name(item_name, item_id)
         )
     except Exception as e:
         print(f"❌ Error generating stock barcode: {str(e)}")
