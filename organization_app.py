@@ -2414,7 +2414,15 @@ def _teacher_roster_record(teacher_id, teacher_class, dept):
     if not rows:
         return None
     mine = [r for r in rows if r.teacher_username == teacher_id]
-    pool = mine or rows
+    # दुसऱ्या शिक्षकाची Excel-upload नोंद कधीही दाखवू नये (एकाच वर्ग-नावाचे
+    # दोन शिक्षक — उदा. 12th HSC_VOCATIONAL EM/MT — एकमेकांचे विद्यार्थी
+    # पाहत होते). fallback फक्त FeeDesk नोंदींनाच: तो institution-स्तरीय data
+    # आहे आणि sync नंतर आलेल्या नव्या शिक्षकालाही तो दिसायला हवा.
+    feedesk_rows = [r for r in rows
+                    if (r.file_name or '').startswith('feedesk_')]
+    pool = mine or feedesk_rows
+    if not pool:
+        return None
     return max(pool, key=lambda r: r.id or 0)
 
 @app.route('/school-reports/delete-student-main/<int:student_id>', methods=['DELETE'])
@@ -28996,7 +29004,13 @@ def get_akarik_students():
                 return None
             _me = session.get('teacher_username', '')
             mine = [r for r in rows if r.teacher_username == _me]
-            pool = mine or rows
+            # same policy as _teacher_roster_record: दुसऱ्या शिक्षकाची
+            # Excel नोंद दाखवू नये; fallback फक्त FeeDesk नोंदींना.
+            feedesk_rows = [r for r in rows
+                            if (r.file_name or '').startswith('feedesk_')]
+            pool = mine or feedesk_rows
+            if not pool:
+                return None
             return max(pool, key=lambda r: r.id or 0)
         db_record = _pick_roster(student_class)
         

@@ -15,3 +15,7 @@ The teacher students page displays the class list sorted alphabetically by displ
 Also: the edit modal's save button is `.btn-warning`, not `.btn-primary` — JS selectors that assume btn-primary silently null out. DOB on progress cards comes from the जन्मतारीख field (date_of_birth), not प्रवेश दिनांक (admission_date).
 
 **Excel sheet name convention:** download writes Marathi/English name columns surname-first (already rotated — sort on the column directly, do NOT apply _surname_first again or the order double-rotates). Bulk upload rotates those two columns back via _first_name_first; a value equal to the stored name or its surname-first form is skipped so a plain download→upload round-trip never mutates names.
+
+## Roster row selection (shared-class teachers)
+- `_teacher_roster_record` + `_pick_roster`: prefer teacher's OWN StudentData row; fallback ONLY to rows with file_name prefix `feedesk_` (institution data). NEVER fall back to another teacher's Excel row — two teachers can share one class name (e.g. 12th HSC_VOCATIONAL EM/MT) and were seeing each other's uploads.
+- **Why:** cross-teacher data disclosure; FeeDesk broadcasts a per-teacher row so own rows normally exist.
