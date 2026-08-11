@@ -24987,13 +24987,12 @@ def _barcode_download_name(item_name, item_id):
     return f"{nm}_{item_id}.png" if nm else f"barcode_stock_{item_id}.png"
 
 
-@app.route('/api/stock/barcode/<int:item_id>')
-def stock_item_barcode(item_id):
-    """Generate a scannable QR/barcode PNG for a stock item.
-    The code encodes the public detail-page URL so scanning it shows the item's info."""
-    try:
-        import qrcode
-        from io import BytesIO
+def _stock_barcode_png(item_id):
+    """Compose the labelled barcode PNG for one stock item.
+    Returns (BytesIO, item_name) — shared by single download व ZIP download."""
+    import qrcode
+    from io import BytesIO
+    if True:
         detail_url = url_for('stock_item_detail', item_id=item_id, _external=True)
         qr = qrcode.QRCode(
             version=None,
@@ -25124,6 +25123,15 @@ def stock_item_barcode(item_id):
         buf = BytesIO()
         canvas.save(buf, format="PNG")
         buf.seek(0)
+        return buf, item_name
+
+
+@app.route('/api/stock/barcode/<int:item_id>')
+def stock_item_barcode(item_id):
+    """Generate a scannable QR/barcode PNG for a stock item.
+    The code encodes the public detail-page URL so scanning it shows the item's info."""
+    try:
+        buf, item_name = _stock_barcode_png(item_id)
         download = request.args.get('download')
         return send_file(
             buf,
@@ -25133,6 +25141,39 @@ def stock_item_barcode(item_id):
         )
     except Exception as e:
         print(f"❌ Error generating stock barcode: {str(e)}")
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+@app.route('/api/stock/barcode-zip', methods=['POST'])
+def stock_barcode_zip():
+    """निवडलेल्या/गाळलेल्या वस्तूंचे सर्व barcode PNG एकाच ZIP मध्ये download."""
+    try:
+        import zipfile
+        from io import BytesIO
+        data = request.get_json(silent=True) or {}
+        ids = data.get('ids') or []
+        ids = [int(i) for i in ids if str(i).strip().isdigit()][:1000]
+        if not ids:
+            return jsonify({'success': False, 'error': 'वस्तू निवडलेल्या नाहीत'}), 400
+        zbuf = BytesIO()
+        used = set()
+        with zipfile.ZipFile(zbuf, 'w', zipfile.ZIP_DEFLATED) as zf:
+            for iid in ids:
+                try:
+                    buf, nm = _stock_barcode_png(iid)
+                except Exception as _e:
+                    print(f"⚠️ barcode zip: item {iid} skipped: {_e}")
+                    continue
+                fname = _barcode_download_name(nm, iid)
+                if fname in used:
+                    fname = f"{iid}_{fname}"
+                used.add(fname)
+                zf.writestr(fname, buf.getvalue())
+        zbuf.seek(0)
+        return send_file(zbuf, mimetype='application/zip', as_attachment=True,
+                         download_name='stock_barcodes.zip')
+    except Exception as e:
+        print(f"❌ Error generating barcode zip: {str(e)}")
         return jsonify({'success': False, 'error': str(e)}), 500
 
 

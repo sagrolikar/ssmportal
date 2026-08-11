@@ -6374,8 +6374,11 @@
                                                 <button class="btn btn-success me-2" onclick="exportMgmtStockToExcel()" style="cursor: pointer;">
                                                     <i class="fas fa-file-excel me-1"></i>Excel Export
                                                 </button>
-                                                <button class="btn btn-danger" onclick="exportMgmtStockToPDF()" style="cursor: pointer;">
+                                                <button class="btn btn-danger me-2" onclick="exportMgmtStockToPDF()" style="cursor: pointer;">
                                                     <i class="fas fa-file-pdf me-1"></i>PDF Export
+                                                </button>
+                                                <button class="btn btn-dark" id="mgmtBarcodeZipBtn" onclick="downloadMgmtBarcodeZip()" style="cursor: pointer;">
+                                                    <i class="fas fa-qrcode me-1"></i>Barcode ZIP
                                                 </button>
                                             </div>
                                         </div>
@@ -45937,6 +45940,44 @@ Check browser console for detailed logs.`);
         }
 
         // Show barcode + full details for a stock item
+        async function downloadMgmtBarcodeZip() {
+            // निवडलेल्या वस्तू असतील तर त्याच, नाहीतर सध्या दिसणाऱ्या (filter केलेल्या) सर्व
+            let ids = [];
+            document.querySelectorAll('.mgmt-item-checkbox:checked').forEach(cb => {
+                const v = parseInt(cb.getAttribute('data-id'), 10);
+                if (!isNaN(v)) ids.push(v);
+            });
+            if (ids.length === 0 && Array.isArray(window.mgmtFilteredItems)) {
+                ids = window.mgmtFilteredItems.map(it => it.id).filter(v => v);
+            }
+            if (ids.length === 0) { alert('Download साठी वस्तू सापडल्या नाहीत'); return; }
+            const btn = document.getElementById('mgmtBarcodeZipBtn');
+            const old = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i>तयार होत आहे... (' + ids.length + ')';
+            try {
+                const resp = await fetch('/api/stock/barcode-zip', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ ids: ids })
+                });
+                if (!resp.ok) throw new Error('server error ' + resp.status);
+                const blob = await resp.blob();
+                const a = document.createElement('a');
+                a.href = URL.createObjectURL(blob);
+                a.download = 'stock_barcodes.zip';
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+                setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+            } catch (e) {
+                alert('Barcode ZIP download अयशस्वी: ' + e.message);
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = old;
+            }
+        }
+
         function showStockBarcode(itemId) {
             const item = (window.mgmtItemsById && window.mgmtItemsById[itemId]) || null;
             if (!item) { alert('वस्तूची माहिती सापडली नाही'); return; }
