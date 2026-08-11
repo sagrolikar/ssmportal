@@ -4710,7 +4710,14 @@ def school_reports_dashboard():
         sd_rows = _scope(StudentData).filter(StudentData.is_active == True).all()
         if is_teacher_access and teacher_class:
             tc = teacher_class.strip()
-            sd_rows = [r for r in sd_rows if (r.class_name or '').strip() == tc]
+            _me0 = session.get('teacher_username', '')
+            # यादी-पानाचाच नियम: स्वतःची नोंद किंवा FeeDesk नोंदच मोजा —
+            # दुसऱ्या शिक्षकाची Excel नोंद (एकाच वर्ग-नावाचे दोन शिक्षक)
+            # dashboard च्या आकड्यांत येऊ नये.
+            sd_rows = [r for r in sd_rows
+                       if (r.class_name or '').strip() == tc
+                       and (r.teacher_username == _me0
+                            or (r.file_name or '').startswith('feedesk_'))]
         # DEDUPE: a class can have multiple active rows (e.g. two teachers own
         # the same class, or an old teacher's row was never deactivated). The
         # students list shows ONE record per class, so the dashboard must too —
@@ -6372,13 +6379,15 @@ def school_reports_ahwal():
                         is_active=True
                     ).first()
                     
-                    # Fallback: try class_name only WITH DEPARTMENT FILTER
+                    # Fallback: फक्त FeeDesk नोंद — दुसऱ्या शिक्षकाची Excel नोंद नाही
                     if not db_record or not db_record.student_json_data:
-                        db_record = StudentData.query.filter_by(
-                            class_name=class_name_to_search,
-                            department=current_dept,
-                            is_active=True
-                        ).first()
+                        db_record = next(
+                            (r for r in StudentData.query.filter_by(
+                                class_name=class_name_to_search,
+                                department=current_dept,
+                                is_active=True).all()
+                             if (r.file_name or '').startswith('feedesk_')),
+                            None)
                     
                     # Extract names from JSON
                     if db_record and db_record.student_json_data:
@@ -7057,11 +7066,18 @@ def get_unit_test_marks():
             
             # Try to load from database - WITH DEPARTMENT ISOLATION
             current_dept = session.get('teacher_department', 'SCSHS')
-            db_record = StudentData.query.filter_by(
+            _rows_nm = StudentData.query.filter_by(
                 class_name=class_name_to_search,
                 department=current_dept,
                 is_active=True
-            ).first()
+            ).all()
+            _me_nm = session.get('teacher_username', '')
+            # स्वतःची नोंद, नाहीतर फक्त FeeDesk नोंद (दुसऱ्या शिक्षकाची Excel नाही)
+            _mine_nm = [r for r in _rows_nm if r.teacher_username == _me_nm]
+            _fd_nm = [r for r in _rows_nm
+                      if (r.file_name or '').startswith('feedesk_')]
+            _pool_nm = _mine_nm or _fd_nm
+            db_record = max(_pool_nm, key=lambda r: r.id or 0) if _pool_nm else None
             
             if db_record and db_record.student_json_data:
                 uploaded_students = json.loads(db_record.student_json_data)
@@ -19221,7 +19237,13 @@ def check_class_student_data():
                 is_active=True
             ).all()
             
+            _me_cc = session.get('teacher_username', '')
             for record in db_records:
+                # दुसऱ्या शिक्षकाची Excel नोंद मोजू नये — स्वतःची किंवा FeeDesk नोंदच
+                if session.get('teacher_logged_in') \
+                        and record.teacher_username != _me_cc \
+                        and not (record.file_name or '').startswith('feedesk_'):
+                    continue
                 class_name = record.class_name
                 student_count = record.total_students
                 
