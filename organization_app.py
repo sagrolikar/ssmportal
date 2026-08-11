@@ -25061,9 +25061,9 @@ def stock_item_barcode(item_id):
         # ── Compact label: QR डावीकडे, माहिती उजवीकडे, पातळ काळी border ──
         # (जुना उभा 'SSM CENTRAL STOCK / Product Details Barcode' header काढला)
         qw, qh = qr_img.size
-        line_gap = 5
-        sub_font = _font(max(15, qw // 15))
-        detail_font = _unifont(max(17, qw // 12))
+        line_gap = 6
+        sub_font = _font(max(22, qw // 9))
+        detail_font = _unifont(max(26, qw // 7))
 
         _tmp = ImageDraw.Draw(qr_img)
         def _measure(txt, fnt):
@@ -25089,8 +25089,8 @@ def stock_item_barcode(item_id):
             if _cur:
                 text_lines.append((_cur, detail_font))
 
-        pad = 12
-        gap = 14  # QR व मजकुरामधील अंतर
+        pad = 10
+        gap = 12  # QR व मजकुरामधील अंतर
         text_w = max([_measure(t, f)[0] for t, f in text_lines] + [1])
         text_h = sum(_measure(t, f)[1] + line_gap for t, f in text_lines) - line_gap
         canvas_w = pad + qw + gap + min(text_w, text_col_w) + pad
@@ -25098,7 +25098,8 @@ def stock_item_barcode(item_id):
 
         canvas = Image.new("RGB", (canvas_w, canvas_h), "white")
         draw = ImageDraw.Draw(canvas)
-        draw.rectangle([0, 0, canvas_w - 1, canvas_h - 1], outline=(0, 0, 0), width=2)
+        # पूर्ण, स्पष्ट border — चारही बाजूंनी आत draw होते, कापली जात नाही
+        draw.rectangle([1, 1, canvas_w - 2, canvas_h - 2], outline=(0, 0, 0), width=3)
 
         canvas.paste(qr_img, (pad, (canvas_h - qh) // 2))
 
