@@ -781,6 +781,28 @@
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     <script>
+        function showSainikiGroup(tbody, students, colspan) {
+            if (!tbody || !Array.isArray(students)) return;
+            const rows = Array.from(tbody.children);
+            students.forEach((student, index) => {
+                const row = rows[index];
+                if (!row || !student.is_hostel_row) return;
+                row.style.borderLeft = '4px solid #f0ad4e';
+                row.style.color = '#a1560a';
+                row.style.fontWeight = '600';
+                if (row.cells[0]) row.cells[0].style.backgroundColor = '#fff3e0';
+                if (row.cells[1]) row.cells[1].style.backgroundColor = '#fff3e0';
+                if (student.hostel_sep) {
+                    row.insertAdjacentHTML('beforebegin', `
+                        <tr class="sainiki-group-separator">
+                            <td colspan="${colspan}" style="text-align:center;color:#b36b00;background:#fff8ed;font-weight:600;padding:7px;">
+                                — सैनिकी वसतिगृहातील विद्यार्थी —
+                            </td>
+                        </tr>`);
+                }
+            });
+        }
+
         // Load students for different exam types - TEACHER CLASS ONLY
         async function loadFirstTermStudents() {
             const subject = document.getElementById('firstTermSubject').value;
@@ -830,6 +852,7 @@
                     `;
                     tbody.innerHTML += row;
                 });
+                showSainikiGroup(tbody, students, 6);
             } catch (error) {
                 alert('विद्यार्थी लोड करण्यात त्रुटी!');
             }
@@ -883,6 +906,7 @@
                     `;
                     tbody.innerHTML += row;
                 });
+                showSainikiGroup(tbody, students, 6);
             } catch (error) {
                 alert('विद्यार्थी लोड करण्यात त्रुटी!');
             }
@@ -1015,6 +1039,7 @@
                     `;
                     tbody.innerHTML += row;
                 });
+                showSainikiGroup(tbody, students, 6);
                 
                 // Show summary
                 const savedCount = Object.keys(marksMap).length;
@@ -1822,6 +1847,7 @@
                     `;
                     tbody.innerHTML += row;
                 });
+                showSainikiGroup(tbody, students, 6);
                 
                 // Show summary
                 const savedCount = Object.keys(marksMap).length;
@@ -2033,6 +2059,7 @@
                     `;
                     tbody.innerHTML += row;
                 });
+                showSainikiGroup(tbody, students, 6);
                 
                 // Show summary
                 const savedCount = Object.keys(marksMap).length;
@@ -3000,7 +3027,18 @@
             tbody.innerHTML = '';
             
             students.forEach((student, index) => {
+                if (student.hostel_sep) {
+                    tbody.insertAdjacentHTML('beforeend', `
+                        <tr class="sainiki-group-separator"><td colspan="18" style="text-align:center;color:#b36b00;background:#fff8ed;font-weight:600;padding:7px;">
+                            — सैनिकी वसतिगृहातील विद्यार्थी —
+                        </td></tr>`);
+                }
                 const row = document.createElement('tr');
+                if (student.is_hostel_row) {
+                    row.style.borderLeft = '4px solid #f0ad4e';
+                    row.style.color = '#a1560a';
+                    row.style.fontWeight = '600';
+                }
                 
                 // Check if student has saved marks
                 const hasSavedMarks = student.is_saved || false;
@@ -3199,7 +3237,18 @@
             tbody.innerHTML = '';
             
             students.forEach((student, index) => {
+                if (student.hostel_sep) {
+                    tbody.insertAdjacentHTML('beforeend', `
+                        <tr class="sainiki-group-separator"><td colspan="18" style="text-align:center;color:#b36b00;background:#fff8ed;font-weight:600;padding:7px;">
+                            — सैनिकी वसतिगृहातील विद्यार्थी —
+                        </td></tr>`);
+                }
                 const row = document.createElement('tr');
+                if (student.is_hostel_row) {
+                    row.style.borderLeft = '4px solid #f0ad4e';
+                    row.style.color = '#a1560a';
+                    row.style.fontWeight = '600';
+                }
                 
                 // Check if student has saved marks
                 const hasSavedMarks = student.is_saved || false;

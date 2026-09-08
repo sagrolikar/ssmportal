@@ -2431,8 +2431,14 @@ def _canonical_report_roster(students, dept):
         _student_report_sort_key(pair[1]['_report_sort_name'], pair[1], dept),
         pair[0]))
     result = []
+    sainiki_started = False
     for display_roll, (_, s) in enumerate(indexed, 1):
         s['display_roll'] = display_roll
+        is_sainiki = bool(dept == 'SCSHS' and _student_is_hostel(s))
+        s['is_hostel_row'] = is_sainiki
+        s['hostel_sep'] = bool(is_sainiki and not sainiki_started)
+        if is_sainiki:
+            sainiki_started = True
         result.append(s)
     return result
 
@@ -13647,6 +13653,8 @@ def get_students_api():
                         'division': division,
                         'gr_no': str(student.get('gr_no', f'GR{i:03d}')),
                         'father_name': student.get('father_name_marathi', ''),
+                        'is_hostel_row': bool(student.get('is_hostel_row')),
+                        'hostel_sep': bool(student.get('hostel_sep')),
                     }
                     matching_students.append(student_dict)
                 all_students = matching_students
