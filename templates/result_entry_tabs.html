@@ -3034,6 +3034,7 @@
                         </td></tr>`);
                 }
                 const row = document.createElement('tr');
+                row.classList.add('akarik-student-row');
                 if (student.is_hostel_row) {
                     row.style.borderLeft = '4px solid #f0ad4e';
                     row.style.color = '#a1560a';
@@ -3136,7 +3137,7 @@
             
             // Collect all student marks
             const marksData = [];
-            const rows = document.querySelectorAll('#akarikStudentList tr');
+            const rows = document.querySelectorAll('#akarikStudentList tr.akarik-student-row');
             
             rows.forEach(row => {
                 const rollNo = row.cells[0].dataset.rollNo || row.cells[0].textContent;
@@ -3244,6 +3245,7 @@
                         </td></tr>`);
                 }
                 const row = document.createElement('tr');
+                row.classList.add('akarik-student-row');
                 if (student.is_hostel_row) {
                     row.style.borderLeft = '4px solid #f0ad4e';
                     row.style.color = '#a1560a';
@@ -3346,7 +3348,7 @@
             
             // Collect all student marks
             const marksData = [];
-            const rows = document.querySelectorAll('#akarikStudentListSecond tr');
+            const rows = document.querySelectorAll('#akarikStudentListSecond tr.akarik-student-row');
             
             rows.forEach(row => {
                 const rollNo = row.cells[0].dataset.rollNo || row.cells[0].textContent;

@@ -6007,6 +6007,8 @@ def school_reports_ahwal():
             sd = {'roll_no': roll, 'name': name, 'standard': std_for_calc,
                   'display_name': name,
                   'display_roll': student.get('display_roll', i),
+                  'is_hostel_row': bool(student.get('is_hostel_row')),
+                  'hostel_sep': bool(student.get('hostel_sep')),
                   'division': display_div, 'total_marks': 0, 'percentage': 0.0,
                   'grade': 'D', 'result': 'मार्क्स भरा'}
             for sk, mv in saved.items():
@@ -6035,12 +6037,21 @@ def school_reports_ahwal():
     # Search for teacher files
     teacher_pattern = os.path.join(temp_dir, f'students_{teacher_id}_*.json')
     teacher_files = glob.glob(teacher_pattern)
+    teacher_dept = session.get('teacher_department', 'SCSHS')
+    db_roster = _teacher_roster_record(
+        teacher_id, teacher_class, teacher_dept)
     
-    if teacher_files:
-        # Located teacher files
+    if db_roster or teacher_files:
+        # विद्यार्थी व्यवस्थापनाप्रमाणे permanent DB roster प्रथम वापरा.
+        # Temp JSON हा फक्त जुना fallback आहे; तो DB पेक्षा नवीन मानू नये.
         try:
-            with open(teacher_files[0], 'r', encoding='utf-8') as f:
-                uploaded_data = json.load(f)
+            if db_roster and db_roster.student_json_data:
+                uploaded_data = json.loads(db_roster.student_json_data)
+                print(f"✅ AHWAL: Loaded canonical DB roster for {teacher_class}")
+            else:
+                with open(teacher_files[0], 'r', encoding='utf-8') as f:
+                    uploaded_data = json.load(f)
+                print(f"⚠️ AHWAL: Using legacy temp roster for {teacher_class}")
             
             # Processing uploaded students
             
@@ -6537,7 +6548,12 @@ def school_reports_ahwal():
                     
                     all_students.append(student_dict)
                 
-                print(f"✅ Created {len(all_students)} student records for display")
+                all_students = _canonical_report_roster(
+                    all_students, current_dept)
+                for _student in all_students:
+                    _student['name'] = (
+                        _student.get('_report_name') or _student.get('name'))
+                print(f"✅ Created {len(all_students)} canonical student records for display")
                 # Set appropriate term student list from all_students
                 if tab_type == 'first':
                     first_students = all_students[:]
@@ -7111,6 +7127,7 @@ def get_unit_test_marks():
         student_names_map = {}
         student_display_map = {}
         student_order_map = {}
+        student_roster_meta_map = {}
         _numeric_roster_map = {}
         try:
             # Get teacher info to find student data
@@ -7140,12 +7157,18 @@ def get_unit_test_marks():
                     student_names_map[s_roll] = s_name
                     student_display_map[s_roll] = student.get('display_roll', s_roll)
                     student_order_map[s_roll] = student.get('display_roll', 999999)
+                    student_roster_meta_map[s_roll] = {
+                        'is_hostel_row': bool(student.get('is_hostel_row')),
+                        'hostel_sep': bool(student.get('hostel_sep')),
+                    }
                     if s_roll.isdigit():
                         _numeric_roster_map.setdefault(
                             str(int(s_roll)), []).append({
                                 'name': s_name,
                                 'display_roll': student.get('display_roll', s_roll),
                                 'order': student.get('display_roll', 999999),
+                                'is_hostel_row': bool(student.get('is_hostel_row')),
+                                'hostel_sep': bool(student.get('hostel_sep')),
                             })
                 # जुने marks कधी 023 ऐवजी 23 म्हणून साठलेले आहेत. Exact
                 # identity first; numeric fallback फक्त एकच roster match असेल तर.
@@ -7157,6 +7180,10 @@ def get_unit_test_marks():
                             _numeric_roll, _info['display_roll'])
                         student_order_map.setdefault(
                             _numeric_roll, _info['order'])
+                        student_roster_meta_map.setdefault(_numeric_roll, {
+                            'is_hostel_row': _info['is_hostel_row'],
+                            'hostel_sep': _info['hostel_sep'],
+                        })
                 print(f"✅ Loaded {len(student_names_map)} canonical names from database for {class_name_to_search} (dept={current_dept})")
         except Exception as e:
             print(f"⚠️ Could not load student names map: {e}")
@@ -7342,6 +7369,10 @@ def get_unit_test_marks():
                 'roll_no': roll_no,
                 'display_roll': student_data.get(
                     'display_roll', student_display_map.get(roll_no, roll_no)),
+                'is_hostel_row': student_roster_meta_map.get(
+                    roll_no, {}).get('is_hostel_row', False),
+                'hostel_sep': student_roster_meta_map.get(
+                    roll_no, {}).get('hostel_sep', False),
                 'name': student_data['name'],
                 'standard': student_data['standard'],
                 'division': student_data['division'],
@@ -7408,6 +7439,15 @@ def get_unit_test_marks():
             for _student in final_students:
                 _student['name'] = (
                     _student.get('_report_name') or _student.get('name'))
+        # marks असलेल्या subset मध्ये पहिला सैनिकी विद्यार्थी बदलू शकतो.
+        # म्हणून separator full roster मधून copy न करता visible subset वर पुन्हा ठरवा.
+        _sainiki_started = False
+        for _student in final_students:
+            _is_sainiki = bool(_student.get('is_hostel_row'))
+            _student['hostel_sep'] = bool(
+                _is_sainiki and not _sainiki_started)
+            if _is_sainiki:
+                _sainiki_started = True
         
         response_data = {
             'test_info': {
@@ -29286,6 +29326,8 @@ def get_akarik_students():
                     'name': name,
                     'display_name': name,
                     'display_roll': student.get('display_roll', idx),
+                    'is_hostel_row': bool(student.get('is_hostel_row')),
+                    'hostel_sep': bool(student.get('hostel_sep')),
                     'class': student_class,
                     'saved_marks': saved_marks[roll_no],
                     'is_saved': True
@@ -29296,6 +29338,8 @@ def get_akarik_students():
                     'name': name,
                     'display_name': name,
                     'display_roll': student.get('display_roll', idx),
+                    'is_hostel_row': bool(student.get('is_hostel_row')),
+                    'hostel_sep': bool(student.get('hostel_sep')),
                     'class': student_class,
                     'is_saved': False
                 })

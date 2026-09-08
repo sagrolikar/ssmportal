@@ -411,7 +411,14 @@
                                     </thead>
                                     <tbody>
                                         {% for student in first_students %}
-                                        <tr id="student-row-{{ student.roll_no }}">
+                                        {% if student.hostel_sep %}
+                                        <tr>
+                                            <td colspan="{{ first_subjects|length + 8 }}" style="text-align:center;color:#b36b00;background:#fff8ed;font-weight:600;padding:7px;">
+                                                — सैनिकी वसतिगृहातील विद्यार्थी —
+                                            </td>
+                                        </tr>
+                                        {% endif %}
+                                        <tr id="student-row-{{ student.roll_no }}" {% if student.is_hostel_row %}style="background:#fff3e0;color:#a1560a;font-weight:600;border-left:4px solid #f0ad4e;"{% endif %}>
                                             <td>
                                                 <div class="form-check">
                                                     <input class="form-check-input student-checkbox-first" type="checkbox" 
@@ -681,7 +688,14 @@
                                     </thead>
                                     <tbody>
                                         {% for student in second_students %}
-                                        <tr id="student-row-{{ student.roll_no }}">
+                                        {% if student.hostel_sep %}
+                                        <tr>
+                                            <td colspan="{{ second_subjects|length + 8 }}" style="text-align:center;color:#b36b00;background:#fff8ed;font-weight:600;padding:7px;">
+                                                — सैनिकी वसतिगृहातील विद्यार्थी —
+                                            </td>
+                                        </tr>
+                                        {% endif %}
+                                        <tr id="student-row-{{ student.roll_no }}" {% if student.is_hostel_row %}style="background:#fff3e0;color:#a1560a;font-weight:600;border-left:4px solid #f0ad4e;"{% endif %}>
                                             <td>
                                                 <div class="form-check">
                                                     <input class="form-check-input student-checkbox-second" type="checkbox" 
@@ -1179,7 +1193,7 @@
                     // FIXED: Look in flat structure, not nested student.subjects
                     Object.keys(student).forEach(key => {
                         // Skip non-subject fields (including mobile_number AND nested subjects object)
-                        if (!['roll_no', 'name', 'standard', 'division', 'total_marks', 'percentage', 'grade', 'result', 'mobile_number', 'subjects'].includes(key)) {
+                        if (!['roll_no', 'display_roll', 'display_name', 'name', 'standard', 'division', 'total_marks', 'percentage', 'grade', 'result', 'mobile_number', 'subjects', 'is_hostel_row', 'hostel_sep', '_report_name', '_report_sort_name', '_storage_index'].includes(key)) {
                             // ✅ CRITICAL FIX: Only add subjects with ACTUAL marks (not just 0)
                             // Include: marks > 0, marks === -1 (absent), marks === 'A' (absent)
                             // Exclude: marks === 0 (empty subject with no data)
@@ -1322,8 +1336,19 @@
                                title="${subject}: ${marks}">${displayValue}</td>`;
                 }).join('');
                 
+                if (student.hostel_sep) {
+                    html += `
+                    <tr class="sainiki-group-separator">
+                        <td colspan="${availableSubjects.length + 8}" style="text-align:center;color:#b36b00;background:#fff8ed;font-weight:600;padding:7px;">
+                            — सैनिकी वसतिगृहातील विद्यार्थी —
+                        </td>
+                    </tr>`;
+                }
+                const sainikiStyle = student.is_hostel_row
+                    ? 'background:#fff3e0;color:#a1560a;font-weight:600;border-left:4px solid #f0ad4e;'
+                    : '';
                 html += `
-                <tr id="student-unit-row-${rollNo}">
+                <tr id="student-unit-row-${rollNo}" style="${sainikiStyle}">
                     <td>
                         <div class="form-check">
                             <input class="form-check-input student-checkbox-unit" type="checkbox" 
@@ -1912,11 +1937,15 @@
                         displayMarks = '-';
                     }
                     
+                    if (student.hostel_sep) {
+                        reportHTML += `<tr><td colspan="7" style="text-align:center;color:#b36b00;background:#fff8ed;font-weight:600;">— सैनिकी वसतिगृहातील विद्यार्थी —</td></tr>`;
+                    }
+                    const sainikiStyle = student.is_hostel_row ? 'background:#fff3e0;color:#a1560a;font-weight:600;' : '';
                     reportHTML += `
-                        <tr>
-                            <td>${index + 1}</td>
+                        <tr style="${sainikiStyle}">
+                            <td>${student.display_roll || (index + 1)}</td>
                             <td style="text-align: left; padding-left: 10px;">${student.display_name || student.name}</td>
-                            <td>${student.roll}</td>
+                            <td>${student.display_roll || student.roll}</td>
                             <td>${displayMarks}</td>
                             <td><span class="badge ${['A1','A2'].includes(grade) ? 'bg-success' : ['B1','B2'].includes(grade) ? 'bg-info' : ['C1','C2'].includes(grade) ? 'bg-warning' : grade === 'NA' ? 'bg-secondary' : 'bg-danger'}">${grade}</span></td>
                             <td><span class="badge ${status === 'उत्तीर्ण' ? 'bg-success' : status === 'अनुपस्थित' ? 'bg-secondary' : 'bg-danger'}">${status}</span></td>
@@ -3727,10 +3756,13 @@
                 
                 students.forEach((student, index) => {
                     const studentMarks = savedMarks[student.roll] || {};
-                    
+                    if (student.hostel_sep) {
+                        reportHTML += `<tr><td colspan="${subjects.length + 7}" style="text-align:center;color:#b36b00;background:#fff8ed;font-weight:600;">— सैनिकी वसतिगृहातील विद्यार्थी —</td></tr>`;
+                    }
+                    const sainikiStyle = student.is_hostel_row ? 'background:#fff3e0;color:#a1560a;font-weight:600;' : '';
                     reportHTML += `
-                        <tr>
-                            <td>${student.roll}</td>
+                        <tr style="${sainikiStyle}">
+                            <td>${student.display_roll || student.roll}</td>
                             <td style="text-align: left; padding-left: 10px;">${student.display_name || student.name}</td>
                     `;
                     
@@ -4255,10 +4287,13 @@
                 
                 students.forEach((student, index) => {
                     const studentMarks = savedMarks[student.roll] || {};
-                    
+                    if (student.hostel_sep) {
+                        reportHTML += `<tr><td colspan="${subjects.length + 7}" style="text-align:center;color:#b36b00;background:#fff8ed;font-weight:600;">— सैनिकी वसतिगृहातील विद्यार्थी —</td></tr>`;
+                    }
+                    const sainikiStyle = student.is_hostel_row ? 'background:#fff3e0;color:#a1560a;font-weight:600;' : '';
                     reportHTML += `
-                        <tr>
-                            <td>${student.roll}</td>
+                        <tr style="${sainikiStyle}">
+                            <td>${student.display_roll || student.roll}</td>
                             <td style="text-align: left; padding-left: 10px;">${student.display_name || student.name}</td>
                     `;
                     
