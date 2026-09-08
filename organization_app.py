@@ -7442,7 +7442,10 @@ def get_unit_test_marks():
         # marks असलेल्या subset मध्ये पहिला सैनिकी विद्यार्थी बदलू शकतो.
         # म्हणून separator full roster मधून copy न करता visible subset वर पुन्हा ठरवा.
         _sainiki_started = False
-        for _student in final_students:
+        for _visible_index, _student in enumerate(final_students, start=1):
+            # display_roll हा फक्त सध्याच्या visible report rows चा 1..N
+            # हजेरी क्रमांक आहे. मूळ roll_no marks/print/delete identity म्हणून ठेवा.
+            _student['display_roll'] = _visible_index
             _is_sainiki = bool(_student.get('is_hostel_row'))
             _student['hostel_sep'] = bool(
                 _is_sainiki and not _sainiki_started)

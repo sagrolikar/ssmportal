@@ -1276,7 +1276,9 @@
             
             data.marks_data.forEach((student, index) => {
                 const rollNo = student.roll_no || (index + 1);
-                const displayRoll = student.display_roll || (index + 1);
+                // Visible report rows must always have a gap-free 1..N serial.
+                // Keep rollNo unchanged for marks, print and delete identity.
+                const displayRoll = index + 1;
                 const name = student.name || `Student ${rollNo}`;
                 
                 const totalMarks = student.total_marks || 0;
@@ -1943,9 +1945,9 @@
                     const sainikiStyle = student.is_hostel_row ? 'background:#fff3e0;color:#a1560a;font-weight:600;' : '';
                     reportHTML += `
                         <tr style="${sainikiStyle}">
-                            <td>${student.display_roll || (index + 1)}</td>
+                            <td>${index + 1}</td>
                             <td style="text-align: left; padding-left: 10px;">${student.display_name || student.name}</td>
-                            <td>${student.display_roll || student.roll}</td>
+                            <td>${student.roll}</td>
                             <td>${displayMarks}</td>
                             <td><span class="badge ${['A1','A2'].includes(grade) ? 'bg-success' : ['B1','B2'].includes(grade) ? 'bg-info' : ['C1','C2'].includes(grade) ? 'bg-warning' : grade === 'NA' ? 'bg-secondary' : 'bg-danger'}">${grade}</span></td>
                             <td><span class="badge ${status === 'उत्तीर्ण' ? 'bg-success' : status === 'अनुपस्थित' ? 'bg-secondary' : 'bg-danger'}">${status}</span></td>
@@ -3762,7 +3764,7 @@
                     const sainikiStyle = student.is_hostel_row ? 'background:#fff3e0;color:#a1560a;font-weight:600;' : '';
                     reportHTML += `
                         <tr style="${sainikiStyle}">
-                            <td>${student.display_roll || student.roll}</td>
+                            <td>${index + 1}</td>
                             <td style="text-align: left; padding-left: 10px;">${student.display_name || student.name}</td>
                     `;
                     
@@ -4293,7 +4295,7 @@
                     const sainikiStyle = student.is_hostel_row ? 'background:#fff3e0;color:#a1560a;font-weight:600;' : '';
                     reportHTML += `
                         <tr style="${sainikiStyle}">
-                            <td>${student.display_roll || student.roll}</td>
+                            <td>${index + 1}</td>
                             <td style="text-align: left; padding-left: 10px;">${student.display_name || student.name}</td>
                     `;
                     
