@@ -942,6 +942,56 @@ class DefaultSubjectConfig(db.Model):
     updated_at = db.Column(db.DateTime, default=datetime.utcnow)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
 
+class ClassProfile(db.Model):
+    """Persistent class-specific names used in school reports and printouts."""
+    __tablename__ = 'class_profiles'
+    id = db.Column(db.Integer, primary_key=True)
+    profile_key = db.Column(db.String(120), nullable=False, unique=True, index=True)
+    department = db.Column(db.String(20), nullable=False, default='SCSHS', index=True)
+    class_name = db.Column(db.String(50), nullable=False, default='')
+    teacher_name = db.Column(db.String(200), default='')
+    supervisor_name = db.Column(db.String(200), default='')
+    principal_name = db.Column(db.String(200), default='')
+    school_name = db.Column(db.String(300), default='')
+    logo_path = db.Column(db.String(500), default='')
+    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+def _class_profile_dict(row):
+    """Return the public profile shape used by existing report templates."""
+    if not row:
+        return {}
+    return {
+        'teacher_name': row.teacher_name or '',
+        'supervisor_name': row.supervisor_name or '',
+        'principal_name': row.principal_name or '',
+        'school_name': row.school_name or '',
+        'logo_path': row.logo_path or '',
+        'department': row.department or 'SCSHS',
+    }
+
+def _load_class_profile(profile_key, legacy_class=None):
+    """Load a profile from DB, with a one-time-compatible legacy JSON fallback."""
+    try:
+        row = ClassProfile.query.filter_by(profile_key=profile_key).first()
+        if row:
+            return _class_profile_dict(row)
+    except Exception as exc:
+        print(f"⚠️ Class profile DB read failed: {exc}")
+
+    # Existing installations may still have profiles in the old JSON file.
+    try:
+        import json
+        import os
+        if os.path.exists('class_profile.json'):
+            with open('class_profile.json', 'r', encoding='utf-8') as profile_handle:
+                profiles = json.load(profile_handle)
+            return profiles.get(profile_key) or (
+                profiles.get(legacy_class, {}) if legacy_class else {}
+            )
+    except Exception as exc:
+        print(f"⚠️ Legacy class profile read failed: {exc}")
+    return {}
+
 class UdyamitaBatch(db.Model):
     """UDYAMITA - Batch Planning"""
     __tablename__ = 'udyamita_batches'
@@ -3076,36 +3126,39 @@ def login():
             session['is_master_admin'] = (teacher_login.username == '2554')
             session['teacher_department'] = teacher_login.department
             
-            # 🔥 AUTO-UPDATE CLASS PROFILE: Update teacher_name in class_profile.json on login
+            # Seed a missing profile from the login account, but never overwrite
+            # names deliberately saved in Class Profile Settings.
             try:
-                import json
-                profile_file = 'class_profile.json'
                 profile_key = f"{teacher_login.department}_{teacher_login.class_assigned}"
-                
-                all_profiles = {}
-                if os.path.exists(profile_file):
-                    with open(profile_file, 'r', encoding='utf-8') as f:
-                        all_profiles = json.load(f)
-                
-                # Update or create profile with logged-in teacher's name
-                if profile_key not in all_profiles:
-                    all_profiles[profile_key] = {
-                        'teacher_name': teacher_login.name,
-                        'supervisor_name': '',
-                        'principal_name': '',
-                        'school_name': '',
-                        'department': teacher_login.department
-                    }
-                else:
-                    # Only update teacher_name if different from current login
-                    all_profiles[profile_key]['teacher_name'] = teacher_login.name
-                
-                with open(profile_file, 'w', encoding='utf-8') as f:
-                    json.dump(all_profiles, f, ensure_ascii=False, indent=2)
-                
-                print(f"✅ AUTO-UPDATE: Profile {profile_key} teacher_name set to '{teacher_login.name}'")
+                profile = ClassProfile.query.filter_by(profile_key=profile_key).first()
+                if not profile:
+                    legacy_profile = _load_class_profile(
+                        profile_key, teacher_login.class_assigned
+                    )
+                    profile = ClassProfile(
+                        profile_key=profile_key,
+                        department=teacher_login.department or 'SCSHS',
+                        class_name=teacher_login.class_assigned or '',
+                        teacher_name=(
+                            legacy_profile.get('teacher_name')
+                            or teacher_login.name
+                            or ''
+                        ),
+                        supervisor_name=legacy_profile.get('supervisor_name', ''),
+                        principal_name=legacy_profile.get('principal_name', ''),
+                        school_name=legacy_profile.get('school_name', ''),
+                        logo_path=legacy_profile.get('logo_path', ''),
+                    )
+                    db.session.add(profile)
+                    db.session.commit()
+                    print(f"✅ PROFILE SEED: Created DB profile {profile_key}")
+                elif not (profile.teacher_name or '').strip() and teacher_login.name:
+                    profile.teacher_name = teacher_login.name
+                    db.session.commit()
+                    print(f"✅ PROFILE SEED: Filled empty teacher name for {profile_key}")
             except Exception as e:
-                print(f"⚠️ Could not auto-update profile: {e}")
+                db.session.rollback()
+                print(f"⚠️ Could not seed class profile: {e}")
             
             # 🔐 Track this teacher login for Admin Report (parent dept + per-teacher entry)
             try:
@@ -5742,25 +5795,26 @@ def class_profile():
                 profile_data['logo_path'] = f'/static/uploads/logos/{filename}'
                 print(f"✅ Logo saved: {logo_path}")
         
-        # 🔥 Load ALL class profiles (not just one)
-        all_profiles = {}
         try:
-            if os.path.exists(profile_file):
-                with open(profile_file, 'r', encoding='utf-8') as f:
-                    all_profiles = json.load(f)
-                    # Keep existing logo if no new upload
-                    if profile_key in all_profiles and 'logo_path' in all_profiles[profile_key]:
-                        if 'logo_path' not in profile_data:
-                            profile_data['logo_path'] = all_profiles[profile_key]['logo_path']
-        except:
-            pass
-        
-        # 🔥 Save profile for THIS specific class with department isolation
-        all_profiles[profile_key] = profile_data
-        
-        try:
-            with open(profile_file, 'w', encoding='utf-8') as f:
-                json.dump(all_profiles, f, ensure_ascii=False, indent=2)
+            # Profiles belong in the database, not the autoscale filesystem.
+            existing = ClassProfile.query.filter_by(profile_key=profile_key).first()
+            if existing and 'logo_path' not in profile_data:
+                profile_data['logo_path'] = existing.logo_path or ''
+            if not existing:
+                existing = ClassProfile(
+                    profile_key=profile_key,
+                    department=department,
+                    class_name=teacher_class,
+                )
+                db.session.add(existing)
+            existing.department = department
+            existing.class_name = teacher_class
+            existing.teacher_name = (profile_data.get('teacher_name') or '').strip()
+            existing.supervisor_name = (profile_data.get('supervisor_name') or '').strip()
+            existing.principal_name = (profile_data.get('principal_name') or '').strip()
+            existing.school_name = (profile_data.get('school_name') or '').strip()
+            existing.logo_path = profile_data.get('logo_path') or ''
+            db.session.commit()
             
             # Also save in session for immediate use
             session['class_profile'] = profile_data
@@ -5776,33 +5830,14 @@ def class_profile():
                                  profile=profile_data,
                                  error='Profile save करताना error आली.')
     
-    # 🔥 Load existing profile FOR THIS CLASS with department isolation
-    profile_data = {}
-    if os.path.exists(profile_file):
-        try:
-            with open(profile_file, 'r', encoding='utf-8') as f:
-                all_profiles = json.load(f)
-                print(f"🔍 PROFILE LOAD: Looking for '{profile_key}' in saved profiles")
-                print(f"🔍 Available profile keys: {list(all_profiles.keys())}")
-                
-                # Get profile for current class with department prefix
-                if profile_key in all_profiles:
-                    profile_data = all_profiles[profile_key]
-                    session['class_profile'] = profile_data
-                    session['class_profile_class'] = profile_key
-                    print(f"✅ Loaded profile for key: {profile_key}")
-                    print(f"✅ Profile data: {profile_data}")
-                # Also check legacy format (without department prefix)
-                elif teacher_class in all_profiles:
-                    profile_data = all_profiles[teacher_class]
-                    session['class_profile'] = profile_data
-                    session['class_profile_class'] = teacher_class
-                    print(f"✅ Loaded legacy profile for class: {teacher_class}")
-                else:
-                    print(f"⚠️ No saved profile for key: {profile_key}")
-                    print(f"⚠️ Available keys: {list(all_profiles.keys())}")
-        except Exception as e:
-            print(f"❌ Error loading profile: {e}")
+    # Load the persistent DB profile; retain JSON fallback for old installations.
+    profile_data = _load_class_profile(profile_key, teacher_class)
+    if profile_data:
+        session['class_profile'] = profile_data
+        session['class_profile_class'] = profile_key
+        print(f"✅ Loaded profile for key: {profile_key}")
+    else:
+        print(f"⚠️ No saved profile for key: {profile_key}")
     
     return render_template('class_profile.html', profile=profile_data, current_class=teacher_class)
 
@@ -6660,33 +6695,14 @@ def school_reports_ahwal():
     supervisor_name = get_supervisor_name_by_class(teacher_class.split(' ')[0] if teacher_class else '5th', teacher_class)
     print(f"🎯 AHWAL PAGE: Class={teacher_class}, Supervisor={supervisor_name}")
     
-    # 🔥 Load class profile for school_name, principal_name etc.
-    class_profile = {}
-    profile_file = 'class_profile.json'
+    # Load the persistent class profile for school_name, principal_name, etc.
     teacher_dept = session.get('teacher_department', 'SCSHS')
-    
-    # 🔥 Create department-specific profile key for isolation
     profile_key = f"{teacher_dept}_{teacher_class}"
-    
-    if os.path.exists(profile_file):
-        try:
-            with open(profile_file, 'r', encoding='utf-8') as f:
-                all_profiles = json.load(f)
-                print(f"🔍 AHWAL: Looking for profile key '{profile_key}' or legacy '{teacher_class}'")
-                print(f"🔍 AHWAL: Available profiles: {list(all_profiles.keys())}")
-                
-                # 🔥 FIRST try with department prefix (new format)
-                if profile_key in all_profiles:
-                    class_profile = all_profiles[profile_key]
-                    print(f"✅ AHWAL: Loaded department-isolated profile for {profile_key}: {class_profile}")
-                # FALLBACK to legacy format (without department prefix)
-                elif teacher_class in all_profiles:
-                    class_profile = all_profiles[teacher_class]
-                    print(f"✅ AHWAL: Loaded legacy profile for {teacher_class}: {class_profile}")
-                else:
-                    print(f"⚠️ AHWAL: No profile found for {profile_key} or {teacher_class}")
-        except Exception as e:
-            print(f"❌ AHWAL: Error loading class profile: {e}")
+    class_profile = _load_class_profile(profile_key, teacher_class)
+    if class_profile:
+        print(f"✅ AHWAL: Loaded persistent profile for {profile_key}")
+    else:
+        print(f"⚠️ AHWAL: No profile found for {profile_key}")
     
     # Get profile values with fallbacks based on department
     teacher_dept = session.get('teacher_department', 'SCSHS')
@@ -6731,11 +6747,6 @@ def school_reports_ahwal():
 
 def get_profile_name(field_name, default_name, class_name=None):
     """Get name from saved class profile or return default"""
-    import json
-    import os
-    
-    profile_file = 'class_profile.json'
-    
     # 🔥 Get class name and department from session if not provided
     if not class_name:
         class_name = session.get('teacher_class', 'default')
@@ -6753,36 +6764,13 @@ def get_profile_name(field_name, default_name, class_name=None):
             print(f"✅ Found in session: {session['class_profile'].get(field_name)}")
             return session['class_profile'][field_name]
     
-    # Try file (class-specific with department isolation)
-    if os.path.exists(profile_file):
-        try:
-            with open(profile_file, 'r', encoding='utf-8') as f:
-                all_profiles = json.load(f)
-                print(f"🔍 All profiles keys: {list(all_profiles.keys())}")
-                
-                # 🔥 FIRST try with department prefix (new format)
-                if profile_key in all_profiles:
-                    class_profile = all_profiles[profile_key]
-                    print(f"🔍 Class profile keys: {list(class_profile.keys())}")
-                    # Cache in session
-                    session['class_profile'] = class_profile
-                    session['class_profile_class'] = profile_key
-                    value = class_profile.get(field_name, default_name)
-                    print(f"✅ Found in file for {profile_key}: field={field_name}, value={value}")
-                    return value
-                # FALLBACK to legacy format (without department prefix)
-                elif class_name in all_profiles:
-                    class_profile = all_profiles[class_name]
-                    print(f"🔍 Legacy profile keys: {list(class_profile.keys())}")
-                    session['class_profile'] = class_profile
-                    session['class_profile_class'] = class_name
-                    value = class_profile.get(field_name, default_name)
-                    print(f"✅ Found legacy for {class_name}: field={field_name}, value={value}")
-                    return value
-                else:
-                    print(f"⚠️ No profile found for: {profile_key} or {class_name}, available: {list(all_profiles.keys())}")
-        except Exception as e:
-            print(f"❌ Error loading profile: {e}")
+    class_profile = _load_class_profile(profile_key, class_name)
+    if class_profile:
+        session['class_profile'] = class_profile
+        session['class_profile_class'] = profile_key
+        value = class_profile.get(field_name, default_name)
+        print(f"✅ Found persistent profile for {profile_key}: field={field_name}, value={value}")
+        return value
     
     print(f"⚠️ Using default: {default_name}")
     return default_name
@@ -8839,17 +8827,9 @@ def student_sanchaika(roll_no):
         school_name = 'संस्कृति संवर्धन मंडळ'
         school_address = 'श्री छत्रपती शिवाजी हायस्कूल व ज्युनिअर कॉलेज, शारदानगर सागरोळी ता. बिलोली जि. नांदेड 431731'
     
-    # Load class profile for teacher/supervisor/principal names
-    class_profile = {}
-    profile_file = 'class_profile.json'
-    if os.path.exists(profile_file):
-        try:
-            with open(profile_file, 'r', encoding='utf-8') as f:
-                all_profiles = json.load(f)
-                if teacher_class in all_profiles:
-                    class_profile = all_profiles[teacher_class]
-        except Exception as e:
-            print(f"❌ Error loading class profile: {e}")
+    # Load the persistent class profile for teacher/supervisor/principal names.
+    profile_key = f"{dept_code}_{teacher_class}"
+    class_profile = _load_class_profile(profile_key, teacher_class)
     
     # Get profile values with fallbacks
     teacher_name = class_profile.get('teacher_name', '')
@@ -9198,17 +9178,9 @@ def sanchyika_all_pdf():
         school_name = 'संस्कृति संवर्धन मंडळ'
         school_address = 'श्री छत्रपती शिवाजी हायस्कूल व ज्युनिअर कॉलेज, शारदानगर सागरोळी ता. बिलोली जि. नांदेड 431731'
     
-    # Load class profile
-    class_profile = {}
-    profile_file = 'class_profile.json'
-    if os.path.exists(profile_file):
-        try:
-            with open(profile_file, 'r', encoding='utf-8') as f:
-                all_profiles = json.load(f)
-                if teacher_class in all_profiles:
-                    class_profile = all_profiles[teacher_class]
-        except Exception as e:
-            print(f"❌ Error loading class profile: {e}")
+    # Load the persistent class profile.
+    profile_key = f"{dept_code}_{teacher_class}"
+    class_profile = _load_class_profile(profile_key, teacher_class)
     
     teacher_name = class_profile.get('teacher_name', '')
     supervisor_name = class_profile.get('supervisor_name', '')
