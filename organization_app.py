@@ -7105,6 +7105,7 @@ def get_unit_test_marks():
         student_names_map = {}
         student_display_map = {}
         student_order_map = {}
+        _numeric_roster_map = {}
         try:
             # Get teacher info to find student data
             teacher_id = session.get('teacher_username', 'unknown')
@@ -7133,6 +7134,23 @@ def get_unit_test_marks():
                     student_names_map[s_roll] = s_name
                     student_display_map[s_roll] = student.get('display_roll', s_roll)
                     student_order_map[s_roll] = student.get('display_roll', 999999)
+                    if s_roll.isdigit():
+                        _numeric_roster_map.setdefault(
+                            str(int(s_roll)), []).append({
+                                'name': s_name,
+                                'display_roll': student.get('display_roll', s_roll),
+                                'order': student.get('display_roll', 999999),
+                            })
+                # जुने marks कधी 023 ऐवजी 23 म्हणून साठलेले आहेत. Exact
+                # identity first; numeric fallback फक्त एकच roster match असेल तर.
+                for _numeric_roll, _matches in _numeric_roster_map.items():
+                    if len(_matches) == 1:
+                        _info = _matches[0]
+                        student_names_map.setdefault(_numeric_roll, _info['name'])
+                        student_display_map.setdefault(
+                            _numeric_roll, _info['display_roll'])
+                        student_order_map.setdefault(
+                            _numeric_roll, _info['order'])
                 print(f"✅ Loaded {len(student_names_map)} canonical names from database for {class_name_to_search} (dept={current_dept})")
         except Exception as e:
             print(f"⚠️ Could not load student names map: {e}")
@@ -7371,9 +7389,19 @@ def get_unit_test_marks():
             
             final_students.append(final_student)
         
-        # विद्यार्थी व्यवस्थापनाचा canonical क्रम कायम ठेवा.
-        final_students.sort(
-            key=lambda x: student_order_map.get(str(x['roll_no']), 999999))
+        # विद्यार्थी व्यवस्थापनाचा canonical क्रम कायम ठेवा. जुना class roster
+        # सापडला नाही तरी marks-derived यादीला serial display_roll व SCSHS
+        # सैनिकी-last grouping द्या; stored roll_no मात्र बदलू नका.
+        if student_order_map:
+            final_students.sort(
+                key=lambda x: student_order_map.get(
+                    str(x['roll_no']), 999999))
+        else:
+            final_students = _canonical_report_roster(
+                final_students, current_dept)
+            for _student in final_students:
+                _student['name'] = (
+                    _student.get('_report_name') or _student.get('name'))
         
         response_data = {
             'test_info': {
@@ -13688,13 +13716,16 @@ def get_students_api():
                         if std_class == standard and division_match:
                             student_dict = {
                                 'id': len(matching_students) + 1,
-                                'name': _report_disp_name(student, i, current_dept),
+                                'name': _report_disp_name(student, i, teacher_dept),
+                                'english_name': student.get('english_name', ''),
+                                'marathi_name': student.get('marathi_name', ''),
                                 'roll': str(student.get('roll_no', f'{i:03d}')),
                                 'roll_no': str(student.get('roll_no', f'{i:03d}')),  # Add this for compatibility
                                 'standard': std_class,
                                 'division': std_div,
                                 'gr_no': str(student.get('gr_no', f'GR{i:03d}')),
                                 'father_name': student.get('father_name_marathi', ''),
+                                'hostel': student.get('hostel', ''),
                             }
                             student_dict['display_name'] = _surname_first(student_dict['name'])
                             matching_students.append(student_dict)

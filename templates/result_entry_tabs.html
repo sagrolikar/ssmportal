@@ -3394,7 +3394,7 @@
                         const gradeClass = student.grade === 'A' ? 'success' : student.grade === 'B' ? 'info' : student.grade === 'C' ? 'warning' : student.grade === 'D' ? 'secondary' : 'light';
                         tableHTML += `
                             <tr>
-                                <td class="text-center fw-bold">${student.roll_no}</td>
+                                <td class="text-center fw-bold">${student.display_roll || student.roll_no}</td>
                                 <td>${student.display_name || student.name}</td>
                                 <td class="text-center fw-bold">${student.total_lekhi}</td>
                                 <td class="text-center">
@@ -3470,7 +3470,7 @@
                         const gradeClass = student.grade === 'A' ? 'success' : student.grade === 'B' ? 'info' : student.grade === 'C' ? 'warning' : student.grade === 'D' ? 'secondary' : 'light';
                         tableHTML += `
                             <tr>
-                                <td class="text-center fw-bold">${student.roll_no}</td>
+                                <td class="text-center fw-bold">${student.display_roll || student.roll_no}</td>
                                 <td>${student.display_name || student.name}</td>
                                 <td class="text-center fw-bold">${student.total_lekhi}</td>
                                 <td class="text-center">
