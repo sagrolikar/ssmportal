@@ -2706,12 +2706,45 @@ def edit_student_data(student_id):
             with open(temp_file, 'r', encoding='utf-8') as f:
                 students = json.load(f)
 
-        # Find student by DISPLAY index (list is shown sorted by name)
-        student_index = _display_index_to_storage_index(students, student_id, current_dept)
+        # Prefer the exact stored roll sent by the edit form. The visible row
+        # number is only a display index and can change after sorting.
+        _original_roll = str(data.get('original_roll_no') or '').strip()
+        student_index = None
+        if _original_roll:
+            _matches = []
+            for _i, _student in enumerate(students):
+                _stored_roll = str(
+                    _student.get('roll_no', _student.get('roll_number', ''))
+                ).strip()
+                if _stored_roll == _original_roll:
+                    _matches.append(_i)
+            if len(_matches) == 1:
+                student_index = _matches[0]
+        if student_index is None:
+            student_index = _display_index_to_storage_index(
+                students, student_id, current_dept)
         if student_index is None:
             return jsonify({'success': False, 'message': 'Student not found'}), 404
         original_roll = students[student_index].get('roll_number', '')
         _before_edit = dict(students[student_index])  # शिक्षकाने काय बदलले ते ओळखण्यासाठी
+
+        # Never let an edit create two records with the same stored roll.
+        _new_roll = str(data.get('roll_number', original_roll) or '').strip()
+        _duplicate_roll = next(
+            (
+                _i for _i, _student in enumerate(students)
+                if _i != student_index
+                and str(_student.get(
+                    'roll_no', _student.get('roll_number', ''))
+                ).strip() == _new_roll
+            ),
+            None
+        )
+        if _new_roll and _duplicate_roll is not None:
+            return jsonify({
+                'success': False,
+                'message': f'Roll number {_new_roll} आधीच दुसऱ्या विद्यार्थ्याला दिलेला आहे.'
+            }), 409
 
         # Update student fields
         students[student_index].update({
@@ -9045,7 +9078,8 @@ def sanchyika_all_pdf():
         profile_school_name = school_address
 
     # ── Load StudentData for student details (name fallback, father, mother, gr_no) ──
-    _sd_lookup = {}   # roll_no (str) → canonical विद्यार्थी-management info
+    _sd_lookup = {}   # exact stored roll_no → canonical विद्यार्थी-management info
+    _sd_numeric_lookup = {}  # numeric fallback only when unambiguous
     _sd_order = {}    # roll_no (str) → canonical display order
     try:
         import json as _json
@@ -9059,15 +9093,17 @@ def sanchyika_all_pdf():
             for _stu in _sd_roster:
                 _rno = str(_stu.get('roll_no', '')).strip()
                 if not _rno: continue
-                _rno_norm = str(int(_rno)) if _rno.isdigit() else _rno
-                _sd_lookup[_rno_norm] = {
+                _sd_info = {
                     'name':        __s(_stu.get('_report_name')),
                     'display_roll': _stu.get('display_roll', _rno),
                     'father_name': __s(_stu.get('father_name_marathi')) or __s(_stu.get('father_name_english')) or '',
                     'mother_name': __s(_stu.get('mother_name_marathi')) or __s(_stu.get('mother_name_english')) or '',
                     'gr_no':       __s(_stu.get('gr_no')) or __s(_stu.get('student_id')) or '',
                 }
-                _sd_order[_rno_norm] = _stu.get('display_roll', 999999)
+                _sd_lookup[_rno] = _sd_info
+                _sd_order[_rno] = _stu.get('display_roll', 999999)
+                if _rno.isdigit():
+                    _sd_numeric_lookup.setdefault(str(int(_rno)), []).append(_sd_info)
     except Exception as _e:
         print(f"⚠️ sanchyika StudentData lookup failed: {_e}")
 
@@ -9199,8 +9235,7 @@ def sanchyika_all_pdf():
             )
         ).distinct().order_by(AkarikSankalitMarks.roll_no).all()
         unique_rolls.sort(key=lambda pair: _sd_order.get(
-            str(int(str(pair[0]))) if str(pair[0]).isdigit() else str(pair[0]),
-            999999))
+            str(pair[0]), 999999))
         
         for (roll_no,) in unique_rolls:
             # Get student name — include division filter to prevent cross-division name mixing
@@ -9216,8 +9251,11 @@ def sanchyika_all_pdf():
             # Strip whitespace — marks records often have leading spaces (truthy but blank-looking)
             _marks_name = str(student_record.name or '').strip() if student_record else ''
             # Fallback to StudentData if marks record has blank name
-            _rno_s = str(int(str(roll_no))) if str(roll_no).isdigit() else str(roll_no)
+            _rno_s = str(roll_no).strip()
             _sd_info = _sd_lookup.get(_rno_s, {})
+            if not _sd_info and _rno_s.isdigit():
+                _numeric_matches = _sd_numeric_lookup.get(str(int(_rno_s)), [])
+                _sd_info = _numeric_matches[0] if len(_numeric_matches) == 1 else {}
             student_name = _sd_info.get('name') or _marks_name or f"विद्यार्थी {roll_no}"
             
             # Get first term marks
@@ -10818,9 +10856,8 @@ def class_progress_pdf():
                         and_(SecondTermMarks.standard==standard, SecondTermMarks.division==division,
                              SecondTermMarks.department==dept_code)).all()
                 for r in records:
-                    roll_raw = str(r.roll_no)
-                    # Normalize: strip leading zeros so '001' → '1' to match student JSON roll_no
-                    roll = str(int(roll_raw)) if roll_raw.isdigit() else roll_raw
+                    # Stored roll identity is exact; leading zeros are meaningful.
+                    roll = str(r.roll_no)
                     if roll not in result: result[roll] = {}
                     mv = 'A' if r.marks == -1 else r.marks
                     result[roll][r.subject] = mv
@@ -11324,10 +11361,9 @@ def class_progress_pdf():
     all_pairs = []
     try:
      for raw in all_students_raw:
-        roll_no_raw = str(raw.get('roll_no', ''))
+        roll_no_raw = str(raw.get('roll_no', '')).strip()
         if not roll_no_raw: continue
-        # Normalize: strip leading zeros ('001' → '1') to match batch_load_marks keys
-        roll_no = str(int(roll_no_raw)) if roll_no_raw.isdigit() else roll_no_raw
+        roll_no = roll_no_raw
 
         # Helper: strip whitespace — raw values often have leading spaces (truthy but blank-looking)
         def _s(v): return str(v or '').strip()

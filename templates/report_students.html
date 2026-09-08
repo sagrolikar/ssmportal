@@ -632,7 +632,7 @@
                 // Class dropdown expects "5th" etc. — take the class part of standard
                 const classPart = String(rec.standard || '').trim().split(' ')[0] || '5th';
                 showEditModal(studentId, {
-                    roll_no: rec.roll_number || '',
+                    roll_no: rec.roll_number || rec.roll_no || '',
                     class: classPart,
                     division: rec.division || 'A',
                     gr_no: rec.admission_number || '',
@@ -1249,6 +1249,9 @@
                 const origRec = (typeof ALL_STUDENTS !== 'undefined' ? ALL_STUDENTS : [])[studentId - 1] || {};
                 const keepFullFormat = (origRec.source === 'feedesk') || String(origRec.standard || '').includes(' ');
                 const apiData = {
+                    // Display row is not identity. Send the original stored roll
+                    // so sorting/name changes can never edit another student.
+                    original_roll_no: origRec.roll_number || origRec.roll_no || '',
                     name: formData.marathi_name || formData.english_name,
                     roll_number: formData.roll_no,
                     standard: keepFullFormat
