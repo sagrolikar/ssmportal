@@ -922,6 +922,11 @@
                 .replace(/हिंदी संस्कृत/g, 'हिंदी/संस्कृत')
                 .replace(/विज्ञान परिसर/g, 'विज्ञान/परिसर');
         };
+
+        // Sort report columns semantically without translating configured labels.
+        window.orderReportSubjects = function(subjects) {
+            return Array.from(new Set(subjects || []));
+        };
         
         // Set teacher class for conditional logic
         window.teacherClass = '{{ teacher_class }}';
@@ -1223,7 +1228,11 @@
                     }
                 });
                 
-                availableSubjects = Array.from(uniqueSubjectsMap.values());
+                // Prefer backend-provided safe keys in semantic order. Their
+                // configured Marathi/English labels are kept separately.
+                availableSubjects = Array.isArray(data.subjects) && data.subjects.length
+                    ? data.subjects
+                    : Array.from(uniqueSubjectsMap.values());
                 
                 console.log('✅ DEDUPLICATED SUBJECTS:', availableSubjects)
                 
@@ -1256,7 +1265,8 @@
                     <th>विद्यार्थीचे नाव</th>
                     ${availableSubjects.map(subject => {
                         const subjectKey = encodeURIComponent(subject);
-                        const displayName = window.getSubjectDisplayName(subject);  // Use GLOBAL function
+                        const displayName = (data.subject_display_names || {})[subject]
+                            || window.getSubjectDisplayName(subject);
                         console.log(`🔧 HEADER: Creating column for "${subject}" → "${displayName}" with key: ${subjectKey}`);
                         return `<th data-subject="${subject}" data-subject-key="${subjectKey}" style="width: 70px;">${displayName}</th>`;
                     }).join('')}
@@ -2852,23 +2862,14 @@
                                         });
                                     });
                                     const allSubjects = Array.from(subjectsSet);
-                                    
-                                    // Define preferred order for standard subjects
-                                    const standardOrder = ['मराठी', 'हिंदी/संस्कृत', 'संस्कृत', 'हिंदी', 'इंग्रजी', 'गणित', 'विज्ञान', 'इतिहास', 'भूगोल'];
-                                    
-                                    // Add standard subjects in preferred order if they exist
-                                    standardOrder.forEach(subject => {
-                                        if (allSubjects.includes(subject)) {
-                                            dynamicSubjects.push(subject);
-                                        }
-                                    });
-                                    
-                                    // Add custom subjects (those not in standard order)
-                                    allSubjects.forEach(subject => {
-                                        if (!standardOrder.includes(subject)) {
-                                            dynamicSubjects.push(subject);
-                                        }
-                                    });
+                                    const renderedSubjects = Array.from(
+                                        document.querySelectorAll('#unitTestTable thead th[data-subject]')
+                                    ).map(header => header.textContent.trim()).filter(Boolean);
+                                    dynamicSubjects.push(...(
+                                        renderedSubjects.length
+                                            ? renderedSubjects
+                                            : window.orderReportSubjects(allSubjects)
+                                    ));
                                 }
                                 
                                 // Generate exact sample format table
@@ -2882,8 +2883,7 @@
                                 // Add dynamic subject headers with proper display names
                                 // 🎯 Use GLOBAL helper function for consistency
                                 dynamicSubjects.forEach(subject => {
-                                    const displayName = window.getSubjectDisplayName(subject);  // Use GLOBAL function
-                                    tableHTML += `<th style="border: 1px solid #000; padding: 4px; text-align: center; word-wrap: break-word;">${displayName}</th>`;
+                                    tableHTML += `<th style="border: 1px solid #000; padding: 4px; text-align: center; word-wrap: break-word;">${subject}</th>`;
                                 });
                                 
                                 tableHTML += '<th style="border: 1px solid #000; padding: 4px; text-align: center;">मिळालेले गुण</th>';
@@ -3670,6 +3670,7 @@
                     subjects.push('Social Science');
                     console.log('✅ [First Term] Combined History + Geography → Social Science');
                 }
+                subjects = window.orderReportSubjects(subjects);
                 
                 // Transform savedMarks to use combined subjects (First Term)
                 Object.keys(savedMarks).forEach(rollNo => {
@@ -4198,6 +4199,7 @@
                     subjects.push('Social Science');
                     console.log('✅ [Second Term] Combined History + Geography → Social Science');
                 }
+                subjects = window.orderReportSubjects(subjects);
                 
                 // Transform savedMarks to use combined subjects (Second Term)
                 Object.keys(savedMarks).forEach(rollNo => {

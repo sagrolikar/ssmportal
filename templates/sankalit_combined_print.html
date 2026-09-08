@@ -214,7 +214,7 @@
                 <th rowspan="3" class="sr-col">क्र.</th>
                 <th rowspan="3" style="min-width:140px;">विद्यार्थ्याचे नाव</th>
                 {% for subj in subjects %}
-                <th colspan="5">{{ subj }}</th>
+                <th colspan="5">{{ subject_headers[loop.index0] }}</th>
                 {% endfor %}
                 <th colspan="5" class="grand-col">एकूण</th>
                 <th rowspan="3" class="grand-col">क्र.<br>/ Rank</th>

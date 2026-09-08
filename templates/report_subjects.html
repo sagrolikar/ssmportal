@@ -91,10 +91,15 @@
 
         <!-- Subjects Table -->
         <div class="content-card p-4">
+            <div class="alert alert-info d-flex align-items-center mb-3" role="alert">
+                <i class="fas fa-info-circle me-2"></i>
+                <strong>ज्या क्रमाने विषय add केले जातील, त्याच क्रमाने रिपोर्टमध्ये विषय दिसतील.</strong>
+            </div>
             <div class="table-responsive">
                 <table class="table table-hover">
                     <thead>
                         <tr>
+                            <th style="width: 70px;">अ.क्र.</th>
                             <th>विषय नाव</th>
                             <th>विषय कोड</th>
                             <th>वर्ग</th>
@@ -106,6 +111,7 @@
                     <tbody>
                         {% for subject in subjects %}
                         <tr>
+                            <td>{{ loop.index }}</td>
                             <td>{{ subject.name }}</td>
                             <td>{{ subject.code or 'N/A' }}</td>
                             <td>{{ subject.standard }}</td>

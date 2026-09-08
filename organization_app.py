@@ -5567,7 +5567,8 @@ def school_report_subjects():
     try:
         if is_master_admin:
             # Admin sees all subjects
-            all_subjects = Subject.query.filter_by(is_active=True).all()
+            all_subjects = Subject.query.filter_by(
+                is_active=True).order_by(Subject.id).all()
         elif teacher_class and ' ' in teacher_class:
             # Parse teacher's class - Handle HSC_VOCATIONAL, RCSSV_JR_COLLEGE special cases
             class_parts = teacher_class.split(' ', 1)
@@ -5598,7 +5599,7 @@ def school_report_subjects():
                 division=division,
                 department=department,
                 is_active=True
-            ).all()
+            ).order_by(Subject.id).all()
             print(f"📚 Primary query result: {len(all_subjects)} subjects")
             
             # Fallback: Also check for legacy subjects without department
@@ -5609,7 +5610,7 @@ def school_report_subjects():
                     Subject.is_active == True
                 ).filter(
                     (Subject.department == department) | (Subject.department == None) | (Subject.department == '')
-                ).all()
+                ).order_by(Subject.id).all()
                 print(f"📚 Fallback query result: {len(all_subjects)} subjects")
             
             print(f"📚 Subject Management: Loaded {len(all_subjects)} subjects for standard='{class_name}', division='{division}', department='{department}'")
@@ -6576,14 +6577,6 @@ def school_reports_ahwal():
     unit_subjects = []
     subject_field_mapping = {}
     
-    _ahwal_pref_order = [
-        'मराठी', 'हिंदी', 'संस्कृत', 'इंग्रजी',
-        'गणित', 'गणित भाग १', 'गणित भाग २',
-        'विज्ञान', 'विज्ञान भाग १', 'विज्ञान भाग २',
-        'सा. शास्त्र', 'इतिहास', 'भूगोल',
-        'कला', 'कार्यानुभव', 'शा. शिक्षण'
-    ]
-    
     def _load_tab_subjects(t_type, std, div, dept):
         """Load subjects from Subject Management for a given tab type."""
         etype_map = {
@@ -6596,16 +6589,15 @@ def school_reports_ahwal():
             subs = Subject.query.filter_by(
                 standard=std, division=div,
                 exam_type=etype, department=dept, is_active=True
-            ).all()
+            ).order_by(Subject.id).all()
             if not subs and t_type in ['first', 'second']:
                 akarik_etype = f"अकारिक व संकलित - {etype}"
                 subs = Subject.query.filter_by(
                     standard=std, division=div,
                     exam_type=akarik_etype, department=dept, is_active=True
-                ).all()
+                ).order_by(Subject.id).all()
             names = [s.name for s in subs]
-            names.sort(key=lambda n: _ahwal_pref_order.index(n) if n in _ahwal_pref_order else len(_ahwal_pref_order))
-            return names
+            return _order_report_subjects(names)
         except Exception as ex:
             print(f"❌ AHWAL: Error loading {t_type} subjects: {ex}")
             return []
@@ -7210,16 +7202,16 @@ def get_unit_test_marks():
                 Subject.department == current_dept,
                 Subject.exam_type.like('घटक चाचणी%'),
                 Subject.is_active == True
-            ).all()
-            sm_subjects = list(set([s.name for s in sm_entries]))
+            ).order_by(Subject.id).all()
+            sm_subjects = _order_report_subjects([s.name for s in sm_entries])
             if not sm_subjects:
                 sm_entries = Subject.query.filter(
                     Subject.standard == standard,
                     Subject.department == current_dept,
                     Subject.exam_type.like('घटक चाचणी%'),
                     Subject.is_active == True
-                ).all()
-                sm_subjects = list(set([s.name for s in sm_entries]))
+                ).order_by(Subject.id).all()
+                sm_subjects = _order_report_subjects([s.name for s in sm_entries])
             print(f"📋 Subject Management subjects for {standard} {division}: {sm_subjects}")
         except Exception as e:
             print(f"⚠️ Could not load Subject Management subjects: {e}")
@@ -7292,7 +7284,21 @@ def get_unit_test_marks():
                 print(f"❌ Error processing mark entry: {e}")
                 continue
         
-        # Calculate totals and convert to final format
+        # Calculate totals and convert to final format. Keep configured labels
+        # separate from safe flat keys used by the browser for marks lookup.
+        ordered_subject_names = (
+            [name for name in sm_subjects if name in subjects_found]
+            if sm_subjects else list(subjects_found))
+        subject_display_names = {}
+        subject_key_by_name = {}
+        ordered_subject_keys = []
+        for _subject_index, _subject_name in enumerate(
+                ordered_subject_names, start=1):
+            _safe_key = f'unit_subject_{_subject_index}'
+            ordered_subject_keys.append(_safe_key)
+            subject_display_names[_safe_key] = _subject_name
+            subject_key_by_name[_subject_name] = _safe_key
+
         final_students = []
         # ✅ FIXED: Don't use hardcoded subject list - use only subjects found in database
         
@@ -7385,7 +7391,7 @@ def get_unit_test_marks():
             }
             
             # ✅ Add all actual subjects found in database (to BOTH nested AND flat structure)
-            for subject_name in subjects_found:
+            for subject_name in ordered_subject_names:
                 marks_value = subject_marks.get(subject_name, 0)
                 # Convert -1 to 'A' for display (absent marks)
                 display_marks = 'A' if marks_value == -1 else marks_value
@@ -7394,8 +7400,9 @@ def get_unit_test_marks():
                 final_student['subjects'][subject_name] = display_marks
                 
                 # ✅ CRITICAL FIX: Also add to flat structure for frontend compatibility
-                # Use safe key for custom subjects with special characters
-                safe_key = subject_name.replace('/', '_').replace(' ', '_').replace('.', '_')
+                # Collision-free positional key; configured label is returned
+                # separately in subject_display_names.
+                safe_key = subject_key_by_name[subject_name]
                 final_student[safe_key] = display_marks
                 print(f"✅ Added subject to student flat structure: {subject_name} ({safe_key}) = {display_marks}")
             
@@ -7458,9 +7465,11 @@ def get_unit_test_marks():
                 'standard': standard,
                 'division': division,
                 'total_students': len(final_students),
-                'subjects_found': list(subjects_found)
+                'subjects_found': ordered_subject_names
             },
-            'marks_data': final_students
+            'marks_data': final_students,
+            'subjects': ordered_subject_keys,
+            'subject_display_names': subject_display_names
         }
         
         print(f"✅ Aggregated marks data with {len(final_students)} students from {len(subjects_found)} subjects: {list(subjects_found)}")
@@ -7919,6 +7928,9 @@ def get_class_marks_intelligent():
                     except Exception as e:
                         print(f"⚠️ Error merging student data: {e}")
             
+            subjects_list = _subject_management_order(
+                subjects_list, standard, division, current_dept,
+                exam_types=[exam_type])
             return jsonify({'marks_data': marks_data, 'subjects': subjects_list, 'source': 'progress_card_combined'})
             
         else:
@@ -8254,6 +8266,9 @@ def get_class_marks_intelligent():
             else:
                 print(f"📋 No Subject Management configured for {standard} {division} {exam_type} (9th-12th) - showing all subjects from marks")
             
+            subjects_list = _subject_management_order(
+                subjects_list, standard, division, current_dept,
+                exam_types=[exam_type])
             print(f"✅ Found {len(marks_data)} students from गुण भरा")
             print(f"📚 Combined subjects: {subjects_list}")
             return jsonify({'marks_data': marks_data, 'subjects': subjects_list, 'source': 'gun_bhara_combined'})
@@ -8737,6 +8752,54 @@ _sanchaika_pref_order = [
     'History & Geography', 'History', 'Geography',
     'Art', 'Work Experience', 'Physical Education',
 ]
+
+def _order_report_subjects(subjects):
+    """Stable unique list; caller supplies Subject Management order."""
+    ordered = []
+    seen = set()
+    for subject in subjects or []:
+        if subject not in seen:
+            seen.add(subject)
+            ordered.append(subject)
+    return ordered
+
+
+def _order_report_subject_records(records, name_key='name'):
+    """Stable unique records; preserve the configured/input order."""
+    ordered = []
+    seen = set()
+    for record in records or []:
+        name = record.get(name_key, '')
+        if name not in seen:
+            seen.add(name)
+            ordered.append(record)
+    return ordered
+
+
+def _subject_management_order(names, standard, division, department,
+                              exam_types=None, exam_prefix=None):
+    """Order existing labels by Subject.id, then append unmapped labels."""
+    names = _order_report_subjects(names)
+    try:
+        query = Subject.query.filter(
+            Subject.standard == standard,
+            Subject.division == division,
+            Subject.department == department,
+            Subject.is_active == True)
+        if exam_types:
+            query = query.filter(Subject.exam_type.in_(exam_types))
+        elif exam_prefix:
+            query = query.filter(Subject.exam_type.like(f'{exam_prefix}%'))
+        rows = query.order_by(Subject.id).all()
+        configured = _order_report_subjects([row.name for row in rows])
+        present = set(names)
+        ordered = [name for name in configured if name in present]
+        ordered.extend(name for name in names if name not in set(ordered))
+        return ordered
+    except Exception as exc:
+        print(f"⚠️ Subject Management order fallback: {exc}")
+        return names
+
 # English grade → Marathi grade (for combined subject grade display in sanchaika)
 _GRADE_EN_TO_MAR = {
     'A1': 'अ 1', 'A2': 'अ 2',
@@ -9091,8 +9154,9 @@ def student_sanchaika(roll_no):
         'class_name': teacher_class,
         'school_name': school_name,
         'school_address': profile_school_name,
-        'subjects': sorted(list(subjects), key=lambda s: _sanchaika_pref_order.index(s)
-                           if s in _sanchaika_pref_order else len(_sanchaika_pref_order)),
+        'subjects': _subject_management_order(
+            list(subjects), standard, division,
+            session.get('teacher_department', 'SCSHS')),
         'first_marks': first_marks_dict,
         'second_marks': second_marks_dict,
         'first_total': first_total,
@@ -9622,8 +9686,9 @@ def sanchyika_all_pdf():
                 'class_name': teacher_class,
                 'school_name': school_name,
                 'school_address': profile_school_name,
-                'subjects': sorted(list(subjects), key=lambda s: _sanchaika_pref_order.index(s)
-                                   if s in _sanchaika_pref_order else len(_sanchaika_pref_order)),
+                'subjects': _subject_management_order(
+                    list(subjects), standard, division,
+                    session.get('teacher_department', 'SCSHS')),
                 'first_marks': first_marks_dict,
                 'second_marks': second_marks_dict,
                 'first_total': first_total,
@@ -10355,20 +10420,7 @@ def progress_report_card(roll_no):
                     })
                 print(f"✅ Created {len(subjects)} subjects from marks data")
         
-        # Sort subjects in prescribed order (9th/10th: मराठी, हिंदी/संस्कृत, इंग्रजी, गणित, विज्ञान, कला, कार्यानुभव, शा. शिक्षण)
-        _preferred_subject_order = [
-            'मराठी', 'हिंदी/संस्कृत', 'हिंदी', 'संस्कृत', 'इंग्रजी',
-            'गणित', 'गणित भाग १', 'गणित भाग २',
-            'विज्ञान', 'विज्ञान भाग १', 'विज्ञान भाग २',
-            'सा. शास्त्र', 'इतिहास व भूगोल', 'इतिहास', 'भूगोल',
-            'कला', 'कार्यानुभव', 'शा. शिक्षण'
-        ]
-        def _subject_sort_key(s):
-            name = s['name']
-            if name in _preferred_subject_order:
-                return _preferred_subject_order.index(name)
-            return len(_preferred_subject_order) - 4  # unknown subjects before grade-only
-        subjects.sort(key=_subject_sort_key)
+        subjects = _order_report_subject_records(subjects)
 
         # Calculate totals (exclude grade-only subjects like कला, कार्यानुभव, शा. शिक्षण)
         total_marks = sum(s['marks'] for s in subjects if s['marks'] != 'A' and not s.get('is_grade_only', False))
@@ -10691,15 +10743,7 @@ def progress_report_card_both(roll_no):
                              'grade': get_grade(combined_marks, combined_max) if combined_max > 0 else '-',
                              'is_grade_only': False})
 
-        # Sort subjects in prescribed order (मराठी, हिंदी/संस्कृत, इंग्रजी, गणित, विज्ञान, कला, कार्यानुभव, शा. शिक्षण)
-        _pref_order = [
-            'मराठी', 'हिंदी/संस्कृत', 'हिंदी', 'संस्कृत', 'इंग्रजी',
-            'गणित', 'गणित भाग १', 'गणित भाग २',
-            'विज्ञान', 'विज्ञान भाग १', 'विज्ञान भाग २',
-            'सा. शास्त्र', 'इतिहास व भूगोल', 'इतिहास', 'भूगोल',
-            'कला', 'कार्यानुभव', 'शा. शिक्षण'
-        ]
-        subjects.sort(key=lambda s: _pref_order.index(s['name']) if s['name'] in _pref_order else len(_pref_order) - 4)
+        subjects = _order_report_subject_records(subjects)
 
         return subjects
 
@@ -10866,14 +10910,11 @@ def class_progress_pdf():
 
     first_subj_list  = get_subject_list_for_term('first')
     second_subj_list = get_subject_list_for_term('second')
-
-    # ── Sort second_subj_list to match first_subj_list subject order ──────────
-    if first_subj_list and second_subj_list:
-        _first_name_order = {s.name: i for i, s in enumerate(first_subj_list)}
-        second_subj_list = sorted(
-            second_subj_list,
-            key=lambda s: _first_name_order.get(s.name, len(_first_name_order))
-        )
+    _bulk_subject_names = _order_report_subjects([
+        subject.name for subject in sorted(
+            first_subj_list + second_subj_list,
+            key=lambda subject: subject.id)
+    ])
 
     # ── SCSSV: remove English-named duplicates of Marathi grade-only subjects ──
     # If Subject Management has both e.g. 'कला' AND 'Art', the template would
@@ -11394,11 +11435,16 @@ def class_progress_pdf():
             elif fb_v3_pratyakshik and fb_v3_base:
                 subjects.append({'name': fb_v3_base, 'marks': fb_v3_pratyakshik['marks'], 'max_marks': fb_v3_pratyakshik['max_marks'], 'grade': fb_v3_pratyakshik['grade'], 'is_grade_only': False})
 
-        # Keep original subject order; only move grade-only subjects (कला/कार्यानुभव/शा. शिक्षण) to the very end
-        _grade_only_names = {'कला', 'कार्यानुभव', 'शा. शिक्षण', 'शारीरिक शिक्षण'}
-        regular = [s for s in subjects if not (s.get('is_grade_only') or s['name'] in _grade_only_names)]
-        grade_only = [s for s in subjects if s.get('is_grade_only') or s['name'] in _grade_only_names]
-        return regular + grade_only
+        # Subject Management insertion order is authoritative, including
+        # grade-only subjects. Synthetic/unconfigured rows stay at the end.
+        _rank = {name: index for index, name in enumerate(_bulk_subject_names)}
+        return [
+            item for _, item in sorted(
+                enumerate(_order_report_subject_records(subjects)),
+                key=lambda pair: (
+                    _rank.get(pair[1]['name'], len(_rank)),
+                    pair[0]))
+        ]
 
     def compute_result(subjects):
         total = sum(s['marks'] for s in subjects
@@ -11708,6 +11754,7 @@ def calculate_class_statistics_from_session(test_no='चाचणी 1'):
         actual_subjects.add(mark_entry.subject)
     
     # 🔥 SUBJECT MANAGEMENT FILTER: Only show configured subjects (if SM is configured)
+    sm_ghatak = []
     try:
         sm_ghatak = Subject.query.filter(
             Subject.standard == standard,
@@ -11715,7 +11762,7 @@ def calculate_class_statistics_from_session(test_no='चाचणी 1'):
             Subject.department == current_dept,
             Subject.exam_type.like('घटक चाचणी%'),
             Subject.is_active == True
-        ).all()
+        ).order_by(Subject.id).all()
         if not sm_ghatak:
             # Try without division (for classes that configure without division)
             sm_ghatak = Subject.query.filter(
@@ -11723,7 +11770,7 @@ def calculate_class_statistics_from_session(test_no='चाचणी 1'):
                 Subject.department == current_dept,
                 Subject.exam_type.like('घटक चाचणी%'),
                 Subject.is_active == True
-            ).all()
+            ).order_by(Subject.id).all()
         if sm_ghatak:
             sm_subject_names = set(s.name for s in sm_ghatak)
             filtered = actual_subjects & sm_subject_names  # Intersection
@@ -11735,10 +11782,20 @@ def calculate_class_statistics_from_session(test_no='चाचणी 1'):
     
     # Convert to sorted list, fallback to default if no data
     if actual_subjects:
-        subject_names = sorted(list(actual_subjects))
+        actual_names = set(actual_subjects)
+        subject_names = [
+            row.name for row in sm_ghatak if row.name in actual_names
+        ] if sm_ghatak else list(actual_subjects)
+        subject_names.extend(
+            name for name in actual_subjects if name not in set(subject_names))
         print(f"📊 Using ACTUAL subjects from database: {subject_names}")
+    elif sm_ghatak:
+        subject_names = _order_report_subjects(
+            [row.name for row in sm_ghatak])
+        print(f"📊 Using configured subjects: {subject_names}")
     else:
-        subject_names = ['मराठी', 'संस्कृत', 'इंग्रजी', 'गणित', 'विज्ञान', 'इतिहास']
+        subject_names = _order_report_subjects(
+            ['मराठी', 'संस्कृत', 'इंग्रजी', 'गणित', 'विज्ञान', 'इतिहास'])
         print(f"📊 Using fallback subjects: {subject_names}")
     
     # Build a dictionary of marks by student
@@ -12019,7 +12076,11 @@ def sankalit_ahwal_print():
     all_subjects = set()
     for student in students_list:
         all_subjects.update(student['subjects'].keys())
-    subjects = sorted(list(all_subjects))
+    current_dept = session.get('teacher_department', 'SCSHS')
+    term_exam = 'प्रथम सत्र' if term == 'first' else 'द्वितीय सत्र'
+    subjects = _subject_management_order(
+        list(all_subjects), standard, division, current_dept,
+        exam_types=[term_exam, f'अकारिक व संकलित - {term_exam}'])
     
     term_name = 'प्रथम सत्र' if term == 'first' else 'द्वितीय सत्र'
     
@@ -12277,10 +12338,28 @@ def sankalit_combined_print():
         print(f"⚠️ sankalit_combined: StudentData failed: {_e}")
 
 
-    # ── Sort subjects by preferred order ──
-    subj_list = sorted(all_subjects,
-        key=lambda s: _sanchaika_pref_order.index(s)
-                      if s in _sanchaika_pref_order else len(_sanchaika_pref_order))
+    # Subject Management order controls columns; canonical keys remain for
+    # calculations while configured labels are used only in the header.
+    _configured_rows = Subject.query.filter(
+        Subject.standard == standard,
+        Subject.division == division,
+        Subject.department == dept_code,
+        Subject.is_active == True
+    ).order_by(Subject.id).all()
+    _configured_keys = []
+    _display_by_key = {}
+    for _configured_row in _configured_rows:
+        _configured_key = _norm_subj(_configured_row.name)
+        if (_configured_key in all_subjects
+                and _configured_key not in _configured_keys):
+            _configured_keys.append(_configured_key)
+            _display_by_key[_configured_key] = _configured_row.name
+    subj_list = _configured_keys + [
+        subject for subject in all_subjects
+        if subject not in set(_configured_keys)
+    ]
+    subject_headers = [_display_by_key.get(subject, subject)
+                       for subject in subj_list]
 
     # ── Build rows ──
     rows = []
@@ -12347,6 +12426,7 @@ def sankalit_combined_print():
     return render_template('sankalit_combined_print.html',
         students       = rows,
         subjects       = subj_list,
+        subject_headers = subject_headers,
         class_name     = class_name,
         standard       = standard,
         division       = division,
