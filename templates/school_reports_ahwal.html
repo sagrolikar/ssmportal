@@ -2635,23 +2635,37 @@
                         <meta charset="UTF-8">
                         <title>घटक चाचणी आहवाल - ${testNo}</title>
                         <style>
-                            body { font-family: 'Noto Sans Devanagari', sans-serif; margin: 20px; }
-                            .header { text-align: center; margin-bottom: 30px; }
+                            body { font-family: 'Noto Sans Devanagari', sans-serif; margin: 12px; }
+                            .header { text-align: center; margin-bottom: 16px; }
                             .title { font-size: 24px; font-weight: bold; color: #2c3e50; }
                             .subtitle { font-size: 18px; color: #7f8c8d; margin-top: 10px; }
-                            table { width: 100%; border-collapse: collapse; margin-top: 20px; font-size: 10px; table-layout: fixed; }
-                            th, td { border: 1px solid #ddd; padding: 3px; text-align: center; line-height: 1.2; word-wrap: break-word; overflow-wrap: break-word; white-space: normal; max-width: 80px; }
-                            th { background-color: #f8f9fa; font-weight: bold; font-size: 10px; }
-                            .student-name { text-align: left; }
+                            table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 9px; table-layout: fixed; }
+                            th, td { border: 1px solid #ddd; padding: 3px 2px; text-align: center; line-height: 1.15; }
+                            th { background-color: #f8f9fa; font-weight: bold; font-size: 8px; overflow-wrap: break-word; }
+                            th:first-child, td:first-child { width: 4%; }
+                            th:nth-child(2), td:nth-child(2) {
+                                width: 25%;
+                                min-width: 25%;
+                                max-width: 25%;
+                                text-align: left;
+                                white-space: nowrap;
+                                word-break: normal;
+                                overflow-wrap: normal;
+                                font-size: 9px;
+                            }
+                            td:not(:nth-child(2)) { white-space: nowrap; }
+                            tr { page-break-inside: avoid; break-inside: avoid; }
+                            .student-name { text-align: left; white-space: nowrap; }
                             .footer { margin-top: 30px; text-align: right; font-size: 12px; }
                             @media print {
-                                @page { size: A4; margin: 10mm; }
+                                @page { size: A4 landscape; margin: 7mm; }
                                 body { margin: 0; font-size: 10px; }
-                                .header { margin-bottom: 15px; }
-                                table { font-size: 10px; }
-                                th, td { padding: 2px; font-size: 10px; }
-                                .title { font-size: 18px; }
-                                .subtitle { font-size: 14px; }
+                                .header { margin-bottom: 10px; }
+                                table { margin-top: 8px; font-size: 8px; }
+                                th, td { padding: 2px 1px; font-size: 8px; }
+                                th:nth-child(2), td:nth-child(2) { font-size: 8px; }
+                                .title { font-size: 16px; }
+                                .subtitle { font-size: 12px; }
                             }
                         </style>
                     </head>
