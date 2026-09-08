@@ -247,7 +247,7 @@
                 </div>
                 <div style="display: grid; grid-template-columns: 1fr auto; gap: 15px; margin-bottom: 6px; font-size: 10px;">
                     <div><strong>Academic Year:</strong> 20{{ student.academic_year.split('-')[0] }}</div>
-                    <div><strong>Roll No:</strong> {{ student.roll_no }}</div>
+                    <div><strong>Roll No:</strong> {{ student.display_roll or student.roll_no }}</div>
                 </div>
             </div>
             
@@ -352,7 +352,7 @@
                 </div>
                 <div class="info-row">
                     <span class="info-label">Roll No</span>
-                    <span>{{ student.roll_no }}</span>
+                    <span>{{ student.display_roll or student.roll_no }}</span>
                 </div>
                 <div class="info-row">
                     <span class="info-label">Father</span>
@@ -386,7 +386,7 @@
             </thead>
             <tbody>
                 <tr>
-                    <td>{{ student.roll_no }}</td>
+                    <td>{{ student.display_roll or student.roll_no }}</td>
                     <td class="subject-name">{{ student.name }}</td>
                     <!-- Dynamic subject marks from database -->
                     {% if student.subjects %}

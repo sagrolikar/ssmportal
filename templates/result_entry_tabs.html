@@ -805,7 +805,7 @@
                 students.forEach((student, index) => {
                     const row = `
                         <tr class="student-row">
-                            <td>${student.roll}</td>
+                            <td>${student.display_roll || student.roll}</td>
                             <td class="fw-bold">${student.display_name || student.name}</td>
                             <td>${standard} ${division}</td>
                             <td>
@@ -858,7 +858,7 @@
                 students.forEach((student, index) => {
                     const row = `
                         <tr class="student-row">
-                            <td>${student.roll}</td>
+                            <td>${student.display_roll || student.roll}</td>
                             <td class="fw-bold">${student.display_name || student.name}</td>
                             <td>${standard} ${division}</td>
                             <td>
@@ -995,7 +995,7 @@
                     
                     const row = `
                         <tr class="student-row ${isAlreadySaved || (savedData && savedData.marks === 'A') ? 'saved-student' : ''}">
-                            <td>${rollNo}</td>
+                            <td data-roll-no="${rollNo}">${student.display_roll || rollNo}</td>
                             <td class="fw-bold">${student.display_name || student.name}</td>
                             <td>${standard} ${division}</td>
                             <td>
@@ -1806,7 +1806,7 @@
                     
                     const row = `
                         <tr class="student-row ${isAlreadySaved ? 'saved-student' : ''}">
-                            <td>${rollNo}</td>
+                            <td data-roll-no="${rollNo}">${student.display_roll || rollNo}</td>
                             <td class="fw-bold">${student.display_name || student.name}</td>
                             <td>${student.standard}</td>
                             <td>
@@ -2017,7 +2017,7 @@
                     
                     const row = `
                         <tr class="student-row ${isAlreadySaved ? 'saved-student' : ''}">
-                            <td>${rollNo}</td>
+                            <td data-roll-no="${rollNo}">${student.display_roll || rollNo}</td>
                             <td class="fw-bold">${student.display_name || student.name}</td>
                             <td>${student.standard}</td>
                             <td>
@@ -2216,7 +2216,7 @@
             
             let hasMarks = false;
             studentRows.forEach((row, index) => {
-                const rollCell = row.cells[0].textContent;
+                const rollCell = row.cells[0].dataset.rollNo || row.cells[0].textContent;
                 const nameCell = row.cells[1].textContent;
                 const marksInput = marksInputs[index];
                 const inputValue = marksInput.value.trim();
@@ -2293,7 +2293,7 @@
             
             let hasMarks = false;
             studentRows.forEach((row, index) => {
-                const rollCell = row.cells[0].textContent;
+                const rollCell = row.cells[0].dataset.rollNo || row.cells[0].textContent;
                 const nameCell = row.cells[1].textContent;
                 const marksInput = marksInputs[index];
                 const inputValue = marksInput.value.trim();
@@ -2499,7 +2499,7 @@
                     
                     const row = `
                         <tr class="student-row ${isAlreadySaved ? 'saved-student' : ''}">
-                            <td>${rollNo}</td>
+                            <td data-roll-no="${rollNo}">${student.display_roll || rollNo}</td>
                             <td class="fw-bold">${student.display_name || student.name}</td>
                             <td>${standard} ${division}</td>
                             <td>
@@ -2572,7 +2572,7 @@
                 // Only include students with actually entered marks (not empty boxes)
                 if (rollCell && nameCell && marksInput && marksInput.value.trim() !== '') {
                     const studentData = {
-                        roll_no: rollCell.textContent.trim(),
+                        roll_no: rollCell.dataset.rollNo || rollCell.textContent.trim(),
                         name: nameCell.textContent.trim(),
                         marks: parseInt(marksInput.value),
                         grade: gradeCell.textContent.trim(),
@@ -3010,7 +3010,7 @@
                 const rowStyle = hasSavedMarks ? 'background-color: #d4edda;' : '';
                 
                 row.innerHTML = `
-                    <td style="${rowStyle}">${student.roll_no}</td>
+                    <td style="${rowStyle}" data-roll-no="${student.roll_no}">${student.display_roll || student.roll_no}</td>
                     <td style="${rowStyle}">${student.display_name || student.name}</td>
                     <td style="${rowStyle}"><input type="number" class="form-control form-control-sm akarik-input" style="width:50px" value="${marks.nirikshan || 0}" min="0" data-row="${index}"></td>
                     <td style="${rowStyle}"><input type="number" class="form-control form-control-sm akarik-input" style="width:50px" value="${marks.tondi_kam || 0}" min="0" data-row="${index}"></td>
@@ -3101,7 +3101,7 @@
             const rows = document.querySelectorAll('#akarikStudentList tr');
             
             rows.forEach(row => {
-                const rollNo = row.cells[0].textContent;
+                const rollNo = row.cells[0].dataset.rollNo || row.cells[0].textContent;
                 const name = row.cells[1].textContent;
                 
                 // अकारिक marks (9 columns) - cells 2-9 are inputs
@@ -3209,7 +3209,7 @@
                 const rowStyle = hasSavedMarks ? 'background-color: #d4edda;' : '';
                 
                 row.innerHTML = `
-                    <td style="${rowStyle}">${student.roll_no}</td>
+                    <td style="${rowStyle}" data-roll-no="${student.roll_no}">${student.display_roll || student.roll_no}</td>
                     <td style="${rowStyle}">${student.display_name || student.name}</td>
                     <td style="${rowStyle}"><input type="number" class="form-control form-control-sm akarik-input-second" style="width:50px" value="${marks.nirikshan || 0}" min="0" data-row="${index}"></td>
                     <td style="${rowStyle}"><input type="number" class="form-control form-control-sm akarik-input-second" style="width:50px" value="${marks.tondi_kam || 0}" min="0" data-row="${index}"></td>
@@ -3300,7 +3300,7 @@
             const rows = document.querySelectorAll('#akarikStudentListSecond tr');
             
             rows.forEach(row => {
-                const rollNo = row.cells[0].textContent;
+                const rollNo = row.cells[0].dataset.rollNo || row.cells[0].textContent;
                 const name = row.cells[1].textContent;
                 
                 // अकारिक marks

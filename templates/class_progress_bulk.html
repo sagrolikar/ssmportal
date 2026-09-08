@@ -196,7 +196,7 @@
                 <tr><td class="info-label">Date of Birth:</td><td class="info-value">{{ (student.dob|string)[:10] if student.dob else 'N/A' }}</td></tr>
             </tbody></table></td>
             <td><table><tbody>
-                <tr><td class="info-label">Roll No.:</td><td class="info-value">{{ student.roll_no }}</td></tr>
+                <tr><td class="info-label">Roll No.:</td><td class="info-value">{{ student.display_roll or student.roll_no }}</td></tr>
                 <tr><td class="info-label">G.R. No.:</td><td class="info-value">{{ student.child_id or 'N/A' }}</td></tr>
                 <tr><td class="info-label">Aadhar No.:</td><td class="info-value">{{ student.aadhar_no or 'N/A' }}</td></tr>
                 <tr><td class="info-label">Address:</td><td class="info-value">{{ student.address or '' }}</td></tr>

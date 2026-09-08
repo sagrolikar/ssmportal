@@ -2370,9 +2370,10 @@ def _report_disp_name(st, pos, dept=None):
     यादीत मराठीच दिसते) + 'कु.' काढलेले; इतर विभाग: english -> marathi."""
     eng = str(st.get('english_name') or '').strip()
     mar = str(st.get('marathi_name') or '').strip()
+    generic = str(st.get('name') or st.get('student_name') or '').strip()
     if dept == 'JBS':
-        return _strip_ku_jbs(mar or eng) or f'विद्यार्थी {pos}'
-    return eng or mar or f'विद्यार्थी {pos}'
+        return _strip_ku_jbs(mar or eng or generic) or f'विद्यार्थी {pos}'
+    return eng or mar or generic or f'विद्यार्थी {pos}'
 
 
 def _student_is_hostel(st):
@@ -2385,9 +2386,55 @@ def _student_is_hostel(st):
 def _student_report_sort_key(name, st=None, dept=None):
     """Sort key for the students report page. ALL education departments use the
     same format (user asked for SCSHS-style everywhere): case-insensitive
-    surname-first A→Z, with hostel (वसतिगृह) students grouped at the end."""
+    surname-first A→Z; ONLY SCSHS सैनिकी students are grouped at the end."""
     key = _surname_first(name).strip()
-    return (1 if (st and _student_is_hostel(st)) else 0, key.casefold(), key)
+    hostel_last = bool(dept == 'SCSHS' and st and _student_is_hostel(st))
+    return (1 if hostel_last else 0, key.casefold(), key)
+
+
+def _canonical_report_roster(students, dept):
+    """विद्यार्थी व्यवस्थापन/गुण/अहवालासाठी एकच display order व नाव.
+
+    Stored roll_no is preserved for marks lookup; display_roll is the sequential
+    हजेरी क्रमांक shown to users.  SCSHS सैनिकी students alone go last.
+    """
+    rows = []
+    for storage_index, s in enumerate(students or []):
+        if isinstance(s, dict):
+            row = dict(s)
+            row['_storage_index'] = storage_index
+            rows.append(row)
+    if dept == 'SCSHS' and rows:
+        try:
+            def _nk(n):
+                return ' '.join(sorted(str(n or '').strip().lower().split()))
+            sainiki = {_nk(r.name) for r in HostelStudent.query.filter(
+                HostelStudent.hostel_name.like('%सैनिकी%'),
+                HostelStudent.academic_year == cur_report_year()
+            ).with_entities(HostelStudent.name).all()}
+            for s in rows:
+                if _student_is_hostel(s):
+                    continue
+                names = [s.get('marathi_name'), s.get('english_name'),
+                         s.get('name'), s.get('display_name')]
+                if any(_nk(n) in sainiki for n in names if n):
+                    s['hostel'] = 'सैनिकी शाळा'
+        except Exception as e:
+            print(f"Canonical roster Sainiki cross-ref error: {e}")
+
+    indexed = list(enumerate(rows))
+    for pos, (_, s) in enumerate(indexed, 1):
+        base = _report_disp_name(s, pos, dept)
+        s['_report_name'] = _surname_first(base)
+        s['_report_sort_name'] = base
+    indexed.sort(key=lambda pair: (
+        _student_report_sort_key(pair[1]['_report_sort_name'], pair[1], dept),
+        pair[0]))
+    result = []
+    for display_roll, (_, s) in enumerate(indexed, 1):
+        s['display_roll'] = display_roll
+        result.append(s)
+    return result
 
 
 def _display_index_to_storage_index(students, display_id, dept=None):
@@ -2395,12 +2442,10 @@ def _display_index_to_storage_index(students, display_id, dept=None):
     stored JSON list keeps upload order. Map the 1-based display row number
     back to the index in the stored list so edit/delete hit the right student.
     MUST mirror the exact sort used on the page (incl. SCSHS hostel-last)."""
-    order = sorted(range(len(students)),
-                   key=lambda i: _student_report_sort_key(
-                       _report_disp_name(students[i], i + 1, dept), students[i], dept))
-    if display_id < 1 or display_id > len(order):
+    ordered = _canonical_report_roster(students, dept)
+    if display_id < 1 or display_id > len(ordered):
         return None
-    return order[display_id - 1]
+    return ordered[display_id - 1].get('_storage_index')
 
 
 def _teacher_roster_record(teacher_id, teacher_class, dept):
@@ -5414,40 +5459,18 @@ def school_report_students():
         # If no class assigned, show empty
         filtered_students = []
     
-    # Alphabetical order by SURNAME (last word of name shown first, e.g.
-    # 'Aishwarya Laxman Barge' -> 'Barge Aishwarya Laxman')
+    # विद्यार्थी व्यवस्थापन, गुण व अहवाल — सर्वांसाठी एकच canonical roster.
     _sort_dept = teacher_dept or session.get('logged_in_department', 'SCSHS')
-    # काही विद्यार्थ्यांच्या नोंदीत hostel रकाना रिकामा असतो (जुना FeeDesk data),
-    # पण तेच विद्यार्थी वसतीगृह-यादीत 'सैनिकी शाळा' खाली असतात. म्हणून
-    # HostelStudent टेबलाशी नाव जुळवून सैनिकी खूण भरून घेतो (शब्दक्रम-निरपेक्ष).
-    if _sort_dept == 'SCSHS' and filtered_students:
-        try:
-            def _namekey(n):
-                return ' '.join(sorted(str(n or '').strip().lower().split()))
-            _sainiki_names = {_namekey(r.name) for r in HostelStudent.query.filter(
-                HostelStudent.hostel_name.like('%सैनिकी%'),
-                HostelStudent.academic_year == cur_report_year()).with_entities(
-                HostelStudent.name).all()}
-            for s_ in filtered_students:
-                if not _student_is_hostel(s_) and _namekey(s_.get('name')) in _sainiki_names:
-                    s_['hostel'] = 'सैनिकी शाळा'
-        except Exception as _e:
-            print(f"Sainiki cross-ref error: {_e}")
+    filtered_students = _canonical_report_roster(filtered_students, _sort_dept)
     for s_ in filtered_students:
-        s_['display_name'] = _surname_first(s_.get('name', ''))
-        s_['is_hostel_row'] = bool(_student_is_hostel(s_))
-    filtered_students = sorted(
-        filtered_students,
-        key=lambda s: _student_report_sort_key(s.get('name', ''), s, _sort_dept))
+        s_['display_name'] = (
+            s_.get('_report_name') or _surname_first(s_.get('name', '')))
+        s_['is_hostel_row'] = bool(
+            _sort_dept == 'SCSHS' and _student_is_hostel(s_))
     # पहिल्या वसतिगृह-विद्यार्थ्याआधी रिकामी separator ओळ दाखवण्यासाठी खूण
     for _i, s_ in enumerate(filtered_students):
         if s_.get('is_hostel_row'):
             s_['hostel_sep'] = (_i == 0) or (not filtered_students[_i - 1].get('is_hostel_row'))
-    # सर्व शैक्षणिक विभाग: यादीतील क्रमानुसार वर्गाचा हजेरी क्रमांक (1,2,3...) दाखवा —
-    # FeeDesk चा roll_no काहीही असो, वर्गात A→Z प्रमाणे क्रमांक मिळतो (display-only).
-    for _i, s_ in enumerate(filtered_students):
-        s_['display_roll'] = _i + 1
-
     # Convert dictionaries to objects with attributes
     class StudentObj:
         def __init__(self, data):
@@ -5939,10 +5962,12 @@ def school_reports_ahwal():
         result = []
         for i, student in enumerate(uploaded_data, 1):
             roll = student.get('roll_no', str(i))
-            name = (student.get('marathi_name') or student.get('english_name') or
-                    student.get('name', f'Student {roll}'))
+            name = (student.get('_report_name') or
+                    _surname_first(_report_disp_name(student, i, teacher_dept)))
             saved = term_cache.get(str(roll), {})
             sd = {'roll_no': roll, 'name': name, 'standard': std_for_calc,
+                  'display_name': name,
+                  'display_roll': student.get('display_roll', i),
                   'division': display_div, 'total_marks': 0, 'percentage': 0.0,
                   'grade': 'D', 'result': 'मार्क्स भरा'}
             for sk, mv in saved.items():
@@ -6148,12 +6173,12 @@ def school_reports_ahwal():
                 standard_for_calc = '5'
             
             # Convert to display format with existing marks
+            uploaded_data = _canonical_report_roster(uploaded_data, teacher_dept)
             for i, student in enumerate(uploaded_data, 1):
                 # Use actual roll number from data, not sequential
                 actual_roll_no = student.get('roll_no', str(i))
-                student_name = (student.get('marathi_name') or 
-                               student.get('english_name') or 
-                               student.get('name', f'Student {actual_roll_no}'))
+                student_name = (student.get('_report_name') or
+                                f'Student {actual_roll_no}')
                 
                 # 🎯 LOAD SUBJECTS FROM DATABASE (Subject Management) - NO HARDCODED DEFAULTS!
                 # Get subjects configured for this class and exam type from Subject table
@@ -6224,6 +6249,8 @@ def school_reports_ahwal():
                 student_dict = {
                     'roll_no': actual_roll_no,
                     'name': student_name,
+                    'display_name': student_name,
+                    'display_roll': student.get('display_roll', i),
                     'standard': standard_for_calc,
                     'division': display_division,
                     'total_marks': 0,
@@ -6299,6 +6326,7 @@ def school_reports_ahwal():
                 try:
                     _ft_cache = _load_term_cache(standard, division, teacher_dept, 'first')
                     _st_cache = _load_term_cache(standard, division, teacher_dept, 'second')
+                    uploaded_data = _canonical_report_roster(uploaded_data, teacher_dept)
                     first_students  = _build_student_list(uploaded_data, _ft_cache,  standard_for_calc, display_division)
                     second_students = _build_student_list(uploaded_data, _st_cache, standard_for_calc, display_division)
                     print(f"✅ Built first_students={len(first_students)}, second_students={len(second_students)}")
@@ -6481,17 +6509,8 @@ def school_reports_ahwal():
             print(f"❌ Error loading from database: {e}")
             all_students = []
     
-    # Calculate class ranking for passed students only
-    if all_students:
-        # Sort by percentage for ranking calculation (highest percentage first)
-        all_students.sort(key=lambda x: x['percentage'], reverse=True)
-        # Sort back by roll number for display
-        all_students.sort(key=lambda x: int(x['roll_no']) if str(x['roll_no']).isdigit() else 999)
-    if first_students:
-        first_students.sort(key=lambda x: int(x['roll_no']) if str(x['roll_no']).isdigit() else 999)
-    if second_students:
-        second_students.sort(key=lambda x: int(x['roll_no']) if str(x['roll_no']).isdigit() else 999)
-
+    # all_students / first_students / second_students intentionally retain the
+    # विद्यार्थी-व्यवस्थापन canonical order. Ranking must never reorder roster.
     import time
     cache_buster = int(time.time())
     
@@ -7050,7 +7069,9 @@ def get_unit_test_marks():
             return jsonify({'error': 'No marks found in database', 'subject_filter': subject}), 404
         
         # 🔥 LOAD STUDENT NAMES from uploaded JSON data (to get Marathi names)
-        student_names_map = {}  # roll_no -> marathi_name
+        student_names_map = {}
+        student_display_map = {}
+        student_order_map = {}
         try:
             # Get teacher info to find student data
             teacher_id = session.get('teacher_username', 'unknown')
@@ -7066,26 +7087,20 @@ def get_unit_test_marks():
             
             # Try to load from database - WITH DEPARTMENT ISOLATION
             current_dept = session.get('teacher_department', 'SCSHS')
-            _rows_nm = StudentData.query.filter_by(
-                class_name=class_name_to_search,
-                department=current_dept,
-                is_active=True
-            ).all()
-            _me_nm = session.get('teacher_username', '')
-            # स्वतःची नोंद, नाहीतर फक्त FeeDesk नोंद (दुसऱ्या शिक्षकाची Excel नाही)
-            _mine_nm = [r for r in _rows_nm if r.teacher_username == _me_nm]
-            _fd_nm = [r for r in _rows_nm
-                      if (r.file_name or '').startswith('feedesk_')]
-            _pool_nm = _mine_nm or _fd_nm
-            db_record = max(_pool_nm, key=lambda r: r.id or 0) if _pool_nm else None
+            db_record = _teacher_roster_record(
+                session.get('teacher_username', ''),
+                class_name_to_search, current_dept)
             
             if db_record and db_record.student_json_data:
-                uploaded_students = json.loads(db_record.student_json_data)
+                uploaded_students = _canonical_report_roster(
+                    json.loads(db_record.student_json_data), current_dept)
                 for student in uploaded_students:
                     s_roll = str(student.get('roll_no', ''))
-                    s_name = student.get('marathi_name') or student.get('english_name', f'Student {s_roll}')
+                    s_name = student.get('_report_name') or f'Student {s_roll}'
                     student_names_map[s_roll] = s_name
-                print(f"✅ Loaded {len(student_names_map)} Marathi names from database for {class_name_to_search} (dept={current_dept})")
+                    student_display_map[s_roll] = student.get('display_roll', s_roll)
+                    student_order_map[s_roll] = student.get('display_roll', 999999)
+                print(f"✅ Loaded {len(student_names_map)} canonical names from database for {class_name_to_search} (dept={current_dept})")
         except Exception as e:
             print(f"⚠️ Could not load student names map: {e}")
         
@@ -7174,6 +7189,7 @@ def get_unit_test_marks():
                 if roll_no not in student_marks:
                     student_marks[roll_no] = {
                         'roll_no': roll_no,
+                        'display_roll': student_display_map.get(roll_no, roll_no),
                         'name': name,  # 🔥 Now using Marathi name from JSON
                         'standard': standard,
                         'division': division,
@@ -7267,6 +7283,8 @@ def get_unit_test_marks():
             # Build dynamic subject data from actual subjects found
             final_student = {
                 'roll_no': roll_no,
+                'display_roll': student_data.get(
+                    'display_roll', student_display_map.get(roll_no, roll_no)),
                 'name': student_data['name'],
                 'standard': student_data['standard'],
                 'division': student_data['division'],
@@ -7320,13 +7338,9 @@ def get_unit_test_marks():
             
             final_students.append(final_student)
         
-        # Sort by percentage for ranking calculation (highest percentage first)
-        final_students.sort(key=lambda x: x['percentage'], reverse=True)
-        
-        # REMOVED: Demo rank calculation that was creating unwanted columns
-        
-        # Sort back by roll number for display
-        final_students.sort(key=lambda x: int(x['roll_no']) if x['roll_no'].isdigit() else 999)
+        # विद्यार्थी व्यवस्थापनाचा canonical क्रम कायम ठेवा.
+        final_students.sort(
+            key=lambda x: student_order_map.get(str(x['roll_no']), 999999))
         
         response_data = {
             'test_info': {
@@ -8303,7 +8317,7 @@ def get_grade(marks, max_marks):
     except Exception:
         return 'N/A'
 
-@app.route('/school-reports/print-student-report/<int:roll_no>')
+@app.route('/school-reports/print-student-report/<roll_no>')
 def print_student_report(roll_no):
     """Generate Printable Student Report - Exam Type Aware Format"""
     import json
@@ -8321,30 +8335,61 @@ def print_student_report(roll_no):
     
     student = None
     
-    # Load student data from files
+    # Load the same teacher roster used by विद्यार्थी व्यवस्थापन (DB first).
     teacher_pattern = os.path.join(temp_dir, f'students_{teacher_id}_*.json')
     teacher_files = glob.glob(teacher_pattern)
+    uploaded_data = []
+    try:
+        _dept = session.get('teacher_department') or session.get(
+            'logged_in_department', 'SCSHS')
+        _rec = _teacher_roster_record(teacher_id, teacher_class, _dept)
+        if _rec and _rec.student_json_data:
+            uploaded_data = json.loads(_rec.student_json_data)
+    except Exception as _e:
+        print(f"Print report DB roster error: {_e}")
     
-    if teacher_files:
+    if not uploaded_data and teacher_files:
         try:
             with open(teacher_files[0], 'r', encoding='utf-8') as f:
                 uploaded_data = json.load(f)
-            
-            if roll_no <= len(uploaded_data):
-                student_data = uploaded_data[roll_no - 1]  # roll_no is 1-indexed
+        except Exception as e:
+            print(f"Error loading student file: {e}")
+
+    if uploaded_data:
+        try:
+            _dept = session.get('teacher_department') or session.get(
+                'logged_in_department', 'SCSHS')
+            _ordered = _canonical_report_roster(uploaded_data, _dept)
+            _requested_roll = str(roll_no)
+            student_data = next(
+                (s for s in _ordered
+                 if str(s.get('roll_no', '')) == _requested_roll), None)
+            if student_data is None and _requested_roll.isdigit():
+                _n = int(_requested_roll)
+                _numeric = [s for s in _ordered
+                            if str(s.get('roll_no', '')).isdigit()
+                            and int(str(s.get('roll_no'))) == _n]
+                student_data = _numeric[0] if len(_numeric) == 1 else None
+            if student_data is None and _requested_roll.isdigit():
+                _n = int(_requested_roll)
+                if 1 <= _n <= len(_ordered):
+                    student_data = _ordered[_n - 1]  # legacy display-roll link
+
+            if student_data:
+                actual_roll_no = str(student_data.get('roll_no', roll_no))
                 
                 # Load marks based on exam type
                 if exam_type == 'first':
-                    marks_data = load_first_term_marks(roll_no, teacher_class.replace('th ', ''))
+                    marks_data = load_first_term_marks(actual_roll_no, teacher_class.replace('th ', ''))
                     exam_title = 'प्रथम सत्र परीक्षा'
                     max_marks_per_subject = 100
                 elif exam_type == 'second':
-                    marks_data = load_second_term_marks(roll_no, teacher_class.replace('th ', ''))
+                    marks_data = load_second_term_marks(actual_roll_no, teacher_class.replace('th ', ''))
                     exam_title = 'द्वितीय सत्र परीक्षा'
                     max_marks_per_subject = 100
                 else:
                     # Unit test format - use selected test number (चाचणी 1/2/3/4)
-                    marks_data = load_student_saved_marks(roll_no, teacher_class, test_no)
+                    marks_data = load_student_saved_marks(actual_roll_no, teacher_class, test_no)
                     exam_title = f'घटक चाचणी - {test_no}'
                     max_marks_per_subject = 20
                 
@@ -8394,11 +8439,12 @@ def print_student_report(roll_no):
                 # 🔥 Pass full teacher_class for supervisor lookup
                 supervisor = get_supervisor_name_by_class(student_standard, teacher_class)
                 
-                print(f"🎯 INDIVIDUAL PDF: Roll={roll_no}, Class={teacher_class}, Standard={student_standard}, Supervisor={supervisor}")
+                print(f"🎯 INDIVIDUAL PDF: Roll={actual_roll_no}, Class={teacher_class}, Standard={student_standard}, Supervisor={supervisor}")
                 
                 student = {
-                    'roll_no': roll_no,
-                    'name': student_data.get('marathi_name', student_data.get('english_name', f'Student {roll_no}')),
+                    'roll_no': actual_roll_no,
+                    'display_roll': student_data.get('display_roll', actual_roll_no),
+                    'name': student_data.get('_report_name') or f'Student {actual_roll_no}',
                     'standard': student_standard,
                     'division': student_data.get('division', 'A'),
                     'mobile_number': student_data.get('mobile', 'N/A'),
@@ -8999,26 +9045,29 @@ def sanchyika_all_pdf():
         profile_school_name = school_address
 
     # ── Load StudentData for student details (name fallback, father, mother, gr_no) ──
-    _sd_lookup = {}   # roll_no (str) → {name, father_name, mother_name, gr_no}
+    _sd_lookup = {}   # roll_no (str) → canonical विद्यार्थी-management info
+    _sd_order = {}    # roll_no (str) → canonical display order
     try:
         import json as _json
-        _sd_rec = StudentData.query.filter_by(
-            class_name=f"{standard} {division}", department=dept_code, is_active=True
-        ).first()
-        if not _sd_rec:
-            _sd_rec = StudentData.query.filter_by(class_name=f"{standard} {division}", is_active=True).first()
+        _sd_rec = _teacher_roster_record(
+            session.get('teacher_username', ''),
+            f"{standard} {division}", dept_code)
         if _sd_rec and _sd_rec.student_json_data:
             def __s(v): return str(v or '').strip()
-            for _stu in _json.loads(_sd_rec.student_json_data):
+            _sd_roster = _canonical_report_roster(
+                _json.loads(_sd_rec.student_json_data), dept_code)
+            for _stu in _sd_roster:
                 _rno = str(_stu.get('roll_no', '')).strip()
                 if not _rno: continue
                 _rno_norm = str(int(_rno)) if _rno.isdigit() else _rno
                 _sd_lookup[_rno_norm] = {
-                    'name':        __s(_stu.get('marathi_name')) or __s(_stu.get('english_name')) or __s(_stu.get('name')),
+                    'name':        __s(_stu.get('_report_name')),
+                    'display_roll': _stu.get('display_roll', _rno),
                     'father_name': __s(_stu.get('father_name_marathi')) or __s(_stu.get('father_name_english')) or '',
                     'mother_name': __s(_stu.get('mother_name_marathi')) or __s(_stu.get('mother_name_english')) or '',
                     'gr_no':       __s(_stu.get('gr_no')) or __s(_stu.get('student_id')) or '',
                 }
+                _sd_order[_rno_norm] = _stu.get('display_roll', 999999)
     except Exception as _e:
         print(f"⚠️ sanchyika StudentData lookup failed: {_e}")
 
@@ -9149,6 +9198,9 @@ def sanchyika_all_pdf():
                 AkarikSankalitMarks.department == dept_code
             )
         ).distinct().order_by(AkarikSankalitMarks.roll_no).all()
+        unique_rolls.sort(key=lambda pair: _sd_order.get(
+            str(int(str(pair[0]))) if str(pair[0]).isdigit() else str(pair[0]),
+            999999))
         
         for (roll_no,) in unique_rolls:
             # Get student name — include division filter to prevent cross-division name mixing
@@ -9166,7 +9218,7 @@ def sanchyika_all_pdf():
             # Fallback to StudentData if marks record has blank name
             _rno_s = str(int(str(roll_no))) if str(roll_no).isdigit() else str(roll_no)
             _sd_info = _sd_lookup.get(_rno_s, {})
-            student_name = _marks_name or _sd_info.get('name') or f"विद्यार्थी {roll_no}"
+            student_name = _sd_info.get('name') or _marks_name or f"विद्यार्थी {roll_no}"
             
             # Get first term marks
             first_term_records = AkarikSankalitMarks.query.filter(
@@ -9445,6 +9497,7 @@ def sanchyika_all_pdf():
             
             all_students_data.append({
                 'roll_no': roll_no,
+                'display_roll': _sd_info.get('display_roll', roll_no),
                 'student_name': student_name,
                 'father_name': _sd_info.get('father_name', ''),
                 'mother_name': _sd_info.get('mother_name', ''),
@@ -9480,7 +9533,7 @@ def sanchyika_all_pdf():
                            class_name=teacher_class)
 
 
-@app.route('/school-reports/progress-report/<int:roll_no>')
+@app.route('/school-reports/progress-report/<roll_no>')
 def progress_report_card(roll_no):
     """Generate Progress Report Card - School Register Format for Term Exams"""
     import json
@@ -9530,26 +9583,35 @@ def progress_report_card(roll_no):
         elif division.upper() == 'COLLAGE':
             division_variants = ['COLLAGE', 'COLLEGE', 'collage', 'college']
         
-        student_class_record = StudentData.query.filter(
-            and_(
-                StudentData.standard == standard,
-                StudentData.division.in_(division_variants),
-                StudentData.department == dept_code,  # 🔥 DEPARTMENT ISOLATION - Critical fix!
-                StudentData.is_active == True
-            )
-        ).first()
+        student_class_record = _teacher_roster_record(
+            teacher_id, teacher_class, dept_code)
         
         if student_class_record:
             # Parse JSON to get students array
-            students_list = json.loads(student_class_record.student_json_data)
+            students_list = _canonical_report_roster(
+                json.loads(student_class_record.student_json_data), dept_code)
             print(f"✅ Found {len(students_list)} students in database for {standard} {division} (dept={dept_code})")
             
-            # Find student by roll number (1-indexed)
-            if roll_no <= len(students_list):
-                student_data = students_list[roll_no - 1]
+            # Exact stored roll first (leading zero सुरक्षित), then legacy display roll.
+            _requested_roll = str(roll_no)
+            student_data = next(
+                (s for s in students_list
+                 if str(s.get('roll_no', '')) == _requested_roll), None)
+            if student_data is None and _requested_roll.isdigit():
+                _n = int(_requested_roll)
+                _numeric = [s for s in students_list
+                            if str(s.get('roll_no', '')).isdigit()
+                            and int(str(s.get('roll_no'))) == _n]
+                student_data = _numeric[0] if len(_numeric) == 1 else None
+            if student_data is None and _requested_roll.isdigit():
+                _n = int(_requested_roll)
+                if 1 <= _n <= len(students_list):
+                    student_data = students_list[_n - 1]
+            if student_data:
+                roll_no = str(student_data.get('roll_no', roll_no))
                 print(f"✅ Found student: {student_data.get('marathi_name', 'Unknown')}")
             else:
-                print(f"❌ Roll {roll_no} out of range (max: {len(students_list)})")
+                print(f"❌ Roll {roll_no} not found")
         else:
             print(f"❌ No StudentData record for {standard} {division}")
     except Exception as e:
@@ -9565,8 +9627,12 @@ def progress_report_card(roll_no):
                 with open(teacher_files[0], 'r', encoding='utf-8') as f:
                     uploaded_data = json.load(f)
                 
-                if roll_no <= len(uploaded_data):
-                    student_data = uploaded_data[roll_no - 1]
+                _ordered = _canonical_report_roster(uploaded_data, dept_code)
+                student_data = next(
+                    (s for s in _ordered
+                     if str(s.get('roll_no', '')) == str(roll_no)), None)
+                if student_data:
+                    roll_no = str(student_data.get('roll_no', roll_no))
                     print(f"✅ Found student in uploaded file")
             except Exception as e:
                 print(f"❌ Error loading from uploaded file: {e}")
@@ -10231,7 +10297,8 @@ def progress_report_card(roll_no):
         # Create student object for template
         student = {
             'roll_no': roll_no,
-            'name': student_data.get('marathi_name', student_data.get('english_name', f'Student {roll_no}')),
+            'display_roll': student_data.get('display_roll', roll_no),
+            'name': student_data.get('_report_name') or f'Student {roll_no}',
             'standard': f"{standard} {division}",
             'division': division,
             'father_name': student_data.get('father_name_marathi', student_data.get('father_name_english', 'N/A')),
@@ -10341,7 +10408,7 @@ def progress_report_card(roll_no):
     return render_template('progress_report_card.html', student=student, current_time=current_time, school_address=school_address, school_name_marathi=school_name_marathi)
 
 
-@app.route('/school-reports/progress-report-both/<int:roll_no>')
+@app.route('/school-reports/progress-report-both/<roll_no>')
 def progress_report_card_both(roll_no):
     """Combined Progress Report - Both First and Second Term on one page (1st-8th only)"""
     import json, os, glob as glob_module
@@ -10379,19 +10446,27 @@ def progress_report_card_both(roll_no):
     # Load student info
     student_data = None
     try:
-        division_variants = [division]
-        student_class_record = StudentData.query.filter(
-            and_(
-                StudentData.standard == standard,
-                StudentData.division.in_(division_variants),
-                StudentData.department == dept_code,
-                StudentData.is_active == True
-            )
-        ).first()
+        student_class_record = _teacher_roster_record(
+            teacher_id, teacher_class, dept_code)
         if student_class_record:
-            students_list = json.loads(student_class_record.student_json_data)
-            if roll_no <= len(students_list):
-                student_data = students_list[roll_no - 1]
+            students_list = _canonical_report_roster(
+                json.loads(student_class_record.student_json_data), dept_code)
+            _requested_roll = str(roll_no)
+            student_data = next(
+                (s for s in students_list
+                 if str(s.get('roll_no', '')) == _requested_roll), None)
+            if student_data is None and _requested_roll.isdigit():
+                _n = int(_requested_roll)
+                _numeric = [s for s in students_list
+                            if str(s.get('roll_no', '')).isdigit()
+                            and int(str(s.get('roll_no'))) == _n]
+                student_data = _numeric[0] if len(_numeric) == 1 else None
+            if student_data is None and _requested_roll.isdigit():
+                _n = int(_requested_roll)
+                if 1 <= _n <= len(students_list):
+                    student_data = students_list[_n - 1]
+            if student_data:
+                roll_no = str(student_data.get('roll_no', roll_no))
     except Exception as e:
         print(f"❌ Error loading StudentData: {e}")
 
@@ -10401,8 +10476,13 @@ def progress_report_card_both(roll_no):
             if teacher_files:
                 with open(teacher_files[0], 'r', encoding='utf-8') as f:
                     uploaded_data = json.load(f)
-                if roll_no <= len(uploaded_data):
-                    student_data = uploaded_data[roll_no - 1]
+                uploaded_data = _canonical_report_roster(
+                    uploaded_data, dept_code)
+                student_data = next(
+                    (s for s in uploaded_data
+                     if str(s.get('roll_no', '')) == str(roll_no)), None)
+                if student_data:
+                    roll_no = str(student_data.get('roll_no', roll_no))
         except Exception as e:
             print(f"❌ Error loading uploaded file: {e}")
 
@@ -10551,7 +10631,8 @@ def progress_report_card_both(roll_no):
 
     common_info = {
         'roll_no': roll_no,
-        'name': student_data.get('marathi_name', student_data.get('english_name', f'Student {roll_no}')) if student_data else f'Student {roll_no}',
+        'display_roll': student_data.get('display_roll', roll_no) if student_data else roll_no,
+        'name': student_data.get('_report_name') if student_data else f'Student {roll_no}',
         'standard': f"{standard} {division}",
         'father_name': student_data.get('father_name_marathi', student_data.get('father_name_english', 'N/A')) if student_data else 'N/A',
         'mother_name': student_data.get('mother_name_marathi', student_data.get('mother_name_english', 'N/A')) if student_data else 'N/A',
@@ -10644,15 +10725,15 @@ def class_progress_pdf():
     if not all_students_raw:
         try:
             class_name_search = f"{standard} {division}"
-            db_rec = StudentData.query.filter_by(class_name=class_name_search, department=dept_code, is_active=True).first()
-            if not db_rec:
-                db_rec = StudentData.query.filter_by(class_name=class_name_search, is_active=True).first()
+            db_rec = _teacher_roster_record(
+                teacher_id, class_name_search, dept_code)
             if db_rec and db_rec.student_json_data:
                 all_students_raw = json.loads(db_rec.student_json_data)
         except:
             pass
     if not all_students_raw:
         return "विद्यार्थी डेटा सापडला नाही. कृपया प्रथम यादी upload करा.", 404
+    all_students_raw = _canonical_report_roster(all_students_raw, dept_code)
     
     # ── Load Subject Management lists (same as individual progress card) ───────
     def get_subject_list_for_term(term):
@@ -11251,7 +11332,7 @@ def class_progress_pdf():
         # Helper: strip whitespace — raw values often have leading spaces (truthy but blank-looking)
         def _s(v): return str(v or '').strip()
 
-        name = _s(raw.get('marathi_name')) or _s(raw.get('english_name')) or _s(raw.get('name')) or f'Student {roll_no}'
+        name = _s(raw.get('_report_name')) or f'Student {roll_no}'
         address_raw = _s(raw.get('address'))
         if not address_raw or address_raw in ('N/A','nan','None'):
             address_raw = ', '.join(p for p in [_s(raw.get('village','')), _s(raw.get('taluka','')), _s(raw.get('district',''))] if p and p not in ('nan','None','N/A'))
@@ -11259,6 +11340,7 @@ def class_progress_pdf():
         
         common = {
             'roll_no':       roll_no_raw,  # display original format (with leading zeros if any)
+            'display_roll':  raw.get('display_roll', roll_no_raw),
             'name':          name,
             'standard':      f"{standard} {division}",
             'father_name':   _s(raw.get('father_name_marathi')) or _s(raw.get('father_name_english')) or 'N/A',
@@ -13019,22 +13101,6 @@ def result_entry():
             print(f"File load error: {e}")
             pass
     
-    # FORCE FRESH LOADING: Always prioritize teacher files for fresh student data
-    if teacher_files:
-        temp_file = teacher_files[0]
-        try:
-            with open(temp_file, 'r', encoding='utf-8') as f:
-                fresh_uploaded_data = json.load(f)
-            
-            # ALWAYS use fresh file data if available - no matter what database says
-            if fresh_uploaded_data:
-                uploaded_data = fresh_uploaded_data
-                data_source = f"FORCE_FRESH_FILE: {os.path.basename(temp_file)}"
-                print(f"🔄 FORCED FRESH FILE: {len(uploaded_data)} students loaded from {data_source}")
-        except Exception as e:
-            print(f"Teacher file load error: {e}")
-            pass
-    
     # Try 2: latest_upload.json fallback
     if not uploaded_data:
         fallback_file = os.path.join('temp_uploads', 'latest_upload.json')
@@ -13095,7 +13161,7 @@ def result_entry():
     
     if uploaded_data:
         try:
-            
+            uploaded_data = _canonical_report_roster(uploaded_data, current_dept)
             # Convert uploaded data to marks entry format - USE ACTUAL STUDENT DATA FORMAT
             for i, student in enumerate(uploaded_data, 1):
                 # Use the actual standard from uploaded data (e.g., "5 A")
@@ -13119,8 +13185,11 @@ def result_entry():
                 
                 student_dict = {
                     'id': i,
-                    'name': student.get('marathi_name', student.get('english_name', f'विद्यार्थी {i}')),
+                    'name': student.get('_report_name') or f'विद्यार्थी {i}',
+                    'display_name': student.get('_report_name') or f'विद्यार्थी {i}',
+                    'display_roll': student.get('display_roll', i),
                     'roll': str(student.get('roll_no', f'{i:03d}')),
+                    'roll_no': str(student.get('roll_no', f'{i:03d}')),
                     'standard': std_class,
                     'division': std_div,
                     'gr_no': str(student.get('gr_no', f'GR{i:03d}')),
@@ -13445,6 +13514,7 @@ def get_students_api():
     
     teacher_id = session.get('teacher_username', 'unknown')
     teacher_class = session.get('teacher_class', '')
+    teacher_dept = session.get('teacher_department', 'SCSHS')
     
     # Load teacher-specific uploaded data FIRST - SEARCH ALL FILES FOR MATCHING CLASS
     import json
@@ -13497,18 +13567,16 @@ def get_students_api():
             
             if db_record and db_record.student_json_data:
                 uploaded_data = json.loads(db_record.student_json_data)
+                uploaded_data = _canonical_report_roster(uploaded_data, teacher_dept)
                 print(f"✅ DATABASE READ: Loaded {len(uploaded_data)} students for {teacher_id} - {class_name_to_search}")
                 
                 # Convert database data to API format
                 for i, student in enumerate(uploaded_data, 1):
                     student_dict = {
                         'id': i,
-                        # SAME name preference as the students list page:
-                        # english_name -> marathi_name (marks entry must show the
-                        # exact same students/names as विद्यार्थी व्यवस्थापन)
-                        'name': (str(student.get('english_name') or '').strip()
-                                 or str(student.get('marathi_name') or '').strip()
-                                 or f'विद्यार्थी {i}'),
+                        'name': student.get('_report_name') or f'विद्यार्थी {i}',
+                        'display_name': student.get('_report_name') or f'विद्यार्थी {i}',
+                        'display_roll': student.get('display_roll', i),
                         'roll': str(student.get('roll_no', f'{i:03d}')),
                         'roll_no': str(student.get('roll_no', f'{i:03d}')),
                         'standard': standard,
@@ -13516,10 +13584,7 @@ def get_students_api():
                         'gr_no': str(student.get('gr_no', f'GR{i:03d}')),
                         'father_name': student.get('father_name_marathi', ''),
                     }
-                    student_dict['display_name'] = _surname_first(student_dict['name'])
                     matching_students.append(student_dict)
-                # Same order as the students list page: surname-first alphabetical
-                matching_students.sort(key=lambda st: _surname_first(st.get('name', '')))
                 all_students = matching_students
         except Exception as e:
             print(f"Database read error in API: {e}")
@@ -13587,10 +13652,7 @@ def get_students_api():
                         if std_class == standard and division_match:
                             student_dict = {
                                 'id': len(matching_students) + 1,
-                                # same name preference as the students list page
-                                'name': (str(student.get('english_name') or '').strip()
-                                         or str(student.get('marathi_name') or '').strip()
-                                         or f'विद्यार्थी {i}'),
+                                'name': _report_disp_name(student, i, current_dept),
                                 'roll': str(student.get('roll_no', f'{i:03d}')),
                                 'roll_no': str(student.get('roll_no', f'{i:03d}')),  # Add this for compatibility
                                 'standard': std_class,
@@ -13605,8 +13667,8 @@ def get_students_api():
                     
                     # If we found matching students, use them and break
                     if matching_students:
-                        matching_students.sort(key=lambda st: _surname_first(st.get('name', '')))
-                        all_students = matching_students
+                        all_students = _canonical_report_roster(
+                            matching_students, teacher_dept)
                         break
                         
                 except Exception as e:
@@ -29086,8 +29148,9 @@ def get_akarik_students():
                 'error': f'No students found for class {student_class}'
             }), 404
         
-        # Parse JSON data
-        students_data = json.loads(db_record.student_json_data)
+        # Parse + order exactly like विद्यार्थी व्यवस्थापन
+        students_data = _canonical_report_roster(
+            json.loads(db_record.student_json_data), teacher_department)
         
         # Debug: Check first student data
         if students_data:
@@ -29139,17 +29202,15 @@ def get_akarik_students():
         student_list = []
         for idx, student in enumerate(students_data, 1):
             roll_no = str(student.get('roll_no', idx))
-            # SAME name preference as the students list page: english -> marathi
-            name = (str(student.get('english_name') or '').strip()
-                    or str(student.get('marathi_name') or '').strip()
-                    or f'Student {idx}')
+            name = student.get('_report_name') or f'Student {idx}'
             
             # Check if this student has saved marks
             if roll_no in saved_marks:
                 student_list.append({
                     'roll_no': roll_no,
                     'name': name,
-                    'display_name': _surname_first(name),
+                    'display_name': name,
+                    'display_roll': student.get('display_roll', idx),
                     'class': student_class,
                     'saved_marks': saved_marks[roll_no],
                     'is_saved': True
@@ -29158,13 +29219,11 @@ def get_akarik_students():
                 student_list.append({
                     'roll_no': roll_no,
                     'name': name,
-                    'display_name': _surname_first(name),
+                    'display_name': name,
+                    'display_roll': student.get('display_roll', idx),
                     'class': student_class,
                     'is_saved': False
                 })
-        # Same order as the students list page: surname-first alphabetical
-        student_list.sort(key=lambda st: st.get('display_name', ''))
-        
         return jsonify({
             'success': True,
             'students': student_list,

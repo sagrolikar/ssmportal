@@ -223,7 +223,7 @@
             <div class="student-info">
                 <span>विद्यार्थी: {{ data.student_name }}</span>
                 <span>वडिलांचे नाव: {{ data.father_name or '' }}</span>
-                <span>हजेरी क्र.: {{ data.roll_no }}{% if data.gr_no %} | G.R.: {{ data.gr_no }}{% endif %}</span>
+                <span>हजेरी क्र.: {{ data.display_roll or data.roll_no }}{% if data.gr_no %} | G.R.: {{ data.gr_no }}{% endif %}</span>
                 <span>इयत्ता: {{ data.standard }} {{ data.division }}</span>
                 <span>आईचे नाव: {{ data.mother_name or '' }}</span>
                 <span></span>
@@ -295,7 +295,7 @@
             <div class="student-info">
                 <span>विद्यार्थी: {{ data.student_name }}</span>
                 <span>वडिलांचे नाव: {{ data.father_name or '' }}</span>
-                <span>हजेरी क्र.: {{ data.roll_no }}{% if data.gr_no %} | G.R.: {{ data.gr_no }}{% endif %}</span>
+                <span>हजेरी क्र.: {{ data.display_roll or data.roll_no }}{% if data.gr_no %} | G.R.: {{ data.gr_no }}{% endif %}</span>
                 <span>इयत्ता: {{ data.standard }} {{ data.division }}</span>
                 <span>आईचे नाव: {{ data.mother_name or '' }}</span>
                 <span></span>
