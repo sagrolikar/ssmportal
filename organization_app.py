@@ -2433,6 +2433,15 @@ def _student_is_hostel(st):
     return 'सैनिकी' in v or 'sainiki' in v or 'sainik' in v
 
 
+def _student_name_identity_key(name):
+    """Order-insensitive name key for matching legacy marks to the live roster."""
+    import re
+    cleaned = re.sub(
+        r'[^0-9A-Za-z\u0900-\u097F]+', ' ',
+        str(name or '').casefold()).strip()
+    return ' '.join(sorted(cleaned.split()))
+
+
 def _student_report_sort_key(name, st=None, dept=None):
     """Sort key for the students report page. ALL education departments use the
     same format (user asked for SCSHS-style everywhere): case-insensitive
@@ -2456,9 +2465,8 @@ def _canonical_report_roster(students, dept):
             rows.append(row)
     if dept == 'SCSHS' and rows:
         try:
-            def _nk(n):
-                return ' '.join(sorted(str(n or '').strip().lower().split()))
-            sainiki = {_nk(r.name) for r in HostelStudent.query.filter(
+            sainiki = {_student_name_identity_key(r.name)
+                       for r in HostelStudent.query.filter(
                 HostelStudent.hostel_name.like('%सैनिकी%'),
                 HostelStudent.academic_year == cur_report_year()
             ).with_entities(HostelStudent.name).all()}
@@ -2467,7 +2475,8 @@ def _canonical_report_roster(students, dept):
                     continue
                 names = [s.get('marathi_name'), s.get('english_name'),
                          s.get('name'), s.get('display_name')]
-                if any(_nk(n) in sainiki for n in names if n):
+                if any(_student_name_identity_key(n) in sainiki
+                       for n in names if n):
                     s['hostel'] = 'सैनिकी शाळा'
         except Exception as e:
             print(f"Canonical roster Sainiki cross-ref error: {e}")
@@ -7108,7 +7117,10 @@ def get_unit_test_marks():
         student_display_map = {}
         student_order_map = {}
         student_roster_meta_map = {}
+        student_roster_info_map = {}
+        student_name_identity_candidates = {}
         _numeric_roster_map = {}
+        has_canonical_roster = False
         try:
             # Get teacher info to find student data
             teacher_id = session.get('teacher_username', 'unknown')
@@ -7131,6 +7143,7 @@ def get_unit_test_marks():
             if db_record and db_record.student_json_data:
                 uploaded_students = _canonical_report_roster(
                     json.loads(db_record.student_json_data), current_dept)
+                has_canonical_roster = bool(uploaded_students)
                 for student in uploaded_students:
                     s_roll = str(student.get('roll_no', ''))
                     s_name = student.get('_report_name') or f'Student {s_roll}'
@@ -7141,6 +7154,30 @@ def get_unit_test_marks():
                         'is_hostel_row': bool(student.get('is_hostel_row')),
                         'hostel_sep': bool(student.get('hostel_sep')),
                     }
+                    roster_info = {
+                        'roll_no': s_roll,
+                        'name': s_name,
+                        'display_roll': student.get('display_roll', s_roll),
+                        'order': student.get('display_roll', 999999),
+                        'is_hostel_row': bool(student.get('is_hostel_row')),
+                        'hostel_sep': bool(student.get('hostel_sep')),
+                    }
+                    student_roster_info_map[s_roll] = roster_info
+                    # FeeDesk and older marks files sometimes used different
+                    # numeric identities. Match those rows by a unique student
+                    # name, regardless of surname-first/surname-last order.
+                    roster_names = {
+                        student.get('_report_name'),
+                        student.get('english_name'),
+                        student.get('marathi_name'),
+                        student.get('name'),
+                        student.get('display_name'),
+                    }
+                    for roster_name in roster_names:
+                        name_key = _student_name_identity_key(roster_name)
+                        if name_key:
+                            student_name_identity_candidates.setdefault(
+                                name_key, {})[s_roll] = roster_info
                     if s_roll.isdigit():
                         _numeric_roster_map.setdefault(
                             str(int(s_roll)), []).append({
@@ -7167,6 +7204,46 @@ def get_unit_test_marks():
                 print(f"✅ Loaded {len(student_names_map)} canonical names from database for {class_name_to_search} (dept={current_dept})")
         except Exception as e:
             print(f"⚠️ Could not load student names map: {e}")
+
+        # Resolve every marks identity to one canonical roster student. A few
+        # legacy/FeeDesk classes contain both old roll numbers and newer IDs for
+        # the same child. Use the newest complete identity once, so the report
+        # cannot show duplicate students or move सैनिकी rows into the middle.
+        resolved_mark_roster = {}
+        selected_identity_by_roster = {}
+        if has_canonical_roster:
+            identity_stats = {}
+            for mark_entry in marks_entries:
+                mark_roll = str(mark_entry.roll_no)
+                roster_info = student_roster_info_map.get(mark_roll)
+                if not roster_info:
+                    name_matches = student_name_identity_candidates.get(
+                        _student_name_identity_key(mark_entry.name), {})
+                    if len(name_matches) == 1:
+                        roster_info = next(iter(name_matches.values()))
+                if not roster_info:
+                    continue
+                resolved_mark_roster[mark_roll] = roster_info
+                stat_key = (roster_info['roll_no'], mark_roll)
+                stat = identity_stats.setdefault(
+                    stat_key, {'count': 0, 'latest': 0.0})
+                stat['count'] += 1
+                if mark_entry.saved_at:
+                    try:
+                        stat['latest'] = max(
+                            stat['latest'], mark_entry.saved_at.timestamp())
+                    except Exception:
+                        pass
+            for (roster_roll, mark_roll), stat in identity_stats.items():
+                previous = selected_identity_by_roster.get(roster_roll)
+                rank = (stat['latest'], stat['count'], mark_roll)
+                if not previous or rank > previous[0]:
+                    selected_identity_by_roster[roster_roll] = (
+                        rank, mark_roll)
+            selected_identity_by_roster = {
+                roster_roll: value[1]
+                for roster_roll, value in selected_identity_by_roster.items()
+            }
         
         # Aggregate marks from all subjects
         student_marks = {}  # roll_no -> student data with all subjects
@@ -7220,6 +7297,23 @@ def get_unit_test_marks():
         for mark_entry in marks_entries:
             try:
                 roll_no = str(mark_entry.roll_no)
+                # Exact stored roll identity remains preferred. If FeeDesk
+                # changed the identity used for marks, accept only an
+                # unambiguous name match to the current विद्यार्थी व्यवस्थापन
+                # roster. Stale marks-only students must not enter reports.
+                if has_canonical_roster:
+                    roster_info = resolved_mark_roster.get(roll_no)
+                    if (not roster_info or
+                            selected_identity_by_roster.get(
+                                roster_info['roll_no']) != roll_no):
+                        continue
+                    student_names_map[roll_no] = roster_info['name']
+                    student_display_map[roll_no] = roster_info['display_roll']
+                    student_order_map[roll_no] = roster_info['order']
+                    student_roster_meta_map[roll_no] = {
+                        'is_hostel_row': roster_info['is_hostel_row'],
+                        'hostel_sep': roster_info['hostel_sep'],
+                    }
                 name = student_names_map.get(roll_no, mark_entry.name)
                 subject = mark_entry.subject
                 original_subject = subject

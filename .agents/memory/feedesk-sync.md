@@ -70,3 +70,8 @@ description: How the offline FeeDesk pushes fee-registered students into the SSM
 - **TC-prune safety:** only runs when incoming ≥100 AND ≥50% of existing UNIQUE feedesk identities (raw entry counts are duplicate-inflated; don't threshold on them). Only source='feedesk' entries ever touched.
 - Portal can be synced directly from a FeeDesk sqlite zip: build students payload from `instance/school_fees.db` (hostel = permanent_residence column) and POST to prod /api/feedesk-sync with env secret. Did this Aug 2026: 1608 clean students, removed 1424 stale/TC entries.
 - सैनिकी grouping on teacher students page: only hostel values containing 'सैनिकी' group at bottom (user explicitly wants ONLY सैनिकी, not other hostels); student page dict builder must carry the 'hostel' key or grouping silently never fires.
+
+## Marks identity versus roster identity
+- FeeDesk-era marks can contain a different numeric identity from the current roster `roll_no`, and old/new identities may coexist for one student.
+- **Why:** matching reports only by numeric roll produced duplicate/stale rows and split the सैनिकी group even though विद्यार्थी व्यवस्थापन and marks entry looked correct.
+- **How to apply:** report aggregation must anchor to the current class roster, prefer exact roll matches, then allow only unique order-insensitive full-name matches; choose one newest marks identity per roster student and exclude unresolved marks-only rows.
