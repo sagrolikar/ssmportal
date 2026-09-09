@@ -2544,10 +2544,14 @@ def _resolve_marks_entries_to_roster(marks_entries, canonical_roster):
     roster_by_roll = {}
     numeric_candidates = {}
     name_candidates = {}
-    for student in canonical_roster or []:
+    for roster_index, student in enumerate(canonical_roster or []):
         roster_roll = str(student.get('roll_no', ''))
         info = {
             'roll_no': roster_roll,
+            # roll_no is normally the permanent identity, but legacy/FeeDesk
+            # rosters can contain duplicate stored rolls. Keep a row-unique key
+            # so neither current roster student is dropped from reports.
+            'roster_key': f"{roster_roll}::{student.get('_storage_index', roster_index)}",
             'name': student.get('_report_name') or student.get('name') or
                     f'Student {roster_roll}',
             'display_roll': student.get('display_roll', roster_roll),
@@ -2555,27 +2559,39 @@ def _resolve_marks_entries_to_roster(marks_entries, canonical_roster):
             'is_hostel_row': bool(student.get('is_hostel_row')),
             'hostel_sep': bool(student.get('hostel_sep')),
         }
-        roster_by_roll[roster_roll] = info
+        roster_by_roll.setdefault(roster_roll, []).append(info)
         if roster_roll.isdigit():
-            numeric_candidates.setdefault(str(int(roster_roll)), {})[
-                roster_roll] = info
+            numeric_candidates.setdefault(str(int(roster_roll)), []).append(info)
         for name in {
                 student.get('_report_name'), student.get('english_name'),
                 student.get('marathi_name'), student.get('name'),
                 student.get('display_name')}:
             name_key = _student_name_identity_key(name)
             if name_key:
-                name_candidates.setdefault(name_key, {})[roster_roll] = info
+                name_candidates.setdefault(name_key, {})[
+                    info['roster_key']] = info
 
     resolved_info = {}
     identity_stats = {}
     for mark_entry in marks_entries:
         mark_roll = str(mark_entry.roll_no)
-        info = roster_by_roll.get(mark_roll)
+        exact_matches = roster_by_roll.get(mark_roll, [])
+        info = exact_matches[0] if len(exact_matches) == 1 else None
+        # A duplicate stored roll is ambiguous. Resolve it by the mark row's
+        # name instead of allowing the last roster student to overwrite another.
+        if not info and exact_matches:
+            mark_name_key = _student_name_identity_key(mark_entry.name)
+            named_exact = [
+                candidate for candidate in exact_matches
+                if _student_name_identity_key(candidate.get('name')) ==
+                mark_name_key
+            ]
+            if len(named_exact) == 1:
+                info = named_exact[0]
         if not info and mark_roll.isdigit():
-            matches = numeric_candidates.get(str(int(mark_roll)), {})
+            matches = numeric_candidates.get(str(int(mark_roll)), [])
             if len(matches) == 1:
-                info = next(iter(matches.values()))
+                info = matches[0]
         if not info:
             matches = name_candidates.get(
                 _student_name_identity_key(mark_entry.name), {})
@@ -2585,7 +2601,7 @@ def _resolve_marks_entries_to_roster(marks_entries, canonical_roster):
             continue
         resolved_info[mark_roll] = info
         stat = identity_stats.setdefault(
-            (info['roll_no'], mark_roll), {'count': 0, 'latest': 0.0})
+            (info['roster_key'], mark_roll), {'count': 0, 'latest': 0.0})
         stat['count'] += 1
         if mark_entry.saved_at:
             try:
@@ -2595,13 +2611,13 @@ def _resolve_marks_entries_to_roster(marks_entries, canonical_roster):
                 pass
 
     selected_by_roster = {}
-    for (roster_roll, mark_roll), stat in identity_stats.items():
+    for (roster_key, mark_roll), stat in identity_stats.items():
         # Prefer a complete subject set; freshness breaks ties between equally
         # complete old/new identities.
         rank = (stat['count'], stat['latest'], mark_roll)
-        if (roster_roll not in selected_by_roster or
-                rank > selected_by_roster[roster_roll][0]):
-            selected_by_roster[roster_roll] = (rank, mark_roll)
+        if (roster_key not in selected_by_roster or
+                rank > selected_by_roster[roster_key][0]):
+            selected_by_roster[roster_key] = (rank, mark_roll)
     selected_rolls = {value[1] for value in selected_by_roster.values()}
     return (
         [entry for entry in marks_entries
@@ -7402,6 +7418,10 @@ def get_unit_test_marks():
                     student_marks[roll_no] = {
                         'roll_no': roll_no,
                         'display_roll': student_display_map.get(roll_no, roll_no),
+                        '_report_order': resolved_mark_roster.get(
+                            roll_no, {}).get(
+                                'order',
+                                student_order_map.get(roll_no, 999999)),
                         'name': name,  # 🔥 Now using Marathi name from JSON
                         'standard': standard,
                         'division': division,
@@ -7424,19 +7444,32 @@ def get_unit_test_marks():
         # Marks identity नसलेली row शून्य गुण / "मार्क्स भरा" म्हणून ठेवा;
         # stored marks identities असलेल्या rows मात्र बदलू नका.
         if has_canonical_roster:
-            represented_roster_rolls = {
-                str(resolved_mark_roster.get(mark_roll, {}).get(
-                    'roll_no', mark_roll))
+            represented_roster_keys = {
+                resolved_mark_roster.get(mark_roll, {}).get(
+                    'roster_key', f'roll::{mark_roll}')
                 for mark_roll in student_marks
             }
-            for roster_student in uploaded_students:
+            for roster_index, roster_student in enumerate(uploaded_students):
                 roster_roll = str(roster_student.get('roll_no', ''))
-                if roster_roll in represented_roster_rolls:
+                roster_key = (
+                    f"{roster_roll}::"
+                    f"{roster_student.get('_storage_index', roster_index)}")
+                if roster_key in represented_roster_keys:
                     continue
-                student_marks[roster_roll] = {
+                # Duplicate stored rolls still need separate visible report
+                # rows. Use a private dictionary key while preserving roll_no.
+                row_key = roster_roll
+                if row_key in student_marks:
+                    row_key = f"__roster__{roster_key}"
+                student_marks[row_key] = {
                     'roll_no': roster_roll,
                     'display_roll': roster_student.get(
                         'display_roll', roster_roll),
+                    '_report_order': roster_student.get(
+                        'display_roll', 999999),
+                    'is_hostel_row': bool(
+                        roster_student.get('is_hostel_row')),
+                    'hostel_sep': bool(roster_student.get('hostel_sep')),
                     'name': roster_student.get('_report_name') or
                             roster_student.get('name') or
                             f'Student {roster_roll}',
@@ -7538,13 +7571,17 @@ def get_unit_test_marks():
             
             # Build dynamic subject data from actual subjects found
             final_student = {
-                'roll_no': roll_no,
+                'roll_no': student_data.get('roll_no', roll_no),
                 'display_roll': student_data.get(
                     'display_roll', student_display_map.get(roll_no, roll_no)),
-                'is_hostel_row': student_roster_meta_map.get(
-                    roll_no, {}).get('is_hostel_row', False),
-                'hostel_sep': student_roster_meta_map.get(
-                    roll_no, {}).get('hostel_sep', False),
+                'is_hostel_row': student_data.get(
+                    'is_hostel_row',
+                    student_roster_meta_map.get(
+                        roll_no, {}).get('is_hostel_row', False)),
+                'hostel_sep': student_data.get(
+                    'hostel_sep',
+                    student_roster_meta_map.get(
+                        roll_no, {}).get('hostel_sep', False)),
                 'name': student_data['name'],
                 'standard': student_data['standard'],
                 'division': student_data['division'],
@@ -7555,6 +7592,10 @@ def get_unit_test_marks():
                 'result': result,
                 'subjects': {}  # Dynamic subjects container
             }
+            final_student['_report_order'] = student_data.get(
+                '_report_order',
+                student_order_map.get(
+                    str(student_data.get('roll_no', roll_no)), 999999))
             
             # ✅ Add all actual subjects found in database (to BOTH nested AND flat structure)
             for subject_name in ordered_subject_names:
@@ -7603,9 +7644,7 @@ def get_unit_test_marks():
         # सापडला नाही तरी marks-derived यादीला serial display_roll व SCSHS
         # सैनिकी-last grouping द्या; stored roll_no मात्र बदलू नका.
         if student_order_map:
-            final_students.sort(
-                key=lambda x: student_order_map.get(
-                    str(x['roll_no']), 999999))
+            final_students.sort(key=lambda x: x.get('_report_order', 999999))
         else:
             final_students = _canonical_report_roster(
                 final_students, current_dept)
@@ -7624,6 +7663,7 @@ def get_unit_test_marks():
                 _is_sainiki and not _sainiki_started)
             if _is_sainiki:
                 _sainiki_started = True
+            _student.pop('_report_order', None)
         
         response_data = {
             'test_info': {
@@ -11969,6 +12009,7 @@ def calculate_class_statistics_from_session(test_no='चाचणी 1'):
         mark_roll = str(mark_entry.roll_no)
         roster_info = resolved_mark_roster.get(mark_roll, {})
         roll_no = str(roster_info.get('roll_no', mark_roll))
+        student_key = roster_info.get('roster_key', f'roll::{roll_no}')
         marks_value = mark_entry.marks if mark_entry.marks is not None else 0
         normalized_subject = _normalize_unit_subject_name(
             mark_entry.subject, subject_names)
@@ -11977,8 +12018,8 @@ def calculate_class_statistics_from_session(test_no='चाचणी 1'):
         if not normalized_subject:
             continue
 
-        if roll_no not in student_marks_db:
-            student_marks_db[roll_no] = {
+        if student_key not in student_marks_db:
+            student_marks_db[student_key] = {
                 'name': roster_info.get('name', mark_entry.name),
                 'marks': {}
             }
@@ -11987,13 +12028,16 @@ def calculate_class_statistics_from_session(test_no='चाचणी 1'):
         if marks_value == 0:
             continue
         # Keep -1 for absent marks
-        student_marks_db[roll_no]['marks'][normalized_subject] = marks_value
+        student_marks_db[student_key]['marks'][normalized_subject] = marks_value
 
     # घोषवारा total हा marks rowsचा count नाही; तो current class rosterचा
     # count आहे. गुण नसलेले विद्यार्थी absent/not-entered म्हणून राहतील.
-    for roster_student in canonical_roster:
+    for roster_index, roster_student in enumerate(canonical_roster):
         roster_roll = str(roster_student.get('roll_no', ''))
-        student_marks_db.setdefault(roster_roll, {
+        roster_key = (
+            f"{roster_roll}::"
+            f"{roster_student.get('_storage_index', roster_index)}")
+        student_marks_db.setdefault(roster_key, {
             'name': roster_student.get('_report_name') or
                     roster_student.get('name') or f'Student {roster_roll}',
             'marks': {},

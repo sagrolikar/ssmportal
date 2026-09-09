@@ -73,5 +73,5 @@ description: How the offline FeeDesk pushes fee-registered students into the SSM
 
 ## Marks identity versus roster identity
 - FeeDesk-era marks can contain a different numeric identity from the current roster `roll_no`, and old/new identities may coexist for one student.
-- **Why:** matching reports only by numeric roll produced duplicate/stale rows and split the सैनिकी group even though विद्यार्थी व्यवस्थापन and marks entry looked correct.
-- **How to apply:** report aggregation must anchor to the current class roster, prefer exact roll matches, then allow only unique order-insensitive full-name matches; choose the most complete marks identity (freshness breaks ties) and exclude unresolved marks-only rows.
+- **Why:** matching reports only by numeric roll produced duplicate/stale rows and split the सैनिकी group even though विद्यार्थी व्यवस्थापन and marks entry looked correct. Real FeeDesk rosters can also assign the same stored roll to two current students, causing dictionary overwrite.
+- **How to apply:** report aggregation must anchor to each current roster row, not a roll-keyed set. Prefer exact roll only when unique; disambiguate duplicate rolls by unique order-insensitive full name. Choose the most complete marks identity (freshness breaks ties), exclude unresolved marks-only rows, and keep every duplicate-roll roster row visible even when only one has marks.

@@ -1198,7 +1198,7 @@
                     // FIXED: Look in flat structure, not nested student.subjects
                     Object.keys(student).forEach(key => {
                         // Skip non-subject fields (including mobile_number AND nested subjects object)
-                        if (!['roll_no', 'display_roll', 'display_name', 'name', 'standard', 'division', 'total_marks', 'percentage', 'grade', 'result', 'mobile_number', 'subjects', 'is_hostel_row', 'hostel_sep', '_report_name', '_report_sort_name', '_storage_index'].includes(key)) {
+                        if (!['roll_no', 'display_roll', 'display_name', 'name', 'standard', 'division', 'total_marks', 'percentage', 'grade', 'result', 'mobile_number', 'subjects', 'is_hostel_row', 'hostel_sep', '_report_name', '_report_sort_name', '_storage_index', '_report_order'].includes(key)) {
                             // ✅ CRITICAL FIX: Only add subjects with ACTUAL marks (not just 0)
                             // Include: marks > 0, marks === -1 (absent), marks === 'A' (absent)
                             // Exclude: marks === 0 (empty subject with no data)
