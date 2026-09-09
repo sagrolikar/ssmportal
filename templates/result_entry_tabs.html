@@ -912,7 +912,7 @@
             }
         }
         
-        async function loadGhatakStudents() {
+        async function loadGhatakStudents(suppressLoadedAlert = false) {
             console.log('🔄 LoadGhatakStudents called');
             const testNo = document.getElementById('ghatakTestNo').value;
             const subject = document.getElementById('ghatakSubject').value;
@@ -969,8 +969,14 @@
                 
                 // Create a map of saved marks by roll number for the selected subject
                 if (savedMarks && savedMarks.marks_data) {
+                    // Report API returns collision-free positional keys such as
+                    // unit_subject_1. Resolve the selected Subject Management
+                    // label back to that key before falling back to legacy keys.
+                    const subjectKey = Object.entries(
+                        savedMarks.subject_display_names || {}
+                    ).find(([, label]) => label === subject)?.[0]
+                        || getSubjectKey(subject);
                     savedMarks.marks_data.forEach(student => {
-                        const subjectKey = getSubjectKey(subject);
                         const subjectMarks = student[subjectKey];
                         
                         if (subjectMarks !== undefined && subjectMarks !== 0) {
@@ -1048,7 +1054,9 @@
                     console.log(`📊 घटक चाचणी: ${savedCount}/${totalCount} students already have saved marks`);
                 }
                 
-                alert(`${testNo} - ${subject} विषयाचे ${standard} ${division} वर्गाचे विद्यार्थी लोड केले!`);
+                if (!suppressLoadedAlert) {
+                    alert(`${testNo} - ${subject} विषयाचे ${standard} ${division} वर्गाचे विद्यार्थी लोड केले!`);
+                }
             } catch (error) {
                 console.error('Error loading ghatak students:', error);
                 alert('विद्यार्थी लोड करण्यात त्रुटी!');
@@ -2561,6 +2569,7 @@
         }
 
         async function saveGhatakMarks() {
+            try {
             const testNo = document.getElementById('ghatakTestNo').value;
             const subject = document.getElementById('ghatakSubject').value;
             const classValue = document.getElementById('ghatakClass').value;
@@ -2590,9 +2599,14 @@
             const studentRows = document.querySelectorAll('#ghatakStudents tr');
             
             studentRows.forEach((row, index) => {
+                // सैनिकी group headings are also <tr> elements but do not
+                // contain marks cells. Never let them abort the entire save.
+                const marksInput = row.querySelector('.marks-input-200');
+                if (!marksInput || row.classList.contains('sainiki-group-separator')) {
+                    return;
+                }
                 const rollCell = row.children[0];
                 const nameCell = row.children[1];
-                const marksInput = row.children[3].querySelector('input');
                 const gradeCell = row.children[4];
                 const statusCell = row.children[5];
                 
@@ -2619,8 +2633,7 @@
                 return;
             }
             
-            try {
-                const response = await fetch('/api/save-ghatak-marks', {
+            const response = await fetch('/api/save-ghatak-marks', {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
@@ -2637,7 +2650,21 @@
                 const result = await response.json();
                 
                 if (response.ok) {
-                    alert(`✅ ${testNo} - ${subject} विषयाचे ${standard} ${division} वर्गाचे घटक चाचणी गुण जतन केले!\n\n${marksData.length} विद्यार्थ्यांचे गुण save झाले.`);
+                    const savedCount = result.students_saved ?? marksData.length;
+                    const successText = `${testNo} - ${subject} विषयाचे ${standard} ${division} वर्गाचे ${savedCount} विद्यार्थ्यांचे गुण जतन झाले.`;
+                    if (window.Swal) {
+                        await Swal.fire({
+                            icon: 'success',
+                            title: 'गुण सेव झाले',
+                            text: successText,
+                            confirmButtonColor: '#198754'
+                        });
+                    } else {
+                        alert(`✅ ${successText}`);
+                    }
+                    // Reload from the database so the Saved labels confirm the
+                    // committed values instead of only trusting the POST.
+                    await loadGhatakStudents(true);
                 } else if (result.duplicate_warning) {
                     // Handle duplicate marks warning
                     const userChoice = confirm(`${result.message}\n\nआता आहवाल केंद्रावर जायचे आहे का?`);
@@ -2649,6 +2676,7 @@
                     alert(`❌ गुण जतन करण्यात त्रुटी: ${result.error || result.message || 'Unknown error'}`);
                 }
             } catch (error) {
+                console.error('Ghatak marks save failed:', error);
                 alert(`❌ Server error: ${error.message}`);
             }
         }

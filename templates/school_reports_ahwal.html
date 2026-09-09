@@ -1084,7 +1084,7 @@
         // REMOVED: Duplicate function definition
         
         // Function to load specific unit test data based on user selection
-        async function loadSpecificUnitTestData(testNumber) {
+        async function loadSpecificUnitTestData(testNumber, retryCount = 0) {
             try {
                 // Get teacher's class and extract standard/division
                 const teacherClass = window.teacherClass || '5th A';
@@ -1134,12 +1134,20 @@
                         console.error('❌ CRITICAL ERROR in displayUnitTestData:', error);
                         console.error('❌ Error stack:', error.stack);
                     }
+                } else if (retryCount < 1) {
+                    console.warn(`⚠️ ${testNo} report request failed; retrying once...`);
+                    await new Promise(resolve => setTimeout(resolve, 1200));
+                    return loadSpecificUnitTestData(testNumber, retryCount + 1);
                 } else {
                     console.warn(`⚠️ No ${testNo} data found, showing empty table`);
                     showEmptyUnitTestTable();
                 }
             } catch (error) {
                 console.error(`❌ Error loading ${testNo} data:`, error);
+                if (retryCount < 1) {
+                    await new Promise(resolve => setTimeout(resolve, 1200));
+                    return loadSpecificUnitTestData(testNumber, retryCount + 1);
+                }
                 showEmptyUnitTestTable();
             }
         }
@@ -1407,8 +1415,15 @@
         
         // Function to show empty table when no data found
         function showEmptyUnitTestTable() {
+            const tableHead = document.querySelector('#unitTestTable thead tr');
             const tableBody = document.getElementById('unitTestTableBody');
             if (!tableBody) return;
+            if (tableHead) {
+                tableHead.innerHTML = `
+                    <th colspan="10" class="text-center table-warning">
+                        घटक चाचणी आहवाल
+                    </th>`;
+            }
             
             tableBody.innerHTML = `
             <tr>
