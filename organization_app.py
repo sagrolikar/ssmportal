@@ -2442,6 +2442,43 @@ def _student_name_identity_key(name):
     return ' '.join(sorted(cleaned.split()))
 
 
+def _report_class_parts(class_name):
+    """Parse regular and multi-word report classes into DB standard/division."""
+    parts = str(class_name or '').strip().split(' ', 1)
+    standard = parts[0] if parts and parts[0] else '5th'
+    division = parts[1].strip() if len(parts) > 1 else 'A'
+    division_key = division.replace(' ', '_').upper()
+    if division_key == 'HSC_VOCATIONAL':
+        division = 'HSC_VOCATIONAL'
+    return standard, division
+
+
+def _normalize_unit_subject_name(subject, configured_subjects):
+    """Apply the same legacy/configured subject matching in every report."""
+    original = str(subject or '').strip()
+    basic_map = {
+        'english': 'इंग्रजी', 'marathi': 'मराठी',
+        'mathematics': 'गणित', 'math': 'गणित', 'maths': 'गणित',
+        'science': 'विज्ञान', 'hindi': 'हिंदी', 'history': 'इतिहास',
+        'geography': 'भूगोल', 'sanskrit': 'संस्कृत',
+        'phy': 'भौतिकशास्त्र', 'physics': 'भौतिकशास्त्र',
+        'chemistry': 'रसायनशास्त्र', 'biology': 'जीवशास्त्र',
+    }
+    normalized = original
+    if original not in configured_subjects:
+        normalized = basic_map.get(original.casefold(), original)
+    if configured_subjects and normalized not in configured_subjects:
+        compound = next(
+            (name for name in configured_subjects
+             if name.startswith(normalized)), None)
+        if compound:
+            normalized = compound
+    if (configured_subjects and normalized not in configured_subjects and
+            original not in configured_subjects):
+        return None
+    return original if original in configured_subjects else normalized
+
+
 def _student_report_sort_key(name, st=None, dept=None):
     """Sort key for the students report page. ALL education departments use the
     same format (user asked for SCSHS-style everywhere): case-insensitive
@@ -2500,6 +2537,77 @@ def _canonical_report_roster(students, dept):
             sainiki_started = True
         result.append(s)
     return result
+
+
+def _resolve_marks_entries_to_roster(marks_entries, canonical_roster):
+    """Select one current marks identity for each canonical roster student."""
+    roster_by_roll = {}
+    numeric_candidates = {}
+    name_candidates = {}
+    for student in canonical_roster or []:
+        roster_roll = str(student.get('roll_no', ''))
+        info = {
+            'roll_no': roster_roll,
+            'name': student.get('_report_name') or student.get('name') or
+                    f'Student {roster_roll}',
+            'display_roll': student.get('display_roll', roster_roll),
+            'order': student.get('display_roll', 999999),
+            'is_hostel_row': bool(student.get('is_hostel_row')),
+            'hostel_sep': bool(student.get('hostel_sep')),
+        }
+        roster_by_roll[roster_roll] = info
+        if roster_roll.isdigit():
+            numeric_candidates.setdefault(str(int(roster_roll)), {})[
+                roster_roll] = info
+        for name in {
+                student.get('_report_name'), student.get('english_name'),
+                student.get('marathi_name'), student.get('name'),
+                student.get('display_name')}:
+            name_key = _student_name_identity_key(name)
+            if name_key:
+                name_candidates.setdefault(name_key, {})[roster_roll] = info
+
+    resolved_info = {}
+    identity_stats = {}
+    for mark_entry in marks_entries:
+        mark_roll = str(mark_entry.roll_no)
+        info = roster_by_roll.get(mark_roll)
+        if not info and mark_roll.isdigit():
+            matches = numeric_candidates.get(str(int(mark_roll)), {})
+            if len(matches) == 1:
+                info = next(iter(matches.values()))
+        if not info:
+            matches = name_candidates.get(
+                _student_name_identity_key(mark_entry.name), {})
+            if len(matches) == 1:
+                info = next(iter(matches.values()))
+        if not info:
+            continue
+        resolved_info[mark_roll] = info
+        stat = identity_stats.setdefault(
+            (info['roll_no'], mark_roll), {'count': 0, 'latest': 0.0})
+        stat['count'] += 1
+        if mark_entry.saved_at:
+            try:
+                stat['latest'] = max(
+                    stat['latest'], mark_entry.saved_at.timestamp())
+            except Exception:
+                pass
+
+    selected_by_roster = {}
+    for (roster_roll, mark_roll), stat in identity_stats.items():
+        # Prefer a complete subject set; freshness breaks ties between equally
+        # complete old/new identities.
+        rank = (stat['count'], stat['latest'], mark_roll)
+        if (roster_roll not in selected_by_roster or
+                rank > selected_by_roster[roster_roll][0]):
+            selected_by_roster[roster_roll] = (rank, mark_roll)
+    selected_rolls = {value[1] for value in selected_by_roster.values()}
+    return (
+        [entry for entry in marks_entries
+         if str(entry.roll_no) in selected_rolls],
+        resolved_info,
+    )
 
 
 def _display_index_to_storage_index(students, display_id, dept=None):
@@ -6883,9 +6991,7 @@ def load_first_term_marks(roll_no, class_standard):
     try:
         # Get teacher's actual division from session
         teacher_class = session.get('teacher_class', '5th A')
-        class_parts = teacher_class.split(' ')
-        standard = class_parts[0] if class_parts else '5th'
-        division = class_parts[1] if len(class_parts) > 1 else 'A'
+        standard, division = _report_class_parts(teacher_class)
         
         # Extract numeric standard (5th -> 5, 10th -> 10)
         standard_num = int(standard.replace('th', '').replace('st', '').replace('nd', '').replace('rd', ''))
@@ -7121,6 +7227,7 @@ def get_unit_test_marks():
         student_name_identity_candidates = {}
         _numeric_roster_map = {}
         has_canonical_roster = False
+        uploaded_students = []
         try:
             # Get teacher info to find student data
             teacher_id = session.get('teacher_username', 'unknown')
@@ -7205,45 +7312,11 @@ def get_unit_test_marks():
         except Exception as e:
             print(f"⚠️ Could not load student names map: {e}")
 
-        # Resolve every marks identity to one canonical roster student. A few
-        # legacy/FeeDesk classes contain both old roll numbers and newer IDs for
-        # the same child. Use the newest complete identity once, so the report
-        # cannot show duplicate students or move सैनिकी rows into the middle.
         resolved_mark_roster = {}
-        selected_identity_by_roster = {}
         if has_canonical_roster:
-            identity_stats = {}
-            for mark_entry in marks_entries:
-                mark_roll = str(mark_entry.roll_no)
-                roster_info = student_roster_info_map.get(mark_roll)
-                if not roster_info:
-                    name_matches = student_name_identity_candidates.get(
-                        _student_name_identity_key(mark_entry.name), {})
-                    if len(name_matches) == 1:
-                        roster_info = next(iter(name_matches.values()))
-                if not roster_info:
-                    continue
-                resolved_mark_roster[mark_roll] = roster_info
-                stat_key = (roster_info['roll_no'], mark_roll)
-                stat = identity_stats.setdefault(
-                    stat_key, {'count': 0, 'latest': 0.0})
-                stat['count'] += 1
-                if mark_entry.saved_at:
-                    try:
-                        stat['latest'] = max(
-                            stat['latest'], mark_entry.saved_at.timestamp())
-                    except Exception:
-                        pass
-            for (roster_roll, mark_roll), stat in identity_stats.items():
-                previous = selected_identity_by_roster.get(roster_roll)
-                rank = (stat['latest'], stat['count'], mark_roll)
-                if not previous or rank > previous[0]:
-                    selected_identity_by_roster[roster_roll] = (
-                        rank, mark_roll)
-            selected_identity_by_roster = {
-                roster_roll: value[1]
-                for roster_roll, value in selected_identity_by_roster.items()
-            }
+            marks_entries, resolved_mark_roster = (
+                _resolve_marks_entries_to_roster(
+                    marks_entries, uploaded_students))
         
         # Aggregate marks from all subjects
         student_marks = {}  # roll_no -> student data with all subjects
@@ -7303,9 +7376,7 @@ def get_unit_test_marks():
                 # roster. Stale marks-only students must not enter reports.
                 if has_canonical_roster:
                     roster_info = resolved_mark_roster.get(roll_no)
-                    if (not roster_info or
-                            selected_identity_by_roster.get(
-                                roster_info['roll_no']) != roll_no):
+                    if not roster_info:
                         continue
                     student_names_map[roll_no] = roster_info['name']
                     student_display_map[roll_no] = roster_info['display_roll']
@@ -7315,28 +7386,11 @@ def get_unit_test_marks():
                         'hostel_sep': roster_info['hostel_sep'],
                     }
                 name = student_names_map.get(roll_no, mark_entry.name)
-                subject = mark_entry.subject
-                original_subject = subject
-                
-                # Step 1: Normalize English subject names to Marathi
-                # BUT skip normalization if Subject Management already has the original name
-                subject_lower = subject.strip().lower() if subject else ''
-                if subject_lower in subject_normalize:
-                    # Only normalize if original name is NOT in Subject Management
-                    if not sm_subjects or original_subject not in sm_subjects:
-                        subject = subject_normalize[subject_lower]
-                
-                # Step 2: Smart match to Subject Management compound names
-                if subject in smart_subject_map:
-                    subject = smart_subject_map[subject]
-                
-                # Step 3: If Subject Management is configured, skip subjects not in it
-                # Also check original name for backward compatibility
-                if sm_subjects and subject not in sm_subjects and original_subject not in sm_subjects:
+                original_subject = mark_entry.subject
+                subject = _normalize_unit_subject_name(
+                    original_subject, sm_subjects)
+                if not subject:
                     continue
-                # Use original name if it's in Subject Management (preserves English subject names)
-                if sm_subjects and subject not in sm_subjects and original_subject in sm_subjects:
-                    subject = original_subject
                 
                 # Don't convert -1 (absent) to 0
                 marks = mark_entry.marks if mark_entry.marks is not None else 0
@@ -8905,9 +8959,7 @@ def student_sanchaika(roll_no):
     temp_dir = 'temp_uploads'
     
     # Parse class to get standard and division
-    class_parts = teacher_class.split(' ')
-    standard = class_parts[0] if class_parts else '5th'
-    division = class_parts[1] if len(class_parts) > 1 else 'A'
+    standard, division = _report_class_parts(teacher_class)
     
     # Get department and school info
     dept_code = session.get('teacher_department') or session.get('logged_in_department', 'SCSHS')
@@ -11813,6 +11865,22 @@ def calculate_class_statistics_from_session(test_no='चाचणी 1'):
         test_no=test_no,
         department=current_dept
     ).all()
+    resolved_mark_roster = {}
+    try:
+        roster_record = _teacher_roster_record(
+            teacher_id, teacher_class, current_dept)
+        if roster_record and roster_record.student_json_data:
+            canonical_roster = _canonical_report_roster(
+                json.loads(roster_record.student_json_data), current_dept)
+            marks_entries, resolved_mark_roster = (
+                _resolve_marks_entries_to_roster(
+                    marks_entries, canonical_roster))
+            students_data = canonical_roster
+            print(
+                f"📋 घोषवारा: using the same {len(canonical_roster)}-student "
+                f"canonical roster as अहवाल")
+    except Exception as e:
+        print(f"⚠️ घोषवारा canonical roster resolution failed: {e}")
     
     # Get actual subjects from database instead of hardcoded list
     actual_subjects = set()
@@ -11867,23 +11935,30 @@ def calculate_class_statistics_from_session(test_no='चाचणी 1'):
     # Build a dictionary of marks by student
     student_marks_db = {}
     for mark_entry in marks_entries:
-        roll_no = str(mark_entry.roll_no)
+        mark_roll = str(mark_entry.roll_no)
+        roster_info = resolved_mark_roster.get(mark_roll, {})
+        roll_no = str(roster_info.get('roll_no', mark_roll))
         marks_value = mark_entry.marks if mark_entry.marks is not None else 0
-        
+        normalized_subject = _normalize_unit_subject_name(
+            mark_entry.subject, subject_names)
+
+        # Subject Management and अहवाल use the same configured subject set.
+        if not normalized_subject:
+            continue
+
+        if roll_no not in student_marks_db:
+            student_marks_db[roll_no] = {
+                'name': roster_info.get('name', mark_entry.name),
+                'marks': {}
+            }
+
         # CRITICAL: Skip marks==0 entries (not entered) - same as PDF logic
         if marks_value == 0:
             continue
-            
-        if roll_no not in student_marks_db:
-            student_marks_db[roll_no] = {
-                'name': mark_entry.name,
-                'marks': {}
-            }
         # Keep -1 for absent marks
-        student_marks_db[roll_no]['marks'][mark_entry.subject] = marks_value
+        student_marks_db[roll_no]['marks'][normalized_subject] = marks_value
     
-    # Get ACTUAL total students from database (only those with marks > 0)
-    # Now student_marks_db already contains only students with actual marks data
+    # This is exactly the selected student set used by the अहवाल table.
     total_students = len(student_marks_db) if student_marks_db else len(students_data) if students_data else 0
     print(f"📊 CORRECT Total students with marks: {total_students} (Students with data: {len(student_marks_db)}, File: {len(students_data) if students_data else 0})")
     
@@ -12691,8 +12766,26 @@ def generate_comprehensive_class_report():
                     overall_totals['fail_percentage'] = 0.0
                     overall_totals['overall_percentage'] = 0.0
     
-    # Add overall totals to stats
+    # Keep the overall summary on the exact same canonical student set used by
+    # the subject घोषवारा above; do not recount raw legacy marks identities.
     if stats:
+        _total = stats.get('total_students', 0)
+        _appeared = stats.get('appeared', 0)
+        _passed = stats.get('pass_count', 0)
+        _failed = stats.get('fail_count', 0)
+        overall_totals = {
+            'total_appeared': _appeared,
+            'total_pass': _passed,
+            'total_fail': _failed,
+            'attendance_percentage': (
+                (_appeared / _total) * 100 if _total else 0.0),
+            'pass_percentage': (
+                (_passed / _appeared) * 100 if _appeared else 0.0),
+            'fail_percentage': (
+                (_failed / _appeared) * 100 if _appeared else 0.0),
+            'overall_percentage': (
+                (_passed / _appeared) * 100 if _appeared else 0.0),
+        }
         stats['overall_totals'] = overall_totals
     
     # Prepare data for template
@@ -12719,7 +12812,7 @@ def generate_comprehensive_class_report():
         'exam_title': 'प्रथम सत्र परीक्षा' if exam_type == 'first' else 'द्वितीय सत्र परीक्षा' if exam_type == 'second' else f'घटक चाचणी क्रमांक {test_no}',
         'statistics': stats,
         'generated_date': datetime.now().strftime('%d-%m-%Y'),
-        'academic_year': '2025-26',
+        'academic_year': cur_report_year(),
         'supervisor_name': supervisor,
         'principal_name': profile_principal
     }
