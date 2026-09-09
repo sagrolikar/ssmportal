@@ -7419,6 +7419,36 @@ def get_unit_test_marks():
             except Exception as e:
                 print(f"❌ Error processing mark entry: {e}")
                 continue
+
+        # अहवाल/PDFमध्ये वर्ग rosterमधील प्रत्येक विद्यार्थी दिसलाच पाहिजे.
+        # Marks identity नसलेली row शून्य गुण / "मार्क्स भरा" म्हणून ठेवा;
+        # stored marks identities असलेल्या rows मात्र बदलू नका.
+        if has_canonical_roster:
+            represented_roster_rolls = {
+                str(resolved_mark_roster.get(mark_roll, {}).get(
+                    'roll_no', mark_roll))
+                for mark_roll in student_marks
+            }
+            for roster_student in uploaded_students:
+                roster_roll = str(roster_student.get('roll_no', ''))
+                if roster_roll in represented_roster_rolls:
+                    continue
+                student_marks[roster_roll] = {
+                    'roll_no': roster_roll,
+                    'display_roll': roster_student.get(
+                        'display_roll', roster_roll),
+                    'name': roster_student.get('_report_name') or
+                            roster_student.get('name') or
+                            f'Student {roster_roll}',
+                    'standard': standard,
+                    'division': division,
+                    'test_type': 'घटक चाचणी',
+                    'test_no': test_no,
+                    'subjects': {},
+                    'total_marks': 0,
+                    'percentage': 0,
+                    'result': 'मार्क्स भरा',
+                }
         
         # Calculate totals and convert to final format. Keep configured labels
         # separate from safe flat keys used by the browser for marks lookup.
@@ -11866,6 +11896,7 @@ def calculate_class_statistics_from_session(test_no='चाचणी 1'):
         department=current_dept
     ).all()
     resolved_mark_roster = {}
+    canonical_roster = []
     try:
         roster_record = _teacher_roster_record(
             teacher_id, teacher_class, current_dept)
@@ -11957,6 +11988,16 @@ def calculate_class_statistics_from_session(test_no='चाचणी 1'):
             continue
         # Keep -1 for absent marks
         student_marks_db[roll_no]['marks'][normalized_subject] = marks_value
+
+    # घोषवारा total हा marks rowsचा count नाही; तो current class rosterचा
+    # count आहे. गुण नसलेले विद्यार्थी absent/not-entered म्हणून राहतील.
+    for roster_student in canonical_roster:
+        roster_roll = str(roster_student.get('roll_no', ''))
+        student_marks_db.setdefault(roster_roll, {
+            'name': roster_student.get('_report_name') or
+                    roster_student.get('name') or f'Student {roster_roll}',
+            'marks': {},
+        })
     
     # This is exactly the selected student set used by the अहवाल table.
     total_students = len(student_marks_db) if student_marks_db else len(students_data) if students_data else 0
