@@ -4662,6 +4662,10 @@
                                                         <span><i class="fas fa-school text-secondary"></i> MES मागणी</span>
                                                         <span class="badge bg-warning">1 प्रलंबित</span>
                                                     </div>
+                                                    <div class="list-group-item d-flex justify-content-between align-items-center">
+                                                        <span><i class="fas fa-hard-hat text-warning"></i> बांधकाम विभाग मागणी</span>
+                                                        <a href="/demand-management" class="badge bg-primary text-decoration-none">मागणी पहा</a>
+                                                    </div>
                                                 </div>
                                             </div>
                                             <div class="col-md-6 mb-3">
@@ -5228,6 +5232,10 @@
                                             <a href="#" class="list-group-item list-group-item-action">
                                                 <i class="fas fa-clipboard-list text-warning"></i> कंत्राटदार व्यवस्थापन
                                             </a>
+                                            <button type="button" class="list-group-item list-group-item-action"
+                                                    onclick="openConstructionDemandForm()">
+                                                <i class="fas fa-shopping-cart text-warning"></i> नवी मागणी जोडा
+                                            </button>
                                         </div>
                                     </div>
                                     <div class="col-md-6">
@@ -9428,7 +9436,8 @@
                                 <a href="#" class="list-group-item list-group-item-action">
                                     <i class="fas fa-clipboard-list text-success"></i> इन्व्हेंटरी ट्रॅकिंग
                                 </a>
-                                <button class="list-group-item list-group-item-action" data-bs-toggle="modal" data-bs-target="#departmentDemandModal">
+                                <button class="list-group-item list-group-item-action" data-bs-toggle="modal" data-bs-target="#departmentDemandModal"
+                                        onclick="prepareGeneralDepartmentDemand()">
                                     <i class="fas fa-shopping-cart text-warning"></i> नवी मागणी जोडा
                                 </button>
                             </div>
@@ -12185,8 +12194,12 @@
                             <div class="col-md-6">
                                 <div class="mb-3">
                                     <label for="demandDeptName" class="form-label">विभागाचे नाव</label>
-                                    <input type="text" class="form-control" id="demandDeptName" 
-                                           value="{{ department.marathi_name if department else '' }}" readonly>
+                                    <input type="text" class="form-control" id="demandDeptName"
+                                           value="{{ department.marathi_name if department else '' }}"
+                                           data-default-dept-name="{{ department.marathi_name if department else '' }}" readonly>
+                                    <input type="hidden" id="demandDeptCode"
+                                           value="{{ department.code if department else '' }}"
+                                           data-default-dept-code="{{ department.code if department else '' }}">
                                 </div>
                                 <div class="mb-3">
                                     <label for="demandItemName" class="form-label">वस्तूचे नाव * <small class="text-muted">(अनेक वस्तू एका वेळी टाकता येतात)</small></label>
@@ -15181,9 +15194,38 @@
             }, 3000);
         }
         
+        function prepareGeneralDepartmentDemand() {
+            const modalTitle = document.getElementById('departmentDemandModalLabel');
+            const deptName = document.getElementById('demandDeptName');
+            const deptCode = document.getElementById('demandDeptCode');
+            if (modalTitle) {
+                modalTitle.innerHTML = '<i class="fas fa-shopping-cart me-2"></i>नवी मागणी नोंदणी - ' +
+                    (deptName?.dataset.defaultDeptName || 'विभाग');
+            }
+            if (deptName) deptName.value = deptName.dataset.defaultDeptName || '';
+            if (deptCode) deptCode.value = deptCode.dataset.defaultDeptCode || '';
+        }
+
+        function openConstructionDemandForm() {
+            const modal = document.getElementById('departmentDemandModal');
+            const modalTitle = document.getElementById('departmentDemandModalLabel');
+            const deptName = document.getElementById('demandDeptName');
+            const deptCode = document.getElementById('demandDeptCode');
+            if (!modal) return;
+
+            if (modalTitle) {
+                modalTitle.innerHTML = '<i class="fas fa-hard-hat me-2"></i>नवी मागणी नोंदणी - बांधकाम विभाग';
+            }
+            if (deptName) deptName.value = 'बांधकाम विभाग';
+            if (deptCode) deptCode.value = 'CONSTRUCTION';
+
+            bootstrap.Modal.getOrCreateInstance(modal).show();
+        }
+
         function submitDepartmentDemand() {
             // Get form data
             const deptName = document.getElementById('demandDeptName').value;
+            const deptCode = document.getElementById('demandDeptCode')?.value || '';
             const itemName = document.getElementById('demandItemName').value;
             const estimatedCost = document.getElementById('demandEstimatedCost').value;
             const usageInfo = document.getElementById('demandUsageInfo').value;
@@ -15214,6 +15256,7 @@
             // Prepare data for API
             const demandData = {
                 dept_name: deptName,
+                dept_code: deptCode,
                 item_name: itemName,
                 estimated_cost: estimatedCost,
                 usage_info: usageInfo,

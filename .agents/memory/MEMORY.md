@@ -20,3 +20,4 @@
 - [Hostel dashboard modules](hostel-dashboard.md) — one generic CRUD endpoint+registry; add(r)-before-validation autoflush gotcha; FeeDesk must send hostel_students key.
 - [Canonical marks/report roster](roster-order.md) — all views share management order/name policy; display_roll is presentation-only and edit uses stored roll identity.
 - [Marks UI/API contract](marks-ui-contract.md) — resolve positional subject keys from API labels; ignore non-student separator rows during saves.
+- [Construction demand routing](construction-demand-routing.md) — internal बांधकाम requests use CONSTRUCTION so SANTHA purchase views can identify and filter them.

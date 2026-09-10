@@ -19956,6 +19956,7 @@ def central_demand_tracking():
             'JBS': 'श्री छत्रपति शिवाजी जुनियर बेसिक स्कूल',
             'MES': 'मिलिनियम स्कूल',
             'SANTHA': 'संस्कृति संवर्धन मंडळ - संथा',
+            'CONSTRUCTION': 'बांधकाम विभाग',
             'HEALTH': 'आरोग्य विभाग - संजीवनी आरोग्य मंदिर'
         }
         
@@ -20036,6 +20037,7 @@ def demand_management():
             'JBS': 'श्री छत्रपति शिवाजी जुनियर बेसिक स्कूल',
             'MES': 'मिलिनियम स्कूल',
             'SANTHA': 'संस्कृति संवर्धन मंडळ - संथा',
+            'CONSTRUCTION': 'बांधकाम विभाग',
             'HEALTH': 'आरोग्य विभाग - संजीवनी आरोग्य मंदिर'
         }
         
@@ -24061,6 +24063,11 @@ def submit_department_demand():
         if data.get('dept_code') == 'SANTHA_HOSTEL':
             # Store hostel name directly (e.g., "ANAND BALGRAM HOSTEL (वस्तीगृह)")
             dept_code = data.get('dept_name', 'SANTHA_HOSTEL')
+        elif data.get('dept_code') == 'CONSTRUCTION':
+            # Construction is an internal SANTHA department. Keep its
+            # requests separate so the purchase committee can filter and
+            # identify construction material requests correctly.
+            dept_code = 'CONSTRUCTION'
         elif data.get('dept_code') == 'HEALTH':
             # Health department demands - use HEALTH code
             dept_code = 'HEALTH'
@@ -24294,6 +24301,7 @@ def export_demands_excel():
             'JBS': 'श्री छत्रपति शिवाजी जुनियर बेसिक स्कूल',
             'MES': 'मिलिनियम स्कूल',
             'SANTHA': 'संस्कृति संवर्धन मंडळ - संथा',
+            'CONSTRUCTION': 'बांधकाम विभाग',
             'HEALTH': 'आरोग्य विभाग - संजीवनी आरोग्य मंदिर'
         }
         
