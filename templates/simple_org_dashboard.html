@@ -18194,6 +18194,11 @@
                     </div>
                     ${isAdmin ? `
                     <div class="alert alert-info py-2" style="font-size:13px;"><i class="fas fa-info-circle me-1"></i>विभागांकडून आलेल्या मागण्या तपासा. योग्य मागणीला <b>Pre-Approve</b> केल्यानंतरच विभाग interview schedule भरू शकतो.</div>
+                    <ul class="nav nav-pills mb-3" style="gap:6px;">
+                        <li class="nav-item"><button class="nav-link active" id="hrVacancyRequirementsTab" type="button" onclick="hrSwitchVacancySection('requirements', this); hrLoadVacancyRequirements();"><i class="fas fa-list me-1"></i>मागण्या / Requirements</button></li>
+                        <li class="nav-item"><button class="nav-link" id="hrVacancyProcessingTab" type="button" onclick="hrSwitchVacancySection('processing', this); hrLoadVacancyProcessing();"><i class="fas fa-user-check me-1"></i>Processing / घेतलेले Interview</button></li>
+                    </ul>
+                    <div id="hrVacancyRequirementsView">
                     <div class="d-flex align-items-center gap-2 mb-3 flex-wrap">
                         <label class="form-label mb-0 fw-bold">विभाग:</label>
                         <select class="form-select" style="max-width:280px;" id="hrVacancyDeptFilter" onchange="hrLoadVacancyRequirements()">
@@ -18207,6 +18212,24 @@
                             </tr></thead>
                             <tbody id="hrVacancyAdminBody"><tr><td colspan="10" class="text-center text-muted">लोड होत आहे...</td></tr></tbody>
                         </table>
+                    </div>
+                    </div>
+                    <div id="hrVacancyProcessingView" style="display:none;">
+                        <div class="alert alert-success py-2" style="font-size:13px;"><i class="fas fa-check-circle me-1"></i>विभागांनी interview पूर्ण करून Central HRकडे submit केलेले सर्व candidate records येथे दिसतील.</div>
+                        <div class="d-flex align-items-center gap-2 mb-3 flex-wrap">
+                            <label class="form-label mb-0 fw-bold">विभाग:</label>
+                            <select class="form-select" style="max-width:280px;" id="hrVacancyProcessingDeptFilter" onchange="hrLoadVacancyProcessing()">
+                                <option value="ALL">सर्व विभाग</option>${deptOptions('')}
+                            </select>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="table table-striped table-sm align-middle" style="min-width:1250px;">
+                                <thead class="table-dark"><tr>
+                                    <th>विभाग</th><th>उमेदवाराचे नाव</th><th>पद</th><th>मार्क</th><th>Interview दिनांक</th><th>स्थळ / ठिकाण</th><th>Interview घेणारे</th><th>प्रकार</th><th>निकाल</th><th>इतर माहिती</th><th>Remarks</th>
+                                </tr></thead>
+                                <tbody id="hrVacancyProcessingBody"><tr><td colspan="11" class="text-center text-muted">लोड होत आहे...</td></tr></tbody>
+                            </table>
+                        </div>
                     </div>
                     ` : `
                     <div class="card card-body mb-4" style="border-left:5px solid #667eea;">
@@ -18238,6 +18261,25 @@
                             <div class="col-md-3 mb-3"><label class="form-label fw-semibold">नोंद / Notes</label><input class="form-control" id="hrVacInterviewNotes"></div>
                         </div>
                         <div class="text-end"><button class="btn btn-secondary btn-sm me-2" type="button" onclick="hrCloseVacancySchedule()">रद्द</button><button class="btn btn-success btn-sm" type="button" onclick="hrSaveVacancySchedule()"><i class="fas fa-save me-1"></i>Schedule जतन करा</button></div>
+                    </div>
+                    <div id="hrVacancyResultBox" class="card card-body mb-4" style="display:none;border-left:5px solid #f2994a;">
+                        <h6 class="fw-bold mb-3" style="color:#b85c00;"><i class="fas fa-clipboard-check me-2"></i>Interview Processing / मुलाखत प्रक्रिया फॉर्म</h6>
+                        <input type="hidden" id="hrVacResultId">
+                        <div class="alert alert-warning py-2 small"><i class="fas fa-info-circle me-1"></i>Interview झाल्यानंतर उमेदवाराची संपूर्ण माहिती Central HRकडे submit करा.</div>
+                        <div class="row">
+                            <div class="col-md-4 mb-3"><label class="form-label fw-semibold">Interview घेतलेल्या व्यक्तीचे नाव *</label><input class="form-control" id="hrVacCandidateName" required></div>
+                            <div class="col-md-4 mb-3"><label class="form-label fw-semibold">पद / Post *</label><input class="form-control" id="hrVacCandidatePosition" required></div>
+                            <div class="col-md-4 mb-3"><label class="form-label fw-semibold">मिळालेले मार्क / Marks</label><input type="number" min="0" step="0.01" class="form-control" id="hrVacInterviewMarks"></div>
+                            <div class="col-md-3 mb-3"><label class="form-label fw-semibold">Interview दिनांक *</label><input type="date" class="form-control" id="hrVacResultDate" required></div>
+                            <div class="col-md-3 mb-3"><label class="form-label fw-semibold">वेळ</label><input type="time" class="form-control" id="hrVacResultTime"></div>
+                            <div class="col-md-3 mb-3"><label class="form-label fw-semibold">स्थळ / ठिकाण *</label><input class="form-control" id="hrVacResultLocation" required></div>
+                            <div class="col-md-3 mb-3"><label class="form-label fw-semibold">Interview घेणाऱ्या व्यक्तीचे नाव *</label><input class="form-control" id="hrVacInterviewerName" required></div>
+                            <div class="col-md-4 mb-3"><label class="form-label fw-semibold">Interview घेण्याचा प्रकार *</label><select class="form-select" id="hrVacInterviewType" required><option value="">निवडा / Select</option><option>प्रत्यक्ष / In-person</option><option>Online</option><option>Panel Interview</option><option>फोन / इतर</option></select></div>
+                            <div class="col-md-4 mb-3"><label class="form-label fw-semibold">निकाल / Selection Status</label><select class="form-select" id="hrVacSelectionStatus"><option value="">निवडा / Select</option><option>निवड झाली / Selected</option><option>निवड झाली नाही / Not Selected</option><option>प्रतीक्षा यादी / Waitlisted</option></select></div>
+                            <div class="col-md-4 mb-3"><label class="form-label fw-semibold">इतर माहिती / Other Information</label><input class="form-control" id="hrVacOtherInfo"></div>
+                            <div class="col-md-12 mb-3"><label class="form-label fw-semibold">Remarks / शेरा</label><textarea class="form-control" id="hrVacInterviewRemarks" rows="2"></textarea></div>
+                        </div>
+                        <div class="text-end"><button class="btn btn-secondary btn-sm me-2" type="button" onclick="hrCloseVacancyResult()">रद्द</button><button class="btn btn-warning btn-sm fw-bold" type="button" onclick="hrSaveVacancyResult()"><i class="fas fa-paper-plane me-1"></i>Central HRकडे Submit करा</button></div>
                     </div>
                     <div class="table-responsive">
                         <table class="table table-striped table-sm align-middle">
@@ -18414,7 +18456,8 @@
                 pending: ['प्रलंबित / Pending', 'warning'],
                 pre_approved: ['Pre-Approved / पूर्व-मंजूर', 'success'],
                 rejected: ['नामंजूर / Rejected', 'danger'],
-                interview_scheduled: ['Interview Scheduled', 'primary']
+                interview_scheduled: ['Interview Scheduled', 'primary'],
+                interview_submitted: ['Processing Submitted / Centralकडे जमा', 'info']
             };
             const v = labels[status] || [status || 'प्रलंबित', 'secondary'];
             return `<span class="badge bg-${v[1]}">${v[0]}</span>`;
@@ -18438,6 +18481,49 @@
                 if(body) body.innerHTML = `<tr><td colspan="${admin ? 10 : 8}" class="text-center text-danger">${esc(err.message || 'लोड करता आले नाही')}</td></tr>`;
             });
         };
+        window.hrSwitchVacancySection = function(section, btn){
+            const req = document.getElementById('hrVacancyRequirementsView');
+            const processing = document.getElementById('hrVacancyProcessingView');
+            if(!req || !processing) return;
+            req.style.display = section === 'requirements' ? '' : 'none';
+            processing.style.display = section === 'processing' ? '' : 'none';
+            document.querySelectorAll('#hrVacancyRequirementsTab, #hrVacancyProcessingTab').forEach(b=>b.classList.remove('active'));
+            if(btn) btn.classList.add('active');
+        };
+        window.hrLoadVacancyProcessing = function(){
+            const filter = document.getElementById('hrVacancyProcessingDeptFilter');
+            const dept = (filter && filter.value) || 'ALL';
+            fetch('/api/hr/vacancy-requirements?status=interview_submitted&department=' + encodeURIComponent(dept))
+                .then(r=>r.json()).then(d=>{
+                    if(!d.success) throw new Error(d.error || 'Processing लोड करता आले नाही');
+                    HR_VACANCY_ROWS = d.requirements || [];
+                    hrRenderVacancyProcessing(HR_VACANCY_ROWS);
+                }).catch(err=>{
+                    const body = document.getElementById('hrVacancyProcessingBody');
+                    if(body) body.innerHTML = `<tr><td colspan="11" class="text-center text-danger">${esc(err.message || 'Processing लोड करता आले नाही')}</td></tr>`;
+                });
+        };
+        function hrRenderVacancyProcessing(rows){
+            const body = document.getElementById('hrVacancyProcessingBody');
+            if(!body) return;
+            if(!rows.length){
+                body.innerHTML = '<tr><td colspan="11" class="text-center text-muted">अद्याप कोणतेही interview processing submit झालेले नाही</td></tr>';
+                return;
+            }
+            body.innerHTML = rows.map(r=>`<tr>
+                <td><span class="badge bg-info">${esc(deptLabel(r.department))}</span></td>
+                <td><strong>${esc(r.candidate_name)}</strong></td>
+                <td>${esc(r.candidate_position || r.designation)}</td>
+                <td>${esc(r.interview_marks || '-')}</td>
+                <td>${esc(r.interview_date || '-')}<br><small>${esc(r.interview_time || '')}</small></td>
+                <td>${esc(r.interview_location || '-')}</td>
+                <td>${esc(r.interviewer_name || '-')}</td>
+                <td>${esc(r.interview_type || '-')}</td>
+                <td>${esc(r.selection_status || '-')}</td>
+                <td>${esc(r.interview_other_info || '-')}</td>
+                <td>${esc(r.interview_remarks || '-')}</td>
+            </tr>`).join('');
+        }
         function hrRenderVacancyAdmin(rows){
             const body = document.getElementById('hrVacancyAdminBody');
             if(!body) return;
@@ -18473,7 +18559,7 @@
                 <td>${hrVacancyStatusLabel(r.status)}</td>
                 <td>${hrVacancyInterviewLabel(r)}</td>
                 <td>${esc(r.central_remarks || r.remarks || '-')}</td>
-                <td>${r.status === 'pre_approved' ? `<button class="btn btn-success btn-sm" onclick="hrOpenVacancySchedule(${r.id})"><i class="fas fa-calendar-plus me-1"></i>Schedule</button>` : (r.status === 'interview_scheduled' ? '<span class="text-success small">जतन झाले</span>' : '<span class="text-muted small">Central HR मंजुरी बाकी</span>')}</td>
+                <td>${r.status === 'pre_approved' ? `<button class="btn btn-success btn-sm me-1 mb-1" onclick="hrOpenVacancySchedule(${r.id})"><i class="fas fa-calendar-plus me-1"></i>Schedule</button><button class="btn btn-warning btn-sm mb-1" onclick="hrOpenVacancyResult(${r.id})"><i class="fas fa-clipboard-check me-1"></i>Result</button>` : (r.status === 'interview_scheduled' ? `<button class="btn btn-outline-success btn-sm me-1" onclick="hrOpenVacancySchedule(${r.id})">Schedule</button><button class="btn btn-warning btn-sm" onclick="hrOpenVacancyResult(${r.id})">Interview Result</button>` : (r.status === 'interview_submitted' ? '<span class="text-success small">Central Processingमध्ये जमा</span>' : '<span class="text-muted small">Central HR मंजुरी बाकी</span>'))}</td>
             </tr>`).join('');
         }
         window.hrSubmitVacancyRequirement = function(){
@@ -18552,6 +18638,56 @@
                 hrCloseVacancySchedule();
                 hrLoadVacancyRequirements();
             }).catch(e=>alert(e.message || 'Schedule जतन करता आले नाही'));
+        };
+        window.hrOpenVacancyResult = function(id){
+            const row = HR_VACANCY_ROWS.find(r=>String(r.id)===String(id));
+            const box = document.getElementById('hrVacancyResultBox');
+            if(!row || !box) return;
+            document.getElementById('hrVacResultId').value = id;
+            document.getElementById('hrVacCandidateName').value = row.candidate_name || '';
+            document.getElementById('hrVacCandidatePosition').value = row.candidate_position || row.designation || '';
+            document.getElementById('hrVacInterviewMarks').value = row.interview_marks || '';
+            document.getElementById('hrVacResultDate').value = row.interview_date || '';
+            document.getElementById('hrVacResultTime').value = row.interview_time || '';
+            document.getElementById('hrVacResultLocation').value = row.interview_location || '';
+            document.getElementById('hrVacInterviewerName').value = row.interviewer_name || '';
+            document.getElementById('hrVacInterviewType').value = row.interview_type || '';
+            document.getElementById('hrVacSelectionStatus').value = row.selection_status || '';
+            document.getElementById('hrVacOtherInfo').value = row.interview_other_info || '';
+            document.getElementById('hrVacInterviewRemarks').value = row.interview_remarks || '';
+            box.style.display = 'block';
+            box.scrollIntoView({behavior:'smooth', block:'nearest'});
+        };
+        window.hrCloseVacancyResult = function(){
+            const box = document.getElementById('hrVacancyResultBox');
+            if(box) box.style.display = 'none';
+        };
+        window.hrSaveVacancyResult = function(){
+            const id = document.getElementById('hrVacResultId').value;
+            const data = {
+                candidate_name: document.getElementById('hrVacCandidateName').value,
+                candidate_position: document.getElementById('hrVacCandidatePosition').value,
+                interview_marks: document.getElementById('hrVacInterviewMarks').value,
+                interview_date: document.getElementById('hrVacResultDate').value,
+                interview_time: document.getElementById('hrVacResultTime').value,
+                interview_location: document.getElementById('hrVacResultLocation').value,
+                interviewer_name: document.getElementById('hrVacInterviewerName').value,
+                interview_type: document.getElementById('hrVacInterviewType').value,
+                selection_status: document.getElementById('hrVacSelectionStatus').value,
+                interview_other_info: document.getElementById('hrVacOtherInfo').value,
+                interview_remarks: document.getElementById('hrVacInterviewRemarks').value
+            };
+            if(!data.candidate_name.trim() || !data.interview_date || !data.interview_location.trim() || !data.interviewer_name.trim() || !data.interview_type){
+                alert('उमेदवाराचे नाव, दिनांक, ठिकाण, Interview घेणारे आणि Interview प्रकार भरा'); return;
+            }
+            fetch('/api/hr/vacancy-requirement/'+id+'/interview-result', {
+                method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(data)
+            }).then(r=>r.json()).then(d=>{
+                if(!d.success) throw new Error(d.error || 'Interview processing जतन झाले नाही');
+                alert('✅ Interview processing Central HRकडे submit झाले.');
+                hrCloseVacancyResult();
+                hrLoadVacancyRequirements();
+            }).catch(e=>alert(e.message || 'Interview processing submit करता आले नाही'));
         };
         // ---------- Central HR: approval workflow (admin only) ----------
         let HR_PENDING = [];

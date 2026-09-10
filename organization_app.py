@@ -496,6 +496,16 @@ class HRVacancyRequirement(db.Model):
     interview_time = db.Column(db.String(20), default='')
     interview_location = db.Column(db.String(150), default='')
     interview_notes = db.Column(db.Text, default='')
+    candidate_name = db.Column(db.String(180), default='')
+    candidate_position = db.Column(db.String(150), default='')
+    interviewer_name = db.Column(db.String(180), default='')
+    interview_marks = db.Column(db.String(50), default='')
+    interview_type = db.Column(db.String(100), default='')
+    selection_status = db.Column(db.String(60), default='')
+    interview_other_info = db.Column(db.Text, default='')
+    interview_remarks = db.Column(db.Text, default='')
+    interview_submitted_by = db.Column(db.String(100), default='')
+    interview_submitted_date = db.Column(db.DateTime)
     created_by = db.Column(db.String(100), default='')
     created_date = db.Column(db.DateTime, default=datetime.utcnow)
     updated_date = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
@@ -523,6 +533,16 @@ class HRVacancyRequirement(db.Model):
             'interview_time': self.interview_time or '',
             'interview_location': self.interview_location or '',
             'interview_notes': self.interview_notes or '',
+            'candidate_name': self.candidate_name or '',
+            'candidate_position': self.candidate_position or self.designation or '',
+            'interviewer_name': self.interviewer_name or '',
+            'interview_marks': self.interview_marks or '',
+            'interview_type': self.interview_type or '',
+            'selection_status': self.selection_status or '',
+            'interview_other_info': self.interview_other_info or '',
+            'interview_remarks': self.interview_remarks or '',
+            'interview_submitted_by': self.interview_submitted_by or '',
+            'interview_submitted_date': self.interview_submitted_date.strftime('%Y-%m-%d %H:%M') if self.interview_submitted_date else '',
             'created_by': self.created_by or '',
             'created_date': self.created_date.strftime('%Y-%m-%d %H:%M') if self.created_date else '',
         }
@@ -1756,6 +1776,33 @@ def _run_startup_db_setup():
             print("✅ HR pay-bill salary/deduction columns ensured")
         except Exception as _hr_mig_err:
             print(f"⚠️  HR pay-bill migration skipped: {_hr_mig_err}")
+
+        # ── Migration: HR vacancy interview-processing fields ────────────────
+        # Additive only so existing department requests remain intact.
+        try:
+            from sqlalchemy import text as _text
+            _vacancy_cols = {
+                'candidate_name': 'VARCHAR(180)',
+                'candidate_position': 'VARCHAR(150)',
+                'interviewer_name': 'VARCHAR(180)',
+                'interview_marks': 'VARCHAR(50)',
+                'interview_type': 'VARCHAR(100)',
+                'selection_status': 'VARCHAR(60)',
+                'interview_other_info': 'TEXT',
+                'interview_remarks': 'TEXT',
+                'interview_submitted_by': 'VARCHAR(100)',
+                'interview_submitted_date': 'TIMESTAMP',
+            }
+            with db.engine.connect() as _conn:
+                for _col, _typ in _vacancy_cols.items():
+                    _conn.execute(_text(
+                        f"ALTER TABLE hr_vacancy_requirements "
+                        f"ADD COLUMN IF NOT EXISTS {_col} {_typ}"
+                    ))
+                _conn.commit()
+            print("✅ HR vacancy interview-processing columns ensured")
+        except Exception as _vacancy_mig_err:
+            print(f"⚠️  HR vacancy migration skipped: {_vacancy_mig_err}")
 
         # ── Migration: library_books column widening (Excel data can be long) ─────
         try:
@@ -31264,6 +31311,9 @@ def hr_list_vacancy_requirements():
         query = HRVacancyRequirement.query
         if department and department.upper() != 'ALL':
             query = query.filter_by(department=department)
+        status_filter = (request.args.get('status') or '').strip()
+        if status_filter and status_filter.upper() != 'ALL':
+            query = query.filter_by(status=status_filter)
         rows = query.order_by(HRVacancyRequirement.id.desc()).all()
         return jsonify({'success': True, 'requirements': [r.to_dict() for r in rows]})
     except Exception as e:
@@ -31359,6 +31409,47 @@ def hr_schedule_vacancy_interview(req_id):
         row.interview_location = (data.get('interview_location') or '').strip()
         row.interview_notes = (data.get('interview_notes') or '').strip()
         row.status = 'interview_scheduled'
+        db.session.commit()
+        return jsonify({'success': True, 'requirement': row.to_dict()})
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+@app.route('/api/hr/vacancy-requirement/<int:req_id>/interview-result', methods=['POST'])
+def hr_submit_vacancy_interview_result(req_id):
+    """Department submits the completed interview/candidate processing form."""
+    try:
+        caller_dept, is_admin = _hr_caller_context()
+        row = HRVacancyRequirement.query.get(req_id)
+        if not row:
+            return jsonify({'success': False, 'error': 'मागणी सापडली नाही'}), 404
+        if not is_admin and (not caller_dept or row.department != caller_dept):
+            return jsonify({'success': False, 'error': 'फक्त स्वतःच्या विभागाची माहिती बदलता येईल'}), 403
+        if row.status not in ('pre_approved', 'interview_scheduled', 'interview_submitted'):
+            return jsonify({'success': False, 'error': 'Central HR pre-approval नंतरच interview processing भरता येईल'}), 400
+        data = request.get_json(silent=True) or {}
+        candidate_name = (data.get('candidate_name') or '').strip()
+        interviewer_name = (data.get('interviewer_name') or '').strip()
+        interview_date = (data.get('interview_date') or row.interview_date or '').strip()
+        interview_location = (data.get('interview_location') or row.interview_location or '').strip()
+        interview_type = (data.get('interview_type') or '').strip()
+        if not candidate_name or not interviewer_name or not interview_date or not interview_location or not interview_type:
+            return jsonify({'success': False, 'error': 'उमेदवाराचे नाव, दिनांक, ठिकाण, interview घेणाऱ्याचे नाव आणि प्रकार आवश्यक आहेत'}), 400
+        row.candidate_name = candidate_name
+        row.candidate_position = (data.get('candidate_position') or row.designation or '').strip()
+        row.interview_date = interview_date
+        row.interview_time = (data.get('interview_time') or row.interview_time or '').strip()
+        row.interview_location = interview_location
+        row.interviewer_name = interviewer_name
+        row.interview_marks = (data.get('interview_marks') or '').strip()
+        row.interview_type = interview_type
+        row.selection_status = (data.get('selection_status') or '').strip()
+        row.interview_other_info = (data.get('interview_other_info') or '').strip()
+        row.interview_remarks = (data.get('interview_remarks') or '').strip()
+        row.interview_submitted_by = 'Central HR' if is_admin else caller_dept
+        row.interview_submitted_date = datetime.utcnow()
+        row.status = 'interview_submitted'
         db.session.commit()
         return jsonify({'success': True, 'requirement': row.to_dict()})
     except Exception as e:
