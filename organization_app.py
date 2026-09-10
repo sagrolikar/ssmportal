@@ -466,6 +466,67 @@ class Employee(db.Model):
             'extra': extra,
         }
 
+class HRVacancyRequirement(db.Model):
+    """Department request for a new employee / vacant position.
+
+    A department creates the request, Central HR pre-approves or rejects it,
+    and the requesting department can add interview scheduling details only
+    after pre-approval.
+    """
+    __tablename__ = 'hr_vacancy_requirements'
+
+    id = db.Column(db.Integer, primary_key=True)
+    department = db.Column(db.String(30), nullable=False, index=True)
+    designation = db.Column(db.String(150), nullable=False)
+    vacancy_count = db.Column(db.Integer, nullable=False, default=1)
+    employment_type = db.Column(db.String(80), default='')
+    qualification = db.Column(db.String(250), default='')
+    experience = db.Column(db.String(150), default='')
+    work_location = db.Column(db.String(150), default='')
+    expected_salary = db.Column(db.String(120), default='')
+    required_by = db.Column(db.String(20), default='')
+    priority = db.Column(db.String(30), default='सामान्य')
+    reason = db.Column(db.Text, default='')
+    remarks = db.Column(db.Text, default='')
+    status = db.Column(db.String(30), nullable=False, default='pending', index=True)
+    central_remarks = db.Column(db.Text, default='')
+    approved_by = db.Column(db.String(100), default='')
+    approved_date = db.Column(db.DateTime)
+    interview_date = db.Column(db.String(20), default='')
+    interview_time = db.Column(db.String(20), default='')
+    interview_location = db.Column(db.String(150), default='')
+    interview_notes = db.Column(db.Text, default='')
+    created_by = db.Column(db.String(100), default='')
+    created_date = db.Column(db.DateTime, default=datetime.utcnow)
+    updated_date = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+    def to_dict(self):
+        return {
+            'id': self.id,
+            'department': self.department,
+            'designation': self.designation or '',
+            'vacancy_count': self.vacancy_count or 1,
+            'employment_type': self.employment_type or '',
+            'qualification': self.qualification or '',
+            'experience': self.experience or '',
+            'work_location': self.work_location or '',
+            'expected_salary': self.expected_salary or '',
+            'required_by': self.required_by or '',
+            'priority': self.priority or 'सामान्य',
+            'reason': self.reason or '',
+            'remarks': self.remarks or '',
+            'status': self.status or 'pending',
+            'central_remarks': self.central_remarks or '',
+            'approved_by': self.approved_by or '',
+            'approved_date': self.approved_date.strftime('%Y-%m-%d %H:%M') if self.approved_date else '',
+            'interview_date': self.interview_date or '',
+            'interview_time': self.interview_time or '',
+            'interview_location': self.interview_location or '',
+            'interview_notes': self.interview_notes or '',
+            'created_by': self.created_by or '',
+            'created_date': self.created_date.strftime('%Y-%m-%d %H:%M') if self.created_date else '',
+        }
+
 class EmployeeAttendance(db.Model):
     """Daily attendance records for employees"""
     __tablename__ = 'hr_employee_attendance'
@@ -31185,6 +31246,121 @@ def hr_approve_employees():
                 approved += 1
         db.session.commit()
         return jsonify({'success': True, 'approved': approved})
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+@app.route('/api/hr/vacancy-requirements', methods=['GET'])
+def hr_list_vacancy_requirements():
+    """List vacancy/new-employee requirements with strict HR department isolation."""
+    try:
+        caller_dept, is_admin = _hr_caller_context()
+        if not is_admin and not caller_dept:
+            return jsonify({'success': False, 'error': 'अधिकृत प्रवेश नाही'}), 403
+        department = (request.args.get('department') or '').strip()
+        if not is_admin:
+            department = caller_dept
+        query = HRVacancyRequirement.query
+        if department and department.upper() != 'ALL':
+            query = query.filter_by(department=department)
+        rows = query.order_by(HRVacancyRequirement.id.desc()).all()
+        return jsonify({'success': True, 'requirements': [r.to_dict() for r in rows]})
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+@app.route('/api/hr/vacancy-requirements', methods=['POST'])
+def hr_create_vacancy_requirement():
+    """Create a department requirement; Central HR must pre-approve it."""
+    try:
+        caller_dept, is_admin = _hr_caller_context()
+        if not is_admin and not caller_dept:
+            return jsonify({'success': False, 'error': 'अधिकृत प्रवेश नाही'}), 403
+        data = request.get_json(silent=True) or {}
+        requested_dept = (data.get('department') or '').strip()
+        department = requested_dept if is_admin else caller_dept
+        designation = (data.get('designation') or '').strip()
+        if not department or not designation:
+            return jsonify({'success': False, 'error': 'विभाग आणि पदनाम आवश्यक आहे'}), 400
+        try:
+            vacancy_count = max(1, int(data.get('vacancy_count') or 1))
+        except Exception:
+            return jsonify({'success': False, 'error': 'आवश्यक कर्मचारी संख्या योग्य द्या'}), 400
+        row = HRVacancyRequirement(
+            department=department,
+            designation=designation,
+            vacancy_count=vacancy_count,
+            employment_type=(data.get('employment_type') or '').strip(),
+            qualification=(data.get('qualification') or '').strip(),
+            experience=(data.get('experience') or '').strip(),
+            work_location=(data.get('work_location') or '').strip(),
+            expected_salary=(data.get('expected_salary') or '').strip(),
+            required_by=(data.get('required_by') or '').strip(),
+            priority=(data.get('priority') or 'सामान्य').strip(),
+            reason=(data.get('reason') or '').strip(),
+            remarks=(data.get('remarks') or '').strip(),
+            status='pre_approved' if is_admin else 'pending',
+            approved_by='Central HR' if is_admin else '',
+            approved_date=datetime.utcnow() if is_admin else None,
+            created_by=(data.get('created_by') or caller_dept or 'Central HR').strip(),
+        )
+        db.session.add(row)
+        db.session.commit()
+        return jsonify({'success': True, 'requirement': row.to_dict()})
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+@app.route('/api/hr/vacancy-requirement/<int:req_id>/approval', methods=['POST'])
+def hr_update_vacancy_approval(req_id):
+    """Central HR pre-approves or rejects a department requirement."""
+    try:
+        _, is_admin = _hr_caller_context()
+        if not is_admin:
+            return jsonify({'success': False, 'error': 'फक्त Central HR मंजुरी देऊ शकते'}), 403
+        row = HRVacancyRequirement.query.get(req_id)
+        if not row:
+            return jsonify({'success': False, 'error': 'मागणी सापडली नाही'}), 404
+        data = request.get_json(silent=True) or {}
+        action = (data.get('action') or '').strip().lower()
+        if action not in ('pre_approve', 'reject'):
+            return jsonify({'success': False, 'error': 'मंजुरीची कृती चुकीची आहे'}), 400
+        row.status = 'pre_approved' if action == 'pre_approve' else 'rejected'
+        row.central_remarks = (data.get('central_remarks') or '').strip()
+        row.approved_by = 'Central HR'
+        row.approved_date = datetime.utcnow()
+        db.session.commit()
+        return jsonify({'success': True, 'requirement': row.to_dict()})
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+@app.route('/api/hr/vacancy-requirement/<int:req_id>/schedule', methods=['POST'])
+def hr_schedule_vacancy_interview(req_id):
+    """Save interview details only for a pre-approved request."""
+    try:
+        caller_dept, is_admin = _hr_caller_context()
+        row = HRVacancyRequirement.query.get(req_id)
+        if not row:
+            return jsonify({'success': False, 'error': 'मागणी सापडली नाही'}), 404
+        if not is_admin and (not caller_dept or row.department != caller_dept):
+            return jsonify({'success': False, 'error': 'फक्त स्वतःच्या विभागाची मागणी बदलता येईल'}), 403
+        if row.status != 'pre_approved':
+            return jsonify({'success': False, 'error': 'Central HR pre-approval नंतरच interview schedule भरता येईल'}), 400
+        data = request.get_json(silent=True) or {}
+        interview_date = (data.get('interview_date') or '').strip()
+        if not interview_date:
+            return jsonify({'success': False, 'error': 'Interview date आवश्यक आहे'}), 400
+        row.interview_date = interview_date
+        row.interview_time = (data.get('interview_time') or '').strip()
+        row.interview_location = (data.get('interview_location') or '').strip()
+        row.interview_notes = (data.get('interview_notes') or '').strip()
+        row.status = 'interview_scheduled'
+        db.session.commit()
+        return jsonify({'success': True, 'requirement': row.to_dict()})
     except Exception as e:
         db.session.rollback()
         return jsonify({'success': False, 'error': str(e)}), 500

@@ -17858,7 +17858,7 @@
                 <li><button class="nav-link" type="button" onclick="hrSwitchPane('hrProfilePane', this)"><i class="fas fa-users"></i><span>कर्मचारी व्यवस्थापन<small>Employee Management</small></span></button></li>
                 <li><button class="nav-link" type="button" onclick="hrSwitchPane('hrAttendancePane', this)"><i class="fas fa-calendar-check"></i><span>हजेरी व्यवस्थापन<small>Attendance Management</small></span></button></li>
                 <li><button class="nav-link" type="button" onclick="hrSwitchPane('hrSalaryPane', this)"><i class="fas fa-money-check-alt"></i><span>पगार व भत्ते<small>Salary &amp; Allowances</small></span></button></li>
-                <li><button class="nav-link" type="button" onclick="hrSwitchPane('hrVacancyPane', this)"><i class="fas fa-user-plus"></i><span>रिक्त पदे<small>Vacant Positions</small></span></button></li>
+                 <li><button class="nav-link" type="button" onclick="hrSwitchPane('hrVacancyPane', this); hrLoadVacancyRequirements();"><i class="fas fa-user-plus"></i><span>रिक्त पदे<small>Vacant Positions</small></span></button></li>
                 <li><button class="nav-link" type="button" onclick="hrSwitchPane('hrDeptEmpPane', this); hrLoadDeptEmpTable();"><i class="fas fa-sitemap"></i><span>विभागनिहाय कर्मचारी<small>Department-wise Employees</small></span></button></li>
                 <li><button class="nav-link" type="button" onclick="hrSwitchPane('hrPaybillMgmtPane', this); hrLoadPaybillMgmt();"><i class="fas fa-file-invoice-dollar"></i><span>पे बिल व्यवस्थापन<small>Pay Bill Management</small></span></button></li>
                 <li><button class="nav-link" type="button" onclick="hrSwitchPane('hrLeavePane', this)"><i class="fas fa-plane-departure"></i><span>रजा व्यवस्थापन<small>Leave Management</small></span></button></li>
@@ -17876,6 +17876,7 @@
                 <li><button class="nav-link active" type="button" onclick="hrSwitchPane('hrProfilePane', this)"><i class="fas fa-users"></i><span>कर्मचारी व्यवस्थापन<small>Employee Management</small></span></button></li>
                 <li><button class="nav-link" type="button" onclick="hrSwitchPane('hrSalaryPane', this)"><i class="fas fa-money-check-alt"></i><span>पगार व भत्ते<small>Salary &amp; Allowances</small></span></button></li>
                 <li><button class="nav-link" type="button" onclick="hrSwitchPane('hrAttendancePane', this)"><i class="fas fa-calendar-check"></i><span>हजेरी व्यवस्थापन<small>Attendance Management</small></span></button></li>
+                 <li><button class="nav-link" type="button" onclick="hrSwitchPane('hrVacancyPane', this); hrLoadVacancyRequirements();"><i class="fas fa-user-plus"></i><span>रिक्त पदे<small>New Employee Requirement</small></span></button></li>
                 <li class="hr-side-sep"></li>
                 <li><button class="nav-link text-danger" type="button" onclick="hrLogout('${rootId}','${mode}')" title="HR मधून बाहेर पडा / Logout"><i class="fas fa-sign-out-alt"></i><span>HR Logout<small>बाहेर पडा</small></span></button></li>
                 `}
@@ -18182,6 +18183,70 @@
                         </div>
                     </div>
                 </div>
+                <!-- VACANCY / NEW EMPLOYEE REQUIREMENT -->
+                <div class="tab-pane fade" id="hrVacancyPane" role="tabpanel">
+                    <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+                        <div>
+                            <h5 class="fw-bold mb-0" style="color:#0d2b4e;"><i class="fas fa-user-plus me-2"></i>रिक्त पदे / New Employee Requirement</h5>
+                            <div class="text-muted small">${isAdmin ? 'Central HR — विभागनिहाय कर्मचारी गरज व pre-approval' : 'तुमच्या विभागातील नवीन कर्मचारी गरज नोंदवा'}</div>
+                        </div>
+                        <button class="btn btn-outline-primary btn-sm" type="button" onclick="hrLoadVacancyRequirements()"><i class="fas fa-sync me-1"></i>रिफ्रेश</button>
+                    </div>
+                    ${isAdmin ? `
+                    <div class="alert alert-info py-2" style="font-size:13px;"><i class="fas fa-info-circle me-1"></i>विभागांकडून आलेल्या मागण्या तपासा. योग्य मागणीला <b>Pre-Approve</b> केल्यानंतरच विभाग interview schedule भरू शकतो.</div>
+                    <div class="d-flex align-items-center gap-2 mb-3 flex-wrap">
+                        <label class="form-label mb-0 fw-bold">विभाग:</label>
+                        <select class="form-select" style="max-width:280px;" id="hrVacancyDeptFilter" onchange="hrLoadVacancyRequirements()">
+                            <option value="ALL">सर्व विभाग</option>${deptOptions('')}
+                        </select>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-striped table-sm align-middle">
+                            <thead class="table-dark"><tr>
+                                <th>विभाग</th><th>पदनाम</th><th>संख्या</th><th>प्रकार</th><th>शैक्षणिक पात्रता</th><th>गरज दिनांक</th><th>प्राधान्य</th><th>स्थिती</th><th>Interview</th><th>कृती</th>
+                            </tr></thead>
+                            <tbody id="hrVacancyAdminBody"><tr><td colspan="10" class="text-center text-muted">लोड होत आहे...</td></tr></tbody>
+                        </table>
+                    </div>
+                    ` : `
+                    <div class="card card-body mb-4" style="border-left:5px solid #667eea;">
+                        <h6 class="fw-bold text-primary mb-3"><i class="fas fa-file-signature me-2"></i>नवीन कर्मचारी गरज फॉर्म / Requirement Form</h6>
+                        <form id="hrVacancyForm" onsubmit="hrSubmitVacancyRequirement(); return false;">
+                            <div class="row">
+                                <div class="col-md-6 mb-3"><label class="form-label fw-semibold">पदनाम / Position *</label><input class="form-control" id="hrVacDesignation" required placeholder="उदा. शिक्षक / लिपिक / शिपाई"></div>
+                                <div class="col-md-3 mb-3"><label class="form-label fw-semibold">आवश्यक संख्या / No. of Posts *</label><input type="number" min="1" max="999" class="form-control" id="hrVacCount" value="1" required></div>
+                                <div class="col-md-3 mb-3"><label class="form-label fw-semibold">प्राधान्य / Priority *</label><select class="form-select" id="hrVacPriority"><option value="तातडीचे">तातडीचे / Urgent</option><option value="उच्च">उच्च / High</option><option value="सामान्य" selected>सामान्य / Normal</option></select></div>
+                                <div class="col-md-4 mb-3"><label class="form-label fw-semibold">नोकरीचा प्रकार / Employment Type</label><select class="form-select" id="hrVacEmployment"><option value="">निवडा / Select</option><option>Full-Time</option><option>Part-Time</option><option>Contract</option><option>Daily Wage</option><option>इतर / Other</option></select></div>
+                                <div class="col-md-4 mb-3"><label class="form-label fw-semibold">शैक्षणिक पात्रता / Qualification</label><input class="form-control" id="hrVacQualification" placeholder="उदा. B.A., D.Ed."></div>
+                                <div class="col-md-4 mb-3"><label class="form-label fw-semibold">अनुभव / Experience</label><input class="form-control" id="hrVacExperience" placeholder="उदा. 2 वर्षे"></div>
+                                <div class="col-md-4 mb-3"><label class="form-label fw-semibold">कामाचे ठिकाण / Work Location</label><input class="form-control" id="hrVacLocation"></div>
+                                <div class="col-md-4 mb-3"><label class="form-label fw-semibold">अपेक्षित पगार / Expected Salary</label><input class="form-control" id="hrVacSalary" placeholder="उदा. ₹20,000 - ₹25,000"></div>
+                                <div class="col-md-4 mb-3"><label class="form-label fw-semibold">कर्मचारी कधीपर्यंत हवा / Required By</label><input type="date" class="form-control" id="hrVacRequiredBy"></div>
+                                <div class="col-md-6 mb-3"><label class="form-label fw-semibold">गरज / कारण / Reason *</label><textarea class="form-control" id="hrVacReason" rows="2" required placeholder="ही कर्मचारी गरज का निर्माण झाली?"></textarea></div>
+                                <div class="col-md-6 mb-3"><label class="form-label fw-semibold">अतिरिक्त शेरा / Remarks</label><textarea class="form-control" id="hrVacRemarks" rows="2"></textarea></div>
+                            </div>
+                            <div class="text-end"><button type="submit" class="btn btn-success"><i class="fas fa-paper-plane me-1"></i>Central HR कडे पाठवा / Submit Requirement</button></div>
+                        </form>
+                    </div>
+                    <div id="hrVacancyScheduleBox" class="card card-body mb-4" style="display:none;border-left:5px solid #11998e;">
+                        <h6 class="fw-bold text-success mb-3"><i class="fas fa-calendar-check me-2"></i>Interview Schedule / मुलाखत वेळापत्रक</h6>
+                        <input type="hidden" id="hrVacScheduleId">
+                        <div class="row">
+                            <div class="col-md-3 mb-3"><label class="form-label fw-semibold">दिनांक *</label><input type="date" class="form-control" id="hrVacInterviewDate" required></div>
+                            <div class="col-md-3 mb-3"><label class="form-label fw-semibold">वेळ</label><input type="time" class="form-control" id="hrVacInterviewTime"></div>
+                            <div class="col-md-3 mb-3"><label class="form-label fw-semibold">ठिकाण</label><input class="form-control" id="hrVacInterviewLocation"></div>
+                            <div class="col-md-3 mb-3"><label class="form-label fw-semibold">नोंद / Notes</label><input class="form-control" id="hrVacInterviewNotes"></div>
+                        </div>
+                        <div class="text-end"><button class="btn btn-secondary btn-sm me-2" type="button" onclick="hrCloseVacancySchedule()">रद्द</button><button class="btn btn-success btn-sm" type="button" onclick="hrSaveVacancySchedule()"><i class="fas fa-save me-1"></i>Schedule जतन करा</button></div>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-striped table-sm align-middle">
+                            <thead class="table-dark"><tr><th>पदनाम</th><th>संख्या</th><th>प्राधान्य</th><th>गरज दिनांक</th><th>स्थिती</th><th>Interview Schedule</th><th>शेरा</th><th>कृती</th></tr></thead>
+                            <tbody id="hrVacancyDeptBody"><tr><td colspan="8" class="text-center text-muted">लोड होत आहे...</td></tr></tbody>
+                        </table>
+                    </div>
+                    `}
+                </div>
                 ${isAdmin ? `<!-- APPROVAL -->
                 <div class="tab-pane fade" id="hrApprovalPane" role="tabpanel">
                     <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
@@ -18276,7 +18341,6 @@
                 </div>` : ''}
                 ${isAdmin ? `
                 <!-- ===== NEW HR MODULES (admin / SANTHA) ===== -->
-                <div class="tab-pane fade" id="hrVacancyPane" role="tabpanel">${hrSoonCard('रिक्त पदे','Vacant Positions','विभागनिहाय रिक्त पदांची नोंद, मंजूर पदे व भरती प्रक्रिया व्यवस्थापन येथे उपलब्ध होईल.','fa-user-plus')}</div>
                 <div class="tab-pane fade" id="hrDeptEmpPane" role="tabpanel">
                     <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
                         <div><h5 class="fw-bold mb-0" style="color:#0d2b4e;"><i class="fas fa-sitemap me-2"></i>विभागनिहाय कर्मचारी</h5><div class="text-muted small">Department-wise Employees</div></div>
@@ -18341,6 +18405,153 @@
             pane.classList.add('show','active');
             if(ul){ ul.querySelectorAll('.nav-link').forEach(b=> b.classList.remove('active')); }
             if(btn){ btn.classList.add('active'); }
+        };
+
+        // ---------- HR: vacant positions / new employee requirements ----------
+        let HR_VACANCY_ROWS = [];
+        function hrVacancyStatusLabel(status){
+            const labels = {
+                pending: ['प्रलंबित / Pending', 'warning'],
+                pre_approved: ['Pre-Approved / पूर्व-मंजूर', 'success'],
+                rejected: ['नामंजूर / Rejected', 'danger'],
+                interview_scheduled: ['Interview Scheduled', 'primary']
+            };
+            const v = labels[status] || [status || 'प्रलंबित', 'secondary'];
+            return `<span class="badge bg-${v[1]}">${v[0]}</span>`;
+        }
+        function hrVacancyInterviewLabel(r){
+            if(!r.interview_date) return '<span class="text-muted">अद्याप नाही</span>';
+            return `<span class="text-success"><i class="fas fa-calendar-check me-1"></i>${esc(r.interview_date)} ${esc(r.interview_time || '')}<br><small>${esc(r.interview_location || '')}</small></span>`;
+        }
+        window.hrLoadVacancyRequirements = function(){
+            const admin = hrEffIsAdmin();
+            const filter = document.getElementById('hrVacancyDeptFilter');
+            const dept = admin ? ((filter && filter.value) || 'ALL') : hrEffDept();
+            const url = '/api/hr/vacancy-requirements?department=' + encodeURIComponent(dept || '');
+            fetch(url).then(r=>r.json()).then(d=>{
+                if(!d.success) throw new Error(d.error || 'लोड करता आले नाही');
+                HR_VACANCY_ROWS = d.requirements || [];
+                if(admin) hrRenderVacancyAdmin(HR_VACANCY_ROWS);
+                else hrRenderVacancyDept(HR_VACANCY_ROWS);
+            }).catch(err=>{
+                const body = document.getElementById(admin ? 'hrVacancyAdminBody' : 'hrVacancyDeptBody');
+                if(body) body.innerHTML = `<tr><td colspan="${admin ? 10 : 8}" class="text-center text-danger">${esc(err.message || 'लोड करता आले नाही')}</td></tr>`;
+            });
+        };
+        function hrRenderVacancyAdmin(rows){
+            const body = document.getElementById('hrVacancyAdminBody');
+            if(!body) return;
+            if(!rows.length){
+                body.innerHTML = '<tr><td colspan="10" class="text-center text-muted">अद्याप कोणतीही कर्मचारी गरज आलेली नाही</td></tr>';
+                return;
+            }
+            body.innerHTML = rows.map(r=>`<tr>
+                <td><span class="badge bg-info">${esc(deptLabel(r.department))}</span></td>
+                <td><strong>${esc(r.designation)}</strong><br><small class="text-muted">${esc(r.reason || '')}</small></td>
+                <td>${esc(r.vacancy_count)}</td>
+                <td>${esc(r.employment_type || '-')}</td>
+                <td>${esc(r.qualification || '-')}<br><small>${esc(r.experience || '')}</small></td>
+                <td>${esc(r.required_by || '-')}</td>
+                <td>${esc(r.priority || '-')}</td>
+                <td>${hrVacancyStatusLabel(r.status)}</td>
+                <td>${hrVacancyInterviewLabel(r)}</td>
+                <td>${r.status === 'pending' ? `<button class="btn btn-success btn-sm me-1 mb-1" onclick="hrApproveVacancy(${r.id},'pre_approve')"><i class="fas fa-check me-1"></i>Pre-Approve</button><button class="btn btn-outline-danger btn-sm mb-1" onclick="hrApproveVacancy(${r.id},'reject')"><i class="fas fa-times me-1"></i>Reject</button>` : `<small class="text-muted">${esc(r.central_remarks || r.approved_by || '')}</small>`}</td>
+            </tr>`).join('');
+        }
+        function hrRenderVacancyDept(rows){
+            const body = document.getElementById('hrVacancyDeptBody');
+            if(!body) return;
+            if(!rows.length){
+                body.innerHTML = '<tr><td colspan="8" class="text-center text-muted">अद्याप कोणतीही मागणी नोंदवलेली नाही</td></tr>';
+                return;
+            }
+            body.innerHTML = rows.map(r=>`<tr>
+                <td><strong>${esc(r.designation)}</strong><br><small>${esc(r.employment_type || '')}</small></td>
+                <td>${esc(r.vacancy_count)}</td>
+                <td>${esc(r.priority || '-')}</td>
+                <td>${esc(r.required_by || '-')}</td>
+                <td>${hrVacancyStatusLabel(r.status)}</td>
+                <td>${hrVacancyInterviewLabel(r)}</td>
+                <td>${esc(r.central_remarks || r.remarks || '-')}</td>
+                <td>${r.status === 'pre_approved' ? `<button class="btn btn-success btn-sm" onclick="hrOpenVacancySchedule(${r.id})"><i class="fas fa-calendar-plus me-1"></i>Schedule</button>` : (r.status === 'interview_scheduled' ? '<span class="text-success small">जतन झाले</span>' : '<span class="text-muted small">Central HR मंजुरी बाकी</span>')}</td>
+            </tr>`).join('');
+        }
+        window.hrSubmitVacancyRequirement = function(){
+            const data = {
+                department: hrEffDept(),
+                designation: (document.getElementById('hrVacDesignation')||{}).value || '',
+                vacancy_count: (document.getElementById('hrVacCount')||{}).value || 1,
+                employment_type: (document.getElementById('hrVacEmployment')||{}).value || '',
+                qualification: (document.getElementById('hrVacQualification')||{}).value || '',
+                experience: (document.getElementById('hrVacExperience')||{}).value || '',
+                work_location: (document.getElementById('hrVacLocation')||{}).value || '',
+                expected_salary: (document.getElementById('hrVacSalary')||{}).value || '',
+                required_by: (document.getElementById('hrVacRequiredBy')||{}).value || '',
+                priority: (document.getElementById('hrVacPriority')||{}).value || 'सामान्य',
+                reason: (document.getElementById('hrVacReason')||{}).value || '',
+                remarks: (document.getElementById('hrVacRemarks')||{}).value || ''
+            };
+            if(!data.designation.trim() || !data.reason.trim()){
+                alert('पदनाम आणि कर्मचारी गरजेचे कारण भरा'); return;
+            }
+            const btn = document.querySelector('#hrVacancyForm button[type="submit"]');
+            if(btn) btn.disabled = true;
+            fetch('/api/hr/vacancy-requirements', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(data)})
+                .then(r=>r.json()).then(d=>{
+                    if(!d.success) throw new Error(d.error || 'मागणी जतन झाली नाही');
+                    alert('✅ कर्मचारी गरज Central HR कडे पाठवली आहे.');
+                    const form = document.getElementById('hrVacancyForm'); if(form) form.reset();
+                    const count = document.getElementById('hrVacCount'); if(count) count.value = 1;
+                    hrLoadVacancyRequirements();
+                }).catch(e=>alert(e.message || 'मागणी पाठवता आली नाही'))
+                .finally(()=>{ if(btn) btn.disabled = false; });
+        };
+        window.hrApproveVacancy = function(id, action){
+            const isReject = action === 'reject';
+            const note = prompt(isReject ? 'नामंजुरीचे कारण / Remarks (ऐच्छिक)' : 'Pre-approval remark (ऐच्छिक)', '') ;
+            if(note === null) return;
+            fetch('/api/hr/vacancy-requirement/'+id+'/approval', {
+                method:'POST', headers:{'Content-Type':'application/json'},
+                body:JSON.stringify({action:action, central_remarks:note})
+            }).then(r=>r.json()).then(d=>{
+                if(!d.success) throw new Error(d.error || 'बदल जतन झाला नाही');
+                hrLoadVacancyRequirements();
+            }).catch(e=>alert(e.message || 'बदल जतन करता आला नाही'));
+        };
+        window.hrOpenVacancySchedule = function(id){
+            const row = HR_VACANCY_ROWS.find(r=>String(r.id)===String(id));
+            const box = document.getElementById('hrVacancyScheduleBox');
+            if(!row || !box) return;
+            document.getElementById('hrVacScheduleId').value = id;
+            document.getElementById('hrVacInterviewDate').value = row.interview_date || '';
+            document.getElementById('hrVacInterviewTime').value = row.interview_time || '';
+            document.getElementById('hrVacInterviewLocation').value = row.interview_location || '';
+            document.getElementById('hrVacInterviewNotes').value = row.interview_notes || '';
+            box.style.display = 'block';
+            box.scrollIntoView({behavior:'smooth', block:'nearest'});
+        };
+        window.hrCloseVacancySchedule = function(){
+            const box = document.getElementById('hrVacancyScheduleBox');
+            if(box) box.style.display = 'none';
+        };
+        window.hrSaveVacancySchedule = function(){
+            const id = document.getElementById('hrVacScheduleId').value;
+            const date = document.getElementById('hrVacInterviewDate').value;
+            if(!date){ alert('Interview date भरा'); return; }
+            fetch('/api/hr/vacancy-requirement/'+id+'/schedule', {
+                method:'POST', headers:{'Content-Type':'application/json'},
+                body:JSON.stringify({
+                    interview_date:date,
+                    interview_time:document.getElementById('hrVacInterviewTime').value,
+                    interview_location:document.getElementById('hrVacInterviewLocation').value,
+                    interview_notes:document.getElementById('hrVacInterviewNotes').value
+                })
+            }).then(r=>r.json()).then(d=>{
+                if(!d.success) throw new Error(d.error || 'Schedule जतन झाला नाही');
+                alert('✅ Interview schedule जतन झाले.');
+                hrCloseVacancySchedule();
+                hrLoadVacancyRequirements();
+            }).catch(e=>alert(e.message || 'Schedule जतन करता आले नाही'));
         };
         // ---------- Central HR: approval workflow (admin only) ----------
         let HR_PENDING = [];
