@@ -18208,10 +18208,18 @@
                     <div class="table-responsive">
                         <table class="table table-striped table-sm align-middle">
                             <thead class="table-dark"><tr>
+                                <th style="width:40px;"><input type="checkbox" id="hrVacancySelectAll" onclick="hrToggleVacancySelectAll(this)" title="सर्व pending मागण्या निवडा"></th>
                                 <th>विभाग</th><th>पदनाम</th><th>संख्या</th><th>प्रकार</th><th>शैक्षणिक पात्रता</th><th>गरज दिनांक</th><th>प्राधान्य</th><th>स्थिती</th><th>Interview</th><th>कृती</th>
                             </tr></thead>
-                            <tbody id="hrVacancyAdminBody"><tr><td colspan="10" class="text-center text-muted">लोड होत आहे...</td></tr></tbody>
+                            <tbody id="hrVacancyAdminBody"><tr><td colspan="11" class="text-center text-muted">लोड होत आहे...</td></tr></tbody>
                         </table>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center mt-2 flex-wrap gap-2">
+                        <span class="small text-muted"><i class="fas fa-info-circle me-1"></i>Checkboxने pending मागण्या निवडा. Pre-Approvalनंतरच विभागाला interview processing करता येईल.</span>
+                        <div class="d-flex gap-2">
+                            <button class="btn btn-success btn-sm" type="button" onclick="hrBulkApproveVacancies('pre_approve')"><i class="fas fa-check-double me-1"></i>निवडलेल्या मागण्या Pre-Approve करा</button>
+                            <button class="btn btn-outline-danger btn-sm" type="button" onclick="hrBulkApproveVacancies('reject')"><i class="fas fa-times me-1"></i>निवडलेल्या मागण्या Reject करा</button>
+                        </div>
                     </div>
                     </div>
                     <div id="hrVacancyProcessingView" style="display:none;">
@@ -18474,12 +18482,35 @@
             fetch(url).then(r=>r.json()).then(d=>{
                 if(!d.success) throw new Error(d.error || 'लोड करता आले नाही');
                 HR_VACANCY_ROWS = d.requirements || [];
+                const selectAll = document.getElementById('hrVacancySelectAll');
+                if(selectAll) selectAll.checked = false;
                 if(admin) hrRenderVacancyAdmin(HR_VACANCY_ROWS);
                 else hrRenderVacancyDept(HR_VACANCY_ROWS);
             }).catch(err=>{
                 const body = document.getElementById(admin ? 'hrVacancyAdminBody' : 'hrVacancyDeptBody');
                 if(body) body.innerHTML = `<tr><td colspan="${admin ? 10 : 8}" class="text-center text-danger">${esc(err.message || 'लोड करता आले नाही')}</td></tr>`;
             });
+        };
+        window.hrToggleVacancySelectAll = function(cb){
+            document.querySelectorAll('.hr-vacancy-check').forEach(box=>{
+                if(!box.disabled) box.checked = cb.checked;
+            });
+        };
+        window.hrBulkApproveVacancies = function(action){
+            const ids = Array.from(document.querySelectorAll('.hr-vacancy-check:checked')).map(box=>parseInt(box.value, 10)).filter(Boolean);
+            if(!ids.length){ alert('Pre-Approvalसाठी किमान एक pending मागणी निवडा'); return; }
+            const isReject = action === 'reject';
+            const note = prompt(isReject ? 'निवडलेल्या मागण्यांसाठी Reject remarks (ऐच्छिक)' : 'निवडलेल्या मागण्यांसाठी Pre-Approval remarks (ऐच्छिक)', '');
+            if(note === null) return;
+            fetch('/api/hr/vacancy-requirements/bulk-approval', {
+                method:'POST',
+                headers:{'Content-Type':'application/json'},
+                body:JSON.stringify({requirement_ids:ids, action:action, central_remarks:note})
+            }).then(r=>r.json()).then(d=>{
+                if(!d.success) throw new Error(d.error || 'मंजुरी जतन झाली नाही');
+                alert((d.updated || ids.length) + ' मागण्या ' + (isReject ? 'Reject' : 'Pre-Approve') + ' केल्या.');
+                hrLoadVacancyRequirements();
+            }).catch(e=>alert(e.message || 'मंजुरी जतन करता आली नाही'));
         };
         window.hrSwitchVacancySection = function(section, btn){
             const req = document.getElementById('hrVacancyRequirementsView');
@@ -18528,10 +18559,11 @@
             const body = document.getElementById('hrVacancyAdminBody');
             if(!body) return;
             if(!rows.length){
-                body.innerHTML = '<tr><td colspan="10" class="text-center text-muted">अद्याप कोणतीही कर्मचारी गरज आलेली नाही</td></tr>';
+                body.innerHTML = '<tr><td colspan="11" class="text-center text-muted">अद्याप कोणतीही कर्मचारी गरज आलेली नाही</td></tr>';
                 return;
             }
             body.innerHTML = rows.map(r=>`<tr>
+                <td>${r.status === 'pending' ? `<input type="checkbox" class="hr-vacancy-check" value="${esc(r.id)}" aria-label="निवडा ${esc(r.designation)}">` : ''}</td>
                 <td><span class="badge bg-info">${esc(deptLabel(r.department))}</span></td>
                 <td><strong>${esc(r.designation)}</strong><br><small class="text-muted">${esc(r.reason || '')}</small></td>
                 <td>${esc(r.vacancy_count)}</td>
@@ -18541,7 +18573,7 @@
                 <td>${esc(r.priority || '-')}</td>
                 <td>${hrVacancyStatusLabel(r.status)}</td>
                 <td>${hrVacancyInterviewLabel(r)}</td>
-                <td>${r.status === 'pending' ? `<button class="btn btn-success btn-sm me-1 mb-1" onclick="hrApproveVacancy(${r.id},'pre_approve')"><i class="fas fa-check me-1"></i>Pre-Approve</button><button class="btn btn-outline-danger btn-sm mb-1" onclick="hrApproveVacancy(${r.id},'reject')"><i class="fas fa-times me-1"></i>Reject</button>` : `<small class="text-muted">${esc(r.central_remarks || r.approved_by || '')}</small>`}</td>
+                <td><small class="text-muted">${esc(r.central_remarks || r.approved_by || (r.status === 'pending' ? 'खालील buttonने कृती निवडा' : ''))}</small></td>
             </tr>`).join('');
         }
         function hrRenderVacancyDept(rows){

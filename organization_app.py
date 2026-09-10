@@ -31388,6 +31388,49 @@ def hr_update_vacancy_approval(req_id):
         return jsonify({'success': False, 'error': str(e)}), 500
 
 
+@app.route('/api/hr/vacancy-requirements/bulk-approval', methods=['POST'])
+def hr_bulk_update_vacancy_approval():
+    """Central HR bulk pre-approval/rejection for checked pending requests."""
+    try:
+        _, is_admin = _hr_caller_context()
+        if not is_admin:
+            return jsonify({'success': False, 'error': 'फक्त Central HR मंजुरी देऊ शकते'}), 403
+        data = request.get_json(silent=True) or {}
+        raw_ids = data.get('requirement_ids') or []
+        action = (data.get('action') or '').strip().lower()
+        if action not in ('pre_approve', 'reject'):
+            return jsonify({'success': False, 'error': 'मंजुरीची कृती चुकीची आहे'}), 400
+        try:
+            req_ids = [int(v) for v in raw_ids]
+        except Exception:
+            return jsonify({'success': False, 'error': 'मागणी निवड योग्य नाही'}), 400
+        if not req_ids:
+            return jsonify({'success': False, 'error': 'किमान एक मागणी निवडा'}), 400
+        rows = HRVacancyRequirement.query.filter(
+            HRVacancyRequirement.id.in_(req_ids),
+            HRVacancyRequirement.status == 'pending'
+        ).all()
+        if not rows:
+            return jsonify({'success': False, 'error': 'निवडलेल्या मागण्यांमध्ये pending record नाही'}), 400
+        remarks = (data.get('central_remarks') or '').strip()
+        new_status = 'pre_approved' if action == 'pre_approve' else 'rejected'
+        for row in rows:
+            row.status = new_status
+            row.central_remarks = remarks
+            row.approved_by = 'Central HR'
+            row.approved_date = datetime.utcnow()
+        db.session.commit()
+        return jsonify({
+            'success': True,
+            'updated': len(rows),
+            'status': new_status,
+            'requirements': [row.to_dict() for row in rows],
+        })
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
 @app.route('/api/hr/vacancy-requirement/<int:req_id>/schedule', methods=['POST'])
 def hr_schedule_vacancy_interview(req_id):
     """Save interview details only for a pre-approved request."""
