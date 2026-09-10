@@ -18488,7 +18488,7 @@
                 else hrRenderVacancyDept(HR_VACANCY_ROWS);
             }).catch(err=>{
                 const body = document.getElementById(admin ? 'hrVacancyAdminBody' : 'hrVacancyDeptBody');
-                if(body) body.innerHTML = `<tr><td colspan="${admin ? 10 : 8}" class="text-center text-danger">${esc(err.message || 'लोड करता आले नाही')}</td></tr>`;
+                if(body) body.innerHTML = `<tr><td colspan="${admin ? 11 : 8}" class="text-center text-danger">${esc(err.message || 'लोड करता आले नाही')}</td></tr>`;
             });
         };
         window.hrToggleVacancySelectAll = function(cb){
