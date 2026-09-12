@@ -222,7 +222,7 @@
             </a>
             <div class="navbar-nav ms-auto">
                 <a class="nav-link" href="/dashboard?dept=SANTHA">
-                    <i class="fas fa-arrow-left"></i> पुरत जा
+                    <i class="fas fa-arrow-left"></i> परत जा
                 </a>
             </div>
         </div>
@@ -246,7 +246,7 @@
                 <button class="purchase-nav-heading" type="button" data-bs-toggle="collapse" data-bs-target="#deptPurchaseMenu">
                     <span><i class="fas fa-building me-2"></i>विभाग</span><i class="fas fa-chevron-down"></i>
                 </button>
-                <div class="collapse show purchase-subnav" id="deptPurchaseMenu">
+                <div class="collapse {{ 'show' if filters.department else '' }} purchase-subnav" id="deptPurchaseMenu">
                     {% for code, count in stats.department_counts|dictsort(by='value', reverse=true) %}
                     <a class="purchase-nav-link {{ 'active' if filters.department == code else '' }}" href="/demand-management?department={{ code|urlencode }}">
                         <span>{{ department_mapping.get(code, code) }}</span><span class="badge bg-secondary">{{ count }}</span>
@@ -285,14 +285,15 @@
                     </a>
                     {% endif %}
                     <a href="/dashboard?dept=SANTHA" class="btn btn-secondary">
-                        <i class="fas fa-arrow-left"></i> पुरत जा
+                        <i class="fas fa-arrow-left"></i> परत जा
                     </a>
                 </div>
             </div>
         </div>
 
         {% if user_department == 'SANTHA' %}
-        <div class="row g-3 mb-4">
+        {% if page == 1 and not filters.department and not filters.status and not filters.priority and not filters.search %}
+        <div class="row g-3 mb-4" id="dashboardInsights">
             <div class="col-6 col-lg-3">
                 <div class="content-card kpi-gauge-card text-center">
                     <div class="kpi-gauge-wrap"><canvas id="totalGauge"></canvas><div class="kpi-gauge-value">{{ stats.total }}</div></div>
@@ -355,6 +356,7 @@
                 </div>
             </div>
         </div>
+        {% endif %}
         {% endif %}
 
         <!-- Filter Section - Only show for SANTHA users -->
@@ -766,6 +768,18 @@
             return new bootstrap.Tooltip(tooltipTriggerEl)
         });
 
+        const dashboardInsights = document.getElementById('dashboardInsights');
+        const isPurchaseDashboardView = function() {
+            return !window.location.search && window.location.hash !== '#allDemands';
+        };
+        function syncPurchaseDashboardView() {
+            if (dashboardInsights) {
+                dashboardInsights.classList.toggle('d-none', !isPurchaseDashboardView());
+            }
+        }
+        syncPurchaseDashboardView();
+        window.addEventListener('hashchange', syncPurchaseDashboardView);
+
         // Server-side filters apply to the complete demand history, not only the
         // 20 rows currently visible in the browser.
         const departmentFilter = document.getElementById('departmentFilter');
@@ -854,8 +868,10 @@
                 .then(data => { if (data && data.success) renderTodayDemandNotice(data, forceShow); })
                 .catch(error => console.error('Purchase demand summary error:', error));
         }
-        refreshTodayDemandNotice(false);
-        setInterval(function(){ refreshTodayDemandNotice(false); }, 60000);
+        if (isPurchaseDashboardView()) {
+            refreshTodayDemandNotice(false);
+            setInterval(function(){ refreshTodayDemandNotice(false); }, 60000);
+        }
         {% endif %}
 
         function submitDemand() {
