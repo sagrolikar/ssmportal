@@ -18450,8 +18450,14 @@
             if(!pane) return;
             const content = pane.parentElement; // the .tab-content wrapper
             if(content){
-                content.querySelectorAll(':scope > .tab-pane').forEach(p=>{ p.classList.remove('show','active'); });
+                content.querySelectorAll(':scope > .tab-pane').forEach(p=>{
+                    p.classList.remove('show','active');
+                    // Older SANTHA tab switching set display:none on every nested
+                    // .tab-pane. Bootstrap classes cannot override that inline style.
+                    p.style.removeProperty('display');
+                });
             }
+            pane.style.removeProperty('display');
             pane.classList.add('show','active');
             if(ul){ ul.querySelectorAll('.nav-link').forEach(b=> b.classList.remove('active')); }
             if(btn){ btn.classList.add('active'); }
@@ -42870,7 +42876,9 @@ Check browser console for detailed logs.`);
             console.log('Switching SANTHA HR tab to:', tabId);
             
             // Hide all HR tabs immediately
-            const allHRTabs = document.querySelectorAll('#hrTabContent .tab-pane');
+            // Only switch the four direct SANTHA HR sub-tabs. Do not hide nested
+            // Central HR dashboard/sidebar panes inside #hrRootAdmin.
+            const allHRTabs = document.querySelectorAll('#hrTabContent > .tab-pane');
             allHRTabs.forEach(tab => {
                 tab.style.display = 'none';
                 tab.classList.remove('show', 'active');
@@ -42898,6 +42906,16 @@ Check browser console for detailed logs.`);
                 const adminRoot = document.getElementById('hrRootAdmin');
                 if (adminRoot && !adminRoot.innerHTML.trim() && typeof hrBuildModule === 'function') {
                     try { hrBuildModule('hrRootAdmin', 'admin'); } catch (e) {}
+                }
+                if (adminRoot && adminRoot.innerHTML.trim()) {
+                    const innerPanes = adminRoot.querySelectorAll('.hr-content-area > .tab-content > .tab-pane');
+                    innerPanes.forEach(function(p){ p.style.removeProperty('display'); });
+                    let activeInner = adminRoot.querySelector('.hr-content-area > .tab-content > .tab-pane.active');
+                    if (!activeInner) {
+                        activeInner = adminRoot.querySelector('#hrDashboardPane');
+                        if (activeInner) activeInner.classList.add('show', 'active');
+                    }
+                    try { loadHrDashboard(); } catch(e) {}
                 }
             }
             

@@ -38,3 +38,11 @@ permission; prefer the bounded CSS fix first and confirm visibility before any J
 
 ## Stacked active panes (template-wide)
 - #education main tab-pane is hard-coded "show active" in simple_org_dashboard.html, so at load it stacks below any dept's own default active pane. Global ssmDedupeActivePanes script (before </body>) keeps only first active direct child per .tab-content, on load + 1.5s interval. Don't add more statically-active main panes.
+
+## Central HR sidebar visible but content blank
+- SANTHA's HR sub-tab switcher must target only direct children of `#hrTabContent`. A descendant selector also catches the nested Central HR sidebar panes and leaves them with inline `display:none`.
+- The Central HR pane switcher must remove stale inline `display` styles before applying `show active`; Bootstrap classes cannot override inline `display:none`.
+
+**Why:** the outer employee-management tab can be opened again after the Central HR module is built. Hiding every descendant pane then leaves the sidebar visible while the dashboard/content area is blank.
+
+**How to apply:** outer tab switchers use `#hrTabContent > .tab-pane`; nested HR pane activation clears inline display on its direct pane siblings and target.
