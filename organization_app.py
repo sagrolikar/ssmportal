@@ -20188,15 +20188,159 @@ def demand_management():
             # Debug: Show all demands with their departments
             for demand in all_demands[:3]:  # Show first 3 for debugging
                 print(f"Demand: {demand['वस्तूचे_नाव']} - Dept: {demand['department_code']}")
-        
+
+        # Read-only dashboard statistics. Existing demand rows and workflow are
+        # deliberately left untouched.
+        from datetime import datetime, timedelta
+        india_today = (datetime.utcnow() + timedelta(hours=5, minutes=30)).date()
+        source_demands = filtered_demands
+        department_counts = {}
+        today_department_counts = {}
+        total_amount = 0.0
+        for row, raw in zip(all_demands, db_demands):
+            if user_dept != 'SANTHA' and row['department_code'] != user_dept:
+                continue
+            department_counts[row['department_code']] = department_counts.get(row['department_code'], 0) + 1
+            total_amount += float(raw.estimated_amount or 0)
+            if raw.created_at:
+                created_india = raw.created_at + timedelta(hours=5, minutes=30)
+                if created_india.date() == india_today:
+                    today_department_counts[row['department_code']] = today_department_counts.get(row['department_code'], 0) + 1
+
+        status_counts = {
+            'pending': sum(1 for d in source_demands if d['status'] == 'pending'),
+            'approved': sum(1 for d in source_demands if d['status'] == 'approved'),
+            'rejected': sum(1 for d in source_demands if d['status'] == 'rejected'),
+        }
+        top_department_code = max(department_counts, key=department_counts.get) if department_counts else None
+        dashboard_stats = {
+            'total': len(source_demands),
+            'pending': status_counts['pending'],
+            'approved': status_counts['approved'],
+            'rejected': status_counts['rejected'],
+            'total_amount': total_amount,
+            'departments': len(department_counts),
+            'department_counts': department_counts,
+            'status_counts': status_counts,
+            'today_total': sum(today_department_counts.values()),
+            'today_department_counts': today_department_counts,
+            'top_department_code': top_department_code,
+            'top_department_count': department_counts.get(top_department_code, 0) if top_department_code else 0,
+        }
+
+        # Server-side filtering and fixed 20-row pages keep the full history safe
+        # while preventing the browser from rendering every demand at once.
+        selected_department = request.args.get('department', '').strip()
+        selected_status = request.args.get('status', '').strip()
+        selected_priority = request.args.get('priority', '').strip()
+        search_text = request.args.get('search', '').strip()
+        if user_dept != 'SANTHA':
+            selected_department = user_dept
+
+        list_demands = source_demands
+        if selected_department:
+            list_demands = [d for d in list_demands if d['department_code'] == selected_department]
+        if selected_status in ('pending', 'approved', 'rejected'):
+            list_demands = [d for d in list_demands if d['status'] == selected_status]
+        if selected_priority in ('high', 'medium', 'low'):
+            list_demands = [d for d in list_demands if d['priority'] == selected_priority]
+        if search_text:
+            needle = search_text.casefold()
+            list_demands = [
+                d for d in list_demands
+                if needle in ' '.join([
+                    str(d.get('वस्तूचे_नाव', '')),
+                    str(d.get('विभागाचे_नाव', '')),
+                    str(d.get('कशासाठी_लागणार_आहे', '')),
+                    str(d.get('requested_by', '')),
+                ]).casefold()
+            ]
+
+        per_page = 20
+        try:
+            page = max(1, int(request.args.get('page', 1)))
+        except (TypeError, ValueError):
+            page = 1
+        total_filtered = len(list_demands)
+        total_pages = max(1, (total_filtered + per_page - 1) // per_page)
+        page = min(page, total_pages)
+        start = (page - 1) * per_page
+        paginated_demands = list_demands[start:start + per_page]
+
         return render_template('demand_management.html', 
-                             demands=filtered_demands, 
-                             stats=None,  # No stats display as requested
+                             demands=paginated_demands,
+                             stats=dashboard_stats,
+                             department_mapping=department_mapping,
+                             page=page,
+                             per_page=per_page,
+                             total_filtered=total_filtered,
+                             total_pages=total_pages,
+                             filters={
+                                 'department': selected_department,
+                                 'status': selected_status,
+                                 'priority': selected_priority,
+                                 'search': search_text,
+                             },
                              user_department=user_dept)
         
     except Exception as e:
         print(f"Error in demand management: {e}")
-        return render_template('demand_management.html', demands=[], stats=None, user_department='SANTHA')
+        return render_template(
+            'demand_management.html', demands=[], stats={
+                'total': 0, 'pending': 0, 'approved': 0, 'rejected': 0,
+                'total_amount': 0, 'departments': 0, 'department_counts': {},
+                'status_counts': {}, 'today_total': 0, 'today_department_counts': {},
+                'top_department_code': None, 'top_department_count': 0,
+            }, department_mapping={}, page=1, per_page=20, total_filtered=0,
+            total_pages=1, filters={'department': '', 'status': '', 'priority': '', 'search': ''},
+            user_department='SANTHA'
+        )
+
+
+@app.route('/api/demand-dashboard-summary')
+def demand_dashboard_summary():
+    """Read-only summary used by the SANTHA purchase dashboard notification."""
+    if not session.get('logged_in_department'):
+        return jsonify({'success': False, 'message': 'कृपया आधी विभागात Login करा'}), 401
+
+    user_dept = session.get('logged_in_department')
+    if user_dept != 'SANTHA':
+        return jsonify({'success': False, 'message': 'फक्त संस्था खरेदी समितीस परवानगी आहे'}), 403
+
+    try:
+        from sqlalchemy import text
+        from datetime import datetime, timedelta
+        india_now = datetime.utcnow() + timedelta(hours=5, minutes=30)
+        rows = db.session.execute(
+            text("""
+                SELECT id, department, created_at
+                FROM demand_requests
+                WHERE created_at >= :cutoff
+                ORDER BY id DESC
+            """),
+            {'cutoff': datetime.utcnow() - timedelta(days=2)}
+        ).mappings().all()
+        by_department = {}
+        latest_id = 0
+        for row in rows:
+            if not row['created_at']:
+                continue
+            created_india = row['created_at'] + timedelta(hours=5, minutes=30)
+            if created_india.date() != india_now.date():
+                continue
+            code = str(row['department'])
+            by_department[code] = by_department.get(code, 0) + 1
+            latest_id = max(latest_id, int(row['id'] or 0))
+        return jsonify({
+            'success': True,
+            'today_total': sum(by_department.values()),
+            'by_department': by_department,
+            'latest_id': latest_id,
+            'date_key': india_now.strftime('%Y-%m-%d'),
+        })
+    except Exception as e:
+        print(f"Error loading demand dashboard summary: {e}")
+        return jsonify({'success': False, 'message': 'मागणी सारांश लोड झाला नाही'}), 500
 
 @app.route('/api/demand/<int:demand_id>/status', methods=['POST'])
 def update_demand_status(demand_id):
@@ -20271,10 +20415,23 @@ def delete_demand_api(demand_id):
         if not session.get('logged_in_department'):
             return jsonify({'success': False, 'message': 'कृपया आधी विभागात Login करा'})
         
-        # Delete demand from database
+        user_dept = session.get('logged_in_department')
+
+        # SANTHA may remove any demand; a department may remove only its own.
         from sqlalchemy import text
-        query = text("DELETE FROM demand_requests WHERE id = :id")
-        db.session.execute(query, {'id': demand_id})
+        query = text("""
+            DELETE FROM demand_requests
+            WHERE id = :id
+              AND (:is_santha = 1 OR department = :department)
+        """)
+        result = db.session.execute(query, {
+            'id': demand_id,
+            'is_santha': 1 if user_dept == 'SANTHA' else 0,
+            'department': user_dept,
+        })
+        if result.rowcount == 0:
+            db.session.rollback()
+            return jsonify({'success': False, 'message': 'मागणी उपलब्ध नाही किंवा परवानगी नाही'}), 403
         db.session.commit()
         
         return jsonify({'success': True, 'message': 'मागणी काढून टाकली गेली!'})
@@ -24148,9 +24305,13 @@ def submit_department_demand():
     """Submit demand from department to SANTHA purchase committee"""
     try:
         from datetime import datetime, date
+
+        user_dept = session.get('logged_in_department') or session.get('user_department')
+        if not user_dept:
+            return jsonify({'success': False, 'message': 'कृपया आधी विभागात Login करा'}), 401
         
         # Get JSON data from request
-        data = request.get_json()
+        data = request.get_json(silent=True) or {}
         print(f"DEBUG: Demand submission data received: {data}")
         print(f"DEBUG: Session data: logged_in_department={session.get('logged_in_department')}, user_department={session.get('user_department')}")
         
@@ -24164,13 +24325,13 @@ def submit_department_demand():
             'प्रशासन विभाग': 'ADMIN'
         }
         
-        # Get department from session or data
-        user_dept = session.get('logged_in_department') or session.get('user_department') 
-        
-        # Handle hostel demands - use hostel name directly if dept_code is SANTHA_HOSTEL
-        if data.get('dept_code') == 'SANTHA_HOSTEL':
+        # Non-SANTHA users can create demands only for their authenticated
+        # department. SANTHA's internal modules may use their validated sub-code.
+        if user_dept != 'SANTHA':
+            dept_code = user_dept
+        elif data.get('dept_code') == 'SANTHA_HOSTEL':
             # Store hostel name directly (e.g., "ANAND BALGRAM HOSTEL (वस्तीगृह)")
-            dept_code = data.get('dept_name', 'SANTHA_HOSTEL')
+            dept_code = (data.get('dept_name') or 'SANTHA_HOSTEL').strip()[:120]
         elif data.get('dept_code') == 'CONSTRUCTION':
             # Construction is an internal SANTHA department. Keep its
             # requests separate so the purchase committee can filter and
@@ -24182,7 +24343,7 @@ def submit_department_demand():
         elif data.get('dept_code') == 'ENV':
             # पर्यावरण व ग्रामीण विकास: store the chosen project department name
             # directly so the purchase committee sees exactly which project it is for.
-            dept_code = data.get('dept_name') or 'ENV'
+            dept_code = (data.get('dept_name') or 'ENV').strip()[:120]
         else:
             dept_code = dept_name_to_code.get(data.get('dept_name'), user_dept)
         
@@ -24206,7 +24367,7 @@ def submit_department_demand():
             description=data.get('usage_info', ''),
             priority=data.get('priority', 'medium').lower(),
             required_date=required_date,
-            requested_by=data.get('requester'),
+            requested_by=(data.get('requester') or user_dept)[:120],
             status='pending'
         )
         
@@ -24247,8 +24408,12 @@ def submit_department_demand():
         }), 500
 
 @app.route('/api/demand-details/<int:demand_id>')
+@app.route('/api/demand/<int:demand_id>/details')
 def get_demand_details(demand_id):
     """Get detailed information about a specific demand including QC fields"""
+    user_dept = session.get('logged_in_department')
+    if not user_dept:
+        return jsonify({'success': False, 'message': 'कृपया आधी विभागात Login करा'}), 401
     try:
         from sqlalchemy import text
         
@@ -24267,6 +24432,8 @@ def get_demand_details(demand_id):
         
         if not row:
             return jsonify({'success': False, 'message': 'Demand not found'}), 404
+        if user_dept != 'SANTHA' and row[3] != user_dept:
+            return jsonify({'success': False, 'message': 'या मागणीसाठी परवानगी नाही'}), 403
         
         # Convert row to dictionary
         demand_data = {
@@ -24314,6 +24481,70 @@ def get_demand_details(demand_id):
             'success': False,
             'message': f'मागणी तपशील मिळवण्यात त्रुटी: {str(e)}'
         }), 500
+
+
+@app.route('/api/update-demand-tracking', methods=['POST'])
+def update_demand_tracking():
+    """Save purchase tracking details; only the SANTHA purchase team may update."""
+    user_dept = session.get('logged_in_department')
+    if not user_dept:
+        return jsonify({'success': False, 'error': 'कृपया आधी विभागात Login करा'}), 401
+    if user_dept != 'SANTHA':
+        return jsonify({'success': False, 'error': 'फक्त संस्था खरेदी समितीस परवानगी आहे'}), 403
+
+    data = request.get_json(silent=True) or {}
+    try:
+        demand_id = int(data.get('demand_id'))
+    except (TypeError, ValueError):
+        return jsonify({'success': False, 'error': 'अवैध मागणी क्रमांक'}), 400
+
+    purchase_decision = data.get('purchase_decision') or 'pending'
+    delivery_status = data.get('delivery_status') or 'pending'
+    if purchase_decision not in ('pending', 'approved', 'rejected', 'ordered'):
+        return jsonify({'success': False, 'error': 'अवैध खरेदी स्थिती'}), 400
+    if delivery_status not in ('pending', 'shipped', 'delivered', 'cancelled'):
+        return jsonify({'success': False, 'error': 'अवैध डिलिव्हरी स्थिती'}), 400
+
+    try:
+        from sqlalchemy import text
+        result = db.session.execute(text("""
+            UPDATE demand_requests
+            SET purchase_decision = :purchase_decision,
+                rejection_reason = :rejection_reason,
+                approval_date = :approval_date,
+                approved_by = :approved_by,
+                selected_supplier = :selected_supplier,
+                supplier_contact = :supplier_contact,
+                quoted_amount = :quoted_amount,
+                expected_delivery_date = :expected_delivery_date,
+                delivery_status = :delivery_status,
+                po_number = :po_number,
+                tracking_notes = :tracking_notes,
+                updated_at = CURRENT_TIMESTAMP
+            WHERE id = :demand_id
+        """), {
+            'demand_id': demand_id,
+            'purchase_decision': purchase_decision,
+            'rejection_reason': (data.get('rejection_reason') or '').strip(),
+            'approval_date': data.get('approval_date') or None,
+            'approved_by': (data.get('approved_by') or '').strip(),
+            'selected_supplier': (data.get('selected_supplier') or '').strip(),
+            'supplier_contact': (data.get('supplier_contact') or '').strip(),
+            'quoted_amount': data.get('quoted_amount') or None,
+            'expected_delivery_date': data.get('expected_delivery_date') or None,
+            'delivery_status': delivery_status,
+            'po_number': (data.get('po_number') or '').strip(),
+            'tracking_notes': (data.get('tracking_notes') or '').strip(),
+        })
+        if result.rowcount == 0:
+            db.session.rollback()
+            return jsonify({'success': False, 'error': 'मागणी उपलब्ध नाही'}), 404
+        db.session.commit()
+        return jsonify({'success': True})
+    except Exception as e:
+        db.session.rollback()
+        print(f"Error updating demand tracking: {e}")
+        return jsonify({'success': False, 'error': 'ट्रॅकिंग तपशील सेव्ह झाला नाही'}), 500
 
 @app.route('/download/qc-document/<int:demand_id>')
 def download_qc_document(demand_id):
@@ -24446,7 +24677,12 @@ def export_demands_excel():
                 if col == 4:  # Amount column
                     worksheet.write(row, col, value, currency_format)
                 else:
-                    worksheet.write(row, col, value, data_format)
+                    # Demand text is user-entered. Always write it as a string and
+                    # neutralize spreadsheet formula prefixes.
+                    safe_value = '' if value is None else str(value)
+                    if safe_value.startswith(('=', '+', '-', '@')):
+                        safe_value = "'" + safe_value
+                    worksheet.write_string(row, col, safe_value, data_format)
         
         # Auto-adjust column widths (with QC columns, without link)
         worksheet.set_column('A:A', 8)  # Serial

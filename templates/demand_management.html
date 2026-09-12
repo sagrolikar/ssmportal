@@ -107,6 +107,109 @@
             background: #dc3545;
             color: white;
         }
+        .purchase-shell {
+            display: grid;
+            grid-template-columns: 260px minmax(0, 1fr);
+            gap: 20px;
+            align-items: start;
+        }
+        .purchase-sidebar {
+            position: sticky;
+            top: 18px;
+            padding: 14px;
+            border-radius: 18px;
+            background: linear-gradient(180deg, #0d2b4e 0%, #13497f 100%);
+            box-shadow: 0 12px 32px rgba(13, 43, 78, .24);
+            max-height: calc(100vh - 36px);
+            overflow-y: auto;
+        }
+        .purchase-sidebar-title {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            padding: 8px 10px 14px;
+            color: white;
+            border-bottom: 1px solid rgba(255,255,255,.14);
+            margin-bottom: 10px;
+        }
+        .purchase-sidebar-title i { font-size: 24px; color: #ffb55f; }
+        .purchase-sidebar-title small { display: block; color: #bcd0e5; font-size: 11px; }
+        .purchase-nav-link, .purchase-nav-heading {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            width: 100%;
+            color: #dbe7f5;
+            text-decoration: none;
+            border: 0;
+            background: transparent;
+            border-radius: 10px;
+            padding: 10px 12px;
+            font-size: 14px;
+            text-align: left;
+        }
+        .purchase-nav-link:hover, .purchase-nav-link.active {
+            color: #fff;
+            background: linear-gradient(135deg, #ff9933, #ff7f1a);
+        }
+        .purchase-nav-heading {
+            justify-content: space-between;
+            color: #fff;
+            font-weight: 700;
+            margin-top: 5px;
+        }
+        .purchase-subnav { padding: 2px 0 5px 12px; }
+        .purchase-subnav .purchase-nav-link { padding: 7px 10px; font-size: 12px; }
+        .purchase-subnav .badge { margin-left: auto; }
+        .purchase-main { min-width: 0; }
+        .purchase-shell-single { grid-template-columns: minmax(0, 1fr); }
+        .purchase-hero {
+            color: white;
+            overflow: hidden;
+            position: relative;
+            background: linear-gradient(120deg, #0d2b4e 0%, #176c72 58%, #138808 100%);
+        }
+        .purchase-hero::after {
+            content: '';
+            position: absolute;
+            width: 220px;
+            height: 220px;
+            border-radius: 50%;
+            right: -65px;
+            top: -95px;
+            background: rgba(255,255,255,.10);
+        }
+        .purchase-hero .text-muted { color: rgba(255,255,255,.72) !important; }
+        .kpi-gauge-card { height: 100%; padding: 16px; }
+        .kpi-gauge-wrap { position: relative; width: 126px; height: 82px; margin: 0 auto; }
+        .kpi-gauge-wrap canvas { width: 126px !important; height: 82px !important; }
+        .kpi-gauge-value {
+            position: absolute;
+            left: 0;
+            right: 0;
+            bottom: 1px;
+            text-align: center;
+            font-size: 24px;
+            font-weight: 800;
+            color: #0d2b4e;
+        }
+        .kpi-label { color: #52616f; font-size: 13px; font-weight: 700; }
+        .today-alert-card {
+            border-left: 5px solid #ff9933;
+            background: linear-gradient(135deg, #fff7ed, #fff);
+        }
+        .department-bars .progress { height: 9px; background: #eaf0f5; }
+        .demand-pager .page-link { color: #13497f; border-radius: 8px; margin: 0 2px; }
+        .demand-pager .page-item.active .page-link { background: #13497f; border-color: #13497f; }
+        @media (max-width: 991px) {
+            .purchase-shell { grid-template-columns: 1fr; }
+            .purchase-sidebar { position: static; max-height: none; }
+            .purchase-subnav { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        }
+        @media (max-width: 575px) {
+            .purchase-subnav { grid-template-columns: 1fr; }
+            .purchase-main .content-card { border-radius: 12px; }
+        }
     </style>
 </head>
 <body>
@@ -125,13 +228,48 @@
         </div>
     </nav>
 
-    <div class="container mt-4">
+    <div class="container-fluid px-3 px-xl-4 my-4">
+        <div class="purchase-shell {{ 'purchase-shell-single' if user_department != 'SANTHA' else '' }}">
+            {% if user_department == 'SANTHA' %}
+            <aside class="purchase-sidebar">
+                <div class="purchase-sidebar-title">
+                    <i class="fas fa-cart-shopping"></i>
+                    <div><strong>खरेदी विभाग</strong><small>Purchase Management</small></div>
+                </div>
+                <a class="purchase-nav-link {{ 'active' if not filters.department and not filters.status and not filters.priority and not filters.search else '' }}" href="/demand-management">
+                    <i class="fas fa-gauge-high"></i> डॅशबोर्ड
+                </a>
+                <a class="purchase-nav-link" href="/demand-management#allDemands">
+                    <i class="fas fa-list-check"></i> सर्व मागण्या
+                    <span class="badge bg-light text-dark ms-auto">{{ stats.total }}</span>
+                </a>
+                <button class="purchase-nav-heading" type="button" data-bs-toggle="collapse" data-bs-target="#deptPurchaseMenu">
+                    <span><i class="fas fa-building me-2"></i>विभाग</span><i class="fas fa-chevron-down"></i>
+                </button>
+                <div class="collapse show purchase-subnav" id="deptPurchaseMenu">
+                    {% for code, count in stats.department_counts|dictsort(by='value', reverse=true) %}
+                    <a class="purchase-nav-link {{ 'active' if filters.department == code else '' }}" href="/demand-management?department={{ code|urlencode }}">
+                        <span>{{ department_mapping.get(code, code) }}</span><span class="badge bg-secondary">{{ count }}</span>
+                    </a>
+                    {% endfor %}
+                </div>
+                <button class="purchase-nav-heading" type="button" data-bs-toggle="collapse" data-bs-target="#statusPurchaseMenu">
+                    <span><i class="fas fa-chart-pie me-2"></i>सर्व स्थिती</span><i class="fas fa-chevron-down"></i>
+                </button>
+                <div class="collapse show purchase-subnav" id="statusPurchaseMenu">
+                    <a class="purchase-nav-link {{ 'active' if filters.status == 'pending' else '' }}" href="/demand-management?status=pending"><i class="fas fa-clock"></i>प्रलंबित<span class="badge bg-warning text-dark">{{ stats.pending }}</span></a>
+                    <a class="purchase-nav-link {{ 'active' if filters.status == 'approved' else '' }}" href="/demand-management?status=approved"><i class="fas fa-circle-check"></i>मंजूर<span class="badge bg-success">{{ stats.approved }}</span></a>
+                    <a class="purchase-nav-link {{ 'active' if filters.status == 'rejected' else '' }}" href="/demand-management?status=rejected"><i class="fas fa-circle-xmark"></i>नाकारलेल्या<span class="badge bg-danger">{{ stats.rejected }}</span></a>
+                </div>
+            </aside>
+            {% endif %}
+            <main class="purchase-main">
         <!-- Header -->
-        <div class="content-card p-4 mb-4">
+        <div class="content-card purchase-hero p-4 mb-4">
             <div class="row align-items-center">
                 <div class="col-md-8">
                     <h2>
-                        <i class="fas fa-clipboard-list text-primary"></i>
+                        <i class="fas fa-cart-flatbed me-2"></i>
                         मागणी व्यवस्थापन प्रणाली
                     </h2>
                     {% if user_department == 'SANTHA' %}
@@ -153,35 +291,67 @@
             </div>
         </div>
 
-        <!-- Only show stats for SANTHA users or admin -->
-        {% if stats %}
-        <div class="row mb-4">
-            <div class="col-md-3">
-                <div class="content-card p-3 text-center" style="background: linear-gradient(135deg, #FFF3CD, #F8D7DA); border-left: 4px solid #ffc107;">
-                    <i class="fas fa-hourglass-half text-warning fa-2x mb-2"></i>
-                    <h4 class="text-warning">{{ stats.pending }}</h4>
-                    <small class="text-muted">प्रलंबित मागणी</small>
+        {% if user_department == 'SANTHA' %}
+        <div class="row g-3 mb-4">
+            <div class="col-6 col-lg-3">
+                <div class="content-card kpi-gauge-card text-center">
+                    <div class="kpi-gauge-wrap"><canvas id="totalGauge"></canvas><div class="kpi-gauge-value">{{ stats.total }}</div></div>
+                    <div class="kpi-label">एकूण मागण्या</div>
                 </div>
             </div>
-            <div class="col-md-3">
-                <div class="content-card p-3 text-center" style="background: linear-gradient(135deg, #D4EDDA, #C3E6CB); border-left: 4px solid #28a745;">
-                    <i class="fas fa-check-circle text-success fa-2x mb-2"></i>
-                    <h4 class="text-success">{{ stats.approved }}</h4>
-                    <small class="text-muted">मंजूर मागणी</small>
+            <div class="col-6 col-lg-3">
+                <div class="content-card kpi-gauge-card text-center">
+                    <div class="kpi-gauge-wrap"><canvas id="pendingGauge"></canvas><div class="kpi-gauge-value">{{ stats.pending }}</div></div>
+                    <div class="kpi-label">प्रलंबित मागण्या</div>
                 </div>
             </div>
-            <div class="col-md-3">
-                <div class="content-card p-3 text-center" style="background: linear-gradient(135deg, #CCE5FF, #B3D9FF); border-left: 4px solid #007bff;">
-                    <i class="fas fa-rupee-sign text-primary fa-2x mb-2"></i>
-                    <h4 class="text-primary">₹{{ "{:,.0f}".format(stats.total_amount) }}</h4>
-                    <small class="text-muted">एकूण रक्कम</small>
+            <div class="col-6 col-lg-3">
+                <div class="content-card kpi-gauge-card text-center">
+                    <div class="kpi-gauge-wrap"><canvas id="approvedGauge"></canvas><div class="kpi-gauge-value">{{ stats.approved }}</div></div>
+                    <div class="kpi-label">मंजूर मागण्या</div>
                 </div>
             </div>
-            <div class="col-md-3">
-                <div class="content-card p-3 text-center" style="background: linear-gradient(135deg, #E2E3E5, #D6D8DB); border-left: 4px solid #6c757d;">
-                    <i class="fas fa-building text-info fa-2x mb-2"></i>
-                    <h4 class="text-info">{{ stats.departments }}</h4>
-                    <small class="text-muted">सक्रिय विभाग</small>
+            <div class="col-6 col-lg-3">
+                <div class="content-card kpi-gauge-card text-center">
+                    <div class="kpi-gauge-wrap"><canvas id="todayGauge"></canvas><div class="kpi-gauge-value">{{ stats.today_total }}</div></div>
+                    <div class="kpi-label">आजच्या मागण्या</div>
+                </div>
+            </div>
+        </div>
+        <div class="row g-3 mb-4">
+            <div class="col-lg-5">
+                <div class="content-card today-alert-card p-4 h-100">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                            <div class="text-muted small fw-bold">आजचा नवीन मागणी आढावा</div>
+                            <h3 class="mb-1"><span id="todayDemandTotal">{{ stats.today_total }}</span> मागण्या</h3>
+                            <div class="text-muted" id="todayDemandSummary">
+                                {% if stats.today_department_counts %}
+                                    {% for code, count in stats.today_department_counts|dictsort(by='value', reverse=true) %}
+                                    <span class="badge bg-light text-dark border me-1 mb-1">{{ department_mapping.get(code, code) }}: {{ count }}</span>
+                                    {% endfor %}
+                                {% else %}आज अद्याप नवीन मागणी नाही{% endif %}
+                            </div>
+                        </div>
+                        <span class="rounded-circle bg-warning-subtle text-warning p-3"><i class="fas fa-bell fa-lg"></i></span>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-7">
+                <div class="content-card p-4 h-100">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h6 class="mb-0"><i class="fas fa-ranking-star text-primary me-2"></i>सर्वाधिक मागणी असलेले विभाग</h6>
+                        {% if stats.top_department_code %}<span class="badge bg-success">{{ department_mapping.get(stats.top_department_code, stats.top_department_code) }} — {{ stats.top_department_count }}</span>{% endif %}
+                    </div>
+                    <div class="department-bars">
+                        {% set max_dept_count = stats.top_department_count if stats.top_department_count else 1 %}
+                        {% for code, count in stats.department_counts|dictsort(by='value', reverse=true) %}
+                        <div class="mb-2">
+                            <div class="d-flex justify-content-between small mb-1"><span>{{ department_mapping.get(code, code) }}</span><strong>{{ count }}</strong></div>
+                            <div class="progress"><div class="progress-bar bg-success" style="width: {{ (count * 100 / max_dept_count)|round(1) }}%"></div></div>
+                        </div>
+                        {% endfor %}
+                    </div>
                 </div>
             </div>
         </div>
@@ -194,46 +364,41 @@
                 <div class="col-md-3">
                     <select class="form-select" id="departmentFilter">
                         <option value="">सर्व विभाग</option>
-                        <option value="SCSHS">श्री छत्रपति शिवाजी हायस्कूल</option>
-                        <option value="SCSSV">राजश्री श्री छत्रपति शाहू सैनिक विद्यालय</option>
-                        <option value="JBS">श्री छत्रपति शिवाजी जुनियर बेसिक स्कूल</option>
-                        <option value="SANTHA">संस्कृती संवर्धन मंडळ - संथा</option>
-                        <option value="MES">मिलिनियम स्कूल</option>
-                        <option value="HEALTH">आरोग्य विभाग - संजीवनी आरोग्य मंदिर</option>
-                        <option value="ADMIN">प्रशासन विभाग</option>
-                        <option value="CONSTRUCTION">बांधकाम विभाग</option>
+                        {% for code, name in department_mapping.items() %}
+                        <option value="{{ code }}" {{ 'selected' if filters.department == code else '' }}>{{ name }}</option>
+                        {% endfor %}
                     </select>
                 </div>
                 <div class="col-md-3">
                     <select class="form-select" id="statusFilter">
                         <option value="">सर्व स्थिती</option>
-                        <option value="pending">प्रलंबित</option>
-                        <option value="approved">मंजूर</option>
-                        <option value="rejected">नाकारली</option>
+                        <option value="pending" {{ 'selected' if filters.status == 'pending' else '' }}>प्रलंबित</option>
+                        <option value="approved" {{ 'selected' if filters.status == 'approved' else '' }}>मंजूर</option>
+                        <option value="rejected" {{ 'selected' if filters.status == 'rejected' else '' }}>नाकारली</option>
                     </select>
                 </div>
                 <div class="col-md-3">
                     <select class="form-select" id="priorityFilter">
                         <option value="">सर्व प्राधान्यता</option>
-                        <option value="high">उच्च</option>
-                        <option value="medium">मध्यम</option>
-                        <option value="low">कम</option>
+                        <option value="high" {{ 'selected' if filters.priority == 'high' else '' }}>उच्च</option>
+                        <option value="medium" {{ 'selected' if filters.priority == 'medium' else '' }}>मध्यम</option>
+                        <option value="low" {{ 'selected' if filters.priority == 'low' else '' }}>कम</option>
                     </select>
                 </div>
                 <div class="col-md-3">
-                    <input type="text" class="form-control" id="searchBox" placeholder="वस्तू शोधा...">
+                    <input type="text" class="form-control" id="searchBox" value="{{ filters.search }}" placeholder="वस्तू शोधा...">
                 </div>
             </div>
         </div>
         {% endif %}
 
         <!-- Demands List -->
-        <div class="content-card p-4">
+        <div class="content-card p-4" id="allDemands">
             <div class="d-flex justify-content-between align-items-center mb-3">
                 <h5 class="mb-0">
                     <i class="fas fa-calendar-alt text-success"></i> तुमच्या विभागाकडून पाठवलेल्या मागण्या (दिनांकवार)
                 </h5>
-                <small class="text-muted">एकूण: {{ demands|length if demands else 0 }} मागण्या</small>
+                <small class="text-muted">एकूण: {{ total_filtered }} मागण्या · पान {{ page }}/{{ total_pages }}</small>
             </div>
             
             <div id="demandsContainer">
@@ -420,6 +585,40 @@
                 </div>
                 {% endif %}
             </div>
+            {% if total_pages > 1 %}
+            <nav class="demand-pager mt-4" aria-label="मागणी यादी पाने">
+                <ul class="pagination justify-content-center flex-wrap mb-0">
+                    <li class="page-item {{ 'disabled' if page <= 1 else '' }}">
+                        <a class="page-link" href="?page={{ page - 1 }}&department={{ filters.department|urlencode }}&status={{ filters.status|urlencode }}&priority={{ filters.priority|urlencode }}&search={{ filters.search|urlencode }}#allDemands">मागील</a>
+                    </li>
+                    {% set page_start = [1, page - 2]|max %}
+                    {% set page_end = [total_pages, page + 2]|min %}
+                    {% for page_number in range(page_start, page_end + 1) %}
+                    <li class="page-item {{ 'active' if page_number == page else '' }}">
+                        <a class="page-link" href="?page={{ page_number }}&department={{ filters.department|urlencode }}&status={{ filters.status|urlencode }}&priority={{ filters.priority|urlencode }}&search={{ filters.search|urlencode }}#allDemands">{{ page_number }}</a>
+                    </li>
+                    {% endfor %}
+                    <li class="page-item {{ 'disabled' if page >= total_pages else '' }}">
+                        <a class="page-link" href="?page={{ page + 1 }}&department={{ filters.department|urlencode }}&status={{ filters.status|urlencode }}&priority={{ filters.priority|urlencode }}&search={{ filters.search|urlencode }}#allDemands">पुढील</a>
+                    </li>
+                </ul>
+                <div class="text-center text-muted small mt-2">प्रत्येक पानावर जास्तीत जास्त {{ per_page }} मागण्या</div>
+            </nav>
+            {% endif %}
+        </div>
+            </main>
+        </div>
+    </div>
+
+    <div class="toast-container position-fixed top-0 end-0 p-3" style="z-index:1090;">
+        <div id="newDemandToast" class="toast border-0 shadow-lg" role="alert" aria-live="assertive" aria-atomic="true">
+            <div class="toast-header text-white" style="background:linear-gradient(135deg,#ff9933,#138808);">
+                <i class="fas fa-bell me-2"></i>
+                <strong class="me-auto">नवीन मागणी सूचना</strong>
+                <small>आज</small>
+                <button type="button" class="btn-close btn-close-white ms-2 mb-1" data-bs-dismiss="toast"></button>
+            </div>
+            <div class="toast-body" id="newDemandToastBody">आजच्या मागण्या लोड होत आहेत...</div>
         </div>
     </div>
 
@@ -559,6 +758,7 @@
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
     <script>
         // Initialize tooltips
         var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'))
@@ -566,44 +766,97 @@
             return new bootstrap.Tooltip(tooltipTriggerEl)
         });
 
-        // Filter functionality
-        document.getElementById('departmentFilter').addEventListener('change', filterDemands);
-        document.getElementById('statusFilter').addEventListener('change', filterDemands);
-        document.getElementById('priorityFilter').addEventListener('change', filterDemands);
-        document.getElementById('searchBox').addEventListener('input', filterDemands);
-
-        function filterDemands() {
-            const department = document.getElementById('departmentFilter').value;
-            const status = document.getElementById('statusFilter').value;
-            const priority = document.getElementById('priorityFilter').value;
-            const search = document.getElementById('searchBox').value.toLowerCase();
-
-            const demands = document.querySelectorAll('.demand-item');
-            
-            console.log('Filter values:', {department, status, priority, search});
-            
-            demands.forEach(demand => {
-                const demandDept = demand.dataset.department;
-                const demandStatus = demand.dataset.status;
-                const demandPriority = demand.dataset.priority;
-                const demandText = demand.textContent.toLowerCase();
-
-                console.log('Demand data:', {demandDept, demandStatus, demandPriority});
-
-                const departmentMatch = !department || demandDept === department;
-                const statusMatch = !status || demandStatus === status;
-                const priorityMatch = !priority || demandPriority === priority;
-                const searchMatch = !search || demandText.includes(search);
-
-                console.log('Matches:', {departmentMatch, statusMatch, priorityMatch, searchMatch});
-
-                if (departmentMatch && statusMatch && priorityMatch && searchMatch) {
-                    demand.style.display = '';
-                } else {
-                    demand.style.display = 'none';
+        // Server-side filters apply to the complete demand history, not only the
+        // 20 rows currently visible in the browser.
+        const departmentFilter = document.getElementById('departmentFilter');
+        const statusFilter = document.getElementById('statusFilter');
+        const priorityFilter = document.getElementById('priorityFilter');
+        const searchBox = document.getElementById('searchBox');
+        function applyDemandFilters() {
+            if (!departmentFilter || !statusFilter || !priorityFilter || !searchBox) return;
+            const params = new URLSearchParams();
+            if (departmentFilter.value) params.set('department', departmentFilter.value);
+            if (statusFilter.value) params.set('status', statusFilter.value);
+            if (priorityFilter.value) params.set('priority', priorityFilter.value);
+            if (searchBox.value.trim()) params.set('search', searchBox.value.trim());
+            params.set('page', '1');
+            window.location.href = '/demand-management?' + params.toString() + '#allDemands';
+        }
+        if (departmentFilter) departmentFilter.addEventListener('change', applyDemandFilters);
+        if (statusFilter) statusFilter.addEventListener('change', applyDemandFilters);
+        if (priorityFilter) priorityFilter.addEventListener('change', applyDemandFilters);
+        if (searchBox) {
+            let searchTimer = null;
+            searchBox.addEventListener('input', function() {
+                clearTimeout(searchTimer);
+                searchTimer = setTimeout(applyDemandFilters, 650);
+            });
+            searchBox.addEventListener('keydown', function(event) {
+                if (event.key === 'Enter') {
+                    clearTimeout(searchTimer);
+                    applyDemandFilters();
                 }
             });
         }
+
+        {% if user_department == 'SANTHA' %}
+        const purchaseDepartmentNames = {{ department_mapping|tojson }};
+        const initialPurchaseStats = {{ stats|tojson }};
+        function buildPurchaseGauge(canvasId, value, maximum, color) {
+            const canvas = document.getElementById(canvasId);
+            if (!canvas || typeof Chart === 'undefined') return;
+            const safeMax = Math.max(Number(maximum || 0), Number(value || 0), 1);
+            new Chart(canvas, {
+                type: 'doughnut',
+                data: { datasets: [{ data: [Number(value || 0), Math.max(safeMax - Number(value || 0), 0)], backgroundColor: [color, '#e8eef3'], borderWidth: 0 }] },
+                options: {
+                    responsive: false,
+                    maintainAspectRatio: false,
+                    circumference: 240,
+                    rotation: -120,
+                    cutout: '72%',
+                    plugins: { legend: { display: false }, tooltip: { enabled: false } },
+                    animation: { duration: 650 }
+                }
+            });
+        }
+        buildPurchaseGauge('totalGauge', initialPurchaseStats.total, initialPurchaseStats.total, '#4e73df');
+        buildPurchaseGauge('pendingGauge', initialPurchaseStats.pending, initialPurchaseStats.total, '#f6c23e');
+        buildPurchaseGauge('approvedGauge', initialPurchaseStats.approved, initialPurchaseStats.total, '#1cc88a');
+        buildPurchaseGauge('todayGauge', initialPurchaseStats.today_total, Math.max(initialPurchaseStats.today_total, 10), '#ff7f1a');
+
+        function renderTodayDemandNotice(summary, forceShow) {
+            const totalEl = document.getElementById('todayDemandTotal');
+            const summaryEl = document.getElementById('todayDemandSummary');
+            if (totalEl) totalEl.textContent = summary.today_total || 0;
+            const rows = Object.entries(summary.by_department || {}).sort((a, b) => b[1] - a[1]);
+            const text = rows.length
+                ? rows.map(([code, count]) => (purchaseDepartmentNames[code] || code) + ': ' + count).join(' · ')
+                : 'आज अद्याप नवीन मागणी नाही';
+            if (summaryEl) summaryEl.textContent = text;
+            if (!summary.today_total) return;
+
+            const noticeKey = (summary.date_key || 'today') + ':' + (summary.latest_id || 0) + ':' + summary.today_total;
+            const previousKey = sessionStorage.getItem('purchaseDemandNoticeKey');
+            if (forceShow || previousKey !== noticeKey) {
+                const toastBody = document.getElementById('newDemandToastBody');
+                if (toastBody) {
+                    toastBody.textContent = 'आज एकूण ' + summary.today_total + ' मागण्या आल्या. ' + text;
+                }
+                const toastEl = document.getElementById('newDemandToast');
+                if (toastEl) bootstrap.Toast.getOrCreateInstance(toastEl, { delay: 9000 }).show();
+                sessionStorage.setItem('purchaseDemandNoticeKey', noticeKey);
+            }
+        }
+        function refreshTodayDemandNotice(forceShow) {
+            fetch('/api/demand-dashboard-summary', { headers: { 'Accept': 'application/json' } })
+                .then(response => response.json())
+                .then(data => { if (data && data.success) renderTodayDemandNotice(data, forceShow); })
+                .catch(error => console.error('Purchase demand summary error:', error));
+        }
+        refreshTodayDemandNotice(false);
+        setInterval(function(){ refreshTodayDemandNotice(false); }, 60000);
+        {% endif %}
 
         function submitDemand() {
             const form = document.getElementById('addDemandForm');
@@ -646,8 +899,37 @@
                     alert('मागणी तपशील लोड करण्यात त्रुटी!');
                 });
         }
+
+        function escapeDemandHtml(value) {
+            return String(value == null ? '' : value)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        function safeDemandLink(value) {
+            try {
+                const parsed = new URL(String(value || ''), window.location.origin);
+                return (parsed.protocol === 'http:' || parsed.protocol === 'https:') ? escapeDemandHtml(parsed.href) : '';
+            } catch (error) {
+                return '';
+            }
+        }
+
+        function sanitizeDemandForHtml(demand) {
+            const clean = {};
+            Object.keys(demand || {}).forEach(function(key) {
+                clean[key] = escapeDemandHtml(demand[key]);
+            });
+            return clean;
+        }
         
         function displayDemandDetails(demand) {
+            const originalDemand = demand;
+            const qcLink = safeDemandLink(demand && demand.qc_meeting_link);
+            demand = sanitizeDemandForHtml(demand);
             const content = `
                 <div class="container-fluid">
                     <div class="row">
@@ -672,7 +954,7 @@
                                             <strong>मागणी करणारा:</strong> ${demand.requested_by}<br>
                                             <strong>QC दिनांक:</strong> ${demand.qc_meeting_date || 'N/A'}<br>
                                             <strong>QC क्रमांक:</strong> ${demand.qc_mudda_kramank || 'N/A'}<br>
-                                            <strong>QC ठराव लिंक:</strong> ${demand.qc_meeting_link ? '<a href="' + demand.qc_meeting_link + '" target="_blank">पहा</a>' : 'N/A'}
+                                            <strong>QC ठराव लिंक:</strong> ${qcLink ? '<a href="' + qcLink + '" target="_blank" rel="noopener noreferrer">पहा</a>' : 'N/A'}
                                         </div>
                                     </div>
                                 </div>
@@ -728,7 +1010,7 @@
             modal.show();
             
             // Store current demand for printing
-            window.currentDemandData = demand;
+            window.currentDemandData = originalDemand;
         }
         
         function printDemandDetails() {
@@ -737,7 +1019,7 @@
                 return;
             }
             
-            const demand = window.currentDemandData;
+            const demand = sanitizeDemandForHtml(window.currentDemandData);
             const printWindow = window.open('', '_blank');
             
             const printContent = `
@@ -811,6 +1093,12 @@
             setTimeout(() => {
                 printWindow.print();
             }, 250);
+        }
+
+        function exportDemandPDF() {
+            // Open the same print-ready demand detail view. The browser's print
+            // dialog provides "Save as PDF" without changing any stored data.
+            printDemandDetails();
         }
 
         function editDemand(id) {
