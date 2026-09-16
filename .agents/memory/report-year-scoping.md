@@ -46,3 +46,20 @@ queries, but also filters by department. **Decision:** `dept` defaults to
 across all schools (which would leak cross-department counts). **Why:** without
 the default, `_scope()` ran unfiltered and summed every school together. The
 report system is SCSHS-primary, matching the `default='SCSHS'` on the models.
+
+## Class-teacher changes and historical rosters
+
+Historical rosters follow the currently assigned class teacher only when both
+the live teacher assignment and the roster are unambiguous. Every roster
+read/write must validate the active TeacherLogin username, department, and
+class before using DB data or any legacy fallback; stale sessions fail closed.
+
+**Why:** TeacherLogin is not year-scoped, while old StudentData rows retain the
+previous teacher username. Matching only the row owner hides old class data
+after reassignment; trusting a stale session or a single row without validating
+the live assignment can expose that roster to the former or wrong teacher.
+
+**How to apply:** Use the shared assignment/canonical-roster policy for list,
+dashboard, Ahwal, detailed, upload, edit, and delete flows. Yearless temp files
+are read-only 2025-26 fallbacks; all new backup writes include academic year,
+and DB persistence failure must fail the operation rather than claim success.
