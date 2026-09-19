@@ -5938,19 +5938,8 @@ def school_report_subjects():
             # Admin sees all subjects
             all_subjects = Subject.query.filter_by(
                 is_active=True).order_by(Subject.id).all()
-        elif teacher_class and ' ' in teacher_class:
-            # Parse teacher's class - Handle HSC_VOCATIONAL, RCSSV_JR_COLLEGE special cases
-            class_parts = teacher_class.split(' ', 1)
-            class_name = class_parts[0]
-            division = class_parts[1] if len(class_parts) > 1 else 'A'
-            
-            # Normalize special divisions
-            if 'HSC' in division.upper() and 'VOCATIONAL' in division.upper():
-                division = 'HSC_VOCATIONAL'
-            elif 'ARTS' in division.upper() or division.upper() == 'COLLEGE':
-                division = 'COLLEGE'
-            elif 'JR' in division.upper() and 'COLLEGE' in division.upper():
-                division = 'RCSSV_JR_COLLEGE'
+        elif teacher_class:
+            class_name, division = _report_class_parts(teacher_class)
             
             # Ensure standard format is correct (1st, 2nd, 3rd, 4th-12th)
             # Don't add 'th' if already ends with st, nd, rd, th
@@ -5991,7 +5980,16 @@ def school_report_subjects():
         print(f"❌ Error loading subjects from database: {e}")
         all_subjects = []
     
-    return render_template('report_subjects.html', subjects=all_subjects, teacher_class=teacher_class, teacher_department=session.get('teacher_department', 'SCSHS'))
+    assigned_standard, assigned_division = _report_class_parts(teacher_class)
+    return render_template(
+        'report_subjects.html',
+        subjects=all_subjects,
+        teacher_class=teacher_class,
+        teacher_department=session.get('teacher_department', 'SCSHS'),
+        assigned_standard=assigned_standard,
+        assigned_division=assigned_division,
+        is_master_admin=is_master_admin
+    )
 
 @app.route('/school-reports/exams')
 def school_report_exams():
@@ -15542,6 +15540,15 @@ def api_add_subject():
         
         # 🔥 Get department from session for isolation
         department = session.get('teacher_department', 'SCSHS')
+
+        # A class teacher may configure subjects only for the class currently
+        # assigned in the live login session. Previously the modal defaulted to
+        # division A, so HSC Vocational subjects were saved under 12th A and
+        # disappeared from the HSC_VOCATIONAL list while still causing a
+        # duplicate error on the next attempt.
+        if session.get('teacher_username') != '2554':
+            standard, division = _report_class_parts(
+                session.get('teacher_class'))
         
         # Validate required fields
         if not subject_name:

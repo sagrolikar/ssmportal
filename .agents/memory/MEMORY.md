@@ -20,5 +20,6 @@
 - [Hostel dashboard modules](hostel-dashboard.md) — one generic CRUD endpoint+registry; add(r)-before-validation autoflush gotcha; FeeDesk must send hostel_students key.
 - [Canonical marks/report roster](roster-order.md) — all views share management order/name policy; display_roll is presentation-only and edit uses stored roll identity.
 - [Marks UI/API contract](marks-ui-contract.md) — resolve positional subject keys from API labels; ignore non-student separator rows during saves.
+- [Subject Management class scope](subject-management-class-scope.md) — non-admin subject forms and APIs must use the teacher’s assigned class, especially HSC_VOCATIONAL.
 - [Construction demand routing](construction-demand-routing.md) — internal बांधकाम requests use CONSTRUCTION so SANTHA purchase views can identify and filter them.
 - [HR vacancy workflow](hr-vacancy-workflow.md) — department requests stay pending until Central HR pre-approves; only then can the department save interview scheduling.
