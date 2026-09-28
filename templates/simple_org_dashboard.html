@@ -45981,36 +45981,55 @@ Check browser console for detailed logs.`);
         }
 
         function openTgReasonModal(itemIds) {
+            const items = itemIds.map(id => window.mgmtItemsById && window.mgmtItemsById[id]);
+            if (items.some(item => !item || item.in_godown == 1 || !Number.isInteger(Number(item.quantity)) || Number(item.quantity) < 1)) {
+                alert('⚠️ निवडलेल्या वस्तूंची उपलब्ध संख्या तपासा.');
+                return;
+            }
             const old = document.getElementById('tgReasonOverlay');
             if (old) old.remove();
             const overlay = document.createElement('div');
             overlay.id = 'tgReasonOverlay';
-            overlay.style.cssText = 'position:fixed;top:0;left:0;width:100%;height:100vh;background:rgba(0,0,0,0.6);z-index:10050;display:flex;align-items:center;justify-content:center;';
+            overlay.style.cssText = 'position:fixed;top:0;left:0;width:100%;height:100vh;background:rgba(0,0,0,0.6);z-index:10050;display:flex;align-items:center;justify-content:center;padding:12px;';
+            const escapeText = text => String(text || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+            const quantityFields = items.map(item =>
+                '<div class="mb-2"><label class="form-label mb-1"><strong>' +
+                escapeText(item.item_name) + '</strong> (उपलब्ध: ' + item.quantity + ' ' + escapeText(item.unit) + ')</label>' +
+                '<input type="number" class="form-control tg-quantity" data-id="' + item.id +
+                '" min="1" max="' + item.quantity + '" step="1" required placeholder="किती नग TG करायचे?"></div>'
+            ).join('');
             overlay.innerHTML =
-                '<div style="background:#fff;border-radius:14px;padding:28px;max-width:430px;width:92%;box-shadow:0 15px 40px rgba(0,0,0,0.3);">' +
+                '<div style="background:#fff;border-radius:14px;padding:28px;max-width:430px;width:100%;max-height:90vh;overflow-y:auto;box-shadow:0 15px 40px rgba(0,0,0,0.3);">' +
                     '<h5 class="mb-2"><i class="fas fa-boxes text-warning me-2"></i>गोडाऊनमध्ये परत घ्यायचे का?</h5>' +
-                    '<p class="text-muted small mb-2">निवडलेल्या ' + itemIds.length + ' वस्तू गोडाऊनमध्ये हलवल्या जातील. वस्तू विभागातून delete होणार नाही — तिला TG चा mark येईल.</p>' +
+                    '<p class="text-muted small mb-2">प्रत्येक वस्तूची किती संख्या हलवायची ते लिहा. उरलेली संख्या विभागात राहील.</p>' +
+                    quantityFields +
                     '<label class="form-label"><strong>कारण <span class="text-danger">*</span></strong></label>' +
                     '<textarea id="tgReasonText" class="form-control mb-3" rows="3" placeholder="गोडाऊनमध्ये परत घेण्याचे कारण लिहा..."></textarea>' +
                     '<div class="d-flex gap-2 justify-content-end">' +
                         '<button class="btn btn-secondary" onclick="document.getElementById(\'tgReasonOverlay\').remove()">रद्द करा</button>' +
-                        '<button class="btn btn-warning" onclick="submitTgTransfer()"><strong>TG</strong> - Submit</button>' +
+                        '<button id="tgSubmitBtn" class="btn btn-warning" onclick="submitTgTransfer()"><strong>TG</strong> - Submit</button>' +
                     '</div>' +
                 '</div>';
             document.body.appendChild(overlay);
-            window.tgPendingItemIds = itemIds;
-            setTimeout(() => { const t = document.getElementById('tgReasonText'); if (t) t.focus(); }, 100);
+            const quantity = overlay.querySelector('.tg-quantity');
+            if (quantity) quantity.focus();
         }
 
         function submitTgTransfer() {
             const reason = (document.getElementById('tgReasonText').value || '').trim();
             if (!reason) { alert('⚠️ कृपया कारण लिहा!'); return; }
-            const ids = window.tgPendingItemIds || [];
-            if (!ids.length) { alert('कोणतीही वस्तू निवडलेली नाही'); return; }
+            const inputs = Array.from(document.querySelectorAll('#tgReasonOverlay .tg-quantity'));
+            if (!inputs.length || inputs.some(input => !input.checkValidity() || !Number.isInteger(Number(input.value)) || Number(input.value) < 1)) {
+                alert('⚠️ प्रत्येक वस्तूची वैध संख्या (उपलब्ध संख्येपेक्षा जास्त नाही) लिहा.');
+                return;
+            }
+            const transfers = inputs.map(input => ({id: Number(input.dataset.id), quantity: Number(input.value)}));
+            const submitBtn = document.getElementById('tgSubmitBtn');
+            submitBtn.disabled = true;
             fetch('/api/stock/transfer-to-godown', {
                 method: 'POST',
                 headers: {'Content-Type': 'application/json'},
-                body: JSON.stringify({ item_ids: ids, reason: reason })
+                body: JSON.stringify({ transfers: transfers, reason: reason })
             })
             .then(r => r.json())
             .then(data => {
@@ -46025,9 +46044,10 @@ Check browser console for detailed logs.`);
                     if (typeof loadGodownStock === 'function') loadGodownStock(true);
                 } else {
                     alert('❌ ' + (data.message || 'त्रुटी'));
+                    submitBtn.disabled = false;
                 }
             })
-            .catch(e => alert('❌ त्रुटी: ' + e));
+            .catch(e => { alert('❌ त्रुटी: ' + e); submitBtn.disabled = false; });
         }
 
         function loadGodownStock(silent) {

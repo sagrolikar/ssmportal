@@ -26291,36 +26291,82 @@ def delete_stock_item(item_id):
 
 @app.route('/api/stock/transfer-to-godown', methods=['POST'])
 def transfer_stock_to_godown():
-    """Mark selected stock items as transferred to Godown (TG).
-    Items are NOT deleted from their department — only flagged with
-    in_godown=1, a reason and a timestamp, so they appear in the SANTHA
-    Godown tab while remaining in the department list with a TG mark."""
+    """Move requested quantities to Godown atomically, retaining the balance."""
     try:
         from sqlalchemy import text
         data = request.get_json() or {}
-        item_ids = data.get('item_ids', [])
+        transfers = data.get('transfers')
         reason = (data.get('reason') or '').strip()
 
-        if not item_ids:
-            return jsonify({'success': False, 'message': 'कोणतीही वस्तू निवडलेली नाही'})
+        if not isinstance(transfers, list) or not transfers:
+            return jsonify({'success': False, 'message': 'वस्तू व हस्तांतरणाची संख्या निवडा'}), 400
         if not reason:
-            return jsonify({'success': False, 'message': 'कृपया गोडाऊनमध्ये परत घेण्याचे कारण लिहा'})
-        try:
-            item_ids = [int(i) for i in item_ids]
-        except (ValueError, TypeError):
-            return jsonify({'success': False, 'message': 'Invalid item IDs'})
+            return jsonify({'success': False, 'message': 'कृपया गोडाऊनमध्ये परत घेण्याचे कारण लिहा'}), 400
 
-        updated = 0
-        for item_id in item_ids:
-            result = db.session.execute(text("""
-                UPDATE stock_items
-                SET in_godown = 1, godown_reason = :reason, godown_date = NOW()
-                WHERE id = :id
-            """), {'id': item_id, 'reason': reason})
-            updated += result.rowcount or 0
+        parsed = []
+        for transfer in transfers:
+            if not isinstance(transfer, dict):
+                return jsonify({'success': False, 'message': 'अवैध वस्तू किंवा संख्या'}), 400
+            raw_id, raw_qty = transfer.get('id'), transfer.get('quantity')
+            if (isinstance(raw_id, bool) or isinstance(raw_qty, bool)
+                    or not str(raw_id).isdigit() or not str(raw_qty).isdigit()):
+                return jsonify({'success': False, 'message': 'पूर्णांक संख्या आवश्यक आहे'}), 400
+            item_id, qty = int(raw_id), int(raw_qty)
+            if item_id <= 0 or qty <= 0:
+                return jsonify({'success': False, 'message': 'संख्या १ किंवा त्यापेक्षा जास्त असावी'}), 400
+            parsed.append((item_id, qty))
+        if len({item_id for item_id, _ in parsed}) != len(parsed):
+            return jsonify({'success': False, 'message': 'एकच वस्तू दोनदा निवडू नका'}), 400
+
+        # Lock in stable ID order so simultaneous transfers cannot overdraw stock.
+        # An error on any row rolls the complete batch back.
+        for item_id, qty in sorted(parsed):
+            item = db.session.execute(text("""
+                SELECT item_name, quantity, COALESCE(in_godown, 0),
+                       COALESCE(in_scrap, 0)
+                FROM stock_items WHERE id = :id FOR UPDATE
+            """), {'id': item_id}).first()
+            if not item or item[2] or item[3] or item[1] is None or qty > item[1]:
+                db.session.rollback()
+                return jsonify({
+                    'success': False,
+                    'message': f'वस्तू {item_id} उपलब्ध नाही किंवा मागितलेली संख्या शिल्लक संख्येपेक्षा जास्त आहे'
+                }), 409
+            if qty == item[1]:
+                db.session.execute(text("""
+                    UPDATE stock_items
+                    SET in_godown = 1, godown_reason = :reason, godown_date = NOW()
+                    WHERE id = :id
+                """), {'id': item_id, 'reason': reason})
+            else:
+                # Keep the original row/barcode with the department balance and
+                # copy its metadata to a distinct, TG-marked godown batch.
+                db.session.execute(text("""
+                    INSERT INTO stock_items
+                        (department, item_name, category, quantity, unit,
+                         rate_per_unit, total_value, purchase_date, supplier_name,
+                         condition_status, location, remarks, uploaded_by,
+                         uploaded_at, sub_department, in_godown, godown_reason,
+                         godown_date)
+                    SELECT department, item_name, category, :qty, unit,
+                           rate_per_unit, total_value * :qty / quantity,
+                           purchase_date, supplier_name, condition_status,
+                           location, remarks, uploaded_by, uploaded_at,
+                           sub_department, 1, :reason, NOW()
+                    FROM stock_items WHERE id = :id
+                """), {'id': item_id, 'qty': qty, 'reason': reason})
+                db.session.execute(text("""
+                    UPDATE stock_items
+                    SET quantity = quantity - :qty,
+                        total_value = total_value * (quantity - :qty) / quantity
+                    WHERE id = :id
+                """), {'id': item_id, 'qty': qty})
         db.session.commit()
-        print(f"✅ TG: {updated} stock items transferred to godown")
-        return jsonify({'success': True, 'message': f'{updated} वस्तू गोडाऊनमध्ये हलवल्या', 'updated_count': updated})
+        total = sum(qty for _, qty in parsed)
+        print(f"✅ TG: {len(parsed)} stock batches, {total} units transferred to godown")
+        return jsonify({'success': True,
+                        'message': f'{total} नग गोडाऊनमध्ये हलवले; उरलेली संख्या विभागात ठेवली',
+                        'updated_count': len(parsed)})
     except Exception as e:
         db.session.rollback()
         print(f"❌ TG transfer error: {e}")
