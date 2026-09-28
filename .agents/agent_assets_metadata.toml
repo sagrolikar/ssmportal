@@ -6,12 +6,14 @@ id = "aloMJwFUwNZFX4pzL6sKe"
 uri = "file://FeeDesk_Sync_Instructions.md"
 type = "text"
 title = "Sigma-Fee-Desk Sync — सुधारित सूचना (debugging)"
+logical_id = "83eff461-410d-48e1-82bc-783d1f064860"
 
 [[outputs]]
 id = "oxRktWWZZqpIoRXMZQLMx"
 uri = "file://feedesk_v1.5.zip"
 type = "unspecified"
 title = "FeeDesk v1.5 — SSL त्रुटी दुरुस्त (button + SSL fixed)"
+logical_id = "5b2acb13-71b5-439b-8e33-08d1afca1a71"
 
 [[outputs]]
 id = "4_r-bvWt6qOLOHYCwX46s"
@@ -19,6 +21,7 @@ uri = "file://attached_assets/feedesk_v1.11.zip"
 type = "unspecified"
 title = "FeeDesk v1.11"
 description = "सुधारित FeeDesk — आधार/जन्मतारीख/RTE sync, hostel मध्ये फक्त वसतीगृह-नाव, hostel_students यादी portal ला पाठवते."
+logical_id = "adaf6ce6-3dba-4e7e-9a85-8e432665129d"
 
 [[outputs]]
 id = "GV2nQK58BY6I4LeMQkGUn"
@@ -26,6 +29,7 @@ uri = "file://attached_assets/feedesk_v1.12.zip"
 type = "unspecified"
 title = "FeeDesk v1.12"
 description = "नवीन आवृत्ती — उघडल्यावर वर 'फी व्यवस्थापन प्रणाली v1.12' असे दिसते; आधार/जन्मतारीख/RTE + वसतीगृह फी sync."
+logical_id = "3c581b41-dff3-41d2-82ef-99dd5607daa5"
 
 [[outputs]]
 id = "1H6R2HyPaLgYeDCsImBtD"
@@ -33,6 +37,7 @@ uri = "file://attached_assets/feedesk_v1.13.zip"
 type = "unspecified"
 title = "FeeDesk v1.13"
 description = "शाळा माहिती मध्ये SSM Portal Sync Key field परत आणली + सेवाश्रम वसतीगृह keyword जोडला"
+logical_id = "45aa2c14-9852-4820-8891-fbb8d8c816ee"
 
 [[outputs]]
 id = "imu2XlivBr2Ob2qXRrUgo"
@@ -40,3 +45,18 @@ uri = "file://attached_assets/feedesk_v1.14.zip"
 type = "unspecified"
 title = "FeeDesk v1.14 (JBS/सर्व शाळांसाठी)"
 description = "शाळा माहिती मध्ये Portal विभाग (SCSHS/JBS/MES...) निवडायची सोय — JBS ची key आता जुळेल"
+logical_id = "547b99d5-9f57-4f0e-9256-d1d6b1ce4ea4"
+
+[[outputs]]
+id = "kIwn-OPTYLHcC9HS4K9Kv"
+uri = "file://SSMPortal_Libraries_List.txt"
+type = "text"
+title = "SSM Portal libraries यादी (.txt)"
+description = "Backend, Python आणि frontend libraries ची तपासून तयार केलेली यादी."
+logical_id = "3160932a-1049-4302-9222-70dc4ec8075b"
+content_hash = "sha256:a41b3761c0adc454dd8d83d52c50876db2553189e06a89cf40a377b887c9336b"
+size = 4297
+mtime_ms = 1790568701723
+storage_uri = "gcs://replit-rams-assets-pike/rams/assets/repl:6313918c-e43f-44e9-b1f4-95514227e62c/3160932a-1049-4302-9222-70dc4ec8075b/242fb5db-ff17-48ed-94dc-556fdbe1421b"
+storage_version_token = "1790568708072632"
+content_type = "text/plain"

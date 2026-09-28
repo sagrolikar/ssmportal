@@ -1,0 +1,60 @@
+SSM Portal तयार करण्यासाठी वापरलेल्या libraries ची यादी
+====================================================
+
+आधार: प्रोजेक्टमधील pyproject.toml, requirements.txt, मुख्य Python कोड
+(organization_app.py आणि app.py) आणि templates मधील script/style references.
+ही यादी प्रोजेक्टमध्ये घोषित किंवा वापरलेल्या libraries ची आहे; प्रत्येक
+library प्रत्येक पानावर वापरली जातेच असे नाही. जुन्या standalone/offline
+पॅकेजेसमधील वेगळ्या dependencies येथे मोजलेल्या नाहीत.
+
+1) Python / backend
+-------------------
+- Flask — वेबसाइटचे routes, request/response आणि templates
+- Flask-SQLAlchemy — database models आणि database access
+- SQLAlchemy — database queries आणि transactions
+- Flask-Login — login आणि user sessions
+- Werkzeug — password hashing आणि सुरक्षित file names
+- psycopg2-binary — PostgreSQL database driver
+- Gunicorn — Python web application server
+- pandas — tabular/Excel data हाताळणे
+- openpyxl — Excel (.xlsx) वाचणे/लिहिणे
+- XlsxWriter — Excel files तयार करणे
+- WeasyPrint — PDF documents तयार करणे
+- Twilio — SMS integration
+- email-validator — ईमेल पडताळणी
+- Flask-Dance — OAuth login integration साठी घोषित dependency
+- OAuthLib — OAuth support साठी घोषित dependency
+- PyJWT — JWT support साठी घोषित dependency
+
+2) कोडमध्ये किंवा इतर requirement lists मध्ये दिसणाऱ्या Python libraries
+-----------------------------------------------------------------------
+- Pillow (PIL) — image processing; कोडमध्ये वापर
+- qrcode — QR code तयार करणे; कोडमध्ये वापर
+- psutil — system/process information; कोडमध्ये वापर
+- requests — HTTP requests; cloudflare setup script मध्ये वापर
+- pypdf — requirements.txt मध्ये नमूद; मुख्य अॅपमध्ये थेट import
+  आढळला नाही
+
+टीप: Pillow, qrcode आणि psutil हे मुख्य pyproject.toml मध्ये सध्या घोषित
+नाहीत, पण Python कोडमध्ये import केलेले दिसतात. requests आणि pypdf यांचा
+वरीलप्रमाणे मर्यादित संदर्भ आहे. Python चे os, json, datetime, csv इत्यादी
+built-in modules हे स्वतंत्र install कराव्या लागणाऱ्या libraries नाहीत.
+
+3) Frontend / browser libraries (HTML templates मधील CDN references)
+--------------------------------------------------------------------
+- Bootstrap 5 — responsive UI, tabs आणि modals
+- Font Awesome 6 — icons
+- Chart.js 4 — charts आणि graphs
+- SheetJS / XLSX — browserमध्ये Excel files हाताळणे
+- SweetAlert2 — alert dialogs
+- jQuery 3.6 — काही pagesवरील JavaScript helpers
+- Moment.js 2.29 — date/time formatting
+- html5-qrcode 2.3 — browserमध्ये QR/barcode scanning
+- QRCode.js / qrcode — browserमध्ये QR code तयार करणे
+- Noto Sans Devanagari (Google Fonts) — मराठी/देवनागरी font
+
+स्रोत: root pyproject.toml (सध्याची घोषित Python dependency list),
+root requirements.txt (जुनी pinned आवृत्ती यादी आणि अतिरिक्त नावे),
+requirements_render.txt, organization_app.py, app.py आणि templates/*.html.
+Version numbers बदलू शकतात; या फाइलमध्ये library नावे दिली आहेत,
+installed package versions ची हमी नाही.
