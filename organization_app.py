@@ -28850,6 +28850,197 @@ def env_direct():
     """Direct route to Environment and Rural Development dashboard"""
     return render_template('env_dashboard.html')
 
+
+@app.route('/api/env/stock/sub-departments', methods=['GET', 'POST'])
+def env_stock_sub_departments():
+    """List or add stock sub-departments for the standalone ENV dashboard.
+
+    The ENV dashboard is intentionally direct-access (no department session);
+    these endpoints therefore pin writes to ENV rather than trusting a client
+    supplied department code.
+    """
+    try:
+        from sqlalchemy import text
+
+        if request.method == 'GET':
+            result = db.session.execute(text("""
+                SELECT name FROM (
+                    SELECT sub_department_name AS name
+                    FROM sub_departments
+                    WHERE department_code = 'ENV'
+                    UNION
+                    SELECT DISTINCT sub_department AS name
+                    FROM stock_items
+                    WHERE department = 'ENV'
+                      AND sub_department IS NOT NULL
+                      AND sub_department <> ''
+                ) env_sub_departments
+                ORDER BY name
+            """))
+            return jsonify({
+                'success': True,
+                'sub_departments': [row[0] for row in result.fetchall()]
+            })
+
+        data = request.get_json(silent=True) or {}
+        name = (data.get('name') or '').strip()
+        if not name or len(name) > 120 or name == 'मुख्य विभाग':
+            return jsonify({
+                'success': False,
+                'message': 'उप-विभागाचे नाव भरा (कमाल 120 अक्षरे)'
+            }), 400
+
+        existing = db.session.execute(text("""
+            SELECT 1
+            FROM sub_departments
+            WHERE department_code = 'ENV' AND lower(sub_department_name) = lower(:name)
+            LIMIT 1
+        """), {'name': name}).first()
+        if existing:
+            return jsonify({'success': False, 'message': 'हे उप-विभाग नाव आधीच आहे.'}), 409
+
+        db.session.execute(text("""
+            INSERT INTO sub_departments (department_code, sub_department_name)
+            VALUES ('ENV', :name)
+        """), {'name': name})
+        db.session.commit()
+        return jsonify({'success': True, 'name': name})
+    except Exception as e:
+        db.session.rollback()
+        print(f"ENV stock sub-department error: {e}")
+        return jsonify({'success': False, 'message': 'उप-विभाग जतन करता आला नाही.'}), 500
+
+
+@app.route('/api/env/stock/upload', methods=['POST'])
+def env_upload_stock():
+    """Save a validated Excel-parsed batch to ENV stock only."""
+    try:
+        import math
+        from sqlalchemy import text
+
+        if request.content_length and request.content_length > 12 * 1024 * 1024:
+            return jsonify({'success': False, 'message': 'अपलोडचा आकार मर्यादेपेक्षा जास्त आहे.'}), 413
+
+        data = request.get_json(silent=True) or {}
+        items = data.get('items')
+        sub_department = (data.get('sub_department') or 'मुख्य विभाग').strip()
+        if not isinstance(items, list) or not items:
+            return jsonify({'success': False, 'message': 'Excel मध्ये वस्तूंच्या नोंदी नाहीत.'}), 400
+        if len(items) > 2000:
+            return jsonify({'success': False, 'message': 'एका वेळी जास्तीत जास्त 2,000 नोंदी upload करा.'}), 400
+        if len(sub_department) > 120:
+            return jsonify({'success': False, 'message': 'उप-विभागाचे नाव खूप मोठे आहे.'}), 400
+
+        if sub_department != 'मुख्य विभाग':
+            known = db.session.execute(text("""
+                SELECT 1 FROM sub_departments
+                WHERE department_code = 'ENV' AND sub_department_name = :name
+                UNION
+                SELECT 1 FROM stock_items
+                WHERE department = 'ENV' AND sub_department = :name
+                LIMIT 1
+            """), {'name': sub_department}).first()
+            if not known:
+                return jsonify({'success': False, 'message': 'निवडलेला उप-विभाग उपलब्ध नाही. पुन्हा निवडा.'}), 400
+
+        def _text_value(value, field, row_number, max_length, default=None):
+            if value is None:
+                return default
+            value = str(value).strip()
+            if not value:
+                return default
+            if len(value) > max_length:
+                raise ValueError(f'ओळ {row_number}: {field} खूप मोठे आहे.')
+            return value
+
+        def _number_value(value, field, row_number, default=0.0, integer=False):
+            if value is None or value == '':
+                return default
+            if isinstance(value, bool):
+                raise ValueError(f'ओळ {row_number}: {field} योग्य संख्या असावी.')
+            try:
+                parsed = float(str(value).replace(',', '').replace('₹', '').strip())
+            except (TypeError, ValueError):
+                raise ValueError(f'ओळ {row_number}: {field} योग्य संख्या असावी.')
+            if not math.isfinite(parsed) or parsed < 0 or (integer and not parsed.is_integer()):
+                raise ValueError(f'ओळ {row_number}: {field} योग्य संख्या असावी.')
+            return int(parsed) if integer else parsed
+
+        def _date_value(value, row_number):
+            if value is None or value == '':
+                return None
+            if hasattr(value, 'date'):
+                try:
+                    return value.date()
+                except (TypeError, ValueError):
+                    pass
+            raw = str(value).strip()
+            for date_format in ('%Y-%m-%d', '%d-%m-%Y', '%d/%m/%Y', '%d.%m.%Y'):
+                try:
+                    return datetime.strptime(raw[:10], date_format).date()
+                except ValueError:
+                    continue
+            raise ValueError(f'ओळ {row_number}: खरेदी दिनांक योग्य स्वरूपात नाही.')
+
+        prepared = []
+        for index, item in enumerate(items, start=2):
+            if not isinstance(item, dict):
+                raise ValueError(f'ओळ {index}: नोंदीचा format योग्य नाही.')
+            item_name = _text_value(item.get('item_name'), 'वस्तूचे नाव', index, 200)
+            if not item_name:
+                continue
+            quantity = _number_value(item.get('quantity'), 'संख्या', index, integer=True)
+            if quantity < 1:
+                raise ValueError(f'ओळ {index}: संख्या किमान 1 असावी.')
+            rate = _number_value(item.get('rate_per_unit'), 'दर/एकक', index)
+            total_value = _number_value(item.get('total_value'), 'एकूण मूल्य', index, default=rate * quantity)
+            prepared.append({
+                'item_name': item_name,
+                'category': _text_value(item.get('category'), 'श्रेणी', index, 100),
+                'quantity': quantity,
+                'unit': _text_value(item.get('unit'), 'एकक', index, 50, 'नग'),
+                'rate': rate,
+                'total': total_value if total_value else rate * quantity,
+                'purchase_date': _date_value(item.get('purchase_date'), index),
+                'supplier': _text_value(item.get('supplier_name'), 'पुरवठादार', index, 200),
+                'condition': _text_value(item.get('condition_status'), 'स्थिती', index, 50, 'चांगली'),
+                'location': _text_value(item.get('location'), 'स्थान', index, 200) or sub_department,
+                'remarks': _text_value(item.get('remarks'), 'टिप्पणी', index, 2000),
+            })
+
+        if not prepared:
+            return jsonify({'success': False, 'message': 'जतन करण्यासाठी वैध वस्तूंच्या नोंदी सापडल्या नाहीत.'}), 400
+
+        insert_query = text("""
+            INSERT INTO stock_items
+                (department, item_name, category, quantity, unit, rate_per_unit,
+                 total_value, purchase_date, supplier_name, condition_status,
+                 location, remarks, uploaded_by, uploaded_at, sub_department)
+            VALUES
+                ('ENV', :item_name, :category, :quantity, :unit, :rate,
+                 :total, :purchase_date, :supplier, :condition,
+                 :location, :remarks, 'ENV', :uploaded_at, :sub_department)
+        """)
+        uploaded_at = datetime.now()
+        for item in prepared:
+            item['uploaded_at'] = uploaded_at
+            item['sub_department'] = sub_department
+            db.session.execute(insert_query, item)
+        db.session.commit()
+        return jsonify({
+            'success': True,
+            'count': len(prepared),
+            'message': f'{len(prepared)} वस्तू ENV स्टॉकमध्ये जतन झाल्या.'
+        })
+    except ValueError as e:
+        db.session.rollback()
+        return jsonify({'success': False, 'message': str(e)}), 400
+    except Exception as e:
+        db.session.rollback()
+        print(f"ENV stock upload error: {e}")
+        return jsonify({'success': False, 'message': 'Stock database मध्ये जतन करता आला नाही.'}), 500
+
+
 # Environment Department Download APIs
 @app.route('/api/download-project-report')
 def download_project_report():

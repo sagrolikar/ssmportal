@@ -32,6 +32,12 @@
             font-weight: bold;
             padding: 12px 20px;
         }
+
+        @media (max-width: 768px) {
+            #envTabs { gap: 6px; }
+            #envTabs .nav-link { margin: 0; padding: 9px 12px; }
+            #envTabContent { padding: 16px; }
+        }
         
         .nav-tabs .nav-link.active {
             background: white;
@@ -183,7 +189,12 @@
             </li>
             <li class="nav-item" role="presentation">
                 <button class="nav-link" id="stock-demand-tab" data-bs-toggle="tab" data-bs-target="#stock-demand" type="button">
-                    <i class="fas fa-shopping-cart"></i> स्टॉक / मागणी
+                    <i class="fas fa-shopping-cart"></i> मागणी
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="env-stock-record-tab" data-bs-toggle="tab" data-bs-target="#env-stock-record" type="button">
+                    <i class="fas fa-boxes-stacked"></i> स्टॉक रेकॉर्ड
                 </button>
             </li>
         </ul>
@@ -399,6 +410,97 @@
                     </div>
                 </div>
             </div>
+
+            <!-- Environment Department Stock Records -->
+            <div class="tab-pane fade" id="env-stock-record" role="tabpanel">
+                <h3><i class="fas fa-boxes-stacked text-success"></i> स्टॉक रेकॉर्ड</h3>
+                <p class="text-muted">उप-विभाग जोडा, Excel मधून साहित्य यादी upload करा आणि जतन केलेला स्टॉक येथे पहा.</p>
+
+                <div class="card mb-4" style="background:linear-gradient(135deg,#e3f2fd,#bbdefb);border:2px solid #2196f3;">
+                    <div class="card-header text-center text-white" style="background:linear-gradient(135deg,#2196f3,#1976d2);">
+                        <h5 class="mb-0"><i class="fas fa-file-excel me-2"></i>विभागीय साहित्य यादी Upload करा</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="alert alert-warning py-2">
+                            <i class="fas fa-info-circle me-1"></i>
+                            योग्य उप-विभाग निवडा. Excel मधील वस्तू याच उप-विभागात नोंदवल्या जातील.
+                        </div>
+                        <div class="row align-items-end g-3">
+                            <div class="col-lg-5">
+                                <label for="envStockExcelFile" class="form-label">Excel साहित्य यादी</label>
+                                <input type="file" class="form-control" id="envStockExcelFile" accept=".xlsx,.xls">
+                                <small class="text-muted">फक्त Excel files (.xlsx, .xls), कमाल 10 MB</small>
+                            </div>
+                            <div class="col-lg-4">
+                                <label for="envStockUploadSubDept" class="form-label"><i class="fas fa-sitemap me-1"></i>उप-विभाग निवडा</label>
+                                <div class="input-group">
+                                    <select class="form-select" id="envStockUploadSubDept">
+                                        <option value="मुख्य विभाग">मुख्य विभाग</option>
+                                    </select>
+                                    <button class="btn btn-outline-success" type="button" onclick="envAddStockSubDepartment()" title="नवीन उप-विभाग जोडा">
+                                        <i class="fas fa-plus"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="col-lg-3 d-grid">
+                                <button id="envStockUploadButton" class="btn btn-success" type="button" onclick="envUploadStockFile()">
+                                    <i class="fas fa-cloud-upload-alt me-1"></i> Upload करा
+                                </button>
+                            </div>
+                        </div>
+                        <div class="mt-3 d-flex flex-wrap gap-2 justify-content-center">
+                            <a class="btn btn-outline-primary btn-sm" href="/api/download-stock-template">
+                                <i class="fas fa-download me-1"></i>Template Download करा
+                            </a>
+                            <button class="btn btn-outline-success btn-sm" type="button" onclick="envLoadStockRecords()">
+                                <i class="fas fa-eye me-1"></i>सध्याचा स्टॉक पहा
+                            </button>
+                        </div>
+                        <div id="envStockUploadStatus" class="mt-3" aria-live="polite"></div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header text-white" style="background:#198754;">
+                        <h5 class="mb-0"><i class="fas fa-boxes me-2"></i>स्टॉक रेकॉर्ड</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row g-2 align-items-end mb-3">
+                            <div class="col-md-3">
+                                <label for="envStockFilterSubDept" class="form-label">उप-विभाग</label>
+                                <select class="form-select" id="envStockFilterSubDept" onchange="envRenderStockRecords()">
+                                    <option value="">सर्व उप-विभाग</option>
+                                </select>
+                            </div>
+                            <div class="col-md-4">
+                                <label for="envStockSearch" class="form-label">वस्तू शोधा</label>
+                                <input class="form-control" id="envStockSearch" type="search" placeholder="नाव, श्रेणी, स्थान किंवा पुरवठादार" oninput="envRenderStockRecords()">
+                            </div>
+                            <div class="col-md-2 d-grid">
+                                <button class="btn btn-primary" type="button" onclick="envLoadStockRecords()"><i class="fas fa-sync me-1"></i>Refresh</button>
+                            </div>
+                            <div class="col-md-2 d-grid">
+                                <button id="envStockExportButton" class="btn btn-success" type="button" onclick="envExportStock()" disabled><i class="fas fa-file-excel me-1"></i>Excel</button>
+                            </div>
+                            <div class="col-md-1 text-muted small">एकूण <strong id="envStockCount">0</strong></div>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="table table-striped table-bordered table-hover align-middle">
+                                <thead class="table-success">
+                                    <tr>
+                                        <th>अ.क्र.</th><th>वस्तूचे नाव</th><th>श्रेणी</th><th>संख्या</th>
+                                        <th>एकक</th><th>दर/एकक</th><th>एकूण मूल्य</th><th>स्थिती</th>
+                                        <th>उप-विभाग</th><th>पुरवठादार</th><th>खरेदी दिनांक</th><th>स्थान / टिप्पणी</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="envStockTableBody">
+                                    <tr><td colspan="12" class="text-center text-muted">स्टॉक लोड होत आहे...</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
         </div>
 
         <!-- Download Section -->
@@ -526,12 +628,218 @@
         </div>
     </div>
 
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     <script>
         // Environment Department Functions
 
         // ===== Stock / Demand (खरेदी समिती) =====
         const ENV_DEFAULT_DEPT = 'पर्यावरण व ग्रामीण विकास विभाग';
+        let envStockItems = [];
+
+        function envEscape(value) {
+            return String(value == null ? '' : value).replace(/[&<>"']/g, char => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            })[char]);
+        }
+
+        function envLoadStockSubDepartments(selectedName) {
+            return fetch('/api/env/stock/sub-departments')
+                .then(response => response.json())
+                .then(data => {
+                    if (!data.success) throw new Error(data.message || 'उप-विभाग लोड करता आले नाहीत');
+                    const names = data.sub_departments || [];
+                    const uploadSelect = document.getElementById('envStockUploadSubDept');
+                    const filterSelect = document.getElementById('envStockFilterSubDept');
+                    const previousUploadSelection = selectedName || uploadSelect.value;
+                    const previousFilterSelection = filterSelect.value;
+                    uploadSelect.innerHTML = '<option value="मुख्य विभाग">मुख्य विभाग</option>';
+                    filterSelect.innerHTML = '<option value="">सर्व उप-विभाग</option>';
+                    names.forEach(name => {
+                        if (!name || name === 'मुख्य विभाग') return;
+                        const safeName = envEscape(name);
+                        uploadSelect.insertAdjacentHTML('beforeend', '<option value="' + safeName + '">' + safeName + '</option>');
+                        filterSelect.insertAdjacentHTML('beforeend', '<option value="' + safeName + '">' + safeName + '</option>');
+                    });
+                    if (previousUploadSelection) uploadSelect.value = previousUploadSelection;
+                    if (previousFilterSelection) filterSelect.value = previousFilterSelection;
+                    return names;
+                })
+                .catch(error => {
+                    console.error('ENV stock sub-department load failed:', error);
+                    return [];
+                });
+        }
+
+        function envAddStockSubDepartment() {
+            const name = (prompt('नवीन स्टॉक उप-विभागाचे नाव टाका:', '') || '').trim();
+            if (!name) return;
+            fetch('/api/env/stock/sub-departments', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({name: name})
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (!data.success) throw new Error(data.message || 'उप-विभाग जोडता आला नाही');
+                return envLoadStockSubDepartments(name);
+            })
+            .then(() => alert('✅ उप-विभाग जोडला आणि निवडला.'))
+            .catch(error => alert('❌ ' + error.message));
+        }
+
+        function envLoadStockRecords() {
+            const body = document.getElementById('envStockTableBody');
+            if (!body) return Promise.resolve();
+            body.innerHTML = '<tr><td colspan="12" class="text-center text-muted">स्टॉक लोड होत आहे...</td></tr>';
+            return fetch('/api/get-department-stock/ENV')
+                .then(response => response.json())
+                .then(data => {
+                    if (!data.success) throw new Error(data.error || 'स्टॉक लोड करता आला नाही');
+                    envStockItems = Array.isArray(data.items) ? data.items : [];
+                    envRenderStockRecords();
+                })
+                .catch(error => {
+                    body.innerHTML = '<tr><td colspan="12" class="text-center text-danger">' + envEscape(error.message) + '</td></tr>';
+                });
+        }
+
+        function envRenderStockRecords() {
+            const body = document.getElementById('envStockTableBody');
+            if (!body) return;
+            const subDept = document.getElementById('envStockFilterSubDept').value;
+            const query = (document.getElementById('envStockSearch').value || '').trim().toLowerCase();
+            const rows = envStockItems.filter(item => {
+                const matchesDept = !subDept || (item.sub_department || '') === subDept;
+                const searchable = [item.item_name, item.category, item.location, item.supplier_name,
+                    item.sub_department, item.remarks].join(' ').toLowerCase();
+                return matchesDept && (!query || searchable.includes(query));
+            });
+            document.getElementById('envStockCount').textContent = rows.length;
+            const exportButton = document.getElementById('envStockExportButton');
+            if (exportButton) exportButton.disabled = !envStockItems.some(item => !subDept || (item.sub_department || '') === subDept);
+            if (!rows.length) {
+                body.innerHTML = '<tr><td colspan="12" class="text-center text-muted">या शोधासाठी स्टॉक नोंदी उपलब्ध नाहीत.</td></tr>';
+                return;
+            }
+            body.innerHTML = rows.map((item, index) => '<tr>' +
+                '<td>' + (index + 1) + '</td>' +
+                '<td>' + envEscape(item.item_name) + '</td>' +
+                '<td>' + envEscape(item.category || '-') + '</td>' +
+                '<td>' + envEscape(item.quantity == null ? 0 : item.quantity) + '</td>' +
+                '<td>' + envEscape(item.unit || '-') + '</td>' +
+                '<td>' + envEscape(item.rate_per_unit == null ? '-' : item.rate_per_unit) + '</td>' +
+                '<td>' + envEscape(item.total_value == null ? '-' : item.total_value) + '</td>' +
+                '<td>' + envEscape(item.condition_status || '-') + '</td>' +
+                '<td>' + envEscape(item.sub_department || 'मुख्य विभाग') + '</td>' +
+                '<td>' + envEscape(item.supplier_name || '-') + '</td>' +
+                '<td>' + envEscape(item.purchase_date || '-') + '</td>' +
+                '<td>' + envEscape([item.location, item.remarks].filter(Boolean).join(' / ') || '-') + '</td>' +
+                '</tr>').join('');
+        }
+
+        function envExportStock() {
+            const subDept = document.getElementById('envStockFilterSubDept').value;
+            const url = '/api/export-department-stock/ENV' +
+                (subDept ? '?location=' + encodeURIComponent(subDept) : '');
+            window.location.href = url;
+        }
+
+        function envExcelCell(row, names) {
+            const entries = Object.entries(row || {});
+            for (const name of names) {
+                const found = entries.find(([key]) => key.trim().toLowerCase() === name.toLowerCase());
+                if (found && found[1] !== null && found[1] !== undefined && String(found[1]).trim() !== '') return found[1];
+            }
+            return '';
+        }
+
+        function envExcelNumber(value, label, rowNumber, required) {
+            if (value === '' || value == null) {
+                if (required) throw new Error('ओळ ' + rowNumber + ': ' + label + ' आवश्यक आहे.');
+                return 0;
+            }
+            const number = Number(String(value).replace(/[₹,\s]/g, ''));
+            if (!Number.isFinite(number) || number < 0 || (required && !Number.isInteger(number))) {
+                throw new Error('ओळ ' + rowNumber + ': ' + label + ' योग्य संख्या असावी.');
+            }
+            return number;
+        }
+
+        function envUploadStockFile() {
+            const fileInput = document.getElementById('envStockExcelFile');
+            const file = fileInput.files && fileInput.files[0];
+            const status = document.getElementById('envStockUploadStatus');
+            const button = document.getElementById('envStockUploadButton');
+            const subDepartment = document.getElementById('envStockUploadSubDept').value || 'मुख्य विभाग';
+            if (!file) { alert('कृपया Excel file निवडा.'); return; }
+            if (!/\.xlsx?$/i.test(file.name)) { alert('फक्त .xlsx किंवा .xls फाइल upload करा.'); return; }
+            if (file.size > 10 * 1024 * 1024) { alert('फाइलचा आकार 10 MB पेक्षा कमी असावा.'); return; }
+            if (typeof XLSX === 'undefined') { alert('Excel वाचण्याची सुविधा लोड झाली नाही. पान refresh करून पुन्हा प्रयत्न करा.'); return; }
+
+            button.disabled = true;
+            button.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i>Upload होत आहे...';
+            status.innerHTML = '<div class="alert alert-info py-2 mb-0">Excel फाइल तपासत आहे...</div>';
+            const reader = new FileReader();
+            reader.onload = function(event) {
+                try {
+                    const workbook = XLSX.read(event.target.result, {type: 'array', cellDates: true});
+                    const sheet = workbook.Sheets[workbook.SheetNames[0]];
+                    const sourceRows = XLSX.utils.sheet_to_json(sheet, {defval: ''});
+                    const items = sourceRows.map((row, index) => {
+                        const rowNumber = index + 2;
+                        const rawName = envExcelCell(row, ['वस्तूचे नाव', 'item name', 'item_name']);
+                        if (!String(rawName || '').trim()) return null;
+                        const quantity = envExcelNumber(envExcelCell(row, ['संख्या', 'quantity']), 'संख्या', rowNumber, true);
+                        if (!Number.isInteger(quantity) || quantity < 1) throw new Error('ओळ ' + rowNumber + ': संख्या किमान 1 पूर्णांक असावी.');
+                        const rate = envExcelNumber(envExcelCell(row, ['दराची प्रति एकक', 'दर/एकक', 'rate_per_unit', 'rate']), 'दर/एकक', rowNumber, false);
+                        const totalValue = envExcelNumber(envExcelCell(row, ['एकूण मूल्य', 'total_value', 'total amount']), 'एकूण मूल्य', rowNumber, false);
+                        const date = envExcelCell(row, ['खरेदी दिनांक', 'purchase_date', 'purchase date']);
+                        return {
+                            item_name: String(rawName).trim(),
+                            category: String(envExcelCell(row, ['श्रेणी', 'category']) || '').trim(),
+                            quantity: quantity,
+                            unit: String(envExcelCell(row, ['एकक', 'unit']) || 'नग').trim(),
+                            rate_per_unit: rate,
+                            total_value: totalValue || rate * quantity,
+                            purchase_date: date instanceof Date ? date.toISOString().slice(0, 10) : String(date || '').trim(),
+                            supplier_name: String(envExcelCell(row, ['पुरवठादाराचे नाव', 'पुरवठादार', 'supplier_name', 'supplier']) || '').trim(),
+                            condition_status: String(envExcelCell(row, ['स्थिती', 'condition_status', 'condition']) || 'चांगली').trim(),
+                            location: String(envExcelCell(row, ['स्थान', 'location']) || '').trim(),
+                            remarks: String(envExcelCell(row, ['टिप्पणी', 'टिप्पणी (Remark)', 'remarks', 'remark']) || '').trim()
+                        };
+                    }).filter(Boolean);
+                    if (!items.length) throw new Error('Excel मध्ये वस्तूंच्या नोंदी सापडल्या नाहीत. वस्तूचे नाव आणि संख्या तपासा.');
+                    if (items.length > 2000) throw new Error('एका वेळी जास्तीत जास्त 2,000 वस्तू upload करता येतील.');
+                    status.innerHTML = '<div class="alert alert-info py-2 mb-0">' + items.length + ' नोंदी जतन होत आहेत...</div>';
+                    return fetch('/api/env/stock/upload', {
+                        method: 'POST',
+                        headers: {'Content-Type': 'application/json'},
+                        body: JSON.stringify({sub_department: subDepartment, items: items})
+                    }).then(response => response.json()).then(data => {
+                        if (!data.success) throw new Error(data.message || 'Stock जतन करता आला नाही.');
+                        fileInput.value = '';
+                        status.innerHTML = '<div class="alert alert-success py-2 mb-0">' + envEscape(data.count) + ' वस्तू यशस्वीरित्या जतन झाल्या.</div>';
+                        return envLoadStockRecords();
+                    }).catch(error => {
+                        status.innerHTML = '<div class="alert alert-danger py-2 mb-0">' + envEscape(error.message) + '</div>';
+                    }).finally(() => {
+                        button.disabled = false;
+                        button.innerHTML = '<i class="fas fa-cloud-upload-alt me-1"></i> Upload करा';
+                    });
+                } catch (error) {
+                    status.innerHTML = '<div class="alert alert-danger py-2 mb-0">' + envEscape(error.message) + '</div>';
+                    button.disabled = false;
+                    button.innerHTML = '<i class="fas fa-cloud-upload-alt me-1"></i> Upload करा';
+                }
+            };
+            reader.onerror = function() {
+                status.innerHTML = '<div class="alert alert-danger py-2 mb-0">Excel फाइल वाचता आली नाही.</div>';
+                button.disabled = false;
+                button.innerHTML = '<i class="fas fa-cloud-upload-alt me-1"></i> Upload करा';
+            };
+            reader.readAsArrayBuffer(file);
+        }
 
         function envLoadProjectDepts(selectName) {
             const sel = document.getElementById('envDemandDept');
@@ -754,6 +1062,10 @@
                 link.addEventListener('shown.bs.tab', function(e) {
                     const activeTab = e.target.getAttribute('data-bs-target');
                     console.log('Environment Tab Switched:', activeTab);
+                    if (activeTab === '#env-stock-record') {
+                        envLoadStockSubDepartments();
+                        envLoadStockRecords();
+                    }
                 });
             });
         });
