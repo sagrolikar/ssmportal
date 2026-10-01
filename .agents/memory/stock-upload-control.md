@@ -29,7 +29,7 @@ true server-side authz would be a larger architectural change — out of scope
 unless the user asks.
 
 ## Godown (TG) feature
-- Godown is a separate SANTHA main tab; a full TG transfer flags the existing row. A partial transfer keeps the original row/barcode for the department balance and creates a separate TG-marked batch for the transferred quantity. Never delete the source row.
-- **Why:** the department must continue to show its remaining quantity (e.g. 12 → 10), while Godown independently holds the 2 transferred units; stock totals must not double-count.
-- **How to apply:** lock each source row and split quantity and total value in one transaction. The transferred batch remains visible with a TG mark in the department management list under the existing visibility policy, and appears in the cross-department Godown list.
+- Godown is a separate SANTHA main tab; a full TG transfer flags the existing row. A partial transfer reduces the source row and creates a separate Godown batch for only the transferred quantity. Department stock management shows only rows with `in_godown=0`; TG batches remain visible in the Godown tab.
+- **Why:** showing transferred batches alongside the department balance made the same item name look duplicated and obscured the remaining quantity. The Godown tab is the view for transferred stock.
+- **How to apply:** lock each source row and split quantity and total value in one transaction. Keep TG rows in storage for audit/return transfers, but exclude them from the department's available-stock list and report their transferred quantity in the summary.
 - **How to apply:** new SANTHA tabs must be registered in BOTH duplicate checkSanthaTabAccess implementations (tabNames, tabMappings, both tabConfig maps, tabsToHide, logout list, exclusive-mode tabId map) — the LATER checkSanthaTabAccess definition is the live one.

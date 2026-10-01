@@ -45822,10 +45822,13 @@ Check browser console for detailed logs.`);
                 .then(response => response.json())
                 .then(data => {
                     // Store items for filtering
-                    window.mgmtAllStockItems = data.items || [];
+                    const items = Array.isArray(data.items) ? data.items : [];
+                    window.mgmtTransferredStockItems = items.filter(item => Number(item.in_godown) === 1);
+                    window.mgmtAllStockItems = items.filter(item => Number(item.in_godown) !== 1);
                     window.mgmtCurrentDept = dept;
                     
-                    // Automatically show all data (no filter)
+                    // The department list shows its remaining balance only.
+                    // TG batches are shown separately in the Godown tab.
                     filterMgmtStockBySubDept();
                 })
                 .catch(error => {
@@ -45896,31 +45899,29 @@ Check browser console for detailed logs.`);
             const deptSelect = document.getElementById('mgmtDeptSelect');
             const selectedOption = deptSelect && deptSelect.options[deptSelect.selectedIndex];
             const deptLabel = selectedOption && selectedOption.value === dept ? selectedOption.textContent.trim() : dept;
-            
+            const transferredItems = window.mgmtTransferredStockItems || [];
+            const matchingTransfers = transferredItems.filter(item =>
+                !subDept || (item.sub_department || '') === subDept || (item.location || '') === subDept
+            );
+            const transferredQty = matchingTransfers.reduce((sum, item) => sum + (Number(item.quantity) || 0), 0);
+            const transferredNote = transferredQty ? ' | TG करून गोडाऊनमध्ये: ' + transferredQty + ' नग' : '';
+
             // If no sub-department selected, show all items from cache
             if (!subDept) {
                 const allItems = window.mgmtAllStockItems || [];
-                renderMgmtStockItems(allItems, deptLabel + ': एकूण ' + allItems.length + ' वस्तू');
+                renderMgmtStockItems(allItems, deptLabel + ': विभागात उपलब्ध ' + allItems.length + ' वस्तू' + transferredNote);
                 return;
             }
             
-            // Call API with location filter for server-side filtering
-            let url = '/api/stock/' + dept + '?location=' + encodeURIComponent(subDept);
-            fetch(url)
-                .then(response => response.json())
-                .then(data => {
-                    if (data.success && data.items) {
-                        window.mgmtFilteredItems = data.items;
-                        const summaryText = deptLabel + ' > ' + subDept + ': एकूण ' + data.items.length + ' वस्तू';
-                        renderMgmtStockItems(data.items, summaryText);
-                    } else {
-                        renderMgmtStockItems([], deptLabel + ' > ' + subDept + ': एकूण 0 वस्तू');
-                    }
-                })
-                .catch(error => {
-                    console.error('Filter error:', error);
-                    renderMgmtStockItems([], 'Error loading filtered data');
-                });
+            // Filter cached department balances locally. Transferred TG batches
+            // remain available from the separate Godown tab, not as duplicates here.
+            const filteredItems = (window.mgmtAllStockItems || []).filter(item =>
+                (item.sub_department || '') === subDept || (item.location || '') === subDept
+            );
+            window.mgmtFilteredItems = filteredItems;
+            const summaryText = deptLabel + ' > ' + subDept + ': विभागात उपलब्ध ' +
+                filteredItems.length + ' वस्तू' + transferredNote;
+            renderMgmtStockItems(filteredItems, summaryText);
         }
         
         const MGMT_PAGE_SIZE = 40;
