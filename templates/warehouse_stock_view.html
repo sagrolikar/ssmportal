@@ -82,6 +82,7 @@
                         <option value="UAC" {{ 'selected' if dept_filter == 'UAC' }}>UAC</option>
                         <option value="VSC" {{ 'selected' if dept_filter == 'VSC' }}>VSC</option>
                         <option value="GHM" {{ 'selected' if dept_filter == 'GHM' }}>GHM</option>
+                        <option value="ENV" {{ 'selected' if dept_filter == 'ENV' }}>पर्यावरण व ग्रामीण विकास विभाग</option>
                     </select>
                 </div>
                 <div class="col-md-4">
@@ -150,7 +151,7 @@
                         {% for item in stock_items %}
                         <tr>
                             <td>{{ loop.index }}</td>
-                            <td><span class="badge dept-badge bg-primary">{{ item.department }}</span></td>
+                            <td><span class="badge dept-badge bg-primary">{{ 'पर्यावरण व ग्रामीण विकास विभाग' if item.department == 'ENV' else item.department }}</span></td>
                             <td><span class="sub-dept-tag">{{ item.sub_department or 'मुख्य विभाग' }}</span></td>
                             <td><strong>{{ item.item_name }}</strong></td>
                             <td>{{ item.category or '-' }}</td>

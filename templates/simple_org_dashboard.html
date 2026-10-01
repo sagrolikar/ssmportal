@@ -6362,6 +6362,7 @@
                                                     <option value="GHM">गेस्ट हाऊस मॅनेजमेंट</option>
                                                     <option value="SANTHA_HOSTEL">वस्तीगृह विभाग</option>
                                                     <option value="HEALTH">संजीवनी आरोग्य मंदिर</option>
+                                                    <option value="ENV">पर्यावरण व ग्रामीण विकास विभाग</option>
                                                 </select>
                                             </div>
                                             <div class="col-md-3">
@@ -6519,6 +6520,7 @@
                                                             <option value="GHM">गेस्ट हाऊस मॅनेजमेंट</option>
                                                             <option value="SANTHA_HOSTEL">वस्तीगृह विभाग</option>
                                                             <option value="HEALTH">संजीवनी आरोग्य मंदिर</option>
+                                                            <option value="ENV">पर्यावरण व ग्रामीण विकास विभाग</option>
                                                         </select>
                                                     </div>
                                                 </div>
@@ -45891,11 +45893,14 @@ Check browser console for detailed logs.`);
         function filterMgmtStockBySubDept() {
             const subDept = document.getElementById('mgmtSubDeptSelect').value;
             const dept = window.mgmtCurrentDept || '';
+            const deptSelect = document.getElementById('mgmtDeptSelect');
+            const selectedOption = deptSelect && deptSelect.options[deptSelect.selectedIndex];
+            const deptLabel = selectedOption && selectedOption.value === dept ? selectedOption.textContent.trim() : dept;
             
             // If no sub-department selected, show all items from cache
             if (!subDept) {
                 const allItems = window.mgmtAllStockItems || [];
-                renderMgmtStockItems(allItems, dept + ': एकूण ' + allItems.length + ' वस्तू');
+                renderMgmtStockItems(allItems, deptLabel + ': एकूण ' + allItems.length + ' वस्तू');
                 return;
             }
             
@@ -45906,10 +45911,10 @@ Check browser console for detailed logs.`);
                 .then(data => {
                     if (data.success && data.items) {
                         window.mgmtFilteredItems = data.items;
-                        const summaryText = dept + ' > ' + subDept + ': एकूण ' + data.items.length + ' वस्तू';
+                        const summaryText = deptLabel + ' > ' + subDept + ': एकूण ' + data.items.length + ' वस्तू';
                         renderMgmtStockItems(data.items, summaryText);
                     } else {
-                        renderMgmtStockItems([], dept + ' > ' + subDept + ': एकूण 0 वस्तू');
+                        renderMgmtStockItems([], deptLabel + ' > ' + subDept + ': एकूण 0 वस्तू');
                     }
                 })
                 .catch(error => {
