@@ -26424,7 +26424,7 @@ def transfer_stock_from_godown():
             return jsonify({'success': False, 'message': 'कोणतीही वस्तू निवडलेली नाही'}), 400
         if not target_dept:
             return jsonify({'success': False, 'message': 'कृपया विभाग निवडा'}), 400
-        allowed_depts = {'SCSHS', 'BBA', 'TCS', 'SCSSV', 'JBS', 'MES', 'KVK',
+        allowed_depts = {'SCSHS', 'BBA', 'TCS', 'SCSSV', 'JBS', 'MES', 'KVK', 'ENV',
                          'UDYAMITA', 'UAC', 'VSC', 'GHM', 'SANTHA_HOSTEL', 'HEALTH',
                          'SCRAP'}
         if target_dept not in allowed_depts:
