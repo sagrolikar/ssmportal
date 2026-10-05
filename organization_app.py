@@ -13635,6 +13635,9 @@ def result_entry():
     if not session.get('teacher_logged_in'):
         flash('कृपया आधी शिक्षक Login करा', 'warning')
         return redirect('/teacher-login')
+    if not _session_teacher_assignment_authorized():
+        flash('तुमचा वर्ग बदलला आहे. कृपया पुन्हा शिक्षक Login करा.', 'warning')
+        return redirect('/school-reports/logout')
     
     # DEPARTMENT ISOLATION CHECK - Verify teacher department matches current context
     teacher_dept = session.get('teacher_department')
@@ -13661,7 +13664,10 @@ def result_entry():
     import glob
     temp_dir = 'temp_uploads'
     teacher_pattern = os.path.join(temp_dir, f'students_{teacher_id}_*.json')
-    teacher_files = glob.glob(teacher_pattern)
+    # Yearless temp files are legacy 2025-26 data only. New-year marks entry
+    # must use the same year-scoped StudentData record as विद्यार्थी व्यवस्थापन.
+    _allow_legacy_files = (cur_report_year() == LEGACY_REPORT_YEAR)
+    teacher_files = glob.glob(teacher_pattern) if _allow_legacy_files else []
     
     # DEBUG: Check teacher session values for 9D issue
     print(f"🔍 RESULT ENTRY SESSION DEBUG:")
@@ -13731,7 +13737,7 @@ def result_entry():
             pass
     
     # Try 2: latest_upload.json fallback
-    if not uploaded_data:
+    if not uploaded_data and _allow_legacy_files:
         fallback_file = os.path.join('temp_uploads', 'latest_upload.json')
         if os.path.exists(fallback_file):
             try:
@@ -13753,7 +13759,7 @@ def result_entry():
                 pass
     
     # Try 3: Any students_*.json files
-    if not uploaded_data:
+    if not uploaded_data and _allow_legacy_files:
         all_student_files = glob.glob(os.path.join('temp_uploads', 'students_*.json'))
         for student_file in all_student_files:
             try:
@@ -14131,19 +14137,69 @@ def get_students_api():
     """Get students by standard and division for result entry - TEACHER-SPECIFIC DATA"""
     standard = request.args.get('standard', '')
     division = request.args.get('division', '')
+    import json
     
     # API call for student data
     
-    # Check teacher session - OPTIONAL for data access, log for debugging
+    # Validate teacher session before looking up any roster.
     teacher_logged_in = session.get('teacher_logged_in', False)
-    print(f"DEBUG: Teacher session status: {teacher_logged_in}")
-    
-    if not teacher_logged_in:
-        print("DEBUG: No teacher session, will try to find data anyway based on requested class")
     
     teacher_id = session.get('teacher_username', 'unknown')
     teacher_class = session.get('teacher_class', '')
-    teacher_dept = session.get('teacher_department', 'SCSHS')
+    teacher_dept = (session.get('teacher_department')
+                    or session.get('logged_in_department')
+                    or session.get('user_department')
+                    or 'SCSHS')
+
+    # Marks entry must use the same active assignment and year-scoped roster as
+    # विद्यार्थी व्यवस्थापन. Never let a stale session or a yearless file replace it.
+    if (not teacher_logged_in or teacher_id == 'unknown'
+            or not _session_teacher_assignment_authorized()):
+        return jsonify([]), 403
+
+    if cur_report_year() != LEGACY_REPORT_YEAR:
+        roster_class = (teacher_class or '').strip()
+        if not roster_class and teacher_id == '2554':
+            requested_division = ' '.join((division or '').strip().replace('_', ' ').split())
+            if requested_division.upper() == 'HSC VOCATIONAL':
+                requested_division = 'HSC_VOCATIONAL'
+            roster_class = f"{standard} {requested_division}".strip()
+        if not roster_class:
+            return jsonify([]), 403
+
+        try:
+            db_record = _teacher_roster_record(teacher_id, roster_class, teacher_dept)
+            if not db_record or not db_record.student_json_data:
+                print(f"⚠️ No current-year roster for marks entry: {teacher_id} / {roster_class}")
+                return jsonify([])
+
+            uploaded_data = json.loads(db_record.student_json_data)
+            roster = _canonical_report_roster(uploaded_data, teacher_dept)
+            class_parts = roster_class.split(None, 1)
+            roster_standard = class_parts[0] if class_parts else ''
+            roster_division = class_parts[1] if len(class_parts) > 1 else ''
+            if 'HSC' in roster_division.upper() and 'VOCATIONAL' in roster_division.upper():
+                roster_division = 'HSC_VOCATIONAL'
+            elif roster_division.upper() == 'ARTS':
+                roster_division = 'COLLEGE'
+
+            return jsonify([{
+                'id': index,
+                'name': student.get('_report_name') or f'विद्यार्थी {index}',
+                'display_name': student.get('_report_name') or f'विद्यार्थी {index}',
+                'display_roll': student.get('display_roll', index),
+                'roll': str(student.get('roll_no', f'{index:03d}')),
+                'roll_no': str(student.get('roll_no', f'{index:03d}')),
+                'standard': roster_standard,
+                'division': roster_division,
+                'gr_no': str(student.get('gr_no', f'GR{index:03d}')),
+                'father_name': student.get('father_name_marathi', ''),
+                'is_hostel_row': bool(student.get('is_hostel_row')),
+                'hostel_sep': bool(student.get('hostel_sep')),
+            } for index, student in enumerate(roster, 1)])
+        except Exception as e:
+            print(f"❌ Current-year marks roster error: {e}")
+            return jsonify([]), 500
     
     # Load teacher-specific uploaded data FIRST - SEARCH ALL FILES FOR MATCHING CLASS
     import json
