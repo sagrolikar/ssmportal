@@ -14212,23 +14212,20 @@ def get_students_api():
     # PRIORITY 1: Try to load from DATABASE first
     if teacher_logged_in and teacher_id != 'unknown':
         try:
-            # Build class name - Handle special case for HSC_VOCATIONAL
-            if division == 'HSC_VOCATIONAL':
-                class_name_to_search = f"{standard} HSC VOCATIONAL"  # Space, not underscore!
-            elif division == 'COLLEGE':
-                class_name_to_search = f"{standard} COLLEGE"
-            else:
-                class_name_to_search = f"{standard} {division}"
+            # Use the exact live assignment used by Student Management. This
+            # also avoids HSC_VOCATIONAL space/underscore aliases selecting an
+            # unrelated legacy roster.
+            class_name_to_search = (teacher_class or f"{standard} {division}").strip()
             
             # CRITICAL: For HSC_VOCATIONAL/COLLEGE, teacher_username MUST match exactly
-            # 🔥 Department isolation - get teacher's department
-            teacher_dept = session.get('teacher_department', 'SCSHS')
+            # Reuse the department resolved from this teacher's active context.
             print(f"🔍 DATABASE QUERY: teacher={teacher_id}, class={class_name_to_search}, division={division}, dept={teacher_dept}")
             
             _own_rows = StudentData.query.filter_by(
                 teacher_username=teacher_id,
                 class_name=class_name_to_search,
                 department=teacher_dept,
+                academic_year=cur_report_year(),
                 is_active=True
             ).all()
             # Deterministic pick (max id) — same policy as _teacher_roster_record.
@@ -14242,13 +14239,9 @@ def get_students_api():
             # For HSC_VOCATIONAL and COLLEGE, ONLY use teacher's own data (no fallback to other teachers)
             # For regular classes, allow fallback to class_name only if teacher's data not found
             if not db_record or not db_record.student_json_data:
-                # CRITICAL: Only allow class_name fallback for regular classes, NOT for HSC_VOCATIONAL/COLLEGE
-                if division not in ['HSC_VOCATIONAL', 'COLLEGE']:
-                    db_record = _teacher_roster_record(teacher_id, class_name_to_search, teacher_dept)
-                    if db_record:
-                        print(f"✅ DATABASE: Found students by class-level roster pick")
-                else:
-                    print(f"⚠️ HSC_VOCATIONAL/COLLEGE: No data for teacher={teacher_id}")
+                db_record = _teacher_roster_record(teacher_id, class_name_to_search, teacher_dept)
+                if db_record:
+                    print(f"✅ DATABASE: Found students by canonical class-roster policy")
             
             if db_record and db_record.student_json_data:
                 uploaded_data = json.loads(db_record.student_json_data)

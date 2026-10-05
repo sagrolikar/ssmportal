@@ -781,6 +781,21 @@
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     <script>
+        function parseMarksClass(classValue, fallbackStandard = '6th') {
+            const parts = String(classValue || '').trim().split(/\s+/).filter(Boolean);
+            const standard = parts.shift() || fallbackStandard;
+            const rawDivision = parts.join(' ').trim();
+            const normalizedDivision = rawDivision.toUpperCase().replace(/[\s-]+/g, '_');
+
+            let division = normalizedDivision || 'A';
+            if (normalizedDivision.includes('HSC') && normalizedDivision.includes('VOCATIONAL')) {
+                division = 'HSC_VOCATIONAL';
+            } else if (normalizedDivision === 'ARTS' || normalizedDivision === 'COLLEGE') {
+                division = 'COLLEGE';
+            }
+            return { standard, division };
+        }
+
         function showSainikiGroup(tbody, students, colspan) {
             if (!tbody || !Array.isArray(students)) return;
             const rows = Array.from(tbody.children);
@@ -809,13 +824,7 @@
             const classValue = document.getElementById('firstTermClass').value;
             
             // Extract standard and division from teacher's assigned class (e.g., "6th A" -> standard="6th", division="A")
-            let standard, division;
-            if (classValue && classValue.includes(' ')) {
-                [standard, division] = classValue.split(' ');
-            } else {
-                standard = classValue || '6th';
-                division = 'A';
-            }
+            const { standard, division } = parseMarksClass(classValue);
             
             try {
                 const response = await fetch(`/api/get-students?standard=${standard}&division=${division}`);
@@ -863,13 +872,7 @@
             const classValue = document.getElementById('secondTermClass').value;
             
             // Extract standard and division from teacher's assigned class
-            let standard, division;
-            if (classValue && classValue.includes(' ')) {
-                [standard, division] = classValue.split(' ');
-            } else {
-                standard = classValue || '6th';
-                division = 'A';
-            }
+            const { standard, division } = parseMarksClass(classValue);
             
             try {
                 const response = await fetch(`/api/get-students?standard=${standard}&division=${division}`);
@@ -924,31 +927,7 @@
             const tbody = document.getElementById('ghatakStudents');
             tbody.innerHTML = '';
             
-            // Extract standard and division from teacher's assigned class
-            let standard, division;
-            if (classValue && classValue.includes(' ')) {
-                const parts = classValue.split(' ');
-                standard = parts[0]; // "11th"
-                
-                // Handle special case for HSC VOCATIONAL (space) or HSC_VOCATIONAL (underscore)
-                if (parts.length > 2 && parts[1] === 'HSC' && parts[2] === 'VOCATIONAL') {
-                    // "11th HSC VOCATIONAL" (space separated)
-                    division = 'HSC_VOCATIONAL';
-                } else if (parts.length > 1 && parts[1] === 'HSC_VOCATIONAL') {
-                    // "11th HSC_VOCATIONAL" (underscore)
-                    division = 'HSC_VOCATIONAL';
-                } else if (parts.length > 2 && parts[1] === 'HSC') {
-                    // Any other HSC variant
-                    division = parts.slice(1).join('_'); // "HSC VOCATIONAL" -> "HSC_VOCATIONAL"
-                } else if (parts.length > 1) {
-                    division = parts[1]; // Normal division like "A", "B"
-                } else {
-                    division = 'A';
-                }
-            } else {
-                standard = classValue || '6th';
-                division = 'A';
-            }
+            const { standard, division } = parseMarksClass(classValue);
             
             try {
                 // Load students
@@ -1345,38 +1324,13 @@
                 try {
                     // Get current class information for API call
                     let standard = '', division = '';
-                    
-                    if (examType === 'first') {
-                        const classValue = document.getElementById('firstTermClass').value;
-                        if (classValue && classValue.includes(' ')) {
-                            const parts = classValue.split(' ');
-                            standard = parts[0];
-                            division = parts.length > 1 && parts[1] === 'HSC_VOCATIONAL' ? 'HSC_VOCATIONAL' : (parts[1] || 'A');
-                        } else {
-                            standard = classValue || '6th';
-                            division = 'A';
-                        }
-                    } else if (examType === 'second') {
-                        const classValue = document.getElementById('secondTermClass').value;
-                        if (classValue && classValue.includes(' ')) {
-                            const parts = classValue.split(' ');
-                            standard = parts[0];
-                            division = parts.length > 1 && parts[1] === 'HSC_VOCATIONAL' ? 'HSC_VOCATIONAL' : (parts[1] || 'A');
-                        } else {
-                            standard = classValue || '6th';
-                            division = 'A';
-                        }
-                    } else if (examType === 'ghatak') {
-                        const classValue = document.getElementById('ghatakClass').value;
-                        if (classValue && classValue.includes(' ')) {
-                            const parts = classValue.split(' ');
-                            standard = parts[0];
-                            division = parts.length > 1 && parts[1] === 'HSC_VOCATIONAL' ? 'HSC_VOCATIONAL' : (parts[1] || 'A');
-                        } else {
-                            standard = classValue || '6th';
-                            division = 'A';
-                        }
-                    }
+                    const classControlId = examType === 'first' ? 'firstTermClass'
+                        : examType === 'second' ? 'secondTermClass' : 'ghatakClass';
+                    const parsedClass = parseMarksClass(
+                        document.getElementById(classControlId).value
+                    );
+                    standard = parsedClass.standard;
+                    division = parsedClass.division;
                     
                     // Save to database via API
                     const response = await fetch('/api/save-subject', {
@@ -1459,38 +1413,13 @@
                 try {
                     // Get current class information for API call
                     let standard = '', division = '';
-                    
-                    if (examType === 'first') {
-                        const classValue = document.getElementById('firstTermClass').value;
-                        if (classValue && classValue.includes(' ')) {
-                            const parts = classValue.split(' ');
-                            standard = parts[0];
-                            division = parts.length > 1 && parts[1] === 'HSC_VOCATIONAL' ? 'HSC_VOCATIONAL' : (parts[1] || 'A');
-                        } else {
-                            standard = classValue || '6th';
-                            division = 'A';
-                        }
-                    } else if (examType === 'second') {
-                        const classValue = document.getElementById('secondTermClass').value;
-                        if (classValue && classValue.includes(' ')) {
-                            const parts = classValue.split(' ');
-                            standard = parts[0];
-                            division = parts.length > 1 && parts[1] === 'HSC_VOCATIONAL' ? 'HSC_VOCATIONAL' : (parts[1] || 'A');
-                        } else {
-                            standard = classValue || '6th';
-                            division = 'A';
-                        }
-                    } else if (examType === 'ghatak') {
-                        const classValue = document.getElementById('ghatakClass').value;
-                        if (classValue && classValue.includes(' ')) {
-                            const parts = classValue.split(' ');
-                            standard = parts[0];
-                            division = parts.length > 1 && parts[1] === 'HSC_VOCATIONAL' ? 'HSC_VOCATIONAL' : (parts[1] || 'A');
-                        } else {
-                            standard = classValue || '6th';
-                            division = 'A';
-                        }
-                    }
+                    const classControlId = examType === 'first' ? 'firstTermClass'
+                        : examType === 'second' ? 'secondTermClass' : 'ghatakClass';
+                    const parsedClass = parseMarksClass(
+                        document.getElementById(classControlId).value
+                    );
+                    standard = parsedClass.standard;
+                    division = parsedClass.division;
                     
                     // Edit subject via API
                     const response = await fetch('/api/edit-subject', {
@@ -1571,38 +1500,13 @@
                 try {
                     // Get current class information for API call
                     let standard = '', division = '';
-                    
-                    if (examType === 'first') {
-                        const classValue = document.getElementById('firstTermClass').value;
-                        if (classValue && classValue.includes(' ')) {
-                            const parts = classValue.split(' ');
-                            standard = parts[0];
-                            division = parts.length > 1 && parts[1] === 'HSC_VOCATIONAL' ? 'HSC_VOCATIONAL' : (parts[1] || 'A');
-                        } else {
-                            standard = classValue || '6th';
-                            division = 'A';
-                        }
-                    } else if (examType === 'second') {
-                        const classValue = document.getElementById('secondTermClass').value;
-                        if (classValue && classValue.includes(' ')) {
-                            const parts = classValue.split(' ');
-                            standard = parts[0];
-                            division = parts.length > 1 && parts[1] === 'HSC_VOCATIONAL' ? 'HSC_VOCATIONAL' : (parts[1] || 'A');
-                        } else {
-                            standard = classValue || '6th';
-                            division = 'A';
-                        }
-                    } else if (examType === 'ghatak') {
-                        const classValue = document.getElementById('ghatakClass').value;
-                        if (classValue && classValue.includes(' ')) {
-                            const parts = classValue.split(' ');
-                            standard = parts[0];
-                            division = parts.length > 1 && parts[1] === 'HSC_VOCATIONAL' ? 'HSC_VOCATIONAL' : (parts[1] || 'A');
-                        } else {
-                            standard = classValue || '6th';
-                            division = 'A';
-                        }
-                    }
+                    const classControlId = examType === 'first' ? 'firstTermClass'
+                        : examType === 'second' ? 'secondTermClass' : 'ghatakClass';
+                    const parsedClass = parseMarksClass(
+                        document.getElementById(classControlId).value
+                    );
+                    standard = parsedClass.standard;
+                    division = parsedClass.division;
                     
                     // Delete subject via API
                     const response = await fetch('/api/delete-subject', {
@@ -1748,9 +1652,9 @@
             const standard = document.getElementById('firstTermClass').value;
             
             // Parse standard and division
-            const parts = standard.split(' ');
-            const stdNum = parts[0];
-            const division = parts[1] || 'A';
+            const parsedClass = parseMarksClass(standard);
+            const stdNum = parsedClass.standard;
+            const division = parsedClass.division;
             
             try {
                 // Load students
@@ -1902,9 +1806,9 @@
             if (!confirmation) return;
             
             // Parse standard and division
-            const parts = standard.split(' ');
-            const stdNum = parts[0];
-            const division = parts[1] || 'A';
+            const parsedClass = parseMarksClass(standard);
+            const stdNum = parsedClass.standard;
+            const division = parsedClass.division;
             
             try {
                 const response = await fetch('/api/clear-tab-specific-marks', {
@@ -1960,9 +1864,9 @@
             const standard = document.getElementById('secondTermClass').value;
             
             // Parse standard and division
-            const parts = standard.split(' ');
-            const stdNum = parts[0];
-            const division = parts[1] || 'A';
+            const parsedClass = parseMarksClass(standard);
+            const stdNum = parsedClass.standard;
+            const division = parsedClass.division;
             
             try {
                 // Load students
@@ -2114,9 +2018,9 @@
             if (!confirmation) return;
             
             // Parse standard and division
-            const parts = standard.split(' ');
-            const stdNum = parts[0];
-            const division = parts[1] || 'A';
+            const parsedClass = parseMarksClass(standard);
+            const stdNum = parsedClass.standard;
+            const division = parsedClass.division;
             
             try {
                 const response = await fetch('/api/clear-tab-specific-marks', {
@@ -2235,9 +2139,9 @@
             }
             
             // Parse standard and division
-            const parts = classValue.split(' ');
-            const standard = parts[0];
-            const division = parts[1] || 'A';
+            const parsedClass = parseMarksClass(classValue);
+            const standard = parsedClass.standard;
+            const division = parsedClass.division;
             
             // Collect marks data
             const marksData = [];
@@ -2312,9 +2216,9 @@
             }
             
             // Parse standard and division
-            const parts = classValue.split(' ');
-            const standard = parts[0];
-            const division = parts[1] || 'A';
+            const parsedClass = parseMarksClass(classValue);
+            const standard = parsedClass.standard;
+            const division = parsedClass.division;
             
             // Collect marks data
             const marksData = [];
@@ -2475,24 +2379,7 @@
             const classValue = document.getElementById('ghatakClass').value;
             const testNo = document.getElementById('ghatakTestNo').value;
             
-            // Extract standard and division from teacher's assigned class - Same logic as above
-            let standard, division;
-            if (classValue && classValue.includes(' ')) {
-                const parts = classValue.split(' ');
-                standard = parts[0]; // "11th"
-                
-                // Handle special case for HSC_VOCATIONAL
-                if (parts.length > 1 && parts[1] === 'HSC_VOCATIONAL') {
-                    division = 'HSC_VOCATIONAL';
-                } else if (parts.length > 1) {
-                    division = parts[1]; // Normal division like "A", "B"
-                } else {
-                    division = 'A';
-                }
-            } else {
-                standard = classValue || '6th';
-                division = 'A';
-            }
+            const { standard, division } = parseMarksClass(classValue);
             
             try {
                 // Load students
@@ -2574,22 +2461,7 @@
             const subject = document.getElementById('ghatakSubject').value;
             const classValue = document.getElementById('ghatakClass').value;
             
-            // Properly parse standard and division from class value (handle HSC VOCATIONAL)
-            let standard, division;
-            if (classValue && classValue.includes(' ')) {
-                const parts = classValue.split(' ');
-                standard = parts[0]; // "11th"
-                
-                // Handle HSC VOCATIONAL (3-part class name)
-                if (parts.length === 3 && parts[1] === 'HSC' && parts[2] === 'VOCATIONAL') {
-                    division = 'HSC_VOCATIONAL';
-                } else {
-                    division = parts[1]; // "A" or other division
-                }
-            } else {
-                standard = classValue || '5th';
-                division = 'A';
-            }
+            const { standard, division } = parseMarksClass(classValue, '5th');
             
             console.log(`💾 Saving: Test=${testNo}, Subject=${subject}, Standard=${standard}, Division=${division}`);
             
