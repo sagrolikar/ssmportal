@@ -13186,6 +13186,8 @@ def department_summary_preview():
         'sanskrut': ('sanskrit', 'संस्कृत'),
         'संस्कृत': ('sanskrit', 'संस्कृत'),
         'sci': ('science', 'विज्ञान'),
+        'geography': ('geography', 'भूगोल'),
+        'भूगोल': ('geography', 'भूगोल'),
         'sociology': ('sociology', 'SOCIOLOGY'),
         'इतिहास व राज्यशात्र': (
             'history_political_science', 'इतिहास व राज्यशास्त्र'),
@@ -13211,6 +13213,8 @@ def department_summary_preview():
         )
 
     import json
+    from report_summary_utils import (
+        choose_roster, subject_attempt, overall_attempt, report_calculation_hash)
     roster_records = StudentData.query.filter_by(
         department=dept, is_active=True).order_by(
             StudentData.standard, StudentData.division).all()
@@ -13219,15 +13223,27 @@ def department_summary_preview():
             record for record in roster_records
             if class_report_group(record.standard, record.division) == report_group
         ]
-    classes = {}
+    assignments = {
+        (teacher.username, teacher.class_assigned)
+        for teacher in TeacherLogin.query.filter_by(
+            department=dept, is_active=True).all()
+    }
+    roster_candidates = {}
     for record in roster_records:
         key = (record.standard, record.division)
+        roster_candidates.setdefault(key, []).append(record)
+    classes = {}
+    for key, candidates in roster_candidates.items():
+        try:
+            record = choose_roster(candidates, assignments)
+        except (TypeError, ValueError) as error:
+            abort(409, description=f'{key[0]} {key[1]}: {error}')
         try:
             roster = _canonical_report_roster(
                 json.loads(record.student_json_data or '[]'), dept)
         except (TypeError, ValueError):
-            roster = []
-        # A class roster is represented by one current active StudentData row.
+            abort(409, description=f'{key[0]} {key[1]}: विद्यार्थी यादी वाचता आली नाही.')
+        # Use the same current teacher-owned roster as student management.
         classes[key] = {
             'standard': record.standard, 'division': record.division,
             'students': roster, 'marks': {}, 'mark_rows': [],
@@ -13276,18 +13292,21 @@ def department_summary_preview():
             }
 
     summary = []
-    totals = {'students': 0, 'present': 0, 'absent': 0, 'passed': 0, 'failed': 0}
+    totals = {'students': 0, 'present': 0, 'absent': 0, 'unentered': 0,
+              'passed': 0, 'failed': 0}
     subject_totals = {}
     for group in classes.values():
         student_count = len(group['students'])
-        present = absent = passed = failed = 0
+        present = absent = unentered = passed = failed = 0
         configured_subjects = Subject.query.filter_by(
             standard=group['standard'], division=group['division'],
             department=dept, is_active=True).all()
-        max_by_subject = {
-            s.name: (s.max_marks or (20 if exam_type == 'ghatak' else 100))
-            for s in configured_subjects
-        }
+        max_by_subject = {}
+        for subject in configured_subjects:
+            key = normalized_subject(subject.name)[0]
+            max_by_subject[key] = max(
+                max_by_subject.get(key, 0),
+                subject.max_marks or (20 if exam_type == 'ghatak' else 100))
         for student in group['students']:
             roster_key = (
                 f"{student.get('roll_no', '')}::"
@@ -13297,30 +13316,28 @@ def department_summary_preview():
                 for name, mark in group['marks'].get(roster_key, {}).items()
                 if not omit_from_school_report(name)
             }
-            values = [m['value'] for m in marks.values() if m['value'] is not None]
-            positive = [v for v in values if isinstance(v, (int, float)) and v > 0]
-            is_present = bool(positive)
-            if is_present:
+            canonical_marks = {}
+            for name, mark in marks.items():
+                canonical_marks.setdefault(normalized_subject(name)[0], []).append(mark)
+            attempts = []
+            for key, aliases in canonical_marks.items():
+                state, value = subject_attempt(aliases)
+                attempts.append({
+                    'state': state, 'value': value,
+                    'threshold': max_by_subject.get(
+                        key, aliases[0]['default_max']) * .35,
+                })
+            outcome = overall_attempt(attempts)
+            if outcome in ('passed', 'failed'):
                 present += 1
-                explicit = [m['status'] for m in marks.values() if m['status']]
-                if any(('नापास' in s or 'fail' in s) for s in explicit):
+                if outcome == 'failed':
                     failed += 1
-                elif any(('पास' in s or 'pass' in s) for s in explicit):
-                    passed += 1
                 else:
-                    # Ghatak tests default to 20 marks; term exams use configured
-                    # subject maxima, with a 35% passing threshold.
-                    failed_marks = any(
-                        isinstance(m['value'], (int, float)) and m['value'] > 0 and
-                        m['value'] < (max_by_subject.get(
-                            subject, m['default_max']) * .35)
-                        for subject, m in marks.items())
-                    if failed_marks:
-                        failed += 1
-                    else:
-                        passed += 1
-            else:
+                    passed += 1
+            elif outcome == 'absent':
                 absent += 1
+            else:
+                unentered += 1
 
         class_subjects = {}
         for subject in configured_subjects:
@@ -13344,7 +13361,7 @@ def department_summary_preview():
             aggregate = subject_totals.setdefault(subject_key, {
                 'subject': subject_info['name'],
                 'students': 0, 'present': 0, 'absent': 0, 'passed': 0,
-                'failed': 0, 'max_marks': configured_max,
+                'failed': 0, 'unentered': 0, 'max_marks': configured_max,
             })
             aggregate['students'] += student_count
             aggregate['max_marks'] = max(
@@ -13365,26 +13382,21 @@ def department_summary_preview():
                     if not omit_from_school_report(raw_name) and
                     normalized_subject(raw_name)[0] == subject_key
                 ]
-                numeric_values = [
-                    mark.get('value') for mark in matching_marks
-                    if isinstance(mark.get('value'), (int, float)) and
-                    mark.get('value') > 0
-                ]
-                # Duplicate aliases for one subject count as one subject attempt
-                # per student rather than inflating class totals.
-                value = max(numeric_values) if numeric_values else None
-                if isinstance(value, (int, float)) and value > 0:
+                state, value = subject_attempt(matching_marks)
+                if state == 'present':
                     aggregate['present'] += 1
                     if value >= threshold:
                         aggregate['passed'] += 1
                     else:
                         aggregate['failed'] += 1
-                else:
+                elif state == 'absent':
                     aggregate['absent'] += 1
+                else:
+                    aggregate['unentered'] += 1
         item = {
             'class_name': f"{group['standard']} {group['division']}",
             'students': student_count, 'present': present, 'absent': absent,
-            'passed': passed, 'failed': failed,
+            'passed': passed, 'failed': failed, 'unentered': unentered,
             'percentage': round(passed * 100 / present, 2) if present else 0,
         }
         summary.append(item)
@@ -13403,6 +13415,34 @@ def department_summary_preview():
     chart_max = max((row['percentage'] for row in summary), default=0)
     totals['percentage'] = round(
         totals['passed'] * 100 / totals['present'], 2) if totals['present'] else 0
+    preview_snapshot_at = None
+    preview_snapshot_warning = None
+    # Local aggregate-only fixture: never read on published hostnames.
+    preview_host = request.host.split(':', 1)[0].lower()
+    if (preview_host.endswith('.replit.dev') or
+            preview_host in {'localhost', '127.0.0.1'}) and not (
+                totals['present'] or totals['absent']):
+        from pathlib import Path
+        snapshot_path = Path(app.root_path) / '.local/dev-data/school_report_snapshot.json'
+        if snapshot_path.exists():
+            try:
+                snapshot = json.loads(snapshot_path.read_text(encoding='utf-8'))
+                matches = (
+                    snapshot['department'] == dept
+                    and snapshot['academic_year'] == cur_report_year()
+                    and snapshot['exam'] == exam_key
+                    and snapshot['group'] == report_group)
+                if matches:
+                    if snapshot['calculation_hash'] == report_calculation_hash(
+                            department_summary_preview):
+                        summary = snapshot['summary']
+                        subject_summary = snapshot['subject_summary']
+                        totals = snapshot['totals']
+                        preview_snapshot_at = snapshot['captured_at']
+                    else:
+                        preview_snapshot_warning = 'गणना बदलली आहे; अनामिक preview snapshot पुन्हा तयार करणे आवश्यक आहे.'
+            except (KeyError, TypeError, ValueError, OSError):
+                abort(500, description='अनामिक preview snapshot वाचता आला नाही.')
     department_record = Department.query.filter_by(code=dept).first()
     school_branding = {
         'SCSHS': (
@@ -13425,6 +13465,8 @@ def department_summary_preview():
         exam_title=exam_title, academic_year=cur_report_year(),
         summary=summary, totals=totals, subject_summary=subject_summary,
         chart_max=chart_max, generated_at=datetime.now(),
+        preview_snapshot_at=preview_snapshot_at,
+        preview_snapshot_warning=preview_snapshot_warning,
         report_group=report_group,
         report_group_title=group_titles[report_group])
 

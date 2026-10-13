@@ -41,13 +41,14 @@
     .overall { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2mm; margin: 4mm 0; }
     .overall div { padding: 2mm; background: #edf4fa; border: 1px solid #c5d5e3; text-align: center; font-size: 10px; }
     .overall strong { display: block; margin-top: 1mm; font-size: 14px; }
-    .kpi-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 2mm; margin: 1mm 0 4mm; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 2mm; margin: 1mm 0 4mm; }
     .kpi { padding: 3mm 1mm; border: 1px solid #b7cbdc; border-radius: 2mm; background: #eef6fb; text-align: center; font-size: 9px; }
     .kpi strong { display: block; margin-top: 1mm; color: #102c50; font-size: 20px; }
     .kpi:nth-child(2) { background: #e4f5ef; }
     .kpi:nth-child(3) { background: #fce8e8; }
     .kpi:nth-child(4) { background: #e7f5e5; }
     .kpi:nth-child(5) { background: #fff0e5; }
+    .kpi:nth-child(6) { background: #f0eafa; }
     .dashboard-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; margin: 0 0 4mm; }
     .gauge-panel { display: flex; align-items: center; justify-content: center; gap: 4mm; min-height: 40mm; padding: 3mm; border: 1px solid #a8bfd0; border-radius: 2mm; }
     .gauge { width: 31mm; height: 31mm; flex: 0 0 31mm; border-radius: 50%; display: grid; place-items: center; }
@@ -64,9 +65,11 @@
       th, td { padding: 4px 2px; font-size: 10px; }
     }
     @media print {
+      * { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
       @page { size: A4 portrait; margin: 0; }
       html, body { width: 210mm; margin: 0; padding: 0; background: #fff; }
       .toolbar { display: none; }
+      .preview-source { display: none; }
       .page { width: 210mm; height: 297mm; min-height: 297mm; margin: 0; padding: 13mm 12mm 11mm; box-shadow: none; break-after: page; page-break-after: always; overflow: hidden; }
       .page:last-of-type { break-after: auto; page-break-after: auto; }
       th, td { padding: 4px 3px; font-size: 10px; }
@@ -90,26 +93,32 @@
     <a class="back" href="javascript:history.back()">← मागे</a>
     <button type="button" onclick="window.print()">🖨 Print</button>
   </div>
+  {% if preview_snapshot_at %}
+  <p class="note preview-source" style="max-width:210mm;margin:0 auto 12px">Development preview — अनामिक live snapshot: {{ preview_snapshot_at }}. फक्त एकत्रित आकडे; विद्यार्थ्यांची नावे/roll numbers नाहीत. Live database बदललेला नाही.</p>
+  {% elif preview_snapshot_warning %}
+  <p class="note preview-source" style="max-width:210mm;margin:0 auto 12px;color:#a03131">{{ preview_snapshot_warning }}</p>
+  {% endif %}
 
   <section class="page">
     <header class="page-head">
       <h1 class="school-title">{{ school_title }}</h1>
       {% if school_address %}<p class="school-address">{{ school_address }}</p>{% endif %}
       <h2 class="exam-title">{{ exam_title }} — घोषवारा</h2>
+      {% if preview_snapshot_at %}<p class="school-address">Development अनामिक snapshot — {{ preview_snapshot_at }}</p>{% endif %}
       <p class="subhead">{{ report_group_title }} · शैक्षणिक वर्ष {{ academic_year }}</p>
     </header>
     <h3 class="page-label">पान १ — वर्गनिहाय घोषवारा</h3>
     {% if summary %}
     <table class="page1-table">
-      <thead><tr><th style="width:26%">वर्ग</th><th>पटसंख्या</th><th>उपस्थित</th><th>अनुपस्थित</th><th>पास</th><th>नापास</th><th>शेकडा</th></tr></thead>
+      <thead><tr><th style="width:23%">वर्ग</th><th>पटसंख्या</th><th>उपस्थित</th><th>अनुपस्थित</th><th>गुण नोंद बाकी</th><th>पास</th><th>नापास</th><th>शेकडा</th></tr></thead>
       <tbody>
         {% for row in summary %}
-        <tr><th>{{ row.class_name }}</th><td>{{ row.students }}</td><td>{{ row.present }}</td><td>{{ row.absent }}</td><td>{{ row.passed }}</td><td>{{ row.failed }}</td><td>{{ '%.2f'|format(row.percentage) }}%</td></tr>
+        <tr><th>{{ row.class_name }}</th><td>{{ row.students }}</td><td>{{ row.present }}</td><td>{{ row.absent }}</td><td>{{ row.unentered }}</td><td>{{ row.passed }}</td><td>{{ row.failed }}</td><td>{{ '%.2f'|format(row.percentage) }}%</td></tr>
         {% endfor %}
-        <tr class="total-row"><th>एकूण</th><td>{{ totals.students }}</td><td>{{ totals.present }}</td><td>{{ totals.absent }}</td><td>{{ totals.passed }}</td><td>{{ totals.failed }}</td><td>{{ '%.2f'|format(totals.percentage) }}%</td></tr>
+        <tr class="total-row"><th>एकूण</th><td>{{ totals.students }}</td><td>{{ totals.present }}</td><td>{{ totals.absent }}</td><td>{{ totals.unentered }}</td><td>{{ totals.passed }}</td><td>{{ totals.failed }}</td><td>{{ '%.2f'|format(totals.percentage) }}%</td></tr>
       </tbody>
     </table>
-    <p class="note">पटसंख्या चालू शैक्षणिक वर्षाच्या विद्यार्थी व्यवस्थापनातील वर्गनिहाय यादीवर आधारित आहे. गुण नोंद नसलेले विद्यार्थी अनुपस्थित/अनोंदित म्हणून मोजले आहेत.</p>
+    <p class="note">पटसंख्या चालू वर्गशिक्षकाच्या विद्यार्थी व्यवस्थापनातील यादीवर आधारित आहे. पटसंख्या = उपस्थित + अनुपस्थित + गुण नोंद बाकी. नोंद झालेल्या विषयांपैकी एखाद्यात नापास किंवा अनुपस्थित असलेला उपस्थित विद्यार्थी एकूण निकालात नापास मोजला आहे. नोंद नसलेले गुण अनुपस्थित मानलेले नाहीत.</p>
     {% set ranked_classes = summary|selectattr('present', 'gt', 0)|sort(attribute='percentage') %}
     {% if ranked_classes %}
     {% set lowest_class = ranked_classes|first %}
@@ -130,19 +139,21 @@
       <h1 class="school-title">{{ school_title }}</h1>
       {% if school_address %}<p class="school-address">{{ school_address }}</p>{% endif %}
       <h2 class="exam-title">{{ exam_title }} — विषयवार संक्षिप्त अहवाल</h2>
+      {% if preview_snapshot_at %}<p class="school-address">Development अनामिक snapshot — {{ preview_snapshot_at }}</p>{% endif %}
       <p class="subhead">{{ report_group_title }} · शैक्षणिक वर्ष {{ academic_year }}</p>
     </header>
     <h3 class="page-label">पान २ — विषयवार एकत्रित तपशील</h3>
     {% if subject_summary %}
     <table class="page2-table">
-      <thead><tr><th style="width:27%">विषय</th><th>कमाल गुण</th><th>पटसंख्या</th><th>उपस्थित</th><th>अनुपस्थित</th><th>पास</th><th>नापास</th><th>शेकडा</th></tr></thead>
+      <thead><tr><th style="width:25%">विषय</th><th>कमाल गुण</th><th>पटसंख्या</th><th>उपस्थित</th><th>अनुपस्थित</th><th>गुण नोंद बाकी</th><th>पास</th><th>नापास</th><th>शेकडा</th></tr></thead>
       <tbody>
         {% for row in subject_summary %}
-        <tr><th>{{ row.subject }}</th><td>{{ row.max_marks or '—' }}</td><td>{{ row.students }}</td><td>{{ row.present }}</td><td>{{ row.absent }}</td><td>{{ row.passed }}</td><td>{{ row.failed }}</td><td>{{ '%.2f'|format(row.percentage) }}%</td></tr>
+        {% set has_entries = row.present + row.absent > 0 %}
+        <tr><th>{{ row.subject }}{% if not has_entries %}<br><small>गुण नोंद नाही</small>{% endif %}</th><td>{{ row.max_marks or '—' }}</td><td>{{ row.students }}</td><td>{{ row.present if has_entries else '—' }}</td><td>{{ row.absent if has_entries else '—' }}</td><td>{{ row.unentered }}</td><td>{{ row.passed if has_entries else '—' }}</td><td>{{ row.failed if has_entries else '—' }}</td><td>{% if row.present %}{{ '%.2f'|format(row.percentage) }}%{% else %}—{% endif %}</td></tr>
         {% endfor %}
       </tbody>
     </table>
-    <p class="note">विषयाची पटसंख्या त्या विषयाची नोंद असलेल्या वर्गांतील विद्यार्थी संख्येवर आधारित आहे. अनुपस्थित/नोंद नसलेले विद्यार्थी पास टक्केवारीच्या denominator मध्ये धरलेले नाहीत.</p>
+    <p class="note">प्रत्येक विषयासाठी पटसंख्या = उपस्थित + अनुपस्थित + गुण नोंद बाकी. स्वतंत्र गुण नोंदी नसलेल्या विषयाची उपस्थिती अज्ञात (—) आहे, शून्य नाही. पास शेकडा = पास ÷ उपस्थित × 100; विषयवार विद्यार्थी संख्या एकमेकांत बेरीज करू नये.</p>
     {% set ranked_subjects = subject_summary|selectattr('present', 'gt', 0)|sort(attribute='passed') %}
     {% set top_subjects = ranked_subjects|reverse|list %}
     {% if ranked_subjects %}
@@ -166,6 +177,7 @@
       <h1 class="school-title">{{ school_title }}</h1>
       {% if school_address %}<p class="school-address">{{ school_address }}</p>{% endif %}
       <h2 class="exam-title">{{ exam_title }} — KPI डॅशबोर्ड</h2>
+      {% if preview_snapshot_at %}<p class="school-address">Development अनामिक snapshot — {{ preview_snapshot_at }}</p>{% endif %}
       <p class="subhead">{{ report_group_title }} · शैक्षणिक वर्ष {{ academic_year }}</p>
     </header>
     <h3 class="page-label">पान ३ — विद्यार्थी कामगिरीचा KPI आढावा</h3>
@@ -175,13 +187,14 @@
       <div class="kpi">अनुपस्थित<strong>{{ totals.absent }}</strong></div>
       <div class="kpi">उत्तीर्ण<strong>{{ totals.passed }}</strong></div>
       <div class="kpi">अनुत्तीर्ण<strong>{{ totals.failed }}</strong></div>
+      <div class="kpi">गुण नोंद बाकी<strong>{{ totals.unentered }}</strong></div>
     </div>
     <div class="dashboard-pair">
       <div class="gauge-panel">
         <div class="gauge" style="background:conic-gradient(#268653 {{ (totals.present * 100 / totals.students) if totals.students else 0 }}%, #e5edf2 0)">
           <span class="gauge-value">{{ '%.1f'|format((totals.present * 100 / totals.students) if totals.students else 0) }}%</span>
         </div>
-        <div class="gauge-info">उपस्थिती प्रमाण<strong>{{ totals.present }} / {{ totals.students }}</strong>उपस्थित / पटसंख्या</div>
+        <div class="gauge-info">नोंदवलेली उपस्थिती<strong>{{ totals.present }} / {{ totals.students }}</strong>उपस्थित / पटसंख्या</div>
       </div>
       <div class="gauge-panel">
         <div class="gauge" style="background:conic-gradient(#268653 {{ totals.percentage }}%, #e5edf2 0)">
@@ -190,6 +203,7 @@
         <div class="gauge-info">एकूण निकाल<strong>{{ totals.passed }} / {{ totals.present }}</strong>उत्तीर्ण / उपस्थित</div>
       </div>
     </div>
+    <p class="note">हा विद्यार्थीवार निकाल आहे, विषयांच्या पास-संख्येची बेरीज नाही. विद्यार्थी {{ totals.students }} = उपस्थित {{ totals.present }} + अनुपस्थित {{ totals.absent }} + गुण नोंद बाकी {{ totals.unentered }}. उपस्थित {{ totals.present }} = उत्तीर्ण {{ totals.passed }} + अनुत्तीर्ण {{ totals.failed }}. निकाल नोंद झालेल्या विषयांवर आधारित आहे.</p>
     {% if summary %}
     <h4 class="dashboard-title">इयत्तानिहाय निकाल (उत्तीर्ण टक्केवारी)</h4>
     <div class="chart dashboard-chart" role="img" aria-label="वर्गनिहाय पास शेकडा स्तंभ आलेख">

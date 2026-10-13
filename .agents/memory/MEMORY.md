@@ -23,3 +23,4 @@
 - [Subject Management class scope](subject-management-class-scope.md) — non-admin subject forms and APIs must use the teacher’s assigned class, especially HSC_VOCATIONAL.
 - [Construction demand routing](construction-demand-routing.md) — internal बांधकाम requests use CONSTRUCTION so SANTHA purchase views can identify and filter them.
 - [HR vacancy workflow](hr-vacancy-workflow.md) — department requests stay pending until Central HR pre-approves; only then can the department save interview scheduling.
+- [Report preview snapshots](report-preview-snapshots.md) — anonymized aggregate-only dev data; mark capture time, exclude from production, invalidate after calculation changes.

@@ -8,3 +8,9 @@ All education-department marks and report rosters must derive display name, surn
 **Why:** Sorting or using a visible row number as identity caused marks/report mismatches and could make editing the wrong student appear to create a duplicate.
 
 **How to apply:** Reuse the canonical roster helper for new marks/report/PDF paths, keep stored roll in API payloads and links, and use a separate data attribute when a table visually shows display_roll. Report/PDF row count and TOTAL STUDENTS must equal the current permanent StudentData roster count—not only students with marks; missing marks display as not entered/absent. Temp JSON and marks-derived subsets are legacy fallbacks only. Preserve the सैनिकी row/separator metadata whenever canonical rows are converted into API or template-specific dictionaries.
+
+Department-wide totals must resolve roster ownership against the active class-teacher assignment before collapsing duplicate class records. Old and current teacher rosters can both remain active and have different sizes.
+
+**Why:** An audit found internally consistent dashboard arithmetic built on superseded class rosters. Correct arithmetic does not prove the input roster is correct.
+
+**How to apply:** Reconcile administrative reports against the roster shown to the current assigned teacher. Do not use whichever duplicate happens to be returned last; fail explicitly if multiple current owners have conflicting rosters. Missing marks are unknown/not entered, not evidence of absence.
