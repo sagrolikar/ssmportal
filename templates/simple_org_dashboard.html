@@ -11033,7 +11033,17 @@
                             </div>
                             <div class="card-body">
                                 <div class="row g-2 align-items-end">
-                                    <div class="col-md-5">
+                                    {% if department.code == 'SCSHS' %}
+                                    <div class="col-md-4">
+                                        <label class="form-label fw-bold" for="departmentSummaryGroup">अहवालाचा विभाग</label>
+                                        <select class="form-select" id="departmentSummaryGroup">
+                                            <option value="school">SCSHS — इयत्ता 5वी ते 10वी</option>
+                                            <option value="vocational">HSC_VOCATIONAL</option>
+                                            <option value="college">महाविद्यालय</option>
+                                        </select>
+                                    </div>
+                                    {% endif %}
+                                    <div class="{% if department.code == 'SCSHS' %}col-md-4{% else %}col-md-5{% endif %}">
                                         <label class="form-label fw-bold" for="departmentSummaryExam">परीक्षा निवडा</label>
                                         <select class="form-select" id="departmentSummaryExam">
                                             <option value="ghatak_1">घटक चाचणी 1</option>
@@ -11044,7 +11054,7 @@
                                             <option value="second">द्वितीय सत्र</option>
                                         </select>
                                     </div>
-                                    <div class="col-md-3">
+                                    <div class="{% if department.code == 'SCSHS' %}col-md-4{% else %}col-md-3{% endif %}">
                                         <button type="button" class="btn btn-primary w-100"
                                                 onclick="openDepartmentSummaryPreview()">
                                             <i class="fas fa-eye me-1"></i>Preview रिपोर्ट
@@ -11057,8 +11067,11 @@
                         <script>
                         function openDepartmentSummaryPreview() {
                             var exam = document.getElementById('departmentSummaryExam').value;
-                            window.open('/school-reports/department-summary-preview?exam=' +
-                                encodeURIComponent(exam), '_blank', 'noopener');
+                            var params = new URLSearchParams({exam: exam});
+                            var group = document.getElementById('departmentSummaryGroup');
+                            if (group) params.set('group', group.value);
+                            window.open('/school-reports/department-summary-preview?' +
+                                params.toString(), '_blank', 'noopener');
                         }
                         </script>
                         {% endif %}

@@ -13138,11 +13138,41 @@ def department_summary_preview():
     if exam_key not in exam_labels:
         abort(400)
     exam_title, exam_type = exam_labels[exam_key]
+    report_group = request.args.get(
+        'group', 'school' if dept == 'SCSHS' else 'all').strip().lower()
+    allowed_report_groups = (
+        {'school', 'vocational', 'college'} if dept == 'SCSHS'
+        else {'school', 'vocational', 'college', 'all'})
+    if report_group not in allowed_report_groups:
+        abort(400)
+
+    def class_report_group(standard, division):
+        identity = f'{standard or ""} {division or ""}'.upper().replace('-', '_')
+        grade = int(''.join(c for c in str(standard or '') if c.isdigit()) or 0)
+        if 'HSC_VOCATIONAL' in identity or 'HSC VOCATIONAL' in identity or 'VOCATIONAL' in identity:
+            return 'vocational'
+        if 'COLLEGE' in identity or grade in (11, 12):
+            return 'college'
+        if 5 <= grade <= 10:
+            return 'school'
+        return 'other'
+
+    group_titles = {
+        'school': 'SCSHS — इयत्ता 5वी ते 10वी',
+        'vocational': 'HSC_VOCATIONAL',
+        'college': 'महाविद्यालय',
+        'all': 'सर्व वर्ग',
+    }
 
     import json
     roster_records = StudentData.query.filter_by(
         department=dept, is_active=True).order_by(
             StudentData.standard, StudentData.division).all()
+    if dept == 'SCSHS' and report_group != 'all':
+        roster_records = [
+            record for record in roster_records
+            if class_report_group(record.standard, record.division) == report_group
+        ]
     classes = {}
     for record in roster_records:
         key = (record.standard, record.division)
@@ -13321,7 +13351,9 @@ def department_summary_preview():
         school_title=school_title, school_address=school_address,
         exam_title=exam_title, academic_year=cur_report_year(),
         summary=summary, totals=totals, subject_summary=subject_summary,
-        chart_max=chart_max, generated_at=datetime.now())
+        chart_max=chart_max, generated_at=datetime.now(),
+        report_group=report_group,
+        report_group_title=group_titles[report_group])
 
 @app.route('/school-reports/delete-student-marks/<int:roll_no>', methods=['DELETE'])
 def delete_student_marks(roll_no):

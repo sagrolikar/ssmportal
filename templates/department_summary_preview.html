@@ -36,6 +36,23 @@
     .overall { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2mm; margin: 4mm 0; }
     .overall div { padding: 2mm; background: #edf4fa; border: 1px solid #c5d5e3; text-align: center; font-size: 10px; }
     .overall strong { display: block; margin-top: 1mm; font-size: 14px; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 2mm; margin: 1mm 0 4mm; }
+    .kpi { padding: 3mm 1mm; border: 1px solid #b7cbdc; border-radius: 2mm; background: #eef6fb; text-align: center; font-size: 9px; }
+    .kpi strong { display: block; margin-top: 1mm; color: #102c50; font-size: 20px; }
+    .kpi:nth-child(2) { background: #e4f5ef; }
+    .kpi:nth-child(3) { background: #fce8e8; }
+    .kpi:nth-child(4) { background: #e7f5e5; }
+    .kpi:nth-child(5) { background: #fff0e5; }
+    .dashboard-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; margin: 0 0 4mm; }
+    .gauge-panel { display: flex; align-items: center; justify-content: center; gap: 4mm; min-height: 40mm; padding: 3mm; border: 1px solid #a8bfd0; border-radius: 2mm; }
+    .gauge { width: 31mm; height: 31mm; flex: 0 0 31mm; border-radius: 50%; display: grid; place-items: center; }
+    .gauge::after { content: ""; width: 23mm; height: 23mm; border-radius: 50%; background: #fff; grid-area: 1 / 1; }
+    .gauge-value { z-index: 1; grid-area: 1 / 1; font-size: 13px; font-weight: bold; text-align: center; }
+    .gauge-info { font-size: 9px; line-height: 1.6; }
+    .gauge-info strong { display: block; font-size: 13px; }
+    .dashboard-title { margin: 1mm 0 2mm; color: #183c64; font-size: 12px; }
+    .dashboard-chart { height: 51mm; }
+    .insight { margin-top: 3mm; padding: 3mm; border: 1px solid #d7c6ef; border-radius: 2mm; background: #f7f1ff; font-size: 9px; line-height: 1.5; }
     @media (max-width: 850px) {
       body { padding: 8px; }
       .page { width: 100%; min-height: 0; padding: 18px 12px; }
@@ -51,7 +68,13 @@
       .school-title { font-size: 19px; }
       .page1-table th, .page1-table td { padding: 3px 2px; font-size: 9px; }
       .page2-table th, .page2-table td { padding: 3px 2px; font-size: 8px; }
-      .page3-table th, .page3-table td { padding: 2px 2px; font-size: 8px; }
+      .kpi { padding: 2mm 1mm; font-size: 8px; }
+      .kpi strong { font-size: 17px; }
+      .dashboard-pair { gap: 3mm; }
+      .gauge-panel { min-height: 36mm; gap: 2mm; padding: 2mm; }
+      .gauge { width: 26mm; height: 26mm; flex-basis: 26mm; }
+      .gauge::after { width: 19mm; height: 19mm; }
+      .dashboard-chart { height: 43mm; }
       .signatures { padding: 0 8mm; }
       .signature { padding-top: 9mm; }
     }
@@ -68,7 +91,7 @@
       <h1 class="school-title">{{ school_title }}</h1>
       {% if school_address %}<p class="school-address">{{ school_address }}</p>{% endif %}
       <h2 class="exam-title">{{ exam_title }} — घोषवारा</h2>
-      <p class="subhead">{{ department_code }} · शैक्षणिक वर्ष {{ academic_year }}</p>
+      <p class="subhead">{{ report_group_title }} · शैक्षणिक वर्ष {{ academic_year }}</p>
     </header>
     <h3 class="page-label">पान १ — वर्गनिहाय घोषवारा</h3>
     {% if summary %}
@@ -93,7 +116,7 @@
       <h1 class="school-title">{{ school_title }}</h1>
       {% if school_address %}<p class="school-address">{{ school_address }}</p>{% endif %}
       <h2 class="exam-title">{{ exam_title }} — विषयवार संक्षिप्त अहवाल</h2>
-      <p class="subhead">{{ department_code }} · शैक्षणिक वर्ष {{ academic_year }}</p>
+      <p class="subhead">{{ report_group_title }} · शैक्षणिक वर्ष {{ academic_year }}</p>
     </header>
     <h3 class="page-label">पान २ — विषयवार एकत्रित तपशील</h3>
     {% if subject_summary %}
@@ -116,35 +139,49 @@
     <header class="page-head">
       <h1 class="school-title">{{ school_title }}</h1>
       {% if school_address %}<p class="school-address">{{ school_address }}</p>{% endif %}
-      <h2 class="exam-title">{{ exam_title }} — आलेख व एकत्रित निकाल</h2>
-      <p class="subhead">शैक्षणिक वर्ष {{ academic_year }}</p>
+      <h2 class="exam-title">{{ exam_title }} — KPI डॅशबोर्ड</h2>
+      <p class="subhead">{{ report_group_title }} · शैक्षणिक वर्ष {{ academic_year }}</p>
     </header>
-    <h3 class="page-label">पान ३ — वर्गनिहाय शेकड्याचा स्तंभ आलेख</h3>
+    <h3 class="page-label">पान ३ — विद्यार्थी कामगिरीचा KPI आढावा</h3>
+    <div class="kpi-grid">
+      <div class="kpi">एकूण विद्यार्थी<strong>{{ totals.students }}</strong></div>
+      <div class="kpi">उपस्थित<strong>{{ totals.present }}</strong></div>
+      <div class="kpi">अनुपस्थित<strong>{{ totals.absent }}</strong></div>
+      <div class="kpi">उत्तीर्ण<strong>{{ totals.passed }}</strong></div>
+      <div class="kpi">अनुत्तीर्ण<strong>{{ totals.failed }}</strong></div>
+    </div>
+    <div class="dashboard-pair">
+      <div class="gauge-panel">
+        <div class="gauge" style="background:conic-gradient(#268653 {{ (totals.present * 100 / totals.students) if totals.students else 0 }}%, #e5edf2 0)">
+          <span class="gauge-value">{{ '%.1f'|format((totals.present * 100 / totals.students) if totals.students else 0) }}%</span>
+        </div>
+        <div class="gauge-info">उपस्थिती प्रमाण<strong>{{ totals.present }} / {{ totals.students }}</strong>उपस्थित / पटसंख्या</div>
+      </div>
+      <div class="gauge-panel">
+        <div class="gauge" style="background:conic-gradient(#268653 {{ totals.percentage }}%, #e5edf2 0)">
+          <span class="gauge-value">{{ '%.1f'|format(totals.percentage) }}%</span>
+        </div>
+        <div class="gauge-info">एकूण निकाल<strong>{{ totals.passed }} / {{ totals.present }}</strong>उत्तीर्ण / उपस्थित</div>
+      </div>
+    </div>
     {% if summary %}
-    <div class="chart" role="img" aria-label="वर्गनिहाय पास शेकडा स्तंभ आलेख">
+    <h4 class="dashboard-title">इयत्तानिहाय निकाल (उत्तीर्ण टक्केवारी)</h4>
+    <div class="chart dashboard-chart" role="img" aria-label="वर्गनिहाय पास शेकडा स्तंभ आलेख">
       {% for row in summary %}
       <div class="chart-col" title="{{ row.class_name }}: {{ '%.2f'|format(row.percentage) }}%">
         <span class="bar-value">{{ '%.0f'|format(row.percentage) }}%</span>
-        <div class="bar" style="height:{{ row.percentage * 0.42 }}mm"></div>
+        <div class="bar" style="height:{{ row.percentage * 0.32 }}mm"></div>
         <span class="bar-label">{{ row.class_name }}</span>
       </div>
       {% endfor %}
     </div>
-    <div class="overall">
-      <div>पटसंख्या<strong>{{ totals.students }}</strong></div>
-      <div>उपस्थित<strong>{{ totals.present }}</strong></div>
-      <div>पास / नापास<strong>{{ totals.passed }} / {{ totals.failed }}</strong></div>
-      <div>एकूण शेकडा<strong>{{ '%.2f'|format(totals.percentage) }}%</strong></div>
+    <div class="insight"><strong>मुख्य निरीक्षण:</strong>
+      {% set best_class = summary|sort(attribute='percentage', reverse=true)|first %}
+      {{ best_class.class_name }} मध्ये सर्वाधिक उत्तीर्णता ({{ '%.2f'|format(best_class.percentage) }}%) नोंदली.
+      एकूण उपस्थिती {{ '%.1f'|format((totals.present * 100 / totals.students) if totals.students else 0) }}% आणि एकूण उत्तीर्णता {{ '%.2f'|format(totals.percentage) }}% आहे.
     </div>
-    <table class="page3-table">
-      <thead><tr><th>वर्ग</th><th>पटसंख्या</th><th>उपस्थित</th><th>अनुपस्थित</th><th>पास</th><th>नापास</th><th>शेकडा</th></tr></thead>
-      <tbody>
-        {% for row in summary %}
-        <tr><th>{{ row.class_name }}</th><td>{{ row.students }}</td><td>{{ row.present }}</td><td>{{ row.absent }}</td><td>{{ row.passed }}</td><td>{{ row.failed }}</td><td>{{ '%.2f'|format(row.percentage) }}%</td></tr>
-        {% endfor %}
-        <tr class="total-row"><th>एकूण</th><td>{{ totals.students }}</td><td>{{ totals.present }}</td><td>{{ totals.absent }}</td><td>{{ totals.passed }}</td><td>{{ totals.failed }}</td><td>{{ '%.2f'|format(totals.percentage) }}%</td></tr>
-      </tbody>
-    </table>
+    {% else %}
+    <p class="note">या अहवाल गटासाठी {{ academic_year }} मध्ये विद्यार्थी नोंदी उपलब्ध नाहीत.</p>
     {% endif %}
     <footer class="page-footer">
       <div class="signatures">
