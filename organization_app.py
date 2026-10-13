@@ -13176,8 +13176,15 @@ def department_summary_preview():
         'history': ('history', 'इतिहास'), 'इतिहास': ('history', 'इतिहास'),
         'political science': ('political_science', 'राज्यशास्त्र'),
         'politicalscience': ('political_science', 'राज्यशास्त्र'),
+        'political sci': ('political_science', 'राज्यशास्त्र'),
         'राज्यशास्त्र': ('political_science', 'राज्यशास्त्र'),
         'राज्य शास्त्र': ('political_science', 'राज्यशास्त्र'),
+        'इतिहास व राज्यशात्र': (
+            'history_political_science', 'इतिहास व राज्यशास्त्र'),
+        'इतिहास व राज्यशास्त्र': (
+            'history_political_science', 'इतिहास व राज्यशास्त्र'),
+        'इतिहास आणि राज्यशास्त्र': (
+            'history_political_science', 'इतिहास व राज्यशास्त्र'),
     }
 
     def normalized_subject(raw_name):
@@ -13185,7 +13192,8 @@ def department_summary_preview():
         folded = ' '.join(display.casefold().split())
         return subject_aliases.get(folded, (folded, display))
 
-    college_only_subject_keys = {'history', 'political_science'}
+    college_only_subject_keys = {
+        'political_science', 'history_political_science'}
 
     def omit_from_school_report(raw_name):
         return (
