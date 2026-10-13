@@ -13163,6 +13163,35 @@ def department_summary_preview():
         'college': 'महाविद्यालय',
         'all': 'सर्व वर्ग',
     }
+    import unicodedata
+    subject_aliases = {
+        'marathi': ('marathi', 'मराठी'), 'marthi': ('marathi', 'मराठी'),
+        'मराठी': ('marathi', 'मराठी'),
+        'english': ('english', 'इंग्रजी'), 'इंग्रजी': ('english', 'इंग्रजी'),
+        'इंग्लिश': ('english', 'इंग्रजी'),
+        'hindi': ('hindi', 'हिंदी'), 'हिंदी': ('hindi', 'हिंदी'),
+        'math': ('mathematics', 'गणित'), 'maths': ('mathematics', 'गणित'),
+        'mathematics': ('mathematics', 'गणित'), 'गणित': ('mathematics', 'गणित'),
+        'science': ('science', 'विज्ञान'), 'विज्ञान': ('science', 'विज्ञान'),
+        'history': ('history', 'इतिहास'), 'इतिहास': ('history', 'इतिहास'),
+        'political science': ('political_science', 'राज्यशास्त्र'),
+        'politicalscience': ('political_science', 'राज्यशास्त्र'),
+        'राज्यशास्त्र': ('political_science', 'राज्यशास्त्र'),
+        'राज्य शास्त्र': ('political_science', 'राज्यशास्त्र'),
+    }
+
+    def normalized_subject(raw_name):
+        display = unicodedata.normalize('NFKC', str(raw_name or '')).strip()
+        folded = ' '.join(display.casefold().split())
+        return subject_aliases.get(folded, (folded, display))
+
+    college_only_subject_keys = {'history', 'political_science'}
+
+    def omit_from_school_report(raw_name):
+        return (
+            dept == 'SCSHS' and report_group == 'school' and
+            normalized_subject(raw_name)[0] in college_only_subject_keys
+        )
 
     import json
     roster_records = StudentData.query.filter_by(
@@ -13246,7 +13275,11 @@ def department_summary_preview():
             roster_key = (
                 f"{student.get('roll_no', '')}::"
                 f"{student.get('_storage_index', '')}")
-            marks = group['marks'].get(roster_key, {})
+            marks = {
+                name: mark
+                for name, mark in group['marks'].get(roster_key, {}).items()
+                if not omit_from_school_report(name)
+            }
             values = [m['value'] for m in marks.values() if m['value'] is not None]
             positive = [v for v in values if isinstance(v, (int, float)) and v > 0]
             is_present = bool(positive)
@@ -13272,15 +13305,27 @@ def department_summary_preview():
             else:
                 absent += 1
 
-        class_subjects = {s.name: (s.max_marks or 0) for s in configured_subjects}
+        class_subjects = {}
+        for subject in configured_subjects:
+            key, label = normalized_subject(subject.name)
+            if omit_from_school_report(subject.name):
+                continue
+            entry = class_subjects.setdefault(key, {'name': label, 'max_marks': 0})
+            entry['max_marks'] = max(entry['max_marks'], subject.max_marks or 0)
         for student in group['students']:
             roster_key = (
                 f"{student.get('roll_no', '')}::"
                 f"{student.get('_storage_index', '')}")
             for subject, mark in group['marks'].get(roster_key, {}).items():
-                class_subjects.setdefault(subject, 0)
-        for subject, configured_max in class_subjects.items():
-            aggregate = subject_totals.setdefault(subject, {
+                if omit_from_school_report(subject):
+                    continue
+                key, label = normalized_subject(subject)
+                class_subjects.setdefault(
+                    key, {'name': label, 'max_marks': 0})
+        for subject_key, subject_info in class_subjects.items():
+            configured_max = subject_info['max_marks']
+            aggregate = subject_totals.setdefault(subject_key, {
+                'subject': subject_info['name'],
                 'students': 0, 'present': 0, 'absent': 0, 'passed': 0,
                 'failed': 0, 'max_marks': configured_max,
             })
@@ -13297,8 +13342,20 @@ def department_summary_preview():
                 roster_key = (
                     f"{student.get('roll_no', '')}::"
                     f"{student.get('_storage_index', '')}")
-                mark = group['marks'].get(roster_key, {}).get(subject)
-                value = mark.get('value') if mark else None
+                matching_marks = [
+                    mark
+                    for raw_name, mark in group['marks'].get(roster_key, {}).items()
+                    if not omit_from_school_report(raw_name) and
+                    normalized_subject(raw_name)[0] == subject_key
+                ]
+                numeric_values = [
+                    mark.get('value') for mark in matching_marks
+                    if isinstance(mark.get('value'), (int, float)) and
+                    mark.get('value') > 0
+                ]
+                # Duplicate aliases for one subject count as one subject attempt
+                # per student rather than inflating class totals.
+                value = max(numeric_values) if numeric_values else None
                 if isinstance(value, (int, float)) and value > 0:
                     aggregate['present'] += 1
                     if value >= threshold:
@@ -13320,9 +13377,8 @@ def department_summary_preview():
         int(''.join(c for c in r['class_name'] if c.isdigit()) or 0),
         r['class_name']))
     subject_summary = []
-    for subject, row in sorted(subject_totals.items()):
+    for subject_key, row in sorted(subject_totals.items()):
         row = dict(row)
-        row['subject'] = subject
         row['percentage'] = (
             round(row['passed'] * 100 / row['present'], 2)
             if row['present'] else 0)
