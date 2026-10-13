@@ -64,7 +64,7 @@ class AttemptTests(unittest.TestCase):
         self.assertEqual(overall_attempt(attempts[1:]), 'absent')
         self.assertEqual(overall_attempt([]), 'unentered')
 
-    def test_three_page_template_does_not_claim_zero_geography_attendance(self):
+    def test_merged_report_is_two_pages_and_does_not_claim_zero_geography_attendance(self):
         subject = dict(subject='भूगोल', max_marks=20, students=55, present=0,
                        absent=0, unentered=55, passed=0, failed=0, percentage=0)
         total = dict(students=55, present=0, absent=0, unentered=55,
@@ -77,7 +77,9 @@ class AttemptTests(unittest.TestCase):
             report_group_title='SCSHS', academic_year='2026-27',
             summary=[row], subject_summary=[subject], totals=total,
             generated_at=datetime.now())
-        self.assertEqual(html.count('class="page"'), 3)
+        self.assertEqual(html.count('<section class="page'), 2)
+        self.assertIn('मुख्याध्यापक', html)
+        self.assertIn('उपमुख्याध्यापक', html)
         self.assertIn('गुण नोंद नाही', html)
         self.assertIn('<td>55</td><td>—</td><td>—</td><td>55</td>', html)
 

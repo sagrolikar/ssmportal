@@ -59,6 +59,40 @@
     .dashboard-title { margin: 1mm 0 2mm; color: #183c64; font-size: 12px; }
     .dashboard-chart { height: 51mm; }
     .insight { margin-top: 3mm; padding: 3mm; border: 1px solid #d7c6ef; border-radius: 2mm; background: #f7f1ff; font-size: 9px; line-height: 1.5; }
+    .page2-combined { position: relative; }
+    .page2-combined .page-head { margin-bottom: 2mm; padding-bottom: 2mm; }
+    .page2-combined .school-title { font-size: 17px; }
+    .page2-combined .exam-title { font-size: 14px; }
+    .page2-combined .subhead { font-size: 9px; margin-top: 1mm; }
+    .page2-combined .page-label { margin-bottom: 2mm; font-size: 12px; }
+    .page2-combined .note { margin-top: 1.5mm; font-size: 7px; line-height: 1.25; }
+    .page2-combined .page2-table th,
+    .page2-combined .page2-table td { padding: 2px 2px; font-size: 7.5px; line-height: 1.1; }
+    .page2-combined .highlights { gap: 2mm; margin-top: 2mm; }
+    .page2-combined .highlight { padding: 1.5mm; font-size: 7px; line-height: 1.25; }
+    .dashboard-compact { margin-top: 3mm; }
+    .dashboard-compact .dashboard-title { margin: 0 0 1.5mm; font-size: 10px; }
+    .dashboard-compact .kpi-grid { gap: 1mm; margin: 0 0 2mm; }
+    .dashboard-compact .kpi { padding: 1.5mm .5mm; font-size: 7px; }
+    .dashboard-compact .kpi strong { margin-top: .5mm; font-size: 14px; }
+    .dashboard-compact .dashboard-pair { gap: 2mm; margin-bottom: 2mm; }
+    .dashboard-compact .gauge-panel { min-height: 23mm; gap: 2mm; padding: 1.5mm; }
+    .dashboard-compact .gauge { width: 19mm; height: 19mm; flex-basis: 19mm; }
+    .dashboard-compact .gauge::after { width: 14mm; height: 14mm; }
+    .dashboard-compact .gauge-value { font-size: 10px; }
+    .dashboard-compact .gauge-info { font-size: 7px; line-height: 1.35; }
+    .dashboard-compact .gauge-info strong { font-size: 10px; }
+    .dashboard-compact .dashboard-chart { height: 33mm; gap: .5mm; padding-top: 1mm; }
+    .dashboard-compact .chart-col { overflow: hidden; }
+    .dashboard-compact .bar-value { margin-bottom: .4mm; font-size: 6px; }
+    .dashboard-compact .bar { width: min(5mm, 70%); }
+    .dashboard-compact .bar-label { min-height: 5mm; margin-top: .5mm; font-size: 5.8px; line-height: 1; }
+    .dashboard-compact .insight { margin-top: 1.5mm; padding: 1.5mm; font-size: 7px; line-height: 1.25; }
+    .page2-combined .page-footer { position: static; margin-top: 52mm; padding-top: 2mm; }
+    .page2-combined .signatures { gap: 15mm; }
+    .page2-combined .signature { position: relative; width: 55mm; height: 18mm; padding: 13mm 0 0; border: 0; font-size: 10px; }
+    .page2-combined .signature::before { position: absolute; top: 10mm; left: 0; right: 0; border-top: 1px solid #333; content: ""; }
+    .page2-combined .credit { margin-top: 3mm; padding-top: 1mm; font-size: 6px; }
     @media (max-width: 850px) {
       body { padding: 8px; }
       .page { width: 100%; min-height: 0; padding: 18px 12px; }
@@ -76,6 +110,17 @@
       .school-title { font-size: 19px; }
       .page1-table th, .page1-table td { padding: 3px 2px; font-size: 9px; }
       .page2-table th, .page2-table td { padding: 3px 2px; font-size: 8px; }
+      .page2-combined { padding: 8mm 10mm 7mm; }
+      .page2-combined .page2-table th,
+      .page2-combined .page2-table td { padding: 2px 1.5px; font-size: 7px; }
+      .dashboard-compact { margin-top: 2mm; }
+      .dashboard-compact .kpi { padding: 1mm .5mm; font-size: 6.5px; }
+      .dashboard-compact .kpi strong { font-size: 12px; }
+      .dashboard-compact .gauge-panel { min-height: 21mm; }
+      .dashboard-compact .dashboard-chart { height: 30mm; }
+      .dashboard-compact .bar-label { min-height: 4mm; font-size: 5.5px; }
+      .dashboard-compact .insight { padding: 1mm; font-size: 6.5px; }
+      .page2-combined .signature { padding-top: 13mm; }
       .kpi { padding: 2mm 1mm; font-size: 8px; }
       .kpi strong { font-size: 17px; }
       .dashboard-pair { gap: 3mm; }
@@ -134,11 +179,11 @@
     <footer class="page-footer"><p class="note">तयार केले: {{ generated_at.strftime('%d-%m-%Y %H:%M') }}</p></footer>
   </section>
 
-  <section class="page">
+  <section class="page page2-combined">
     <header class="page-head">
       <h1 class="school-title">{{ school_title }}</h1>
       {% if school_address %}<p class="school-address">{{ school_address }}</p>{% endif %}
-      <h2 class="exam-title">{{ exam_title }} — विषयवार संक्षिप्त अहवाल</h2>
+      <h2 class="exam-title">{{ exam_title }} — विषयवार अहवाल व कामगिरी आढावा</h2>
       {% if preview_snapshot_at %}<p class="school-address">Development अनामिक snapshot — {{ preview_snapshot_at }}</p>{% endif %}
       <p class="subhead">{{ report_group_title }} · शैक्षणिक वर्ष {{ academic_year }}</p>
     </header>
@@ -169,18 +214,8 @@
     {% else %}
     <p class="note">निवडलेल्या परीक्षेसाठी विषयांचे गुण उपलब्ध नाहीत.</p>
     {% endif %}
-    <footer class="page-footer"><p class="note">तयार केले: {{ generated_at.strftime('%d-%m-%Y %H:%M') }}</p></footer>
-  </section>
-
-  <section class="page">
-    <header class="page-head">
-      <h1 class="school-title">{{ school_title }}</h1>
-      {% if school_address %}<p class="school-address">{{ school_address }}</p>{% endif %}
-      <h2 class="exam-title">{{ exam_title }} — KPI डॅशबोर्ड</h2>
-      {% if preview_snapshot_at %}<p class="school-address">Development अनामिक snapshot — {{ preview_snapshot_at }}</p>{% endif %}
-      <p class="subhead">{{ report_group_title }} · शैक्षणिक वर्ष {{ academic_year }}</p>
-    </header>
-    <h3 class="page-label">पान ३ — विद्यार्थी कामगिरीचा KPI आढावा</h3>
+    <div class="dashboard-compact">
+    <h4 class="dashboard-title">विद्यार्थी कामगिरीचा KPI आढावा</h4>
     <div class="kpi-grid">
       <div class="kpi">एकूण विद्यार्थी<strong>{{ totals.students }}</strong></div>
       <div class="kpi">उपस्थित<strong>{{ totals.present }}</strong></div>
@@ -210,7 +245,7 @@
       {% for row in summary %}
       <div class="chart-col" title="{{ row.class_name }}: {{ '%.2f'|format(row.percentage) }}%">
         <span class="bar-value">{{ '%.0f'|format(row.percentage) }}%</span>
-        <div class="bar" style="height:{{ row.percentage * 0.32 }}mm; background:{% if row.percentage < 35 %}#dc3545{% elif row.percentage < 70 %}#f0ad4e{% else %}#2e9d62{% endif %}; border-color:{% if row.percentage < 35 %}#a71d2a{% elif row.percentage < 70 %}#b58116{% else %}#216e43{% endif %}"></div>
+        <div class="bar" style="height:{{ row.percentage * 0.21 }}mm; background:{% if row.percentage < 35 %}#dc3545{% elif row.percentage < 70 %}#f0ad4e{% else %}#2e9d62{% endif %}; border-color:{% if row.percentage < 35 %}#a71d2a{% elif row.percentage < 70 %}#b58116{% else %}#216e43{% endif %}"></div>
         <span class="bar-label">{{ row.class_name }}</span>
       </div>
       {% endfor %}
@@ -223,7 +258,9 @@
     {% else %}
     <p class="note">या अहवाल गटासाठी {{ academic_year }} मध्ये विद्यार्थी नोंदी उपलब्ध नाहीत.</p>
     {% endif %}
+    </div>
     <footer class="page-footer">
+      <p class="note">तयार केले: {{ generated_at.strftime('%d-%m-%Y %H:%M') }}</p>
       <div class="signatures">
         <div class="signature">मुख्याध्यापक</div>
         <div class="signature">उपमुख्याध्यापक</div>
