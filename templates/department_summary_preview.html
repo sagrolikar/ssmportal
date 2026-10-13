@@ -88,7 +88,8 @@
     .dashboard-compact .bar { width: min(5mm, 70%); }
     .dashboard-compact .bar-label { min-height: 5mm; margin-top: .5mm; font-size: 5.8px; line-height: 1; }
     .dashboard-compact .insight { margin-top: 1.5mm; padding: 1.5mm; font-size: 7px; line-height: 1.25; }
-    .page2-combined .page-footer { position: static; margin-top: 52mm; padding-top: 2mm; }
+    .dashboard-compact .result-math-note { margin: 0 0 2mm; padding: 1.5mm 2mm; border-left: 2px solid #4475a5; background: #eef5fb; font-size: 7.8px; line-height: 1.35; }
+    .page2-combined .page-footer { position: static; margin-top: 45mm; padding-top: 2mm; }
     .page2-combined .signatures { gap: 15mm; }
     .page2-combined .signature { position: relative; width: 55mm; height: 18mm; padding: 13mm 0 0; border: 0; font-size: 10px; }
     .page2-combined .signature::before { position: absolute; top: 10mm; left: 0; right: 0; border-top: 1px solid #333; content: ""; }
@@ -120,6 +121,7 @@
       .dashboard-compact .dashboard-chart { height: 30mm; }
       .dashboard-compact .bar-label { min-height: 4mm; font-size: 5.5px; }
       .dashboard-compact .insight { padding: 1mm; font-size: 6.5px; }
+      .dashboard-compact .result-math-note { padding: 1mm 1.5mm; font-size: 7.2px; }
       .page2-combined .signature { padding-top: 13mm; }
       .kpi { padding: 2mm 1mm; font-size: 8px; }
       .kpi strong { font-size: 17px; }
@@ -222,7 +224,7 @@
       <div class="kpi">अनुपस्थित<strong>{{ totals.absent }}</strong></div>
       <div class="kpi">उत्तीर्ण<strong>{{ totals.passed }}</strong></div>
       <div class="kpi">अनुत्तीर्ण<strong>{{ totals.failed }}</strong></div>
-      <div class="kpi">गुण नोंद बाकी<strong>{{ totals.unentered }}</strong></div>
+       <div class="kpi">सर्व विषयांत नोंद नाही<strong>{{ totals.unentered }}</strong></div>
     </div>
     <div class="dashboard-pair">
       <div class="gauge-panel">
@@ -238,7 +240,7 @@
         <div class="gauge-info">एकूण निकाल<strong>{{ totals.passed }} / {{ totals.present }}</strong>उत्तीर्ण / उपस्थित</div>
       </div>
     </div>
-    <p class="note">हा विद्यार्थीवार निकाल आहे, विषयांच्या पास-संख्येची बेरीज नाही. विद्यार्थी {{ totals.students }} = उपस्थित {{ totals.present }} + अनुपस्थित {{ totals.absent }} + गुण नोंद बाकी {{ totals.unentered }}. उपस्थित {{ totals.present }} = उत्तीर्ण {{ totals.passed }} + अनुत्तीर्ण {{ totals.failed }}. निकाल नोंद झालेल्या विषयांवर आधारित आहे.</p>
+    <p class="note result-math-note"><strong>एकूण पटसंख्येची बेरीज:</strong> {{ totals.students }} = {{ totals.present }} विद्यार्थ्यांच्या किमान एका विषयात गुण आहेत + {{ totals.absent }} विद्यार्थ्यांना गुण नाहीत, पण अनुपस्थितीची नोंद आहे + {{ totals.unentered }} विद्यार्थ्यांची कोणत्याही विषयात गुण/अनुपस्थितीची नोंद नाही. म्हणून {{ totals.present }} + {{ totals.absent }} = {{ totals.present + totals.absent }}; उरलेले {{ totals.unentered }} विद्यार्थी नोंद नसलेले आहेत, अनुपस्थित धरलेले नाहीत.</p>
     {% if summary %}
     <h4 class="dashboard-title">इयत्तानिहाय निकाल (उत्तीर्ण टक्केवारी)</h4>
     <div class="chart dashboard-chart" role="img" aria-label="वर्गनिहाय पास शेकडा स्तंभ आलेख">
