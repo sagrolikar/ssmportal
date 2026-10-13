@@ -13117,6 +13117,44 @@ def generate_comprehensive_class_report():
         flash(f'PDF generation failed: {str(e)}', 'danger')
         return redirect(url_for('school_reports_ahwal'))
 
+try:
+    from models import db as _education_fee_db, Receipt as _education_fee_receipt
+except Exception:
+    _education_fee_db = None
+    _education_fee_receipt = None
+
+from education_monitoring import register_education_monitoring_routes
+
+register_education_monitoring_routes(
+    app,
+    models={
+        'Department': Department,
+        'StudentData': StudentData,
+        'TeacherLogin': TeacherLogin,
+        'GhatakMarks': GhatakMarks,
+        'FirstTermMarks': FirstTermMarks,
+        'SecondTermMarks': SecondTermMarks,
+        'AkarikSankalitMarks': AkarikSankalitMarks,
+        'Subject': Subject,
+        'SkillStudent': SkillStudent,
+        'SkillTrainer': SkillTrainer,
+        'SkillClassRecord': SkillClassRecord,
+        'UdyamitaStudent': UdyamitaStudent,
+        'UdyamitaBatch': UdyamitaBatch,
+        'Event': Event,
+        'SocialMediaPost': SocialMediaPost,
+    },
+    helpers={
+        'cur_report_year': cur_report_year,
+        '_canonical_report_roster': _canonical_report_roster,
+        '_resolve_marks_entries_to_roster': _resolve_marks_entries_to_roster,
+    },
+    fee_app=fee_app if fee_app_available else None,
+    fee_db=_education_fee_db,
+    fee_receipt_model=_education_fee_receipt,
+)
+
+
 @app.route('/school-reports/department-summary-preview')
 def department_summary_preview():
     """Department-wide घोषवारा preview for education department administrators."""

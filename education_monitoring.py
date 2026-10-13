@@ -1,0 +1,1006 @@
+"""Independent, aggregate-only Education Council dashboard routes."""
+
+import hmac
+import json
+import os
+import re
+import secrets
+import time
+import unicodedata
+from collections import defaultdict
+from datetime import datetime
+
+from flask import Blueprint, abort, jsonify, redirect, render_template, request, session, url_for
+
+
+EDUCATION_DEPARTMENT_CODES = {"SCSHS", "IZEST", "SCSSV", "JBS", "MES", "TCS", "BBA"}
+NON_EDUCATION_CODES = {"SANTHA", "ADMIN", "KVK", "UDYAMITA"}
+EXAM_LABELS = {
+    "ghatak_1": ("घटक चाचणी 1", "ghatak"),
+    "ghatak_2": ("घटक चाचणी 2", "ghatak"),
+    "ghatak_3": ("घटक चाचणी 3", "ghatak"),
+    "ghatak_4": ("घटक चाचणी 4", "ghatak"),
+    "first": ("प्रथम सत्र", "first"),
+    "second": ("द्वितीय सत्र", "second"),
+}
+FALLBACK_DEPARTMENT_NAMES = {
+    "SCSHS": "श्री छत्रपती शिवाजी हायस्कूल व ज्युनिअर कॉलेज",
+    "IZEST": "iZest",
+    "SCSSV": "राजर्षी श्री छत्रपती शाहू सैनिक विद्यालय",
+    "JBS": "श्री छत्रपती शिवाजी जुनियर बेसिक स्कूल",
+    "MES": "मिलिनियम स्कूल",
+    "TCS": "द कन्सेप्ट स्कूल",
+    "BBA": "BBA College",
+}
+
+_login_failures = defaultdict(list)
+_LOGIN_LIMIT = 5
+_LOGIN_WINDOW_SECONDS = 15 * 60
+
+
+def normalize_dashboard_subject(raw_name):
+    """Merge common spelling/case variants before evaluating a student's result."""
+    display = unicodedata.normalize("NFKC", str(raw_name or "")).strip()
+    folded = " ".join(display.casefold().split())
+    folded = folded.replace("/ ", "/").replace(" /", "/")
+    aliases = {
+        "marathi": "marathi",
+        "marthi": "marathi",
+        "मराठी": "marathi",
+        "english": "english",
+        "इंग्रजी": "english",
+        "इंग्लिश": "english",
+        "hindi": "hindi",
+        "हिंदी": "hindi",
+        "math": "mathematics",
+        "maths": "mathematics",
+        "mathematics": "mathematics",
+        "गणित": "mathematics",
+        "science": "science",
+        "sci": "science",
+        "विज्ञान": "science",
+        "history": "history",
+        "इतिहास": "history",
+        "history/geography": "history",
+        "history geography": "history",
+        "geography": "geography",
+        "भूगोल": "geography",
+        "sanskrit": "sanskrit",
+        "sanskrut": "sanskrit",
+        "संस्कृत": "sanskrit",
+        "political science": "political_science",
+        "politicalscience": "political_science",
+        "political sci": "political_science",
+        "राज्यशास्त्र": "political_science",
+        "राज्य शास्त्र": "political_science",
+        "इतिहास व राज्यशात्र": "history_political_science",
+        "इतिहास व राज्यशास्त्र": "history_political_science",
+        "इतिहास आणि राज्यशास्त्र": "history_political_science",
+        "sociology": "sociology",
+    }
+    return aliases.get(folded, folded)
+
+
+def classify_education_class(department_code, standard, division):
+    """Return the SCSHS school/college/vocational split used by reports."""
+    identity = f"{standard or ''} {division or ''}".upper().replace("-", "_")
+    grade = int("".join(c for c in str(standard or "") if c.isdigit()) or 0)
+    if "HSC_VOCATIONAL" in identity or "HSC VOCATIONAL" in identity or "VOCATIONAL" in identity:
+        return "HSC Vocational"
+    if department_code == "SCSHS":
+        if "COLLEGE" in identity or grade in (11, 12):
+            return "Junior College"
+        if 5 <= grade <= 10:
+            return "High School (5–10)"
+    if "COLLEGE" in identity or grade in (11, 12):
+        return "College"
+    if 1 <= grade <= 10:
+        return "School"
+    return "Other"
+
+
+def _month_bounds(month_value):
+    year, month = (int(part) for part in month_value.split("-"))
+    start = datetime(year, month, 1)
+    if month == 12:
+        end = datetime(year + 1, 1, 1)
+    else:
+        end = datetime(year, month + 1, 1)
+    return start, end
+
+
+def _month_options(selected_month, count=12):
+    year, month = (int(part) for part in selected_month.split("-"))
+    cursor = datetime(year, month, 1)
+    result = []
+    for _ in range(count):
+        result.append({
+            "value": cursor.strftime("%Y-%m"),
+            "label": cursor.strftime("%b %Y"),
+        })
+        if cursor.month == 1:
+            cursor = cursor.replace(year=cursor.year - 1, month=12)
+        else:
+            cursor = cursor.replace(month=cursor.month - 1)
+    return result
+
+
+def _is_absent_status(status):
+    return str(status or "").strip().casefold() in {
+        "absent", "a", "अनुपस्थित", "गैरहजर"
+    }
+
+
+def _grade_number(standard):
+    return int("".join(c for c in str(standard or "") if c.isdigit()) or 0)
+
+
+def _pass_percentage(passed, present):
+    return round(passed * 100 / present, 2) if present else None
+
+
+def _clean_name(value, fallback=""):
+    return str(value or fallback).strip()
+
+
+def register_education_monitoring_routes(
+    app,
+    *,
+    models,
+    helpers,
+    fee_app=None,
+    fee_db=None,
+    fee_receipt_model=None,
+):
+    """Register the independent login, dashboard, API, and logout routes."""
+    bp = Blueprint("education_monitoring", __name__)
+    Department = models["Department"]
+    StudentData = models["StudentData"]
+    TeacherLogin = models["TeacherLogin"]
+    GhatakMarks = models["GhatakMarks"]
+    FirstTermMarks = models["FirstTermMarks"]
+    SecondTermMarks = models["SecondTermMarks"]
+    AkarikSankalitMarks = models["AkarikSankalitMarks"]
+    Subject = models["Subject"]
+    SkillStudent = models["SkillStudent"]
+    SkillTrainer = models["SkillTrainer"]
+    SkillClassRecord = models["SkillClassRecord"]
+    UdyamitaStudent = models["UdyamitaStudent"]
+    UdyamitaBatch = models["UdyamitaBatch"]
+    Event = models["Event"]
+    SocialMediaPost = models["SocialMediaPost"]
+
+    def csrf_token():
+        token = session.get("education_monitoring_csrf")
+        if not token:
+            token = secrets.token_urlsafe(32)
+            session["education_monitoring_csrf"] = token
+        return token
+
+    def valid_csrf():
+        supplied = str(request.form.get("csrf_token") or "")
+        expected = str(session.get("education_monitoring_csrf") or "")
+        return bool(
+            supplied and expected and
+            hmac.compare_digest(supplied.encode("utf-8"), expected.encode("utf-8"))
+        )
+
+    def authorized():
+        login_at = session.get("education_monitoring_login_at")
+        if not session.get("education_monitoring_authenticated") or not login_at:
+            return False
+        if time.time() - float(login_at) > 8 * 60 * 60:
+            session.pop("education_monitoring_authenticated", None)
+            session.pop("education_monitoring_login_at", None)
+            return False
+        return True
+
+    def too_many_attempts(ip_address):
+        now = time.time()
+        recent = [stamp for stamp in _login_failures[ip_address]
+                  if now - stamp < _LOGIN_WINDOW_SECONDS]
+        _login_failures[ip_address] = recent
+        return len(recent) >= _LOGIN_LIMIT
+
+    def record_failed_attempt(ip_address):
+        now = time.time()
+        recent = [stamp for stamp in _login_failures[ip_address]
+                  if now - stamp < _LOGIN_WINDOW_SECONDS]
+        recent.append(now)
+        _login_failures[ip_address] = recent
+
+    @bp.route("/education-monitoring/login", methods=["GET", "POST"])
+    def education_monitoring_login():
+        error_message = None
+        if authorized():
+            return redirect(url_for("education_monitoring.education_monitoring_dashboard"))
+        if request.method == "POST":
+            if not valid_csrf():
+                abort(400, description="Login form expired. Refresh and try again.")
+            ip_address = request.remote_addr or "unknown"
+            expected_password = os.environ.get("EDUCATION_DASHBOARD_PASSWORD", "")
+            username = str(request.form.get("username") or "")
+            password = str(request.form.get("password") or "")
+            if too_many_attempts(ip_address):
+                error_message = "अनेक अयशस्वी प्रयत्न झाले. काही वेळाने पुन्हा प्रयत्न करा."
+            elif not expected_password:
+                error_message = "Education Dashboard password सुरक्षितरीत्या सेट केलेला नाही."
+            elif (
+                hmac.compare_digest(username.encode("utf-8"), b"education")
+                and hmac.compare_digest(
+                    password.encode("utf-8"), expected_password.encode("utf-8")
+                )
+            ):
+                _login_failures.pop(ip_address, None)
+                session["education_monitoring_authenticated"] = True
+                session["education_monitoring_login_at"] = time.time()
+                session["education_monitoring_csrf"] = secrets.token_urlsafe(32)
+                response = redirect(url_for("education_monitoring.education_monitoring_dashboard"))
+                response.headers["Cache-Control"] = "no-store, max-age=0"
+                return response
+            else:
+                record_failed_attempt(ip_address)
+                error_message = "Username किंवा password योग्य नाही."
+
+        response = app.make_response(render_template(
+            "education_monitoring/login.html",
+            csrf_token=csrf_token(),
+            error_message=error_message,
+        ))
+        response.headers["Cache-Control"] = "no-store, max-age=0"
+        return response
+
+    @bp.route("/education-monitoring")
+    def education_monitoring_dashboard():
+        if not authorized():
+            return redirect(url_for("education_monitoring.education_monitoring_login"))
+        response = app.make_response(render_template(
+            "education_monitoring/dashboard.html",
+            csrf_token=csrf_token(),
+            default_year=str(helpers["cur_report_year"]()),
+            default_month=datetime.now().strftime("%Y-%m"),
+        ))
+        response.headers["Cache-Control"] = "no-store, max-age=0"
+        return response
+
+    @bp.route("/education-monitoring/logout", methods=["POST"])
+    def education_monitoring_logout():
+        if not valid_csrf():
+            abort(400, description="Logout form expired. Refresh and try again.")
+        session.pop("education_monitoring_authenticated", None)
+        session.pop("education_monitoring_login_at", None)
+        session.pop("education_monitoring_csrf", None)
+        return redirect(url_for("education_monitoring.education_monitoring_login"))
+
+    def _source_warning(warnings, label, exc):
+        warnings.append(f"{label} सध्या उपलब्ध नाही. (डेटाबेस स्रोत: {type(exc).__name__})")
+
+    def _fee_summary(month_start, month_end, warnings):
+        scope_note = (
+            "फीच्या नोंदींमध्ये शाळा/विभागाची खात्रीशीर जोडणी नाही; ही रक्कम "
+            "संपूर्ण संस्थेची आहे, विभागनिहाय नाही. विभागनिहाय लक्ष्य/बाकी रक्कम स्रोतामध्ये उपलब्ध नाही."
+        )
+        if not (fee_app and fee_db and fee_receipt_model):
+            return {
+                "available": False, "amount": None, "receipt_count": None,
+                "scope_note": "फी स्रोत उपलब्ध नाही.",
+                "target": None, "pending": None,
+            }
+        try:
+            from sqlalchemy import func
+            with fee_app.app_context():
+                amount, receipt_count = fee_db.session.query(
+                    func.coalesce(func.sum(fee_receipt_model.total_amount), 0),
+                    func.count(fee_receipt_model.id),
+                ).filter(
+                    fee_receipt_model.payment_date >= month_start,
+                    fee_receipt_model.payment_date < month_end,
+                ).one()
+            return {
+                "available": True,
+                "amount": round(float(amount or 0), 2),
+                "receipt_count": int(receipt_count or 0),
+                "scope_note": scope_note,
+                "target": None,
+                "pending": None,
+            }
+        except Exception as exc:
+            try:
+                fee_db.session.rollback()
+            except Exception:
+                pass
+            _source_warning(warnings, "फी संकलन", exc)
+            return {
+                "available": False, "amount": None, "receipt_count": None,
+                "scope_note": "फीची नोंद वाचता आली नाही.",
+                "target": None, "pending": None,
+            }
+
+    def _exam_rows(department_code, year, exam_key):
+        _, exam_type = EXAM_LABELS[exam_key]
+        if exam_type == "ghatak":
+            return GhatakMarks.query.execution_options(
+                include_all_years=True
+            ).filter_by(
+                department=department_code,
+                academic_year=year,
+                test_no=f"चाचणी {exam_key[-1]}",
+            ).all()
+        mark_model = FirstTermMarks if exam_type == "first" else SecondTermMarks
+        term_rows = mark_model.query.execution_options(
+            include_all_years=True
+        ).filter_by(department=department_code, academic_year=year).all()
+        primary_rows = [
+            row for row in term_rows
+            if not (0 < _grade_number(row.standard) <= 8)
+        ]
+        akarik_rows = AkarikSankalitMarks.query.execution_options(
+            include_all_years=True
+        ).filter_by(
+            department=department_code,
+            academic_year=year,
+            term=exam_type,
+        ).all()
+        return primary_rows + akarik_rows
+
+    def _build_class_metrics(
+        department_code, year, exam_key, class_key, candidates,
+        assignments, teacher_names, warnings,
+    ):
+        from report_summary_utils import choose_roster
+
+        standard, division = class_key
+        try:
+            roster_record = choose_roster(candidates, assignments)
+        except (TypeError, ValueError):
+            warnings.append(
+                f"{department_code} — {standard} {division}: चालू वर्गशिक्षकाची "
+                "एकच विद्यार्थी यादी निश्चित नसल्याने वर्गगणना वगळली."
+            )
+            return None
+
+        try:
+            raw_roster = json.loads(roster_record.student_json_data or "[]")
+            roster = helpers["_canonical_report_roster"](raw_roster, department_code)
+        except (TypeError, ValueError, json.JSONDecodeError):
+            warnings.append(
+                f"{department_code} — {standard} {division}: विद्यार्थी यादी वाचता आली नाही."
+            )
+            return None
+
+        classes = {
+            "standard": standard,
+            "division": division,
+            "students": roster,
+            "mark_rows": [],
+            "marks": defaultdict(lambda: defaultdict(list)),
+            "roster_record": roster_record,
+        }
+        return classes
+
+    def _score_class(department_code, year, exam_key, group, mark_rows, teacher_names):
+        from report_summary_utils import overall_attempt, subject_attempt
+
+        standard = group["standard"]
+        division = group["division"]
+        _, exam_type = EXAM_LABELS[exam_key]
+        resolved_rows, resolved_info = helpers["_resolve_marks_entries_to_roster"](
+            mark_rows, group["students"]
+        )
+        for row in resolved_rows:
+            info = resolved_info.get(str(row.roll_no), {})
+            roster_key = info.get("roster_key")
+            if not roster_key:
+                continue
+            value = (
+                row.sankalit_total2
+                if isinstance(row, AkarikSankalitMarks)
+                else row.marks
+            )
+            status = (getattr(row, "status", "") or "").strip().lower()
+            if _is_absent_status(status):
+                value = -1
+            group["marks"][roster_key][row.subject].append({
+                "value": value,
+                "status": status,
+                "default_max": (
+                    20 if exam_type == "ghatak"
+                    else 30 if isinstance(row, AkarikSankalitMarks)
+                    else 100
+                ),
+            })
+
+        configured_subjects = Subject.query.execution_options(
+            include_all_years=True
+        ).filter_by(
+            standard=standard,
+            division=division,
+            department=department_code,
+            academic_year=year,
+            is_active=True,
+        ).all()
+        max_by_subject = {}
+        for subject in configured_subjects:
+            key = normalize_dashboard_subject(subject.name)
+            max_by_subject[key] = max(
+                max_by_subject.get(key, 0), subject.max_marks or 0
+            )
+
+        report_group = classify_education_class(
+            department_code, standard, division
+        )
+        college_only_subjects = {
+            "political_science", "history_political_science", "sociology"
+        }
+        totals = {
+            "students": len(group["students"]),
+            "marked_students": 0,
+            "present": 0,
+            "absent": 0,
+            "unentered": 0,
+            "passed": 0,
+            "failed": 0,
+        }
+        for student in group["students"]:
+            roster_key = (
+                f"{student.get('roll_no', '')}::"
+                f"{student.get('_storage_index', '')}"
+            )
+            raw_marks = group["marks"].get(roster_key, {})
+            by_subject = defaultdict(list)
+            for raw_name, attempts in raw_marks.items():
+                subject_key = normalize_dashboard_subject(raw_name)
+                if (
+                    department_code == "SCSHS"
+                    and report_group == "High School (5–10)"
+                    and subject_key in college_only_subjects
+                ):
+                    continue
+                by_subject[subject_key].extend(attempts)
+
+            attempts = []
+            for subject_key, values in by_subject.items():
+                state, value = subject_attempt(values)
+                configured_max = max_by_subject.get(subject_key)
+                default_max = values[0].get("default_max") if values else 0
+                if not configured_max:
+                    configured_max = default_max or (
+                        20 if exam_type == "ghatak"
+                        else 30 if exam_type in ("first", "second")
+                        and 0 < _grade_number(standard) <= 8
+                        else 100
+                    )
+                attempts.append({
+                    "state": state,
+                    "value": value,
+                    "threshold": configured_max * 0.35,
+                })
+            outcome = overall_attempt(attempts)
+            if outcome != "unentered":
+                totals["marked_students"] += 1
+            if outcome in ("passed", "failed"):
+                totals["present"] += 1
+                totals[outcome] += 1
+            elif outcome == "absent":
+                totals["absent"] += 1
+            else:
+                totals["unentered"] += 1
+
+        record = group["roster_record"]
+        teacher_name = teacher_names.get(record.teacher_username)
+        return {
+            "class_name": str(record.class_name or f"{standard} {division}"),
+            "group": report_group,
+            "teacher_name": teacher_name,
+            "students": totals["students"],
+            "marked_students": totals["marked_students"],
+            "present": totals["present"],
+            "absent": totals["absent"],
+            "unentered": totals["unentered"],
+            "passed": totals["passed"],
+            "failed": totals["failed"],
+            "pass_pct": _pass_percentage(totals["passed"], totals["present"]),
+        }
+
+    def _build_department_rows(year, exam_key, department_names, warnings):
+        code_list = sorted(department_names)
+        if not code_list:
+            return []
+
+        roster_rows = StudentData.query.execution_options(
+            include_all_years=True
+        ).filter(
+            StudentData.department.in_(code_list),
+            StudentData.academic_year == year,
+            StudentData.is_active.is_(True),
+        ).order_by(StudentData.standard, StudentData.division).all()
+        roster_candidates = defaultdict(list)
+        for row in roster_rows:
+            roster_candidates[(row.department, row.standard, row.division)].append(row)
+
+        teacher_rows = TeacherLogin.query.filter(
+            TeacherLogin.department.in_(code_list),
+            TeacherLogin.is_active.is_(True),
+        ).all()
+        assignments = {
+            (teacher.username, teacher.class_assigned) for teacher in teacher_rows
+        }
+        teacher_names = {
+            teacher.username: teacher.name for teacher in teacher_rows
+        }
+
+        rows_by_department = {}
+        for code in code_list:
+            unit_groups = (
+                ("High School (5–10)", "Junior College", "HSC Vocational")
+                if code == "SCSHS" else ("शैक्षणिक विभाग",)
+            )
+            for unit_group in unit_groups:
+                key = f"{code}:{unit_group}" if code == "SCSHS" else code
+                rows_by_department[key] = {
+                    "key": key,
+                    "code": code,
+                    "name": department_names[code],
+                    "group": unit_group,
+                    "students": 0,
+                    "classes": 0,
+                    "classes_reporting": 0,
+                    "completion_pct": None,
+                    "passed": 0,
+                    "failed": 0,
+                    "present": 0,
+                    "absent": 0,
+                    "unentered": 0,
+                    "pass_pct": None,
+                    "skill_students": 0,
+                    "vocational_students": 0,
+                    "teacher_count": 0,
+                    "class_details": [],
+                }
+
+        mark_rows_by_department = {}
+        for code in code_list:
+            mark_rows_by_department[code] = _exam_rows(code, year, exam_key)
+
+        class_marks = defaultdict(list)
+        for row in (row for dept_rows in mark_rows_by_department.values() for row in dept_rows):
+            class_marks[(row.department, row.standard, row.division)].append(row)
+
+        unmatched_classes = set(class_marks) - set(roster_candidates)
+        if unmatched_classes:
+            warnings.append(
+                f"{len(unmatched_classes)} वर्गांच्या गुणनोंदींना या शैक्षणिक वर्षाची "
+                "निश्चित विद्यार्थी यादी मिळाली नाही; त्या गणनेत घेतलेल्या नाहीत."
+            )
+
+        for (code, standard, division), candidates in roster_candidates.items():
+            group = _build_class_metrics(
+                code, year, exam_key, (standard, division), candidates,
+                assignments, teacher_names, warnings,
+            )
+            if group is None:
+                continue
+            detail = _score_class(
+                code, year, exam_key, group,
+                class_marks.get((code, standard, division), []),
+                teacher_names,
+            )
+            unit_key = (
+                f"{code}:{detail['group']}" if code == "SCSHS" else code
+            )
+            if unit_key not in rows_by_department:
+                rows_by_department[unit_key] = {
+                    "key": unit_key,
+                    "code": code,
+                    "name": department_names[code],
+                    "group": detail["group"],
+                    "students": 0,
+                    "classes": 0,
+                    "classes_reporting": 0,
+                    "completion_pct": None,
+                    "passed": 0,
+                    "failed": 0,
+                    "present": 0,
+                    "absent": 0,
+                    "unentered": 0,
+                    "pass_pct": None,
+                    "skill_students": 0,
+                    "vocational_students": 0,
+                    "teacher_count": 0,
+                    "class_details": [],
+                }
+            row = rows_by_department[unit_key]
+            row["class_details"].append(detail)
+            row["classes"] += 1
+            row["students"] += detail["students"]
+            row["classes_reporting"] += int(detail["marked_students"] > 0)
+            for metric in ("present", "absent", "unentered", "passed", "failed"):
+                row[metric] += detail[metric]
+
+        for row in rows_by_department.values():
+            row["unentered"] = max(
+                0, row["students"] - row["present"] - row["absent"]
+            )
+            if row["classes"]:
+                row["completion_pct"] = round(
+                    row["classes_reporting"] * 100 / row["classes"], 2
+                )
+            row["pass_pct"] = _pass_percentage(row["passed"], row["present"])
+            row["teacher_count"] = len({
+                detail["teacher_name"] for detail in row["class_details"]
+                if detail["teacher_name"]
+            })
+            row["class_details"].sort(key=lambda item: (
+                int("".join(c for c in item["class_name"] if c.isdigit()) or 0),
+                item["class_name"].casefold(),
+            ))
+        return list(rows_by_department.values())
+
+    def _education_units(year, warnings):
+        year_query = StudentData.query.execution_options(include_all_years=True)
+        data_codes = {
+            code for (code,) in year_query.with_entities(
+                StudentData.department
+            ).filter(
+                StudentData.academic_year == year,
+                StudentData.is_active.is_(True),
+            ).distinct().all() if code
+        }
+        departments = Department.query.all()
+        all_department_codes = {department.code for department in departments}
+        department_names = {
+            department.code: (
+                _clean_name(department.marathi_name)
+                or _clean_name(department.name)
+                or department.code
+            )
+            for department in departments
+            if department.is_active and department.code not in NON_EDUCATION_CODES
+        }
+        department_names.update({
+            code: FALLBACK_DEPARTMENT_NAMES[code]
+            for code in EDUCATION_DEPARTMENT_CODES
+            if code not in department_names and code not in all_department_codes
+        })
+        codes = set(department_names)
+        codes.update(
+            code for code in data_codes
+            if code not in NON_EDUCATION_CODES
+            and (code not in all_department_codes or code in department_names)
+        )
+        return {
+            code: department_names.get(
+                code, FALLBACK_DEPARTMENT_NAMES.get(code, code)
+            )
+            for code in sorted(codes)
+        }
+
+    def _program_summaries(month_start, month_end, education_codes, warnings):
+        program_rows = []
+        skill_students = 0
+        skill_activities = 0
+        try:
+            skill_students = int(SkillStudent.query.filter(
+                SkillStudent.department.in_(sorted(education_codes))
+            ).count()) if education_codes else 0
+            skill_activities = int(SkillClassRecord.query.filter(
+                SkillClassRecord.department.in_(sorted(education_codes)),
+                SkillClassRecord.record_date >= month_start.strftime("%Y-%m-%d"),
+                SkillClassRecord.record_date < month_end.strftime("%Y-%m-%d"),
+            ).count()) if education_codes else 0
+        except Exception as exc:
+            from flask import current_app
+            current_app.logger.warning("Education skill summary unavailable: %s", type(exc).__name__)
+            try:
+                Department.query.session.rollback()
+            except Exception:
+                pass
+            warnings.append("कौशल्य विकास नोंदी सध्या उपलब्ध नाहीत.")
+        program_rows.append({
+            "name": "कौशल्य विकास",
+            "student_count": skill_students,
+            "activity_count": skill_activities,
+            "category": "कौशल्य",
+            "scope_note": "विद्यार्थी नोंदी शैक्षणिक वर्षनिहाय विभागलेल्या नाहीत.",
+        })
+
+        vocational_students = 0
+        vocational_activities = 0
+        try:
+            vocational_students = int(UdyamitaStudent.query.count())
+            vocational_activities = int(UdyamitaBatch.query.filter(
+                UdyamitaBatch.created_at >= month_start,
+                UdyamitaBatch.created_at < month_end,
+            ).count())
+        except Exception as exc:
+            from flask import current_app
+            current_app.logger.warning("Education vocational summary unavailable: %s", type(exc).__name__)
+            try:
+                Department.query.session.rollback()
+            except Exception:
+                pass
+            warnings.append("व्यावसायिक प्रशिक्षण नोंदी सध्या उपलब्ध नाहीत.")
+        program_rows.append({
+            "name": "उद्यमिता / व्यावसायिक प्रशिक्षण",
+            "student_count": vocational_students,
+            "activity_count": vocational_activities,
+            "category": "व्यावसायिक",
+            "scope_note": "विद्यार्थी नोंदी शैक्षणिक वर्षनिहाय विभागलेल्या नाहीत.",
+        })
+        return program_rows
+
+    def _activity_feed(month_start, month_end, education_codes, dept_names, warnings):
+        activities = []
+        if not education_codes:
+            return activities
+        try:
+            records = SkillClassRecord.query.filter(
+                SkillClassRecord.department.in_(sorted(education_codes)),
+                SkillClassRecord.department.in_(sorted(education_codes)),
+                SkillClassRecord.record_date >= month_start.strftime("%Y-%m-%d"),
+                SkillClassRecord.record_date < month_end.strftime("%Y-%m-%d"),
+            ).order_by(SkillClassRecord.record_date.desc()).limit(20).all()
+            activities.extend({
+                "title": record.title,
+                "department_name": dept_names.get(record.department, record.department),
+                "activity_type": record.record_type or "कौशल्य उपक्रम",
+                "date": record.record_date or "",
+                "status": None,
+            } for record in records)
+        except Exception as exc:
+            from flask import current_app
+            current_app.logger.warning("Education skill activity feed unavailable: %s", type(exc).__name__)
+            try:
+                Department.query.session.rollback()
+            except Exception:
+                pass
+            warnings.append("कौशल्य उपक्रमांची मासिक यादी उपलब्ध नाही.")
+        try:
+            posts = SocialMediaPost.query.filter(
+                SocialMediaPost.department_code.in_(sorted(education_codes)),
+                SocialMediaPost.submission_date >= month_start,
+                SocialMediaPost.submission_date < month_end,
+            ).order_by(SocialMediaPost.submission_date.desc()).limit(20).all()
+            activities.extend({
+                "title": post.title,
+                "department_name": dept_names.get(post.department_code, post.department_name),
+                "activity_type": post.category or "शैक्षणिक उपक्रम",
+                "date": post.submission_date.strftime("%Y-%m-%d") if post.submission_date else "",
+                "status": post.status,
+            } for post in posts)
+        except Exception as exc:
+            from flask import current_app
+            current_app.logger.warning("Education activity feed unavailable: %s", type(exc).__name__)
+            try:
+                Department.query.session.rollback()
+            except Exception:
+                pass
+            warnings.append("शैक्षणिक उपक्रमांची मासिक यादी उपलब्ध नाही.")
+        activities.sort(key=lambda item: item["date"], reverse=True)
+        return activities[:20]
+
+    def _event_summary(month_start, month_end, education_codes, dept_names, warnings):
+        if not education_codes:
+            return [], 0
+        try:
+            month_events = Event.query.filter(
+                Event.department_code.in_(sorted(education_codes)),
+                Event.is_active.is_(True),
+                Event.event_date >= month_start,
+                Event.event_date < month_end,
+            ).count()
+            upcoming_rows = Event.query.filter(
+                Event.department_code.in_(sorted(education_codes)),
+                Event.is_active.is_(True),
+                Event.event_date >= datetime.now(),
+            ).order_by(Event.event_date.asc()).limit(10).all()
+            upcoming = [{
+                "title": event.title,
+                "department_name": dept_names.get(event.department_code, event.department_code),
+                "event_date": event.event_date.strftime("%Y-%m-%d %H:%M") if event.event_date else "",
+                "venue": event.venue,
+                "description": event.description,
+            } for event in upcoming_rows]
+            return upcoming, int(month_events)
+        except Exception as exc:
+            from flask import current_app
+            current_app.logger.warning("Education event summary unavailable: %s", type(exc).__name__)
+            try:
+                Department.query.session.rollback()
+            except Exception:
+                pass
+            warnings.append("कार्यक्रम/कार्यक्रम दिनदर्शिका उपलब्ध नाही.")
+            return [], 0
+
+    @bp.route("/api/education-monitoring/overview")
+    def education_monitoring_overview():
+        if not authorized():
+            return jsonify({"error": "authentication_required"}), 401
+
+        current_year = str(helpers["cur_report_year"]())
+        requested_year = request.args.get("year", current_year).strip()
+        if not re.fullmatch(r"\d{4}-\d{2}", requested_year):
+            return jsonify({"error": "invalid_academic_year"}), 400
+        exam_key = request.args.get("exam", "ghatak_1")
+        if exam_key not in EXAM_LABELS:
+            return jsonify({"error": "invalid_exam"}), 400
+        month_value = request.args.get("month", datetime.now().strftime("%Y-%m"))
+        if not re.fullmatch(r"\d{4}-(0[1-9]|1[0-2])", month_value):
+            return jsonify({"error": "invalid_month"}), 400
+
+        warnings = []
+        try:
+            month_start, month_end = _month_bounds(month_value)
+            department_names = _education_units(requested_year, warnings)
+            department_rows = _build_department_rows(
+                requested_year, exam_key, department_names, warnings
+            )
+            term_rows = {}
+            for term_key in ("first", "second"):
+                if exam_key == term_key:
+                    term_rows[term_key] = department_rows
+                else:
+                    term_rows[term_key] = _build_department_rows(
+                        requested_year, term_key, department_names, warnings
+                    )
+        except Exception as exc:
+            from flask import current_app
+            current_app.logger.exception(
+                "Education monitoring overview failed (%s)", type(exc).__name__
+            )
+            return jsonify({
+                "error": "overview_unavailable",
+                "message": "शैक्षणिक अहवालाचा डेटा सध्या वाचता आला नाही.",
+            }), 500
+
+        first_by_key = {row["key"]: row for row in term_rows["first"]}
+        second_by_key = {row["key"]: row for row in term_rows["second"]}
+        term_comparison = []
+        for key in sorted(set(first_by_key) | set(second_by_key)):
+            first = first_by_key.get(key)
+            second = second_by_key.get(key)
+            source = first or second
+            first_pct = first["pass_pct"] if first else None
+            second_pct = second["pass_pct"] if second else None
+            term_comparison.append({
+                "key": key,
+                "code": source["code"],
+                "name": source["name"],
+                "group": source["group"],
+                "first_pass_pct": first_pct,
+                "second_pass_pct": second_pct,
+                "first_passed": first["passed"] if first else 0,
+                "first_present": first["present"] if first else 0,
+                "second_passed": second["passed"] if second else 0,
+                "second_present": second["present"] if second else 0,
+                "progress_pp": (
+                    round(second_pct - first_pct, 2)
+                    if first_pct is not None and second_pct is not None
+                    else None
+                ),
+            })
+
+        try:
+            program_rows = _program_summaries(
+                month_start, month_end, set(department_names), warnings
+            )
+        except Exception:
+            program_rows = []
+        skill_students = next(
+            (item["student_count"] for item in program_rows if item["category"] == "कौशल्य"),
+            0,
+        )
+        vocational_students = next(
+            (item["student_count"] for item in program_rows if item["category"] == "व्यावसायिक"),
+            0,
+        )
+        fee = _fee_summary(month_start, month_end, warnings)
+        upcoming_events, month_events = _event_summary(
+            month_start, month_end, set(department_names),
+            department_names, warnings,
+        )
+        activities = _activity_feed(
+            month_start, month_end, set(department_names),
+            department_names, warnings,
+        )
+
+        if not any(row["students"] for row in department_rows):
+            warnings.append(
+                f"{requested_year} या शैक्षणिक वर्षासाठी विद्यार्थी यादी उपलब्ध नाही. "
+                "डेटा असलेले वर्ष फिल्टरमधून निवडा."
+            )
+        warnings[:] = list(dict.fromkeys(warnings))
+
+        totals = {
+            key: sum(row[key] for row in department_rows)
+            for key in (
+                "students", "passed", "failed", "present", "absent",
+                "unentered", "classes", "classes_reporting",
+            )
+        }
+        totals["unentered"] = max(
+            0, totals["students"] - totals["present"] - totals["absent"]
+        )
+        summary = {
+            "department_count": len(department_rows),
+            "total_students": totals["students"],
+            "pass_pct": _pass_percentage(totals["passed"], totals["present"]),
+            "passed_students": totals["passed"],
+            "present_students": totals["present"],
+            "absent_students": totals["absent"],
+            "unentered_students": totals["unentered"],
+            "class_reporting_pct": (
+                round(totals["classes_reporting"] * 100 / totals["classes"], 2)
+                if totals["classes"] else None
+            ),
+            "fee_collected": fee["amount"],
+            "fee_receipt_count": fee["receipt_count"],
+            "skill_students": skill_students,
+            "vocational_students": vocational_students,
+            "month_events": month_events,
+        }
+
+        alerts = []
+        for row in department_rows:
+            if row["pass_pct"] is not None and row["pass_pct"] < 70:
+                alerts.append({
+                    "severity": "warning",
+                    "department_code": row["code"],
+                    "department_name": row["name"],
+                    "message": f"{row['name']}: निवडलेल्या परीक्षेतील उत्तीर्णता 70% पेक्षा कमी आहे.",
+                })
+            if row["classes"] and row["classes_reporting"] < row["classes"]:
+                missing = row["classes"] - row["classes_reporting"]
+                alerts.append({
+                    "severity": "info",
+                    "department_code": row["code"],
+                    "department_name": row["name"],
+                    "message": f"{row['name']}: {missing} वर्गांची गुणनोंद अद्याप उपलब्ध नाही.",
+                })
+        if warnings:
+            alerts.append({
+                "severity": "info",
+                "department_code": None,
+                "department_name": "डेटा सूचना",
+                "message": "काही ऐच्छिक डेटा स्रोत उपलब्ध नाहीत; तपशीलासाठी सूचना तपासा.",
+            })
+
+        try:
+            year_values = {
+                value for (value,) in StudentData.query.execution_options(
+                    include_all_years=True
+                ).with_entities(StudentData.academic_year).distinct().all()
+                if value and re.fullmatch(r"\d{4}-\d{2}", str(value))
+            }
+        except Exception as exc:
+            year_values = set()
+            warnings.append("शैक्षणिक वर्षांची यादी वाचता आली नाही.")
+            from flask import current_app
+            current_app.logger.warning("Education year list unavailable: %s", type(exc).__name__)
+        year_values.update({current_year, requested_year})
+
+        payload = {
+            "academic_year": requested_year,
+            "exam": exam_key,
+            "exam_label": EXAM_LABELS[exam_key][0],
+            "month": month_value,
+            "years": sorted(year_values, reverse=True),
+            "exams": [
+                {"value": key, "label": value[0]} for key, value in EXAM_LABELS.items()
+            ],
+            "months": _month_options(month_value),
+            "summary": summary,
+            "fee": fee,
+            "departments": department_rows,
+            "term_comparison": term_comparison,
+            "events": upcoming_events,
+            "activities": activities,
+            "alerts": alerts,
+            "programs": program_rows,
+            "data_warnings": warnings,
+        }
+        response = jsonify(payload)
+        response.headers["Cache-Control"] = "no-store, max-age=0"
+        return response
+
+    app.register_blueprint(bp)

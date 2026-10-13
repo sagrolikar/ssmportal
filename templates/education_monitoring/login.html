@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#15283d">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%2315283d'/%3E%3Ctext x='32' y='41' text-anchor='middle' font-size='20' font-family='sans-serif' font-weight='700' fill='%23dce9d8'%3ESSM%3C/text%3E%3C/svg%3E">
+  <title>Education Council sign in · SSM</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root{color-scheme:light;--ink:#182a3b;--muted:#64766e;--nav:#15283d;--nav-soft:#203851;--paper:#f2f4ef;--surface:#fbfcf8;--line:#dce4dc;--teal:#1c7568;--teal-deep:#14574f;--teal-pale:#e3f0e9;--red:#a44b4b;--red-pale:#f6e8e5;--display:"Manrope",sans-serif;--body:"DM Sans",sans-serif;--mono:"IBM Plex Mono",monospace}
+    *{box-sizing:border-box}body{margin:0;min-height:100dvh;color:var(--ink);background:var(--paper);font:14px/1.5 var(--body)}
+    .login-shell{min-height:100dvh;display:grid;grid-template-columns:minmax(320px,.92fr) minmax(460px,1.08fr)}
+    .brand-panel{position:relative;isolation:isolate;overflow:hidden;display:flex;flex-direction:column;justify-content:space-between;padding:38px clamp(26px,5vw,72px);color:#edf4ed;background:var(--nav)}
+    .brand-panel:before{content:"";position:absolute;z-index:-1;inset:0;background:radial-gradient(ellipse at 19% 88%,rgba(109,154,125,.25),transparent 48%),linear-gradient(152deg,transparent 28%,rgba(58,96,105,.38) 100%)}
+    .brand-panel:after{content:"";position:absolute;z-index:-1;width:540px;height:540px;border:1px solid rgba(226,239,223,.13);border-radius:50%;right:-195px;top:20%;box-shadow:0 0 0 56px rgba(226,239,223,.035),0 0 0 114px rgba(226,239,223,.025)}
+    .brand{display:flex;align-items:center;gap:13px;animation:enter .6s both}
+    .brand-mark{width:48px;height:48px;border-radius:14px;display:grid;place-items:center;color:var(--nav);background:#dce9d8;font:800 18px var(--display);letter-spacing:-1px}
+    .brand strong{display:block;font:700 12px var(--display)}.brand span{display:block;margin-top:3px;color:#a9c0bd;font-size:10px;letter-spacing:.09em;text-transform:uppercase}
+    .statement{max-width:510px;margin:auto 0;padding:80px 0 55px;animation:enter .65s .08s both}
+    .eyebrow{display:flex;align-items:center;gap:9px;color:#a8c6ae;font:500 10px var(--mono);letter-spacing:.13em;text-transform:uppercase}
+    .eyebrow:before{content:"";width:23px;height:1px;background:#a8c6ae}
+    h1{margin:19px 0 15px;color:#f3f5eb;font:700 clamp(34px,4.7vw,58px)/1.06 var(--display);letter-spacing:-.055em}
+    .statement p{max-width:410px;margin:0;color:#b5c6c2;font-size:14px;line-height:1.7}
+    .principle{margin-top:46px;padding-left:14px;border-left:2px solid #8ab299;color:#dae4d9;font-size:11px;line-height:1.65}
+    .panel-foot{display:flex;justify-content:space-between;gap:15px;color:#91a8a7;font:9px var(--mono);letter-spacing:.05em;text-transform:uppercase}
+    .form-panel{display:grid;place-items:center;padding:35px 24px;background:var(--paper)}
+    .form-wrap{width:min(100%,398px);animation:enter .6s .12s both}
+    .form-kicker{color:var(--teal);font:600 10px var(--mono);text-transform:uppercase;letter-spacing:.14em}
+    h2{margin:9px 0 5px;font:800 27px/1.2 var(--display);letter-spacing:-.045em}
+    .form-intro{margin:0 0 29px;color:#76867c;font-size:12px}
+    .field{display:grid;gap:7px;margin:0 0 17px}
+    label{font-size:11px;font-weight:700;color:#45584e}
+    input[type=text],input[type=password]{width:100%;height:45px;border:1px solid #d7e0d7;border-radius:7px;background:#fcfdf9;padding:0 13px;color:var(--ink);font:13px var(--body);outline:none;transition:border-color .18s,box-shadow .18s}
+    input:focus{border-color:var(--teal);box-shadow:0 0 0 3px rgba(28,117,104,.11)}
+    .submit{display:flex;align-items:center;justify-content:space-between;width:100%;height:46px;margin-top:7px;padding:0 15px 0 17px;border:0;border-radius:7px;color:#f5f8f1;background:var(--teal-deep);font:700 12px var(--display);box-shadow:0 7px 14px rgba(20,87,79,.13);transition:background .18s,transform .18s}
+    .submit:hover{background:#1d6a5d;transform:translateY(-1px)}.submit:focus-visible{outline:3px solid #a8c8ad;outline-offset:3px}
+    .arrow{font-size:17px;font-weight:400}
+    .error{margin:0 0 17px;padding:11px 12px;border:1px solid #eccac2;border-radius:7px;color:#8e3f3c;background:var(--red-pale);font-size:11px}
+    .security-note{display:flex;gap:10px;align-items:flex-start;margin-top:23px;padding:12px 13px;border:1px solid #e0e7dd;border-radius:7px;background:#f7f9f4;color:#718076;font-size:10px;line-height:1.5}
+    .shield{flex:none;width:17px;height:17px;border:1.5px solid #6d9278;border-radius:5px;display:grid;place-items:center;color:#467354;font:600 10px var(--mono)}
+    .mobile-foot{display:none}
+    @keyframes enter{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:translateY(0)}}
+    @media(max-width:760px){.login-shell{grid-template-columns:1fr}.brand-panel{min-height:250px;padding:22px 24px 20px}.brand-panel:after{width:350px;height:350px;right:-180px;top:5%}.statement{padding:37px 0 20px}.statement h1{font-size:36px;margin:12px 0 9px}.statement p{font-size:12px;max-width:450px}.principle{display:none}.panel-foot{display:none}.form-panel{padding:33px 23px 39px}.form-wrap{max-width:440px}.mobile-foot{display:block;margin-top:24px;text-align:center;color:#8b968c;font:9px var(--mono);text-transform:uppercase;letter-spacing:.06em}}
+    @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+  </style>
+</head>
+<body>
+  <main class="login-shell">
+    <section class="brand-panel" aria-label="Education Council">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">SSM</div>
+        <div><strong>Sanskriti Samvardhan Mandal</strong><span>Education Council</span></div>
+      </div>
+      <div class="statement">
+        <div class="eyebrow">Internal council access</div>
+        <h1>See progress<br>with clarity.</h1>
+        <p>A consolidated monitoring view for academic performance across the Mandal’s schools and programs.</p>
+        <div class="principle">One accountable view of reporting, results and educational activity.<br>Aggregate information only.</div>
+      </div>
+      <div class="panel-foot"><span>SSM Portal</span><span>Education monitoring</span></div>
+    </section>
+    <section class="form-panel">
+      <div class="form-wrap">
+        <div class="form-kicker">Authorized administrators</div>
+        <h2>Sign in to continue</h2>
+        <p class="form-intro">Use your Education Council account to access the internal dashboard.</p>
+        {% if error_message %}
+        <div class="error" role="alert">{{ error_message }}</div>
+        {% endif %}
+        <form method="post" action="/education-monitoring/login" autocomplete="on">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <div class="field">
+            <label for="username">Username</label>
+            <input id="username" name="username" type="text" autocomplete="username" required autofocus>
+          </div>
+          <div class="field">
+            <label for="password">Password</label>
+            <input id="password" name="password" type="password" autocomplete="current-password" required>
+          </div>
+          <button class="submit" type="submit"><span>Sign in securely</span><span class="arrow" aria-hidden="true">→</span></button>
+        </form>
+        <div class="security-note"><span class="shield" aria-hidden="true">S</span><span>This is a restricted internal reporting surface. Access is limited to authorized Education Council administrators.</span></div>
+        <div class="mobile-foot">SSM · Education Council</div>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
