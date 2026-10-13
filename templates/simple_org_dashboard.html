@@ -11027,6 +11027,42 @@
                             </button>
                         </div>
                         {% if department.code in ['SCSHS', 'IZEST', 'SCSSV', 'JBS', 'MES', 'TCS', 'BBA'] %}
+                        <div class="card mb-3 border-primary">
+                            <div class="card-header bg-primary text-white py-2">
+                                <h6 class="mb-0"><i class="fas fa-chart-bar me-2"></i>शैक्षणिक घोषवारा रिपोर्ट</h6>
+                            </div>
+                            <div class="card-body">
+                                <div class="row g-2 align-items-end">
+                                    <div class="col-md-5">
+                                        <label class="form-label fw-bold" for="departmentSummaryExam">परीक्षा निवडा</label>
+                                        <select class="form-select" id="departmentSummaryExam">
+                                            <option value="ghatak_1">घटक चाचणी 1</option>
+                                            <option value="ghatak_2">घटक चाचणी 2</option>
+                                            <option value="ghatak_3">घटक चाचणी 3</option>
+                                            <option value="ghatak_4">घटक चाचणी 4</option>
+                                            <option value="first">प्रथम सत्र</option>
+                                            <option value="second">द्वितीय सत्र</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <button type="button" class="btn btn-primary w-100"
+                                                onclick="openDepartmentSummaryPreview()">
+                                            <i class="fas fa-eye me-1"></i>Preview रिपोर्ट
+                                        </button>
+                                    </div>
+                                </div>
+                                <small class="text-muted d-block mt-2">रिपोर्ट आधी preview मध्ये उघडेल. प्रिंट करण्यासाठी preview मधील Print बटण वापरा.</small>
+                            </div>
+                        </div>
+                        <script>
+                        function openDepartmentSummaryPreview() {
+                            var exam = document.getElementById('departmentSummaryExam').value;
+                            window.open('/school-reports/department-summary-preview?exam=' +
+                                encodeURIComponent(exam), '_blank', 'noopener');
+                        }
+                        </script>
+                        {% endif %}
+                        {% if department.code in ['SCSHS', 'IZEST', 'SCSSV', 'JBS', 'MES', 'TCS', 'BBA'] %}
                         <div class="card mb-3" id="feedeskKeyCard">
                             <div class="card-header bg-dark text-white"><h6 class="mb-0"><i class="fas fa-key me-2"></i>FeeDesk Sync Key — {{ department.code }}</h6></div>
                             <div class="card-body">

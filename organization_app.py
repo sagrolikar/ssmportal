@@ -1,4 +1,4 @@
-from flask import Flask, render_template, request, jsonify, session, redirect, url_for, flash, send_file, make_response, Response
+from flask import Flask, render_template, request, jsonify, session, redirect, url_for, flash, send_file, make_response, Response, abort
 import time
 import random
 from flask_sqlalchemy import SQLAlchemy
@@ -13116,6 +13116,151 @@ def generate_comprehensive_class_report():
         print(f"PDF generation error: {e}")
         flash(f'PDF generation failed: {str(e)}', 'danger')
         return redirect(url_for('school_reports_ahwal'))
+
+@app.route('/school-reports/department-summary-preview')
+def department_summary_preview():
+    """Department-wide घोषवारा preview for education department administrators."""
+    allowed_departments = {'SCSHS', 'IZEST', 'SCSSV', 'JBS', 'MES', 'TCS', 'BBA'}
+    dept = (session.get('logged_in_department') or
+            session.get('user_department') or '').upper()
+    if dept not in allowed_departments:
+        abort(403)
+
+    exam_key = request.args.get('exam', '')
+    exam_labels = {
+        'ghatak_1': ('घटक चाचणी 1', 'ghatak'),
+        'ghatak_2': ('घटक चाचणी 2', 'ghatak'),
+        'ghatak_3': ('घटक चाचणी 3', 'ghatak'),
+        'ghatak_4': ('घटक चाचणी 4', 'ghatak'),
+        'first': ('प्रथम सत्र', 'first'),
+        'second': ('द्वितीय सत्र', 'second'),
+    }
+    if exam_key not in exam_labels:
+        abort(400)
+    exam_title, exam_type = exam_labels[exam_key]
+
+    import json
+    roster_records = StudentData.query.filter_by(
+        department=dept, is_active=True).order_by(
+            StudentData.standard, StudentData.division).all()
+    classes = {}
+    for record in roster_records:
+        key = (record.standard, record.division)
+        try:
+            roster = _canonical_report_roster(
+                json.loads(record.student_json_data or '[]'), dept)
+        except (TypeError, ValueError):
+            roster = []
+        # A class roster is represented by one current active StudentData row.
+        classes[key] = {
+            'standard': record.standard, 'division': record.division,
+            'students': roster, 'marks': {}, 'mark_rows': [],
+        }
+
+    if exam_type == 'ghatak':
+        mark_rows = GhatakMarks.query.filter_by(
+            department=dept, test_no=f'चाचणी {exam_key[-1]}').all()
+    elif exam_type in ('first', 'second'):
+        term = exam_type
+        mark_model = FirstTermMarks if term == 'first' else SecondTermMarks
+        mark_rows = mark_model.query.filter_by(department=dept).all()
+        # Grades 5–8 store term totals in AkarikSankalitMarks instead.
+        primary_rows = [r for r in mark_rows
+                        if not (r.standard[:1].isdigit() and
+                                int(''.join(c for c in r.standard if c.isdigit()) or 0) <= 8)]
+        akarik_rows = AkarikSankalitMarks.query.filter_by(
+            department=dept, term=term).all()
+        mark_rows = primary_rows + akarik_rows
+    else:
+        mark_rows = []
+
+    for row in mark_rows:
+        group = classes.get((row.standard, row.division))
+        if not group:
+            continue
+        group['mark_rows'].append(row)
+
+    for group in classes.values():
+        resolved_rows, resolved_info = _resolve_marks_entries_to_roster(
+            group['mark_rows'], group['students'])
+        for row in resolved_rows:
+            info = resolved_info.get(str(row.roll_no), {})
+            roster_key = info.get('roster_key')
+            if not roster_key:
+                continue
+            entry = group['marks'].setdefault(roster_key, {})
+            value = (row.sankalit_total2 if isinstance(row, AkarikSankalitMarks)
+                     else row.marks)
+            entry[row.subject] = {
+                'value': value,
+                'status': (getattr(row, 'status', '') or '').strip().lower(),
+                'default_max': (
+                    20 if exam_type == 'ghatak' else
+                    30 if isinstance(row, AkarikSankalitMarks) else 100),
+            }
+
+    summary = []
+    totals = {'students': 0, 'present': 0, 'absent': 0, 'passed': 0, 'failed': 0}
+    for group in classes.values():
+        student_count = len(group['students'])
+        if not student_count:
+            continue
+        present = absent = passed = failed = 0
+        max_by_subject = {
+            s.name: (s.max_marks or (20 if exam_type == 'ghatak' else 100))
+            for s in Subject.query.filter_by(
+                standard=group['standard'], division=group['division'],
+                department=dept, is_active=True).all()
+        }
+        for student in group['students']:
+            roster_key = (
+                f"{student.get('roll_no', '')}::"
+                f"{student.get('_storage_index', '')}")
+            marks = group['marks'].get(roster_key, {})
+            values = [m['value'] for m in marks.values() if m['value'] is not None]
+            positive = [v for v in values if isinstance(v, (int, float)) and v > 0]
+            is_present = bool(positive)
+            if is_present:
+                present += 1
+                explicit = [m['status'] for m in marks.values() if m['status']]
+                if any(('नापास' in s or 'fail' in s) for s in explicit):
+                    failed += 1
+                elif any(('पास' in s or 'pass' in s) for s in explicit):
+                    passed += 1
+                else:
+                    # Ghatak tests default to 20 marks; term exams use configured
+                    # subject maxima, with a 35% passing threshold.
+                    failed_marks = any(
+                        isinstance(m['value'], (int, float)) and m['value'] > 0 and
+                        m['value'] < (max_by_subject.get(
+                            subject, m['default_max']) * .35)
+                        for subject, m in marks.items())
+                    if failed_marks:
+                        failed += 1
+                    else:
+                        passed += 1
+            else:
+                absent += 1
+        item = {
+            'class_name': f"{group['standard']} {group['division']}",
+            'students': student_count, 'present': present, 'absent': absent,
+            'passed': passed, 'failed': failed,
+            'percentage': round(passed * 100 / present, 2) if present else 0,
+        }
+        summary.append(item)
+        for key in totals:
+            totals[key] += item[key]
+    summary.sort(key=lambda r: (
+        int(''.join(c for c in r['class_name'] if c.isdigit()) or 0),
+        r['class_name']))
+    totals['percentage'] = round(
+        totals['passed'] * 100 / totals['present'], 2) if totals['present'] else 0
+    department_record = Department.query.filter_by(code=dept).first()
+    return render_template(
+        'department_summary_preview.html', department_code=dept,
+        department_name=(department_record.marathi_name if department_record else dept),
+        exam_title=exam_title, academic_year=cur_report_year(),
+        summary=summary, totals=totals, generated_at=datetime.now())
 
 @app.route('/school-reports/delete-student-marks/<int:roll_no>', methods=['DELETE'])
 def delete_student_marks(roll_no):

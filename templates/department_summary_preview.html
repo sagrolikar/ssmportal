@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="mr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ exam_title }} — घोषवारा</title>
+  <style>
+    :root { color-scheme: light; }
+    body { margin: 0; padding: 24px; color: #18212b; font-family: Arial, "Noto Sans Devanagari", sans-serif; background: #eef2f6; }
+    .toolbar { max-width: 1100px; margin: 0 auto 14px; display: flex; gap: 10px; }
+    button, .back { border: 0; border-radius: 5px; padding: 10px 16px; font-size: 15px; cursor: pointer; text-decoration: none; }
+    button { color: #fff; background: #147d43; }
+    .back { color: #18212b; background: #dce3ea; }
+    .paper { max-width: 1100px; margin: auto; padding: 24px; background: #fff; box-shadow: 0 2px 12px #20304022; }
+    h2, h3, p { margin: 4px 0; text-align: center; }
+    h2 { font-size: 21px; }
+    h3 { color: #a03131; font-size: 18px; }
+    .meta { margin: 12px 0 20px; text-align: center; font-size: 14px; }
+    table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+    th, td { border: 1px solid #34495e; padding: 8px 5px; text-align: center; font-size: 13px; overflow-wrap: anywhere; }
+    thead th { background: #cfe0f2; }
+    tbody th { text-align: left; background: #f4f6f8; }
+    .total-row th, .total-row td { background: #e5f0d8; font-weight: bold; }
+    .note { margin-top: 14px; color: #52606d; font-size: 12px; }
+    @media print {
+      @page { size: A4 landscape; margin: 12mm; }
+      body { padding: 0; background: #fff; }
+      .toolbar { display: none; }
+      .paper { max-width: none; padding: 0; box-shadow: none; }
+      th, td { padding: 6px 3px; font-size: 11px; }
+      thead { display: table-header-group; }
+    }
+  </style>
+</head>
+<body>
+  <div class="toolbar">
+    <a class="back" href="javascript:history.back()">← मागे</a>
+    <button type="button" onclick="window.print()">🖨 Print</button>
+  </div>
+  <main class="paper">
+    <h2>{{ department_name }}</h2>
+    <h3>{{ exam_title }} — घोषवारा</h3>
+    <p>{{ department_code }} · शैक्षणिक वर्ष {{ academic_year }}</p>
+    <div class="meta">विभागनिहाय निकाल संक्षेप</div>
+    {% if summary %}
+    <table>
+      <thead>
+        <tr><th>तपशील</th>{% for row in summary %}<th>{{ row.class_name }}</th>{% endfor %}<th>एकूण</th></tr>
+      </thead>
+      <tbody>
+        {% for label, key in [('पटसंख्या','students'), ('उपस्थित','present'), ('अनुपस्थित','absent'), ('पास','passed'), ('नापास','failed')] %}
+        <tr><th>{{ label }}</th>{% for row in summary %}<td>{{ row[key] }}</td>{% endfor %}<td>{{ totals[key] }}</td></tr>
+        {% endfor %}
+        <tr class="total-row"><th>शेकडा</th>{% for row in summary %}<td>{{ '%.2f'|format(row.percentage) }}%</td>{% endfor %}<td>{{ '%.2f'|format(totals.percentage) }}%</td></tr>
+      </tbody>
+    </table>
+    <p class="note">टीप: पटसंख्या चालू शैक्षणिक वर्षाच्या विद्यार्थी व्यवस्थापनातील वर्गनिहाय यादीवर आधारित आहे. गुण नोंद नसल्यास विद्यार्थी अनुपस्थित/अनोंदित म्हणून मोजला आहे.</p>
+    {% else %}
+    <p class="note">या विभागात {{ academic_year }} साठी विद्यार्थी यादी उपलब्ध नाही.</p>
+    {% endif %}
+    <p class="note">तयार केले: {{ generated_at.strftime('%d-%m-%Y %H:%M') }}</p>
+  </main>
+</body>
+</html>
