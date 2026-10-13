@@ -5,30 +5,55 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{{ exam_title }} — घोषवारा</title>
   <style>
-    :root { color-scheme: light; }
-    body { margin: 0; padding: 24px; color: #18212b; font-family: Arial, "Noto Sans Devanagari", sans-serif; background: #eef2f6; }
-    .toolbar { max-width: 1100px; margin: 0 auto 14px; display: flex; gap: 10px; }
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 18px; color: #18212b; font-family: Arial, "Noto Sans Devanagari", sans-serif; background: #edf1f5; }
+    .toolbar { width: min(210mm, 100%); margin: 0 auto 12px; display: flex; gap: 10px; }
     button, .back { border: 0; border-radius: 5px; padding: 10px 16px; font-size: 15px; cursor: pointer; text-decoration: none; }
     button { color: #fff; background: #147d43; }
     .back { color: #18212b; background: #dce3ea; }
-    .paper { max-width: 1100px; margin: auto; padding: 24px; background: #fff; box-shadow: 0 2px 12px #20304022; }
-    h2, h3, p { margin: 4px 0; text-align: center; }
-    h2 { font-size: 21px; }
-    h3 { color: #a03131; font-size: 18px; }
-    .meta { margin: 12px 0 20px; text-align: center; font-size: 14px; }
+    .page { width: 210mm; min-height: 297mm; padding: 13mm 12mm 11mm; margin: 0 auto 14px; background: #fff; box-shadow: 0 2px 12px #20304022; display: flex; flex-direction: column; }
+    .page-head { text-align: center; border-bottom: 2px solid #2c633d; padding: 0 4mm 4mm; margin-bottom: 5mm; }
+    .school-title { max-width: 175mm; margin: 0 auto 2mm; font-size: 20px; line-height: 1.3; font-weight: 700; overflow-wrap: anywhere; word-break: normal; }
+    .school-address { margin: 0 auto 2mm; font-size: 9px; line-height: 1.25; overflow-wrap: anywhere; }
+    .exam-title { margin: 0; color: #a03131; font-size: 17px; line-height: 1.35; overflow-wrap: anywhere; }
+    .subhead { margin: 2mm 0 0; font-size: 12px; }
+    .page-label { margin: 0 0 3mm; color: #37485a; font-size: 14px; font-weight: bold; }
     table { width: 100%; border-collapse: collapse; table-layout: fixed; }
-    th, td { border: 1px solid #34495e; padding: 8px 5px; text-align: center; font-size: 13px; overflow-wrap: anywhere; }
+    th, td { border: 1px solid #34495e; padding: 5px 4px; text-align: center; font-size: 11px; line-height: 1.25; overflow-wrap: anywhere; }
     thead th { background: #cfe0f2; }
     tbody th { text-align: left; background: #f4f6f8; }
     .total-row th, .total-row td { background: #e5f0d8; font-weight: bold; }
-    .note { margin-top: 14px; color: #52606d; font-size: 12px; }
+    .note { margin: 3mm 0 0; color: #52606d; font-size: 9px; line-height: 1.4; }
+    .page-footer { margin-top: auto; padding-top: 7mm; }
+    .signatures { display: flex; justify-content: space-between; gap: 20mm; padding: 0 8mm; }
+    .signature { width: 60mm; padding-top: 15mm; border-top: 1px solid #333; text-align: center; font-size: 12px; }
+    .credit { margin: 8mm 0 0; border-top: 1px solid #bbb; padding-top: 2mm; text-align: center; color: #555; font-size: 7px; letter-spacing: .15px; }
+    .chart { height: 56mm; display: flex; align-items: flex-end; gap: 2mm; padding: 3mm 1mm 0; border-bottom: 1px solid #34495e; border-left: 1px solid #34495e; }
+    .chart-col { flex: 1 1 0; min-width: 0; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; }
+    .bar-value { margin-bottom: 1mm; font-size: 8px; }
+    .bar { width: min(9mm, 75%); min-height: 1px; background: #4b91cf; border: 1px solid #286493; border-bottom: 0; }
+    .bar-label { min-height: 11mm; margin-top: 1mm; font-size: 7px; line-height: 1.1; text-align: center; overflow-wrap: anywhere; }
+    .overall { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2mm; margin: 4mm 0; }
+    .overall div { padding: 2mm; background: #edf4fa; border: 1px solid #c5d5e3; text-align: center; font-size: 10px; }
+    .overall strong { display: block; margin-top: 1mm; font-size: 14px; }
+    @media (max-width: 850px) {
+      body { padding: 8px; }
+      .page { width: 100%; min-height: 0; padding: 18px 12px; }
+      th, td { padding: 4px 2px; font-size: 10px; }
+    }
     @media print {
-      @page { size: A4 landscape; margin: 12mm; }
-      body { padding: 0; background: #fff; }
+      @page { size: A4 portrait; margin: 0; }
+      html, body { width: 210mm; margin: 0; padding: 0; background: #fff; }
       .toolbar { display: none; }
-      .paper { max-width: none; padding: 0; box-shadow: none; }
-      th, td { padding: 6px 3px; font-size: 11px; }
-      thead { display: table-header-group; }
+      .page { width: 210mm; height: 297mm; min-height: 297mm; margin: 0; padding: 13mm 12mm 11mm; box-shadow: none; break-after: page; page-break-after: always; overflow: hidden; }
+      .page:last-of-type { break-after: auto; page-break-after: auto; }
+      th, td { padding: 4px 3px; font-size: 10px; }
+      .school-title { font-size: 19px; }
+      .page1-table th, .page1-table td { padding: 3px 2px; font-size: 9px; }
+      .page2-table th, .page2-table td { padding: 3px 2px; font-size: 8px; }
+      .page3-table th, .page3-table td { padding: 2px 2px; font-size: 8px; }
+      .signatures { padding: 0 8mm; }
+      .signature { padding-top: 9mm; }
     }
   </style>
 </head>
@@ -37,28 +62,97 @@
     <a class="back" href="javascript:history.back()">← मागे</a>
     <button type="button" onclick="window.print()">🖨 Print</button>
   </div>
-  <main class="paper">
-    <h2>{{ department_name }}</h2>
-    <h3>{{ exam_title }} — घोषवारा</h3>
-    <p>{{ department_code }} · शैक्षणिक वर्ष {{ academic_year }}</p>
-    <div class="meta">विभागनिहाय निकाल संक्षेप</div>
+
+  <section class="page">
+    <header class="page-head">
+      <h1 class="school-title">{{ school_title }}</h1>
+      {% if school_address %}<p class="school-address">{{ school_address }}</p>{% endif %}
+      <h2 class="exam-title">{{ exam_title }} — घोषवारा</h2>
+      <p class="subhead">{{ department_code }} · शैक्षणिक वर्ष {{ academic_year }}</p>
+    </header>
+    <h3 class="page-label">पान १ — वर्गनिहाय घोषवारा</h3>
     {% if summary %}
-    <table>
-      <thead>
-        <tr><th>तपशील</th>{% for row in summary %}<th>{{ row.class_name }}</th>{% endfor %}<th>एकूण</th></tr>
-      </thead>
+    <table class="page1-table">
+      <thead><tr><th style="width:26%">वर्ग</th><th>पटसंख्या</th><th>उपस्थित</th><th>अनुपस्थित</th><th>पास</th><th>नापास</th><th>शेकडा</th></tr></thead>
       <tbody>
-        {% for label, key in [('पटसंख्या','students'), ('उपस्थित','present'), ('अनुपस्थित','absent'), ('पास','passed'), ('नापास','failed')] %}
-        <tr><th>{{ label }}</th>{% for row in summary %}<td>{{ row[key] }}</td>{% endfor %}<td>{{ totals[key] }}</td></tr>
+        {% for row in summary %}
+        <tr><th>{{ row.class_name }}</th><td>{{ row.students }}</td><td>{{ row.present }}</td><td>{{ row.absent }}</td><td>{{ row.passed }}</td><td>{{ row.failed }}</td><td>{{ '%.2f'|format(row.percentage) }}%</td></tr>
         {% endfor %}
-        <tr class="total-row"><th>शेकडा</th>{% for row in summary %}<td>{{ '%.2f'|format(row.percentage) }}%</td>{% endfor %}<td>{{ '%.2f'|format(totals.percentage) }}%</td></tr>
+        <tr class="total-row"><th>एकूण</th><td>{{ totals.students }}</td><td>{{ totals.present }}</td><td>{{ totals.absent }}</td><td>{{ totals.passed }}</td><td>{{ totals.failed }}</td><td>{{ '%.2f'|format(totals.percentage) }}%</td></tr>
       </tbody>
     </table>
-    <p class="note">टीप: पटसंख्या चालू शैक्षणिक वर्षाच्या विद्यार्थी व्यवस्थापनातील वर्गनिहाय यादीवर आधारित आहे. गुण नोंद नसल्यास विद्यार्थी अनुपस्थित/अनोंदित म्हणून मोजला आहे.</p>
+    <p class="note">पटसंख्या चालू शैक्षणिक वर्षाच्या विद्यार्थी व्यवस्थापनातील वर्गनिहाय यादीवर आधारित आहे. गुण नोंद नसलेले विद्यार्थी अनुपस्थित/अनोंदित म्हणून मोजले आहेत.</p>
     {% else %}
     <p class="note">या विभागात {{ academic_year }} साठी विद्यार्थी यादी उपलब्ध नाही.</p>
     {% endif %}
-    <p class="note">तयार केले: {{ generated_at.strftime('%d-%m-%Y %H:%M') }}</p>
-  </main>
+    <footer class="page-footer"><p class="note">तयार केले: {{ generated_at.strftime('%d-%m-%Y %H:%M') }}</p></footer>
+  </section>
+
+  <section class="page">
+    <header class="page-head">
+      <h1 class="school-title">{{ school_title }}</h1>
+      {% if school_address %}<p class="school-address">{{ school_address }}</p>{% endif %}
+      <h2 class="exam-title">{{ exam_title }} — विषयवार संक्षिप्त अहवाल</h2>
+      <p class="subhead">{{ department_code }} · शैक्षणिक वर्ष {{ academic_year }}</p>
+    </header>
+    <h3 class="page-label">पान २ — विषयवार एकत्रित तपशील</h3>
+    {% if subject_summary %}
+    <table class="page2-table">
+      <thead><tr><th style="width:27%">विषय</th><th>कमाल गुण</th><th>पटसंख्या</th><th>उपस्थित</th><th>अनुपस्थित</th><th>पास</th><th>नापास</th><th>शेकडा</th></tr></thead>
+      <tbody>
+        {% for row in subject_summary %}
+        <tr><th>{{ row.subject }}</th><td>{{ row.max_marks or '—' }}</td><td>{{ row.students }}</td><td>{{ row.present }}</td><td>{{ row.absent }}</td><td>{{ row.passed }}</td><td>{{ row.failed }}</td><td>{{ '%.2f'|format(row.percentage) }}%</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    <p class="note">विषयाची पटसंख्या त्या विषयाची नोंद असलेल्या वर्गांतील विद्यार्थी संख्येवर आधारित आहे. अनुपस्थित/नोंद नसलेले विद्यार्थी पास टक्केवारीच्या denominator मध्ये धरलेले नाहीत.</p>
+    {% else %}
+    <p class="note">निवडलेल्या परीक्षेसाठी विषयांचे गुण उपलब्ध नाहीत.</p>
+    {% endif %}
+    <footer class="page-footer"><p class="note">तयार केले: {{ generated_at.strftime('%d-%m-%Y %H:%M') }}</p></footer>
+  </section>
+
+  <section class="page">
+    <header class="page-head">
+      <h1 class="school-title">{{ school_title }}</h1>
+      {% if school_address %}<p class="school-address">{{ school_address }}</p>{% endif %}
+      <h2 class="exam-title">{{ exam_title }} — आलेख व एकत्रित निकाल</h2>
+      <p class="subhead">शैक्षणिक वर्ष {{ academic_year }}</p>
+    </header>
+    <h3 class="page-label">पान ३ — वर्गनिहाय शेकड्याचा स्तंभ आलेख</h3>
+    {% if summary %}
+    <div class="chart" role="img" aria-label="वर्गनिहाय पास शेकडा स्तंभ आलेख">
+      {% for row in summary %}
+      <div class="chart-col" title="{{ row.class_name }}: {{ '%.2f'|format(row.percentage) }}%">
+        <span class="bar-value">{{ '%.0f'|format(row.percentage) }}%</span>
+        <div class="bar" style="height:{{ row.percentage * 0.42 }}mm"></div>
+        <span class="bar-label">{{ row.class_name }}</span>
+      </div>
+      {% endfor %}
+    </div>
+    <div class="overall">
+      <div>पटसंख्या<strong>{{ totals.students }}</strong></div>
+      <div>उपस्थित<strong>{{ totals.present }}</strong></div>
+      <div>पास / नापास<strong>{{ totals.passed }} / {{ totals.failed }}</strong></div>
+      <div>एकूण शेकडा<strong>{{ '%.2f'|format(totals.percentage) }}%</strong></div>
+    </div>
+    <table class="page3-table">
+      <thead><tr><th>वर्ग</th><th>पटसंख्या</th><th>उपस्थित</th><th>अनुपस्थित</th><th>पास</th><th>नापास</th><th>शेकडा</th></tr></thead>
+      <tbody>
+        {% for row in summary %}
+        <tr><th>{{ row.class_name }}</th><td>{{ row.students }}</td><td>{{ row.present }}</td><td>{{ row.absent }}</td><td>{{ row.passed }}</td><td>{{ row.failed }}</td><td>{{ '%.2f'|format(row.percentage) }}%</td></tr>
+        {% endfor %}
+        <tr class="total-row"><th>एकूण</th><td>{{ totals.students }}</td><td>{{ totals.present }}</td><td>{{ totals.absent }}</td><td>{{ totals.passed }}</td><td>{{ totals.failed }}</td><td>{{ '%.2f'|format(totals.percentage) }}%</td></tr>
+      </tbody>
+    </table>
+    {% endif %}
+    <footer class="page-footer">
+      <div class="signatures">
+        <div class="signature">मुख्याध्यापक</div>
+        <div class="signature">उपमुख्याध्यापक</div>
+      </div>
+      <p class="credit">@ssmportal developed by - shitalkumar joshi cvr lab ssm</p>
+    </footer>
+  </section>
 </body>
 </html>

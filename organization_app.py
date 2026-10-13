@@ -13201,16 +13201,16 @@ def department_summary_preview():
 
     summary = []
     totals = {'students': 0, 'present': 0, 'absent': 0, 'passed': 0, 'failed': 0}
+    subject_totals = {}
     for group in classes.values():
         student_count = len(group['students'])
-        if not student_count:
-            continue
         present = absent = passed = failed = 0
+        configured_subjects = Subject.query.filter_by(
+            standard=group['standard'], division=group['division'],
+            department=dept, is_active=True).all()
         max_by_subject = {
             s.name: (s.max_marks or (20 if exam_type == 'ghatak' else 100))
-            for s in Subject.query.filter_by(
-                standard=group['standard'], division=group['division'],
-                department=dept, is_active=True).all()
+            for s in configured_subjects
         }
         for student in group['students']:
             roster_key = (
@@ -13241,6 +13241,42 @@ def department_summary_preview():
                         passed += 1
             else:
                 absent += 1
+
+        class_subjects = {s.name: (s.max_marks or 0) for s in configured_subjects}
+        for student in group['students']:
+            roster_key = (
+                f"{student.get('roll_no', '')}::"
+                f"{student.get('_storage_index', '')}")
+            for subject, mark in group['marks'].get(roster_key, {}).items():
+                class_subjects.setdefault(subject, 0)
+        for subject, configured_max in class_subjects.items():
+            aggregate = subject_totals.setdefault(subject, {
+                'students': 0, 'present': 0, 'absent': 0, 'passed': 0,
+                'failed': 0, 'max_marks': configured_max,
+            })
+            aggregate['students'] += student_count
+            aggregate['max_marks'] = max(
+                aggregate['max_marks'], configured_max or 0)
+            threshold = (configured_max or
+                         (20 if exam_type == 'ghatak' else 30
+                          if exam_type in ('first', 'second') and
+                          group['standard'][:1].isdigit() and
+                          int(''.join(c for c in group['standard'] if c.isdigit()) or 0) <= 8
+                          else 100)) * .35
+            for student in group['students']:
+                roster_key = (
+                    f"{student.get('roll_no', '')}::"
+                    f"{student.get('_storage_index', '')}")
+                mark = group['marks'].get(roster_key, {}).get(subject)
+                value = mark.get('value') if mark else None
+                if isinstance(value, (int, float)) and value > 0:
+                    aggregate['present'] += 1
+                    if value >= threshold:
+                        aggregate['passed'] += 1
+                    else:
+                        aggregate['failed'] += 1
+                else:
+                    aggregate['absent'] += 1
         item = {
             'class_name': f"{group['standard']} {group['division']}",
             'students': student_count, 'present': present, 'absent': absent,
@@ -13253,14 +13289,39 @@ def department_summary_preview():
     summary.sort(key=lambda r: (
         int(''.join(c for c in r['class_name'] if c.isdigit()) or 0),
         r['class_name']))
+    subject_summary = []
+    for subject, row in sorted(subject_totals.items()):
+        row = dict(row)
+        row['subject'] = subject
+        row['percentage'] = (
+            round(row['passed'] * 100 / row['present'], 2)
+            if row['present'] else 0)
+        subject_summary.append(row)
+    chart_max = max((row['percentage'] for row in summary), default=0)
     totals['percentage'] = round(
         totals['passed'] * 100 / totals['present'], 2) if totals['present'] else 0
     department_record = Department.query.filter_by(code=dept).first()
+    school_branding = {
+        'SCSHS': (
+            'श्री छत्रपती शिवाजी हायस्कूल व ज्युनिअर कॉलेज',
+            'शारदानगर सागरोली ता. बिलोली जि. नांदेड 431731'),
+        'JBS': (
+            'श्री छत्रपती शिवाजी ज्युनिअर बेसिक स्कूल',
+            'सागरोळी ता. बिलोली जि. नांदेड 431731'),
+        'SCSSV': (
+            'राजर्षी श्री छत्रपती शाहू सैनिकी विद्यालय',
+            'शारदानगर सागरोली जि. नांदेड 431731'),
+    }
+    school_title, school_address = school_branding.get(
+        dept, (
+            department_record.marathi_name if department_record else dept,
+            (department_record.address or '') if department_record else ''))
     return render_template(
         'department_summary_preview.html', department_code=dept,
-        department_name=(department_record.marathi_name if department_record else dept),
+        school_title=school_title, school_address=school_address,
         exam_title=exam_title, academic_year=cur_report_year(),
-        summary=summary, totals=totals, generated_at=datetime.now())
+        summary=summary, totals=totals, subject_summary=subject_summary,
+        chart_max=chart_max, generated_at=datetime.now())
 
 @app.route('/school-reports/delete-student-marks/<int:roll_no>', methods=['DELETE'])
 def delete_student_marks(roll_no):
