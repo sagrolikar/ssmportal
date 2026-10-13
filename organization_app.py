@@ -13179,6 +13179,14 @@ def department_summary_preview():
         'political sci': ('political_science', 'राज्यशास्त्र'),
         'राज्यशास्त्र': ('political_science', 'राज्यशास्त्र'),
         'राज्य शास्त्र': ('political_science', 'राज्यशास्त्र'),
+        'history/geography': ('history', 'HISTORY'),
+        'history / geography': ('history', 'HISTORY'),
+        'history geography': ('history', 'HISTORY'),
+        'sanskrit': ('sanskrit', 'संस्कृत'),
+        'sanskrut': ('sanskrit', 'संस्कृत'),
+        'संस्कृत': ('sanskrit', 'संस्कृत'),
+        'sci': ('science', 'विज्ञान'),
+        'sociology': ('sociology', 'SOCIOLOGY'),
         'इतिहास व राज्यशात्र': (
             'history_political_science', 'इतिहास व राज्यशास्त्र'),
         'इतिहास व राज्यशास्त्र': (
@@ -13193,7 +13201,7 @@ def department_summary_preview():
         return subject_aliases.get(folded, (folded, display))
 
     college_only_subject_keys = {
-        'political_science', 'history_political_science'}
+        'political_science', 'history_political_science', 'sociology'}
 
     def omit_from_school_report(raw_name):
         return (
