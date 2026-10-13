@@ -13198,6 +13198,7 @@ def department_summary_preview():
     def normalized_subject(raw_name):
         display = unicodedata.normalize('NFKC', str(raw_name or '')).strip()
         folded = ' '.join(display.casefold().split())
+        folded = folded.replace('/ ', '/').replace(' /', '/')
         return subject_aliases.get(folded, (folded, display))
 
     college_only_subject_keys = {

@@ -24,6 +24,11 @@
     tbody th { text-align: left; background: #f4f6f8; }
     .total-row th, .total-row td { background: #e5f0d8; font-weight: bold; }
     .note { margin: 3mm 0 0; color: #52606d; font-size: 9px; line-height: 1.4; }
+    .highlights { display: grid; grid-template-columns: 1fr 1fr; gap: 3mm; margin-top: 3mm; }
+    .highlight { padding: 2.5mm; border: 1px solid #d5dee7; border-radius: 2mm; font-size: 9px; line-height: 1.5; }
+    .highlight-low { background: #fff0ef; border-color: #e8b6b2; }
+    .highlight-high { background: #edf8ef; border-color: #b8d9be; }
+    .highlight strong { display: block; margin-bottom: 1mm; }
     .page-footer { margin-top: auto; padding-top: 7mm; }
     .signatures { display: flex; justify-content: space-between; gap: 20mm; padding: 0 8mm; }
     .signature { width: 60mm; padding-top: 15mm; border-top: 1px solid #333; text-align: center; font-size: 12px; }
@@ -105,6 +110,15 @@
       </tbody>
     </table>
     <p class="note">पटसंख्या चालू शैक्षणिक वर्षाच्या विद्यार्थी व्यवस्थापनातील वर्गनिहाय यादीवर आधारित आहे. गुण नोंद नसलेले विद्यार्थी अनुपस्थित/अनोंदित म्हणून मोजले आहेत.</p>
+    {% set ranked_classes = summary|selectattr('present', 'gt', 0)|sort(attribute='percentage') %}
+    {% if ranked_classes %}
+    {% set lowest_class = ranked_classes|first %}
+    {% set highest_class = ranked_classes|last %}
+    <div class="highlights">
+      <div class="highlight highlight-low"><strong>कमी निकालाचा वर्ग</strong>{{ lowest_class.class_name }} — {{ '%.2f'|format(lowest_class.percentage) }}% उत्तीर्ण</div>
+      <div class="highlight highlight-high"><strong>जास्त निकालाचा वर्ग</strong>{{ highest_class.class_name }} — {{ '%.2f'|format(highest_class.percentage) }}% उत्तीर्ण</div>
+    </div>
+    {% endif %}
     {% else %}
     <p class="note">या विभागात {{ academic_year }} साठी विद्यार्थी यादी उपलब्ध नाही.</p>
     {% endif %}
@@ -129,6 +143,18 @@
       </tbody>
     </table>
     <p class="note">विषयाची पटसंख्या त्या विषयाची नोंद असलेल्या वर्गांतील विद्यार्थी संख्येवर आधारित आहे. अनुपस्थित/नोंद नसलेले विद्यार्थी पास टक्केवारीच्या denominator मध्ये धरलेले नाहीत.</p>
+    {% set ranked_subjects = subject_summary|selectattr('present', 'gt', 0)|sort(attribute='passed') %}
+    {% set top_subjects = ranked_subjects|reverse|list %}
+    {% if ranked_subjects %}
+    <div class="highlights">
+      <div class="highlight highlight-low"><strong>कमी उत्तीर्ण विद्यार्थी असलेले विषय</strong>
+        {% for row in ranked_subjects[:3] %}{{ row.subject }}: {{ row.passed }} ({{ '%.1f'|format(row.percentage) }}%){% if not loop.last %}<br>{% endif %}{% endfor %}
+      </div>
+      <div class="highlight highlight-high"><strong>जास्त उत्तीर्ण विद्यार्थी असलेले विषय</strong>
+        {% for row in top_subjects[:3] %}{{ row.subject }}: {{ row.passed }} ({{ '%.1f'|format(row.percentage) }}%){% if not loop.last %}<br>{% endif %}{% endfor %}
+      </div>
+    </div>
+    {% endif %}
     {% else %}
     <p class="note">निवडलेल्या परीक्षेसाठी विषयांचे गुण उपलब्ध नाहीत.</p>
     {% endif %}
@@ -170,7 +196,7 @@
       {% for row in summary %}
       <div class="chart-col" title="{{ row.class_name }}: {{ '%.2f'|format(row.percentage) }}%">
         <span class="bar-value">{{ '%.0f'|format(row.percentage) }}%</span>
-        <div class="bar" style="height:{{ row.percentage * 0.32 }}mm"></div>
+        <div class="bar" style="height:{{ row.percentage * 0.32 }}mm; background:{% if row.percentage < 35 %}#dc3545{% elif row.percentage < 70 %}#f0ad4e{% else %}#2e9d62{% endif %}; border-color:{% if row.percentage < 35 %}#a71d2a{% elif row.percentage < 70 %}#b58116{% else %}#216e43{% endif %}"></div>
         <span class="bar-label">{{ row.class_name }}</span>
       </div>
       {% endfor %}
