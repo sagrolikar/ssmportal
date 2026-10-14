@@ -117,6 +117,12 @@ def main():
                       'Classes with passes:', sum(
                           row['passed'] > 0 for row in snapshot['summary']))
                 print('Subject aggregates:', snapshot['subject_summary'])
+                print('Rank coverage (no student identities):', [
+                    {'class': row['class_name'],
+                     'rank1': len(row['rank1_students']),
+                     'rank2': len(row['rank2_students']),
+                     'rank3': len(row['rank3_students'])}
+                    for row in context['rank_summary']])
                 return
             path = Path(module.app.root_path) / (
                 '.local/dev-data/'

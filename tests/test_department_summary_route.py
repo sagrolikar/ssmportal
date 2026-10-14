@@ -211,6 +211,17 @@ class DepartmentReportRouteTests(unittest.TestCase):
         self.assertEqual(self.source_before, (
             self.original.student_json_data, self.other.student_json_data))
 
+    def test_tied_scores_keep_all_three_rank_columns_populated(self):
+        self.get_report()
+        context = self.captured[-1]
+        row = context['rank_summary'][0]
+        self.assertTrue(row['rank1_students'])
+        self.assertTrue(row['rank2_students'])
+        self.assertTrue(row['rank3_students'])
+        for rank in (1, 2, 3):
+            self.assertTrue(all(student['score'] == 21 - rank
+                                for student in row[f'rank{rank}_students']))
+
     def test_truly_unresolved_class_is_inline_not_a_replacement_dashboard(self):
         for mark in self.marks:
             mark.name = 'Student not present in either roster'

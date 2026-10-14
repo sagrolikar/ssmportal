@@ -211,9 +211,9 @@ def top_three_complete_students(
     ranked = []
     previous_score = None
     current_rank = 0
-    for position, candidate in enumerate(candidates, start=1):
+    for candidate in candidates:
         if previous_score is None or candidate['score'] != previous_score:
-            current_rank = position
+            current_rank += 1
         if current_rank > 3:
             break
         ranked.append({

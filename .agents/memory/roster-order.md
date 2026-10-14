@@ -44,3 +44,13 @@ name first in the ranking table.
 **How to apply:** Use the original source name and corroborating father-name
 metadata for legacy order conversion; do not blindly rotate all names or
 rewrite saved student records.
+
+Rank columns represent the top three distinct score levels: ties share a
+rank, and the next score receives the next consecutive rank (1, 2, 2, 3).
+
+**Why:** The user reported missing third-rank students when competition-style
+ranking skipped a number after tied second-place students.
+
+**How to apply:** Keep all tied students, their totals and percentages;
+continue long lists on signed pages. Do not invent a third score level when
+fewer than three distinct complete results exist.

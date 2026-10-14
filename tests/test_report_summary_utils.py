@@ -190,8 +190,22 @@ class AttemptTests(unittest.TestCase):
         )
         self.assertEqual(
             [(row['rank'], row['name']) for row in ranked],
-            [(1, 'अ'), (1, 'ब'), (3, 'क')],
+            [(1, 'अ'), (1, 'ब'), (2, 'क')],
         )
+
+    def test_tied_second_rank_does_not_skip_third_distinct_score(self):
+        roster = [
+            dict(roll_no=str(i), _storage_index=i, name=f'Example {i}')
+            for i in range(5)]
+        marks = {
+            f'{i}::{i}': {'Math': {'value': score}}
+            for i, score in enumerate((20, 19, 19, 18, 17))}
+        ranked = top_three_complete_students(
+            roster, marks, {'math': 20},
+            subject_key=lambda name: name.casefold())
+        self.assertEqual([row['rank'] for row in ranked], [1, 2, 2, 3])
+        self.assertEqual(ranked[-1]['score'], 18)
+        self.assertEqual(ranked[-1]['percentage'], 90)
 
     def test_report_has_class_division_rank_page(self):
         subject = dict(subject='भूगोल', max_marks=20, students=55, present=0,
