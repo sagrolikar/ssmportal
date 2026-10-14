@@ -130,6 +130,66 @@ class DepartmentReportRouteTests(unittest.TestCase):
         self.assertEqual(self.source_before, (
             self.original.student_json_data, self.other.student_json_data))
 
+    def test_unit_test_ignores_annual_100_point_subject_maximum(self):
+        self.model_globals['Subject'].query.rows[0].max_marks = 100
+        response = self.get_report()
+        self.assertEqual(response.status_code, 200)
+        context = self.captured[-1]
+        expected_passed = sum(mark.marks >= 7 for mark in self.marks)
+        self.assertGreater(expected_passed, 0)
+        self.assertEqual(context['totals']['passed'], expected_passed)
+        self.assertGreater(context['chart_max'], 0)
+        for key in ('subject_summary', 'division_subject_summary'):
+            self.assertEqual(context[key][0]['max_marks'], 20)
+            self.assertEqual(context[key][0]['passed'], expected_passed)
+            self.assertGreater(context[key][0]['percentage'], 0)
+        self.assertEqual(context['totals']['present'],
+                         context['totals']['passed'] + context['totals']['failed'])
+
+    def test_legacy_science_alias_is_one_subject(self):
+        self.marks.extend([
+            SimpleNamespace(**dict(vars(self.marks[0]),
+                                   subject='विज्ञान/परिसर अ.१', marks=12)),
+            SimpleNamespace(**dict(vars(self.marks[0]),
+                                   subject='SCI', marks=12)),
+        ])
+        self.get_report()
+        rows = [r for r in self.captured[-1]['subject_summary']
+                if r['subject'] == 'विज्ञान']
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]['present'], 1)
+        self.assertEqual(rows[0]['passed'], 1)
+
+    def test_annual_subject_without_unit_test_rows_is_not_invented(self):
+        self.model_globals['Subject'].query.rows.append(SimpleNamespace(
+            standard='8th', division='A', department='SCSHS',
+            is_active=True, name='भूगोल', max_marks=100))
+        self.get_report()
+        self.assertEqual(
+            [r['subject'] for r in self.captured[-1]['subject_summary']],
+            ['मराठी'])
+        # Explicitly saved missing entries remain visible for the same exam.
+        self.marks.append(SimpleNamespace(
+            **dict(vars(self.marks[0]), subject='भूगोल', marks=0)))
+        self.get_report()
+        row = next(r for r in self.captured[-1]['subject_summary']
+                   if r['subject'] == 'भूगोल')
+        self.assertEqual(row['unentered'], 53)
+        self.assertEqual(row['present'], 0)
+        self.assertEqual(row['max_marks'], 20)
+
+    def test_no_entered_marks_do_not_appear_as_zero_percent_failure(self):
+        self.model_globals['TeacherLogin'].query.rows.append(SimpleNamespace(
+            username='former', class_assigned='8th A',
+            department='SCSHS', is_active=True))
+        for mark in self.marks:
+            mark.marks = 0
+        response = self.get_report()
+        html = response.get_data(as_text=True)
+        self.assertIn('निकालासाठी गुणनोंद उपलब्ध नाही.', html)
+        self.assertNotIn('कमी निकालाचा वर्ग', html)
+        self.assertIn('<span class="bar-value">—</span>', html)
+
     def test_truly_unresolved_class_is_inline_not_a_replacement_dashboard(self):
         for mark in self.marks:
             mark.name = 'Student not present in either roster'

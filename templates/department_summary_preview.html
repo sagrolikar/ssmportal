@@ -211,7 +211,7 @@
       <thead><tr><th style="width:23%">वर्ग</th><th>पटसंख्या</th><th>उपस्थित</th><th>अनुपस्थित</th><th>गुण नोंद बाकी</th><th>पास</th><th>नापास</th><th>शेकडा</th></tr></thead>
       <tbody>
         {% for row in summary %}
-        <tr><th>{{ row.class_name }}</th><td>{{ row.students }}</td><td>{{ row.present }}</td><td>{{ row.absent }}</td><td>{{ row.unentered }}</td><td>{{ row.passed }}</td><td>{{ row.failed }}</td><td>{{ '%.2f'|format(row.percentage) }}%</td></tr>
+        <tr><th>{{ row.class_name }}</th><td>{{ row.students }}</td><td>{{ row.present }}</td><td>{{ row.absent }}</td><td>{{ row.unentered }}</td><td>{{ row.passed if row.present else '—' }}</td><td>{{ row.failed if row.present else '—' }}</td><td>{% if row.present %}{{ '%.2f'|format(row.percentage) }}%{% else %}नोंद बाकी{% endif %}</td></tr>
         {% endfor %}
         {% for issue in roster_issues %}
         <tr><th>{{ issue.class_name }}</th><td colspan="7">यादी पडताळणी बाकी — आकडे एकूणात समाविष्ट नाहीत.</td></tr>
@@ -244,6 +244,9 @@
       <p class="subhead">{{ report_group_title }} · शैक्षणिक वर्ष {{ academic_year }}</p>
     </header>
     <h3 class="page-label">पान २ — विषयवार एकत्रित तपशील</h3>
+    {% if exam_title.startswith('घटक') %}
+    <p class="note">घटक चाचणी: कमाल गुण २०; उत्तीर्ण होण्यासाठी किमान ७ गुण. निवडलेल्या चाचणीत नोंद असलेले विषय दाखवले आहेत. जुन्या एकत्रित विषयांची स्वतंत्र गुणनोंद नसल्यास त्यांचे विभाजन केलेले नाही.</p>
+    {% endif %}
     {% if subject_summary %}
     <table class="page2-table">
       <thead><tr><th style="width:25%">विषय</th><th>कमाल गुण</th><th>पटसंख्या</th><th>उपस्थित</th><th>अनुपस्थित</th><th>गुण नोंद बाकी</th><th>पास</th><th>नापास</th><th>शेकडा</th></tr></thead>
@@ -300,15 +303,17 @@
     <div class="chart dashboard-chart" role="img" aria-label="वर्गनिहाय पास शेकडा स्तंभ आलेख">
       {% for row in summary %}
       <div class="chart-col" title="{{ row.class_name }}: {{ '%.2f'|format(row.percentage) }}%">
-        <span class="bar-value">{{ '%.0f'|format(row.percentage) }}%</span>
+        <span class="bar-value">{% if row.present %}{{ '%.0f'|format(row.percentage) }}%{% else %}—{% endif %}</span>
         <div class="bar" style="height:{{ row.percentage * 0.21 }}mm; background:{% if row.percentage < 35 %}#dc3545{% elif row.percentage < 70 %}#f0ad4e{% else %}#2e9d62{% endif %}; border-color:{% if row.percentage < 35 %}#a71d2a{% elif row.percentage < 70 %}#b58116{% else %}#216e43{% endif %}"></div>
         <span class="bar-label">{{ row.class_name }}</span>
       </div>
       {% endfor %}
     </div>
     <div class="insight"><strong>मुख्य निरीक्षण:</strong>
-      {% set best_class = summary|sort(attribute='percentage', reverse=true)|first %}
+      {% set best_class = summary|selectattr('present')|sort(attribute='percentage', reverse=true)|first %}
+      {% if best_class %}
       {{ best_class.class_name }} मध्ये सर्वाधिक उत्तीर्णता ({{ '%.2f'|format(best_class.percentage) }}%) नोंदली.
+      {% else %}निकालासाठी गुणनोंद उपलब्ध नाही.{% endif %}
       एकूण उपस्थिती {{ '%.1f'|format((totals.present * 100 / totals.students) if totals.students else 0) }}% आणि एकूण उत्तीर्णता {{ '%.2f'|format(totals.percentage) }}% आहे.
     </div>
     {% else %}

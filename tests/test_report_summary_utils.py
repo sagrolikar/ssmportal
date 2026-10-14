@@ -1,4 +1,36 @@
 import unittest
+from report_summary_utils import report_rank_name, report_subject_maximum
+
+
+class ReportScaleAndNameTests(unittest.TestCase):
+    def test_ghatak_is_20_even_if_annual_subject_max_is_100(self):
+        self.assertEqual(report_subject_maximum('ghatak', 100, 20), 20)
+        self.assertEqual(report_subject_maximum('first', 100, 30), 100)
+        self.assertEqual(report_subject_maximum('second', None, 30), 30)
+
+    def test_rank_uses_source_name_not_double_rotated_display(self):
+        self.assertEqual(report_rank_name({
+            'english_name': 'Deshmukh Amit Ramesh',
+            'father_name_english': 'Deshmukh Ramesh Shankar',
+            '_report_name': 'Ramesh Deshmukh Amit',
+        }), 'Amit Ramesh Deshmukh')
+        self.assertEqual(report_rank_name({
+            'english_name': 'Amit Ramesh Deshmukh',
+            'father_name_english': 'Deshmukh Ramesh Shankar',
+            '_report_name': 'Deshmukh Amit Ramesh',
+        }), 'Amit Ramesh Deshmukh')
+        self.assertEqual(report_rank_name({
+            'english_name': 'Amit Ramesh Deshmukh',
+            'father_name_english': 'Ramesh',
+        }), 'Amit Ramesh Deshmukh')
+        self.assertEqual(report_rank_name({
+            'english_name': 'Deshmukh Amit Ramesh',
+            'father_name_english': 'Ramesh',
+        }), 'Amit Ramesh Deshmukh')
+        self.assertEqual(report_rank_name({
+            'english_name': 'Unconfirmed Source Name',
+            '_report_name': 'Name Unconfirmed Source',
+        }), 'Unconfirmed Source Name')
 import json
 from datetime import datetime
 from types import SimpleNamespace

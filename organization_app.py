@@ -13264,6 +13264,7 @@ def department_summary_preview():
         'math': ('mathematics', 'गणित'), 'maths': ('mathematics', 'गणित'),
         'mathematics': ('mathematics', 'गणित'), 'गणित': ('mathematics', 'गणित'),
         'science': ('science', 'विज्ञान'), 'विज्ञान': ('science', 'विज्ञान'),
+        'विज्ञान/परिसर अ.१': ('science', 'विज्ञान'),
         'history': ('history', 'इतिहास'), 'इतिहास': ('history', 'इतिहास'),
         'political science': ('political_science', 'राज्यशास्त्र'),
         'politicalscience': ('political_science', 'राज्यशास्त्र'),
@@ -13309,7 +13310,7 @@ def department_summary_preview():
         choose_report_roster, subject_attempt, overall_attempt,
         top_three_complete_students, paginate_division_subject_rows,
         report_calculation_hash, normalize_report_vocational_subject,
-        report_subject_sort_key)
+        report_subject_sort_key, report_subject_maximum)
     roster_records = StudentData.query.filter_by(
         department=dept, is_active=True).order_by(
             StudentData.standard, StudentData.division).all()
@@ -13404,12 +13405,27 @@ def department_summary_preview():
         configured_subjects = Subject.query.filter_by(
             standard=group['standard'], division=group['division'],
             department=dept, is_active=True).all()
+        if exam_type == 'ghatak' and group['mark_rows']:
+            # Annual subject configuration is not the unit-test syllabus.
+            # Retain all exam subjects, including rows explicitly saved as
+            # unentered, but do not invent blank annual/practical subjects.
+            exam_subject_keys = {
+                normalized_subject(row.subject)[0]
+                for row in group['mark_rows']
+                if not omit_from_school_report(row.subject)
+            }
+            configured_subjects = [
+                subject for subject in configured_subjects
+                if normalized_subject(subject.name)[0] in exam_subject_keys
+            ]
         max_by_subject = {}
         for subject in configured_subjects:
             key = normalized_subject(subject.name)[0]
             max_by_subject[key] = max(
                 max_by_subject.get(key, 0),
-                subject.max_marks or (20 if exam_type == 'ghatak' else 100))
+                report_subject_maximum(
+                    exam_type, subject.max_marks,
+                    20 if exam_type == 'ghatak' else 100))
         for student in group['students']:
             roster_key = (
                 f"{student.get('roll_no', '')}::"
@@ -13448,7 +13464,9 @@ def department_summary_preview():
             if omit_from_school_report(subject.name):
                 continue
             entry = class_subjects.setdefault(key, {'name': label, 'max_marks': 0})
-            entry['max_marks'] = max(entry['max_marks'], subject.max_marks or 0)
+            entry['max_marks'] = max(
+                entry['max_marks'], report_subject_maximum(
+                    exam_type, subject.max_marks, 0))
         for student in group['students']:
             roster_key = (
                 f"{student.get('roll_no', '')}::"
@@ -13496,7 +13514,8 @@ def department_summary_preview():
             'rank3_names': '、'.join(rank_slots[3]),
         })
         for subject_key, subject_info in class_subjects.items():
-            configured_max = subject_info['max_marks']
+            configured_max = report_subject_maximum(
+                exam_type, subject_info['max_marks'], fallback_max)
             aggregate = subject_totals.setdefault(subject_key, {
                 'subject': subject_info['name'],
                 'students': 0, 'present': 0, 'absent': 0, 'passed': 0,
@@ -13587,7 +13606,11 @@ def department_summary_preview():
     if development_preview and not (
                 totals['present'] or totals['absent']):
         from pathlib import Path
-        snapshot_path = Path(app.root_path) / '.local/dev-data/school_report_snapshot.json'
+        snapshot_dir = Path(app.root_path) / '.local/dev-data'
+        snapshot_path = snapshot_dir / (
+            f'school_report_snapshot_{cur_report_year()}_{exam_key}.json')
+        if not snapshot_path.exists():
+            snapshot_path = snapshot_dir / 'school_report_snapshot.json'
         if snapshot_path.exists():
             try:
                 snapshot = json.loads(snapshot_path.read_text(encoding='utf-8'))

@@ -20,3 +20,27 @@ When a report separates students with recorded marks, explicit absences, and no 
 **Why:** Users found a total confusing when recorded/attending students plus explicit absences did not equal enrollment because the no-entry group was shown separately.
 
 **How to apply:** Explain that no-entry students are not automatically absent, and that adding this group to the other two reconciles to the roster total.
+
+Report pass/fail thresholds must use the selected exam's mark scale, not the
+annual subject configuration. घटक चाचणी is out of 20 with a 7-mark pass threshold.
+Annual/practical subject lists alone do not establish the unit-test syllabus.
+Keep legacy combined assessments combined unless separate marks exist.
+
+**Why:** The older academic year's annual subjects were configured out of 100,
+while its unit-test marks were out of 20. Applying a 35-mark threshold falsely
+made every class fail; annual-only subjects also appeared as invented blanks.
+
+**How to apply:** Reconcile unit-test reports against their saved exam rows,
+including explicitly unentered rows, and never split a combined mark into
+fabricated component scores. Verify years separately, not against another
+year's preview snapshot.
+
+Rank tables use first-name-first names, without changing the shared roster's
+surname-first sorting. Historical uploads include both stored name orders.
+
+**Why:** Rotating an already surname-first source name again put the father's
+name first in the ranking table.
+
+**How to apply:** Use the original source name and corroborating father-name
+metadata for legacy order conversion; do not blindly rotate all names or
+rewrite saved student records.

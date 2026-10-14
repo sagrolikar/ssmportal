@@ -54,6 +54,8 @@ def main():
     parser.add_argument('--exam', choices=[f'ghatak_{i}' for i in range(1, 5)],
                         default='ghatak_1')
     parser.add_argument('--year', default='2026-27')
+    parser.add_argument('--dry-run', action='store_true',
+                        help='Audit source aggregates without replacing the preview snapshot')
     args = parser.parse_args()
     if not re.fullmatch(r'\d{4}-\d{2}', args.year):
         parser.error('Invalid academic year')
@@ -108,7 +110,17 @@ def main():
                     {'class_name', 'standard', 'division', 'subject', 'max_marks'}),
                 'totals': aggregate_rows([context['totals']], set())[0],
             }
-            path = Path(module.app.root_path) / '.local/dev-data/school_report_snapshot.json'
+            if args.dry_run:
+                print('Read-only report audit:', snapshot['academic_year'],
+                      snapshot['totals'])
+                print('Classes:', len(snapshot['summary']),
+                      'Classes with passes:', sum(
+                          row['passed'] > 0 for row in snapshot['summary']))
+                print('Subject aggregates:', snapshot['subject_summary'])
+                return
+            path = Path(module.app.root_path) / (
+                '.local/dev-data/'
+                f'school_report_snapshot_{args.year}_{args.exam}.json')
             path.parent.mkdir(parents=True, exist_ok=True)
             temporary = path.with_suffix('.tmp')
             temporary.write_text(json.dumps(snapshot, ensure_ascii=False), encoding='utf-8')
