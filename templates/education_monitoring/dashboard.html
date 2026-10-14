@@ -344,7 +344,11 @@
         const eventMarkup = events.length ? events.map(event => `<div class="list-item"><div class="item-mark">EV</div><div class="item-copy"><strong>${escapeHtml(event.title || "Event title unavailable")}</strong><p>${escapeHtml(event.department_name || "Department unavailable")}${event.venue ? ` · ${escapeHtml(event.venue)}` : ""}${event.description ? ` — ${escapeHtml(event.description)}` : ""}</p></div><span class="item-date">${compactDate(event.event_date)}</span></div>`).join("") : empty("No education events were returned for this period.", "No events listed");
         const activities = Array.isArray(data.activities) ? data.activities : [];
         const activitiesMarkup = activities.length ? activities.map(a => `<div class="list-item"><div class="item-mark">AC</div><div class="item-copy"><strong>${escapeHtml(a.title || "Activity title unavailable")}</strong><p>${escapeHtml(a.department_name || "Department unavailable")} · ${escapeHtml(a.activity_type || "Type unavailable")}${a.status ? ` · ${escapeHtml(a.status)}` : ""}</p></div><span class="item-date">${compactDate(a.date)}</span></div>`).join("") : empty("No activities were returned for this period.", "No activities listed");
-         const programs = Array.isArray(data.programs) ? data.programs : [];
+         const programs = (Array.isArray(data.programs) ? data.programs : []).filter(program => {
+           const departmentCode = String(program.department_code || "").trim().toUpperCase();
+           const departmentName = String(program.department_name || "").replace(/\s+/g, " ");
+           return departmentCode !== "UTKARSH" && !departmentName.includes("उत्कर्ष ऍग्रो कंपनी");
+         });
           const programMarkup = programs.length ? programs.map((p, programIndex) => {
             const programDetails = Array.isArray(p.details) ? p.details : [];
             const detailItems = programDetails.map(item => {
