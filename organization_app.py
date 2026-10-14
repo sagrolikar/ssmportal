@@ -13305,7 +13305,8 @@ def department_summary_preview():
 
     import json
     from report_summary_utils import (
-        choose_roster, subject_attempt, overall_attempt, report_calculation_hash)
+        choose_roster, subject_attempt, overall_attempt,
+        top_three_complete_students, report_calculation_hash)
     roster_records = StudentData.query.filter_by(
         department=dept, is_active=True).order_by(
             StudentData.standard, StudentData.division).all()
@@ -13383,6 +13384,8 @@ def department_summary_preview():
             }
 
     summary = []
+    rank_summary = []
+    division_subject_summary = []
     totals = {'students': 0, 'present': 0, 'absent': 0, 'unentered': 0,
               'passed': 0, 'failed': 0}
     subject_totals = {}
@@ -13447,6 +13450,41 @@ def department_summary_preview():
                 key, label = normalized_subject(subject)
                 class_subjects.setdefault(
                     key, {'name': label, 'max_marks': 0})
+        grade = int(''.join(
+            c for c in str(group['standard']) if c.isdigit()) or 0)
+        fallback_max = (
+            20 if exam_type == 'ghatak' else
+            30 if exam_type in ('first', 'second') and 1 <= grade <= 8
+            else 100)
+        recorded_rank_subjects = set()
+        for marks in group['marks'].values():
+            for raw, mark in marks.items():
+                if omit_from_school_report(raw):
+                    continue
+                state, _value = subject_attempt([mark])
+                if state in ('present', 'absent'):
+                    recorded_rank_subjects.add(normalized_subject(raw)[0])
+        rank_max_by_subject = {
+            key: (max_by_subject.get(key) or info['max_marks'] or fallback_max)
+            for key, info in class_subjects.items()
+            if key in recorded_rank_subjects
+        }
+        ranked_students = top_three_complete_students(
+            group['students'], group['marks'], rank_max_by_subject,
+            subject_key=lambda raw: normalized_subject(raw)[0],
+            include_subject=lambda raw: not omit_from_school_report(raw),
+        )
+        rank_slots = {1: [], 2: [], 3: []}
+        for student_rank in ranked_students:
+            rank_slots[student_rank['rank']].append(student_rank['name'])
+        rank_summary.append({
+            'class_name': f"{group['standard']} {group['division']}",
+            'standard': group['standard'],
+            'division': group['division'],
+            'rank1_names': '、'.join(rank_slots[1]),
+            'rank2_names': '、'.join(rank_slots[2]),
+            'rank3_names': '、'.join(rank_slots[3]),
+        })
         for subject_key, subject_info in class_subjects.items():
             configured_max = subject_info['max_marks']
             aggregate = subject_totals.setdefault(subject_key, {
@@ -13457,12 +13495,17 @@ def department_summary_preview():
             aggregate['students'] += student_count
             aggregate['max_marks'] = max(
                 aggregate['max_marks'], configured_max or 0)
-            threshold = (configured_max or
-                         (20 if exam_type == 'ghatak' else 30
-                          if exam_type in ('first', 'second') and
-                          group['standard'][:1].isdigit() and
-                          int(''.join(c for c in group['standard'] if c.isdigit()) or 0) <= 8
-                          else 100)) * .35
+            threshold = (configured_max or fallback_max) * .35
+            division_row = {
+                'class_name': f"{group['standard']} {group['division']}",
+                'standard': group['standard'],
+                'division': group['division'],
+                'subject': subject_info['name'],
+                'max_marks': configured_max or fallback_max,
+                'students': student_count,
+                'present': 0, 'absent': 0, 'unentered': 0,
+                'passed': 0, 'failed': 0,
+            }
             for student in group['students']:
                 roster_key = (
                     f"{student.get('roll_no', '')}::"
@@ -13476,14 +13519,23 @@ def department_summary_preview():
                 state, value = subject_attempt(matching_marks)
                 if state == 'present':
                     aggregate['present'] += 1
+                    division_row['present'] += 1
                     if value >= threshold:
                         aggregate['passed'] += 1
+                        division_row['passed'] += 1
                     else:
                         aggregate['failed'] += 1
+                        division_row['failed'] += 1
                 elif state == 'absent':
                     aggregate['absent'] += 1
+                    division_row['absent'] += 1
                 else:
                     aggregate['unentered'] += 1
+                    division_row['unentered'] += 1
+            division_row['percentage'] = (
+                round(division_row['passed'] * 100 / division_row['present'], 2)
+                if division_row['present'] else 0)
+            division_subject_summary.append(division_row)
         item = {
             'class_name': f"{group['standard']} {group['division']}",
             'students': student_count, 'present': present, 'absent': absent,
@@ -13496,6 +13548,13 @@ def department_summary_preview():
     summary.sort(key=lambda r: (
         int(''.join(c for c in r['class_name'] if c.isdigit()) or 0),
         r['class_name']))
+    rank_summary.sort(key=lambda r: (
+        int(''.join(c for c in r['standard'] if c.isdigit()) or 0),
+        r['division'].casefold()))
+    division_subject_summary.sort(key=lambda r: (
+        int(''.join(c for c in r['standard'] if c.isdigit()) or 0),
+        r['division'].casefold(),
+        r['subject'].casefold()))
     subject_summary = []
     for subject_key, row in sorted(subject_totals.items()):
         row = dict(row)
@@ -13550,16 +13609,21 @@ def department_summary_preview():
         dept, (
             department_record.marathi_name if department_record else dept,
             (department_record.address or '') if department_record else ''))
-    return render_template(
+    response = app.make_response(render_template(
         'department_summary_preview.html', department_code=dept,
         school_title=school_title, school_address=school_address,
         exam_title=exam_title, academic_year=cur_report_year(),
         summary=summary, totals=totals, subject_summary=subject_summary,
+        rank_summary=rank_summary,
+        division_subject_summary=division_subject_summary,
         chart_max=chart_max, generated_at=datetime.now(),
         preview_snapshot_at=preview_snapshot_at,
         preview_snapshot_warning=preview_snapshot_warning,
         report_group=report_group,
-        report_group_title=group_titles[report_group])
+        report_group_title=group_titles[report_group]))
+    response.headers['Cache-Control'] = 'no-store, private, max-age=0'
+    response.headers['Pragma'] = 'no-cache'
+    return response
 
 @app.route('/school-reports/delete-student-marks/<int:roll_no>', methods=['DELETE'])
 def delete_student_marks(roll_no):

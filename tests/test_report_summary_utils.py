@@ -4,7 +4,10 @@ from datetime import datetime
 from types import SimpleNamespace
 
 from jinja2 import Environment, FileSystemLoader
-from report_summary_utils import choose_roster, subject_attempt, overall_attempt
+from report_summary_utils import (
+    choose_roster, subject_attempt, overall_attempt,
+    top_three_complete_students,
+)
 
 
 def roster(identifier, owner, size, filename='upload.json'):
@@ -64,20 +67,61 @@ class AttemptTests(unittest.TestCase):
         self.assertEqual(overall_attempt(attempts[1:]), 'absent')
         self.assertEqual(overall_attempt([]), 'unentered')
 
-    def test_merged_report_is_two_pages_and_does_not_claim_zero_geography_attendance(self):
+    def test_rank_table_uses_complete_subjects_and_keeps_ties(self):
+        roster_rows = [
+            {'roll_no': str(index), '_storage_index': index, '_report_name': name}
+            for index, name in enumerate(('अ', 'ब', 'क', 'ड', 'इ'))
+        ]
+        marks = {
+            '0::0': {'Math': {'value': 90}, 'English': {'value': 90}},
+            '1::1': {
+                'MATH': {'value': 88}, 'Mathematics': {'value': 92},
+                'English': {'value': 88},
+            },
+            '2::2': {'Math': {'value': 80}, 'English': {'value': 85}},
+            '3::3': {'Math': {'value': 100}, 'English': {'value': -1}},
+            '4::4': {'Math': {'value': 95}},
+        }
+        ranked = top_three_complete_students(
+            roster_rows, marks, {'math': 100, 'english': 100},
+            subject_key=lambda name: (
+                'math' if name.casefold() in {'math', 'mathematics'}
+                else name.casefold()),
+        )
+        self.assertEqual(
+            [(row['rank'], row['name']) for row in ranked],
+            [(1, 'अ'), (1, 'ब'), (3, 'क')],
+        )
+
+    def test_report_has_class_division_rank_page(self):
         subject = dict(subject='भूगोल', max_marks=20, students=55, present=0,
                        absent=0, unentered=55, passed=0, failed=0, percentage=0)
         total = dict(students=55, present=0, absent=0, unentered=55,
                      passed=0, failed=0, percentage=0)
         row = dict(total, class_name='7th D')
+        rank_group = {
+            'class_name': '7th D',
+            'rank1_names': 'अ',
+            'rank2_names': 'ब',
+            'rank3_names': 'क',
+        }
+        division_subject = dict(
+            class_name='7th D', subject='भूगोल', max_marks=20, students=55,
+            present=30, absent=2, unentered=23, passed=28, failed=2,
+            percentage=93.33,
+        )
         template = Environment(loader=FileSystemLoader('templates')).get_template(
             'department_summary_preview.html')
         html = template.render(
             exam_title='घटक चाचणी 1', school_title='शाळा', school_address='',
             report_group_title='SCSHS', academic_year='2026-27',
             summary=[row], subject_summary=[subject], totals=total,
-            generated_at=datetime.now())
-        self.assertEqual(html.count('<section class="page'), 2)
+            generated_at=datetime.now(), rank_summary=[rank_group],
+            division_subject_summary=[division_subject],
+            preview_snapshot_at=None)
+        self.assertEqual(html.count('<section class="page'), 3)
+        self.assertIn('पान ३ — वर्ग व विभागनिहाय प्रथम तीन क्रमांक', html)
+        self.assertIn('<td class="rank-name">अ</td>', html)
         self.assertIn('मुख्याध्यापक', html)
         self.assertIn('उपमुख्याध्यापक', html)
         self.assertIn('गुण नोंद नाही', html)

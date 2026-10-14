@@ -61,3 +61,67 @@ def overall_attempt(attempts):
     if any(a['state'] == 'absent' for a in attempts):
         return 'absent'
     return 'unentered'
+
+
+def top_three_complete_students(
+        roster, marks_by_student, max_by_subject, subject_key,
+        include_subject=lambda _name: True):
+    """Rank only roster students with a present mark for every report subject."""
+    required_subjects = {
+        key: maximum for key, maximum in max_by_subject.items()
+        if isinstance(maximum, (int, float)) and maximum > 0
+    }
+    if not required_subjects:
+        return []
+
+    candidates = []
+    for roster_order, student in enumerate(roster or []):
+        roster_key = (
+            f"{student.get('roll_no', '')}::"
+            f"{student.get('_storage_index', roster_order)}")
+        canonical_marks = {}
+        for raw_name, mark in (marks_by_student.get(roster_key) or {}).items():
+            if not include_subject(raw_name):
+                continue
+            canonical_marks.setdefault(subject_key(raw_name), []).append(mark)
+
+        total = 0
+        complete = True
+        for key in required_subjects:
+            state, value = subject_attempt(canonical_marks.get(key, []))
+            if state != 'present':
+                complete = False
+                break
+            total += value
+        if not complete:
+            continue
+
+        max_total = sum(required_subjects.values())
+        candidates.append({
+            'name': (
+                student.get('_report_name') or student.get('name') or
+                student.get('display_name') or 'विद्यार्थीचे नाव उपलब्ध नाही'),
+            'score': total,
+            'max_score': max_total,
+            'percentage': round(total * 100 / max_total, 2),
+            'roster_order': roster_order,
+        })
+
+    candidates.sort(key=lambda row: (-row['score'], row['roster_order']))
+    ranked = []
+    previous_score = None
+    current_rank = 0
+    for position, candidate in enumerate(candidates, start=1):
+        if previous_score is None or candidate['score'] != previous_score:
+            current_rank = position
+        if current_rank > 3:
+            break
+        ranked.append({
+            'rank': current_rank,
+            'name': candidate['name'],
+            'score': candidate['score'],
+            'max_score': candidate['max_score'],
+            'percentage': candidate['percentage'],
+        })
+        previous_score = candidate['score']
+    return ranked

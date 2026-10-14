@@ -94,6 +94,12 @@
     .page2-combined .signature { position: relative; width: 55mm; height: 11mm; padding: 6mm 0 0; border: 0; font-size: 10px; }
     .page2-combined .signature::before { position: absolute; top: 4mm; left: 0; right: 0; border-top: 1px solid #333; content: ""; }
     .page2-combined .credit { margin-top: 3mm; padding-top: 1mm; font-size: 6px; }
+    .rank-table th, .rank-table td { padding: 4px 5px; font-size: 10px; }
+    .rank-table td { overflow-wrap: anywhere; }
+    .rank-table .rank-name { text-align: left; }
+    .rank-note { margin: 2mm 0 3mm; padding: 2mm 3mm; background: #eef5fb; border-left: 2px solid #4475a5; font-size: 9px; line-height: 1.35; }
+    .no-individual-preview { padding: 5mm; border: 1px solid #e6cf9e; border-radius: 2mm; background: #fff7e5; font-size: 11px; line-height: 1.5; }
+    .page-number { margin: 0; text-align: right; color: #657384; font-size: 8px; }
     @media (max-width: 850px) {
       body { padding: 8px; }
       .page { width: 100%; min-height: 0; padding: 18px 12px; }
@@ -285,6 +291,41 @@
       </div>
       <p class="credit">@ssmportal developed by - shitalkumar joshi cvr lab ssm</p>
     </footer>
+  </section>
+
+  <section class="page">
+    <header class="page-head">
+      <h1 class="school-title">{{ school_title }}</h1>
+      {% if school_address %}<p class="school-address">{{ school_address }}</p>{% endif %}
+      <h2 class="exam-title">{{ exam_title }} — गुणवत्ता क्रमवारी</h2>
+      <p class="subhead">{{ report_group_title }} · शैक्षणिक वर्ष {{ academic_year }}</p>
+    </header>
+    <h3 class="page-label">पान ३ — वर्ग व विभागनिहाय प्रथम तीन क्रमांक</h3>
+    {% set rank_groups = rank_summary|default([], true) %}
+    {% set ranked_groups = rank_groups|selectattr('rank1_names')|list %}
+    {% if ranked_groups %}
+    <p class="rank-note">प्रत्येक वर्ग-विभागाच्या निवडलेल्या परीक्षेत गुण किंवा अनुपस्थितीची नोंद असलेल्या सर्व विषयांत पूर्ण गुण-नोंद असलेले विद्यार्थीच क्रमवारीत आहेत. अनुपस्थित किंवा गुण नोंद बाकी असलेले विद्यार्थी क्रमवारीत धरलेले नाहीत. समान गुण असल्यास समान क्रमांक दाखवला आहे.</p>
+    <table class="rank-table">
+      <thead>
+        <tr><th style="width:16%">वर्ग</th><th style="width:12%">विभाग</th><th>प्रथम क्रमांक विद्यार्थी</th><th>द्वितीय क्रमांक विद्यार्थी</th><th>तृतीय क्रमांक विद्यार्थी</th></tr>
+      </thead>
+      <tbody>
+        {% for row in rank_groups %}
+        <tr>
+          <th>{{ row.standard }}</th><td>{{ row.division }}</td>
+          <td class="rank-name">{{ row.rank1_names or '—' }}</td>
+          <td class="rank-name">{{ row.rank2_names or '—' }}</td>
+          <td class="rank-name">{{ row.rank3_names or '—' }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% elif preview_snapshot_at %}
+    <p class="no-individual-preview">Development previewमधील अनामिक snapshotमध्ये फक्त एकत्रित आकडे आहेत; विद्यार्थी नावे किंवा वैयक्तिक गुण नाहीत. त्यामुळे या snapshotवरून क्रमवारी दाखवलेली नाही.</p>
+    {% else %}
+    <p class="no-individual-preview">या अहवाल गटासाठी नोंद असलेल्या सर्व विषयांची पूर्ण गुण-नोंद असलेले विद्यार्थी उपलब्ध नाहीत; त्यामुळे क्रमवारी तयार करता आली नाही.</p>
+    {% endif %}
+    <footer class="page-footer"><p class="note">तयार केले: {{ generated_at.strftime('%d-%m-%Y %H:%M') }}</p><p class="page-number">पान ३</p></footer>
   </section>
 </body>
 </html>
