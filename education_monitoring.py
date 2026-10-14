@@ -14,7 +14,7 @@ from flask import Blueprint, abort, jsonify, redirect, render_template, request,
 
 
 EDUCATION_DEPARTMENT_CODES = {"SCSHS", "IZEST", "SCSSV", "JBS", "MES", "TCS", "BBA"}
-NON_EDUCATION_CODES = {"SANTHA", "ADMIN", "KVK", "UDYAMITA"}
+NON_EDUCATION_CODES = {"SANTHA", "ADMIN", "KVK", "UDYAMITA", "UTKARSH"}
 EXAM_LABELS = {
     "ghatak_1": ("घटक चाचणी 1", "ghatak"),
     "ghatak_2": ("घटक चाचणी 2", "ghatak"),
