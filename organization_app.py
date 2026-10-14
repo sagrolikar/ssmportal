@@ -13454,7 +13454,8 @@ def department_summary_preview():
             c for c in str(group['standard']) if c.isdigit()) or 0)
         fallback_max = (
             20 if exam_type == 'ghatak' else
-            30 if exam_type in ('first', 'second') and 1 <= grade <= 8
+            30 if (exam_type in ('first', 'second') and
+                   str(group['standard'])[:1].isdigit() and 1 <= grade <= 8)
             else 100)
         recorded_rank_subjects = set()
         for marks in group['marks'].values():
