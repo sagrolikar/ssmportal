@@ -13310,7 +13310,7 @@ def department_summary_preview():
         choose_report_roster, subject_attempt, overall_attempt,
         top_three_complete_students, paginate_division_subject_rows,
         report_calculation_hash, normalize_report_vocational_subject,
-        report_subject_sort_key, report_subject_maximum)
+        report_subject_sort_key, report_subject_maximum, paginate_rank_rows)
     roster_records = StudentData.query.filter_by(
         department=dept, is_active=True).order_by(
             StudentData.standard, StudentData.division).all()
@@ -13503,8 +13503,10 @@ def department_summary_preview():
             include_subject=lambda raw: not omit_from_school_report(raw),
         )
         rank_slots = {1: [], 2: [], 3: []}
+        rank_students = {1: [], 2: [], 3: []}
         for student_rank in ranked_students:
             rank_slots[student_rank['rank']].append(student_rank['name'])
+            rank_students[student_rank['rank']].append(dict(student_rank))
         rank_summary.append({
             'class_name': f"{group['standard']} {group['division']}",
             'standard': group['standard'],
@@ -13512,6 +13514,9 @@ def department_summary_preview():
             'rank1_names': '、'.join(rank_slots[1]),
             'rank2_names': '、'.join(rank_slots[2]),
             'rank3_names': '、'.join(rank_slots[3]),
+            'rank1_students': rank_students[1],
+            'rank2_students': rank_students[2],
+            'rank3_students': rank_students[3],
         })
         for subject_key, subject_info in class_subjects.items():
             configured_max = report_subject_maximum(
@@ -13641,7 +13646,8 @@ def department_summary_preview():
         paginate_division_subject_rows(division_subject_summary))
     if development_preview:
         rank_summary = []
-    total_report_pages = 3 + len(division_subject_pages)
+    rank_pages = paginate_rank_rows(rank_summary)
+    total_report_pages = 2 + len(rank_pages) + len(division_subject_pages)
     department_record = Department.query.filter_by(code=dept).first()
     school_branding = {
         'SCSHS': (
@@ -13664,6 +13670,7 @@ def department_summary_preview():
         exam_title=exam_title, academic_year=cur_report_year(),
         summary=summary, totals=totals, subject_summary=subject_summary,
         rank_summary=rank_summary,
+        rank_pages=rank_pages, rank_page_count=len(rank_pages),
         roster_issues=roster_issues,
         division_subject_summary=division_subject_summary,
         division_subject_pages=division_subject_pages,

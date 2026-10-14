@@ -190,6 +190,27 @@ class DepartmentReportRouteTests(unittest.TestCase):
         self.assertNotIn('कमी निकालाचा वर्ग', html)
         self.assertIn('<span class="bar-value">—</span>', html)
 
+    def test_each_ranked_student_has_total_marks_and_percentage(self):
+        for index, mark in enumerate(self.marks):
+            mark.marks = 20 - index if index < 3 else 10
+        response = self.get_report()
+        self.assertEqual(response.status_code, 200)
+        row = self.captured[-1]['rank_summary'][0]
+        for rank in (1, 2, 3):
+            students = row[f'rank{rank}_students']
+            self.assertTrue(students)
+            for student in students:
+                self.assertEqual(student['rank'], rank)
+                self.assertEqual(student['max_score'], 20)
+                self.assertEqual(student['score'], 21 - rank)
+                self.assertEqual(student['percentage'], (21 - rank) * 5)
+        html = response.get_data(as_text=True)
+        self.assertIn('100.00%', html)
+        self.assertIn('95.00%', html)
+        self.assertIn('90.00%', html)
+        self.assertEqual(self.source_before, (
+            self.original.student_json_data, self.other.student_json_data))
+
     def test_truly_unresolved_class_is_inline_not_a_replacement_dashboard(self):
         for mark in self.marks:
             mark.name = 'Student not present in either roster'

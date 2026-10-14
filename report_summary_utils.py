@@ -236,3 +236,38 @@ def paginate_division_subject_rows(rows, rows_per_page=50):
         rows[offset:offset + rows_per_page]
         for offset in range(0, len(rows), rows_per_page)
     ] or [[]]
+
+
+def paginate_rank_rows(rows, line_budget=44, students_per_cell=8):
+    """Keep tied students with their individual metrics on signed A4 pages.
+
+    Long tie lists are continued, not clipped or truncated to three names.
+    The conservative line budget includes name wrapping and row padding.
+    """
+    import math
+    if line_budget < 1 or students_per_cell < 1:
+        raise ValueError('Pagination limits must be positive')
+    pages, page, used = [], [], 0
+    for row in rows or []:
+        slots = [row.get(f'rank{rank}_students', []) for rank in (1, 2, 3)]
+        count = max(1, max((len(slot) for slot in slots), default=0))
+        for offset in range(0, count, students_per_cell):
+            segment = dict(row)
+            weights = []
+            for rank, students in enumerate(slots, 1):
+                entries = students[offset:offset + students_per_cell]
+                segment[f'rank{rank}_students'] = entries
+                segment[f'rank{rank}_names'] = '、'.join(
+                    entry['name'] for entry in entries)
+                weights.append(sum(
+                    max(1, math.ceil(len(entry['name']) / 28)) + 1
+                    for entry in entries))
+            weight = max(2, max(weights, default=0)) + 1
+            if page and used + weight > line_budget:
+                pages.append(page)
+                page, used = [], 0
+            page.append(segment)
+            used += weight
+    if page:
+        pages.append(page)
+    return pages or [[]]

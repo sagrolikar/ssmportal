@@ -41,6 +41,17 @@ without renaming/deleting source subjects or student marks.
 
 ## Workspace print-verification caveat
 
+Check print capacity with the actual Marathi school heading, snapshot/year
+labels and longest subject names, not only short sample labels. Include the
+footer's margins when checking its bottom against the page bounds.
+
+**Why:** A layout that fitted short test headings overflowed with the real
+Marathi report text; bigger figures must not push signatures off the page.
+
+**How to apply:** Verify both short and long subject lists and many tied rank
+students. Continue tied students on signed pages rather than truncate entries
+or shrink every name to fit a single sheet.
+
 Marathi PDF text extraction can be incorrect in workspace WeasyPrint when
 Marathi system fonts are unavailable, even though layout boxes contain the
 correct strings. Do not treat extracted PDF text as proof of Marathi glyphs.

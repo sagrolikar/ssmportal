@@ -68,36 +68,39 @@
     .page2-combined .page-label { margin-bottom: 2mm; font-size: 12px; }
     .page2-combined .note { margin-top: 1.5mm; font-size: 8px; line-height: 1.3; }
     .page2-combined .page2-table th,
-    .page2-combined .page2-table td { padding: 2px 2px; font-size: 9px; line-height: 1.2; }
+    .page2-combined .page2-table td { padding: 3px 3px; font-size: 10.5px; line-height: 1.25; }
     .page2-combined .highlights { gap: 2mm; margin-top: 2mm; }
     .page2-combined .highlight { padding: 1.5mm; font-size: 8px; line-height: 1.25; }
     .dashboard-compact { margin-top: 3mm; }
     .dashboard-compact .dashboard-title { margin: 0 0 1.5mm; font-size: 11px; }
     .dashboard-compact .kpi-grid { gap: 1mm; margin: 0 0 2mm; }
-    .dashboard-compact .kpi { padding: 1.5mm .5mm; font-size: 8px; line-height: 1.15; }
-    .dashboard-compact .kpi strong { margin-top: .5mm; font-size: 15px; }
+    .dashboard-compact .kpi { padding: 2mm 1mm; font-size: 9px; line-height: 1.2; }
+    .dashboard-compact .kpi strong { margin-top: 1mm; font-size: 19px; }
     .dashboard-compact .dashboard-pair { gap: 2mm; margin-bottom: 2mm; }
-    .dashboard-compact .gauge-panel { min-height: 23mm; gap: 2mm; padding: 1.5mm; }
-    .dashboard-compact .gauge { width: 21mm; height: 21mm; flex-basis: 21mm; }
-    .dashboard-compact .gauge::after { width: 15mm; height: 15mm; }
-    .dashboard-compact .gauge-value { font-size: 11px; }
-    .dashboard-compact .gauge-info { font-size: 8px; line-height: 1.35; }
-    .dashboard-compact .gauge-info strong { font-size: 11px; }
-    .dashboard-compact .dashboard-chart { height: 36mm; gap: .5mm; padding-top: 1mm; }
-    .dashboard-compact .chart-col { overflow: hidden; }
-    .dashboard-compact .bar-value { margin-bottom: .4mm; font-size: 8px; }
-    .dashboard-compact .bar { width: min(5mm, 70%); }
-    .dashboard-compact .bar-label { min-height: 6mm; margin-top: .5mm; font-size: 8px; line-height: 1; }
-    .dashboard-compact .insight { margin-top: 1.5mm; padding: 1.5mm; font-size: 8px; line-height: 1.25; }
+    .dashboard-compact .gauge-panel { min-height: 28mm; gap: 2.5mm; padding: 2mm; }
+    .dashboard-compact .gauge { width: 25mm; height: 25mm; flex-basis: 25mm; }
+    .dashboard-compact .gauge::after { width: 18mm; height: 18mm; }
+    .dashboard-compact .gauge-value { font-size: 12px; }
+    .dashboard-compact .gauge-info { font-size: 9px; line-height: 1.4; }
+    .dashboard-compact .gauge-info strong { font-size: 12px; }
+    .dashboard-compact .dashboard-chart { height: 44mm; gap: 1mm; padding-top: 1mm; }
+    .dashboard-compact .bar-value { margin-bottom: .5mm; font-size: 9px; }
+    .dashboard-compact .bar { width: min(6mm, 72%); }
+    .dashboard-compact .bar-label { min-height: 7mm; margin-top: .5mm; font-size: 9px; line-height: 1.05; }
+    .dashboard-compact .insight { margin-top: 2mm; padding: 2mm; font-size: 9px; line-height: 1.3; }
     .dashboard-compact .result-math-note { margin: 0 0 2mm; padding: 1.5mm 2mm; border-left: 2px solid #4475a5; background: #eef5fb; font-size: 8.5px; line-height: 1.35; }
     .page2-combined .page-footer { position: static; margin-top: 10mm; padding-top: 2mm; }
     .page2-combined .signatures { gap: 15mm; }
     .page2-combined .signature { position: relative; width: 55mm; height: 11mm; padding: 6mm 0 0; border: 0; font-size: 10px; }
     .page2-combined .signature::before { position: absolute; top: 4mm; left: 0; right: 0; border-top: 1px solid #333; content: ""; }
     .page2-combined .credit { margin-top: 3mm; padding-top: 1mm; font-size: 6px; }
-    .rank-table th, .rank-table td { padding: 4px 5px; font-size: 10px; }
+    .rank-table th, .rank-table td { padding: 5px 5px; font-size: 11px; }
     .rank-table td { overflow-wrap: anywhere; }
     .rank-table .rank-name { text-align: left; }
+    .rank-student { display: block; padding: 1mm 0; }
+    .rank-student + .rank-student { border-top: 1px solid #d5dee7; }
+    .rank-student-name { display: block; font-weight: 700; }
+    .rank-student-meta { display: block; margin-top: .4mm; color: #41566b; font-size: 9px; line-height: 1.25; }
     .rank-note { margin: 2mm 0 3mm; padding: 2mm 3mm; background: #eef5fb; border-left: 2px solid #4475a5; font-size: 9px; line-height: 1.35; }
     .no-individual-preview { padding: 5mm; border: 1px solid #e6cf9e; border-radius: 2mm; background: #fff7e5; font-size: 11px; line-height: 1.5; }
     .page-number { margin: 0; text-align: right; color: #657384; font-size: 8px; }
@@ -110,6 +113,12 @@
       body { padding: 8px; }
       .page { width: 100%; min-height: 0; padding: 18px 12px; }
       th, td { padding: 4px 2px; font-size: 10px; }
+      .dashboard-compact .kpi-grid { grid-template-columns: repeat(3, 1fr); }
+      .dashboard-compact .dashboard-pair { grid-template-columns: 1fr; }
+      .page2-combined .page2-table th,
+      .page2-combined .page2-table td { padding: 3px 2px; font-size: 10px; }
+      .rank-table th, .rank-table td { padding: 4px 3px; font-size: 10px; }
+      .rank-student-meta { font-size: 8.5px; }
     }
     @media print {
       * { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
@@ -137,29 +146,31 @@
       .page2-combined .highlights { gap: 1.5mm; margin-top: 1.5mm; }
       .page2-combined .highlight { padding: 1mm 1.5mm; font-size: 9px; line-height: 1.2; }
       .page2-combined .page2-table th,
-      .page2-combined .page2-table td { padding: 2px 1.5px; font-size: 11px; }
+      .page2-combined .page2-table td { padding: 2px 2px; font-size: 12px; line-height: 1.2; }
       .dashboard-compact { margin-top: 1.5mm; }
       .dashboard-compact .dashboard-title { margin-bottom: 1mm; font-size: 11px; }
       .dashboard-compact .kpi-grid { gap: 1mm; margin-bottom: 1.5mm; }
-      .dashboard-compact .kpi { padding: 1mm .5mm; font-size: 9px; line-height: 1.15; }
-      .dashboard-compact .kpi strong { margin-top: .5mm; font-size: 17px; }
+      .dashboard-compact .kpi { padding: 2mm 1mm; font-size: 10px; line-height: 1.2; }
+      .dashboard-compact .kpi strong { margin-top: .8mm; font-size: 20px; }
       .dashboard-compact .dashboard-pair { gap: 2mm; margin-bottom: 1.5mm; }
-      .dashboard-compact .gauge-panel { min-height: 23mm; padding: 1mm; }
-      .dashboard-compact .gauge { width: 21mm; height: 21mm; flex-basis: 21mm; }
-      .dashboard-compact .gauge::after { width: 15mm; height: 15mm; }
-      .dashboard-compact .gauge-value { font-size: 12px; }
-      .dashboard-compact .gauge-info { font-size: 9px; }
-      .dashboard-compact .gauge-info strong { font-size: 12px; }
-      .dashboard-compact .dashboard-chart { height: 34mm; }
-      .dashboard-compact .bar-value { font-size: 8px; }
-      .dashboard-compact .bar-label { min-height: 6mm; font-size: 8.5px; }
-      .dashboard-compact .insight { margin-top: 1mm; padding: 1mm 1.5mm; font-size: 9px; line-height: 1.2; }
+      .dashboard-compact .gauge-panel { min-height: 28mm; padding: 1.5mm; }
+      .dashboard-compact .gauge { width: 25mm; height: 25mm; flex-basis: 25mm; }
+      .dashboard-compact .gauge::after { width: 18mm; height: 18mm; }
+      .dashboard-compact .gauge-value { font-size: 13px; }
+      .dashboard-compact .gauge-info { font-size: 10px; }
+      .dashboard-compact .gauge-info strong { font-size: 13px; }
+      .dashboard-compact .dashboard-chart { height: 44mm; }
+      .dashboard-compact .bar-value { font-size: 9px; }
+      .dashboard-compact .bar-label { min-height: 7mm; font-size: 9px; }
+      .dashboard-compact .insight { margin-top: 1.5mm; padding: 1.5mm 2mm; font-size: 9.5px; line-height: 1.25; }
       .dashboard-compact .result-math-note { padding: 1mm 1.5mm; font-size: 9px; line-height: 1.25; }
-      .page2-combined .page-footer { margin-top: 8mm; padding-top: 1mm; }
+      .page2-combined .page-footer { margin-top: 3mm; padding-top: 1mm; }
       .page2-combined .signatures { gap: 12mm; padding: 0 8mm; }
       .page2-combined .signature { height: 10mm; padding-top: 5.5mm; font-size: 9px; }
       .page2-combined .signature::before { top: 3.5mm; }
       .page2-combined .credit { margin-top: 1.5mm; font-size: 6px; }
+      .rank-table th, .rank-table td { padding: 4px 4px; font-size: 11px; }
+      .rank-student-meta { font-size: 9px; }
       .division-subject-page { padding: 7mm 7mm 6mm; }
       .division-subject-page .page-head { margin-bottom: 1.5mm; padding-bottom: 1.5mm; }
       .division-subject-page .school-title { font-size: 14px; }
@@ -173,6 +184,23 @@
       .division-subject-page .page-footer { padding-top: 2mm; }
       .division-subject-page .page-number { font-size: 8px; }
     }
+    /* Short subject lists use the spare A4 space for readable analysis. */
+    .page2-spacious .page2-table th,
+    .page2-spacious .page2-table td { padding: 3px 2px; font-size: 12px; }
+    .page2-spacious .highlight { padding: 2mm; font-size: 10px; line-height: 1.3; }
+    .page2-spacious .dashboard-compact .kpi { padding: 2mm 1mm; font-size: 10px; }
+    .page2-spacious .dashboard-compact .kpi strong { font-size: 23px; }
+    .page2-spacious .dashboard-compact .gauge-panel { min-height: 30mm; }
+    .page2-spacious .dashboard-compact .gauge { width: 29mm; height: 29mm; flex-basis: 29mm; }
+    .page2-spacious .dashboard-compact .gauge::after { width: 21mm; height: 21mm; }
+    .page2-spacious .dashboard-compact .gauge-value { font-size: 14px; }
+    .page2-spacious .dashboard-compact .gauge-info { font-size: 11px; }
+    .page2-spacious .dashboard-compact .gauge-info strong { font-size: 14px; }
+    .page2-spacious .dashboard-compact .dashboard-chart { height: 44mm; }
+    .page2-spacious .page-footer { margin-top: 4mm; }
+    .page2-spacious .dashboard-compact .bar { width: min(6mm, 80%); }
+    .page2-spacious .dashboard-compact .bar-value,
+    .page2-spacious .dashboard-compact .bar-label { font-size: 10px; }
   </style>
 </head>
 <body>
@@ -235,7 +263,7 @@
     <footer class="page-footer"><p class="note">तयार केले: {{ generated_at.strftime('%d-%m-%Y %H:%M') }}</p>{{ signatures() }}</footer>
   </section>
 
-  <section class="page page2-combined">
+  <section class="page page2-combined{% if subject_summary|length <= 10 %} page2-spacious{% endif %}">
     <header class="page-head">
       <h1 class="school-title">{{ school_title }}</h1>
       {% if school_address %}<p class="school-address">{{ school_address }}</p>{% endif %}
@@ -304,7 +332,7 @@
       {% for row in summary %}
       <div class="chart-col" title="{{ row.class_name }}: {{ '%.2f'|format(row.percentage) }}%">
         <span class="bar-value">{% if row.present %}{{ '%.0f'|format(row.percentage) }}%{% else %}—{% endif %}</span>
-        <div class="bar" style="height:{{ row.percentage * 0.21 }}mm; background:{% if row.percentage < 35 %}#dc3545{% elif row.percentage < 70 %}#f0ad4e{% else %}#2e9d62{% endif %}; border-color:{% if row.percentage < 35 %}#a71d2a{% elif row.percentage < 70 %}#b58116{% else %}#216e43{% endif %}"></div>
+        <div class="bar" style="height:{{ row.percentage * (0.30 if subject_summary|length <= 10 else 0.27) }}mm; background:{% if row.percentage < 35 %}#dc3545{% elif row.percentage < 70 %}#f0ad4e{% else %}#2e9d62{% endif %}; border-color:{% if row.percentage < 35 %}#a71d2a{% elif row.percentage < 70 %}#b58116{% else %}#216e43{% endif %}"></div>
         <span class="bar-label">{{ row.class_name }}</span>
       </div>
       {% endfor %}
@@ -327,6 +355,11 @@
     </footer>
   </section>
 
+  {% set rank_groups = rank_summary|default([], true) %}
+  {% set rank_page_sets = rank_pages|default([rank_groups], true) %}
+  {% set rank_page_count = rank_page_count|default(rank_page_sets|length, true) %}
+  {% for rank_groups in rank_page_sets %}
+  {% set rank_page_number = loop.index + 2 %}
   <section class="page">
     <header class="page-head">
       <h1 class="school-title">{{ school_title }}</h1>
@@ -335,9 +368,8 @@
       {% if preview_snapshot_at %}<p class="school-address">Development अनामिक snapshot — {{ preview_snapshot_at }}</p>{% endif %}
       <p class="subhead">{{ report_group_title }} · शैक्षणिक वर्ष {{ academic_year }}</p>
     </header>
-    <h3 class="page-label">पान ३ — वर्ग व विभागनिहाय प्रथम तीन क्रमांक</h3>
-    {% set rank_groups = rank_summary|default([], true) %}
-    {% set ranked_groups = rank_groups|selectattr('rank1_names')|list %}
+    <h3 class="page-label">पान {% if rank_page_number == 3 %}३{% else %}{{ rank_page_number }}{% endif %} — वर्ग व विभागनिहाय प्रथम तीन क्रमांक{% if not loop.first %} — पुढील भाग{% endif %}</h3>
+    {% set ranked_groups = (rank_groups|selectattr('rank1_names')|list) + (rank_groups|selectattr('rank2_names')|list) + (rank_groups|selectattr('rank3_names')|list) %}
     {% if development_preview %}
     <p class="no-individual-preview">Development previewमध्ये विद्यार्थी नावे दाखवली जात नाहीत. अनामिक previewमध्ये फक्त एकत्रित आकडे असतात; म्हणून येथे विद्यार्थी क्रमवारी दाखवलेली नाही.</p>
     {% elif ranked_groups %}
@@ -350,9 +382,18 @@
         {% for row in rank_groups %}
         <tr>
           <th>{{ row.standard }}</th><td>{{ row.division }}</td>
-          <td class="rank-name">{{ row.rank1_names or '—' }}</td>
-          <td class="rank-name">{{ row.rank2_names or '—' }}</td>
-          <td class="rank-name">{{ row.rank3_names or '—' }}</td>
+          <td class="rank-name">
+            {% set students = row.rank1_students|default([], true) %}
+            {% if students %}{% for student in students %}<span class="rank-student"><span class="rank-student-name">{{ student.name }}</span><span class="rank-student-meta">{{ student.score }} / {{ student.max_score }} गुण · {{ '%.2f'|format(student.percentage) }}%</span></span>{% endfor %}{% else %}—{% endif %}
+          </td>
+          <td class="rank-name">
+            {% set students = row.rank2_students|default([], true) %}
+            {% if students %}{% for student in students %}<span class="rank-student"><span class="rank-student-name">{{ student.name }}</span><span class="rank-student-meta">{{ student.score }} / {{ student.max_score }} गुण · {{ '%.2f'|format(student.percentage) }}%</span></span>{% endfor %}{% else %}—{% endif %}
+          </td>
+          <td class="rank-name">
+            {% set students = row.rank3_students|default([], true) %}
+            {% if students %}{% for student in students %}<span class="rank-student"><span class="rank-student-name">{{ student.name }}</span><span class="rank-student-meta">{{ student.score }} / {{ student.max_score }} गुण · {{ '%.2f'|format(student.percentage) }}%</span></span>{% endfor %}{% else %}—{% endif %}
+          </td>
         </tr>
         {% endfor %}
       </tbody>
@@ -360,11 +401,12 @@
     {% else %}
     <p class="no-individual-preview">या अहवाल गटासाठी नोंद असलेल्या सर्व विषयांची पूर्ण गुण-नोंद असलेले विद्यार्थी उपलब्ध नाहीत; त्यामुळे क्रमवारी तयार करता आली नाही.</p>
     {% endif %}
-    <footer class="page-footer"><p class="note">तयार केले: {{ generated_at.strftime('%d-%m-%Y %H:%M') }}</p>{{ signatures() }}<p class="page-number">पान ३ / {{ total_report_pages|default(4) }}</p></footer>
+    <footer class="page-footer"><p class="note">तयार केले: {{ generated_at.strftime('%d-%m-%Y %H:%M') }}</p>{{ signatures() }}<p class="page-number">पान {{ rank_page_number }} / {{ total_report_pages|default(2 + rank_page_count + (division_subject_pages|default([[]], true)|length), true) }}</p></footer>
   </section>
+  {% endfor %}
 
   {% set subject_pages = division_subject_pages|default([[]], true) %}
-  {% set report_page_count = total_report_pages|default(3 + (subject_pages|length), true) %}
+  {% set report_page_count = total_report_pages|default(2 + rank_page_count + (subject_pages|length), true) %}
   {% for page_rows in subject_pages %}
   <section class="page division-subject-page">
     <header class="page-head">
@@ -375,7 +417,7 @@
       <p class="subhead">{{ report_group_title }} · शैक्षणिक वर्ष {{ academic_year }}</p>
     </header>
     {% if loop.first %}
-    <h3 class="page-label">पान ४ — वर्ग-विभागनिहाय विषयवार तक्ता</h3>
+    <h3 class="page-label">पान {% if rank_page_count == 1 %}४{% else %}{{ 3 + rank_page_count }}{% endif %} — वर्ग-विभागनिहाय विषयवार तक्ता</h3>
     {% else %}
     <h3 class="page-label">विषयवार तक्ता — पुढील भाग {{ loop.index }}</h3>
     {% endif %}
@@ -414,7 +456,7 @@
     {% endif %}
     <footer class="page-footer">
       {{ signatures() }}
-      <p class="page-number">पान {{ 3 + loop.index }} / {{ report_page_count }}</p>
+      <p class="page-number">पान {{ 2 + rank_page_count + loop.index }} / {{ report_page_count }}</p>
     </footer>
   </section>
   {% endfor %}

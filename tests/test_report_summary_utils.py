@@ -1,8 +1,26 @@
 import unittest
-from report_summary_utils import report_rank_name, report_subject_maximum
+from report_summary_utils import (
+    report_rank_name, report_subject_maximum, paginate_rank_rows)
 
 
 class ReportScaleAndNameTests(unittest.TestCase):
+    def test_tied_rank_entries_continue_without_losing_any_student_or_score(self):
+        students = [
+            dict(name=f'Student Example {i}', score=75, max_score=100,
+                 percentage=75, rank=3)
+            for i in range(35)]
+        row = dict(class_name='5th D', standard='5th', division='D',
+                   rank1_students=[], rank2_students=[], rank3_students=students)
+        pages = paginate_rank_rows([row])
+        self.assertGreater(len(pages), 1)
+        flattened = [student for page in pages for item in page
+                     for student in item['rank3_students']]
+        self.assertEqual(flattened, students)
+        self.assertEqual(row['rank3_students'], students)
+        self.assertTrue(all(len(item['rank3_students']) <= 8
+                            for page in pages for item in page))
+        self.assertEqual(paginate_rank_rows([]), [[]])
+
     def test_ghatak_is_20_even_if_annual_subject_max_is_100(self):
         self.assertEqual(report_subject_maximum('ghatak', 100, 20), 20)
         self.assertEqual(report_subject_maximum('first', 100, 30), 100)
@@ -186,6 +204,12 @@ class AttemptTests(unittest.TestCase):
             'rank1_names': 'अ',
             'rank2_names': 'ब',
             'rank3_names': 'क',
+            'rank1_students': [dict(name='अ', score=20, max_score=20,
+                                   percentage=100, rank=1)],
+            'rank2_students': [dict(name='ब', score=19, max_score=20,
+                                   percentage=95, rank=2)],
+            'rank3_students': [dict(name='क', score=18, max_score=20,
+                                   percentage=90, rank=3)],
         }
         division_subject = dict(
             class_name='7th D', standard='7th', division='D',
@@ -206,7 +230,8 @@ class AttemptTests(unittest.TestCase):
             preview_snapshot_at=None, development_preview=False)
         self.assertEqual(html.count('<section class="page'), 4)
         self.assertIn('पान ३ — वर्ग व विभागनिहाय प्रथम तीन क्रमांक', html)
-        self.assertIn('<td class="rank-name">अ</td>', html)
+        self.assertIn('<span class="rank-student-name">अ</span>', html)
+        self.assertIn('20 / 20 गुण · 100.00%', html)
         self.assertIn('पान ४ — वर्ग-विभागनिहाय विषयवार तक्ता', html)
         self.assertIn('<th style="width:9%">गुण नोंद बाकी</th>', html)
         self.assertIn('<th>भूगोल</th>', html)
