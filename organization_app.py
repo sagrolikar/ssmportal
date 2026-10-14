@@ -848,6 +848,27 @@ class Event(db.Model):
     is_active = db.Column(db.Boolean, default=True)
     created_by = db.Column(db.Integer, db.ForeignKey('organization_users.id'))
 
+
+class EducationExamSchedule(db.Model):
+    """Council-managed, department- and academic-year-scoped exam schedule."""
+    __tablename__ = 'education_exam_schedules'
+
+    id = db.Column(db.Integer, primary_key=True)
+    department_code = db.Column(db.String(20), nullable=False, index=True)
+    academic_year = db.Column(db.String(20), nullable=False, index=True)
+    exam_name = db.Column(db.String(200), nullable=False)
+    exam_type = db.Column(db.String(40), nullable=False, default='other')
+    standard = db.Column(db.String(30), nullable=False, default='')
+    subject = db.Column(db.String(100), nullable=False, default='')
+    exam_date = db.Column(db.Date, nullable=False, index=True)
+    start_time = db.Column(db.String(20), nullable=False, default='')
+    max_marks = db.Column(db.Integer)
+    venue = db.Column(db.String(200), nullable=False, default='')
+    notes = db.Column(db.Text)
+    is_active = db.Column(db.Boolean, nullable=False, default=True)
+    created_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
+
+
 # Change tracking for department modifications
 class ChangeLog(db.Model):
     """Track changes made to different departments and their content"""
@@ -1088,6 +1109,8 @@ class UdyamitaBatch(db.Model):
     trainer         = db.Column(db.String(100))
     trainer_mobile  = db.Column(db.String(10))
     seats           = db.Column(db.String(10))
+    department_code = db.Column(db.String(20), index=True)
+    academic_year   = db.Column(db.String(20), index=True)
     created_at      = db.Column(db.DateTime, default=datetime.utcnow)
 
 class UdyamitaStudent(db.Model):
@@ -1868,6 +1891,21 @@ def _run_startup_db_setup():
             print("✅ skill_class_records month column ensured")
         except Exception as _skr_mig_err:
             print(f"⚠️  skill class record month migration skipped: {_skr_mig_err}")
+
+        # ── Migration: scope vocational batches to department/year (additive) ────
+        try:
+            from sqlalchemy import text as _text
+            with db.engine.connect() as _conn:
+                _conn.execute(_text(
+                    "ALTER TABLE udyamita_batches ADD COLUMN IF NOT EXISTS department_code VARCHAR(20)"
+                ))
+                _conn.execute(_text(
+                    "ALTER TABLE udyamita_batches ADD COLUMN IF NOT EXISTS academic_year VARCHAR(20)"
+                ))
+                _conn.commit()
+            print("✅ vocational batch department/year columns ensured")
+        except Exception as _udy_mig_err:
+            print(f"⚠️  vocational batch scope migration skipped: {_udy_mig_err}")
 
         # ── Migration: stock_items Godown (TG) columns (additive, safe) ──────────
         try:
@@ -4868,7 +4906,8 @@ def udyamita_get_batches():
         'start_date': b.start_date, 'end_date': b.end_date, 'duration': b.duration,
         'department_name': b.department_name, 'batch_cost': b.batch_cost,
         'total_fee': b.total_fee, 'trainer': b.trainer,
-        'trainer_mobile': b.trainer_mobile, 'seats': b.seats
+        'trainer_mobile': b.trainer_mobile, 'seats': b.seats,
+        'department_code': b.department_code, 'academic_year': b.academic_year
     } for b in batches])
 
 @app.route('/api/udyamita/next-serial', methods=['GET'])
@@ -4881,13 +4920,25 @@ def udyamita_save_batch():
     d = request.get_json()
     if not d or not d.get('training_name') or not d.get('serial_no') or not d.get('duration') or not d.get('department_name'):
         return jsonify({'error': 'अनिवार्य fields नाहीत'}), 400
+    department_code = str(d.get('department_code') or '').strip().upper()
+    if department_code not in {'SCSHS', 'IZEST', 'SCSSV', 'JBS', 'MES', 'TCS', 'BBA'}:
+        return jsonify({'error': 'वैध शैक्षणिक विभाग निवडा'}), 400
+    start_date = str(d.get('start_date') or '').strip()
+    try:
+        batch_start = datetime.strptime(start_date, '%Y-%m-%d').date()
+        academic_start_year = batch_start.year if batch_start.month >= 6 else batch_start.year - 1
+        academic_year = f'{academic_start_year}-{(academic_start_year + 1) % 100:02d}'
+    except ValueError:
+        return jsonify({'error': 'वैध बॅच सुरू तारीख निवडा'}), 400
     b = UdyamitaBatch(
         serial_no=d.get('serial_no',''), training_name=d['training_name'],
-        start_date=d.get('start_date',''), end_date=d.get('end_date',''),
+        start_date=start_date, end_date=d.get('end_date',''),
         duration=d.get('duration',''), department_name=d.get('department_name',''),
         batch_cost=d.get('batch_cost',''), total_fee=d.get('total_fee',''),
         trainer=d.get('trainer',''), trainer_mobile=d.get('trainer_mobile',''),
-        seats=d.get('seats','')
+        seats=d.get('seats',''),
+        department_code=department_code,
+        academic_year=academic_year,
     )
     db.session.add(b)
     db.session.commit()
@@ -13142,6 +13193,7 @@ register_education_monitoring_routes(
         'UdyamitaStudent': UdyamitaStudent,
         'UdyamitaBatch': UdyamitaBatch,
         'Event': Event,
+        'EducationExamSchedule': EducationExamSchedule,
         'SocialMediaPost': SocialMediaPost,
     },
     helpers={
@@ -13152,6 +13204,7 @@ register_education_monitoring_routes(
     fee_app=fee_app if fee_app_available else None,
     fee_db=_education_fee_db,
     fee_receipt_model=_education_fee_receipt,
+    schedule_db=db,
 )
 
 

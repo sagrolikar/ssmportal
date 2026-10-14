@@ -1616,6 +1616,20 @@
                                   <input type="text" name="department_name" class="form-control" required>
                                 </div>
                                 <div class="col-md-6">
+                                  <label class="form-label">शैक्षणिक विभाग (Dashboard वर्गीकरण) <span class="text-danger">*</span></label>
+                                  <select name="department_code" class="form-select" required>
+                                    <option value="">विभाग निवडा</option>
+                                    <option value="SCSHS">श्री छत्रपती शिवाजी हायस्कूल व ज्युनिअर कॉलेज</option>
+                                    <option value="IZEST">iZest</option>
+                                    <option value="SCSSV">राजर्षी श्री छत्रपती शाहू सैनिक विद्यालय</option>
+                                    <option value="JBS">श्री छत्रपती शिवाजी जुनियर बेसिक स्कूल</option>
+                                    <option value="MES">मिलिनियम स्कूल</option>
+                                    <option value="TCS">द कन्सेप्ट स्कूल</option>
+                                    <option value="BBA">BBA College</option>
+                                  </select>
+                                  <small class="text-muted">ही निवड Education Monitoring मध्ये योग्य विभागाशी बॅच जोडेल.</small>
+                                </div>
+                                <div class="col-md-6">
                                   <label class="form-label">प्रशिक्षकाचे नाव</label>
                                   <input type="text" name="trainer" class="form-control">
                                 </div>
@@ -1765,13 +1779,14 @@
                           end_date: f.end_date.value.trim(),
                           duration: f.duration.value.trim(),
                           department_name: f.department_name.value.trim(),
+                          department_code: f.department_code.value.trim(),
                           batch_cost: f.batch_cost.value.trim(),
                           total_fee: f.total_fee.value.trim(),
                           trainer: f.trainer.value.trim(),
                           trainer_mobile: trainerMob,
                           seats: f.seats.value.trim()
                         };
-                        if(!data.serial_no || !data.training_name || !data.start_date || !data.duration || !data.department_name){
+                        if(!data.serial_no || !data.training_name || !data.start_date || !data.duration || !data.department_name || !data.department_code){
                           alert('कृपया सर्व अनिवार्य fields भरा.');
                           return false;
                         }
@@ -8856,6 +8871,58 @@
                                 <h4><i class="fas fa-graduation-cap text-primary me-2"></i>शिक्षण विभाग व्यवस्थापन</h4>
                                 <p class="text-muted mb-4">संपूर्ण शैक्षणिक गतिविधी आणि साहित्य व्यवस्थापन</p>
                                 {% endif %}
+
+                                {% if department.code in ['SCSHS', 'IZEST', 'SCSSV', 'JBS', 'MES', 'TCS', 'BBA'] %}
+                                <div class="card mb-3 border-primary">
+                                    <div class="card-header bg-primary text-white py-2">
+                                        <h6 class="mb-0"><i class="fas fa-chart-bar me-2"></i>शैक्षणिक घोषवारा रिपोर्ट</h6>
+                                    </div>
+                                    <div class="card-body">
+                                        <div class="row g-2 align-items-end">
+                                            {% if department.code == 'SCSHS' %}
+                                            <div class="col-md-4">
+                                                <label class="form-label fw-bold" for="educationDepartmentSummaryGroup">अहवालाचा विभाग</label>
+                                                <select class="form-select" id="educationDepartmentSummaryGroup">
+                                                    <option value="school">SCSHS — इयत्ता 5वी ते 10वी</option>
+                                                    <option value="vocational">HSC_VOCATIONAL</option>
+                                                    <option value="college">महाविद्यालय</option>
+                                                </select>
+                                            </div>
+                                            {% endif %}
+                                            <div class="{% if department.code == 'SCSHS' %}col-md-4{% else %}col-md-5{% endif %}">
+                                                <label class="form-label fw-bold" for="educationDepartmentSummaryExam">परीक्षा निवडा</label>
+                                                <select class="form-select" id="educationDepartmentSummaryExam">
+                                                    <option value="ghatak_1">घटक चाचणी 1</option>
+                                                    <option value="ghatak_2">घटक चाचणी 2</option>
+                                                    <option value="ghatak_3">घटक चाचणी 3</option>
+                                                    <option value="ghatak_4">घटक चाचणी 4</option>
+                                                    <option value="first">प्रथम सत्र</option>
+                                                    <option value="second">द्वितीय सत्र</option>
+                                                </select>
+                                            </div>
+                                            <div class="{% if department.code == 'SCSHS' %}col-md-4{% else %}col-md-3{% endif %}">
+                                                <button type="button" class="btn btn-primary w-100"
+                                                        onclick="openDepartmentSummaryPreview('educationDepartmentSummaryExam', 'educationDepartmentSummaryGroup')">
+                                                    <i class="fas fa-eye me-1"></i>Preview रिपोर्ट
+                                                </button>
+                                            </div>
+                                        </div>
+                                        <small class="text-muted d-block mt-2">रिपोर्ट आधी preview मध्ये उघडेल. प्रिंट करण्यासाठी preview मधील Print बटण वापरा.</small>
+                                    </div>
+                                </div>
+                                <script>
+                                function openDepartmentSummaryPreview(examId, groupId) {
+                                    var examSelect = document.getElementById(examId);
+                                    if (!examSelect) return;
+                                    var exam = examSelect.value;
+                                    var params = new URLSearchParams({exam: exam});
+                                    var group = groupId ? document.getElementById(groupId) : null;
+                                    if (group) params.set('group', group.value);
+                                    window.open('/school-reports/department-summary-preview?' +
+                                        params.toString(), '_blank', 'noopener');
+                                }
+                                </script>
+                                {% endif %}
                                 
                                 <!-- Sub-tabs for Education Department -->
                                 {% if department.code == 'TCS' %}
@@ -11040,8 +11107,8 @@
                                 <div class="row g-2 align-items-end">
                                     {% if department.code == 'SCSHS' %}
                                     <div class="col-md-4">
-                                        <label class="form-label fw-bold" for="departmentSummaryGroup">अहवालाचा विभाग</label>
-                                        <select class="form-select" id="departmentSummaryGroup">
+                                        <label class="form-label fw-bold" for="adminDepartmentSummaryGroup">अहवालाचा विभाग</label>
+                                        <select class="form-select" id="adminDepartmentSummaryGroup">
                                             <option value="school">SCSHS — इयत्ता 5वी ते 10वी</option>
                                             <option value="vocational">HSC_VOCATIONAL</option>
                                             <option value="college">महाविद्यालय</option>
@@ -11049,8 +11116,8 @@
                                     </div>
                                     {% endif %}
                                     <div class="{% if department.code == 'SCSHS' %}col-md-4{% else %}col-md-5{% endif %}">
-                                        <label class="form-label fw-bold" for="departmentSummaryExam">परीक्षा निवडा</label>
-                                        <select class="form-select" id="departmentSummaryExam">
+                                        <label class="form-label fw-bold" for="adminDepartmentSummaryExam">परीक्षा निवडा</label>
+                                        <select class="form-select" id="adminDepartmentSummaryExam">
                                             <option value="ghatak_1">घटक चाचणी 1</option>
                                             <option value="ghatak_2">घटक चाचणी 2</option>
                                             <option value="ghatak_3">घटक चाचणी 3</option>
@@ -11061,7 +11128,7 @@
                                     </div>
                                     <div class="{% if department.code == 'SCSHS' %}col-md-4{% else %}col-md-3{% endif %}">
                                         <button type="button" class="btn btn-primary w-100"
-                                                onclick="openDepartmentSummaryPreview()">
+                                                onclick="openDepartmentSummaryPreview('adminDepartmentSummaryExam', 'adminDepartmentSummaryGroup')">
                                             <i class="fas fa-eye me-1"></i>Preview रिपोर्ट
                                         </button>
                                     </div>
@@ -11069,16 +11136,6 @@
                                 <small class="text-muted d-block mt-2">रिपोर्ट आधी preview मध्ये उघडेल. प्रिंट करण्यासाठी preview मधील Print बटण वापरा.</small>
                             </div>
                         </div>
-                        <script>
-                        function openDepartmentSummaryPreview() {
-                            var exam = document.getElementById('departmentSummaryExam').value;
-                            var params = new URLSearchParams({exam: exam});
-                            var group = document.getElementById('departmentSummaryGroup');
-                            if (group) params.set('group', group.value);
-                            window.open('/school-reports/department-summary-preview?' +
-                                params.toString(), '_blank', 'noopener');
-                        }
-                        </script>
                         {% endif %}
                         {% if department.code in ['SCSHS', 'IZEST', 'SCSSV', 'JBS', 'MES', 'TCS', 'BBA'] %}
                         <div class="card mb-3" id="feedeskKeyCard">

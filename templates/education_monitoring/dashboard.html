@@ -112,6 +112,20 @@
     .class-card strong { color:#304656; font-size:10px; }
     .class-card span { color:#809087; }
     .class-card .class-stat { grid-row:span 2; align-self:center; color:#456f5d; font:500 10px var(--mono); }
+    .class-subjects { grid-column:1/-1; margin-top:7px; border-top:1px solid #edf0eb; padding-top:6px; }
+    .class-subjects summary { color:#456f5d; cursor:pointer; font-size:9px; font-weight:700; }
+    .subject-table { width:100%; min-width:500px; margin-top:6px; }
+    .subject-table th,.subject-table td { padding:5px 7px; font-size:9px; }
+    .teacher-table { width:100%; min-width:650px; margin:5px 0 13px; }
+    .teacher-table th,.teacher-table td { padding:6px 8px; font-size:9px; }
+    .schedule-form { padding:14px 17px 17px; border-bottom:1px solid #e7ebe5; }
+    .schedule-form-grid { display:grid; grid-template-columns:repeat(4,minmax(130px,1fr)); gap:9px; }
+    .schedule-field { display:grid; gap:4px; color:#738278; font-size:9px; font-weight:600; }
+    .schedule-field input,.schedule-field select,.schedule-field textarea { width:100%; min-height:34px; border:1px solid #d7dfd6; border-radius:6px; background:#fff; padding:6px 8px; color:var(--ink); font:11px var(--body); }
+    .schedule-actions { display:flex; gap:8px; margin-top:10px; }
+    .scope-form { display:flex; align-items:center; flex-wrap:wrap; gap:6px; margin-top:7px; }
+    .scope-form select { max-width:210px; padding:5px; border:1px solid #d7dfd6; border-radius:5px; font-size:9px; }
+    .scope-form button { padding:5px 8px; border:0; border-radius:5px; background:var(--teal); color:#fff; font-size:9px; }
     .lower-grid { display:grid; grid-template-columns:minmax(0,1.15fr) minmax(290px,.85fr); gap:17px; align-items:start; }
     .list { padding:4px 17px 12px; }
     .list-item { display:flex; gap:11px; padding:12px 0; border-bottom:1px solid #edf0eb; }
@@ -186,6 +200,7 @@
           <a class="nav-item" href="#term-progress"><span class="nav-symbol">04</span>Term progress</a>
           <a class="nav-item" href="#events"><span class="nav-symbol">05</span>Events &amp; activities</a>
           <a class="nav-item" href="#programs"><span class="nav-symbol">06</span>Programs</a>
+          <a class="nav-item" href="#exam-schedule"><span class="nav-symbol">07</span>Exam schedule</a>
         </nav>
       </div>
       <div class="sidebar-bottom">
@@ -234,6 +249,7 @@
     (() => {
       "use strict";
       const API = "/api/education-monitoring/overview";
+       const CSRF_TOKEN = {{ csrf_token|tojson }};
       const content = document.getElementById("dashboardContent");
       const yearSelect = document.getElementById("yearFilter");
       const examSelect = document.getElementById("examFilter");
@@ -285,6 +301,12 @@
         periodLabel.textContent = `${data.academic_year || "Academic year unavailable"}  ·  ${data.exam_label || (selectedExam && selectedExam.label) || "Assessment unavailable"}  ·  ${selectedMonth ? selectedMonth.label : (data.month || "Month unavailable")}`;
         const s = data.summary || {};
         const depts = Array.isArray(data.departments) ? data.departments : [];
+        const departmentOptions = [...new Map(depts.map(d => [d.code, {
+          code: d.code,
+          name: d.name
+        }])).values()];
+        const departmentSelectOptions = `<option value="">Choose department</option>${departmentOptions.map(d => `<option value="${escapeHtml(d.code)}">${escapeHtml(d.name)}</option>`).join("")}`;
+        const yearSelectOptions = (data.years || []).map(year => `<option value="${escapeHtml(year)}">${escapeHtml(year)}</option>`).join("");
         const kpis = [
           metric("Departments", numeric(s.department_count), "Reporting scope", "#e7eee5", "#557c61"),
           metric("Students", numeric(s.total_students), "Across all departments", "#e7edf1", "#6988a0"),
@@ -297,8 +319,14 @@
           const key = `dept-${i}`;
           const details = Array.isArray(d.class_details) ? d.class_details : [];
           const expand = details.length ? `<button class="expand" type="button" data-expand="${key}" aria-expanded="false" aria-label="Show class details for ${escapeHtml(d.name)}">+</button>` : `<span class="expand" aria-hidden="true" style="display:inline-block"></span>`;
-          const detailMarkup = details.map(c => `<div class="class-card"><strong>${escapeHtml(c.class_name || "Class")}</strong><span>${escapeHtml(c.group || "Aggregate class summary")}${c.teacher_name ? ` · ${escapeHtml(c.teacher_name)}` : ""}</span><span class="class-stat">${percent(c.pass_pct)}</span><span>${numeric(c.students)} students · ${numeric(c.marked_students)} marked</span><span>${numeric(c.present)} present · ${numeric(c.absent)} absent · ${numeric(c.unentered)} unentered</span></div>`).join("");
-          return `<tr class="department-row"><td>${expand}</td><td><span class="dept-name">${escapeHtml(d.name)}</span><span class="dept-code">${escapeHtml([d.code,d.group].filter(Boolean).join(" · "))}</span></td><td class="num">${numeric(d.students)}</td><td class="num">${numeric(d.classes)}</td><td><div class="bar-cell"><span class="num">${percent(d.completion_pct)}</span><span class="bar report-bar"><i style="width:${Number.isFinite(d.completion_pct) ? Math.max(0,Math.min(100,d.completion_pct)) : 0}%"></i></span></div></td><td class="num">${numeric(d.passed)}</td><td class="num">${percent(d.pass_pct)}</td><td class="num">${numeric(d.present)}</td><td class="num">${numeric(d.absent)}</td><td class="num">${numeric(d.unentered)}</td></tr>${details.length ? `<tr class="class-row" id="${key}" hidden><td colspan="10"><div class="class-panel"><div class="class-heading">Class-level summary · aggregate only</div><div class="class-list">${detailMarkup || empty("No class details were returned for this department.")}</div></div></td></tr>` : ""}`;
+          const teacherDetails = Array.isArray(d.teacher_details) ? d.teacher_details : [];
+          const teacherMarkup = teacherDetails.length ? `<div class="class-heading">Teacher / class teacher performance · ranked by pass rate</div><div class="table-wrap"><table class="teacher-table"><thead><tr><th>Rank</th><th>Teacher</th><th>Classes</th><th>Students</th><th>Present</th><th>Passed</th><th>Failed</th><th>Pass rate</th></tr></thead><tbody>${teacherDetails.map((t,index) => `<tr><td>${index + 1}</td><td>${escapeHtml(t.name)}</td><td>${numeric(t.classes)}</td><td>${numeric(t.students)}</td><td>${numeric(t.present)}</td><td>${numeric(t.passed)}</td><td>${numeric(t.failed)}</td><td>${percent(t.pass_pct)}</td></tr>`).join("")}</tbody></table></div>` : `<div class="class-heading">Teacher performance not available: no unambiguous active class-teacher assignment.</div>`;
+          const detailMarkup = details.map((c, classIndex) => {
+            const subjects = Array.isArray(c.subject_details) ? c.subject_details : [];
+            const subjectMarkup = subjects.length ? `<details class="class-subjects"><summary>View ${subjects.length} subject summaries</summary><div class="table-wrap"><table class="subject-table"><thead><tr><th>Subject</th><th>Present</th><th>Absent</th><th>No marks</th><th>Passed</th><th>Failed</th><th>Pass rate</th></tr></thead><tbody>${subjects.map(subject => `<tr><td>${escapeHtml(subject.subject)}</td><td>${numeric(subject.present)}</td><td>${numeric(subject.absent)}</td><td>${numeric(subject.unentered)}</td><td>${numeric(subject.passed)}</td><td>${numeric(subject.failed)}</td><td>${percent(subject.pass_pct)}</td></tr>`).join("")}</tbody></table></div></details>` : `<span class="class-subjects">No subject-level marks were recorded.</span>`;
+            return `<div class="class-card"><strong>${escapeHtml(c.class_name || "Class")}</strong><span>${escapeHtml(c.group || "Aggregate class summary")}${c.teacher_name ? ` · ${escapeHtml(c.teacher_name)}` : ""}</span><span class="class-stat">${percent(c.pass_pct)}</span><span>${numeric(c.students)} students · ${numeric(c.marked_students)} marked</span><span>${numeric(c.present)} present · ${numeric(c.absent)} absent · ${numeric(c.unentered)} unentered</span>${subjectMarkup}</div>`;
+          }).join("");
+          return `<tr class="department-row"><td>${expand}</td><td><span class="dept-name">${escapeHtml(d.name)}</span><span class="dept-code">${escapeHtml([d.code,d.group].filter(Boolean).join(" · "))}</span></td><td class="num">${numeric(d.students)}</td><td class="num">${numeric(d.classes)}</td><td><div class="bar-cell"><span class="num">${percent(d.completion_pct)}</span><span class="bar report-bar"><i style="width:${Number.isFinite(d.completion_pct) ? Math.max(0,Math.min(100,d.completion_pct)) : 0}%"></i></span></div></td><td class="num">${numeric(d.passed)}</td><td class="num">${percent(d.pass_pct)}</td><td class="num">${numeric(d.present)}</td><td class="num">${numeric(d.absent)}</td><td class="num">${numeric(d.unentered)}</td></tr>${details.length ? `<tr class="class-row" id="${key}" hidden><td colspan="10"><div class="class-panel"><div class="class-heading">Class, teacher and subject results · aggregate only, no student names</div>${teacherMarkup}<div class="class-heading">Class-level results</div><div class="class-list">${detailMarkup || empty("No class details were returned for this department.")}</div></div></td></tr>` : ""}`;
         }).join("") : "";
         const table = `<section class="section" id="departments"><div class="section-head"><div><h2 class="section-title">Department overview</h2><div class="section-kicker">Performance, reporting completion and class summary</div></div><div class="section-tools"><button class="small-button" id="exportButton" type="button">Export CSV</button></div></div>${depts.length ? `<div class="table-wrap"><table><thead><tr><th aria-label="Expand"></th><th>Department</th><th>Students</th><th>Classes</th><th>Reporting</th><th>Passed</th><th>Pass rate</th><th>Present</th><th>Absent</th><th>Unentered</th></tr></thead><tbody>${departments}</tbody></table></div>` : empty("No department records were returned for the selected year, assessment and month.")}</section>`;
         const termRows = Array.isArray(data.term_comparison) ? data.term_comparison : [];
@@ -317,15 +345,27 @@
         const activities = Array.isArray(data.activities) ? data.activities : [];
         const activitiesMarkup = activities.length ? activities.map(a => `<div class="list-item"><div class="item-mark">AC</div><div class="item-copy"><strong>${escapeHtml(a.title || "Activity title unavailable")}</strong><p>${escapeHtml(a.department_name || "Department unavailable")} · ${escapeHtml(a.activity_type || "Type unavailable")}${a.status ? ` · ${escapeHtml(a.status)}` : ""}</p></div><span class="item-date">${compactDate(a.date)}</span></div>`).join("") : empty("No activities were returned for this period.", "No activities listed");
          const programs = Array.isArray(data.programs) ? data.programs : [];
-         const programMarkup = programs.length ? programs.map(p => `<article class="program"><div class="program-name">${escapeHtml(p.name || "Program")}</div><span class="program-category">${escapeHtml(p.category || "Category unavailable")}</span><div class="program-data"><span>${numeric(p.student_count)} students</span><span>${numeric(p.activity_count)} recorded this month</span></div>${p.scope_note ? `<p class="program-scope">${escapeHtml(p.scope_note)}</p>` : ""}</article>`).join("") : empty("No program summaries were returned for this period.");
+          const programMarkup = programs.length ? programs.map((p, programIndex) => {
+            const programDetails = Array.isArray(p.details) ? p.details : [];
+            const detailItems = programDetails.map(item => {
+              const itemYearOptions = (data.years || []).map(year => `<option value="${escapeHtml(year)}"${String(year) === String(item.academic_year) ? " selected" : ""}>${escapeHtml(year)}</option>`).join("");
+              const mapping = item.needs_scope ? `<div class="scope-form" data-batch-scope="${numeric(item.id)}"><span>Assign legacy batch:</span><select data-scope-department aria-label="Assign department">${departmentSelectOptions}</select><select data-scope-year aria-label="Assign academic year">${itemYearOptions}</select><button type="button" data-scope-save>Save scope</button></div>` : "";
+              return `<div class="program-scope"><strong>${escapeHtml(item.label)}</strong> · ${numeric(item.student_count)} registered · ${numeric(item.activity_count)} records ${mapping}</div>`;
+            }).join("");
+            return `<article class="program"><div class="program-name">${escapeHtml(p.department_name || "Education department")} · ${escapeHtml(p.name || "Program")}</div><span class="program-category">${escapeHtml(p.category || "Category unavailable")}</span><div class="program-data"><span>${numeric(p.student_count)} registered this academic year</span><span>${numeric(p.activity_count)} activity/batch records</span></div>${p.scope_note ? `<p class="program-scope">${escapeHtml(p.scope_note)}</p>` : ""}${detailItems ? `<details class="class-subjects"><summary>View program details (${programDetails.length})</summary>${detailItems}</details>` : ""}</article>`;
+          }).join("") : empty("No program summaries were returned for this academic year.");
         const fee = data.fee || {};
         const feeText = fee.available ? `${money(fee.amount)} collected · ${numeric(fee.receipt_count)} receipts` : "Fee figures unavailable";
          const dataWarnings = Array.isArray(data.data_warnings) ? data.data_warnings : [];
          const warningsMarkup = dataWarnings.length ? `<div class="section source-notes" role="status"><strong>Data source notes</strong><ul>${dataWarnings.map(note => `<li>${escapeHtml(note)}</li>`).join("")}</ul></div>` : "";
+          const scheduledExams = Array.isArray(data.scheduled_exams) ? data.scheduled_exams : [];
+          const scheduleRows = scheduledExams.length ? scheduledExams.map(exam => `<div class="list-item"><div class="item-mark">EX</div><div class="item-copy"><strong>${escapeHtml(exam.exam_name)}</strong><p>${escapeHtml(exam.department_name)} · ${escapeHtml(exam.standard || "All classes")}${exam.subject ? ` · ${escapeHtml(exam.subject)}` : ""}${exam.venue ? ` · ${escapeHtml(exam.venue)}` : ""}${exam.notes ? ` — ${escapeHtml(exam.notes)}` : ""}</p></div><span class="item-date">${compactDate(exam.exam_date)}${exam.start_time ? `<br>${escapeHtml(exam.start_time)}` : ""}</span><button class="small-button" type="button" data-schedule-edit="${numeric(exam.id)}">Edit</button><button class="small-button" type="button" data-schedule-delete="${numeric(exam.id)}">Remove</button></div>`).join("") : empty("No exams are scheduled for the selected academic year.");
+          const scheduleSection = `<section class="section" id="exam-schedule"><div class="section-head"><div><h2 class="section-title">Exam schedule</h2><div class="section-kicker">Persistent department-wise exam calendar for ${escapeHtml(data.academic_year)}</div></div></div><form class="schedule-form" id="examScheduleForm"><input type="hidden" name="schedule_id"><div class="schedule-form-grid"><label class="schedule-field">Department<select name="department_code" required>${departmentSelectOptions}</select></label><label class="schedule-field">Academic year<select name="academic_year" required>${yearSelectOptions}</select></label><label class="schedule-field">Exam name<input name="exam_name" maxlength="200" required></label><label class="schedule-field">Assessment type<select name="exam_type"><option value="ghatak">Unit test</option><option value="first">First term</option><option value="second">Second term</option><option value="other">Other</option></select></label><label class="schedule-field">Class / standard<input name="standard" maxlength="30" placeholder="e.g. 8th A"></label><label class="schedule-field">Subject<input name="subject" maxlength="100"></label><label class="schedule-field">Date<input type="date" name="exam_date" required></label><label class="schedule-field">Start time<input type="time" name="start_time"></label><label class="schedule-field">Maximum marks<input type="number" name="max_marks" min="0" max="1000"></label><label class="schedule-field">Venue<input name="venue" maxlength="200"></label><label class="schedule-field" style="grid-column:span 2">Notes<textarea name="notes" rows="2"></textarea></label></div><div class="schedule-actions"><button class="small-button" type="submit" id="scheduleSaveButton">Save exam</button><button class="small-button" type="button" id="scheduleCancelButton" hidden>Cancel edit</button></div></form><div class="list">${scheduleRows}</div></section>`;
          content.innerHTML = `${warningsMarkup}<div class="kpi-grid">${kpis}</div>
           <section class="section"><div class="section-head"><div><h2 class="section-title">Attendance &amp; assessment coverage</h2><div class="section-kicker">Present/absent are from the selected assessment marks, not the daily attendance register</div></div></div><div class="table-wrap"><table style="min-width:580px"><thead><tr><th>Passed</th><th>Present in assessment</th><th>Absent in assessment</th><th>No marks recorded</th><th>Skill students</th><th>Vocational students</th></tr></thead><tbody><tr><td class="num">${numeric(s.passed_students)}</td><td class="num">${numeric(s.present_students)}</td><td class="num">${numeric(s.absent_students)}</td><td class="num">${numeric(s.unentered_students)}</td><td class="num">${numeric(s.skill_students)}</td><td class="num">${numeric(s.vocational_students)}</td></tr></tbody></table></div></section>
            ${table}
            ${termTable}
+            ${scheduleSection}
            <section class="section" id="performance"><div class="section-head"><div><h2 class="section-title">Department result comparison</h2><div class="section-kicker">Pass rate for the selected assessment · departments with recorded marks only</div></div></div><div class="chart-wrap" id="chartWrap"><canvas id="performanceChartCanvas" role="img" aria-label="Department assessment pass-rate comparison"></canvas></div></section>
           <div class="section" style="padding:0 17px 13px"><div class="section-head" style="margin:0 -17px"><div><h2 class="section-title">Fee collection</h2><div class="section-kicker">Institution-wide only · no department attribution</div></div><span class="num">${escapeHtml(feeText)}</span></div><p style="margin:12px 0 0;color:#748379;font-size:10px">${escapeHtml(fee.scope_note || "Fee figures are available at institution level only.")}</p></div>
           <div class="lower-grid">
@@ -376,16 +416,147 @@
         }));
         const exportButton = document.getElementById("exportButton");
         if (exportButton) exportButton.addEventListener("click", exportDepartments);
+         bindScheduleControls();
+      }
+      function bindScheduleControls() {
+        const form = document.getElementById("examScheduleForm");
+        if (!form || !currentData) return;
+        let editingId = "";
+        const cancelButton = document.getElementById("scheduleCancelButton");
+        const saveButton = document.getElementById("scheduleSaveButton");
+        form.elements.academic_year.value = currentData.academic_year || "";
+        const initialDepartment = (currentData.departments || []).find(d => d.code);
+        form.elements.department_code.value = initialDepartment ? initialDepartment.code : "";
+        const resetEditor = () => {
+          form.reset();
+          editingId = "";
+          form.elements.schedule_id.value = "";
+          form.elements.academic_year.value = currentData.academic_year || "";
+          form.elements.department_code.value = initialDepartment ? initialDepartment.code : "";
+          saveButton.textContent = "Save exam";
+          cancelButton.hidden = true;
+        };
+        form.addEventListener("submit", async event => {
+          event.preventDefault();
+          const fields = new FormData(form);
+          const payload = Object.fromEntries(fields.entries());
+          if (!payload.max_marks) payload.max_marks = null;
+          const method = editingId ? "PUT" : "POST";
+          const url = editingId
+            ? `/api/education-monitoring/exam-schedule/${encodeURIComponent(editingId)}`
+            : "/api/education-monitoring/exam-schedule";
+          try {
+            const response = await fetch(url, {
+              method,
+              credentials: "same-origin",
+              headers: {
+                "Content-Type": "application/json",
+                "Accept": "application/json",
+                "X-CSRF-Token": CSRF_TOKEN
+              },
+              body: JSON.stringify(payload)
+            });
+            const result = await response.json();
+            if (!response.ok) throw new Error(result.error || "Could not save the exam.");
+            resetEditor();
+            await loadData();
+          } catch (error) {
+            alert(error.message || "Could not save the exam.");
+          }
+        });
+        cancelButton.addEventListener("click", resetEditor);
+        content.querySelectorAll("[data-schedule-edit]").forEach(button => button.addEventListener("click", () => {
+          const item = (currentData.scheduled_exams || []).find(exam => String(exam.id) === button.dataset.scheduleEdit);
+          if (!item) return;
+          editingId = String(item.id);
+          form.elements.schedule_id.value = editingId;
+          for (const key of ["department_code","academic_year","exam_name","exam_type","standard","subject","exam_date","start_time","max_marks","venue","notes"]) {
+            form.elements[key].value = item[key] ?? "";
+          }
+          saveButton.textContent = "Update exam";
+          cancelButton.hidden = false;
+          form.scrollIntoView({behavior:"smooth",block:"center"});
+          form.elements.exam_name.focus();
+        }));
+        content.querySelectorAll("[data-schedule-delete]").forEach(button => button.addEventListener("click", async () => {
+          const item = (currentData.scheduled_exams || []).find(exam => String(exam.id) === button.dataset.scheduleDelete);
+          if (!item || !confirm(`Remove scheduled exam “${item.exam_name}”?`)) return;
+          try {
+            const response = await fetch(`/api/education-monitoring/exam-schedule/${encodeURIComponent(item.id)}`, {
+              method:"DELETE",
+              credentials:"same-origin",
+              headers:{"Accept":"application/json","X-CSRF-Token":CSRF_TOKEN}
+            });
+            const result = await response.json();
+            if (!response.ok) throw new Error(result.error || "Could not remove the exam.");
+            await loadData();
+          } catch (error) {
+            alert(error.message || "Could not remove the exam.");
+          }
+        }));
+        content.querySelectorAll("[data-scope-save]").forEach(button => button.addEventListener("click", async () => {
+          const scopeForm = button.closest("[data-batch-scope]");
+          const payload = {
+            department_code: scopeForm.querySelector("[data-scope-department]").value,
+            academic_year: scopeForm.querySelector("[data-scope-year]").value
+          };
+          try {
+            const response = await fetch(`/api/education-monitoring/vocational-batches/${encodeURIComponent(scopeForm.dataset.batchScope)}/scope`, {
+              method:"PATCH",
+              credentials:"same-origin",
+              headers:{"Content-Type":"application/json","Accept":"application/json","X-CSRF-Token":CSRF_TOKEN},
+              body:JSON.stringify(payload)
+            });
+            const result = await response.json();
+            if (!response.ok) throw new Error(result.error || "Could not assign the batch.");
+            await loadData();
+          } catch (error) {
+            alert(error.message || "Could not assign the batch.");
+          }
+        }));
       }
       function exportDepartments() {
         if (!currentData || !Array.isArray(currentData.departments) || !currentData.departments.length) return;
-        const columns = ["key","code","name","group","students","classes","classes_reporting","completion_pct","passed","failed","present","absent","unentered","pass_pct","skill_students","vocational_students","teacher_count"];
+        const columns = ["row_type","department_code","department","learning_group","class","teacher","subject","students","classes","reported_classes","completion_pct","passed","failed","present","absent","unentered","pass_pct"];
          const quote = value => {
            let text = String(value ?? "");
            if (/^[\s]*[=+\-@]/.test(text)) text = `'${text}`;
            return `"${text.replace(/"/g,'""')}"`;
          };
-        const csv = [columns.join(","), ...currentData.departments.map(dept => columns.map(key => quote(dept[key])).join(","))].join("\r\n");
+        const rows = [];
+        for (const dept of currentData.departments) {
+          rows.push({
+            row_type:"department", department_code:dept.code, department:dept.name,
+            learning_group:dept.group, students:dept.students, classes:dept.classes,
+            reported_classes:dept.classes_reporting, completion_pct:dept.completion_pct,
+            passed:dept.passed, failed:dept.failed, present:dept.present,
+            absent:dept.absent, unentered:dept.unentered, pass_pct:dept.pass_pct
+          });
+          for (const teacher of (dept.teacher_details || [])) rows.push({
+            row_type:"teacher", department_code:dept.code, department:dept.name,
+            learning_group:dept.group, teacher:teacher.name, students:teacher.students,
+            classes:teacher.classes, passed:teacher.passed, failed:teacher.failed,
+            present:teacher.present, unentered:teacher.unentered, pass_pct:teacher.pass_pct
+          });
+          for (const klass of (dept.class_details || [])) {
+            rows.push({
+              row_type:"class", department_code:dept.code, department:dept.name,
+              learning_group:dept.group, class:klass.class_name, teacher:klass.teacher_name,
+              students:klass.students, passed:klass.passed, failed:klass.failed,
+              present:klass.present, absent:klass.absent, unentered:klass.unentered,
+              pass_pct:klass.pass_pct
+            });
+            for (const subject of (klass.subject_details || [])) rows.push({
+              row_type:"subject", department_code:dept.code, department:dept.name,
+              learning_group:dept.group, class:klass.class_name, teacher:klass.teacher_name,
+              subject:subject.subject, students:subject.students,
+              passed:subject.passed, failed:subject.failed,
+              present:subject.present, absent:subject.absent,
+              unentered:subject.unentered, pass_pct:subject.pass_pct
+            });
+          }
+        }
+        const csv = [columns.join(","), ...rows.map(row => columns.map(key => quote(row[key])).join(","))].join("\r\n");
         const blob = new Blob(["\ufeff",csv], {type:"text/csv;charset=utf-8"});
         const url = URL.createObjectURL(blob);
         const link = document.createElement("a");

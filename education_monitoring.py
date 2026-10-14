@@ -8,7 +8,7 @@ import secrets
 import time
 import unicodedata
 from collections import defaultdict
-from datetime import datetime
+from datetime import date, datetime
 
 from flask import Blueprint, abort, jsonify, redirect, render_template, request, session, url_for
 
@@ -109,6 +109,37 @@ def _month_bounds(month_value):
     return start, end
 
 
+def _academic_year_bounds(year_value):
+    if not re.fullmatch(r"\d{4}-\d{2}", str(year_value or "")):
+        raise ValueError("invalid_academic_year")
+    start_year = int(year_value[:4])
+    if int(year_value[5:]) != (start_year + 1) % 100:
+        raise ValueError("invalid_academic_year")
+    return datetime(start_year, 6, 1), datetime(start_year + 1, 6, 1)
+
+
+def _academic_year_for_date(value):
+    if not value:
+        return None
+    if isinstance(value, datetime):
+        parsed = value
+    elif isinstance(value, date):
+        parsed = datetime.combine(value, datetime.min.time())
+    else:
+        text = str(value).strip()
+        parsed = None
+        for fmt in ("%Y-%m-%d", "%Y/%m/%d", "%d-%m-%Y", "%d/%m/%Y"):
+            try:
+                parsed = datetime.strptime(text[:10], fmt)
+                break
+            except ValueError:
+                continue
+        if parsed is None:
+            return None
+    start_year = parsed.year if parsed.month >= 6 else parsed.year - 1
+    return f"{start_year}-{(start_year + 1) % 100:02d}"
+
+
 def _month_options(selected_month, count=12):
     year, month = (int(part) for part in selected_month.split("-"))
     cursor = datetime(year, month, 1)
@@ -151,6 +182,7 @@ def register_education_monitoring_routes(
     fee_app=None,
     fee_db=None,
     fee_receipt_model=None,
+    schedule_db=None,
 ):
     """Register the independent login, dashboard, API, and logout routes."""
     bp = Blueprint("education_monitoring", __name__)
@@ -169,6 +201,7 @@ def register_education_monitoring_routes(
     UdyamitaBatch = models["UdyamitaBatch"]
     Event = models["Event"]
     SocialMediaPost = models["SocialMediaPost"]
+    EducationExamSchedule = models["EducationExamSchedule"]
 
     def csrf_token():
         token = session.get("education_monitoring_csrf")
@@ -178,7 +211,12 @@ def register_education_monitoring_routes(
         return token
 
     def valid_csrf():
-        supplied = str(request.form.get("csrf_token") or "")
+        supplied = str(
+            request.form.get("csrf_token")
+            or request.headers.get("X-CSRF-Token")
+            or (request.get_json(silent=True) or {}).get("csrf_token")
+            or ""
+        )
         expected = str(session.get("education_monitoring_csrf") or "")
         return bool(
             supplied and expected and
@@ -271,6 +309,150 @@ def register_education_monitoring_routes(
         session.pop("education_monitoring_login_at", None)
         session.pop("education_monitoring_csrf", None)
         return redirect(url_for("education_monitoring.education_monitoring_login"))
+
+    def _schedule_payload(record, department_names):
+        return {
+            "id": record.id,
+            "department_code": record.department_code,
+            "department_name": department_names.get(
+                record.department_code, FALLBACK_DEPARTMENT_NAMES.get(
+                    record.department_code, record.department_code
+                )
+            ),
+            "academic_year": record.academic_year,
+            "exam_name": record.exam_name,
+            "exam_type": record.exam_type,
+            "standard": record.standard,
+            "subject": record.subject,
+            "exam_date": record.exam_date.isoformat() if record.exam_date else "",
+            "start_time": record.start_time,
+            "max_marks": record.max_marks,
+            "venue": record.venue,
+            "notes": record.notes or "",
+        }
+
+    def _validate_schedule_input(data):
+        data = data if isinstance(data, dict) else {}
+        department_code = str(data.get("department_code") or "").strip().upper()
+        academic_year = str(data.get("academic_year") or "").strip()
+        exam_name = str(data.get("exam_name") or "").strip()
+        exam_type = str(data.get("exam_type") or "other").strip()
+        standard = str(data.get("standard") or "").strip()
+        subject = str(data.get("subject") or "").strip()
+        exam_date_text = str(data.get("exam_date") or "").strip()
+        start_time = str(data.get("start_time") or "").strip()
+        venue = str(data.get("venue") or "").strip()
+        notes = str(data.get("notes") or "").strip()
+        if department_code not in EDUCATION_DEPARTMENT_CODES:
+            return None, "वैध शैक्षणिक विभाग निवडा."
+        try:
+            _academic_year_bounds(academic_year)
+        except ValueError:
+            return None, "वैध शैक्षणिक वर्ष निवडा."
+        try:
+            exam_date = date.fromisoformat(exam_date_text)
+        except ValueError:
+            return None, "परीक्षेची वैध तारीख भरा."
+        if not exam_name or len(exam_name) > 200:
+            return None, "परीक्षेचे नाव आवश्यक आहे (कमाल 200 अक्षरे)."
+        if exam_type not in {"ghatak", "first", "second", "other"}:
+            return None, "परीक्षेचा प्रकार वैध नाही."
+        if len(standard) > 30 or len(subject) > 100 or len(start_time) > 20:
+            return None, "वर्ग, विषय किंवा वेळेची माहिती खूप मोठी आहे."
+        max_marks = data.get("max_marks")
+        if max_marks in (None, ""):
+            max_marks = None
+        else:
+            try:
+                max_marks = int(max_marks)
+            except (TypeError, ValueError):
+                return None, "कमाल गुण पूर्णांकात द्या."
+            if not 0 <= max_marks <= 1000:
+                return None, "कमाल गुण 0 ते 1000 दरम्यान द्या."
+        return {
+            "department_code": department_code,
+            "academic_year": academic_year,
+            "exam_name": exam_name,
+            "exam_type": exam_type,
+            "standard": standard,
+            "subject": subject,
+            "exam_date": exam_date,
+            "start_time": start_time,
+            "max_marks": max_marks,
+            "venue": venue[:200],
+            "notes": notes,
+        }, None
+
+    @bp.route("/api/education-monitoring/exam-schedule", methods=["POST"])
+    @bp.route("/api/education-monitoring/exam-schedule/<int:schedule_id>", methods=["PUT", "DELETE"])
+    def education_exam_schedule(schedule_id=None):
+        if not authorized():
+            return jsonify({"error": "authentication_required"}), 401
+        if not valid_csrf():
+            return jsonify({"error": "invalid_csrf"}), 400
+        payload = None
+        if request.method != "DELETE":
+            payload, error = _validate_schedule_input(request.get_json(silent=True))
+            if error:
+                return jsonify({"error": error}), 400
+        if schedule_db is None:
+            return jsonify({"error": "schedule_store_unavailable"}), 503
+        record = None
+        if schedule_id is not None:
+            record = EducationExamSchedule.query.get(schedule_id)
+            if not record or not record.is_active:
+                return jsonify({"error": "schedule_not_found"}), 404
+        if request.method == "DELETE":
+            record.is_active = False
+            try:
+                schedule_db.session.commit()
+            except Exception:
+                schedule_db.session.rollback()
+                return jsonify({"error": "schedule_save_failed"}), 500
+            return jsonify({"success": True})
+        if record is None:
+            record = EducationExamSchedule(is_active=True)
+            schedule_db.session.add(record)
+        for key, value in payload.items():
+            setattr(record, key, value)
+        try:
+            schedule_db.session.commit()
+        except Exception:
+            schedule_db.session.rollback()
+            return jsonify({"error": "schedule_save_failed"}), 500
+        return jsonify({"success": True, "id": record.id})
+
+    @bp.route(
+        "/api/education-monitoring/vocational-batches/<int:batch_id>/scope",
+        methods=["PATCH"],
+    )
+    def education_vocational_batch_scope(batch_id):
+        if not authorized():
+            return jsonify({"error": "authentication_required"}), 401
+        if not valid_csrf():
+            return jsonify({"error": "invalid_csrf"}), 400
+        if schedule_db is None:
+            return jsonify({"error": "schedule_store_unavailable"}), 503
+        batch = UdyamitaBatch.query.get(batch_id)
+        if not batch:
+            return jsonify({"error": "batch_not_found"}), 404
+        data = request.get_json(silent=True) or {}
+        department_code = str(data.get("department_code") or "").strip().upper()
+        academic_year = str(data.get("academic_year") or "").strip()
+        if department_code not in EDUCATION_DEPARTMENT_CODES:
+            return jsonify({"error": "वैध शैक्षणिक विभाग निवडा."}), 400
+        try:
+            _academic_year_bounds(academic_year)
+        except ValueError:
+            return jsonify({"error": "वैध शैक्षणिक वर्ष निवडा."}), 400
+        batch.department_code = department_code
+        batch.academic_year = academic_year
+        try:
+            schedule_db.session.commit()
+        except Exception:
+            schedule_db.session.rollback()
+            return jsonify({"error": "batch_scope_save_failed"}), 500
+        return jsonify({"success": True})
 
     def _source_warning(warnings, label, exc):
         warnings.append(f"{label} सध्या उपलब्ध नाही. (डेटाबेस स्रोत: {type(exc).__name__})")
@@ -420,15 +602,23 @@ def register_education_monitoring_routes(
             is_active=True,
         ).all()
         max_by_subject = {}
+        report_group = classify_education_class(
+            department_code, standard, division
+        )
         for subject in configured_subjects:
             key = normalize_dashboard_subject(subject.name)
+            if (
+                department_code == "SCSHS"
+                and report_group == "High School (5–10)"
+                and key in {
+                    "political_science", "history_political_science", "sociology"
+                }
+            ):
+                continue
             max_by_subject[key] = max(
                 max_by_subject.get(key, 0), subject.max_marks or 0
             )
 
-        report_group = classify_education_class(
-            department_code, standard, division
-        )
         college_only_subjects = {
             "political_science", "history_political_science", "sociology"
         }
@@ -441,6 +631,9 @@ def register_education_monitoring_routes(
             "passed": 0,
             "failed": 0,
         }
+        subject_totals = defaultdict(lambda: {
+            "present": 0, "absent": 0, "passed": 0, "failed": 0,
+        })
         for student in group["students"]:
             roster_key = (
                 f"{student.get('roll_no', '')}::"
@@ -457,6 +650,8 @@ def register_education_monitoring_routes(
                 ):
                     continue
                 by_subject[subject_key].extend(attempts)
+            for subject_key in max_by_subject:
+                by_subject.setdefault(subject_key, [])
 
             attempts = []
             for subject_key, values in by_subject.items():
@@ -475,6 +670,14 @@ def register_education_monitoring_routes(
                     "value": value,
                     "threshold": configured_max * 0.35,
                 })
+                subject_total = subject_totals[subject_key]
+                if state == "absent":
+                    subject_total["absent"] += 1
+                elif state == "present":
+                    subject_total["present"] += 1
+                    subject_total[
+                        "passed" if value >= configured_max * 0.35 else "failed"
+                    ] += 1
             outcome = overall_attempt(attempts)
             if outcome != "unentered":
                 totals["marked_students"] += 1
@@ -488,10 +691,26 @@ def register_education_monitoring_routes(
 
         record = group["roster_record"]
         teacher_name = teacher_names.get(record.teacher_username)
+        subject_details = []
+        for subject_key, subject in subject_totals.items():
+            subject_details.append({
+                "subject": subject_key.replace("_", " ").title(),
+                "students": totals["students"],
+                "present": subject["present"],
+                "absent": subject["absent"],
+                "unentered": max(
+                    0, totals["students"] - subject["present"] - subject["absent"]
+                ),
+                "passed": subject["passed"],
+                "failed": subject["failed"],
+                "pass_pct": _pass_percentage(subject["passed"], subject["present"]),
+            })
+        subject_details.sort(key=lambda item: item["subject"].casefold())
         return {
             "class_name": str(record.class_name or f"{standard} {division}"),
             "group": report_group,
             "teacher_name": teacher_name,
+            "teacher_key": record.teacher_username if teacher_name else None,
             "students": totals["students"],
             "marked_students": totals["marked_students"],
             "present": totals["present"],
@@ -500,6 +719,7 @@ def register_education_monitoring_routes(
             "passed": totals["passed"],
             "failed": totals["failed"],
             "pass_pct": _pass_percentage(totals["passed"], totals["present"]),
+            "subject_details": subject_details,
         }
 
     def _build_department_rows(year, exam_key, department_names, warnings):
@@ -556,6 +776,7 @@ def register_education_monitoring_routes(
                     "vocational_students": 0,
                     "teacher_count": 0,
                     "class_details": [],
+                    "teacher_details": [],
                 }
 
         mark_rows_by_department = {}
@@ -608,6 +829,7 @@ def register_education_monitoring_routes(
                     "vocational_students": 0,
                     "teacher_count": 0,
                     "class_details": [],
+                    "teacher_details": [],
                 }
             row = rows_by_department[unit_key]
             row["class_details"].append(detail)
@@ -627,9 +849,35 @@ def register_education_monitoring_routes(
                 )
             row["pass_pct"] = _pass_percentage(row["passed"], row["present"])
             row["teacher_count"] = len({
-                detail["teacher_name"] for detail in row["class_details"]
-                if detail["teacher_name"]
+                detail["teacher_key"] for detail in row["class_details"]
+                if detail.get("teacher_key")
             })
+            teachers = {}
+            for detail in row["class_details"]:
+                teacher_key = detail.get("teacher_key")
+                if not teacher_key:
+                    continue
+                teacher = teachers.setdefault(teacher_key, {
+                    "name": detail["teacher_name"],
+                    "classes": 0, "students": 0, "present": 0,
+                    "passed": 0, "failed": 0, "unentered": 0,
+                })
+                teacher["classes"] += 1
+                for metric in ("students", "present", "passed", "failed", "unentered"):
+                    teacher[metric] += detail[metric]
+            row["teacher_details"] = sorted(
+                [{
+                    **teacher,
+                    "pass_pct": _pass_percentage(teacher["passed"], teacher["present"]),
+                } for teacher in teachers.values()],
+                key=lambda item: (
+                    item["pass_pct"] is None,
+                    -(item["pass_pct"] if item["pass_pct"] is not None else 0),
+                    item["name"].casefold(),
+                ),
+            )
+            for detail in row["class_details"]:
+                detail.pop("teacher_key", None)
             row["class_details"].sort(key=lambda item: (
                 int("".join(c for c in item["class_name"] if c.isdigit()) or 0),
                 item["class_name"].casefold(),
@@ -675,59 +923,166 @@ def register_education_monitoring_routes(
             for code in sorted(codes)
         }
 
-    def _program_summaries(month_start, month_end, education_codes, warnings):
-        program_rows = []
-        skill_students = 0
-        skill_activities = 0
+    def _program_department_from_name(value, department_names):
+        normalized = " ".join(str(value or "").casefold().split())
+        if not normalized:
+            return None
+        for code, name in department_names.items():
+            if normalized in {
+                code.casefold(),
+                " ".join(str(name or "").casefold().split()),
+            }:
+                return code
+        return None
+
+    def _program_summaries(year, department_names, warnings):
+        start, end = _academic_year_bounds(year)
+        codes = sorted(department_names)
+        program_rows = {}
+
+        def ensure_row(code, category, name):
+            key = (code, category)
+            if key not in program_rows:
+                program_rows[key] = {
+                    "department_code": code,
+                    "department_name": department_names.get(
+                        code, "विभाग जोडलेला नाही"
+                    ),
+                    "name": name,
+                    "student_count": 0,
+                    "activity_count": 0,
+                    "category": category,
+                    "details": [],
+                }
+            return program_rows[key]
+
+        # कौशल्य नोंदणीचा वर्षनिर्धार नोंदणीच्या created_at तारखेवर होतो;
+        # अभ्यासक्रमाच्या कृतींचा वर्षनिर्धार record_date वर होतो.
+        skill_counts = defaultdict(int)
+        skill_groups = defaultdict(lambda: {"students": 0, "activities": 0})
         try:
-            skill_students = int(SkillStudent.query.filter(
-                SkillStudent.department.in_(sorted(education_codes))
-            ).count()) if education_codes else 0
-            skill_activities = int(SkillClassRecord.query.filter(
-                SkillClassRecord.department.in_(sorted(education_codes)),
-                SkillClassRecord.record_date >= month_start.strftime("%Y-%m-%d"),
-                SkillClassRecord.record_date < month_end.strftime("%Y-%m-%d"),
-            ).count()) if education_codes else 0
+            if codes:
+                skill_students = SkillStudent.query.filter(
+                    SkillStudent.department.in_(codes),
+                    SkillStudent.created_at >= start,
+                    SkillStudent.created_at < end,
+                ).all()
+                for student in skill_students:
+                    code = student.department
+                    label = " · ".join(
+                        part for part in (
+                            str(student.student_class or "").strip(),
+                            str(student.division or "").strip(),
+                            str(student.skill or "").strip(),
+                        ) if part
+                    ) or "कौशल्य नोंद"
+                    skill_counts[code] += 1
+                    skill_groups[(code, label)]["students"] += 1
+
+                records = SkillClassRecord.query.filter(
+                    SkillClassRecord.department.in_(codes),
+                    SkillClassRecord.record_date >= start.strftime("%Y-%m-%d"),
+                    SkillClassRecord.record_date < end.strftime("%Y-%m-%d"),
+                ).all()
+                for record in records:
+                    code = record.department
+                    label = str(record.skill or "कौशल्य उपक्रम").strip()
+                    skill_groups[(code, label)]["activities"] += 1
+
+            for code in codes:
+                row = ensure_row(code, "कौशल्य विकास", "कौशल्य विकास")
+                row["student_count"] = skill_counts[code]
+                row["activity_count"] = sum(
+                    values["activities"]
+                    for (group_code, _), values in skill_groups.items()
+                    if group_code == code
+                )
+                row["details"] = [{
+                    "label": label,
+                    "student_count": values["students"],
+                    "activity_count": values["activities"],
+                } for (group_code, label), values in sorted(skill_groups.items())
+                    if group_code == code]
+                row["scope_note"] = (
+                    "विद्यार्थी नोंदणी शैक्षणिक वर्षासाठी created_at तारखेवर, "
+                    "कृती record_date वर विभागली आहे."
+                )
         except Exception as exc:
             from flask import current_app
-            current_app.logger.warning("Education skill summary unavailable: %s", type(exc).__name__)
+            current_app.logger.warning(
+                "Education skill summary unavailable: %s", type(exc).__name__
+            )
             try:
                 Department.query.session.rollback()
             except Exception:
                 pass
             warnings.append("कौशल्य विकास नोंदी सध्या उपलब्ध नाहीत.")
-        program_rows.append({
-            "name": "कौशल्य विकास",
-            "student_count": skill_students,
-            "activity_count": skill_activities,
-            "category": "कौशल्य",
-            "scope_note": "विद्यार्थी नोंदी शैक्षणिक वर्षनिहाय विभागलेल्या नाहीत.",
-        })
 
-        vocational_students = 0
-        vocational_activities = 0
+        # Vocational विद्यार्थी नावे/संपर्क माहिती न वाचता फक्त बॅचनिहाय count.
         try:
-            vocational_students = int(UdyamitaStudent.query.count())
-            vocational_activities = int(UdyamitaBatch.query.filter(
-                UdyamitaBatch.created_at >= month_start,
-                UdyamitaBatch.created_at < month_end,
-            ).count())
+            from sqlalchemy import func
+            student_counts = dict(
+                UdyamitaStudent.query.with_entities(
+                    UdyamitaStudent.batch, func.count(UdyamitaStudent.id)
+                ).group_by(UdyamitaStudent.batch).all()
+            )
+            batches = UdyamitaBatch.query.all()
+            for batch in batches:
+                batch_year = (
+                    str(getattr(batch, "academic_year", "") or "").strip()
+                    or _academic_year_for_date(batch.start_date)
+                    or _academic_year_for_date(batch.created_at)
+                )
+                if batch_year != year:
+                    continue
+                code = (
+                    getattr(batch, "department_code", None)
+                    or _program_department_from_name(
+                        batch.department_name, department_names
+                    )
+                    or "__unassigned__"
+                )
+                if code != "__unassigned__" and code not in department_names:
+                    code = "__unassigned__"
+                stored_batch_label = f"{batch.serial_no or ''} - {batch.training_name or ''}"
+                batch_label = stored_batch_label.strip(" -")
+                enrolled = int(student_counts.get(stored_batch_label, 0))
+                row = ensure_row(
+                    code, "व्यावसायिक प्रशिक्षण",
+                    "उद्यमिता / व्यावसायिक प्रशिक्षण",
+                )
+                row["student_count"] += enrolled
+                row["activity_count"] += 1
+                row["details"].append({
+                    "id": batch.id if code == "__unassigned__" else None,
+                    "label": batch_label or "नोंदवलेली बॅच",
+                    "student_count": enrolled,
+                    "activity_count": 1,
+                    "academic_year": batch_year,
+                    "needs_scope": code == "__unassigned__",
+                })
+            if "__unassigned__" in {key[0] for key in program_rows}:
+                program_rows[("__unassigned__", "व्यावसायिक प्रशिक्षण")][
+                    "scope_note"
+                ] = "जुन्या बॅचचा शैक्षणिक विभाग जुळत नसल्यास तो स्वतंत्र दाखवला आहे; योग्य विभाग dashboardमधील बॅच नकाशीकरणातून निवडा."
         except Exception as exc:
             from flask import current_app
-            current_app.logger.warning("Education vocational summary unavailable: %s", type(exc).__name__)
+            current_app.logger.warning(
+                "Education vocational summary unavailable: %s", type(exc).__name__
+            )
             try:
                 Department.query.session.rollback()
             except Exception:
                 pass
             warnings.append("व्यावसायिक प्रशिक्षण नोंदी सध्या उपलब्ध नाहीत.")
-        program_rows.append({
-            "name": "उद्यमिता / व्यावसायिक प्रशिक्षण",
-            "student_count": vocational_students,
-            "activity_count": vocational_activities,
-            "category": "व्यावसायिक",
-            "scope_note": "विद्यार्थी नोंदी शैक्षणिक वर्षनिहाय विभागलेल्या नाहीत.",
-        })
-        return program_rows
+
+        return sorted(
+            program_rows.values(),
+            key=lambda item: (
+                item["department_name"].casefold(),
+                item["category"].casefold(),
+            ),
+        )
 
     def _activity_feed(month_start, month_end, education_codes, dept_names, warnings):
         activities = []
@@ -882,7 +1237,7 @@ def register_education_monitoring_routes(
 
         try:
             program_rows = _program_summaries(
-                month_start, month_end, set(department_names), warnings
+                requested_year, department_names, warnings
             )
         except Exception:
             program_rows = []
@@ -895,6 +1250,27 @@ def register_education_monitoring_routes(
             0,
         )
         fee = _fee_summary(month_start, month_end, warnings)
+        try:
+            scheduled_exams = [
+                _schedule_payload(record, department_names)
+                for record in EducationExamSchedule.query.filter(
+                    EducationExamSchedule.department_code.in_(
+                        sorted(department_names)
+                    ),
+                    EducationExamSchedule.academic_year == requested_year,
+                    EducationExamSchedule.is_active.is_(True),
+                ).order_by(
+                    EducationExamSchedule.exam_date.asc(),
+                    EducationExamSchedule.start_time.asc(),
+                ).all()
+            ] if department_names else []
+        except Exception as exc:
+            scheduled_exams = []
+            warnings.append("परीक्षा वेळापत्रक वाचता आले नाही.")
+            from flask import current_app
+            current_app.logger.warning(
+                "Education exam schedule unavailable: %s", type(exc).__name__
+            )
         upcoming_events, month_events = _event_summary(
             month_start, month_end, set(department_names),
             department_names, warnings,
@@ -972,6 +1348,38 @@ def register_education_monitoring_routes(
                 ).with_entities(StudentData.academic_year).distinct().all()
                 if value and re.fullmatch(r"\d{4}-\d{2}", str(value))
             }
+            program_dates = []
+            program_dates.extend(
+                value for (value,) in SkillStudent.query.with_entities(
+                    SkillStudent.created_at
+                ).filter(
+                    SkillStudent.department.in_(sorted(department_names))
+                ).all()
+            )
+            program_dates.extend(
+                value for (value,) in SkillClassRecord.query.with_entities(
+                    SkillClassRecord.record_date
+                ).filter(
+                    SkillClassRecord.department.in_(sorted(department_names))
+                ).all()
+            )
+            for value in program_dates:
+                program_year = _academic_year_for_date(value)
+                if program_year:
+                    year_values.add(program_year)
+            for batch in UdyamitaBatch.query.all():
+                batch_year = (
+                    str(getattr(batch, "academic_year", "") or "").strip()
+                    or _academic_year_for_date(batch.start_date)
+                    or _academic_year_for_date(batch.created_at)
+                )
+                if batch_year:
+                    year_values.add(batch_year)
+            for (value,) in EducationExamSchedule.query.with_entities(
+                EducationExamSchedule.academic_year
+            ).distinct().all():
+                if value and re.fullmatch(r"\d{4}-\d{2}", str(value)):
+                    year_values.add(value)
         except Exception as exc:
             year_values = set()
             warnings.append("शैक्षणिक वर्षांची यादी वाचता आली नाही.")
@@ -995,6 +1403,7 @@ def register_education_monitoring_routes(
             "term_comparison": term_comparison,
             "events": upcoming_events,
             "activities": activities,
+            "scheduled_exams": scheduled_exams,
             "alerts": alerts,
             "programs": program_rows,
             "data_warnings": warnings,

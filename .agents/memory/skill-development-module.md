@@ -24,3 +24,8 @@ description: The कौशल्य विकास (Skill Development) tab is b
 - Per-skill fixed package price lives in SkillCourse.package_fee (edited via "कौशल्य कोर्सेस" section, /api/skill-development/package-fees GET/POST).
 - Dashboard KPI hishob: per student, paid-toward-package = min(FeeDesk fee_paid, package price) — cap prevents नियमित fee from inflating package collection; skills without a price contribute 0.
 - "सक्रिय विद्यार्थी" card was replaced by "एकूण प्रलंबित फी" (package_remaining); कोर्सेस KPI = max(SkillCourse count, distinct normalized student skills).
+
+## Education monitoring year buckets (Oct 2026)
+- For the council dashboard, bucket SkillStudent registrations by `created_at` (registration year) and SkillClassRecord activities by `record_date`; vocational batches use stored academic year, then start date, and legacy rows remain unassigned until mapped.
+- **Why:** These legacy tables do not carry a reliable per-row academic year and some vocational rows lack a department; inferring or silently assigning a different year/department would misstate comparisons.
+- **How to apply:** Keep the dashboard's source-date basis visible; map unmatched vocational batches to their verified department/year before treating their counts as scoped.
