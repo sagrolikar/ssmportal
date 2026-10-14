@@ -178,6 +178,37 @@
       .footer{flex-direction:column}
     }
     @media (prefers-reduced-motion:reduce) { *,*::before,*::after { scroll-behavior:auto!important; animation-duration:.01ms!important; animation-iteration-count:1!important; transition-duration:.01ms!important; } }
+    /* Larger type and spacing for council members reading dense report tables. */
+    body { font-size:16px; line-height:1.6; }
+    .brand strong,.council-name { font-size:14px; }
+    .brand span,.council-label,.nav-title,.scope-note { font-size:11px; }
+    .nav-item,.logout { font-size:14px; }
+    .crumb,.filter,.period-label,.footer { font-size:12px; }
+    .status-chip,.icon-button,.small-button { font-size:13px; }
+    .page-subtitle { font-size:15px; }
+    .filter select { min-height:42px; font-size:14px; }
+    .kpi-label { font-size:13px; }
+    .kpi-meta { font-size:12px; }
+    .section-title { font-size:17px; }
+    .section-kicker { font-size:13px; }
+    th { font-size:12px; }
+    td { font-size:14px; }
+    .dept-code { font-size:12px; }
+    .num { font-size:14px; }
+    .class-heading,.class-card,.class-card .class-stat { font-size:12px; }
+    .class-card strong { font-size:14px; }
+    .class-card span,.class-subjects summary { font-size:13px; }
+    .subject-table th,.subject-table td,.teacher-table th,.teacher-table td { font-size:12px; }
+    .schedule-field,.scope-form select,.scope-form button { font-size:13px; }
+    .schedule-field input,.schedule-field select,.schedule-field textarea { font-size:14px; min-height:40px; }
+    .item-copy strong { font-size:14px; }
+    .item-copy p,.program-scope,.state-box p { font-size:13px; }
+    .item-date,.program-category { font-size:12px; }
+    .program-name { font-size:14px; }
+    .program-data { font-size:12px; }
+    .source-notes { font-size:13px; }
+    .state-box strong { font-size:15px; }
+    .chart-wrap { height:330px; }
   </style>
 </head>
 <body>
@@ -233,6 +264,10 @@
         </div>
       </section>
       <p class="period-label" id="periodLabel" aria-live="polite">Loading reporting period…</p>
+       <div id="yearFallbackNotice" class="year-fallback-notice" role="status" {% if not fallback_from_year %}hidden{% endif %}>
+         <strong>{{ fallback_from_year|replace('-', '–') }} साठी roster उपलब्ध नाही.</strong>
+         सध्या उपलब्ध आकडे {{ default_year|replace('-', '–') }} या वर्षाचे दाखवत आहोत. वर्ष बदलण्यासाठी वरचा Academic year पर्याय वापरा.
+       </div>
        <section id="dashboardContent" aria-live="polite" aria-busy="true">
         <div class="loading-grid" aria-label="Loading dashboard data">
           <div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div>
@@ -254,6 +289,7 @@
       const yearSelect = document.getElementById("yearFilter");
       const examSelect = document.getElementById("examFilter");
        const monthSelect = document.getElementById("monthFilter");
+       const yearFallbackNotice = document.getElementById("yearFallbackNotice");
        const initialYear = {{ default_year|tojson }};
        const initialMonth = {{ default_month|tojson }};
       const periodLabel = document.getElementById("periodLabel");
@@ -591,6 +627,7 @@
           state("Dashboard could not load", error instanceof TypeError ? "Unable to reach the education reporting service. Check your connection, then retry." : (error.message || "Please retry the request."), true);
         }
       }
+      yearSelect.addEventListener("change", () => { yearFallbackNotice.hidden = true; });
       [yearSelect,examSelect,monthSelect].forEach(select => select.addEventListener("change", loadData));
       document.getElementById("refreshButton").addEventListener("click", loadData);
       loadData();

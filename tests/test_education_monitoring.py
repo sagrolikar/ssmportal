@@ -9,6 +9,7 @@ from flask import Flask
 from education_monitoring import (
     _academic_year_bounds,
     _academic_year_for_date,
+    _preferred_dashboard_year,
     classify_education_class,
     normalize_dashboard_subject,
     register_education_monitoring_routes,
@@ -168,6 +169,20 @@ class EducationMonitoringTests(unittest.TestCase):
         )
         with self.assertRaises(ValueError):
             _academic_year_bounds("2026-28")
+
+    def test_dashboard_defaults_to_latest_populated_year_without_changing_current_year_data(self):
+        self.assertEqual(
+            _preferred_dashboard_year("2026-27", ["2025-26"]),
+            ("2025-26", "2026-27"),
+        )
+        self.assertEqual(
+            _preferred_dashboard_year("2026-27", ["2025-26", "2026-27"]),
+            ("2026-27", None),
+        )
+        self.assertEqual(
+            _preferred_dashboard_year("2026-27", ["invalid"]),
+            ("2026-27", None),
+        )
 
     def test_schedule_mutations_require_login_and_csrf_and_validate_scope(self):
         denied = self.client.post(

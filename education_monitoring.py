@@ -118,6 +118,23 @@ def _academic_year_bounds(year_value):
     return datetime(start_year, 6, 1), datetime(start_year + 1, 6, 1)
 
 
+def _preferred_dashboard_year(current_year, populated_years):
+    valid_years = set()
+    for value in populated_years:
+        year = str(value or "").strip()
+        try:
+            _academic_year_bounds(year)
+        except ValueError:
+            continue
+        valid_years.add(year)
+    current_year = str(current_year)
+    if current_year in valid_years:
+        return current_year, None
+    if valid_years:
+        return max(valid_years), current_year
+    return current_year, None
+
+
 def _academic_year_for_date(value):
     if not value:
         return None
@@ -292,10 +309,33 @@ def register_education_monitoring_routes(
     def education_monitoring_dashboard():
         if not authorized():
             return redirect(url_for("education_monitoring.education_monitoring_login"))
+        current_year = str(helpers["cur_report_year"]())
+        default_year = current_year
+        fallback_from_year = None
+        try:
+            populated_years = [
+                year for (year,) in StudentData.query.execution_options(
+                    include_all_years=True
+                ).with_entities(StudentData.academic_year).filter(
+                    StudentData.department.in_(sorted(EDUCATION_DEPARTMENT_CODES)),
+                    StudentData.is_active.is_(True),
+                    StudentData.total_students > 0,
+                ).distinct().all()
+            ]
+            default_year, fallback_from_year = _preferred_dashboard_year(
+                current_year, populated_years
+            )
+        except Exception as exc:
+            from flask import current_app
+            current_app.logger.warning(
+                "Education dashboard default year unavailable: %s",
+                type(exc).__name__,
+            )
         response = app.make_response(render_template(
             "education_monitoring/dashboard.html",
             csrf_token=csrf_token(),
-            default_year=str(helpers["cur_report_year"]()),
+            default_year=default_year,
+            fallback_from_year=fallback_from_year,
             default_month=datetime.now().strftime("%Y-%m"),
         ))
         response.headers["Cache-Control"] = "no-store, max-age=0"
