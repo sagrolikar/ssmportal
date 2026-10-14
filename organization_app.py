@@ -13237,6 +13237,18 @@ def department_summary_preview():
     if report_group not in allowed_report_groups:
         abort(400)
 
+    def roster_conflict_response(message):
+        response = app.make_response(render_template(
+            'department_summary_conflict.html',
+            detail=message,
+            exam_title=exam_title,
+            academic_year=cur_report_year(),
+        ))
+        response.status_code = 409
+        response.headers['Cache-Control'] = 'no-store, private, max-age=0'
+        response.headers['Pragma'] = 'no-cache'
+        return response
+
     def class_report_group(standard, division):
         identity = f'{standard or ""} {division or ""}'.upper().replace('-', '_')
         grade = int(''.join(c for c in str(standard or '') if c.isdigit()) or 0)
@@ -13330,12 +13342,13 @@ def department_summary_preview():
         try:
             record = choose_roster(candidates, assignments)
         except (TypeError, ValueError) as error:
-            abort(409, description=f'{key[0]} {key[1]}: {error}')
+            return roster_conflict_response(f'{key[0]} {key[1]}: {error}')
         try:
             roster = _canonical_report_roster(
                 json.loads(record.student_json_data or '[]'), dept)
         except (TypeError, ValueError):
-            abort(409, description=f'{key[0]} {key[1]}: विद्यार्थी यादी वाचता आली नाही.')
+            return roster_conflict_response(
+                f'{key[0]} {key[1]}: विद्यार्थी यादी वाचता आली नाही.')
         # Use the same current teacher-owned roster as student management.
         classes[key] = {
             'standard': record.standard, 'division': record.division,

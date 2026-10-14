@@ -196,6 +196,19 @@ class AttemptTests(unittest.TestCase):
         self.assertIn('Development previewमध्ये विद्यार्थी नावे दाखवली जात नाहीत', html)
         self.assertIn('ताजा वर्ग-विभागनिहाय विषय snapshot उपलब्ध नाही', html)
 
+    def test_report_roster_conflict_page_reassures_no_data_was_changed(self):
+        template = Environment(loader=FileSystemLoader('templates')).get_template(
+            'department_summary_conflict.html')
+        html = template.render(
+            detail='5th A: विद्यार्थी यादी निश्चित नाही.',
+            exam_title='घटक चाचणी 1',
+            academic_year='2025-26',
+        )
+        self.assertIn('घोषवारा सुरक्षिततेसाठी थांबवला', html)
+        self.assertIn('delete, overwrite किंवा बदललेल्या नाहीत', html)
+        self.assertIn('5th A: विद्यार्थी यादी निश्चित नाही.', html)
+        self.assertIn('href="/school-reports"', html)
+
 
 if __name__ == '__main__':
     unittest.main()

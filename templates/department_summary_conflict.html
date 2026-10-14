@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="mr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>घोषवारा तयार होऊ शकला नाही</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 28px 16px;
+      color: #203047;
+      background: #edf2f7;
+      font-family: Arial, "Noto Sans Devanagari", sans-serif;
+      font-size: 16px;
+      line-height: 1.65;
+    }
+    main {
+      width: min(720px, 100%);
+      margin: 8vh auto;
+      padding: 28px;
+      background: #fff;
+      border: 1px solid #d7e0e8;
+      border-top: 5px solid #d58a17;
+      border-radius: 10px;
+      box-shadow: 0 8px 28px #20304018;
+    }
+    h1 { margin: 0 0 14px; font-size: 23px; }
+    .detail {
+      padding: 12px 14px;
+      background: #fff7e8;
+      border: 1px solid #efd7a6;
+      border-radius: 6px;
+      overflow-wrap: anywhere;
+    }
+    .safe {
+      padding: 12px 14px;
+      color: #155c39;
+      background: #edf8f0;
+      border-radius: 6px;
+    }
+    a {
+      display: inline-block;
+      margin-top: 12px;
+      padding: 9px 15px;
+      color: #fff;
+      background: #176b9b;
+      border-radius: 5px;
+      text-decoration: none;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>घोषवारा सुरक्षिततेसाठी थांबवला</h1>
+    <p class="safe">
+      विद्यार्थी किंवा गुणांच्या नोंदी delete, overwrite किंवा बदललेल्या नाहीत.
+      ही विनंती फक्त अहवाल वाचण्यासाठी होती. चुकीची विद्यार्थी यादी निवडली जाऊ
+      नये म्हणून अहवाल तयार करणे थांबवले आहे.
+    </p>
+    <p><strong>{{ academic_year }} · {{ exam_title }}</strong></p>
+    <p class="detail">{{ detail }}</p>
+    <p>
+      विद्यार्थी व्यवस्थापनात या वर्गाची चालू वर्षाची अधिकृत यादी आणि
+      वर्गशिक्षकाची नेमणूक पडताळल्यानंतर अहवाल पुन्हा उघडा.
+    </p>
+    <a href="/school-reports">अहवाल डॅशबोर्डवर परत जा</a>
+  </main>
+</body>
+</html>
