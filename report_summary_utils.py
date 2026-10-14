@@ -134,28 +134,10 @@ def overall_attempt(attempts):
 
 
 def report_rank_name(student):
-    """Use source names, not the roster's rotated display name, for ranks.
-
-    Legacy uploads can already be surname-first. Convert that order only when
-    the separate father field corroborates it; never rotate every name blindly.
-    """
-    name = str(student.get('english_name') or student.get('marathi_name') or
-               student.get('name') or student.get('display_name') or
-               student.get('_report_name') or '').strip()
-    parts = name.split()
-    father_field = ('father_name_english' if student.get('english_name')
-                    else 'father_name_marathi')
-    father = str(student.get(father_field) or '').casefold().split()
-    if len(parts) == 3 and father:
-        folded = [part.casefold() for part in parts]
-        surname_first = (
-            (len(father) == 1 and father[0] == folded[2] and
-             father[0] != folded[1]) or
-            (len(father) > 1 and father[0] == folded[0] and
-             folded[2] in father[1:] and folded[1] not in father[1:]))
-        if surname_first:
-            return ' '.join(parts[1:] + parts[:1])
-    return name or 'विद्यार्थीचे नाव उपलब्ध नाही'
+    """Ranks use the same surname-first convention as student management."""
+    from student_name_utils import surname_first_student_name
+    return (student.get('_report_name') or surname_first_student_name(student) or
+            'विद्यार्थीचे नाव उपलब्ध नाही')
 
 
 def report_subject_maximum(exam_type, configured_max, fallback_max):

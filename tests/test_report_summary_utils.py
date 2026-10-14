@@ -30,25 +30,25 @@ class ReportScaleAndNameTests(unittest.TestCase):
         self.assertEqual(report_rank_name({
             'english_name': 'Deshmukh Amit Ramesh',
             'father_name_english': 'Deshmukh Ramesh Shankar',
-            '_report_name': 'Ramesh Deshmukh Amit',
-        }), 'Amit Ramesh Deshmukh')
+            '_report_name': 'Deshmukh Amit Ramesh',
+        }), 'Deshmukh Amit Ramesh')
         self.assertEqual(report_rank_name({
             'english_name': 'Amit Ramesh Deshmukh',
             'father_name_english': 'Deshmukh Ramesh Shankar',
             '_report_name': 'Deshmukh Amit Ramesh',
-        }), 'Amit Ramesh Deshmukh')
+        }), 'Deshmukh Amit Ramesh')
         self.assertEqual(report_rank_name({
             'english_name': 'Amit Ramesh Deshmukh',
             'father_name_english': 'Ramesh',
-        }), 'Amit Ramesh Deshmukh')
+        }), 'Deshmukh Amit Ramesh')
         self.assertEqual(report_rank_name({
             'english_name': 'Deshmukh Amit Ramesh',
             'father_name_english': 'Ramesh',
-        }), 'Amit Ramesh Deshmukh')
+        }), 'Deshmukh Amit Ramesh')
         self.assertEqual(report_rank_name({
             'english_name': 'Unconfirmed Source Name',
             '_report_name': 'Name Unconfirmed Source',
-        }), 'Unconfirmed Source Name')
+        }), 'Name Unconfirmed Source')
 import json
 from datetime import datetime
 from types import SimpleNamespace

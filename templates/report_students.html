@@ -563,6 +563,13 @@
             if (p.length >= 2) return p.slice(1).concat([p[0]]).join(' ');
             return p.join(' ');
         }
+        function studentNameForSave(fieldId) {
+            const field = document.getElementById(fieldId);
+            if (field.value === field.dataset.displayName) {
+                return field.dataset.originalName || '';
+            }
+            return firstNameFirstJS(field.value);
+        }
         function hasDevanagari(t) { return /[\u0900-\u097F]/.test(String(t || '')); }
         function dobToDisplay(v) {
             // "2015-02-07 00:00:00" / "2015-02-07" -> "07/02/2015"; pass through if already DD/MM/YYYY
@@ -639,6 +646,8 @@
                     student_id: rec.student_code || '',
                     marathi_name: rec.marathi_name || rec.name || '',
                     english_name: rec.english_name || rec.name || '',
+                    marathi_display_name: rec._marathi_display_name,
+                    english_display_name: rec._english_display_name,
                     father_name_marathi: rec.father_name_marathi || rec.father_name || '',
                     father_name_english: rec.father_name_english || '',
                     mother_name_marathi: rec.mother_name_marathi || rec.mother_name || '',
@@ -1082,8 +1091,14 @@
                 const engVal = (rawEng && !hasDevanagari(rawEng)) ? rawEng : ((rawMar && !hasDevanagari(rawMar)) ? rawMar : '');
                 const marField = document.getElementById('editMarathiName');
                 const engField = document.getElementById('editEnglishName');
-                marField.value = surnameFirstJS(marVal);
-                engField.value = surnameFirstJS(engVal);
+                marField.value = data.marathi_display_name !== undefined
+                    ? data.marathi_display_name : surnameFirstJS(marVal);
+                engField.value = data.english_display_name !== undefined
+                    ? data.english_display_name : surnameFirstJS(engVal);
+                marField.dataset.originalName = marVal;
+                engField.dataset.originalName = engVal;
+                marField.dataset.displayName = marField.value;
+                engField.dataset.displayName = engField.value;
                 if (!marField.value && engField.value) {
                     // auto-generate Marathi (Devanagari) from the English name
                     transliterateToMarathi(engField.value).then(function (mr) {
@@ -1169,9 +1184,9 @@
                 hostel: document.getElementById('editHostel').value,
                 is_rte: document.getElementById('editRte').value,
                 
-                // fields show surname-first; store canonical first-name-first
-                marathi_name: firstNameFirstJS(document.getElementById('editMarathiName').value),
-                english_name: firstNameFirstJS(document.getElementById('editEnglishName').value),
+                // Preserve untouched historical source names during other edits.
+                marathi_name: studentNameForSave('editMarathiName'),
+                english_name: studentNameForSave('editEnglishName'),
                 father_name_marathi: document.getElementById('editFatherMarathi').value,
                 father_name_english: document.getElementById('editFatherEnglish').value,
                 mother_name_marathi: document.getElementById('editMotherMarathi').value,
@@ -1366,7 +1381,8 @@
             if (targetRow) {
                 const cells = targetRow.querySelectorAll('td');
                 cells[1].textContent = formData.roll_no;                    // Roll No (2nd column)
-                cells[2].textContent = formData.english_name || formData.marathi_name; // Name (3rd column)  
+                cells[2].textContent = document.getElementById('editEnglishName').value ||
+                    document.getElementById('editMarathiName').value;
                 cells[3].textContent = formData.class;                      // Class (4th column)
                 cells[4].textContent = formData.division;                   // Division (5th column)
                 if (cells[6]) cells[6].textContent = formData.mobile;       // Mobile (7th column)

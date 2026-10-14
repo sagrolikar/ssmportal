@@ -2564,12 +2564,20 @@ def _report_disp_name(st, pos, dept=None):
     """Students page display name — MUST be identical on the page and in
     _display_index_to_storage_index. JBS: मराठी नाव आधी (इंग्रजी नाव भरले तरी
     यादीत मराठीच दिसते) + 'कु.' काढलेले; इतर विभाग: english -> marathi."""
+    from student_name_utils import surname_first_student_name
     eng = str(st.get('english_name') or '').strip()
     mar = str(st.get('marathi_name') or '').strip()
     generic = str(st.get('name') or st.get('student_name') or '').strip()
     if dept == 'JBS':
-        return _strip_ku_jbs(mar or eng or generic) or f'विद्यार्थी {pos}'
-    return eng or mar or generic or f'विद्यार्थी {pos}'
+        chosen = dict(st)
+        field = 'marathi_name' if mar else 'english_name' if eng else 'name'
+        chosen[field] = _strip_ku_jbs(mar or eng or generic)
+        display = surname_first_student_name(chosen, field)
+    else:
+        display = surname_first_student_name(st)
+    # Callers historically convert this base to surname-first. Supply a
+    # normalized base so that conversion happens exactly once.
+    return _first_name_first(display) if display else f'विद्यार्थी {pos}'
 
 
 def _student_is_hostel(st):
@@ -2640,6 +2648,7 @@ def _canonical_report_roster(students, dept):
     Stored roll_no is preserved for marks lookup; display_roll is the sequential
     हजेरी क्रमांक shown to users.  SCSHS सैनिकी students alone go last.
     """
+    from student_name_utils import surname_first_student_name
     rows = []
     for storage_index, s in enumerate(students or []):
         if isinstance(s, dict):
@@ -2669,6 +2678,15 @@ def _canonical_report_roster(students, dept):
         base = _report_disp_name(s, pos, dept)
         s['_report_name'] = _surname_first(base)
         s['_report_sort_name'] = base
+        display_source = s
+        if dept == 'JBS':
+            display_source = dict(s)
+            for field in ('english_name', 'marathi_name'):
+                display_source[field] = _strip_ku_jbs(s.get(field))
+        s['_english_display_name'] = surname_first_student_name(
+            display_source, 'english_name')
+        s['_marathi_display_name'] = surname_first_student_name(
+            display_source, 'marathi_name')
     indexed.sort(key=lambda pair: (
         _student_report_sort_key(pair[1]['_report_sort_name'], pair[1], dept),
         pair[0]))
@@ -16510,6 +16528,7 @@ def download_students_excel():
                         uploaded_students = json.load(f)
                     print(f"DEBUG: Excel download using latest_upload fallback: {len(uploaded_students)} students")
         
+        uploaded_students = _canonical_report_roster(uploaded_students, current_dept)
         students_data = []
         
         if uploaded_students:
@@ -16537,8 +16556,8 @@ def download_students_excel():
                     'Student ID / विद्यार्थी आयडी': str(student.get('student_id', '')),
                     # Sheet convention: student names are shown surname-first
                     # (bulk upload converts them back to canonical order)
-                    'Marathi Name / मराठी नाव': _surname_first(str(student.get('marathi_name', ''))),
-                    'English Name / इंग्रजी नाव': _surname_first(str(student.get('english_name', ''))),
+                    'Marathi Name / मराठी नाव': student.get('_marathi_display_name', ''),
+                    'English Name / इंग्रजी नाव': student.get('_english_display_name', ''),
                     'Father Name (Marathi) / वडील नाव (मराठी)': str(student.get('father_name_marathi', '')),
                     'Father Name (English) / वडील नाव (इंग्रजी)': str(student.get('father_name_english', '')),
                     'Mother Name (Marathi) / आई नाव (मराठी)': str(student.get('mother_name_marathi', '')),
@@ -16857,7 +16876,8 @@ def bulk_update_students_excel():
                     # Skip if unchanged from current stored value (either form)
                     # so a plain download->upload round-trip never mutates names.
                     cur = str(st.get(field, '') or '').strip()
-                    if sval == cur or sval == _surname_first(cur):
+                    from student_name_utils import surname_first_student_name
+                    if sval == cur or sval == surname_first_student_name(st, field):
                         continue
                     sval = _first_name_first(sval)
                 if str(st.get(field, '')) != sval:

@@ -35,15 +35,18 @@ including explicitly unentered rows, and never split a combined mark into
 fabricated component scores. Verify years separately, not against another
 year's preview snapshot.
 
-Rank tables use first-name-first names, without changing the shared roster's
-surname-first sorting. Historical uploads include both stored name orders.
+All student screens, edit forms, rank tables, reports, printouts and Excel
+exports use surname → student given name → father name. Historical uploads
+include different stored name orders; a universal last-word rotation is unsafe.
 
-**Why:** Rotating an already surname-first source name again put the father's
-name first in the ranking table.
+**Why:** The user explicitly corrected the required order to surname-first
+everywhere. Rotating already surname-first historical source names put the
+father first, affecting student lists as well as past-year results.
 
 **How to apply:** Use the original source name and corroborating father-name
-metadata for legacy order conversion; do not blindly rotate all names or
-rewrite saved student records.
+metadata to derive display order, without rewriting saved records or marks.
+Opening/saving an unrelated edit and an unchanged Excel round-trip must preserve
+the original stored name. Display ordering must not change stored roll identity.
 
 Rank columns represent the top three distinct score levels: ties share a
 rank, and the next score receives the next consecutive rank (1, 2, 2, 3).
