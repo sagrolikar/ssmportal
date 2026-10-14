@@ -115,6 +115,83 @@ class DepartmentReportRouteTests(unittest.TestCase):
             '/school-reports/department-summary-preview?exam=ghatak_1&group=school',
             base_url='https://report-test.invalid')
 
+    def test_every_education_department_supports_all_six_exam_reports(self):
+        from student_name_utils import surname_first_student_name
+        self.model_globals['_canonical_report_roster'] = lambda rows, dept: [
+            dict(row, _storage_index=i,
+                 _report_name=surname_first_student_name(row),
+                 display_roll=i + 1)
+            for i, row in enumerate(rows)]
+        expected_names = {
+            surname_first_student_name(row)
+            for row in json.loads(self.original.student_json_data)}
+        for dept in ('SCSHS', 'JBS', 'MES', 'TCS', 'SCSSV', 'BBA', 'IZEST'):
+            self.original.department = dept
+            self.other.department = dept
+            for row in self.marks:
+                row.department = dept
+            for row in self.model_globals['Subject'].query.rows:
+                row.department = dept
+            self.model_globals['TeacherLogin'].query = ReadOnlyQuery([
+                SimpleNamespace(
+                    department=dept, is_active=True,
+                    username=self.original.teacher_username,
+                    class_assigned=self.original.class_name)])
+            with self.client.session_transaction(
+                    base_url='https://report-test.invalid') as sess:
+                sess['logged_in_department'] = dept
+                sess['user_department'] = dept
+            for exam in ('ghatak_1', 'ghatak_2', 'ghatak_3', 'ghatak_4',
+                         'first', 'second'):
+                with self.subTest(department=dept, exam=exam):
+                    if exam.startswith('ghatak_'):
+                        for row in self.marks:
+                            row.test_no = f'चाचणी {exam[-1]}'
+                    response = self.client.get(
+                        '/school-reports/department-summary-preview?exam=' + exam,
+                        base_url='https://report-test.invalid')
+                    self.assertEqual(response.status_code, 200)
+                    context = self.captured[-1]
+                    self.assertEqual(context['department_code'], dept)
+                    self.assertEqual(context['totals']['students'], 53)
+                    self.assertFalse(context['roster_issues'])
+                    self.assertIn('मुख्याध्यापक', response.get_data(as_text=True))
+                    self.assertIn('उपमुख्याध्यापक', response.get_data(as_text=True))
+                    self.assertIn('window.print()', response.get_data(as_text=True))
+                    for row in context['rank_summary']:
+                        for student in row.get('rank1_students', []):
+                            self.assertIn(student['name'], expected_names)
+            self.assertEqual(self.source_before, (
+                self.original.student_json_data, self.other.student_json_data))
+
+    def test_report_card_is_in_administration_for_all_education_departments(self):
+        import re
+        from jinja2 import Environment
+        source = (ROOT / 'templates/simple_org_dashboard.html').read_text()
+        heading = source.index('शैक्षणिक घोषवारा रिपोर्ट')
+        self.assertEqual(source.count('शैक्षणिक घोषवारा रिपोर्ट'), 1)
+        self.assertGreater(heading, source.index('id="admin"'))
+        start = source.rfind('{% if', 0, heading)
+        depth = 0
+        end = None
+        for match in re.finditer(
+                r'\{%\s*(if|endif)\b.*?%\}', source[start:], re.S):
+            depth += 1 if match.group(1) == 'if' else -1
+            if depth == 0:
+                end = start + match.end()
+                break
+        self.assertIsNotNone(end)
+        template = Environment().from_string(source[start:end])
+        for code in ('SCSHS', 'JBS', 'MES', 'TCS', 'SCSSV', 'BBA', 'IZEST'):
+            with self.subTest(department=code):
+                card = template.render(department=SimpleNamespace(code=code))
+                self.assertIn('शैक्षणिक घोषवारा रिपोर्ट', card)
+                self.assertIn('id="adminDepartmentSummaryExam"', card)
+                self.assertIn('openDepartmentSummaryPreview(', card)
+                self.assertEqual(card.count('<option value='), 9 if code == 'SCSHS' else 6)
+        self.assertNotIn('शैक्षणिक घोषवारा रिपोर्ट', template.render(
+            department=SimpleNamespace(code='UTKASH')))
+
     def test_teacher_reassignment_does_not_block_saved_8th_a_report(self):
         response = self.get_report()
         self.assertEqual(response.status_code, 200)

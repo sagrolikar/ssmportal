@@ -20,6 +20,19 @@ Administration, not the teacher-facing Education tab. Every printed page,
 including continuation pages, needs मुख्याध्यापक and उपमुख्याध्यापक
 signature spaces.
 
+When verifying घोषवारा availability across departments, a successful response
+does not establish that every class was included. Check class coverage and
+unresolved roster warnings separately for each academic year and exam.
+
+**Why:** A cross-department audit found reports that opened successfully while
+conflicting active teacher rosters prevented some classes from being included.
+Zero or missing report data must not be mistaken for deleted student records.
+
+**How to apply:** Audit source data read-only, distinguish missing exam entries
+from missing rosters and ambiguous ownership, and report these limitations.
+Never choose an arbitrary teacher's list or rewrite data merely to clear a
+report warning.
+
 Keep the space above the signature lines within the user's two-inch maximum;
 do not pin them to the bottom with a large automatic gap. Use the freed space
 for more subject rows without shrinking the font or losing detail.
