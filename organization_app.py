@@ -13306,7 +13306,8 @@ def department_summary_preview():
     import json
     from report_summary_utils import (
         choose_roster, subject_attempt, overall_attempt,
-        top_three_complete_students, report_calculation_hash)
+        top_three_complete_students, paginate_division_subject_rows,
+        report_calculation_hash)
     roster_records = StudentData.query.filter_by(
         department=dept, is_active=True).order_by(
             StudentData.standard, StudentData.division).all()
@@ -13570,8 +13571,10 @@ def department_summary_preview():
     preview_snapshot_warning = None
     # Local aggregate-only fixture: never read on published hostnames.
     preview_host = request.host.split(':', 1)[0].lower()
-    if (preview_host.endswith('.replit.dev') or
-            preview_host in {'localhost', '127.0.0.1'}) and not (
+    development_preview = (
+        preview_host.endswith('.replit.dev') or
+        preview_host in {'localhost', '127.0.0.1'})
+    if development_preview and not (
                 totals['present'] or totals['absent']):
         from pathlib import Path
         snapshot_path = Path(app.root_path) / '.local/dev-data/school_report_snapshot.json'
@@ -13594,6 +13597,12 @@ def department_summary_preview():
                         preview_snapshot_warning = 'गणना बदलली आहे; अनामिक preview snapshot पुन्हा तयार करणे आवश्यक आहे.'
             except (KeyError, TypeError, ValueError, OSError):
                 abort(500, description='अनामिक preview snapshot वाचता आला नाही.')
+    division_subject_pages = (
+        [[]] if (preview_snapshot_at or preview_snapshot_warning) else
+        paginate_division_subject_rows(division_subject_summary))
+    if development_preview:
+        rank_summary = []
+    total_report_pages = 3 + len(division_subject_pages)
     department_record = Department.query.filter_by(code=dept).first()
     school_branding = {
         'SCSHS': (
@@ -13617,11 +13626,14 @@ def department_summary_preview():
         summary=summary, totals=totals, subject_summary=subject_summary,
         rank_summary=rank_summary,
         division_subject_summary=division_subject_summary,
+        division_subject_pages=division_subject_pages,
+        total_report_pages=total_report_pages,
         chart_max=chart_max, generated_at=datetime.now(),
         preview_snapshot_at=preview_snapshot_at,
         preview_snapshot_warning=preview_snapshot_warning,
         report_group=report_group,
-        report_group_title=group_titles[report_group]))
+        report_group_title=group_titles[report_group],
+        development_preview=development_preview))
     response.headers['Cache-Control'] = 'no-store, private, max-age=0'
     response.headers['Pragma'] = 'no-cache'
     return response

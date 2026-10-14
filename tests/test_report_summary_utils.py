@@ -6,7 +6,7 @@ from types import SimpleNamespace
 from jinja2 import Environment, FileSystemLoader
 from report_summary_utils import (
     choose_roster, subject_attempt, overall_attempt,
-    top_three_complete_students,
+    top_three_complete_students, paginate_division_subject_rows,
 )
 
 
@@ -67,6 +67,15 @@ class AttemptTests(unittest.TestCase):
         self.assertEqual(overall_attempt(attempts[1:]), 'absent')
         self.assertEqual(overall_attempt([]), 'unentered')
 
+    def test_division_subject_pagination_keeps_every_row_without_blank_tail_pages(self):
+        rows = [{'row': index} for index in range(74)]
+        pages = paginate_division_subject_rows(rows, rows_per_page=36)
+        self.assertEqual([len(page) for page in pages], [36, 36, 2])
+        self.assertEqual([row for page in pages for row in page], rows)
+        self.assertEqual(paginate_division_subject_rows([], rows_per_page=36), [[]])
+        with self.assertRaises(ValueError):
+            paginate_division_subject_rows(rows, rows_per_page=0)
+
     def test_rank_table_uses_complete_subjects_and_keeps_ties(self):
         roster_rows = [
             {'roll_no': str(index), '_storage_index': index, '_report_name': name}
@@ -106,7 +115,8 @@ class AttemptTests(unittest.TestCase):
             'rank3_names': 'क',
         }
         division_subject = dict(
-            class_name='7th D', subject='भूगोल', max_marks=20, students=55,
+            class_name='7th D', standard='7th', division='D',
+            subject='भूगोल', max_marks=20, students=55,
             present=30, absent=2, unentered=23, passed=28, failed=2,
             percentage=93.33,
         )
@@ -118,14 +128,73 @@ class AttemptTests(unittest.TestCase):
             summary=[row], subject_summary=[subject], totals=total,
             generated_at=datetime.now(), rank_summary=[rank_group],
             division_subject_summary=[division_subject],
-            preview_snapshot_at=None)
-        self.assertEqual(html.count('<section class="page'), 3)
+            division_subject_pages=[[division_subject]],
+            total_report_pages=4,
+            preview_snapshot_at=None, development_preview=False)
+        self.assertEqual(html.count('<section class="page'), 4)
         self.assertIn('पान ३ — वर्ग व विभागनिहाय प्रथम तीन क्रमांक', html)
         self.assertIn('<td class="rank-name">अ</td>', html)
+        self.assertIn('पान ४ — वर्ग-विभागनिहाय विषयवार तक्ता', html)
+        self.assertIn('<th style="width:9%">गुण नोंद बाकी</th>', html)
+        self.assertIn('<th>भूगोल</th>', html)
         self.assertIn('मुख्याध्यापक', html)
         self.assertIn('उपमुख्याध्यापक', html)
         self.assertIn('गुण नोंद नाही', html)
         self.assertIn('<td>55</td><td>—</td><td>—</td><td>55</td>', html)
+
+    def test_division_subject_details_continue_with_repeated_headers(self):
+        first = dict(
+            standard='5th', division='A', subject='मराठी', max_marks=20,
+            students=40, present=39, absent=1, unentered=0,
+            passed=38, failed=1, percentage=97.44,
+        )
+        second = dict(first, standard='5th', division='B', subject='गणित')
+        template = Environment(loader=FileSystemLoader('templates')).get_template(
+            'department_summary_preview.html')
+        html = template.render(
+            exam_title='घटक चाचणी 1', school_title='शाळा', school_address='',
+            report_group_title='SCSHS', academic_year='2026-27',
+            summary=[], subject_summary=[], totals=dict(
+                students=0, present=0, absent=0, unentered=0,
+                passed=0, failed=0, percentage=0),
+            generated_at=datetime.now(), rank_summary=[],
+            division_subject_pages=[[first], [second]], total_report_pages=5,
+            preview_snapshot_at=None, development_preview=False)
+        self.assertEqual(html.count('<section class="page'), 5)
+        self.assertIn('विषयवार तक्ता — पुढील भाग 2', html)
+        self.assertEqual(html.count('विषयवार विभागनिहाय तपशील'), 2)
+        self.assertIn('पान 5 / 5', html)
+        self.assertIn('मराठी', html)
+        self.assertIn('गणित', html)
+
+    def test_development_preview_never_displays_names_or_stale_detail_rows(self):
+        private_rank = {
+            'standard': '5th', 'division': 'A',
+            'rank1_names': 'PRIVATE STUDENT NAME',
+            'rank2_names': '', 'rank3_names': '',
+        }
+        detail_row = dict(
+            standard='5th', division='A', subject='PRIVATE SUBJECT',
+            max_marks=20, students=40, present=40, absent=0,
+            unentered=0, passed=39, failed=1, percentage=97.5,
+        )
+        template = Environment(loader=FileSystemLoader('templates')).get_template(
+            'department_summary_preview.html')
+        html = template.render(
+            exam_title='घटक चाचणी 1', school_title='शाळा', school_address='',
+            report_group_title='SCSHS', academic_year='2026-27',
+            summary=[], subject_summary=[], totals=dict(
+                students=0, present=0, absent=0, unentered=0,
+                passed=0, failed=0, percentage=0),
+            generated_at=datetime.now(), rank_summary=[private_rank],
+            division_subject_pages=[[detail_row]], total_report_pages=4,
+            preview_snapshot_at=None,
+            preview_snapshot_warning='गणना बदलली आहे.',
+            development_preview=True)
+        self.assertNotIn('PRIVATE STUDENT NAME', html)
+        self.assertNotIn('PRIVATE SUBJECT', html)
+        self.assertIn('Development previewमध्ये विद्यार्थी नावे दाखवली जात नाहीत', html)
+        self.assertIn('ताजा वर्ग-विभागनिहाय विषय snapshot उपलब्ध नाही', html)
 
 
 if __name__ == '__main__':

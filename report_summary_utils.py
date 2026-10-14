@@ -125,3 +125,14 @@ def top_three_complete_students(
         })
         previous_score = candidate['score']
     return ranked
+
+
+def paginate_division_subject_rows(rows, rows_per_page=36):
+    """Split the division-wise subject table into printable A4-sized chunks."""
+    if rows_per_page < 1:
+        raise ValueError('rows_per_page must be positive')
+    rows = list(rows or [])
+    return [
+        rows[offset:offset + rows_per_page]
+        for offset in range(0, len(rows), rows_per_page)
+    ] or [[]]
