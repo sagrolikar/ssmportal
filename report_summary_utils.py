@@ -2,7 +2,28 @@
 import json
 import hashlib
 import inspect
+import re
 from pathlib import Path
+
+
+def normalize_report_vocational_subject(raw_name):
+    """Report-only aliases: MSFC(Vn) and Vn share the same subject identity."""
+    compact = re.sub(r"[\s_-]+", "", str(raw_name or "").casefold())
+    match = re.fullmatch(r"(?:msfc)?\(?v([123])\)?", compact)
+    if not match:
+        return None
+    number = match.group(1)
+    return f"v{number}", f"V{number}"
+
+
+def report_subject_sort_key(subject):
+    """Requested print order; unlisted subjects follow without being omitted."""
+    order = (
+        "मराठी", "इंग्रजी", "गणित", "विज्ञान", "इतिहास", "भूगोल",
+        "हिंदी", "संस्कृत", "V1", "V3", "V2",
+    )
+    return (order.index(subject) if subject in order else len(order),
+            str(subject).casefold())
 
 
 def report_calculation_hash(report_function):
@@ -176,7 +197,7 @@ def top_three_complete_students(
     return ranked
 
 
-def paginate_division_subject_rows(rows, rows_per_page=36):
+def paginate_division_subject_rows(rows, rows_per_page=50):
     """Split the division-wise subject table into printable A4-sized chunks."""
     if rows_per_page < 1:
         raise ValueError('rows_per_page must be positive')

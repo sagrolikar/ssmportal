@@ -110,6 +110,10 @@ class AttemptTests(unittest.TestCase):
         self.assertEqual([len(page) for page in pages], [36, 36, 2])
         self.assertEqual([row for page in pages for row in page], rows)
         self.assertEqual(paginate_division_subject_rows([], rows_per_page=36), [[]])
+        full_details = [{'row': index} for index in range(168)]
+        compact_pages = paginate_division_subject_rows(full_details)
+        self.assertEqual([len(page) for page in compact_pages], [50, 50, 50, 18])
+        self.assertEqual([row for page in compact_pages for row in page], full_details)
         with self.assertRaises(ValueError):
             paginate_division_subject_rows(rows, rows_per_page=0)
 

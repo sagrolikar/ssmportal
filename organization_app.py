@@ -13270,9 +13270,9 @@ def department_summary_preview():
         'political sci': ('political_science', 'राज्यशास्त्र'),
         'राज्यशास्त्र': ('political_science', 'राज्यशास्त्र'),
         'राज्य शास्त्र': ('political_science', 'राज्यशास्त्र'),
-        'history/geography': ('history', 'HISTORY'),
-        'history / geography': ('history', 'HISTORY'),
-        'history geography': ('history', 'HISTORY'),
+        'history/geography': ('history', 'इतिहास'),
+        'history / geography': ('history', 'इतिहास'),
+        'history geography': ('history', 'इतिहास'),
         'sanskrit': ('sanskrit', 'संस्कृत'),
         'sanskrut': ('sanskrit', 'संस्कृत'),
         'संस्कृत': ('sanskrit', 'संस्कृत'),
@@ -13292,7 +13292,8 @@ def department_summary_preview():
         display = unicodedata.normalize('NFKC', str(raw_name or '')).strip()
         folded = ' '.join(display.casefold().split())
         folded = folded.replace('/ ', '/').replace(' /', '/')
-        return subject_aliases.get(folded, (folded, display))
+        return (normalize_report_vocational_subject(display) or
+                subject_aliases.get(folded, (folded, display)))
 
     college_only_subject_keys = {
         'political_science', 'history_political_science', 'sociology'}
@@ -13307,7 +13308,8 @@ def department_summary_preview():
     from report_summary_utils import (
         choose_report_roster, subject_attempt, overall_attempt,
         top_three_complete_students, paginate_division_subject_rows,
-        report_calculation_hash)
+        report_calculation_hash, normalize_report_vocational_subject,
+        report_subject_sort_key)
     roster_records = StudentData.query.filter_by(
         department=dept, is_active=True).order_by(
             StudentData.standard, StudentData.division).all()
@@ -13562,7 +13564,7 @@ def department_summary_preview():
     division_subject_summary.sort(key=lambda r: (
         int(''.join(c for c in r['standard'] if c.isdigit()) or 0),
         r['division'].casefold(),
-        r['subject'].casefold()))
+        report_subject_sort_key(r['subject'])))
     subject_summary = []
     for subject_key, row in sorted(subject_totals.items()):
         row = dict(row)
@@ -13570,6 +13572,7 @@ def department_summary_preview():
             round(row['passed'] * 100 / row['present'], 2)
             if row['present'] else 0)
         subject_summary.append(row)
+    subject_summary.sort(key=lambda r: report_subject_sort_key(r['subject']))
     chart_max = max((row['percentage'] for row in summary), default=0)
     totals['percentage'] = round(
         totals['passed'] * 100 / totals['present'], 2) if totals['present'] else 0

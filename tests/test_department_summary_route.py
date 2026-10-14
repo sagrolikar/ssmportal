@@ -95,6 +95,7 @@ class DepartmentReportRouteTests(unittest.TestCase):
             function.decorator_list = []
         exec(compile(ast.Module(body=functions, type_ignores=[]),
                      str(ROOT / 'organization_app.py'), 'exec'), globals_)
+        self.model_globals = globals_
         self.app.add_url_rule(
             '/school-reports/department-summary-preview',
             view_func=globals_['department_summary_preview'])
@@ -141,6 +142,63 @@ class DepartmentReportRouteTests(unittest.TestCase):
         self.assertEqual(self.captured[-1]['totals']['students'], 0)
         self.assertEqual(self.source_before, (
             self.original.student_json_data, self.other.student_json_data))
+
+    def test_subject_order_and_msfc_aliases_count_each_student_once(self):
+        names = [
+            'English', 'Maths', 'SCI', 'HISTORY/GEOGRAPHY', 'GEOGRAPHY',
+            'Hindi', 'SANSKRIT', 'MSFC(v1)', 'V1', 'MSFC(v2)', 'V2',
+            'MSFC(v3)', 'V3',
+        ]
+        self.model_globals['Subject'].query.rows.extend([
+            SimpleNamespace(
+                standard='8th', division='A', department='SCSHS',
+                is_active=True, name=name, max_marks=20)
+            for name in names
+        ])
+        self.marks.extend([
+            SimpleNamespace(**dict(vars(self.marks[0]), subject=name, marks=10))
+            for name in names
+        ])
+        response = self.get_report()
+        self.assertEqual(response.status_code, 200)
+        context = self.captured[-1]
+        expected = [
+            'मराठी', 'इंग्रजी', 'गणित', 'विज्ञान', 'इतिहास', 'भूगोल',
+            'हिंदी', 'संस्कृत', 'V1', 'V3', 'V2',
+        ]
+        self.assertEqual([r['subject'] for r in context['subject_summary']], expected)
+        self.assertEqual([r['subject'] for r in context['division_subject_summary']], expected)
+        for rows in (context['subject_summary'], context['division_subject_summary']):
+            for row in rows:
+                self.assertEqual(row['students'],
+                                 row['present'] + row['absent'] + row['unentered'])
+                self.assertEqual(row['present'], row['passed'] + row['failed'])
+            for row in rows:
+                if row['subject'] in ('V1', 'V2', 'V3'):
+                    self.assertEqual(row['present'], 1)
+                    self.assertEqual(row['passed'], 1)
+        self.assertEqual(context['totals']['students'], 53)
+        self.assertEqual(self.source_before, (
+            self.original.student_json_data, self.other.student_json_data))
+
+    def test_signatures_on_every_page_and_report_card_only_in_administration(self):
+        response = self.get_report()
+        html = response.get_data(as_text=True)
+        page_count = self.captured[-1]['total_report_pages']
+        self.assertEqual(html.count('<div class="signature">मुख्याध्यापक</div>'),
+                         page_count)
+        self.assertEqual(html.count('<div class="signature">उपमुख्याध्यापक</div>'),
+                         page_count)
+        self.assertIn('.page-footer { margin-top: 12mm;', html)
+        self.assertNotIn('.page-footer { margin-top: auto;', html)
+        dashboard = (ROOT / 'templates/simple_org_dashboard.html').read_text()
+        self.assertEqual(dashboard.count('शैक्षणिक घोषवारा रिपोर्ट'), 1)
+        self.assertNotIn('educationDepartmentSummaryExam', dashboard)
+        self.assertNotIn('educationDepartmentSummaryGroup', dashboard)
+        self.assertGreater(dashboard.index('शैक्षणिक घोषवारा रिपोर्ट'),
+                           dashboard.index('id="admin" role="tabpanel"'))
+        self.assertIn('function openDepartmentSummaryPreview(', dashboard)
+        self.assertIn("openDepartmentSummaryPreview('adminDepartmentSummaryExam'", dashboard)
 
 
 if __name__ == '__main__':

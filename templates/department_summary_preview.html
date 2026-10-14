@@ -29,9 +29,10 @@
     .highlight-low { background: #fff0ef; border-color: #e8b6b2; }
     .highlight-high { background: #edf8ef; border-color: #b8d9be; }
     .highlight strong { display: block; margin-bottom: 1mm; }
-    .page-footer { margin-top: auto; padding-top: 7mm; }
+    .page-footer { margin-top: 12mm; padding-top: 2mm; flex-shrink: 0; }
     .signatures { display: flex; justify-content: space-between; gap: 20mm; padding: 0 8mm; }
-    .signature { width: 60mm; padding-top: 15mm; border-top: 1px solid #333; text-align: center; font-size: 12px; }
+    .signature { position: relative; width: 60mm; height: 11mm; padding: 6mm 0 0; text-align: center; font-size: 10px; }
+    .signature::before { position: absolute; top: 4mm; left: 0; right: 0; border-top: 1px solid #333; content: ""; }
     .credit { margin: 8mm 0 0; border-top: 1px solid #bbb; padding-top: 2mm; text-align: center; color: #555; font-size: 7px; letter-spacing: .15px; }
     .chart { height: 56mm; display: flex; align-items: flex-end; gap: 2mm; padding: 3mm 1mm 0; border-bottom: 1px solid #34495e; border-left: 1px solid #34495e; }
     .chart-col { flex: 1 1 0; min-width: 0; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; }
@@ -175,6 +176,12 @@
   </style>
 </head>
 <body>
+  {% macro signatures() -%}
+  <div class="signatures">
+    <div class="signature">मुख्याध्यापक</div>
+    <div class="signature">उपमुख्याध्यापक</div>
+  </div>
+  {%- endmacro %}
   <div class="toolbar">
     <a class="back" href="javascript:history.back()">← मागे</a>
     <button type="button" onclick="window.print()">🖨 Print</button>
@@ -225,7 +232,7 @@
     {% else %}
     <p class="note">या विभागात {{ academic_year }} साठी विद्यार्थी यादी उपलब्ध नाही.</p>
     {% endif %}
-    <footer class="page-footer"><p class="note">तयार केले: {{ generated_at.strftime('%d-%m-%Y %H:%M') }}</p></footer>
+    <footer class="page-footer"><p class="note">तयार केले: {{ generated_at.strftime('%d-%m-%Y %H:%M') }}</p>{{ signatures() }}</footer>
   </section>
 
   <section class="page page2-combined">
@@ -310,10 +317,7 @@
     </div>
     <footer class="page-footer">
       <p class="note">तयार केले: {{ generated_at.strftime('%d-%m-%Y %H:%M') }}</p>
-      <div class="signatures">
-        <div class="signature">मुख्याध्यापक</div>
-        <div class="signature">उपमुख्याध्यापक</div>
-      </div>
+      {{ signatures() }}
       <p class="credit">@ssmportal developed by - shitalkumar joshi cvr lab ssm</p>
     </footer>
   </section>
@@ -351,7 +355,7 @@
     {% else %}
     <p class="no-individual-preview">या अहवाल गटासाठी नोंद असलेल्या सर्व विषयांची पूर्ण गुण-नोंद असलेले विद्यार्थी उपलब्ध नाहीत; त्यामुळे क्रमवारी तयार करता आली नाही.</p>
     {% endif %}
-    <footer class="page-footer"><p class="note">तयार केले: {{ generated_at.strftime('%d-%m-%Y %H:%M') }}</p><p class="page-number">पान ३ / {{ total_report_pages|default(4) }}</p></footer>
+    <footer class="page-footer"><p class="note">तयार केले: {{ generated_at.strftime('%d-%m-%Y %H:%M') }}</p>{{ signatures() }}<p class="page-number">पान ३ / {{ total_report_pages|default(4) }}</p></footer>
   </section>
 
   {% set subject_pages = division_subject_pages|default([[]], true) %}
@@ -404,6 +408,7 @@
     <p class="no-individual-preview">या अहवाल गटासाठी निवडलेल्या परीक्षेच्या वर्ग-विभागनिहाय विषय नोंदी उपलब्ध नाहीत.</p>
     {% endif %}
     <footer class="page-footer">
+      {{ signatures() }}
       <p class="page-number">पान {{ 3 + loop.index }} / {{ report_page_count }}</p>
     </footer>
   </section>
