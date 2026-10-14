@@ -21,6 +21,22 @@ from flask import session, template_rendered
 import organization_app as module
 from report_summary_utils import report_calculation_hash
 
+COUNTS = {'students', 'present', 'absent', 'unentered', 'passed', 'failed', 'percentage'}
+
+
+def aggregate_rows(rows, identity_fields):
+    """Only explicit aggregate fields may be persisted; no student identities."""
+    allowed = COUNTS | set(identity_fields)
+    result = []
+    for row in rows:
+        if set(row) - allowed:
+            raise RuntimeError('Unexpected snapshot fields; capture not saved')
+        item = {key: row[key] for key in allowed if key in row}
+        if any(not isinstance(item[key], (int, float)) for key in COUNTS if key in item):
+            raise RuntimeError('Invalid aggregate value; capture not saved')
+        result.append(item)
+    return result
+
 
 class ReadOnlyModel:
     def __init__(self, model, database_session, year):
@@ -70,9 +86,12 @@ def main():
                 with template_rendered.connected_to(collect, module.app):
                     report()
                 context = captured[-1]
+            if context.get('roster_issues'):
+                raise RuntimeError('Unresolved source classes; incomplete snapshot not saved')
             # Only aggregate rows leave memory. No roster, roll, name, or mark
             # identity is written into the snapshot.
-            for row in context['summary'] + context['subject_summary'] + [context['totals']]:
+            for row in (context['summary'] + context['subject_summary'] +
+                        context['division_subject_summary'] + [context['totals']]):
                 if (row['students'] != row['present'] + row['absent'] + row['unentered']
                         or row['present'] != row['passed'] + row['failed']):
                     raise RuntimeError('Report reconciliation failed; snapshot not saved')
@@ -81,9 +100,13 @@ def main():
                 'exam': args.exam, 'group': 'school',
                 'captured_at': datetime.now(timezone(timedelta(hours=5, minutes=30))).isoformat(timespec='minutes'),
                 'calculation_hash': report_calculation_hash(module.department_summary_preview),
-                'summary': context['summary'],
-                'subject_summary': context['subject_summary'],
-                'totals': context['totals'],
+                'summary': aggregate_rows(context['summary'], {'class_name'}),
+                'subject_summary': aggregate_rows(
+                    context['subject_summary'], {'subject', 'max_marks'}),
+                'division_subject_summary': aggregate_rows(
+                    context['division_subject_summary'],
+                    {'class_name', 'standard', 'division', 'subject', 'max_marks'}),
+                'totals': aggregate_rows([context['totals']], set())[0],
             }
             path = Path(module.app.root_path) / '.local/dev-data/school_report_snapshot.json'
             path.parent.mkdir(parents=True, exist_ok=True)

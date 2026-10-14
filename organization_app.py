@@ -13237,18 +13237,6 @@ def department_summary_preview():
     if report_group not in allowed_report_groups:
         abort(400)
 
-    def roster_conflict_response(message):
-        response = app.make_response(render_template(
-            'department_summary_conflict.html',
-            detail=message,
-            exam_title=exam_title,
-            academic_year=cur_report_year(),
-        ))
-        response.status_code = 409
-        response.headers['Cache-Control'] = 'no-store, private, max-age=0'
-        response.headers['Pragma'] = 'no-cache'
-        return response
-
     def class_report_group(standard, division):
         identity = f'{standard or ""} {division or ""}'.upper().replace('-', '_')
         grade = int(''.join(c for c in str(standard or '') if c.isdigit()) or 0)
@@ -13317,7 +13305,7 @@ def department_summary_preview():
 
     import json
     from report_summary_utils import (
-        choose_roster, subject_attempt, overall_attempt,
+        choose_report_roster, subject_attempt, overall_attempt,
         top_three_complete_students, paginate_division_subject_rows,
         report_calculation_hash)
     roster_records = StudentData.query.filter_by(
@@ -13337,24 +13325,6 @@ def department_summary_preview():
     for record in roster_records:
         key = (record.standard, record.division)
         roster_candidates.setdefault(key, []).append(record)
-    classes = {}
-    for key, candidates in roster_candidates.items():
-        try:
-            record = choose_roster(candidates, assignments)
-        except (TypeError, ValueError) as error:
-            return roster_conflict_response(f'{key[0]} {key[1]}: {error}')
-        try:
-            roster = _canonical_report_roster(
-                json.loads(record.student_json_data or '[]'), dept)
-        except (TypeError, ValueError):
-            return roster_conflict_response(
-                f'{key[0]} {key[1]}: विद्यार्थी यादी वाचता आली नाही.')
-        # Use the same current teacher-owned roster as student management.
-        classes[key] = {
-            'standard': record.standard, 'division': record.division,
-            'students': roster, 'marks': {}, 'mark_rows': [],
-        }
-
     if exam_type == 'ghatak':
         mark_rows = GhatakMarks.query.filter_by(
             department=dept, test_no=f'चाचणी {exam_key[-1]}').all()
@@ -13371,12 +13341,35 @@ def department_summary_preview():
         mark_rows = primary_rows + akarik_rows
     else:
         mark_rows = []
-
+    marks_by_class = {}
     for row in mark_rows:
-        group = classes.get((row.standard, row.division))
-        if not group:
+        marks_by_class.setdefault((row.standard, row.division), []).append(row)
+    classes = {}
+    roster_issues = []
+    for key, candidates in roster_candidates.items():
+        try:
+            record = choose_report_roster(
+                candidates, assignments, marks_by_class.get(key, []),
+                _student_name_identity_key)
+        except (TypeError, ValueError) as error:
+            roster_issues.append({
+                'class_name': f'{key[0]} {key[1]}', 'reason': str(error)})
             continue
-        group['mark_rows'].append(row)
+        try:
+            roster = _canonical_report_roster(
+                json.loads(record.student_json_data or '[]'), dept)
+        except (TypeError, ValueError):
+            roster_issues.append({
+                'class_name': f'{key[0]} {key[1]}',
+                'reason': 'विद्यार्थी यादी वाचता आली नाही.'})
+            continue
+        # Prefer the current teacher roster; historical admin reports may use
+        # the uniquely marks-matched saved roster without changing its owner.
+        classes[key] = {
+            'standard': record.standard, 'division': record.division,
+            'students': roster, 'marks': {},
+            'mark_rows': marks_by_class.get(key, []),
+        }
 
     for group in classes.values():
         resolved_rows, resolved_info = _resolve_marks_entries_to_roster(
@@ -13582,6 +13575,7 @@ def department_summary_preview():
         totals['passed'] * 100 / totals['present'], 2) if totals['present'] else 0
     preview_snapshot_at = None
     preview_snapshot_warning = None
+    division_subject_snapshot_available = False
     # Local aggregate-only fixture: never read on published hostnames.
     preview_host = request.host.split(':', 1)[0].lower()
     development_preview = (
@@ -13606,12 +13600,18 @@ def department_summary_preview():
                         subject_summary = snapshot['subject_summary']
                         totals = snapshot['totals']
                         preview_snapshot_at = snapshot['captured_at']
+                        division_subject_snapshot_available = isinstance(
+                            snapshot.get('division_subject_summary'), list)
+                        if division_subject_snapshot_available:
+                            division_subject_summary = snapshot['division_subject_summary']
+                        roster_issues = []
                     else:
                         preview_snapshot_warning = 'गणना बदलली आहे; अनामिक preview snapshot पुन्हा तयार करणे आवश्यक आहे.'
             except (KeyError, TypeError, ValueError, OSError):
                 abort(500, description='अनामिक preview snapshot वाचता आला नाही.')
     division_subject_pages = (
-        [[]] if (preview_snapshot_at or preview_snapshot_warning) else
+        [[]] if (preview_snapshot_warning or
+                 (preview_snapshot_at and not division_subject_snapshot_available)) else
         paginate_division_subject_rows(division_subject_summary))
     if development_preview:
         rank_summary = []
@@ -13638,12 +13638,14 @@ def department_summary_preview():
         exam_title=exam_title, academic_year=cur_report_year(),
         summary=summary, totals=totals, subject_summary=subject_summary,
         rank_summary=rank_summary,
+        roster_issues=roster_issues,
         division_subject_summary=division_subject_summary,
         division_subject_pages=division_subject_pages,
         total_report_pages=total_report_pages,
         chart_max=chart_max, generated_at=datetime.now(),
         preview_snapshot_at=preview_snapshot_at,
         preview_snapshot_warning=preview_snapshot_warning,
+        division_subject_snapshot_available=division_subject_snapshot_available,
         report_group=report_group,
         report_group_title=group_titles[report_group],
         development_preview=development_preview))

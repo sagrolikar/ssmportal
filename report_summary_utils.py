@@ -33,6 +33,55 @@ def choose_roster(records, assignments):
             raise ValueError('एकाच वर्गाच्या चालू शिक्षकांच्या विद्यार्थी याद्या वेगळ्या आहेत.')
     return max(pool, key=lambda r: r.id or 0)
 
+def choose_report_roster(records, assignments, mark_rows, name_key):
+    """Read-only council/admin fallback for a saved class after teacher changes.
+
+    Teacher-facing selection stays strict. With no current owner, a historical
+    roster is usable only when it uniquely covers every named assessed student
+    in the selected exam. Never infer this from roll numbers or roster size.
+    """
+    records = list(records)
+    try:
+        return choose_roster(records, assignments)
+    except ValueError as error:
+        if any((r.teacher_username, r.class_name) in assignments for r in records):
+            raise
+        assessed_names = set()
+        for row in mark_rows:
+            value = getattr(row, 'marks', getattr(row, 'sankalit_total2', None))
+            state, _ = subject_attempt([{'value': value}])
+            identity = name_key(getattr(row, 'name', ''))
+            if state in ('present', 'absent') and identity:
+                assessed_names.add(identity)
+        if not assessed_names:
+            raise error
+        matches = []
+        for record in records:
+            try:
+                students = json.loads(record.student_json_data or '[]')
+                if not isinstance(students, list):
+                    continue
+                identities = {
+                    name_key(student.get(field))
+                    for student in students if isinstance(student, dict)
+                    for field in ('name', 'english_name', 'marathi_name', 'display_name')
+                    if name_key(student.get(field))
+                }
+                if assessed_names <= identities:
+                    matches.append(record)
+            except (TypeError, ValueError):
+                continue
+        if len(matches) == 1:
+            return matches[0]
+        if len(matches) > 1:
+            versions = {
+                json.dumps(json.loads(r.student_json_data), sort_keys=True)
+                for r in matches
+            }
+            if len(versions) == 1:
+                return max(matches, key=lambda r: r.id or 0)
+        raise error
+
 
 def subject_attempt(marks):
     """Collapse aliases once; distinguish actual absence from missing entry.

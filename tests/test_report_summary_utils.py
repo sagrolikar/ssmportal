@@ -5,7 +5,7 @@ from types import SimpleNamespace
 
 from jinja2 import Environment, FileSystemLoader
 from report_summary_utils import (
-    choose_roster, subject_attempt, overall_attempt,
+    choose_roster, choose_report_roster, subject_attempt, overall_attempt,
     top_three_complete_students, paginate_division_subject_rows,
 )
 
@@ -42,6 +42,43 @@ class RosterSelectionTests(unittest.TestCase):
     def test_ambiguous_manual_rosters_fail_explicitly(self):
         with self.assertRaises(ValueError):
             choose_roster([roster(1, 'one', 17), roster(2, 'two', 60)], set())
+
+    def test_admin_historical_report_uses_full_exam_name_match_not_newest_or_largest(self):
+        correct = roster(45, 'former_teacher', 53)
+        wrong = roster(96, 'another_teacher', 60)
+        correct.student_json_data = json.dumps([
+            {'roll_no': str(i), 'english_name': f'Original {i}'}
+            for i in range(53)])
+        wrong.student_json_data = json.dumps([
+            {'roll_no': str(i), 'english_name': f'Different {i}'}
+            for i in range(60)])
+        originals = [r.student_json_data for r in (correct, wrong)]
+        marks = [SimpleNamespace(name=f'Original {i}', marks=12) for i in range(52)]
+        selected = choose_report_roster(
+            [correct, wrong], set(), marks, lambda name: str(name or '').casefold())
+        self.assertIs(selected, correct)
+        self.assertEqual(originals, [r.student_json_data for r in (correct, wrong)])
+        with self.assertRaises(ValueError):
+            choose_roster([correct, wrong], set())
+
+    def test_admin_historical_report_does_not_guess_from_roll_numbers_or_unentered_marks(self):
+        first, second = roster(1, 'old1', 10), roster(2, 'old2', 20)
+        for marks in ([], [SimpleNamespace(name='Unknown', marks=12)],
+                      [SimpleNamespace(name='Unknown', marks=0)]):
+            with self.assertRaises(ValueError):
+                choose_report_roster(
+                    [first, second], set(), marks, lambda name: str(name or '').casefold())
+
+    def test_two_different_rosters_covering_same_exam_remain_unresolved(self):
+        first, second = roster(1, 'old1', 2), roster(2, 'old2', 3)
+        first.student_json_data = json.dumps([{'name': 'One'}, {'name': 'Two'}])
+        second.student_json_data = json.dumps(
+            [{'name': 'One'}, {'name': 'Two'}, {'name': 'Three'}])
+        with self.assertRaises(ValueError):
+            choose_report_roster(
+                [first, second], set(),
+                [SimpleNamespace(name='One', marks=12)],
+                lambda name: str(name or '').casefold())
 
 
 class AttemptTests(unittest.TestCase):
@@ -196,18 +233,24 @@ class AttemptTests(unittest.TestCase):
         self.assertIn('Development previewमध्ये विद्यार्थी नावे दाखवली जात नाहीत', html)
         self.assertIn('ताजा वर्ग-विभागनिहाय विषय snapshot उपलब्ध नाही', html)
 
-    def test_report_roster_conflict_page_reassures_no_data_was_changed(self):
+    def test_unresolved_roster_stays_inline_without_new_dashboard_buttons(self):
         template = Environment(loader=FileSystemLoader('templates')).get_template(
-            'department_summary_conflict.html')
+            'department_summary_preview.html')
         html = template.render(
-            detail='5th A: विद्यार्थी यादी निश्चित नाही.',
-            exam_title='घटक चाचणी 1',
-            academic_year='2025-26',
-        )
-        self.assertIn('घोषवारा सुरक्षिततेसाठी थांबवला', html)
-        self.assertIn('delete, overwrite किंवा बदललेल्या नाहीत', html)
-        self.assertIn('5th A: विद्यार्थी यादी निश्चित नाही.', html)
-        self.assertIn('href="/school-reports"', html)
+            exam_title='घटक चाचणी 1', academic_year='2025-26',
+            school_title='शाळा', school_address='', report_group_title='SCSHS',
+            summary=[], subject_summary=[], rank_summary=[],
+            totals=dict(students=0, present=0, absent=0, unentered=0,
+                        passed=0, failed=0, percentage=0),
+            generated_at=datetime.now(), division_subject_pages=[[]],
+            total_report_pages=4, development_preview=False,
+            roster_issues=[{'class_name': '8th A', 'reason': 'यादी संदिग्ध आहे.'}])
+        self.assertEqual(html.count('<section class="page'), 4)
+        self.assertIn('अहवाल अपूर्ण:', html)
+        self.assertIn('8th A', html)
+        self.assertNotIn('href="/school-reports"', html)
+        self.assertNotIn('घोषवारा सुरक्षिततेसाठी थांबवला', html)
+        self.assertEqual(html.count('<button'), 1)
 
 
 if __name__ == '__main__':

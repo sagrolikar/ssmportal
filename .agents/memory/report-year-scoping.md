@@ -63,3 +63,18 @@ the live assignment can expose that roster to the former or wrong teacher.
 dashboard, Ahwal, detailed, upload, edit, and delete flows. Yearless temp files
 are read-only 2025-26 fallbacks; all new backup writes include academic year,
 and DB persistence failure must fail the operation rather than claim success.
+
+## Read-only department reports after teacher reassignment
+
+An administrative historical report may use a saved former-teacher roster only
+when it uniquely covers all named assessed students of the selected exam.
+Do not infer the roster from its size, newest ID, or roll numbers alone. This
+exception does not apply to teacher-facing roster access, edit, upload or delete.
+
+**Why:** Historical reports can have several saved cohorts and no roster owned
+by the currently assigned teacher. Blocking on current ownership hid intact
+historical data even when the exam's student names identified the right cohort.
+
+**How to apply:** Keep all stored rows and owners unchanged. If the evidence
+is genuinely ambiguous, flag that class inline and label totals as partial,
+rather than replacing the entire report with an error/dashboard screen.

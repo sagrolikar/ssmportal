@@ -194,12 +194,20 @@
       <p class="subhead">{{ report_group_title }} · शैक्षणिक वर्ष {{ academic_year }}</p>
     </header>
     <h3 class="page-label">पान १ — वर्गनिहाय घोषवारा</h3>
+    {% if roster_issues %}
+    <p class="note" style="color:#a03131;margin-bottom:2mm"><strong>अहवाल अपूर्ण:</strong>
+      {{ roster_issues|map(attribute='class_name')|join(', ') }} या वर्गांची अधिकृत विद्यार्थी यादी निश्चित नाही.
+      त्यांच्या नोंदी जतन आहेत; खालील एकूण व KPIमध्ये फक्त पडताळलेले वर्ग आहेत.</p>
+    {% endif %}
     {% if summary %}
     <table class="page1-table">
       <thead><tr><th style="width:23%">वर्ग</th><th>पटसंख्या</th><th>उपस्थित</th><th>अनुपस्थित</th><th>गुण नोंद बाकी</th><th>पास</th><th>नापास</th><th>शेकडा</th></tr></thead>
       <tbody>
         {% for row in summary %}
         <tr><th>{{ row.class_name }}</th><td>{{ row.students }}</td><td>{{ row.present }}</td><td>{{ row.absent }}</td><td>{{ row.unentered }}</td><td>{{ row.passed }}</td><td>{{ row.failed }}</td><td>{{ '%.2f'|format(row.percentage) }}%</td></tr>
+        {% endfor %}
+        {% for issue in roster_issues %}
+        <tr><th>{{ issue.class_name }}</th><td colspan="7">यादी पडताळणी बाकी — आकडे एकूणात समाविष्ट नाहीत.</td></tr>
         {% endfor %}
         <tr class="total-row"><th>एकूण</th><td>{{ totals.students }}</td><td>{{ totals.present }}</td><td>{{ totals.absent }}</td><td>{{ totals.unentered }}</td><td>{{ totals.passed }}</td><td>{{ totals.failed }}</td><td>{{ '%.2f'|format(totals.percentage) }}%</td></tr>
       </tbody>
@@ -315,6 +323,7 @@
       <h1 class="school-title">{{ school_title }}</h1>
       {% if school_address %}<p class="school-address">{{ school_address }}</p>{% endif %}
       <h2 class="exam-title">{{ exam_title }} — गुणवत्ता क्रमवारी</h2>
+      {% if preview_snapshot_at %}<p class="school-address">Development अनामिक snapshot — {{ preview_snapshot_at }}</p>{% endif %}
       <p class="subhead">{{ report_group_title }} · शैक्षणिक वर्ष {{ academic_year }}</p>
     </header>
     <h3 class="page-label">पान ३ — वर्ग व विभागनिहाय प्रथम तीन क्रमांक</h3>
@@ -353,6 +362,7 @@
       <h1 class="school-title">{{ school_title }}</h1>
       {% if school_address %}<p class="school-address">{{ school_address }}</p>{% endif %}
       <h2 class="exam-title">{{ exam_title }} — विषयवार विभागनिहाय तपशील</h2>
+      {% if preview_snapshot_at %}<p class="school-address">Development अनामिक snapshot — {{ preview_snapshot_at }}</p>{% endif %}
       <p class="subhead">{{ report_group_title }} · शैक्षणिक वर्ष {{ academic_year }}</p>
     </header>
     {% if loop.first %}
@@ -360,7 +370,7 @@
     {% else %}
     <h3 class="page-label">विषयवार तक्ता — पुढील भाग {{ loop.index }}</h3>
     {% endif %}
-    {% if preview_snapshot_at or preview_snapshot_warning %}
+    {% if preview_snapshot_warning or (preview_snapshot_at and not division_subject_snapshot_available) %}
     <p class="no-individual-preview">या development previewसाठी ताजा वर्ग-विभागनिहाय विषय snapshot उपलब्ध नाही. चुकीचा किंवा अपूर्ण तपशील छापू नये म्हणून हा तक्ता लपवला आहे. {% if preview_snapshot_warning %}{{ preview_snapshot_warning }}{% endif %}</p>
     {% elif page_rows %}
     <table class="division-subject-table">
