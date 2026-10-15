@@ -350,6 +350,65 @@ class DepartmentReportRouteTests(unittest.TestCase):
         self.assertEqual(self.source_before, (
             self.original.student_json_data, self.other.student_json_data))
 
+    def test_sixth_a_legacy_sociology_is_history_without_changing_saved_marks(self):
+        for record in (self.original, self.other):
+            record.standard = '6th'
+            record.class_name = '6th A'
+        for subject in self.model_globals['Subject'].query.rows:
+            subject.standard = '6th'
+        for mark in self.marks:
+            mark.standard = '6th'
+        self.model_globals['Subject'].query.rows.append(SimpleNamespace(
+            standard='6th', division='A', department='SCSHS',
+            is_active=True, name='SOCIOLOGY', max_marks=20))
+        self.get_report()
+        previous_passed = self.captured[-1]['totals']['passed']
+        self.marks.extend([
+            SimpleNamespace(**dict(
+                vars(mark), subject='SOCIOLOGY',
+                marks=1 if mark.roll_no == '19' else 20))
+            for mark in list(self.marks)
+        ])
+        saved_marks = [dict(vars(mark)) for mark in self.marks]
+        response = self.get_report()
+        self.assertEqual(response.status_code, 200)
+        context = self.captured[-1]
+        for key in ('subject_summary', 'division_subject_summary'):
+            history = [row for row in context[key] if row['subject'] == 'इतिहास']
+            self.assertEqual(len(history), 1)
+            self.assertEqual(history[0]['present'], 52)
+            self.assertEqual(history[0]['passed'], 51)
+            self.assertEqual(history[0]['failed'], 1)
+            self.assertEqual(history[0]['unentered'], 1)
+            self.assertFalse(any(row['subject'] == 'SOCIOLOGY'
+                                 for row in context[key]))
+        self.assertEqual(context['totals']['passed'], previous_passed - 1)
+        self.assertEqual(context['rank_summary'][0]['rank1_students'][0]['max_score'], 40)
+        self.assertEqual(saved_marks, [dict(vars(mark)) for mark in self.marks])
+        self.assertEqual(self.source_before, (
+            self.original.student_json_data, self.other.student_json_data))
+
+    def test_college_sociology_is_not_renamed_to_history(self):
+        for record in (self.original, self.other):
+            record.standard = '11th'
+            record.division = 'COLLEGE'
+            record.class_name = '11th COLLEGE'
+        for subject in self.model_globals['Subject'].query.rows:
+            subject.standard = '11th'
+            subject.division = 'COLLEGE'
+            subject.name = 'SOCIOLOGY'
+        for mark in self.marks:
+            mark.standard = '11th'
+            mark.division = 'COLLEGE'
+            mark.subject = 'Sociology'
+        response = self.client.get(
+            '/school-reports/department-summary-preview?exam=ghatak_1&group=college',
+            base_url='https://report-test.invalid')
+        self.assertEqual(response.status_code, 200)
+        for key in ('subject_summary', 'division_subject_summary'):
+            self.assertEqual(
+                [row['subject'] for row in self.captured[-1][key]], ['SOCIOLOGY'])
+
     def test_signatures_on_every_page_and_report_card_only_in_administration(self):
         response = self.get_report()
         html = response.get_data(as_text=True)

@@ -13355,6 +13355,12 @@ def department_summary_preview():
         display = unicodedata.normalize('NFKC', str(raw_name or '')).strip()
         folded = ' '.join(display.casefold().split())
         folded = folded.replace('/ ', '/').replace(' /', '/')
+        # Legacy SCSHS school unit-test imports (including 6th A) used
+        # SOCIOLOGY for History. This is a report-only school alias:
+        # college Sociology must retain its separate subject identity.
+        if (dept == 'SCSHS' and report_group == 'school' and
+                exam_type == 'ghatak' and folded == 'sociology'):
+            return ('history', 'इतिहास')
         return (normalize_report_vocational_subject(display) or
                 subject_aliases.get(folded, (folded, display)))
 

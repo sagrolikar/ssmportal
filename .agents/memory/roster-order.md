@@ -26,6 +26,16 @@ annual subject configuration. घटक चाचणी is out of 20 with a 7-ma
 Annual/practical subject lists alone do not establish the unit-test syllabus.
 Keep legacy combined assessments combined unless separate marks exist.
 
+In SCSHS school unit-test imports, `SOCIOLOGY` can mean History (confirmed for
+6th A, 2026-27); college Sociology remains a genuinely different subject.
+
+**Why:** The school report excluded those saved History marks as a college-only
+subject. Production also contains real college Sociology, so globally renaming
+the stored subject would corrupt its meaning.
+
+**How to apply:** Keep this a school/unit-test report alias only, reuse it for
+subject tables, totals and ranks, and never rename stored marks to fix display.
+
 **Why:** The older academic year's annual subjects were configured out of 100,
 while its unit-test marks were out of 20. Applying a 35-mark threshold falsely
 made every class fail; annual-only subjects also appeared as invented blanks.
