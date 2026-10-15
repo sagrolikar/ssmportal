@@ -1352,6 +1352,7 @@ class HealthBillingRecord(db.Model):
     is_paid      = db.Column(db.Boolean, nullable=False, default=False)
     paid_at      = db.Column(db.DateTime)
     paid_by      = db.Column(db.String(100))
+    note         = db.Column(db.Text)
 
 
 class HostelMeal(db.Model):
@@ -1710,6 +1711,10 @@ def _run_startup_db_setup():
                 _conn.execute(_text(
                     "ALTER TABLE health_billing_records ADD COLUMN IF NOT EXISTS "
                     "paid_by VARCHAR(100) NULL"
+                ))
+                _conn.execute(_text(
+                    "ALTER TABLE health_billing_records ADD COLUMN IF NOT EXISTS "
+                    "note TEXT NULL"
                 ))
                 _conn.commit()
         except Exception as _health_bill_mig_err:
@@ -22819,6 +22824,204 @@ def _health_billing_academic_year(raw_year):
     return year
 
 
+def _health_billing_normalize_identity(value):
+    return ' '.join(str(value or '').split()).casefold()
+
+
+def _health_billing_roster_identity_map(year):
+    """Map an exact normalized name/hostel pair to a unique roster student id."""
+    candidates = {}
+    for student in HostelStudent.query.filter_by(academic_year=year).all():
+        pair = (
+            _health_billing_normalize_identity(student.name),
+            _health_billing_normalize_identity(student.hostel_name),
+        )
+        if not pair[0] or not pair[1]:
+            continue
+        candidates.setdefault(pair, set()).add(student.id)
+    return {
+        pair: next(iter(student_ids)) if len(student_ids) == 1 else None
+        for pair, student_ids in candidates.items()
+    }
+
+
+def _health_billing_group_key(row, roster_identity_map):
+    if row.student_id:
+        return f'student:{row.student_id}'
+    pair = (
+        _health_billing_normalize_identity(row.student_name),
+        _health_billing_normalize_identity(row.hostel_name),
+    )
+    roster_id = roster_identity_map.get(pair)
+    if roster_id:
+        return f'student:{roster_id}'
+    return 'manual:' + json.dumps(pair, ensure_ascii=False, separators=(',', ':'))
+
+
+def _health_billing_detail_payload(row):
+    created_at = row.created_at.isoformat(timespec='seconds') + 'Z' if row.created_at else None
+    return {
+        'id': row.id,
+        'student_id': row.student_id,
+        'student_name': row.student_name,
+        'hostel_name': row.hostel_name,
+        'bill_date': row.bill_date,
+        'created_at': created_at,
+        'amount': str(row.amount),
+        'note': row.note or '',
+        'is_paid': bool(row.is_paid),
+        'paid_at': row.paid_at.isoformat(timespec='seconds') + 'Z' if row.paid_at else None,
+    }
+
+
+def _health_billing_build_groups(rows, year):
+    from decimal import Decimal
+
+    roster_identity_map = _health_billing_roster_identity_map(year)
+    groups = {}
+    for row in rows:
+        key = _health_billing_group_key(row, roster_identity_map)
+        group = groups.get(key)
+        if group is None:
+            group = {
+                'student_key': key,
+                'student_id': row.student_id or roster_identity_map.get((
+                    _health_billing_normalize_identity(row.student_name),
+                    _health_billing_normalize_identity(row.hostel_name),
+                )),
+                'student_name': row.student_name,
+                'hostel_name': row.hostel_name,
+                'bill_count': 0,
+                'paid_count': 0,
+                'unpaid_count': 0,
+                'total_amount': Decimal('0.00'),
+                'paid_amount': Decimal('0.00'),
+                'unpaid_amount': Decimal('0.00'),
+                'latest_bill_date': row.bill_date,
+                '_latest_bill_id': row.id,
+                '_rows': [],
+            }
+            groups[key] = group
+        group['_rows'].append(row)
+        amount = Decimal(str(row.amount or 0))
+        group['bill_count'] += 1
+        group['total_amount'] += amount
+        if row.is_paid:
+            group['paid_count'] += 1
+            group['paid_amount'] += amount
+        else:
+            group['unpaid_count'] += 1
+            group['unpaid_amount'] += amount
+        if (str(row.bill_date or ''), row.id) > (
+            str(group['latest_bill_date'] or ''), group['_latest_bill_id']
+        ):
+            group['latest_bill_date'] = row.bill_date
+            group['_latest_bill_id'] = row.id
+            group['student_name'] = row.student_name
+            group['hostel_name'] = row.hostel_name
+
+    for group in groups.values():
+        group['status'] = (
+            'paid' if group['unpaid_count'] == 0 else
+            'unpaid' if group['paid_count'] == 0 else 'mixed'
+        )
+        for field in ('total_amount', 'paid_amount', 'unpaid_amount'):
+            group[field] = str(group[field].quantize(Decimal('0.01')))
+    return groups, roster_identity_map
+
+
+def _health_billing_excel_response(year, groups, rows):
+    from decimal import Decimal
+    from io import BytesIO
+    from openpyxl.styles import Alignment, Font, PatternFill
+
+    def safe_text(value):
+        text_value = str(value or '')
+        if text_value.startswith(('=', '+', '-', '@')):
+            return "'" + text_value
+        return text_value
+
+    workbook = openpyxl.Workbook()
+    summary = workbook.active
+    summary.title = 'विद्यार्थी सारांश'
+    summary.append([
+        'क्र.', 'विद्यार्थ्याचे नाव', 'वसतिगृह', 'एकूण वेळा',
+        'एकूण बिल (₹)', 'Paid (₹)', 'बाकी (₹)', 'स्थिती',
+    ])
+    sorted_groups = sorted(
+        groups.values(),
+        key=lambda group: (str(group['latest_bill_date'] or ''), group['_latest_bill_id']),
+        reverse=True,
+    )
+    for index, group in enumerate(sorted_groups, 1):
+        status = 'Paid' if group['status'] == 'paid' else (
+            'बाकी' if group['status'] == 'unpaid' else 'काही Paid, काही बाकी'
+        )
+        summary.append([
+            index,
+            safe_text(group['student_name']),
+            safe_text(group['hostel_name']),
+            group['bill_count'],
+            float(Decimal(group['total_amount'])),
+            float(Decimal(group['paid_amount'])),
+            float(Decimal(group['unpaid_amount'])),
+            status,
+        ])
+    summary.freeze_panes = 'A2'
+    summary.auto_filter.ref = summary.dimensions
+    summary_widths = (8, 34, 30, 16, 18, 18, 18, 24)
+    for index, width in enumerate(summary_widths, 1):
+        summary.column_dimensions[openpyxl.utils.get_column_letter(index)].width = width
+
+    details = workbook.create_sheet('बिल तपशील')
+    details.append([
+        'क्र.', 'बिल दिनांक', 'नोंद जतन वेळ (UTC)', 'विद्यार्थ्याचे नाव',
+        'वसतिगृह', 'टिपणी / आजारी कारण', 'रक्कम (₹)', 'स्थिती',
+    ])
+    ordered_rows = sorted(
+        rows, key=lambda row: (str(row.bill_date or ''), row.id), reverse=True
+    )
+    for index, row in enumerate(ordered_rows, 1):
+        recorded_at = row.created_at.isoformat(timespec='seconds') + 'Z' if row.created_at else ''
+        details.append([
+            index,
+            row.bill_date or '',
+            recorded_at,
+            safe_text(row.student_name),
+            safe_text(row.hostel_name),
+            safe_text(row.note),
+            float(Decimal(str(row.amount or 0))),
+            'Paid' if row.is_paid else 'बाकी',
+        ])
+    details.freeze_panes = 'A2'
+    details.auto_filter.ref = details.dimensions
+    detail_widths = (8, 16, 24, 34, 30, 52, 18, 16)
+    for index, width in enumerate(detail_widths, 1):
+        details.column_dimensions[openpyxl.utils.get_column_letter(index)].width = width
+        if index == 6:
+            for cell in details.iter_cols(min_col=index, max_col=index, min_row=2):
+                for item in cell:
+                    item.alignment = Alignment(wrap_text=True, vertical='top')
+
+    for sheet in (summary, details):
+        sheet.row_dimensions[1].height = 30
+        for cell in sheet[1]:
+            cell.font = Font(bold=True, color='FFFFFF')
+            cell.fill = PatternFill('solid', fgColor='185B8F')
+            cell.alignment = Alignment(wrap_text=True, vertical='center')
+
+    buffer = BytesIO()
+    workbook.save(buffer)
+    buffer.seek(0)
+    safe_year = year.replace('/', '-')
+    return send_file(
+        buffer,
+        as_attachment=True,
+        download_name=f'sanjivani_billing_{safe_year}.xlsx',
+        mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    )
+
+
 @app.route('/api/santha/health/billing/login', methods=['POST'])
 def api_santha_health_billing_login():
     data = request.get_json(silent=True) or {}
@@ -22850,9 +23053,51 @@ def api_santha_health_billing():
         if not isinstance(data, dict):
             data = {}
         year = _health_billing_academic_year(data.get('academic_year'))
-        raw_ids = data.get('bill_ids')
         if not year:
             return jsonify({'success': False, 'error': 'शैक्षणिक वर्ष अवैध आहे'}), 400
+        if 'group_ids' in data:
+            raw_group_ids = data.get('group_ids')
+            if not isinstance(raw_group_ids, list) or not raw_group_ids or len(raw_group_ids) > 20:
+                return jsonify({'success': False, 'error': 'एका वेळी 1 ते 20 विद्यार्थी निवडा'}), 400
+            if any(not isinstance(value, str) or not value or len(value) > 500
+                   for value in raw_group_ids) or len(set(raw_group_ids)) != len(raw_group_ids):
+                return jsonify({'success': False, 'error': 'विद्यार्थी निवड अवैध आहे'}), 400
+            try:
+                unpaid_rows = HealthBillingRecord.query.filter_by(
+                    academic_year=year, is_paid=False
+                ).with_for_update().all()
+                roster_identity_map = _health_billing_roster_identity_map(year)
+                selected_keys = set(raw_group_ids)
+                rows = [
+                    row for row in unpaid_rows
+                    if _health_billing_group_key(row, roster_identity_map) in selected_keys
+                ]
+                matched_keys = {
+                    _health_billing_group_key(row, roster_identity_map) for row in rows
+                }
+                if matched_keys != selected_keys:
+                    return jsonify({
+                        'success': False,
+                        'error': 'काही विद्यार्थी सापडले नाहीत किंवा त्यांची सर्व बिले आधीच Paid आहेत',
+                    }), 409
+                paid_at = datetime.utcnow()
+                for row in rows:
+                    row.is_paid = True
+                    row.paid_at = paid_at
+                    row.paid_by = 'Health Department'
+                db.session.commit()
+                return jsonify({
+                    'success': True,
+                    'updated': len(rows),
+                    'students': len(matched_keys),
+                    'paid_at': paid_at.isoformat(),
+                })
+            except Exception as exc:
+                db.session.rollback()
+                print(f"Health billing grouped paid update error: {exc}")
+                return jsonify({'success': False, 'error': 'Paid स्थिती जतन झाली नाही'}), 500
+
+        raw_ids = data.get('bill_ids')
         if not isinstance(raw_ids, list) or not raw_ids or len(raw_ids) > 20:
             return jsonify({'success': False, 'error': 'एका वेळी 1 ते 20 बिल निवडा'}), 400
         try:
@@ -22893,6 +23138,35 @@ def api_santha_health_billing():
             year = _health_billing_academic_year(request.args.get('year'))
             if not year:
                 return jsonify({'success': False, 'error': 'शैक्षणिक वर्ष अवैध आहे'}), 400
+            if request.args.get('details') == '1':
+                group_id = str(request.args.get('group_id') or '')
+                if not group_id or len(group_id) > 500:
+                    return jsonify({'success': False, 'error': 'विद्यार्थी निवड अवैध आहे'}), 400
+                history_rows = HealthBillingRecord.query.filter_by(
+                    academic_year=year
+                ).order_by(
+                    HealthBillingRecord.bill_date.desc(),
+                    HealthBillingRecord.id.desc(),
+                ).all()
+                history_groups, _ = _health_billing_build_groups(history_rows, year)
+                group = history_groups.get(group_id)
+                if not group:
+                    return jsonify({'success': False, 'error': 'विद्यार्थ्याची बिल नोंद सापडली नाही'}), 404
+                from decimal import Decimal
+                return jsonify({
+                    'success': True,
+                    'academic_year': year,
+                    'student_name': group['student_name'],
+                    'hostel_name': group['hostel_name'],
+                    'bill_count': group['bill_count'],
+                    'total_amount': group['total_amount'],
+                    'paid_amount': group['paid_amount'],
+                    'unpaid_amount': group['unpaid_amount'],
+                    'bills': [
+                        _health_billing_detail_payload(row) for row in group['_rows']
+                    ],
+                })
+
             if request.args.get('report') == '1':
                 search = str(request.args.get('q') or '').strip()
                 if len(search) > 120:
@@ -22929,28 +23203,51 @@ def api_santha_health_billing():
                 elif status_filter == 'unpaid':
                     report_query = report_query.filter_by(is_paid=False)
 
-                total = report_query.count()
-                page_count = max(1, (total + per_page - 1) // per_page)
-                page = min(page, page_count)
                 report_rows = report_query.order_by(
                     HealthBillingRecord.bill_date.desc(),
                     HealthBillingRecord.id.desc(),
-                ).offset((page - 1) * per_page).limit(per_page).all()
+                ).all()
+                groups, _ = _health_billing_build_groups(report_rows, year)
+                ordered_groups = sorted(
+                    groups.values(),
+                    key=lambda group: (str(group['latest_bill_date'] or ''), group['_latest_bill_id']),
+                    reverse=True,
+                )
+                if request.args.get('format') == 'xlsx':
+                    return _health_billing_excel_response(year, groups, report_rows)
+
+                total = len(ordered_groups)
+                total_bills = sum(group['bill_count'] for group in ordered_groups)
+                from decimal import Decimal
+                total_amount = sum(
+                    (Decimal(group['total_amount']) for group in ordered_groups),
+                    Decimal('0.00'),
+                )
+                page_count = max(1, (total + per_page - 1) // per_page)
+                page = min(page, page_count)
+                page_groups = ordered_groups[(page - 1) * per_page:page * per_page]
                 return jsonify({
                     'success': True,
                     'academic_year': year,
-                    'bills': [{
-                        'id': row.id,
-                        'student_name': row.student_name,
-                        'hostel_name': row.hostel_name,
-                        'bill_date': row.bill_date,
-                        'amount': str(row.amount),
-                        'is_paid': bool(row.is_paid),
-                        'paid_at': row.paid_at.isoformat() if row.paid_at else None,
-                    } for row in report_rows],
+                    'students': [{
+                        'student_key': group['student_key'],
+                        'student_id': group['student_id'],
+                        'student_name': group['student_name'],
+                        'hostel_name': group['hostel_name'],
+                        'bill_count': group['bill_count'],
+                        'paid_count': group['paid_count'],
+                        'unpaid_count': group['unpaid_count'],
+                        'total_amount': group['total_amount'],
+                        'paid_amount': group['paid_amount'],
+                        'unpaid_amount': group['unpaid_amount'],
+                        'status': group['status'],
+                        'latest_bill_date': group['latest_bill_date'],
+                    } for group in page_groups],
                     'page': page,
                     'per_page': per_page,
                     'total': total,
+                    'total_bills': total_bills,
+                    'total_amount': str(total_amount.quantize(Decimal('0.01'))),
                     'pages': page_count,
                     'status': status_filter,
                     'hostel': hostel_filter,
@@ -23019,6 +23316,9 @@ def api_santha_health_billing():
         return jsonify({'success': False, 'error': 'शैक्षणिक वर्ष अवैध आहे'}), 400
     student_name = str(data.get('student_name') or '').strip()
     bill_date = str(data.get('bill_date') or '').strip()
+    note = str(data.get('note') or '').strip()
+    if len(note) > 500:
+        return jsonify({'success': False, 'error': 'टिपणी 500 अक्षरांपर्यंतच लिहा'}), 400
     try:
         from decimal import Decimal, InvalidOperation
         if len(student_name) < 2 or len(student_name) > 200:
@@ -23072,6 +23372,7 @@ def api_santha_health_billing():
             academic_year=year,
             amount=amount,
             created_by='Health Department',
+            note=note or None,
         )
         db.session.add(row)
         db.session.commit()

@@ -2,11 +2,14 @@
 import ast
 from datetime import datetime
 from decimal import Decimal
+from io import BytesIO
+import json
+import openpyxl
 from pathlib import Path
 import re
 import unittest
 
-from flask import Flask, jsonify, request, session
+from flask import Flask, jsonify, request, send_file, session
 from flask_sqlalchemy import SQLAlchemy
 
 
@@ -30,6 +33,10 @@ class HealthBillingTests(unittest.TestCase):
             'jsonify': jsonify,
             'request': request,
             'session': session,
+            'send_file': send_file,
+            'json': json,
+            'openpyxl': openpyxl,
+            'BytesIO': BytesIO,
             'cur_report_year': lambda: '2026-27',
             'CANONICAL_HOSTELS': ('सरदार वसतीगृह', 'समर्थ वसतीगृह', 'अनुसया मुलींचे वसतीगृह'),
         }
@@ -41,6 +48,12 @@ class HealthBillingTests(unittest.TestCase):
         function_names = {
             '_santha_health_billing_authorized',
             '_health_billing_academic_year',
+            '_health_billing_normalize_identity',
+            '_health_billing_roster_identity_map',
+            '_health_billing_group_key',
+            '_health_billing_detail_payload',
+            '_health_billing_build_groups',
+            '_health_billing_excel_response',
             'api_santha_health_billing_login',
             'api_santha_health_billing_logout',
             'api_santha_health_billing',
@@ -127,7 +140,7 @@ class HealthBillingTests(unittest.TestCase):
         with self.app.app_context():
             for number in range(25):
                 self.db.session.add(self.HealthBillingRecord(
-                    student_id=self.student_id,
+                    student_id=None,
                     student_name=f'Pallavi Student {number:02d}',
                     hostel_name='सरदार वसतीगृह' if number < 22 else 'समर्थ वसतीगृह',
                     bill_date=f'2026-10-{(number % 28) + 1:02d}',
@@ -146,8 +159,9 @@ class HealthBillingTests(unittest.TestCase):
             base_url=self.base_url)
         self.assertEqual(first.status_code, 200, first.json)
         self.assertEqual((first.json['total'], first.json['per_page'], first.json['pages']), (25, 20, 2))
-        self.assertEqual(len(first.json['bills']), 20)
-        self.assertEqual(len(second.json['bills']), 5)
+        self.assertEqual(len(first.json['students']), 20)
+        self.assertEqual(len(second.json['students']), 5)
+        self.assertEqual(first.json['total_bills'], 25)
 
         paid = self.client.get(
             '/api/santha/health/billing?report=1&year=2026-27&status=paid',
@@ -205,7 +219,8 @@ class HealthBillingTests(unittest.TestCase):
         paid = self.client.get(
             '/api/santha/health/billing?report=1&year=2026-27&status=paid',
             base_url=self.base_url)
-        self.assertEqual(paid.json['total'], 2)
+        self.assertEqual(paid.json['total'], 1)
+        self.assertEqual(paid.json['total_bills'], 2)
         repeated = self.client.patch(
             '/api/santha/health/billing',
             json={'academic_year': '2026-27', 'bill_ids': bill_ids},
@@ -215,6 +230,112 @@ class HealthBillingTests(unittest.TestCase):
             '/api/santha/health/billing',
             json={'academic_year': '2026-27', 'bill_ids': [9999]},
             base_url=self.base_url).status_code, 409)
+
+    def test_repeated_student_bills_are_grouped_and_details_keep_reason_and_time(self):
+        self.login()
+        with self.app.app_context():
+            self.db.session.add_all([
+                self.HealthBillingRecord(
+                    student_id=self.student_id,
+                    student_name='Vichare Pallavi Akash',
+                    hostel_name='सरदार वसतीगृह',
+                    bill_date='2026-10-14',
+                    academic_year='2026-27',
+                    amount=Decimal('100.00'),
+                    note='तापाची तपासणी',
+                    is_paid=True,
+                    paid_at=datetime.utcnow(),
+                    paid_by='Health Department',
+                ),
+                self.HealthBillingRecord(
+                    student_id=self.student_id,
+                    student_name='Vichare Pallavi Akash',
+                    hostel_name='सरदार वसतीगृह',
+                    bill_date='2026-10-15',
+                    academic_year='2026-27',
+                    amount=Decimal('50.00'),
+                    note='औषध व तपासणी',
+                ),
+            ])
+            self.db.session.commit()
+
+        report = self.client.get(
+            '/api/santha/health/billing?report=1&year=2026-27',
+            base_url=self.base_url)
+        self.assertEqual(report.status_code, 200, report.json)
+        self.assertEqual(report.json['total'], 1)
+        self.assertEqual(report.json['total_bills'], 2)
+        student = report.json['students'][0]
+        self.assertEqual(student['bill_count'], 2)
+        self.assertEqual(student['total_amount'], '150.00')
+        self.assertEqual(student['paid_amount'], '100.00')
+        self.assertEqual(student['unpaid_amount'], '50.00')
+        self.assertEqual(student['status'], 'mixed')
+
+        details = self.client.get(
+            '/api/santha/health/billing?details=1&year=2026-27&group_id='
+            + student['student_key'],
+            base_url=self.base_url)
+        self.assertEqual(details.status_code, 200, details.json)
+        self.assertEqual(details.json['bill_count'], 2)
+        self.assertEqual(
+            {row['note'] for row in details.json['bills']},
+            {'तापाची तपासणी', 'औषध व तपासणी'},
+        )
+        self.assertTrue(all(row['created_at'].endswith('Z') for row in details.json['bills']))
+
+        paid = self.client.patch(
+            '/api/santha/health/billing',
+            json={'academic_year': '2026-27', 'group_ids': [student['student_key']]},
+            base_url=self.base_url)
+        self.assertEqual(paid.status_code, 200, paid.json)
+        self.assertEqual((paid.json['students'], paid.json['updated']), (1, 1))
+        all_paid = self.client.get(
+            '/api/santha/health/billing?report=1&year=2026-27',
+            base_url=self.base_url)
+        self.assertEqual(all_paid.json['students'][0]['status'], 'paid')
+        self.assertEqual(all_paid.json['students'][0]['total_amount'], '150.00')
+
+    def test_excel_export_has_student_totals_and_individual_bill_details(self):
+        self.login()
+        with self.app.app_context():
+            self.db.session.add_all([
+                self.HealthBillingRecord(
+                    student_id=self.student_id,
+                    student_name='Vichare Pallavi Akash',
+                    hostel_name='सरदार वसतीगृह',
+                    bill_date='2026-10-14',
+                    academic_year='2026-27',
+                    amount=Decimal('100.00'),
+                    note='पहिली तपासणी',
+                ),
+                self.HealthBillingRecord(
+                    student_id=self.student_id,
+                    student_name='Vichare Pallavi Akash',
+                    hostel_name='सरदार वसतीगृह',
+                    bill_date='2026-10-15',
+                    academic_year='2026-27',
+                    amount=Decimal('50.00'),
+                    note='दुसरी तपासणी',
+                ),
+            ])
+            self.db.session.commit()
+
+        response = self.client.get(
+            '/api/santha/health/billing?report=1&year=2026-27&format=xlsx',
+            base_url=self.base_url)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            response.mimetype,
+            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        )
+        workbook = openpyxl.load_workbook(BytesIO(response.data), data_only=True)
+        self.assertEqual(workbook.sheetnames, ['विद्यार्थी सारांश', 'बिल तपशील'])
+        self.assertEqual(workbook['विद्यार्थी सारांश'].max_row, 2)
+        self.assertEqual(workbook['बिल तपशील'].max_row, 3)
+        self.assertEqual(workbook['विद्यार्थी सारांश']['D2'].value, 2)
+        self.assertAlmostEqual(workbook['विद्यार्थी सारांश']['E2'].value, 150.0)
+        self.assertEqual(workbook['बिल तपशील']['F2'].value, 'दुसरी तपासणी')
 
     def test_roster_selection_saves_independent_bill_and_ignores_tampered_labels(self):
         self.login()

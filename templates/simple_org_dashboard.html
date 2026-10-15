@@ -7546,8 +7546,28 @@
                                     </div>
                                 </div>
 
+                                <style>
+                                    #healthBillingModal .modal-dialog {
+                                        width: min(96vw, 1400px);
+                                        max-width: min(96vw, 1400px);
+                                    }
+                                    #healthBillingModal .modal-content { max-height: calc(100vh - 1rem); }
+                                    #healthBillingModal .modal-body { overflow-y: auto; }
+                                    #healthBillingSuggestions .list-group-item {
+                                        white-space: normal;
+                                        overflow-wrap: anywhere;
+                                        line-height: 1.45;
+                                    }
+                                    @media (max-width: 700px) {
+                                        #healthBillingModal .modal-dialog {
+                                            width: calc(100vw - .75rem);
+                                            max-width: calc(100vw - .75rem);
+                                            margin: .375rem auto;
+                                        }
+                                    }
+                                </style>
                                 <div class="modal fade" id="healthBillingModal" tabindex="-1" aria-labelledby="healthBillingModalLabel" aria-hidden="true">
-                                    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+                                    <div class="modal-dialog modal-xl modal-dialog-scrollable">
                                         <div class="modal-content">
                                             <div class="modal-header bg-danger text-white">
                                                 <h5 class="modal-title" id="healthBillingModalLabel"><i class="fas fa-file-invoice-dollar me-2"></i>विद्यार्थी Billing</h5>
@@ -7567,7 +7587,7 @@
                                                                 </button>
                                                             </div>
                                                             <input id="healthBillingStudentId" type="hidden">
-                                                            <div id="healthBillingSuggestions" class="list-group position-absolute w-100 shadow" role="listbox" style="z-index:1080;max-height:220px;overflow:auto;display:none;"></div>
+                                                            <div id="healthBillingSuggestions" class="list-group shadow" role="listbox" style="position:fixed;z-index:2000;max-height:300px;overflow:auto;display:none;min-width:280px;"></div>
                                                             <div id="healthBillingNameHint" class="form-text">वसतिगृह यादीतून नाव निवडा. + वापरल्यास नाव फक्त या बिलात जतन होईल; FeeDesk वसतिगृह यादी बदलणार नाही.</div>
                                                         </div>
                                                         <div class="col-md-4">
@@ -7584,6 +7604,10 @@
                                                         <div class="col-md-6">
                                                             <label for="healthBillingAmount" class="form-label">रक्कम (₹) *</label>
                                                             <input id="healthBillingAmount" class="form-control" type="number" min="0.01" max="9999999999.99" step="0.01" placeholder="रक्कम टाका" required>
+                                                        </div>
+                                                        <div class="col-12">
+                                                            <label for="healthBillingNote" class="form-label">टिपणी / आजारी कारण</label>
+                                                            <textarea id="healthBillingNote" class="form-control" rows="3" maxlength="500" placeholder="बिल कशासाठी केले ते लिहा (कमाल 500 अक्षरे)"></textarea>
                                                         </div>
                                                     </div>
                                                     <div id="healthBillingMessage" class="mt-3" aria-live="polite"></div>
@@ -7607,17 +7631,18 @@
                                                 </div>
                                                 </div>
                                                 <section id="healthBillingReportView" style="display:none;">
+                                                    <div id="healthBillingReportMain">
                                                     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
                                                         <div>
                                                             <h6 class="mb-0"><i class="fas fa-list-alt me-1"></i> विद्यार्थी Billing Report</h6>
-                                                            <div class="small text-muted">शैक्षणिक वर्ष: <strong id="healthBillingReportYear">2026-27</strong> · एका पानावर 20 नोंदी</div>
+                                                            <div class="small text-muted">शैक्षणिक वर्ष: <strong id="healthBillingReportYear">2026-27</strong> · एका पानावर 20 विद्यार्थी · एकाच विद्यार्थ्याची बिले एकत्र</div>
                                                         </div>
                                                         <button type="button" class="btn btn-outline-secondary btn-sm" onclick="healthBillingCloseReport()">
                                                             <i class="fas fa-arrow-left me-1"></i> Billing कडे परत
                                                         </button>
                                                     </div>
                                                     <div class="row g-2 align-items-end mb-3">
-                                                        <div class="col-md-5">
+                                                        <div class="col-md-4">
                                                             <label for="healthBillingReportSearch" class="form-label">विद्यार्थी शोधा</label>
                                                             <input id="healthBillingReportSearch" class="form-control form-control-sm" type="search" maxlength="120" placeholder="विद्यार्थ्याचे नाव टाइप करा">
                                                         </div>
@@ -7635,16 +7660,20 @@
                                                                 <option value="paid">Paid</option>
                                                             </select>
                                                         </div>
-                                                        <div class="col-md-2 d-grid">
-                                                            <button type="button" class="btn btn-outline-primary btn-sm" onclick="healthBillingPreviewReport()">
+                                                        <div class="col-md-3 d-flex gap-2">
+                                                            <button type="button" class="btn btn-outline-primary btn-sm flex-fill" onclick="healthBillingPreviewReport()">
                                                                 <i class="fas fa-eye me-1"></i> Preview / Print
+                                                            </button>
+                                                            <button type="button" class="btn btn-outline-success btn-sm flex-fill" onclick="healthBillingExportExcel()">
+                                                                <i class="fas fa-file-excel me-1"></i> Excel
                                                             </button>
                                                         </div>
                                                     </div>
+                                                    <div class="small text-muted mb-2">नावावर क्लिक करून प्रत्येक बिलाची तारीख, टिपणी/कारण, रक्कम व स्थिती पहा.</div>
                                                     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
                                                         <div id="healthBillingReportSummary" class="small text-muted" aria-live="polite"></div>
                                                         <button id="healthBillingMarkPaidButton" type="button" class="btn btn-success btn-sm" onclick="healthBillingMarkSelectedPaid()" disabled>
-                                                            <i class="fas fa-check-circle me-1"></i> निवडलेली बिले Paid करा
+                                                            <i class="fas fa-check-circle me-1"></i> निवडलेल्या विद्यार्थ्यांची बाकी बिले Paid करा
                                                         </button>
                                                     </div>
                                                     <div id="healthBillingReportMessage" class="small mb-2" aria-live="polite"></div>
@@ -7652,9 +7681,9 @@
                                                         <table class="table table-sm table-striped table-bordered align-middle mb-0">
                                                             <thead class="table-light position-sticky top-0">
                                                                 <tr>
-                                                                    <th class="text-center"><input id="healthBillingSelectPage" type="checkbox" aria-label="या पानावरील बाकी बिले निवडा"></th>
-                                                                    <th>क्र.</th><th>दिनांक</th><th>विद्यार्थी</th><th>वसतिगृह</th>
-                                                                    <th class="text-end">रक्कम (₹)</th><th>स्थिती</th>
+                                                                    <th class="text-center"><input id="healthBillingSelectPage" type="checkbox" aria-label="या पानावरील बाकी असलेले विद्यार्थी निवडा"></th>
+                                                                    <th>क्र.</th><th>विद्यार्थी / तपशील</th><th>वसतिगृह</th>
+                                                                    <th class="text-center">वेळा</th><th class="text-end">एकूण रक्कम (₹)</th><th>स्थिती</th>
                                                                 </tr>
                                                             </thead>
                                                             <tbody id="healthBillingReportRows">
@@ -7665,6 +7694,29 @@
                                                     <nav class="mt-3" aria-label="Billing report pages">
                                                         <ul id="healthBillingReportPages" class="pagination pagination-sm justify-content-center flex-wrap mb-0"></ul>
                                                     </nav>
+                                                    </div>
+                                                    <section id="healthBillingStudentDetails" style="display:none;">
+                                                        <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+                                                            <div>
+                                                                <h6 class="mb-1"><i class="fas fa-user-injured me-1"></i> <span id="healthBillingDetailsName"></span></h6>
+                                                                <div id="healthBillingDetailsSummary" class="small text-muted"></div>
+                                                            </div>
+                                                            <button type="button" class="btn btn-outline-secondary btn-sm" onclick="healthBillingBackToReport()">
+                                                                <i class="fas fa-arrow-left me-1"></i> यादीकडे परत
+                                                            </button>
+                                                        </div>
+                                                        <div id="healthBillingDetailsMessage" class="small mb-2" aria-live="polite"></div>
+                                                        <div class="table-responsive border rounded" style="max-height:55vh;overflow:auto;">
+                                                            <table class="table table-sm table-striped table-bordered align-middle mb-0">
+                                                                <thead class="table-light position-sticky top-0">
+                                                                    <tr><th>बिल दिनांक</th><th>नोंद जतन वेळ</th><th>टिपणी / आजारी कारण</th><th class="text-end">रक्कम (₹)</th><th>स्थिती</th></tr>
+                                                                </thead>
+                                                                <tbody id="healthBillingDetailsRows">
+                                                                    <tr><td colspan="5" class="text-center text-muted">तपशील लोड होत आहेत…</td></tr>
+                                                                </tbody>
+                                                            </table>
+                                                        </div>
+                                                    </section>
                                                 </section>
                                             </div>
                                         </div>
@@ -14319,6 +14371,10 @@
             if (modalElement.parentElement !== document.body) {
                 document.body.appendChild(modalElement);
             }
+            const suggestionList = document.getElementById('healthBillingSuggestions');
+            if (suggestionList && suggestionList.parentElement !== document.body) {
+                document.body.appendChild(suggestionList);
+            }
             const form = document.getElementById('healthBillingForm');
             form.reset();
             healthBillingAcademicYear = String(window._hstYear || '2026-27');
@@ -14349,6 +14405,20 @@
                 list.replaceChildren();
                 list.style.display = 'none';
             }
+        }
+
+        function healthBillingPositionSuggestions() {
+            const input = document.getElementById('healthBillingStudentName');
+            const list = document.getElementById('healthBillingSuggestions');
+            if (!input || !list || list.style.display === 'none') return;
+            const rect = input.getBoundingClientRect();
+            const width = Math.min(window.innerWidth - 16, Math.max(rect.width, 520));
+            const left = Math.min(rect.left, window.innerWidth - width - 8);
+            list.style.position = 'fixed';
+            list.style.left = `${Math.max(8, left)}px`;
+            list.style.top = `${Math.min(rect.bottom + 4, window.innerHeight - 320)}px`;
+            list.style.width = `${width}px`;
+            list.style.zIndex = '2000';
         }
 
         function healthBillingOnStudentInput() {
@@ -14388,6 +14458,7 @@
                 list.appendChild(empty);
             }
             list.style.display = 'block';
+            healthBillingPositionSuggestions();
         }
 
         function healthBillingSelectStudent(student) {
@@ -14449,7 +14520,8 @@
                     document.getElementById('healthBillingOtherHostel').value.trim() : '',
                 academic_year: healthBillingAcademicYear,
                 bill_date: document.getElementById('healthBillingDate').value,
-                amount: document.getElementById('healthBillingAmount').value
+                amount: document.getElementById('healthBillingAmount').value,
+                note: document.getElementById('healthBillingNote').value.trim()
             };
             const button = document.getElementById('healthBillingSaveButton');
             button.disabled = true;
@@ -14488,6 +14560,10 @@
             if (nameInput) nameInput.addEventListener('input', healthBillingOnStudentInput);
             if (hostelSelect) hostelSelect.addEventListener('change', healthBillingHostelChanged);
             if (billingForm) billingForm.addEventListener('submit', healthBillingSave);
+            window.addEventListener('resize', healthBillingPositionSuggestions);
+            window.addEventListener('scroll', healthBillingPositionSuggestions, true);
+            const billingModal = document.getElementById('healthBillingModal');
+            if (billingModal) billingModal.addEventListener('hidden.bs.modal', healthBillingHideSuggestions);
         });
 
         function openHealthCheckup() {
@@ -16145,7 +16221,7 @@
             loadAllMeetingAnnouncements();
         }
     </script>
-    <script src="{{ url_for('static', filename='js/health_billing_report.js') }}?v=20261015"></script>
+    <script src="{{ url_for('static', filename='js/health_billing_report.js') }}?v=20261015-2"></script>
     
     <!-- New Construction Project Modal -->
     <div class="modal fade" id="newConstructionModal" tabindex="-1" aria-labelledby="newConstructionModalLabel" aria-hidden="true">

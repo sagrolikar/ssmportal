@@ -9,6 +9,8 @@
         return {
             entry: document.getElementById('healthBillingEntryView'),
             report: document.getElementById('healthBillingReportView'),
+            reportMain: document.getElementById('healthBillingReportMain'),
+            details: document.getElementById('healthBillingStudentDetails'),
             search: document.getElementById('healthBillingReportSearch'),
             hostel: document.getElementById('healthBillingReportHostel'),
             status: document.getElementById('healthBillingReportStatus'),
@@ -17,7 +19,11 @@
             rows: document.getElementById('healthBillingReportRows'),
             pages: document.getElementById('healthBillingReportPages'),
             selectPage: document.getElementById('healthBillingSelectPage'),
-            paidButton: document.getElementById('healthBillingMarkPaidButton')
+            paidButton: document.getElementById('healthBillingMarkPaidButton'),
+            detailsName: document.getElementById('healthBillingDetailsName'),
+            detailsSummary: document.getElementById('healthBillingDetailsSummary'),
+            detailsMessage: document.getElementById('healthBillingDetailsMessage'),
+            detailsRows: document.getElementById('healthBillingDetailsRows')
         };
     }
 
@@ -61,15 +67,19 @@
         ).length;
         el.paidButton.disabled = count === 0;
         el.paidButton.innerHTML = count
-            ? `<i class="fas fa-check-circle me-1"></i> ${count} निवडलेली बिले Paid करा`
-            : '<i class="fas fa-check-circle me-1"></i> निवडलेली बिले Paid करा';
+            ? `<i class="fas fa-check-circle me-1"></i> ${count} निवडलेले विद्यार्थी Paid करा`
+            : '<i class="fas fa-check-circle me-1"></i> निवडलेल्या विद्यार्थ्यांची बाकी बिले Paid करा';
     }
 
-    function appendStatusCell(row, isPaid) {
+    function appendStatusCell(row, status) {
         const cell = row.insertCell();
         const badge = document.createElement('span');
-        badge.className = isPaid ? 'badge bg-success' : 'badge bg-warning text-dark';
-        badge.textContent = isPaid ? 'Paid' : 'बाकी';
+        badge.className = status === 'paid'
+            ? 'badge bg-success'
+            : status === 'mixed' ? 'badge bg-info text-dark' : 'badge bg-warning text-dark';
+        badge.textContent = status === 'paid'
+            ? 'Paid'
+            : status === 'mixed' ? 'काही Paid / काही बाकी' : 'बाकी';
         cell.appendChild(badge);
     }
 
@@ -77,50 +87,63 @@
         const el = reportElements();
         if (!el.rows) return;
         el.rows.replaceChildren();
-        const bills = Array.isArray(payload.bills) ? payload.bills : [];
+        const students = Array.isArray(payload.students) ? payload.students : [];
 
-        if (!bills.length) {
+        if (!students.length) {
             const row = el.rows.insertRow();
             const cell = row.insertCell();
             cell.colSpan = 7;
             cell.className = 'text-center text-muted py-3';
             cell.textContent = 'या शोध/फिल्टरमध्ये बिले सापडली नाहीत.';
         } else {
-            bills.forEach((bill, index) => {
+            students.forEach((student, index) => {
                 const row = el.rows.insertRow();
                 const checkCell = row.insertCell();
                 checkCell.className = 'text-center';
                 const checkbox = document.createElement('input');
                 checkbox.type = 'checkbox';
                 checkbox.className = 'health-billing-select';
-                checkbox.value = String(bill.id);
-                checkbox.disabled = Boolean(bill.is_paid);
-                checkbox.setAttribute('aria-label', `${bill.student_name} बिल निवडा`);
+                checkbox.value = String(student.student_key);
+                checkbox.disabled = Number(student.unpaid_count || 0) === 0;
+                checkbox.setAttribute('aria-label', `${student.student_name} विद्यार्थी Paid करा`);
                 checkbox.addEventListener('change', updatePaidButton);
                 checkCell.appendChild(checkbox);
 
                 row.insertCell().textContent = String(((payload.page - 1) * payload.per_page) + index + 1);
-                row.insertCell().textContent = bill.bill_date || '—';
-                row.insertCell().textContent = bill.student_name || '—';
-                row.insertCell().textContent = bill.hostel_name || '—';
+                const nameCell = row.insertCell();
+                const nameButton = document.createElement('button');
+                nameButton.type = 'button';
+                nameButton.className = 'btn btn-link btn-sm p-0 text-start fw-semibold';
+                nameButton.textContent = student.student_name || '—';
+                nameButton.dataset.studentKey = student.student_key;
+                nameButton.addEventListener('click', () =>
+                    window.healthBillingOpenStudentDetails(student.student_key));
+                nameCell.appendChild(nameButton);
+                row.insertCell().textContent = student.hostel_name || '—';
+                const visits = row.insertCell();
+                visits.className = 'text-center';
+                visits.textContent = String(student.bill_count || 0);
                 const amount = row.insertCell();
                 amount.className = 'text-end';
-                amount.textContent = Number(bill.amount || 0).toLocaleString('en-IN', {
+                amount.textContent = Number(student.total_amount || 0).toLocaleString('en-IN', {
                     minimumFractionDigits: 2,
                     maximumFractionDigits: 2
                 });
-                appendStatusCell(row, Boolean(bill.is_paid));
+                appendStatusCell(row, student.status || 'unpaid');
             });
         }
 
         const elPageCheck = el.selectPage;
         if (elPageCheck) {
             elPageCheck.checked = false;
-            elPageCheck.disabled = !bills.some(bill => !bill.is_paid);
+            elPageCheck.disabled = !students.some(student => Number(student.unpaid_count || 0) > 0);
         }
         if (el.summary) {
-            el.summary.textContent =
-                `एकूण ${payload.total || 0} बिले · पान ${payload.page} / ${payload.pages}`;
+            const amount = Number(payload.total_amount || 0).toLocaleString('en-IN', {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2
+            });
+            el.summary.textContent = `एकूण ${payload.total || 0} विद्यार्थी · ${payload.total_bills || 0} बिल नोंदी · ₹ ${amount} · पान ${payload.page} / ${payload.pages}`;
         }
         currentPage = payload.page || 1;
         totalPages = payload.pages || 1;
@@ -222,6 +245,8 @@
         if (!el.entry || !el.report) return;
         el.entry.style.display = 'none';
         el.report.style.display = 'block';
+        if (el.reportMain) el.reportMain.style.display = 'block';
+        if (el.details) el.details.style.display = 'none';
         document.getElementById('healthBillingReportYear').textContent =
             String(healthBillingAcademicYear || window._hstYear || '2026-27');
         try {
@@ -241,13 +266,102 @@
         if (el.entry) el.entry.style.display = 'block';
     };
 
+    window.healthBillingBackToReport = function () {
+        const el = reportElements();
+        if (el.details) el.details.style.display = 'none';
+        if (el.reportMain) el.reportMain.style.display = 'block';
+    };
+
+    function formatRecordedAt(value) {
+        if (!value) return '—';
+        const utcValue = value.endsWith('Z') ? value : `${value}Z`;
+        const date = new Date(utcValue);
+        if (Number.isNaN(date.getTime())) return value;
+        return new Intl.DateTimeFormat('mr-IN', {
+            dateStyle: 'medium',
+            timeStyle: 'short'
+        }).format(date);
+    }
+
+    window.healthBillingOpenStudentDetails = async function (studentKey) {
+        const el = reportElements();
+        if (!el.details || !el.reportMain || !el.detailsRows) return;
+        el.reportMain.style.display = 'none';
+        el.details.style.display = 'block';
+        el.detailsRows.replaceChildren();
+        if (el.detailsName) el.detailsName.textContent = 'तपशील लोड होत आहेत…';
+        if (el.detailsSummary) el.detailsSummary.textContent = '';
+        if (el.detailsMessage) el.detailsMessage.textContent = '';
+        try {
+            const params = new URLSearchParams({
+                details: '1',
+                year: String(healthBillingAcademicYear || window._hstYear || '2026-27'),
+                group_id: String(studentKey || '')
+            });
+            const response = await fetch(`/api/santha/health/billing?${params}`, {cache: 'no-store'});
+            const result = await response.json();
+            if (!response.ok || !result.success) {
+                throw new Error(result.error || 'विद्यार्थ्याचा तपशील मिळाला नाही');
+            }
+            if (el.detailsName) el.detailsName.textContent = result.student_name || '—';
+            if (el.detailsSummary) {
+                const total = Number(result.total_amount || 0).toLocaleString('en-IN', {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2
+                });
+                const paid = Number(result.paid_amount || 0).toLocaleString('en-IN', {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2
+                });
+                const unpaid = Number(result.unpaid_amount || 0).toLocaleString('en-IN', {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2
+                });
+                el.detailsSummary.textContent =
+                    `${result.hostel_name || 'वसतिगृह नाही'} · ${result.bill_count} वेळा/बिल नोंदी · एकूण ₹ ${total} · Paid ₹ ${paid} · बाकी ₹ ${unpaid}`;
+            }
+            const bills = Array.isArray(result.bills) ? result.bills : [];
+            if (!bills.length) {
+                const row = el.detailsRows.insertRow();
+                const cell = row.insertCell();
+                cell.colSpan = 5;
+                cell.className = 'text-center text-muted py-3';
+                cell.textContent = 'या विद्यार्थ्याच्या बिल नोंदी नाहीत.';
+                return;
+            }
+            bills.forEach(bill => {
+                const row = el.detailsRows.insertRow();
+                row.insertCell().textContent = bill.bill_date || '—';
+                row.insertCell().textContent = formatRecordedAt(bill.created_at);
+                const note = row.insertCell();
+                note.style.whiteSpace = 'pre-wrap';
+                note.textContent = bill.note || 'टिपणी नाही';
+                const amount = row.insertCell();
+                amount.className = 'text-end';
+                amount.textContent = Number(bill.amount || 0).toLocaleString('en-IN', {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2
+                });
+                appendStatusCell(row, bill.is_paid ? 'paid' : 'unpaid');
+            });
+        } catch (error) {
+            if (el.detailsName) el.detailsName.textContent = 'तपशील उपलब्ध नाहीत';
+            if (el.detailsMessage) {
+                el.detailsMessage.className = 'small mb-2 text-danger';
+                el.detailsMessage.textContent = error.message;
+            }
+        }
+    };
+
     window.healthBillingMarkSelectedPaid = async function () {
         const el = reportElements();
-        const ids = Array.from(document.querySelectorAll(
+        const groupIds = Array.from(document.querySelectorAll(
             '#healthBillingReportRows .health-billing-select:checked'
-        )).map(checkbox => Number(checkbox.value));
-        if (!ids.length) return;
-        const confirmed = window.confirm(`${ids.length} निवडलेली बिले Paid म्हणून नोंदवायची?`);
+        )).map(checkbox => checkbox.value);
+        if (!groupIds.length) return;
+        const confirmed = window.confirm(
+            `${groupIds.length} निवडलेल्या विद्यार्थ्यांची सर्व बाकी बिले Paid म्हणून नोंदवायची?`
+        );
         if (!confirmed) return;
 
         if (el.paidButton) el.paidButton.disabled = true;
@@ -258,14 +372,17 @@
                 headers: {'Content-Type': 'application/json'},
                 body: JSON.stringify({
                     academic_year: String(healthBillingAcademicYear || window._hstYear || '2026-27'),
-                    bill_ids: ids
+                    group_ids: groupIds
                 })
             });
             const result = await response.json();
             if (!response.ok || !result.success) {
                 throw new Error(result.error || 'Paid स्थिती जतन झाली नाही');
             }
-            setReportMessage(`${result.updated} बिल Paid म्हणून जतन झाले.`, 'success');
+            setReportMessage(
+                `${result.students || groupIds.length} विद्यार्थ्यांची ${result.updated} बाकी बिल नोंदी Paid झाल्या.`,
+                'success'
+            );
             await loadReport(currentPage);
             await healthBillingLoadData();
         } catch (error) {
@@ -293,6 +410,12 @@
         };
     }
 
+    window.healthBillingExportExcel = function () {
+        const url = new URL(reportUrl(1, 200), window.location.origin);
+        url.searchParams.set('format', 'xlsx');
+        window.location.assign(url.toString());
+    };
+
     window.healthBillingPreviewReport = async function () {
         const preview = window.open('', '_blank');
         if (!preview) {
@@ -306,31 +429,40 @@
         try {
             const filters = getReportFilters();
             const firstPage = await fetchReportPage(1, 200);
-            const records = firstPage.bills.slice();
+            const records = firstPage.students.slice();
             for (let page = 2; page <= firstPage.pages; page += 1) {
                 const pageData = await fetchReportPage(page, 200);
-                records.push(...pageData.bills);
+                records.push(...pageData.students);
             }
-            const paidTotal = records.reduce((sum, bill) =>
-                sum + (bill.is_paid ? Number(bill.amount || 0) : 0), 0);
-            const unpaidTotal = records.reduce((sum, bill) =>
-                sum + (!bill.is_paid ? Number(bill.amount || 0) : 0), 0);
+            const paidTotal = records.reduce((sum, student) =>
+                sum + Number(student.paid_amount || 0), 0);
+            const unpaidTotal = records.reduce((sum, student) =>
+                sum + Number(student.unpaid_amount || 0), 0);
+            const billCount = records.reduce((sum, student) =>
+                sum + Number(student.bill_count || 0), 0);
             const fmt = value => Number(value || 0).toLocaleString('en-IN', {
                 minimumFractionDigits: 2,
                 maximumFractionDigits: 2
             });
-            const statusLabel = filters.status === 'paid' ? 'Paid बिले' :
-                filters.status === 'unpaid' ? 'बाकी बिले' : 'सर्व बिले';
-            const rows = records.map((bill, index) => `
+            const statusLabel = filters.status === 'paid' ? 'Paid विद्यार्थी' :
+                filters.status === 'unpaid' ? 'बाकी असलेले विद्यार्थी' : 'सर्व विद्यार्थी';
+            const rows = records.map((student, index) => {
+                const status = student.status === 'paid' ? 'Paid' :
+                    student.status === 'mixed' ? 'काही Paid / काही बाकी' : 'बाकी';
+                return `
                 <tr>
                     <td>${index + 1}</td>
-                    <td>${escapeHtml(bill.bill_date)}</td>
-                    <td>${escapeHtml(bill.student_name)}</td>
-                    <td>${escapeHtml(bill.hostel_name)}</td>
-                    <td class="number">${fmt(bill.amount)}</td>
-                    <td>${bill.is_paid ? 'Paid' : 'बाकी'}</td>
+                    <td>${escapeHtml(student.student_name)}</td>
+                    <td>${escapeHtml(student.hostel_name)}</td>
+                    <td class="number">${student.bill_count}</td>
+                    <td>${escapeHtml(student.latest_bill_date || '—')}</td>
+                    <td class="number">${fmt(student.total_amount)}</td>
+                    <td class="number">${fmt(student.paid_amount)}</td>
+                    <td class="number">${fmt(student.unpaid_amount)}</td>
+                    <td>${status}</td>
                 </tr>
-            `).join('');
+            `;
+            }).join('');
             const generated = `
                 <!doctype html>
                 <html lang="mr">
@@ -371,9 +503,9 @@
                         <div>बाकी: ₹ ${fmt(unpaidTotal)}</div>
                     </div>
                     <table>
-                        <thead><tr><th>क्र.</th><th>दिनांक</th><th>विद्यार्थी</th><th>वसतिगृह</th><th class="number">रक्कम (₹)</th><th>स्थिती</th></tr></thead>
-                        <tbody>${rows || '<tr><td colspan="6">या फिल्टरमध्ये नोंदी नाहीत.</td></tr>'}</tbody>
-                        <tfoot><tr><td colspan="4">एकूण</td><td class="number">₹ ${fmt(paidTotal + unpaidTotal)}</td><td></td></tr></tfoot>
+                        <thead><tr><th>क्र.</th><th>विद्यार्थी</th><th>वसतिगृह</th><th class="number">वेळा</th><th>शेवटचे बिल दिनांक</th><th class="number">एकूण (₹)</th><th class="number">Paid (₹)</th><th class="number">बाकी (₹)</th><th>स्थिती</th></tr></thead>
+                        <tbody>${rows || '<tr><td colspan="9">या फिल्टरमध्ये नोंदी नाहीत.</td></tr>'}</tbody>
+                        <tfoot><tr><td colspan="3">एकूण ${records.length} विद्यार्थी · ${billCount} बिल नोंदी</td><td class="number">${billCount}</td><td></td><td class="number">₹ ${fmt(paidTotal + unpaidTotal)}</td><td class="number">₹ ${fmt(paidTotal)}</td><td class="number">₹ ${fmt(unpaidTotal)}</td><td></td></tr></tfoot>
                     </table>
                 </body>
                 </html>
