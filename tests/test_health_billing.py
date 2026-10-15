@@ -5,9 +5,11 @@ from decimal import Decimal
 from io import BytesIO
 import json
 import openpyxl
+import os
 from pathlib import Path
 import re
 import unittest
+from unittest.mock import patch
 
 from flask import Flask, jsonify, request, send_file, session
 from flask_sqlalchemy import SQLAlchemy
@@ -27,6 +29,7 @@ class HealthBillingTests(unittest.TestCase):
         db = SQLAlchemy(self.app)
         globals_ = {
             'db': db,
+            'os': os,
             'datetime': datetime,
             'Decimal': Decimal,
             're': re,
@@ -57,6 +60,7 @@ class HealthBillingTests(unittest.TestCase):
             'api_santha_health_billing_login',
             'api_santha_health_billing_logout',
             'api_santha_health_billing',
+            'api_santha_health_billing_delete',
         }
         route_nodes = [
             node for node in tree.body
@@ -78,6 +82,9 @@ class HealthBillingTests(unittest.TestCase):
         self.app.add_url_rule(
             '/api/santha/health/billing', methods=['GET', 'POST', 'PATCH'],
             view_func=globals_['api_santha_health_billing'])
+        self.app.add_url_rule(
+            '/api/santha/health/billing/delete', methods=['POST'],
+            view_func=globals_['api_santha_health_billing_delete'])
         with self.app.app_context():
             db.create_all()
             self.student = self.HostelStudent(
@@ -230,6 +237,93 @@ class HealthBillingTests(unittest.TestCase):
             '/api/santha/health/billing',
             json={'academic_year': '2026-27', 'bill_ids': [9999]},
             base_url=self.base_url).status_code, 409)
+
+    def test_delete_requires_server_secret_and_only_removes_selected_year_bills(self):
+        self.login()
+        with self.app.app_context():
+            rows = [
+                self.HealthBillingRecord(
+                    student_id=self.student_id,
+                    student_name='Vichare Pallavi Akash',
+                    hostel_name='सरदार वसतीगृह',
+                    bill_date='2026-10-15',
+                    academic_year=year,
+                    amount=Decimal(amount),
+                    is_paid=is_paid,
+                )
+                for year, amount, is_paid in (
+                    ('2026-27', '110.00', False),
+                    ('2026-27', '90.00', True),
+                    ('2025-26', '50.00', False),
+                )
+            ]
+            self.db.session.add_all(rows)
+            self.db.session.commit()
+            current_year_ids = [rows[0].id, rows[1].id]
+            prior_year_id = rows[2].id
+
+        missing_secret = self.client.post(
+            '/api/santha/health/billing/delete',
+            json={
+                'academic_year': '2026-27',
+                'bill_ids': current_year_ids,
+                'password': 'delete-test-password',
+            },
+            base_url=self.base_url,
+        )
+        self.assertEqual(missing_secret.status_code, 503)
+
+        with patch.dict(os.environ, {'HEALTH_BILLING_DELETE_PASSWORD': 'delete-test-password'}):
+            wrong_password = self.client.post(
+                '/api/santha/health/billing/delete',
+                json={
+                    'academic_year': '2026-27',
+                    'bill_ids': current_year_ids,
+                    'password': 'not-the-password',
+                },
+                base_url=self.base_url,
+            )
+            self.assertEqual(wrong_password.status_code, 403)
+
+            mixed_year = self.client.post(
+                '/api/santha/health/billing/delete',
+                json={
+                    'academic_year': '2026-27',
+                    'bill_ids': [current_year_ids[0], prior_year_id],
+                    'password': 'delete-test-password',
+                },
+                base_url=self.base_url,
+            )
+            self.assertEqual(mixed_year.status_code, 409)
+            with self.app.app_context():
+                self.assertEqual(self.HealthBillingRecord.query.count(), 3)
+
+            deleted = self.client.post(
+                '/api/santha/health/billing/delete',
+                json={
+                    'academic_year': '2026-27',
+                    'bill_ids': current_year_ids,
+                    'password': 'delete-test-password',
+                },
+                base_url=self.base_url,
+            )
+            self.assertEqual(deleted.status_code, 200, deleted.json)
+            self.assertEqual(deleted.json['deleted'], 2)
+
+        with self.app.app_context():
+            remaining = self.HealthBillingRecord.query.all()
+            student = self.db.session.get(self.HostelStudent, self.student_id)
+            self.assertEqual([row.id for row in remaining], [prior_year_id])
+            self.assertEqual(self.HostelStudent.query.count(), 2)
+            self.assertEqual(student.name, self.roster_before[0])
+
+    def test_delete_endpoint_requires_health_billing_session(self):
+        response = self.client.post(
+            '/api/santha/health/billing/delete',
+            json={'academic_year': '2026-27', 'bill_ids': [1], 'password': 'x'},
+            base_url=self.base_url,
+        )
+        self.assertEqual(response.status_code, 403)
 
     def test_repeated_student_bills_are_grouped_and_details_keep_reason_and_time(self):
         self.login()
@@ -419,6 +513,13 @@ class HealthBillingTests(unittest.TestCase):
             base_url=self.base_url)
         self.assertEqual(valid_future_year.status_code, 200)
         self.assertEqual(valid_future_year.json['academic_year'], '2042-43')
+
+    def test_hostel_year_selector_defaults_current_and_includes_future_years(self):
+        source = (ROOT / 'templates/simple_org_dashboard.html').read_text()
+        self.assertIn("var _hstYear = '2026-27'", source)
+        self.assertIn('for (let y = 2026; y <= 2042; y++)', source)
+        sync_source = (ROOT / 'organization_app.py').read_text()
+        self.assertIn('academic_year=year).first()', sync_source)
 
 
 if __name__ == '__main__':

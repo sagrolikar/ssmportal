@@ -23384,6 +23384,62 @@ def api_santha_health_billing():
         return jsonify({'success': False, 'error': 'बिल जतन झाले नाही; पुन्हा प्रयत्न करा'}), 500
 
 
+@app.route('/api/santha/health/billing/delete', methods=['POST'])
+def api_santha_health_billing_delete():
+    """पासवर्ड तपासून, निवडलेल्या वर्षातील ठराविक billing records हटवा."""
+    if not _santha_health_billing_authorized():
+        return jsonify({'success': False, 'error': 'आरोग्य विभागात प्रवेश आवश्यक आहे'}), 403
+
+    data = request.get_json(silent=True) or {}
+    if not isinstance(data, dict):
+        data = {}
+    year = _health_billing_academic_year(data.get('academic_year'))
+    if not year:
+        return jsonify({'success': False, 'error': 'शैक्षणिक वर्ष अवैध आहे'}), 400
+
+    raw_ids = data.get('bill_ids')
+    if not isinstance(raw_ids, list) or not raw_ids or len(raw_ids) > 50:
+        return jsonify({'success': False, 'error': 'एका वेळी 1 ते 50 बिल नोंदी निवडा'}), 400
+    try:
+        bill_ids = [int(value) for value in raw_ids]
+    except (TypeError, ValueError):
+        return jsonify({'success': False, 'error': 'बिल निवड अवैध आहे'}), 400
+    if any(value <= 0 for value in bill_ids) or len(set(bill_ids)) != len(bill_ids):
+        return jsonify({'success': False, 'error': 'बिल निवड अवैध आहे'}), 400
+
+    expected_password = os.environ.get('HEALTH_BILLING_DELETE_PASSWORD', '')
+    if not expected_password:
+        return jsonify({
+            'success': False,
+            'error': 'Billing delete password सुरक्षित Secrets मध्ये सेट केलेला नाही',
+        }), 503
+    import hmac
+    supplied_password = str(data.get('password') or '')
+    if not hmac.compare_digest(supplied_password, expected_password):
+        return jsonify({'success': False, 'error': 'चुकीचा password'}), 403
+
+    try:
+        rows = HealthBillingRecord.query.filter(
+            HealthBillingRecord.academic_year == year,
+            HealthBillingRecord.id.in_(bill_ids),
+        ).with_for_update().all()
+        # सर्व IDs त्याच वर्षात मिळाले नाहीत तर काहीही delete करू नका.
+        if len(rows) != len(bill_ids):
+            db.session.rollback()
+            return jsonify({
+                'success': False,
+                'error': 'काही निवडलेली बिले या शैक्षणिक वर्षात सापडली नाहीत; काहीही हटवले नाही',
+            }), 409
+        for row in rows:
+            db.session.delete(row)
+        db.session.commit()
+        return jsonify({'success': True, 'deleted': len(rows), 'academic_year': year})
+    except Exception as exc:
+        db.session.rollback()
+        print(f"Health billing delete error: {exc}")
+        return jsonify({'success': False, 'error': 'निवडलेली बिले हटवता आली नाहीत'}), 500
+
+
 def _hostel_money(v):
     try:
         return float(str(v).replace(',', '').strip() or 0)

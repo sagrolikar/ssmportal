@@ -7619,14 +7619,30 @@
                                                 <hr>
                                                 <div class="d-flex justify-content-between align-items-center mb-2">
                                                     <h6 class="mb-0">अलीकडील जतन केलेली बिले</h6>
-                                                    <button type="button" class="btn btn-outline-primary btn-sm" onclick="healthBillingOpenReport()">
-                                                        <i class="fas fa-file-alt me-1"></i> Report
-                                                    </button>
+                                                    <div class="d-flex gap-2">
+                                                        <button id="healthBillingDeleteSelectedButton" type="button" class="btn btn-outline-danger btn-sm" onclick="healthBillingOpenDeleteConfirm()" disabled>
+                                                            <i class="fas fa-trash me-1"></i> निवडलेली बिले हटवा
+                                                        </button>
+                                                        <button type="button" class="btn btn-outline-primary btn-sm" onclick="healthBillingOpenReport()">
+                                                            <i class="fas fa-file-alt me-1"></i> Report
+                                                        </button>
+                                                    </div>
+                                                </div>
+                                                <div id="healthBillingDeleteConfirm" class="alert alert-warning py-2 mb-2" style="display:none;" role="group" aria-labelledby="healthBillingDeleteConfirmText">
+                                                    <div id="healthBillingDeleteConfirmText" class="small mb-2"></div>
+                                                    <div class="d-flex flex-wrap align-items-center gap-2">
+                                                        <label class="visually-hidden" for="healthBillingDeletePassword">Delete password</label>
+                                                        <input id="healthBillingDeletePassword" class="form-control form-control-sm" type="password" autocomplete="new-password" placeholder="Delete password" style="max-width:240px;">
+                                                        <button type="button" class="btn btn-danger btn-sm" onclick="healthBillingConfirmDeleteSelected()">
+                                                            <i class="fas fa-lock me-1"></i> पासवर्ड तपासून हटवा
+                                                        </button>
+                                                        <button type="button" class="btn btn-outline-secondary btn-sm" onclick="healthBillingCancelDelete()">रद्द करा</button>
+                                                    </div>
                                                 </div>
                                                 <div class="table-responsive" style="max-height:260px;overflow:auto;">
                                                     <table class="table table-sm table-striped table-bordered align-middle mb-0">
-                                                        <thead class="table-light"><tr><th>दिनांक</th><th>विद्यार्थी</th><th>वसतिगृह</th><th class="text-end">रक्कम (₹)</th><th>स्थिती</th></tr></thead>
-                                                        <tbody id="healthBillingRows"><tr><td colspan="5" class="text-center text-muted">नोंदी लोड होत आहेत…</td></tr></tbody>
+                                                        <thead class="table-light"><tr><th class="text-center"><input id="healthBillingSelectAllDelete" type="checkbox" class="form-check-input" aria-label="सर्व दिसणारी बिले निवडा" onchange="healthBillingToggleDeleteAll(this)"></th><th>दिनांक</th><th>विद्यार्थी</th><th>वसतिगृह</th><th class="text-end">रक्कम (₹)</th><th>स्थिती</th></tr></thead>
+                                                        <tbody id="healthBillingRows"><tr><td colspan="6" class="text-center text-muted">नोंदी लोड होत आहेत…</td></tr></tbody>
                                                     </table>
                                                 </div>
                                                 </div>
@@ -14316,13 +14332,25 @@
             if (!bills || !bills.length) {
                 const row = body.insertRow();
                 const cell = row.insertCell();
-                cell.colSpan = 5;
+                cell.colSpan = 6;
                 cell.className = 'text-center text-muted';
                 cell.textContent = 'अजून बिल नोंदी नाहीत';
+                const selectAll = document.getElementById('healthBillingSelectAllDelete');
+                if (selectAll) selectAll.checked = false;
+                healthBillingUpdateDeleteSelection();
                 return;
             }
             bills.forEach(bill => {
                 const row = body.insertRow();
+                const selectCell = row.insertCell();
+                selectCell.className = 'text-center';
+                const checkbox = document.createElement('input');
+                checkbox.type = 'checkbox';
+                checkbox.className = 'form-check-input health-billing-delete-select';
+                checkbox.value = String(bill.id);
+                checkbox.setAttribute('aria-label', `${bill.student_name || 'विद्यार्थी'} यांचे ${bill.bill_date || ''} बिल हटवण्यासाठी निवडा`);
+                checkbox.addEventListener('change', healthBillingUpdateDeleteSelection);
+                selectCell.appendChild(checkbox);
                 [bill.bill_date, bill.student_name, bill.hostel_name].forEach(value => {
                     row.insertCell().textContent = value || '—';
                 });
@@ -14335,6 +14363,114 @@
                 badge.textContent = bill.is_paid ? 'Paid' : 'बाकी';
                 status.appendChild(badge);
             });
+            const selectAll = document.getElementById('healthBillingSelectAllDelete');
+            if (selectAll) {
+                selectAll.checked = false;
+                selectAll.indeterminate = false;
+            }
+            healthBillingUpdateDeleteSelection();
+        }
+
+        function healthBillingSelectedDeleteIds() {
+            return Array.from(document.querySelectorAll(
+                '#healthBillingRows .health-billing-delete-select:checked'
+            )).map(input => Number(input.value)).filter(id => Number.isInteger(id) && id > 0);
+        }
+
+        function healthBillingUpdateDeleteSelection() {
+            const checkboxes = Array.from(document.querySelectorAll(
+                '#healthBillingRows .health-billing-delete-select'
+            ));
+            const selected = checkboxes.filter(input => input.checked).length;
+            const button = document.getElementById('healthBillingDeleteSelectedButton');
+            const selectAll = document.getElementById('healthBillingSelectAllDelete');
+            if (button) {
+                button.disabled = selected === 0;
+                button.innerHTML = selected
+                    ? `<i class="fas fa-trash me-1"></i> ${selected} निवडलेली बिले हटवा`
+                    : '<i class="fas fa-trash me-1"></i> निवडलेली बिले हटवा';
+            }
+            if (selectAll) {
+                selectAll.checked = checkboxes.length > 0 && selected === checkboxes.length;
+                selectAll.indeterminate = selected > 0 && selected < checkboxes.length;
+            }
+            const panel = document.getElementById('healthBillingDeleteConfirm');
+            if (panel && panel.style.display !== 'none') {
+                const count = document.getElementById('healthBillingDeleteConfirmText');
+                if (count) count.textContent = selected
+                    ? `${selected} निवडलेल्या बिल नोंदी कायमच्या हटतील. फक्त या वर्षातील Billing नोंदी हटतील; वसतिगृह विद्यार्थी यादी, फी आणि गुण बदलणार नाहीत.`
+                    : 'हटवण्यासाठी आधी बिलाच्या checkbox निवडा.';
+            }
+        }
+
+        function healthBillingToggleDeleteAll(master) {
+            document.querySelectorAll('#healthBillingRows .health-billing-delete-select')
+                .forEach(input => { input.checked = Boolean(master.checked); });
+            healthBillingUpdateDeleteSelection();
+        }
+
+        function healthBillingOpenDeleteConfirm() {
+            const ids = healthBillingSelectedDeleteIds();
+            if (!ids.length) {
+                healthBillingSetMessage('हटवण्यासाठी आधी बिलाच्या checkbox निवडा.', 'warning');
+                return;
+            }
+            const panel = document.getElementById('healthBillingDeleteConfirm');
+            const password = document.getElementById('healthBillingDeletePassword');
+            if (panel) panel.style.display = 'block';
+            if (password) {
+                password.value = '';
+                password.focus();
+            }
+            healthBillingUpdateDeleteSelection();
+        }
+
+        function healthBillingCancelDelete() {
+            const panel = document.getElementById('healthBillingDeleteConfirm');
+            const password = document.getElementById('healthBillingDeletePassword');
+            if (panel) panel.style.display = 'none';
+            if (password) password.value = '';
+        }
+
+        async function healthBillingConfirmDeleteSelected() {
+            const billIds = healthBillingSelectedDeleteIds();
+            const passwordInput = document.getElementById('healthBillingDeletePassword');
+            const password = passwordInput ? passwordInput.value : '';
+            if (!billIds.length) {
+                healthBillingSetMessage('हटवण्यासाठी आधी बिलाच्या checkbox निवडा.', 'warning');
+                return;
+            }
+            if (!password) {
+                healthBillingSetMessage('हटवण्याचा password टाका.', 'warning');
+                if (passwordInput) passwordInput.focus();
+                return;
+            }
+            if (!window.confirm(`${billIds.length} निवडलेल्या Billing नोंदी कायमच्या हटवायच्या? विद्यार्थी/फी/गुण डेटा हटणार नाही.`)) {
+                return;
+            }
+            try {
+                const response = await fetch('/api/santha/health/billing/delete', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({
+                        academic_year: healthBillingAcademicYear,
+                        bill_ids: billIds,
+                        password
+                    })
+                });
+                const payload = await response.json();
+                if (!response.ok || !payload.success) {
+                    throw new Error(payload.error || 'निवडलेली बिले हटवता आली नाहीत');
+                }
+                healthBillingCancelDelete();
+                healthBillingSetMessage(
+                    `${payload.deleted} निवडलेल्या Billing नोंदी हटवल्या. वसतिगृह विद्यार्थी यादी, फी आणि गुण बदलले नाहीत.`,
+                    'success'
+                );
+                await healthBillingLoadData();
+            } catch (error) {
+                healthBillingSetMessage(error.message, 'danger');
+            }
         }
 
         async function healthBillingLoadData() {
@@ -14390,6 +14526,7 @@
                 'वसतिगृह यादीतून नाव निवडा. + वापरल्यास नाव फक्त या बिलात जतन होईल; FeeDesk वसतिगृह यादी बदलणार नाही.';
             healthBillingManualEntry = false;
             healthBillingSetMessage('', '');
+            healthBillingCancelDelete();
             healthBillingRenderBills([]);
             bootstrap.Modal.getOrCreateInstance(modalElement).show();
             try {
