@@ -7575,7 +7575,12 @@
                                             </div>
                                             <div class="modal-body">
                                                 <div id="healthBillingEntryView">
-                                                <div class="small text-muted mb-2">वसतिगृह विद्यार्थी यादीचे शैक्षणिक वर्ष: <strong id="healthBillingAcademicYearLabel">2026-27</strong></div>
+                                                <div class="d-flex flex-wrap align-items-center gap-2 small text-muted mb-2">
+                                                    <label for="healthBillingAcademicYearSelect" class="fw-semibold mb-0">वसतिगृह विद्यार्थी यादीचे शैक्षणिक वर्ष:</label>
+                                                    <select id="healthBillingAcademicYearSelect" class="form-select form-select-sm" style="width:auto;min-width:120px" onchange="healthBillingChangeAcademicYear(this)">
+                                                        <option value="2026-27" selected>2026-27</option>
+                                                    </select>
+                                                </div>
                                                 <form id="healthBillingForm" autocomplete="off">
                                                     <div class="row g-3 align-items-end">
                                                         <div class="col-md-8 position-relative">
@@ -7651,7 +7656,13 @@
                                                     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
                                                         <div>
                                                             <h6 class="mb-0"><i class="fas fa-list-alt me-1"></i> विद्यार्थी Billing Report</h6>
-                                                            <div class="small text-muted">शैक्षणिक वर्ष: <strong id="healthBillingReportYear">2026-27</strong> · एका पानावर 20 विद्यार्थी · एकाच विद्यार्थ्याची बिले एकत्र</div>
+                                                            <div class="d-flex flex-wrap align-items-center gap-2 small text-muted mt-1">
+                                                                <label for="healthBillingReportYearSelect" class="fw-semibold mb-0">शैक्षणिक वर्ष:</label>
+                                                                <select id="healthBillingReportYearSelect" class="form-select form-select-sm" style="width:auto;min-width:120px" onchange="healthBillingChangeAcademicYear(this)">
+                                                                    <option value="2026-27" selected>2026-27</option>
+                                                                </select>
+                                                                <span>· एका पानावर 20 विद्यार्थी · एकाच विद्यार्थ्याची बिले एकत्र</span>
+                                                            </div>
                                                         </div>
                                                         <button type="button" class="btn btn-outline-secondary btn-sm" onclick="healthBillingCloseReport()">
                                                             <i class="fas fa-arrow-left me-1"></i> Billing कडे परत
@@ -14325,6 +14336,47 @@
             box.textContent = message || '';
         }
 
+        function healthBillingSyncYearControls() {
+            const years = [];
+            for (let start = 2026; start <= 2042; start += 1) {
+                years.push(`${start}-${String((start + 1) % 100).padStart(2, '0')}`);
+            }
+            ['healthBillingAcademicYearSelect', 'healthBillingReportYearSelect'].forEach(id => {
+                const select = document.getElementById(id);
+                if (!select) return;
+                select.replaceChildren(...years.map(year => new Option(year, year)));
+                select.value = healthBillingAcademicYear;
+            });
+        }
+
+        async function healthBillingChangeAcademicYear(select) {
+            const year = String(select && select.value || '');
+            if (!/^20\d{2}-\d{2}$/.test(year)) return;
+            healthBillingAcademicYear = year;
+            healthBillingSyncYearControls();
+            healthBillingRoster = [];
+            healthBillingHostelNames = [];
+            healthBillingManualEntry = false;
+            const studentName = document.getElementById('healthBillingStudentName');
+            const studentId = document.getElementById('healthBillingStudentId');
+            if (studentName) studentName.value = '';
+            if (studentId) studentId.value = '';
+            healthBillingHideSuggestions();
+            healthBillingCancelDelete();
+            healthBillingSetMessage('', '');
+            try {
+                await healthBillingLoadData();
+                const report = document.getElementById('healthBillingReportView');
+                if (report && report.style.display !== 'none') {
+                    const hostel = document.getElementById('healthBillingReportHostel');
+                    if (hostel) hostel.value = '';
+                    await window.healthBillingOpenReport();
+                }
+            } catch (error) {
+                healthBillingSetMessage(error.message, 'danger');
+            }
+        }
+
         function healthBillingRenderBills(bills) {
             const body = document.getElementById('healthBillingRows');
             if (!body) return;
@@ -14485,7 +14537,7 @@
             healthBillingRoster = Array.isArray(payload.students) ? payload.students : [];
             healthBillingHostelNames = Array.isArray(payload.hostels) ? payload.hostels : [];
             healthBillingAcademicYear = payload.academic_year || healthBillingAcademicYear;
-            document.getElementById('healthBillingAcademicYearLabel').textContent = healthBillingAcademicYear;
+            healthBillingSyncYearControls();
             const select = document.getElementById('healthBillingHostel');
             if (select) {
                 select.replaceChildren(new Option('वसतिगृह निवडा', ''));
@@ -14514,7 +14566,7 @@
             const form = document.getElementById('healthBillingForm');
             form.reset();
             healthBillingAcademicYear = String(window._hstYear || '2026-27');
-            document.getElementById('healthBillingAcademicYearLabel').textContent = healthBillingAcademicYear;
+            healthBillingSyncYearControls();
             document.getElementById('healthBillingStudentId').value = '';
             document.getElementById('healthBillingDate').value = healthBillingToday();
             document.getElementById('healthBillingHostel').disabled = false;
@@ -16363,7 +16415,7 @@
             loadAllMeetingAnnouncements();
         }
     </script>
-    <script src="{{ url_for('static', filename='js/health_billing_report.js') }}?v=20261015-2"></script>
+    <script src="{{ url_for('static', filename='js/health_billing_report.js') }}?v=20261015-3"></script>
     
     <!-- New Construction Project Modal -->
     <div class="modal fade" id="newConstructionModal" tabindex="-1" aria-labelledby="newConstructionModalLabel" aria-hidden="true">

@@ -262,15 +262,16 @@ class HealthBillingTests(unittest.TestCase):
             current_year_ids = [rows[0].id, rows[1].id]
             prior_year_id = rows[2].id
 
-        missing_secret = self.client.post(
-            '/api/santha/health/billing/delete',
-            json={
-                'academic_year': '2026-27',
-                'bill_ids': current_year_ids,
-                'password': 'delete-test-password',
-            },
-            base_url=self.base_url,
-        )
+        with patch.dict(os.environ, {'HEALTH_BILLING_DELETE_PASSWORD': ''}):
+            missing_secret = self.client.post(
+                '/api/santha/health/billing/delete',
+                json={
+                    'academic_year': '2026-27',
+                    'bill_ids': current_year_ids,
+                    'password': 'delete-test-password',
+                },
+                base_url=self.base_url,
+            )
         self.assertEqual(missing_secret.status_code, 503)
 
         with patch.dict(os.environ, {'HEALTH_BILLING_DELETE_PASSWORD': 'delete-test-password'}):
@@ -518,6 +519,8 @@ class HealthBillingTests(unittest.TestCase):
         source = (ROOT / 'templates/simple_org_dashboard.html').read_text()
         self.assertIn("var _hstYear = '2026-27'", source)
         self.assertIn('for (let y = 2026; y <= 2042; y++)', source)
+        self.assertIn('healthBillingReportYearSelect', source)
+        self.assertIn('healthBillingChangeAcademicYear(this)', source)
         sync_source = (ROOT / 'organization_app.py').read_text()
         self.assertIn('academic_year=year).first()', sync_source)
 

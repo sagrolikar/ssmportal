@@ -247,8 +247,10 @@
         el.report.style.display = 'block';
         if (el.reportMain) el.reportMain.style.display = 'block';
         if (el.details) el.details.style.display = 'none';
-        document.getElementById('healthBillingReportYear').textContent =
-            String(healthBillingAcademicYear || window._hstYear || '2026-27');
+        healthBillingAcademicYear = String(healthBillingAcademicYear || window._hstYear || '2026-27');
+        if (typeof healthBillingSyncYearControls === 'function') {
+            healthBillingSyncYearControls();
+        }
         try {
             if (!Array.isArray(healthBillingHostelNames) || healthBillingHostelNames.length === 0) {
                 await healthBillingLoadData();
