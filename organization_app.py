@@ -1349,6 +1349,9 @@ class HealthBillingRecord(db.Model):
     amount       = db.Column(db.Numeric(12, 2), nullable=False)
     created_by   = db.Column(db.String(100), default='Health Department')
     created_at   = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
+    is_paid      = db.Column(db.Boolean, nullable=False, default=False)
+    paid_at      = db.Column(db.DateTime)
+    paid_by      = db.Column(db.String(100))
 
 
 class HostelMeal(db.Model):
@@ -1695,6 +1698,18 @@ def _run_startup_db_setup():
                 _conn.execute(_text(
                     "ALTER TABLE health_billing_records ADD COLUMN IF NOT EXISTS "
                     "academic_year VARCHAR(20) NOT NULL DEFAULT '2026-27'"
+                ))
+                _conn.execute(_text(
+                    "ALTER TABLE health_billing_records ADD COLUMN IF NOT EXISTS "
+                    "is_paid BOOLEAN NOT NULL DEFAULT FALSE"
+                ))
+                _conn.execute(_text(
+                    "ALTER TABLE health_billing_records ADD COLUMN IF NOT EXISTS "
+                    "paid_at TIMESTAMP NULL"
+                ))
+                _conn.execute(_text(
+                    "ALTER TABLE health_billing_records ADD COLUMN IF NOT EXISTS "
+                    "paid_by VARCHAR(100) NULL"
                 ))
                 _conn.commit()
         except Exception as _health_bill_mig_err:
@@ -22825,16 +22840,123 @@ def api_santha_health_billing_logout():
     return jsonify({'success': True})
 
 
-@app.route('/api/santha/health/billing', methods=['GET', 'POST'])
+@app.route('/api/santha/health/billing', methods=['GET', 'POST', 'PATCH'])
 def api_santha_health_billing():
     if not _santha_health_billing_authorized():
         return jsonify({'success': False, 'error': 'आरोग्य विभागात प्रवेश आवश्यक आहे'}), 403
+
+    if request.method == 'PATCH':
+        data = request.get_json(silent=True) or {}
+        if not isinstance(data, dict):
+            data = {}
+        year = _health_billing_academic_year(data.get('academic_year'))
+        raw_ids = data.get('bill_ids')
+        if not year:
+            return jsonify({'success': False, 'error': 'शैक्षणिक वर्ष अवैध आहे'}), 400
+        if not isinstance(raw_ids, list) or not raw_ids or len(raw_ids) > 20:
+            return jsonify({'success': False, 'error': 'एका वेळी 1 ते 20 बिल निवडा'}), 400
+        try:
+            bill_ids = [int(value) for value in raw_ids]
+        except (TypeError, ValueError):
+            return jsonify({'success': False, 'error': 'बिल निवड अवैध आहे'}), 400
+        if any(value <= 0 for value in bill_ids) or len(set(bill_ids)) != len(bill_ids):
+            return jsonify({'success': False, 'error': 'बिल निवड अवैध आहे'}), 400
+
+        try:
+            rows = HealthBillingRecord.query.filter(
+                HealthBillingRecord.academic_year == year,
+                HealthBillingRecord.id.in_(bill_ids),
+            ).with_for_update().all()
+            if len(rows) != len(bill_ids) or any(row.is_paid for row in rows):
+                return jsonify({
+                    'success': False,
+                    'error': 'काही निवडलेली बिले सापडली नाहीत किंवा आधीच Paid आहेत',
+                }), 409
+            paid_at = datetime.utcnow()
+            for row in rows:
+                row.is_paid = True
+                row.paid_at = paid_at
+                row.paid_by = 'Health Department'
+            db.session.commit()
+            return jsonify({
+                'success': True,
+                'updated': len(rows),
+                'paid_at': paid_at.isoformat(),
+            })
+        except Exception as exc:
+            db.session.rollback()
+            print(f"Health billing paid update error: {exc}")
+            return jsonify({'success': False, 'error': 'Paid स्थिती जतन झाली नाही'}), 500
 
     if request.method == 'GET':
         try:
             year = _health_billing_academic_year(request.args.get('year'))
             if not year:
                 return jsonify({'success': False, 'error': 'शैक्षणिक वर्ष अवैध आहे'}), 400
+            if request.args.get('report') == '1':
+                search = str(request.args.get('q') or '').strip()
+                if len(search) > 120:
+                    return jsonify({'success': False, 'error': 'शोध मजकूर खूप मोठा आहे'}), 400
+                hostel_filter = str(request.args.get('hostel') or '').strip()
+                if len(hostel_filter) > 120:
+                    return jsonify({'success': False, 'error': 'वसतिगृह फिल्टर अवैध आहे'}), 400
+                status_filter = str(request.args.get('status') or 'all').strip().lower()
+                if status_filter not in ('all', 'paid', 'unpaid'):
+                    return jsonify({'success': False, 'error': 'Paid स्थिती फिल्टर अवैध आहे'}), 400
+                try:
+                    page = max(1, int(request.args.get('page') or 1))
+                    per_page = int(request.args.get('per_page') or 20)
+                except (TypeError, ValueError):
+                    return jsonify({'success': False, 'error': 'पान क्रमांक अवैध आहे'}), 400
+                if per_page < 1 or per_page > 200:
+                    return jsonify({'success': False, 'error': 'पानावरील नोंदींची संख्या अवैध आहे'}), 400
+
+                report_query = HealthBillingRecord.query.filter_by(academic_year=year)
+                if search:
+                    literal_search = search.replace('\\', '\\\\').replace('%', '\\%').replace('_', '\\_')
+                    pattern = f'%{literal_search}%'
+                    from sqlalchemy import or_ as _sqlalchemy_or
+                    report_query = report_query.filter(
+                        _sqlalchemy_or(
+                            HealthBillingRecord.student_name.ilike(pattern, escape='\\'),
+                            HealthBillingRecord.hostel_name.ilike(pattern, escape='\\'),
+                        )
+                    )
+                if hostel_filter:
+                    report_query = report_query.filter_by(hostel_name=hostel_filter)
+                if status_filter == 'paid':
+                    report_query = report_query.filter_by(is_paid=True)
+                elif status_filter == 'unpaid':
+                    report_query = report_query.filter_by(is_paid=False)
+
+                total = report_query.count()
+                page_count = max(1, (total + per_page - 1) // per_page)
+                page = min(page, page_count)
+                report_rows = report_query.order_by(
+                    HealthBillingRecord.bill_date.desc(),
+                    HealthBillingRecord.id.desc(),
+                ).offset((page - 1) * per_page).limit(per_page).all()
+                return jsonify({
+                    'success': True,
+                    'academic_year': year,
+                    'bills': [{
+                        'id': row.id,
+                        'student_name': row.student_name,
+                        'hostel_name': row.hostel_name,
+                        'bill_date': row.bill_date,
+                        'amount': str(row.amount),
+                        'is_paid': bool(row.is_paid),
+                        'paid_at': row.paid_at.isoformat() if row.paid_at else None,
+                    } for row in report_rows],
+                    'page': page,
+                    'per_page': per_page,
+                    'total': total,
+                    'pages': page_count,
+                    'status': status_filter,
+                    'hostel': hostel_filter,
+                    'query': search,
+                })
+
             students = HostelStudent.query.filter_by(
                 academic_year=year
             ).order_by(
@@ -22857,6 +22979,13 @@ def api_santha_health_billing():
                     'student_class': str(row.student_class or ''),
                     'division': str(row.division or ''),
                 })
+            saved_hostels = db.session.query(
+                HealthBillingRecord.hostel_name
+            ).filter_by(academic_year=year).distinct().all()
+            for (saved_hostel,) in saved_hostels:
+                hostel = str(saved_hostel or '').strip()
+                if hostel and hostel not in hostel_names:
+                    hostel_names.append(hostel)
             bills = HealthBillingRecord.query.filter_by(
                 academic_year=year
             ).order_by(
@@ -22872,6 +23001,8 @@ def api_santha_health_billing():
                     'hostel_name': row.hostel_name,
                     'bill_date': row.bill_date,
                     'amount': str(row.amount),
+                    'is_paid': bool(row.is_paid),
+                    'paid_at': row.paid_at.isoformat() if row.paid_at else None,
                 } for row in bills],
                 'academic_year': year,
             })

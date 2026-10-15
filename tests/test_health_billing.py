@@ -63,7 +63,7 @@ class HealthBillingTests(unittest.TestCase):
             '/api/santha/health/billing/logout', methods=['POST'],
             view_func=globals_['api_santha_health_billing_logout'])
         self.app.add_url_rule(
-            '/api/santha/health/billing', methods=['GET', 'POST'],
+            '/api/santha/health/billing', methods=['GET', 'POST', 'PATCH'],
             view_func=globals_['api_santha_health_billing'])
         with self.app.app_context():
             db.create_all()
@@ -118,6 +118,103 @@ class HealthBillingTests(unittest.TestCase):
         self.client.post('/api/santha/health/billing/logout', base_url=self.base_url)
         self.assertEqual(self.client.get(
             '/api/santha/health/billing', base_url=self.base_url).status_code, 403)
+        self.assertEqual(self.client.patch(
+            '/api/santha/health/billing', json={'academic_year': '2026-27', 'bill_ids': [1]},
+            base_url=self.base_url).status_code, 403)
+
+    def test_report_search_hostel_filter_status_and_twenty_row_pagination(self):
+        self.login()
+        with self.app.app_context():
+            for number in range(25):
+                self.db.session.add(self.HealthBillingRecord(
+                    student_id=self.student_id,
+                    student_name=f'Pallavi Student {number:02d}',
+                    hostel_name='सरदार वसतीगृह' if number < 22 else 'समर्थ वसतीगृह',
+                    bill_date=f'2026-10-{(number % 28) + 1:02d}',
+                    academic_year='2026-27',
+                    amount=Decimal('100.00'),
+                    is_paid=number % 2 == 0,
+                    paid_at=datetime.utcnow() if number % 2 == 0 else None,
+                ))
+            self.db.session.commit()
+
+        first = self.client.get(
+            '/api/santha/health/billing?report=1&year=2026-27&page=1',
+            base_url=self.base_url)
+        second = self.client.get(
+            '/api/santha/health/billing?report=1&year=2026-27&page=2',
+            base_url=self.base_url)
+        self.assertEqual(first.status_code, 200, first.json)
+        self.assertEqual((first.json['total'], first.json['per_page'], first.json['pages']), (25, 20, 2))
+        self.assertEqual(len(first.json['bills']), 20)
+        self.assertEqual(len(second.json['bills']), 5)
+
+        paid = self.client.get(
+            '/api/santha/health/billing?report=1&year=2026-27&status=paid',
+            base_url=self.base_url)
+        unpaid = self.client.get(
+            '/api/santha/health/billing?report=1&year=2026-27&status=unpaid',
+            base_url=self.base_url)
+        hostel = self.client.get(
+            '/api/santha/health/billing?report=1&year=2026-27&hostel='
+            '%E0%A4%B8%E0%A4%B0%E0%A4%A6%E0%A4%BE%E0%A4%B0%20'
+            '%E0%A4%B5%E0%A4%B8%E0%A4%A4%E0%A5%80%E0%A4%97%E0%A5%83%E0%A4%B9',
+            base_url=self.base_url)
+        searched = self.client.get(
+            '/api/santha/health/billing?report=1&year=2026-27&q=Student%2003',
+            base_url=self.base_url)
+        self.assertEqual(paid.json['total'], 13)
+        self.assertEqual(unpaid.json['total'], 12)
+        self.assertEqual(hostel.json['total'], 22)
+        self.assertEqual(searched.json['total'], 1)
+        self.assertEqual(searched.json['bills'][0]['student_name'], 'Pallavi Student 03')
+
+    def test_selected_bills_can_be_marked_paid_without_touching_roster(self):
+        self.login()
+        with self.app.app_context():
+            bills = [
+                self.HealthBillingRecord(
+                    student_id=self.student_id,
+                    student_name=f'Student {number}',
+                    hostel_name='सरदार वसतीगृह',
+                    bill_date='2026-10-15',
+                    academic_year='2026-27',
+                    amount=Decimal('125.50'),
+                )
+                for number in (1, 2)
+            ]
+            self.db.session.add_all(bills)
+            self.db.session.commit()
+            bill_ids = [bill.id for bill in bills]
+
+        response = self.client.patch(
+            '/api/santha/health/billing',
+            json={'academic_year': '2026-27', 'bill_ids': bill_ids},
+            base_url=self.base_url)
+        self.assertEqual(response.status_code, 200, response.json)
+        self.assertEqual(response.json['updated'], 2)
+        with self.app.app_context():
+            saved = self.HealthBillingRecord.query.filter(
+                self.HealthBillingRecord.id.in_(bill_ids)
+            ).all()
+            student = self.db.session.get(self.HostelStudent, self.student_id)
+            self.assertTrue(all(row.is_paid and row.paid_at and row.paid_by for row in saved))
+            self.assertEqual(student.name, self.roster_before[0])
+            self.assertEqual(self.HostelStudent.query.count(), 2)
+
+        paid = self.client.get(
+            '/api/santha/health/billing?report=1&year=2026-27&status=paid',
+            base_url=self.base_url)
+        self.assertEqual(paid.json['total'], 2)
+        repeated = self.client.patch(
+            '/api/santha/health/billing',
+            json={'academic_year': '2026-27', 'bill_ids': bill_ids},
+            base_url=self.base_url)
+        self.assertEqual(repeated.status_code, 409)
+        self.assertEqual(self.client.patch(
+            '/api/santha/health/billing',
+            json={'academic_year': '2026-27', 'bill_ids': [9999]},
+            base_url=self.base_url).status_code, 409)
 
     def test_roster_selection_saves_independent_bill_and_ignores_tampered_labels(self):
         self.login()
