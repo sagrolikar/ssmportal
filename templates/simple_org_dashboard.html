@@ -14241,6 +14241,12 @@
                 alert('Billing form उघडता आले नाही.');
                 return;
             }
+            // Keep the modal outside the health tab-pane. The shared dashboard
+            // periodically reconciles active tab panes, which must not hide an
+            // open billing dialog when the tab state is refreshed.
+            if (modalElement.parentElement !== document.body) {
+                document.body.appendChild(modalElement);
+            }
             const form = document.getElementById('healthBillingForm');
             form.reset();
             healthBillingAcademicYear = String(window._hstYear || '2026-27');
