@@ -23076,6 +23076,7 @@ def api_santha_health_billing():
                     _health_billing_group_key(row, roster_identity_map) for row in rows
                 }
                 if matched_keys != selected_keys:
+                    db.session.rollback()
                     return jsonify({
                         'success': False,
                         'error': 'काही विद्यार्थी सापडले नाहीत किंवा त्यांची सर्व बिले आधीच Paid आहेत',

@@ -493,7 +493,7 @@
                     <header>
                         <h1>संजीवनी आरोग्य — विद्यार्थी Billing Report</h1>
                         <div class="meta">शैक्षणिक वर्ष: ${escapeHtml(healthBillingAcademicYear)}</div>
-                        <div class="meta">यादी: ${escapeHtml(statusLabel)} · नोंदी: ${records.length}</div>
+                        <div class="meta">यादी: ${escapeHtml(statusLabel)} · विद्यार्थी: ${records.length} · बिल नोंदी: ${billCount}</div>
                         ${filters.hostel ? `<div class="meta">वसतिगृह: ${escapeHtml(filters.hostel)}</div>` : ''}
                         ${filters.query ? `<div class="meta">शोध: ${escapeHtml(filters.query)}</div>` : ''}
                     </header>

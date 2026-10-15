@@ -181,7 +181,7 @@ class HealthBillingTests(unittest.TestCase):
         self.assertEqual(unpaid.json['total'], 12)
         self.assertEqual(hostel.json['total'], 22)
         self.assertEqual(searched.json['total'], 1)
-        self.assertEqual(searched.json['bills'][0]['student_name'], 'Pallavi Student 03')
+        self.assertEqual(searched.json['students'][0]['student_name'], 'Pallavi Student 03')
 
     def test_selected_bills_can_be_marked_paid_without_touching_roster(self):
         self.login()
@@ -347,6 +347,7 @@ class HealthBillingTests(unittest.TestCase):
                 'hostel_name': 'Wrong Client Hostel',
                 'bill_date': '2026-10-15',
                 'amount': '125.50',
+                'note': 'तापाची तपासणी व औषधे',
             },
             base_url=self.base_url,
         )
@@ -359,6 +360,7 @@ class HealthBillingTests(unittest.TestCase):
             self.assertEqual(bill.student_name, 'Vichare Pallavi Akash')
             self.assertEqual(bill.hostel_name, 'सरदार वसतीगृह')
             self.assertEqual(bill.amount, Decimal('125.50'))
+            self.assertEqual(bill.note, 'तापाची तपासणी व औषधे')
             self.assertEqual(
                 (student.name, student.hostel_name, student.student_class,
                  student.division, student.academic_year),
@@ -393,6 +395,10 @@ class HealthBillingTests(unittest.TestCase):
             {'student_id': self.student_id, 'bill_date': 'not-a-date', 'amount': '20'},
             {'student_id': 9999, 'bill_date': '2026-10-15', 'amount': '20'},
             {'student_name': 'Manual Student', 'hostel_name': '', 'bill_date': '2026-10-15', 'amount': '20'},
+            {
+                'student_id': self.student_id, 'bill_date': '2026-10-15', 'amount': '20',
+                'note': 'अ' * 501,
+            },
         ]
         for payload in invalid_payloads:
             response = self.client.post(

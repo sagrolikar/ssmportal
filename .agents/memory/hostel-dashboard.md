@@ -18,3 +18,10 @@ Rule: health billing reads `hostel_students` for the hostel tab’s selected aca
 **Why:** `hostel_students` is the read-only FeeDesk roster, while a billing transaction must persist independently without silently changing the authoritative student list.
 
 **How to apply:** when building health/payment features, resolve selected roster students server-side and keep transaction records separate. A name missing from autocomplete is not permission to alter the master roster. Keep paid/unpaid status and payment timestamps on the billing record, not hostel-fee fields. Mount the Bootstrap billing modal on `document.body` before showing it so tab-pane recovery cannot hide an open dialog.
+
+## Billing demo data lifecycle
+The current Sanjivani Billing entries are demo data. Preserve them during development; remove only the pre-launch demo billing entries when the user says real use is starting.
+
+**Why:** the user explicitly asked to keep the current demo data for now and clear it when real use begins.
+
+**How to apply:** do not clear demo bills during development or as part of a routine deploy. At go-live, back up and clear only the demo billing records; never delete hostel roster, hostel-fee, or marks data.

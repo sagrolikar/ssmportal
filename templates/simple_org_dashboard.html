@@ -14414,9 +14414,14 @@
             const rect = input.getBoundingClientRect();
             const width = Math.min(window.innerWidth - 16, Math.max(rect.width, 520));
             const left = Math.min(rect.left, window.innerWidth - width - 8);
+            const menuHeight = Math.min(Math.max(list.scrollHeight, 120), 300);
+            const roomBelow = window.innerHeight - rect.bottom - 8;
+            const top = roomBelow >= menuHeight
+                ? rect.bottom + 4
+                : Math.max(8, rect.top - menuHeight - 4);
             list.style.position = 'fixed';
             list.style.left = `${Math.max(8, left)}px`;
-            list.style.top = `${Math.min(rect.bottom + 4, window.innerHeight - 320)}px`;
+            list.style.top = `${top}px`;
             list.style.width = `${width}px`;
             list.style.zIndex = '2000';
         }
