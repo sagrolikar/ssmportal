@@ -7532,6 +7532,76 @@
                                             </div>
                                         </div>
                                     </div>
+                                    <div class="col-md-3">
+                                        <div class="card border-danger">
+                                            <div class="card-body text-center">
+                                                <i class="fas fa-file-invoice-dollar fa-3x text-danger mb-3"></i>
+                                                <h5>Billing</h5>
+                                                <p class="text-muted">विद्यार्थ्यांचे बिल नोंदवा व जतन करा</p>
+                                                <button class="btn btn-danger btn-sm" onclick="openHealthBilling()">
+                                                    <i class="fas fa-plus"></i> Billing
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="modal fade" id="healthBillingModal" tabindex="-1" aria-labelledby="healthBillingModalLabel" aria-hidden="true">
+                                    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+                                        <div class="modal-content">
+                                            <div class="modal-header bg-danger text-white">
+                                                <h5 class="modal-title" id="healthBillingModalLabel"><i class="fas fa-file-invoice-dollar me-2"></i>विद्यार्थी Billing</h5>
+                                                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="बंद करा"></button>
+                                            </div>
+                                            <div class="modal-body">
+                                                <div class="small text-muted mb-2">वसतिगृह विद्यार्थी यादीचे शैक्षणिक वर्ष: <strong id="healthBillingAcademicYearLabel">2026-27</strong></div>
+                                                <form id="healthBillingForm" autocomplete="off">
+                                                    <div class="row g-3 align-items-end">
+                                                        <div class="col-md-8 position-relative">
+                                                            <label for="healthBillingStudentName" class="form-label">विद्यार्थ्याचे नाव *</label>
+                                                            <div class="input-group">
+                                                                <input id="healthBillingStudentName" class="form-control" type="text" maxlength="200" placeholder="पहिली 1–2 अक्षरे टाइप करा" required>
+                                                                <button id="healthBillingAddStudent" type="button" class="btn btn-outline-primary" onclick="healthBillingAllowManualStudent()" title="यादीत नाव नसेल तर या बिलात नाव भरा">
+                                                                    <i class="fas fa-plus"></i>
+                                                                </button>
+                                                            </div>
+                                                            <input id="healthBillingStudentId" type="hidden">
+                                                            <div id="healthBillingSuggestions" class="list-group position-absolute w-100 shadow" role="listbox" style="z-index:1080;max-height:220px;overflow:auto;display:none;"></div>
+                                                            <div id="healthBillingNameHint" class="form-text">वसतिगृह यादीतून नाव निवडा. + वापरल्यास नाव फक्त या बिलात जतन होईल; FeeDesk वसतिगृह यादी बदलणार नाही.</div>
+                                                        </div>
+                                                        <div class="col-md-4">
+                                                            <label for="healthBillingHostel" class="form-label">वसतिगृह *</label>
+                                                            <select id="healthBillingHostel" class="form-select" required>
+                                                                <option value="">वसतिगृह निवडा</option>
+                                                            </select>
+                                                            <input id="healthBillingOtherHostel" class="form-control mt-2" type="text" maxlength="120" placeholder="वसतिगृहाचे नाव" style="display:none;">
+                                                        </div>
+                                                        <div class="col-md-6">
+                                                            <label for="healthBillingDate" class="form-label">दिनांक *</label>
+                                                            <input id="healthBillingDate" class="form-control" type="date" required>
+                                                        </div>
+                                                        <div class="col-md-6">
+                                                            <label for="healthBillingAmount" class="form-label">रक्कम (₹) *</label>
+                                                            <input id="healthBillingAmount" class="form-control" type="number" min="0.01" max="9999999999.99" step="0.01" placeholder="रक्कम टाका" required>
+                                                        </div>
+                                                    </div>
+                                                    <div id="healthBillingMessage" class="mt-3" aria-live="polite"></div>
+                                                    <div class="d-flex justify-content-end mt-3">
+                                                        <button id="healthBillingSaveButton" class="btn btn-danger" type="submit"><i class="fas fa-save me-1"></i> बिल जतन करा</button>
+                                                    </div>
+                                                </form>
+
+                                                <hr>
+                                                <h6 class="mb-2">अलीकडील जतन केलेली बिले</h6>
+                                                <div class="table-responsive" style="max-height:260px;overflow:auto;">
+                                                    <table class="table table-sm table-striped table-bordered align-middle mb-0">
+                                                        <thead class="table-light"><tr><th>दिनांक</th><th>विद्यार्थी</th><th>वसतिगृह</th><th class="text-end">रक्कम (₹)</th></tr></thead>
+                                                        <tbody id="healthBillingRows"><tr><td colspan="4" class="text-center text-muted">नोंदी लोड होत आहेत…</td></tr></tbody>
+                                                    </table>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
                                 </div>
                                 
                                 <!-- Department-wise Health Overview -->
@@ -14103,6 +14173,245 @@
         }
         
         // Health Department Tab Functions
+        let healthBillingRoster = [];
+        let healthBillingHostelNames = [];
+        let healthBillingManualEntry = false;
+        let healthBillingAcademicYear = '2026-27';
+
+        function healthBillingToday() {
+            const now = new Date();
+            return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+        }
+
+        function healthBillingSetMessage(message, kind) {
+            const box = document.getElementById('healthBillingMessage');
+            if (!box) return;
+            box.className = message ? `alert alert-${kind || 'info'} py-2 mb-0` : '';
+            box.textContent = message || '';
+        }
+
+        function healthBillingRenderBills(bills) {
+            const body = document.getElementById('healthBillingRows');
+            if (!body) return;
+            body.replaceChildren();
+            if (!bills || !bills.length) {
+                const row = body.insertRow();
+                const cell = row.insertCell();
+                cell.colSpan = 4;
+                cell.className = 'text-center text-muted';
+                cell.textContent = 'अजून बिल नोंदी नाहीत';
+                return;
+            }
+            bills.forEach(bill => {
+                const row = body.insertRow();
+                [bill.bill_date, bill.student_name, bill.hostel_name].forEach(value => {
+                    row.insertCell().textContent = value || '—';
+                });
+                const amount = row.insertCell();
+                amount.className = 'text-end';
+                amount.textContent = Number(bill.amount || 0).toFixed(2);
+            });
+        }
+
+        async function healthBillingLoadData() {
+            const response = await fetch(
+                '/api/santha/health/billing?year=' + encodeURIComponent(healthBillingAcademicYear),
+                {cache: 'no-store'}
+            );
+            const payload = await response.json();
+            if (!response.ok || !payload.success) {
+                throw new Error(payload.error || 'बिलिंग डेटा लोड झाले नाही');
+            }
+            healthBillingRoster = Array.isArray(payload.students) ? payload.students : [];
+            healthBillingHostelNames = Array.isArray(payload.hostels) ? payload.hostels : [];
+            healthBillingAcademicYear = payload.academic_year || healthBillingAcademicYear;
+            document.getElementById('healthBillingAcademicYearLabel').textContent = healthBillingAcademicYear;
+            const select = document.getElementById('healthBillingHostel');
+            if (select) {
+                select.replaceChildren(new Option('वसतिगृह निवडा', ''));
+                healthBillingHostelNames.forEach(name => select.add(new Option(name, name)));
+                select.add(new Option('इतर', 'इतर'));
+            }
+            healthBillingRenderBills(payload.bills || []);
+        }
+
+        async function openHealthBilling() {
+            const modalElement = document.getElementById('healthBillingModal');
+            if (!modalElement || !window.bootstrap?.Modal) {
+                alert('Billing form उघडता आले नाही.');
+                return;
+            }
+            const form = document.getElementById('healthBillingForm');
+            form.reset();
+            healthBillingAcademicYear = String(window._hstYear || '2026-27');
+            document.getElementById('healthBillingAcademicYearLabel').textContent = healthBillingAcademicYear;
+            document.getElementById('healthBillingStudentId').value = '';
+            document.getElementById('healthBillingDate').value = healthBillingToday();
+            document.getElementById('healthBillingHostel').disabled = false;
+            document.getElementById('healthBillingOtherHostel').style.display = 'none';
+            document.getElementById('healthBillingOtherHostel').required = false;
+            document.getElementById('healthBillingSuggestions').replaceChildren();
+            document.getElementById('healthBillingSuggestions').style.display = 'none';
+            document.getElementById('healthBillingNameHint').textContent =
+                'वसतिगृह यादीतून नाव निवडा. + वापरल्यास नाव फक्त या बिलात जतन होईल; FeeDesk वसतिगृह यादी बदलणार नाही.';
+            healthBillingManualEntry = false;
+            healthBillingSetMessage('', '');
+            healthBillingRenderBills([]);
+            bootstrap.Modal.getOrCreateInstance(modalElement).show();
+            try {
+                await healthBillingLoadData();
+            } catch (error) {
+                healthBillingSetMessage(error.message, 'danger');
+            }
+        }
+
+        function healthBillingHideSuggestions() {
+            const list = document.getElementById('healthBillingSuggestions');
+            if (list) {
+                list.replaceChildren();
+                list.style.display = 'none';
+            }
+        }
+
+        function healthBillingOnStudentInput() {
+            const input = document.getElementById('healthBillingStudentName');
+            const query = (input.value || '').trim().toLocaleLowerCase();
+            document.getElementById('healthBillingStudentId').value = '';
+            healthBillingManualEntry = false;
+            const hostelSelect = document.getElementById('healthBillingHostel');
+            hostelSelect.disabled = false;
+            hostelSelect.value = '';
+            healthBillingHostelChanged();
+            document.getElementById('healthBillingNameHint').textContent =
+                'सूचीतून विद्यार्थी निवडा किंवा नाव नसेल तर + दाबून या बिलासाठी नोंदवा.';
+            const list = document.getElementById('healthBillingSuggestions');
+            list.replaceChildren();
+            if (!query) {
+                list.style.display = 'none';
+                return;
+            }
+            const matches = healthBillingRoster.filter(student =>
+                [student.name, student.hostel_name, student.student_class, student.division]
+                    .some(value => String(value || '').toLocaleLowerCase().includes(query))
+            ).slice(0, 12);
+            matches.forEach(student => {
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.className = 'list-group-item list-group-item-action';
+                button.setAttribute('role', 'option');
+                button.textContent = `${student.name} — ${student.hostel_name || 'वसतिगृह नाही'}${student.student_class ? ` · ${student.student_class}${student.division ? ' ' + student.division : ''}` : ''}`;
+                button.addEventListener('click', () => healthBillingSelectStudent(student));
+                list.appendChild(button);
+            });
+            if (!matches.length) {
+                const empty = document.createElement('div');
+                empty.className = 'list-group-item text-muted';
+                empty.textContent = 'या नावाची नोंद वसतिगृह यादीत सापडली नाही. + दाबून या बिलात नाव नोंदवा.';
+                list.appendChild(empty);
+            }
+            list.style.display = 'block';
+        }
+
+        function healthBillingSelectStudent(student) {
+            document.getElementById('healthBillingStudentName').value = student.name;
+            document.getElementById('healthBillingStudentId').value = student.id;
+            healthBillingManualEntry = false;
+            const hostel = document.getElementById('healthBillingHostel');
+            if (student.hostel_name && !Array.from(hostel.options).some(o => o.value === student.hostel_name)) {
+                hostel.add(new Option(student.hostel_name, student.hostel_name));
+            }
+            hostel.value = student.hostel_name || '';
+            hostel.disabled = !!student.hostel_name;
+            hostel.dispatchEvent(new Event('change'));
+            document.getElementById('healthBillingNameHint').textContent =
+                `${student.student_class || ''}${student.division ? ' ' + student.division : ''}${student.hostel_name ? ' · ' + student.hostel_name : ''}`;
+            healthBillingHideSuggestions();
+        }
+
+        function healthBillingAllowManualStudent() {
+            const input = document.getElementById('healthBillingStudentName');
+            if ((input.value || '').trim().length < 2) {
+                healthBillingSetMessage('किमान दोन अक्षरांचे विद्यार्थी नाव टाका.', 'warning');
+                input.focus();
+                return;
+            }
+            document.getElementById('healthBillingStudentId').value = '';
+            document.getElementById('healthBillingHostel').disabled = false;
+            healthBillingManualEntry = true;
+            healthBillingHideSuggestions();
+            document.getElementById('healthBillingNameHint').textContent =
+                'हे नाव फक्त बिलात जतन होईल. मूळ वसतिगृह/विद्यार्थी यादी बदललेली नाही.';
+            healthBillingSetMessage('नाव या बिलासाठी स्वीकारले. वसतिगृह निवडा.', 'info');
+        }
+
+        function healthBillingHostelChanged() {
+            const select = document.getElementById('healthBillingHostel');
+            const other = document.getElementById('healthBillingOtherHostel');
+            const isOther = select.value === 'इतर';
+            other.style.display = isOther ? 'block' : 'none';
+            other.required = isOther;
+            if (!isOther) other.value = '';
+        }
+
+        async function healthBillingSave(event) {
+            event.preventDefault();
+            const form = event.currentTarget;
+            const name = document.getElementById('healthBillingStudentName').value.trim();
+            const studentId = document.getElementById('healthBillingStudentId').value;
+            if (!studentId && !healthBillingManualEntry) {
+                healthBillingSetMessage('सूचीतून विद्यार्थी निवडा किंवा + दाबून बिलासाठी नाव स्वीकारा.', 'warning');
+                return;
+            }
+            const hostelChoice = document.getElementById('healthBillingHostel').value;
+            const payload = {
+                student_id: studentId || null,
+                student_name: name,
+                hostel_name: hostelChoice,
+                other_hostel_name: hostelChoice === 'इतर' ?
+                    document.getElementById('healthBillingOtherHostel').value.trim() : '',
+                academic_year: healthBillingAcademicYear,
+                bill_date: document.getElementById('healthBillingDate').value,
+                amount: document.getElementById('healthBillingAmount').value
+            };
+            const button = document.getElementById('healthBillingSaveButton');
+            button.disabled = true;
+            healthBillingSetMessage('बिल जतन होत आहे…', 'info');
+            try {
+                const response = await fetch('/api/santha/health/billing', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify(payload)
+                });
+                const result = await response.json();
+                if (!response.ok || !result.success) throw new Error(result.error || 'बिल जतन झाले नाही');
+                healthBillingSetMessage('बिल जतन झाले.', 'success');
+                form.reset();
+                document.getElementById('healthBillingStudentId').value = '';
+                document.getElementById('healthBillingDate').value = healthBillingToday();
+                document.getElementById('healthBillingHostel').disabled = false;
+                document.getElementById('healthBillingOtherHostel').style.display = 'none';
+                document.getElementById('healthBillingOtherHostel').required = false;
+                document.getElementById('healthBillingNameHint').textContent =
+                    'वसतिगृह यादीतून नाव निवडा. + वापरल्यास नाव फक्त या बिलात जतन होईल; FeeDesk वसतिगृह यादी बदलणार नाही.';
+                healthBillingManualEntry = false;
+                healthBillingHideSuggestions();
+                await healthBillingLoadData();
+            } catch (error) {
+                healthBillingSetMessage(error.message, 'danger');
+            } finally {
+                button.disabled = false;
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            const nameInput = document.getElementById('healthBillingStudentName');
+            const hostelSelect = document.getElementById('healthBillingHostel');
+            const billingForm = document.getElementById('healthBillingForm');
+            if (nameInput) nameInput.addEventListener('input', healthBillingOnStudentInput);
+            if (hostelSelect) hostelSelect.addEventListener('change', healthBillingHostelChanged);
+            if (billingForm) billingForm.addEventListener('submit', healthBillingSave);
+        });
+
         function openHealthCheckup() {
             const modal = document.createElement('div');
             modal.innerHTML = '<div class="modal fade" id="healthCheckupModal" tabindex="-1">' +
@@ -35057,7 +35366,7 @@ Check browser console for detailed logs.`);
         }
 
         // Submit Health Department Login
-        function submitHealthLogin() {
+        async function submitHealthLogin() {
             const password = document.getElementById('healthPassword').value;
             const correctPassword = 'health123';
             
@@ -35065,6 +35374,21 @@ Check browser console for detailed logs.`);
             const isMasterAdmin = (password === '2554');
             
             if (password === correctPassword || isMasterAdmin) {
+                try {
+                    const authResponse = await fetch('/api/santha/health/billing/login', {
+                        method: 'POST',
+                        headers: {'Content-Type': 'application/json'},
+                        body: JSON.stringify({password: password})
+                    });
+                    const authData = await authResponse.json();
+                    if (!authResponse.ok || !authData.success) {
+                        alert('❌ आरोग्य विभागाचा प्रवेश तपासता आला नाही. पुन्हा प्रयत्न करा.');
+                        return;
+                    }
+                } catch (error) {
+                    alert('❌ आरोग्य विभागाशी संपर्क झाला नाही. पुन्हा प्रयत्न करा.');
+                    return;
+                }
                 console.log('✅ Health Department login successful');
                 
                 // Set authentication flag
@@ -35143,6 +35467,7 @@ Check browser console for detailed logs.`);
         // Global Enhanced Logout System - Fixed for All Tabs
         function globalSystemLogout() {
             console.log('🔄 GLOBAL LOGOUT: Comprehensive session cleanup initiated');
+            fetch('/api/santha/health/billing/logout', {method: 'POST'}).catch(() => {});
             
             try {
                 // Clear ALL session storage items (all departments)
@@ -36016,7 +36341,7 @@ Check browser console for detailed logs.`);
         }
         
         // Verify SANTHA tab authentication
-        function verifySanthaTabAuth(tabName) {
+        async function verifySanthaTabAuth(tabName) {
             const tabConfig = {
                 construction: { password: 'construction123', tabId: 'construction-dept-tab', contentId: 'construction-dept' },
                 housing: { password: 'housing123', tabId: 'housing-dept-tab', contentId: 'housing-dept' },
@@ -36050,8 +36375,25 @@ Check browser console for detailed logs.`);
             
             // Master admin access check (2554)
             const isMasterAdmin = (enteredPassword === '2554');
+
+            // Health billing has server-side session authorization too; browser
+            // sessionStorage alone must never grant access to bill records.
+            let serverHealthAuth = true;
+            if (tabName === 'health') {
+                try {
+                    const authResponse = await fetch('/api/santha/health/billing/login', {
+                        method: 'POST',
+                        headers: {'Content-Type': 'application/json'},
+                        body: JSON.stringify({password: enteredPassword})
+                    });
+                    const authData = await authResponse.json();
+                    serverHealthAuth = authResponse.ok && authData.success === true;
+                } catch (error) {
+                    serverHealthAuth = false;
+                }
+            }
             
-            if (enteredPassword === correctPassword || isMasterAdmin) {
+            if ((enteredPassword === correctPassword || isMasterAdmin) && serverHealthAuth) {
                 console.log(`✅ ${tabName} authentication successful`);
                 
                 // Track this sub-department login on the server (for Admin Report)
@@ -36203,6 +36545,9 @@ Check browser console for detailed logs.`);
         // SANTHA Tab Logout Function
         function santhaTabLogout(tabName) {
             console.log(`🚪 Logging out from ${tabName} tab...`);
+            if (tabName === 'health') {
+                fetch('/api/santha/health/billing/logout', {method: 'POST'}).catch(() => {});
+            }
             
             // Clear authentication for this tab
             sessionStorage.removeItem(`santha_${tabName}_authenticated`);

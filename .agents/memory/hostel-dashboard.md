@@ -11,3 +11,10 @@ description: वसतीगृह dashboard — generic CRUD registry, assign/c
 - SANTHA hostel dashboard shows ONLY 4 groups: सरदार/समर्थ/अनुसया + सैनिकी शाळा (separate) — user explicitly killed the 'इतर वसतीगृह' bucket; unmatched hostel_name rows (village addresses like 'Sagroli, Tq. Biloli') are skipped in display, still stored (cleanup = task on sync-side whitelist).
 - _normalize_hostel_name maps सैनिकी/sainik → 'सैनिकी शाळा'. Hostel fee data comes from FeeDesk assignments−receipts; portal can push hostel_students-only payload directly to prod /api/feedesk-sync to fix counts/fees.
 - Aug 2026: hostels list is now module-level CANONICAL_HOSTELS (7 names incl. बालक ग्राम/बालक मंदिर/सेवाश्रम); empty groups shown with 0. hostel_students has academic_year (default '2026-27', startup migration); sync upserts per-year; SANTHA tab has year dropdown 2026-27..2042-43 (_hstYear), APIs take ?year=. New-hostel names map Devanagari-only so old latin junk (balakmandir/savasharm) stays hidden. New hostel => add to CANONICAL_HOSTELS + _normalize_hostel_name only. FeeDesk zip keyword list needs 'सेवाश्रम' (portal side added; zip v1.12 lacks it — bump zip when सेवाश्रम students actually start).
+
+## Health billing and the FeeDesk roster
+Rule: health billing reads `hostel_students` for the hostel tab’s selected academic year and stores charges in a separate billing table. A manually entered name belongs only to that bill; never create or edit a FeeDesk-synced hostel student from the health form.
+
+**Why:** `hostel_students` is the read-only FeeDesk roster, while a billing transaction must persist independently without silently changing the authoritative student list.
+
+**How to apply:** when building health/payment features, resolve selected roster students server-side and keep transaction records separate. A name missing from autocomplete is not permission to alter the master roster.

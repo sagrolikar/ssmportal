@@ -1337,6 +1337,20 @@ class HostelHealth(db.Model):
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
 
 
+class HealthBillingRecord(db.Model):
+    """संजीवनी आरोग्य मंदिराचे स्वतंत्र बिल रेकॉर्ड; मूळ वसतिगृह roster बदलत नाही."""
+    __tablename__ = 'health_billing_records'
+    id           = db.Column(db.Integer, primary_key=True)
+    student_id   = db.Column(db.Integer)  # HostelStudent row; manual entries stay NULL
+    student_name = db.Column(db.String(200), nullable=False)
+    hostel_name  = db.Column(db.String(120), nullable=False)
+    bill_date    = db.Column(db.String(10), nullable=False)  # YYYY-MM-DD
+    academic_year = db.Column(db.String(20), nullable=False, default='2026-27')
+    amount       = db.Column(db.Numeric(12, 2), nullable=False)
+    created_by   = db.Column(db.String(100), default='Health Department')
+    created_at   = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
+
+
 class HostelMeal(db.Model):
     """साप्ताहिक भोजन मेनू — वार + वेळ (सकाळ/दुपार/रात्री) → मेनू."""
     __tablename__ = 'hostel_meals'
@@ -1675,6 +1689,16 @@ def _apply_report_year_scope(execute_state):
 def _run_startup_db_setup():
     with app.app_context():
         db.create_all()
+        try:
+            from sqlalchemy import text as _text
+            with db.engine.connect() as _conn:
+                _conn.execute(_text(
+                    "ALTER TABLE health_billing_records ADD COLUMN IF NOT EXISTS "
+                    "academic_year VARCHAR(20) NOT NULL DEFAULT '2026-27'"
+                ))
+                _conn.commit()
+        except Exception as _health_bill_mig_err:
+            print(f"⚠️  Health billing year migration skipped: {_health_bill_mig_err}")
         # ── Migration: ensure _subject_unique_constraint includes 'department' ──────
         # Old production DBs had the constraint without 'department', causing cross-school
         # conflicts when two schools try to add the same subject name for the same class.
@@ -22762,6 +22786,169 @@ def _santha_hostel_authorized():
         session['santha_hostel_ok'] = True
         return True
     return bool(session.get('santha_hostel_ok'))
+
+
+def _santha_health_billing_authorized():
+    return bool(session.get('santha_health_billing_ok'))
+
+
+def _health_billing_academic_year(raw_year):
+    year = str(raw_year or '2026-27').strip()
+    match = re.fullmatch(r'(20\d{2})-(\d{2})', year)
+    if not match:
+        return None
+    start_year = int(match.group(1))
+    expected_end = f'{(start_year + 1) % 100:02d}'
+    if start_year < 2026 or start_year > 2042 or match.group(2) != expected_end:
+        return None
+    return year
+
+
+@app.route('/api/santha/health/billing/login', methods=['POST'])
+def api_santha_health_billing_login():
+    data = request.get_json(silent=True) or {}
+    if not isinstance(data, dict):
+        data = {}
+    password = str(data.get('password') or '')
+    # This is the existing आरोग्य विभाग password. Validate it on the server as
+    # well as in the UI before issuing a session for the billing endpoints.
+    if password not in ('health123', '2554'):
+        session.pop('santha_health_billing_ok', None)
+        return jsonify({'success': False, 'error': 'प्रवेश नाकारला'}), 403
+    session['santha_health_billing_ok'] = True
+    return jsonify({'success': True})
+
+
+@app.route('/api/santha/health/billing/logout', methods=['POST'])
+def api_santha_health_billing_logout():
+    session.pop('santha_health_billing_ok', None)
+    return jsonify({'success': True})
+
+
+@app.route('/api/santha/health/billing', methods=['GET', 'POST'])
+def api_santha_health_billing():
+    if not _santha_health_billing_authorized():
+        return jsonify({'success': False, 'error': 'आरोग्य विभागात प्रवेश आवश्यक आहे'}), 403
+
+    if request.method == 'GET':
+        try:
+            year = _health_billing_academic_year(request.args.get('year'))
+            if not year:
+                return jsonify({'success': False, 'error': 'शैक्षणिक वर्ष अवैध आहे'}), 400
+            students = HostelStudent.query.filter_by(
+                academic_year=year
+            ).order_by(
+                HostelStudent.name, HostelStudent.hostel_name,
+                HostelStudent.student_class, HostelStudent.division
+            ).limit(5000).all()
+            hostel_names = list(CANONICAL_HOSTELS)
+            student_payload = []
+            for row in students:
+                name = str(row.name or '').strip()
+                if not name:
+                    continue
+                hostel = str(row.hostel_name or '').strip()
+                if hostel and hostel not in hostel_names:
+                    hostel_names.append(hostel)
+                student_payload.append({
+                    'id': row.id,
+                    'name': name,
+                    'hostel_name': hostel,
+                    'student_class': str(row.student_class or ''),
+                    'division': str(row.division or ''),
+                })
+            bills = HealthBillingRecord.query.filter_by(
+                academic_year=year
+            ).order_by(
+                HealthBillingRecord.bill_date.desc(), HealthBillingRecord.id.desc()
+            ).limit(50).all()
+            return jsonify({
+                'success': True,
+                'students': student_payload,
+                'hostels': hostel_names,
+                'bills': [{
+                    'id': row.id,
+                    'student_name': row.student_name,
+                    'hostel_name': row.hostel_name,
+                    'bill_date': row.bill_date,
+                    'amount': str(row.amount),
+                } for row in bills],
+                'academic_year': year,
+            })
+        except Exception as exc:
+            db.session.rollback()
+            print(f"Health billing list error: {exc}")
+            return jsonify({'success': False, 'error': 'बिलिंग माहिती मिळाली नाही'}), 500
+
+    data = request.get_json(silent=True) or {}
+    if not isinstance(data, dict):
+        data = {}
+    year = _health_billing_academic_year(data.get('academic_year'))
+    if not year:
+        return jsonify({'success': False, 'error': 'शैक्षणिक वर्ष अवैध आहे'}), 400
+    student_name = str(data.get('student_name') or '').strip()
+    bill_date = str(data.get('bill_date') or '').strip()
+    try:
+        from decimal import Decimal, InvalidOperation
+        if len(student_name) < 2 or len(student_name) > 200:
+            return jsonify({'success': False, 'error': 'विद्यार्थ्याचे नाव तपासा'}), 400
+        datetime.strptime(bill_date, '%Y-%m-%d')
+        amount = Decimal(str(data.get('amount') or '').strip())
+        if not amount.is_finite() or amount <= 0 or amount > Decimal('9999999999.99'):
+            raise InvalidOperation
+        amount = amount.quantize(Decimal('0.01'))
+        if amount <= 0:
+            raise InvalidOperation
+    except (TypeError, ValueError, InvalidOperation):
+        return jsonify({'success': False, 'error': 'दिनांक आणि शून्यापेक्षा जास्त रक्कम तपासा'}), 400
+
+    student_id = None
+    hostel_name = ''
+    raw_student_id = data.get('student_id')
+    if raw_student_id not in (None, ''):
+        try:
+            student_id = int(raw_student_id)
+        except (TypeError, ValueError):
+            return jsonify({'success': False, 'error': 'विद्यार्थी निवड अवैध आहे'}), 400
+        student = HostelStudent.query.filter_by(
+            id=student_id, academic_year=year
+        ).first()
+        if not student:
+            return jsonify({'success': False, 'error': 'वसतिगृह विद्यार्थी यादीतील नोंद सापडली नाही'}), 400
+        # The server trusts the selected roster row, not edited client labels.
+        student_name = str(student.name or '').strip()
+        hostel_name = str(student.hostel_name or '').strip()
+    else:
+        hostel_choice = str(data.get('hostel_name') or '').strip()
+        if hostel_choice == 'इतर':
+            hostel_name = str(data.get('other_hostel_name') or '').strip()
+        elif hostel_choice in CANONICAL_HOSTELS or HostelStudent.query.filter_by(
+            academic_year=year, hostel_name=hostel_choice
+        ).first():
+            hostel_name = hostel_choice
+        else:
+            return jsonify({'success': False, 'error': 'वसतिगृह निवडा'}), 400
+
+    if not student_name or not hostel_name or len(hostel_name) > 120:
+        return jsonify({'success': False, 'error': 'विद्यार्थ्याचे नाव व वसतिगृह पूर्ण भरा'}), 400
+
+    try:
+        row = HealthBillingRecord(
+            student_id=student_id,
+            student_name=student_name,
+            hostel_name=hostel_name,
+            bill_date=bill_date,
+            academic_year=year,
+            amount=amount,
+            created_by='Health Department',
+        )
+        db.session.add(row)
+        db.session.commit()
+        return jsonify({'success': True, 'id': row.id, 'message': 'बिल जतन झाले'})
+    except Exception as exc:
+        db.session.rollback()
+        print(f"Health billing save error: {exc}")
+        return jsonify({'success': False, 'error': 'बिल जतन झाले नाही; पुन्हा प्रयत्न करा'}), 500
 
 
 def _hostel_money(v):
