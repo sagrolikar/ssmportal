@@ -26,6 +26,9 @@ class MemoryQuery:
     def all(self):
         return list(self.rows)
 
+    def execution_options(self, **_options):
+        return self
+
 
 class EducationStudentInformationTests(unittest.TestCase):
     def setUp(self):
@@ -254,7 +257,7 @@ class EducationStudentInformationTests(unittest.TestCase):
         self.assertEqual(self.authenticate().status_code, 200)
         response = self.client.post(
             "/api/education-student-info/search",
-            json={"query": "Vijay Garbade"},
+            json={"query": "Vijay Garbade", "academic_year": "2026-27"},
         )
         self.assertEqual(response.status_code, 200)
         data = response.get_json()
@@ -264,7 +267,7 @@ class EducationStudentInformationTests(unittest.TestCase):
         self.assertEqual(data["academic_year"], "2026-27")
         historical = self.client.post(
             "/api/education-student-info/search",
-            json={"query": "HistoricalOnly"},
+            json={"query": "HistoricalOnly", "academic_year": "2026-27"},
         )
         self.assertEqual(historical.status_code, 200)
         self.assertEqual(historical.get_json()["students"], [])
@@ -278,6 +281,75 @@ class EducationStudentInformationTests(unittest.TestCase):
         )
         self.assertEqual(detail.status_code, 200)
         self.assertEqual(detail.get_json()["student"]["department_code"], "MES")
+
+    def test_all_years_default_preserves_historical_class_and_profile_year(self):
+        self.authenticate()
+        response = self.client.post(
+            "/api/education-student-info/search",
+            json={"query": "HistoricalOnly"},
+        )
+        self.assertEqual(response.status_code, 200)
+        data = response.get_json()
+        self.assertEqual(data["academic_year"], "ALL")
+        self.assertEqual(len(data["students"]), 1)
+        match = data["students"][0]
+        self.assertEqual(match["academic_year"], "2025-26")
+        detail = self.client.post(
+            "/api/education-student-info/detail",
+            json={"record_id": match["record_id"],
+                  "storage_index": match["storage_index"]},
+        )
+        self.assertEqual(detail.status_code, 200)
+        self.assertEqual(detail.get_json()["student"]["academic_year"], "2025-26")
+        bad_year = self.client.post(
+            "/api/education-student-info/search",
+            json={"query": "HistoricalOnly", "academic_year": "invalid"},
+        )
+        self.assertEqual(bad_year.status_code, 400)
+
+    def test_name_words_match_in_any_order_with_missing_middle_name(self):
+        self.authenticate()
+        for query in ("Pallavi Vichare", "Pallavi   Akash Vichare", "Vichare, Pallavi"):
+            with self.subTest(query=query):
+                response = self.client.post(
+                    "/api/education-student-info/search", json={"query": query}
+                )
+                matches = response.get_json()["students"]
+                self.assertEqual(len(matches), 1)
+                self.assertEqual(matches[0]["record_id"], 8)
+                self.assertEqual(matches[0]["match_type"], "exact")
+
+    def test_blank_english_name_and_small_spelling_difference_in_old_year(self):
+        self.old_year_record.student_json_data = json.dumps([
+            {"english_name": "", "marathi_name": "Kavita Dinesh Samplekar"},
+            {"english_name": "Patel Abbu Example"},
+        ])
+        self.authenticate()
+        for query, expected_type in (
+                ("Kavita Dinesh Samplekar", "exact"),
+                ("Abu Patel", "similar_name")):
+            with self.subTest(query=query):
+                response = self.client.post(
+                    "/api/education-student-info/search", json={"query": query}
+                )
+                matches = response.get_json()["students"]
+                self.assertEqual(len(matches), 1)
+                self.assertEqual(matches[0]["academic_year"], "2025-26")
+                self.assertEqual(matches[0]["match_type"], expected_type)
+                current_only = self.client.post(
+                    "/api/education-student-info/search",
+                    json={"query": query, "academic_year": "2026-27"},
+                )
+                self.assertEqual(current_only.get_json()["students"], [])
+
+    def test_similar_names_do_not_fuzzy_match_ids_or_different_fathers(self):
+        student = {"english_name": "Aditya Mohan Samplekar", "aadhar": "123456789012"}
+        self.assertIsNone(student_info.student_query_match(
+            student, "Aditya Sayalu Samplekar", "aditya mohan samplekar 123456789012"
+        ))
+        self.assertIsNone(student_info.student_query_match(
+            student, "123456789013", "aditya mohan samplekar 123456789012"
+        ))
 
     def test_ambiguous_rosters_are_searched_and_marked_as_conflicting_sources(self):
         self.authenticate()
@@ -304,6 +376,9 @@ class EducationStudentInformationTests(unittest.TestCase):
         self.assertIn('id="educationStudentInformationButton"', template)
         self.assertIn('id="educationStudentInformationGlobalButton"', template)
         self.assertIn('id="educationStudentInformationModal"', template)
+        self.assertIn('id="educationStudentInfoYear"', template)
+        self.assertIn('value="ALL" selected', template)
+        self.assertIn("student.match_type === 'similar_name'", template)
         self.assertIn("नाव, वडिलांचे नाव, आडनाव", template)
         self.assertIn("आधार क्रमांक", template)
         move_modal = template.index("document.body.appendChild(modalEl)", template.index("window.openEducationStudentInformation"))

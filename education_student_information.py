@@ -3,6 +3,7 @@
 import hmac
 import json
 import os
+import re
 import threading
 import time
 import unicodedata
@@ -18,6 +19,7 @@ _login_failures = defaultdict(list)
 _login_lock = threading.Lock()
 
 SEARCH_FIELDS = (
+    "_english_display_name", "_marathi_display_name", "_report_name",
     "english_name", "marathi_name", "name", "student_name", "display_name",
     "first_name", "first_name_english", "first_name_marathi",
     "middle_name", "middle_name_english", "middle_name_marathi",
@@ -68,11 +70,56 @@ PROFILE_FIELDS = (
 
 
 def _normalize(value):
-    return unicodedata.normalize("NFKC", str(value or "")).casefold().strip()
+    value = unicodedata.normalize("NFKC", str(value or "")).casefold()
+    return " ".join(re.sub(r"[^\w\u0900-\u097f]+", " ", value).split())
+
+
+def _one_edit_apart(left, right):
+    """Small spelling suggestions only; never change the student's identity."""
+    if abs(len(left) - len(right)) > 1:
+        return False
+    if len(left) == len(right):
+        return sum(a != b for a, b in zip(left, right)) <= 1
+    shorter, longer = sorted((left, right), key=len)
+    for index, (a, b) in enumerate(zip(shorter, longer)):
+        if a != b:
+            return shorter[index:] == longer[index + 1:]
+    return True
+
+
+def student_query_match(student, query, search_text):
+    """Order-independent words; conservative Latin name spelling suggestions."""
+    terms = _normalize(query).split()
+    if terms and all(term in search_text for term in terms):
+        return "exact"
+    if len(terms) < 2 or not all(
+            term.isascii() and term.isalpha() and len(term) >= 3
+            for term in terms):
+        return None
+    name_fields = [
+        field for field in SEARCH_FIELDS
+        if "name" in field and field not in ("hostel_name",)
+    ]
+    name_tokens = set(
+        token
+        for field in name_fields
+        for token in _normalize(student.get(field)).split()
+    )
+    # At least one complete name word must match exactly. Numeric identifiers,
+    # contact details, and addresses are never fuzzy-matched.
+    if not any(term in name_tokens for term in terms):
+        return None
+    if all(any(
+            term == token or (
+                len(token) >= 3 and token.isascii() and token.isalpha()
+                and _one_edit_apart(term, token)
+            ) for token in name_tokens) for term in terms):
+        return "similar_name"
+    return None
 
 
 def register_education_student_information_routes(app, models, helpers):
-    """Register endpoints; every read is gated and limited to the selected year."""
+    """Register password-gated reads, with an explicit academic-year filter."""
     bp = Blueprint("education_student_information", __name__)
     StudentData = models["StudentData"]
     TeacherLogin = models["TeacherLogin"]
@@ -80,6 +127,9 @@ def register_education_student_information_routes(app, models, helpers):
     cur_report_year = helpers["cur_report_year"]
     canonical_roster = helpers["_canonical_report_roster"]
     choose_roster = helpers["choose_roster"]
+    report_years = tuple(helpers.get("report_years", (
+        "2025-26", "2026-27", "2027-28", "2028-29", "2029-30",
+    )))
 
     def clear_access():
         for key in (
@@ -137,9 +187,14 @@ def register_education_student_information_routes(app, models, helpers):
         }
 
     def authorized_rosters(year):
-        rows = StudentData.query.filter_by(
-            academic_year=year, is_active=True
-        ).all()
+        filters = {"is_active": True}
+        if year:
+            filters["academic_year"] = year
+        # The application normally injects its dashboard year into every ORM
+        # read. This gated directory has its own explicit year selector.
+        rows = StudentData.query.execution_options(
+            include_all_years=True
+        ).filter_by(**filters).all()
         teachers = TeacherLogin.query.filter_by(is_active=True).all()
         assignments_by_department = defaultdict(set)
         teacher_names_by_department = defaultdict(dict)
@@ -154,11 +209,11 @@ def register_education_student_information_routes(app, models, helpers):
         grouped = defaultdict(list)
         for row in rows:
             dept_code = str(row.department or "").upper()
-            grouped[(dept_code, row.standard, row.division)].append(row)
+            grouped[(dept_code, row.academic_year, row.standard, row.division)].append(row)
         rosters = []
         warnings = set()
-        for (dept_code, standard, division), candidates in grouped.items():
-            class_label = f"{standard or ''} {division or ''}".strip()
+        for (dept_code, roster_year, standard, division), candidates in grouped.items():
+            class_label = f"{standard or ''} {division or ''} ({roster_year})".strip()
             dept_label = names_by_department.get(dept_code) or dept_code or "विभाग उपलब्ध नाही"
             try:
                 selected = choose_roster(
@@ -251,19 +306,30 @@ def register_education_student_information_routes(app, models, helpers):
 
     @bp.post("/api/education-student-info/search")
     def student_info_search():
-        year, is_authorized = authorized()
+        _year, is_authorized = authorized()
         if not is_authorized:
             return no_store((jsonify({"error": "पुन्हा Student Information पासवर्ड टाका."}), 401))
-        query = str((request.get_json(silent=True) or {}).get("query") or "").strip()
+        payload = request.get_json(silent=True) or {}
+        query = str(payload.get("query") or "").strip()
+        selected_year = str(payload.get("academic_year") or "ALL")
+        if selected_year != "ALL" and selected_year not in report_years:
+            return no_store((jsonify({"error": "योग्य शैक्षणिक वर्ष निवडा."}), 400))
         needle = _normalize(query)
         if len(needle) < 2 or len(query) > 120:
             return no_store((jsonify({"error": "किमान 2 अक्षरे टाका."}), 400))
         try:
-            rosters, warnings = authorized_rosters(year)
+            rosters, warnings = authorized_rosters(
+                None if selected_year == "ALL" else selected_year
+            )
             matches = []
             for record, students, teacher_name, roster_conflict, dept_label in rosters:
                 for student in students:
-                    if not isinstance(student, dict) or needle not in student_search_text(student):
+                    if not isinstance(student, dict):
+                        continue
+                    match_type = student_query_match(
+                        student, query, student_search_text(student)
+                    )
+                    if not match_type:
                         continue
                     display_name = (
                         student.get("_english_display_name")
@@ -281,21 +347,24 @@ def register_education_student_information_routes(app, models, helpers):
                         "division": str(record.division or ""),
                         "department_code": str(record.department or ""),
                         "department_name": dept_label,
+                        "academic_year": str(record.academic_year or ""),
+                        "match_type": match_type,
                         "student_id": first_value(student, (
                             "student_id", "gr_no", "admission_number", "roll_no", "roll_number"
                         )),
                         "head_teacher": teacher_name,
                         "roster_conflict": roster_conflict,
                     })
-                    if len(matches) >= 50:
-                        break
-                if len(matches) >= 50:
-                    break
+            matches.sort(key=lambda item: (
+                item["match_type"] != "exact", _normalize(item["name"]),
+                -int(item["academic_year"][:4]) if item["academic_year"][:4].isdigit() else 0,
+                item["department_code"], item["standard"], item["division"],
+            ))
             return no_store(jsonify({
-                "students": matches,
-                "limited": len(matches) >= 50,
+                "students": matches[:50],
+                "limited": len(matches) > 50,
                 "ambiguous_classes": warnings,
-                "academic_year": year,
+                "academic_year": selected_year,
                 "department": "ALL",
             }))
         except Exception:
@@ -303,7 +372,7 @@ def register_education_student_information_routes(app, models, helpers):
 
     @bp.post("/api/education-student-info/detail")
     def student_info_detail():
-        year, is_authorized = authorized()
+        _year, is_authorized = authorized()
         if not is_authorized:
             return no_store((jsonify({"error": "पुन्हा Student Information पासवर्ड टाका."}), 401))
         data = request.get_json(silent=True) or {}
@@ -313,7 +382,7 @@ def register_education_student_information_routes(app, models, helpers):
         except (TypeError, ValueError):
             return no_store((jsonify({"error": "विद्यार्थी निवड अवैध आहे."}), 400))
         try:
-            rosters, _warnings = authorized_rosters(year)
+            rosters, _warnings = authorized_rosters(None)
             selected = next(
                 (item for item in rosters if item[0].id == record_id),
                 None,
@@ -335,7 +404,7 @@ def register_education_student_information_routes(app, models, helpers):
             }
             fields["वर्ग"] = f"{record.standard or ''} {record.division or ''}".strip()
             fields["विभाग"] = dept_label
-            fields["शैक्षणिक वर्ष"] = year
+            fields["शैक्षणिक वर्ष"] = str(record.academic_year or "")
             custom = student.get("custom_fields")
             custom_fields = []
             if isinstance(custom, dict):
@@ -349,7 +418,7 @@ def register_education_student_information_routes(app, models, helpers):
                         or fields.get("विद्यार्थ्याचे नाव (मराठी)") or "",
                 "student_id": fields.get("विद्यार्थी ID / रोल नंबर", ""),
                 "head_teacher": teacher_name,
-                "academic_year": year,
+                "academic_year": str(record.academic_year or ""),
                 "department_code": str(record.department or ""),
                 "department_name": dept_label,
                 "standard": str(record.standard or ""),

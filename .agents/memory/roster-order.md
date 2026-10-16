@@ -38,18 +38,25 @@ subject tables, totals and ranks, and never rename stored marks to fix display.
 
 For student profiles opened from a department dashboard, use a dedicated
 Student Information password gate; only that feature is gated, not other tabs.
-The search spans every department's StudentData roster in the selected academic
-year, and each result identifies its department and any conflicting roster source.
+The directory spans every department and defaults to all academic years, with an
+explicit year filter. Each result and profile identifies its source year,
+department, and any conflicting roster source.
 
 **Why:** The direct department dashboard route itself does not establish an
 authenticated identity, and profiles contain sensitive student identifiers.
-The user explicitly chose institution-wide student search; unresolved duplicate
-rosters must not silently hide matches.
+The user explicitly chose institution-wide student search and then reported
+missing students whose records existed only in the previous year. Unresolved
+duplicate rosters must not silently hide matches.
 
 **How to apply:** Keep the credential in Replit Secrets, bind authorization to
-the selected academic year, and return only the selected student's allowlisted
-profile fields after the gate succeeds. Mark multiple readable roster copies
-as conflicts instead of arbitrarily choosing one.
+the dashboard session, and return only the selected student's allowlisted
+profile fields after the gate succeeds. Only this read-only directory may
+explicitly opt out of the automatic ORM year scope; group rosters by year as
+well as department/class. Other school and marks screens remain year-isolated.
+Mark multiple readable roster copies as conflicts instead of arbitrarily
+choosing one. Search name words independently of their stored order; small
+spelling suggestions must be visibly labelled, never treated as confirmed
+student identity or used to rewrite names/marks.
 
 **Why:** The older academic year's annual subjects were configured out of 100,
 while its unit-test marks were out of 20. Applying a 35-mark threshold falsely

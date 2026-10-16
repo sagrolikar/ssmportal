@@ -13282,6 +13282,7 @@ register_education_student_information_routes(
         'cur_report_year': cur_report_year,
         '_canonical_report_roster': _canonical_report_roster,
         'choose_roster': _choose_student_info_roster,
+        'report_years': REPORT_YEARS,
     },
 )
 

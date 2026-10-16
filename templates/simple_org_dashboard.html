@@ -11562,7 +11562,7 @@
                                     <div class="modal-header bg-primary text-white">
                                         <div>
                                             <h5 class="modal-title mb-0" id="educationStudentInformationTitle"><i class="fas fa-id-card me-2"></i>Student Information</h5>
-                                            <small>संपूर्ण संस्थेतील सर्व विभाग · चालू शैक्षणिक वर्ष</small>
+                                            <small>संपूर्ण संस्थेतील सर्व विभाग · वर्ष निवडून किंवा सर्व वर्षांत शोधा</small>
                                         </div>
                                         <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="बंद करा"></button>
                                     </div>
@@ -11580,13 +11580,22 @@
                                         </div>
                                         <div id="educationStudentInfoSearchPanel" style="display:none;">
                                             <div class="row g-2 align-items-end mb-3">
-                                                <div class="col-md-9">
+                                                <div class="col-md-6">
                                                     <label for="educationStudentInfoQuery" class="form-label">विद्यार्थी शोधा</label>
                                                     <input type="search" id="educationStudentInfoQuery" class="form-control"
                                                            autocomplete="off" maxlength="120"
                                                            placeholder="नाव, वडिलांचे नाव, आडनाव, गाव, जन्मतारीख, वसतिगृह, मोबाइल किंवा आधार">
                                                 </div>
-                                                <div class="col-md-3 d-grid">
+                                                <div class="col-md-4">
+                                                    <label for="educationStudentInfoYear" class="form-label">शैक्षणिक वर्ष</label>
+                                                    <select id="educationStudentInfoYear" class="form-select">
+                                                        <option value="ALL" selected>सर्व शैक्षणिक वर्षे</option>
+                                                        {% for year in report_years %}
+                                                        <option value="{{ year }}">{{ year }}</option>
+                                                        {% endfor %}
+                                                    </select>
+                                                </div>
+                                                <div class="col-md-2 d-grid">
                                                     <button type="button" class="btn btn-outline-primary" id="educationStudentInfoSearchButton"><i class="fas fa-search me-1"></i>शोधा</button>
                                                 </div>
                                             </div>
@@ -11628,16 +11637,20 @@
                             var passwordInput = document.getElementById('educationStudentInfoPassword');
                             var gateMessage = document.getElementById('educationStudentInfoGateMessage');
                             var queryInput = document.getElementById('educationStudentInfoQuery');
+                            var yearSelect = document.getElementById('educationStudentInfoYear');
                             var results = document.getElementById('educationStudentInfoResults');
                             var profile = document.getElementById('educationStudentInfoProfile');
                             var status = document.getElementById('educationStudentInfoStatus');
                             var debounceTimer = null;
+                            var searchRequestNumber = 0;
+                            var detailRequestNumber = 0;
 
                             function showMessage(el, message, error) {
                                 el.textContent = message || '';
                                 el.className = error ? 'small mt-2 text-danger' : 'small mt-2 text-muted';
                             }
                             function clearDetails() {
+                                detailRequestNumber++;
                                 results.replaceChildren();
                                 profile.style.display = 'none';
                                 document.getElementById('educationStudentInfoProfileName').textContent = '';
@@ -11671,6 +11684,8 @@
                                 clearDetails();
                                 passwordInput.value = '';
                                 queryInput.value = '';
+                                yearSelect.value = 'ALL';
+                                searchRequestNumber++;
                                 status.textContent = '';
                                 showMessage(gateMessage, '', false);
                                 setUnlocked(false);
@@ -11693,6 +11708,8 @@
                                     .catch(function(error){ showMessage(gateMessage, error.message, true); });
                             }
                             function loadStudents() {
+                                clearTimeout(debounceTimer);
+                                var requestNumber = ++searchRequestNumber;
                                 var query = queryInput.value.trim();
                                 clearDetails();
                                 if (query.length < 2) {
@@ -11701,14 +11718,18 @@
                                     return;
                                 }
                                 status.textContent = 'शोध सुरू आहे…';
-                                postJson('/api/education-student-info/search', {query:query})
+                                postJson('/api/education-student-info/search', {
+                                    query:query, academic_year:yearSelect.value
+                                })
                                     .then(function(data) {
+                                        if (requestNumber !== searchRequestNumber) return;
                                         results.replaceChildren();
                                         if (!data.students.length) {
                                             status.textContent = 'जुळणारा विद्यार्थी सापडला नाही.';
                                         } else {
                                             status.textContent = data.students.length + ' विद्यार्थी सापडले'
-                                                + (data.limited ? ' (पहिले 50 दाखवले)' : '') + ' · ' + data.academic_year;
+                                                + (data.limited ? ' (पहिले 50 दाखवले)' : '') + ' · '
+                                                + (data.academic_year === 'ALL' ? 'सर्व शैक्षणिक वर्षे' : data.academic_year);
                                         }
                                         if (data.ambiguous_classes && data.ambiguous_classes.length) {
                                             status.textContent += ' · काही वर्गांसाठी एकापेक्षा जास्त/वाचता न येणाऱ्या याद्या आहेत: '
@@ -11724,9 +11745,14 @@
                                             meta.className = 'small text-muted';
                                             meta.textContent = (student.department_name || student.department_code || 'विभाग उपलब्ध नाही')
                                                 + ' · ' + (student.standard + ' ' + student.division)
+                                                + ' · ' + student.academic_year
                                                 + (student.student_id ? ' · ID: ' + student.student_id : '')
                                                 + (student.head_teacher ? ' · शिक्षक: ' + student.head_teacher : '')
-                                                + (student.roster_conflict ? ' · ⚠ एकापेक्षा जास्त विद्यार्थी याद्या' : '');
+                                                + (student.roster_conflict ? ' · एकापेक्षा जास्त विद्यार्थी याद्या' : '')
+                                                + (student.match_type === 'similar_name' ? ' · जवळचे नाव — spelling, वर्ग व तपशील पडताळा' : '');
+                                            if (student.match_type === 'similar_name') {
+                                                meta.className = 'small text-warning-emphasis';
+                                            }
                                             button.appendChild(title);
                                             button.appendChild(meta);
                                             button.addEventListener('click', function(){ loadStudentDetail(student); });
@@ -11734,15 +11760,18 @@
                                         });
                                     })
                                     .catch(function(error) {
+                                        if (requestNumber !== searchRequestNumber) return;
                                         status.textContent = error.message;
                                         if (error.status === 401) setUnlocked(false);
                                     });
                             }
                             function loadStudentDetail(student) {
+                                var requestNumber = ++detailRequestNumber;
                                 profile.style.display = 'none';
                                 postJson('/api/education-student-info/detail', {
                                     record_id:student.record_id, storage_index:student.storage_index
                                 }).then(function(data) {
+                                    if (requestNumber !== detailRequestNumber) return;
                                     var item = data.student;
                                     document.getElementById('educationStudentInfoProfileName').textContent = item.name || 'नाव उपलब्ध नाही';
                                     document.getElementById('educationStudentInfoProfileMeta').textContent =
@@ -11787,6 +11816,7 @@
                                     }
                                     profile.style.display = '';
                                 }).catch(function(error) {
+                                    if (requestNumber !== detailRequestNumber) return;
                                     status.textContent = error.message;
                                     if (error.status === 401) setUnlocked(false);
                                 });
@@ -11796,11 +11826,21 @@
                                 if (event.key === 'Enter') unlockStudentInfo();
                             });
                             document.getElementById('educationStudentInfoSearchButton').addEventListener('click', loadStudents);
+                            yearSelect.addEventListener('change', loadStudents);
+                            queryInput.addEventListener('keydown', function(event) {
+                                if (event.key === 'Enter') {
+                                    event.preventDefault();
+                                    loadStudents();
+                                }
+                            });
                             queryInput.addEventListener('input', function() {
                                 clearTimeout(debounceTimer);
+                                searchRequestNumber++;
                                 debounceTimer = setTimeout(loadStudents, 300);
                             });
                             modalEl.addEventListener('hidden.bs.modal', function() {
+                                clearTimeout(debounceTimer);
+                                searchRequestNumber++;
                                 clearDetails();
                                 passwordInput.value = '';
                                 queryInput.value = '';
