@@ -11556,8 +11556,58 @@
                             </div>
                         </div>
                 {% endif %}
+                <style>
+                    /* Student Information only: keep this dialog independent of dashboard modules. */
+                    #educationStudentInformationModal .education-student-info-dialog {
+                        width: min(96vw, 1480px);
+                        max-width: none;
+                        margin: 1.5vh auto;
+                    }
+                    #educationStudentInformationModal .modal-content {
+                        min-height: min(88vh, 960px);
+                    }
+                    #educationStudentInformationModal .modal-body {
+                        padding: clamp(1rem, 2vw, 1.75rem);
+                    }
+                    #educationStudentInformationModal #educationStudentInfoResults {
+                        max-height: 66vh;
+                        overflow-y: auto;
+                    }
+                    #educationStudentInformationModal #educationStudentInfoProfile {
+                        min-height: 48vh;
+                    }
+                    #educationStudentInformationModal #educationStudentInfoProfile .card-body {
+                        max-height: 65vh;
+                        overflow-y: auto;
+                    }
+                    #educationStudentInformationModal #educationStudentInfoProfileFields dt,
+                    #educationStudentInformationModal #educationStudentInfoProfileFields dd {
+                        padding-top: .55rem;
+                        padding-bottom: .55rem;
+                        margin-bottom: 0;
+                        border-bottom: 1px solid #e9ecef;
+                    }
+                    #educationStudentInformationModal .education-student-info-value {
+                        white-space: pre-wrap;
+                        overflow-wrap: anywhere;
+                    }
+                    @media (max-width: 767.98px) {
+                        #educationStudentInformationModal .education-student-info-dialog {
+                            width: auto;
+                            max-width: none;
+                            margin: .5rem;
+                        }
+                        #educationStudentInformationModal .modal-content {
+                            min-height: calc(100dvh - 1rem);
+                        }
+                        #educationStudentInformationModal #educationStudentInfoResults,
+                        #educationStudentInformationModal #educationStudentInfoProfile .card-body {
+                            max-height: 42vh;
+                        }
+                    }
+                </style>
                 <div class="modal fade" id="educationStudentInformationModal" tabindex="-1" aria-labelledby="educationStudentInformationTitle" aria-hidden="true">
-                            <div class="modal-dialog modal-xl modal-dialog-scrollable">
+                            <div class="modal-dialog modal-dialog-scrollable education-student-info-dialog">
                                 <div class="modal-content">
                                     <div class="modal-header bg-primary text-white">
                                         <div>
@@ -11601,18 +11651,26 @@
                                             </div>
                                             <div id="educationStudentInfoStatus" class="small text-muted mb-2" role="status"></div>
                                             <div class="row g-3">
-                                                <div class="col-lg-5">
-                                                    <div id="educationStudentInfoResults" class="list-group" style="max-height:58vh;overflow-y:auto;"></div>
+                                                <div class="col-lg-4">
+                                                    <div id="educationStudentInfoResults" class="list-group"></div>
                                                 </div>
-                                                <div class="col-lg-7">
+                                                <div class="col-lg-8">
                                                     <section id="educationStudentInfoProfile" class="card" style="display:none;">
                                                         <div class="card-header bg-primary text-white">
-                                                            <h5 class="mb-1">Student Profile</h5>
-                                                            <div id="educationStudentInfoProfileName" class="fw-semibold"></div>
-                                                            <div class="small" id="educationStudentInfoProfileMeta"></div>
+                                                            <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
+                                                                <div>
+                                                                    <h5 class="mb-1">Student Profile</h5>
+                                                                    <div id="educationStudentInfoProfileName" class="fw-semibold fs-5"></div>
+                                                                    <div class="small" id="educationStudentInfoProfileMeta"></div>
+                                                                </div>
+                                                                <div class="d-flex gap-2">
+                                                                    <button type="button" id="educationStudentInfoPreview" class="btn btn-light btn-sm" disabled>Preview</button>
+                                                                    <button type="button" id="educationStudentInfoPrint" class="btn btn-outline-light btn-sm" disabled>Print</button>
+                                                                </div>
+                                                            </div>
                                                         </div>
                                                         <div class="card-body">
-                                                            <h6 class="bg-light p-2">Personal Information</h6>
+                                                            <h6 class="bg-light p-2">Student details</h6>
                                                             <dl id="educationStudentInfoProfileFields" class="row small mb-0"></dl>
                                                             <div id="educationStudentInfoCustomFields"></div>
                                                         </div>
@@ -11641,9 +11699,21 @@
                             var results = document.getElementById('educationStudentInfoResults');
                             var profile = document.getElementById('educationStudentInfoProfile');
                             var status = document.getElementById('educationStudentInfoStatus');
+                            var previewButton = document.getElementById('educationStudentInfoPreview');
+                            var printButton = document.getElementById('educationStudentInfoPrint');
                             var debounceTimer = null;
                             var searchRequestNumber = 0;
                             var detailRequestNumber = 0;
+                            var selectedProfile = null;
+                            var missingValueText = '';
+                            var knownDetailFields = [
+                                {label:'वय', aliases:['वय', 'वय (नोंदीनुसार)', 'वय (आजच्या दिनांकानुसार)', 'Age']},
+                                {label:'जन्मतारीख', aliases:['जन्मतारीख', 'जन्म तारीख', 'जन्म दिनांक', 'जन्मदिनांक', 'Date of Birth', 'DOB']},
+                                {label:'उंची', aliases:['उंची', 'उंची (सेमी)', 'Height']},
+                                {label:'वजन', aliases:['वजन', 'वजन (कि.ग्रॅ.)', 'Weight']},
+                                {label:'पत्ता', aliases:['पत्ता', 'सध्याचा पत्ता', 'कायमचा पत्ता', 'Address']},
+                                {label:'वसतिगृह', aliases:['वसतिगृह', 'वसतिगृहाचे नाव', 'Hostel']}
+                            ];
 
                             function showMessage(el, message, error) {
                                 el.textContent = message || '';
@@ -11651,12 +11721,117 @@
                             }
                             function clearDetails() {
                                 detailRequestNumber++;
+                                selectedProfile = null;
+                                previewButton.disabled = true;
+                                printButton.disabled = true;
                                 results.replaceChildren();
                                 profile.style.display = 'none';
                                 document.getElementById('educationStudentInfoProfileName').textContent = '';
                                 document.getElementById('educationStudentInfoProfileMeta').textContent = '';
                                 document.getElementById('educationStudentInfoProfileFields').replaceChildren();
                                 document.getElementById('educationStudentInfoCustomFields').replaceChildren();
+                            }
+                            function valueText(value) {
+                                if (value === null || value === undefined || String(value).trim() === '') {
+                                    return missingValueText;
+                                }
+                                return String(value);
+                            }
+                            function normalizeLabel(value) {
+                                return String(value || '').trim().replace(/\s+/g, ' ').toLocaleLowerCase();
+                            }
+                            function normalizeFields(fields) {
+                                var source = Array.isArray(fields) ? fields : [];
+                                var normalized = source.map(function(field) {
+                                    return {
+                                        label: String(field && field.label !== undefined ? field.label : 'माहिती'),
+                                        value: valueText(field && field.value)
+                                    };
+                                });
+                                var present = {};
+                                normalized.forEach(function(field) { present[normalizeLabel(field.label)] = true; });
+                                knownDetailFields.forEach(function(known) {
+                                    var found = known.aliases.some(function(alias) {
+                                        return !!present[normalizeLabel(alias)];
+                                    });
+                                    if (!found) {
+                                        normalized.push({label:known.label, value:missingValueText});
+                                    }
+                                });
+                                return normalized;
+                            }
+                            function appendPrintText(parent, tagName, className, text) {
+                                var node = document.createElement(tagName);
+                                if (className) node.className = className;
+                                node.textContent = text;
+                                parent.appendChild(node);
+                                return node;
+                            }
+                            function openStudentPrintDocument(printNow) {
+                                if (!selectedProfile) return;
+                                var printWindow = window.open('', '_blank');
+                                if (!printWindow) {
+                                    status.textContent = 'Preview उघडता आले नाही. कृपया popup परवानगी द्या आणि पुन्हा प्रयत्न करा.';
+                                    return;
+                                }
+                                var doc = printWindow.document;
+                                doc.open();
+                                doc.write('<!doctype html><html lang="mr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Student Information</title><style>' +
+                                    ' @page{size:A4 portrait;margin:16mm 15mm 18mm}' +
+                                    ' *{box-sizing:border-box}html{color:#202a35;background:#e9edf2;font-family:system-ui,-apple-system,"Noto Sans Devanagari",sans-serif}' +
+                                    ' body{margin:0}.toolbar{position:sticky;top:0;z-index:2;display:flex;justify-content:center;gap:.65rem;padding:12px;background:#173f70;color:#fff}' +
+                                    ' .toolbar button{border:1px solid #fff;border-radius:4px;background:#fff;color:#173f70;padding:8px 14px;font-weight:600;cursor:pointer}' +
+                                    ' .sheet{width:210mm;min-height:297mm;margin:18px auto;padding:16mm 15mm 18mm;background:#fff;box-shadow:0 2px 14px #26384b22}' +
+                                    ' h1{font-size:23pt;margin:0 0 4mm;color:#173f70}.meta{font-size:10pt;color:#536477;border-bottom:2px solid #d9e3ef;padding-bottom:5mm;margin-bottom:7mm;white-space:pre-wrap}' +
+                                    ' h2{font-size:13pt;background:#edf3f9;padding:8px 10px;margin:6mm 0 2mm;color:#173f70;break-after:avoid}' +
+                                    ' .field{display:grid;grid-template-columns:minmax(0,38fr) minmax(0,62fr);gap:4mm;padding:6px;font-size:10pt;border-bottom:1px solid #dce3eb;white-space:pre-wrap;overflow-wrap:anywhere;break-inside:avoid-page}' +
+                                    ' .label{font-weight:600;color:#536477}.value{color:#202a35;min-width:0}.notice{color:#6a7480;font-style:italic}' +
+                                    ' @media screen{.sheet{max-width:calc(100% - 24px)}}@media print{html{background:#fff}.toolbar{display:none}.sheet{width:auto;min-height:0;margin:0;padding:0;box-shadow:none}}' +
+                                    '</style></head><body></body></html>');
+                                doc.close();
+                                var toolbar = doc.createElement('div');
+                                toolbar.className = 'toolbar';
+                                var previewLabel = doc.createElement('span');
+                                previewLabel.textContent = 'Student Information · A4 preview';
+                                toolbar.appendChild(previewLabel);
+                                var printAction = doc.createElement('button');
+                                printAction.type = 'button';
+                                printAction.textContent = 'Print';
+                                printAction.addEventListener('click', function() { printWindow.focus(); printWindow.print(); });
+                                toolbar.appendChild(printAction);
+                                var closeAction = doc.createElement('button');
+                                closeAction.type = 'button';
+                                closeAction.textContent = 'Close';
+                                closeAction.addEventListener('click', function() { printWindow.close(); });
+                                toolbar.appendChild(closeAction);
+                                doc.body.appendChild(toolbar);
+                                var sheet = doc.createElement('main');
+                                sheet.className = 'sheet';
+                                doc.body.appendChild(sheet);
+                                appendPrintText(sheet, 'h1', '', 'Student Information');
+                                appendPrintText(sheet, 'div', 'meta', selectedProfile.meta);
+                                appendPrintText(sheet, 'h2', '', 'Student details');
+                                selectedProfile.fields.forEach(function(field) {
+                                    var row = doc.createElement('div');
+                                    row.className = 'field';
+                                    appendPrintText(row, 'div', 'label', field.label);
+                                    appendPrintText(row, 'div', field.value === missingValueText ? 'value notice' : 'value', field.value);
+                                    sheet.appendChild(row);
+                                });
+                                if (selectedProfile.customFields.length) {
+                                    appendPrintText(sheet, 'h2', '', 'अतिरिक्त माहिती');
+                                    selectedProfile.customFields.forEach(function(field) {
+                                        var row = doc.createElement('div');
+                                        row.className = 'field';
+                                        appendPrintText(row, 'div', 'label', field.label);
+                                        appendPrintText(row, 'div', field.value === missingValueText ? 'value notice' : 'value', field.value);
+                                        sheet.appendChild(row);
+                                    });
+                                }
+                                if (printNow) {
+                                    // The new print document is assembled synchronously; defer until its layout settles.
+                                    printWindow.setTimeout(function() { printWindow.focus(); printWindow.print(); }, 250);
+                                }
                             }
                             function postJson(url, payload) {
                                 return fetch(url, {
@@ -11678,6 +11853,7 @@
                             function setUnlocked(unlocked) {
                                 gate.style.display = unlocked ? 'none' : '';
                                 searchPanel.style.display = unlocked ? '' : 'none';
+                                if (!unlocked) clearDetails();
                                 if (unlocked) queryInput.focus();
                             }
                             window.openEducationStudentInformation = function() {
@@ -11748,7 +11924,7 @@
                                                 + ' · ' + student.academic_year
                                                 + (student.student_id ? ' · ID: ' + student.student_id : '')
                                                 + (student.head_teacher ? ' · शिक्षक: ' + student.head_teacher : '')
-                                                + (student.roster_conflict ? ' · एकापेक्षा जास्त विद्यार्थी याद्या' : '')
+                                             + (student.roster_conflict ? ' · एकापेक्षा जास्त विद्यार्थी याद्या' : '')
                                                 + (student.match_type === 'similar_name' ? ' · जवळचे नाव — spelling, वर्ग व तपशील पडताळा' : '');
                                             if (student.match_type === 'similar_name') {
                                                 meta.className = 'small text-warning-emphasis';
@@ -11767,47 +11943,64 @@
                             }
                             function loadStudentDetail(student) {
                                 var requestNumber = ++detailRequestNumber;
+                                selectedProfile = null;
+                                previewButton.disabled = true;
+                                printButton.disabled = true;
                                 profile.style.display = 'none';
+                                status.textContent = 'विद्यार्थ्याची संपूर्ण माहिती उघडत आहे…';
                                 postJson('/api/education-student-info/detail', {
                                     record_id:student.record_id, storage_index:student.storage_index
                                 }).then(function(data) {
                                     if (requestNumber !== detailRequestNumber) return;
                                     var item = data.student;
+                                    var metaText = 'विभाग: ' + valueText(item.department_name || item.department_code)
+                                        + ' · वर्ग: ' + (valueText(item.standard) === missingValueText ? '' : String(item.standard))
+                                        + ' ' + (valueText(item.division) === missingValueText ? '' : String(item.division))
+                                        + ' · Student ID: ' + valueText(item.student_id)
+                                        + ' · Head Teacher: ' + valueText(item.head_teacher)
+                                        + ' · शैक्षणिक वर्ष: ' + valueText(item.academic_year)
+                                        + (item.roster_conflict ? ' · विद्यार्थी यादीत फरक; स्रोत तपासा' : '');
+                                    var completeFields = normalizeFields(item.fields);
+                                    var customFields = Array.isArray(item.custom_fields) ? item.custom_fields.map(function(field) {
+                                        return {
+                                            label: String(field && field.label !== undefined ? field.label : 'माहिती'),
+                                            value: valueText(field && field.value)
+                                        };
+                                    }) : [];
+                                    selectedProfile = {
+                                        meta: (item.name || 'नाव उपलब्ध नाही') + '\n' + metaText,
+                                        fields: completeFields,
+                                        customFields: customFields
+                                    };
                                     document.getElementById('educationStudentInfoProfileName').textContent = item.name || 'नाव उपलब्ध नाही';
-                                    document.getElementById('educationStudentInfoProfileMeta').textContent =
-                                        'विभाग: ' + (item.department_name || item.department_code || '—')
-                                        + ' · वर्ग: ' + (item.standard || '') + ' ' + (item.division || '')
-                                        + ' · Student ID: ' + (item.student_id || '—')
-                                        + ' · Head Teacher: ' + (item.head_teacher || '—')
-                                        + ' · ' + item.academic_year
-                                        + (item.roster_conflict ? ' · ⚠ विद्यार्थी यादीत फरक; स्रोत तपासा' : '');
+                                    document.getElementById('educationStudentInfoProfileMeta').textContent = metaText;
                                     var fields = document.getElementById('educationStudentInfoProfileFields');
                                     fields.replaceChildren();
-                                    item.fields.forEach(function(field) {
+                                    completeFields.forEach(function(field) {
                                         var label = document.createElement('dt');
-                                        label.className = 'col-sm-5 text-muted';
+                                        label.className = 'col-sm-4 text-muted';
                                         label.textContent = field.label;
                                         var value = document.createElement('dd');
-                                        value.className = 'col-sm-7';
+                                        value.className = 'col-sm-8 education-student-info-value';
                                         value.textContent = field.value;
                                         fields.appendChild(label);
                                         fields.appendChild(value);
                                     });
                                     var custom = document.getElementById('educationStudentInfoCustomFields');
                                     custom.replaceChildren();
-                                    if(item.custom_fields && item.custom_fields.length) {
+                                    if(customFields.length) {
                                         var heading = document.createElement('h6');
                                         heading.className = 'bg-light p-2 mt-3';
                                         heading.textContent = 'अतिरिक्त माहिती';
                                         custom.appendChild(heading);
-                                        item.custom_fields.forEach(function(field) {
+                                        customFields.forEach(function(field) {
                                             var row = document.createElement('div');
-                                            row.className = 'row small border-bottom py-1';
+                                            row.className = 'row small border-bottom py-2';
                                             var label = document.createElement('strong');
-                                            label.className = 'col-sm-5 text-muted';
+                                            label.className = 'col-sm-4 text-muted';
                                             label.textContent = field.label;
                                             var value = document.createElement('div');
-                                            value.className = 'col-sm-7';
+                                            value.className = 'col-sm-8 education-student-info-value';
                                             value.textContent = field.value;
                                             row.appendChild(label);
                                             row.appendChild(value);
@@ -11815,12 +12008,17 @@
                                         });
                                     }
                                     profile.style.display = '';
+                                    previewButton.disabled = false;
+                                    printButton.disabled = false;
+                                    status.textContent = 'पूर्ण विद्यार्थी माहिती लोड झाली.';
                                 }).catch(function(error) {
                                     if (requestNumber !== detailRequestNumber) return;
                                     status.textContent = error.message;
                                     if (error.status === 401) setUnlocked(false);
                                 });
                             }
+                            previewButton.addEventListener('click', function() { openStudentPrintDocument(false); });
+                            printButton.addEventListener('click', function() { openStudentPrintDocument(true); });
                             document.getElementById('educationStudentInfoUnlock').addEventListener('click', unlockStudentInfo);
                             passwordInput.addEventListener('keydown', function(event) {
                                 if (event.key === 'Enter') unlockStudentInfo();
@@ -11836,12 +12034,16 @@
                             queryInput.addEventListener('input', function() {
                                 clearTimeout(debounceTimer);
                                 searchRequestNumber++;
+                                clearDetails();
+                                status.textContent = '';
                                 debounceTimer = setTimeout(loadStudents, 300);
                             });
+                            yearSelect.addEventListener('change', clearDetails);
                             modalEl.addEventListener('hidden.bs.modal', function() {
                                 clearTimeout(debounceTimer);
                                 searchRequestNumber++;
                                 clearDetails();
+                                status.textContent = '';
                                 passwordInput.value = '';
                                 queryInput.value = '';
                                 postJson('/api/education-student-info/logout', {}).catch(function(){});

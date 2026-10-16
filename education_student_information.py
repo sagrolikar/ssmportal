@@ -37,6 +37,7 @@ PROFILE_FIELDS = (
     ("विद्यार्थ्याचे नाव (इंग्रजी)", ("_english_display_name", "english_name", "name", "student_name")),
     ("विद्यार्थ्याचे नाव (मराठी)", ("_marathi_display_name", "marathi_name")),
     ("विद्यार्थी ID / रोल नंबर", ("student_id", "gr_no", "admission_number", "roll_no", "roll_number")),
+    ("रोल नंबर", ("roll_no", "roll_number")),
     ("वर्ग", ("class",)),
     ("प्रवेश क्रमांक", ("gr_no", "admission_number")),
     ("वडिलांचे नाव (इंग्रजी)", ("father_name_english", "father_name")),
@@ -49,17 +50,34 @@ PROFILE_FIELDS = (
     ("ईमेल", ("email_id", "email")),
     ("आधार क्रमांक", ("aadhar", "aadhaar", "aadhar_number", "aadhaar_number", "aadhar_no", "aadhaar_no")),
     ("पत्ता", ("address",)),
+    ("कायमचा पत्ता", ("permanent_address", "permanentAddress")),
+    ("सध्याचा पत्ता", ("current_address", "residential_address")),
     ("गाव / शहर", ("village", "city")),
+    ("शहर", ("city", "town")),
     ("तालुका", ("taluka",)),
     ("जिल्हा", ("district",)),
     ("पिन कोड", ("pin_code",)),
     ("वसतिगृह", ("hostel", "hostel_name", "hostel_id")),
+    ("उंची", ("height", "height_cm", "student_height")),
+    ("वजन", ("weight", "weight_kg", "student_weight")),
+    ("वय", ("age", "student_age", "वय")),
+    ("रक्तगट", ("blood_group", "bloodGroup")),
+    ("जन्मस्थान", ("birth_place", "birthplace", "place_of_birth")),
+    ("राष्ट्रीयत्व", ("nationality",)),
+    ("मातृभाषा", ("mother_tongue",)),
+    ("पालकाचे नाव", ("guardian_name",)),
+    ("पालकाचा मोबाइल", ("guardian_mobile", "guardian_phone")),
+    ("वडिलांचा व्यवसाय", ("father_occupation",)),
+    ("आईचा व्यवसाय", ("mother_occupation",)),
+    ("दिव्यांगत्व / आरोग्यविषयक नोंद", ("disability", "medical_conditions", "health_notes")),
     ("जात", ("caste",)),
     ("उपजात", ("sub_caste",)),
     ("धर्म", ("religion",)),
     ("प्रवर्ग", ("category",)),
     ("प्रवेश दिनांक", ("admission_date",)),
     ("मागील शाळा", ("previous_school",)),
+    ("जमा फी", ("deposit_fee",)),
+    ("बाकी फी", ("balance_fee",)),
     ("शैक्षणिक वर्ष", ("academic_year",)),
     ("RTE", ("is_rte",)),
     ("बँकेचे नाव", ("bank_name",)),
@@ -398,21 +416,25 @@ def register_education_student_information_routes(app, models, helpers):
             )
             if student is None:
                 return no_store((jsonify({"error": "विद्यार्थी सापडला नाही."}), 404))
+            custom = student.get("custom_fields")
+            custom_values = custom if isinstance(custom, dict) else {}
             fields = {
-                label: first_value(student, keys)
+                label: first_value(student, keys) or first_value(custom_values, (label, *keys))
                 for label, keys in PROFILE_FIELDS
             }
             fields["वर्ग"] = f"{record.standard or ''} {record.division or ''}".strip()
             fields["विभाग"] = dept_label
             fields["शैक्षणिक वर्ष"] = str(record.academic_year or "")
-            custom = student.get("custom_fields")
             custom_fields = []
             if isinstance(custom, dict):
                 custom_fields = [
-                    {"label": str(key)[:100], "value": str(value)[:1000]}
+                    {"label": str(key), "value": (
+                        json.dumps(value, ensure_ascii=False)
+                        if isinstance(value, (dict, list)) else str(value)
+                    )}
                     for key, value in custom.items()
                     if str(key).strip() and value is not None
-                ][:40]
+                ]
             profile = {
                 "name": fields.get("विद्यार्थ्याचे नाव (इंग्रजी)")
                         or fields.get("विद्यार्थ्याचे नाव (मराठी)") or "",
@@ -426,7 +448,7 @@ def register_education_student_information_routes(app, models, helpers):
                 "roster_conflict": roster_conflict,
                 "fields": [
                     {"label": label, "value": value}
-                    for label, value in fields.items() if value
+                    for label, value in fields.items()
                 ],
                 "custom_fields": custom_fields,
             }

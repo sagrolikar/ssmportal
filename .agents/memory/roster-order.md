@@ -58,6 +58,16 @@ choosing one. Search name words independently of their stored order; small
 spelling suggestions must be visibly labelled, never treated as confirmed
 student identity or used to rewrite names/marks.
 
+Student Information profiles and their A4 preview/print must keep field headings
+but leave values blank when teachers have not entered them (no missing-data
+placeholder). Include the complete teacher profile and custom notes without
+truncation; never print the surrounding dashboard.
+**Why:** The user explicitly requested blank unfilled fields and complete A4
+student dossiers without disturbing other departments.
+**How to apply:** Keep styles/printing scoped to this feature; retain all text
+across as many A4 pages as needed. Do not auto-fill unentered values, including
+age from DOB; show only the teacher's saved information.
+
 **Why:** The older academic year's annual subjects were configured out of 100,
 while its unit-test marks were out of 20. Applying a 35-mark threshold falsely
 made every class fail; annual-only subjects also appeared as invented blanks.

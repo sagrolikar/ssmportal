@@ -210,6 +210,50 @@ class EducationStudentInformationTests(unittest.TestCase):
                 self.assertEqual(response.status_code, 200)
                 self.assertEqual(len(response.get_json()["students"]), 1)
 
+    def test_full_teacher_details_are_complete_and_not_truncated(self):
+        full = dict(self.student, address="पूर्ण पत्ता\nदुसरी ओळ",
+                    city="नांदेड", height_cm=145, weight_kg=39,
+                    age=0, blood_group="B+", previous_school="मागील शाळा",
+                    remarks="नोंद " * 700)
+        full["custom_fields"] = {f"नोंद {index}": "माहिती" for index in range(45)}
+        full["custom_fields"]["खूप मोठी नोंद"] = "संपूर्ण माहिती " * 800
+        full["custom_fields"]["उंची"] = "145 सेमी"
+        full["internal_token"] = "must-not-leak"
+        self.current.student_json_data = json.dumps([full], ensure_ascii=False)
+        original = self.current.student_json_data
+        self.authenticate()
+        response = self.client.post("/api/education-student-info/detail",
+                                    json={"record_id": 8, "storage_index": 0})
+        self.assertEqual(response.status_code, 200)
+        profile = response.get_json()["student"]
+        fields = {f["label"]: f["value"] for f in profile["fields"]}
+        for label, value in (
+            ("पत्ता", full["address"]), ("शहर", "नांदेड"),
+            ("उंची", "145"), ("वजन", "39"), ("वय", "0"),
+            ("टिप्पणी", full["remarks"].strip()), ("वसतिगृह", self.student["hostel"]),
+        ):
+            self.assertEqual(fields[label], value)
+        self.assertNotIn("वय (आजच्या दिनांकानुसार)", fields)
+        self.assertIn("कायमचा पत्ता", fields)  # Empty values remain explicit.
+        self.assertEqual(len(profile["custom_fields"]), 47)
+        custom = {f["label"]: f["value"] for f in profile["custom_fields"]}
+        self.assertEqual(custom["खूप मोठी नोंद"], full["custom_fields"]["खूप मोठी नोंद"])
+        self.assertNotIn("must-not-leak", response.get_data(as_text=True))
+        self.assertNotIn("subjects", profile)
+        self.assertEqual(self.current.student_json_data, original)
+
+    def test_unfilled_details_keep_headings_with_empty_values(self):
+        self.current.student_json_data = json.dumps([{"english_name": "Example Student"}])
+        self.authenticate()
+        response = self.client.post("/api/education-student-info/detail",
+                                    json={"record_id": 8, "storage_index": 0})
+        fields = {f["label"]: f["value"] for f in response.get_json()["student"]["fields"]}
+        for heading in ("मोबाइल नंबर", "पत्ता", "वसतिगृह", "उंची", "जन्मतारीख", "वय"):
+            self.assertIn(heading, fields)
+            self.assertEqual(fields[heading], "")
+        template = Path("templates/simple_org_dashboard.html").read_text()
+        self.assertIn("var missingValueText = '';", template)
+
     def test_login_fails_closed_and_rate_limits_password_guesses(self):
         with patch.dict("os.environ", {"EDUCATION_STUDENT_INFO_PASSWORD": ""}):
             self.assertEqual(self.authenticate().status_code, 503)
