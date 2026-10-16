@@ -11,7 +11,6 @@ from collections import defaultdict
 from flask import Blueprint, jsonify, request, session
 
 
-EDUCATION_DEPARTMENTS = {"SCSHS", "IZEST", "SCSSV", "JBS", "MES", "TCS", "BBA"}
 LOGIN_LIMIT = 5
 LOGIN_WINDOW_SECONDS = 15 * 60
 AUTH_TTL_SECONDS = 15 * 60
@@ -73,19 +72,14 @@ def _normalize(value):
 
 
 def register_education_student_information_routes(app, models, helpers):
-    """Register endpoints; every read is gated and limited to one department/year."""
+    """Register endpoints; every read is gated and limited to the selected year."""
     bp = Blueprint("education_student_information", __name__)
     StudentData = models["StudentData"]
     TeacherLogin = models["TeacherLogin"]
+    Department = models.get("Department")
     cur_report_year = helpers["cur_report_year"]
     canonical_roster = helpers["_canonical_report_roster"]
     choose_roster = helpers["choose_roster"]
-
-    def department():
-        code = (session.get("admin_accessing_dept")
-                or session.get("logged_in_department")
-                or session.get("user_department") or "").upper()
-        return code if code in EDUCATION_DEPARTMENTS else None
 
     def clear_access():
         for key in (
@@ -96,7 +90,6 @@ def register_education_student_information_routes(app, models, helpers):
             session.pop(key, None)
 
     def authorized():
-        code = department()
         year = str(cur_report_year())
         login_at = session.get("education_student_info_login_at")
         try:
@@ -104,13 +97,11 @@ def register_education_student_information_routes(app, models, helpers):
         except (TypeError, ValueError):
             valid_age = False
         valid = bool(
-            code and valid_age
-            and session.get("education_student_info_department") == code
-            and session.get("education_student_info_year") == year
+            valid_age and session.get("education_student_info_year") == year
         )
         if not valid:
             clear_access()
-        return code, year, valid
+        return year, valid
 
     def no_store(response):
         if isinstance(response, tuple):
@@ -136,34 +127,77 @@ def register_education_student_information_routes(app, models, helpers):
             recent.append(now)
             _login_failures[ip_address] = recent
 
-    def authorized_rosters(code, year):
-        rows = StudentData.query.filter_by(
-            department=code, academic_year=year, is_active=True
-        ).all()
-        teachers = TeacherLogin.query.filter_by(
-            department=code, is_active=True
-        ).all()
-        assignments = {
-            (teacher.username, teacher.class_assigned) for teacher in teachers
+    def department_names():
+        if Department is None:
+            return {}
+        return {
+            str(item.code or "").upper(): str(item.marathi_name or item.name or item.code)
+            for item in Department.query.filter_by(is_active=True).all()
+            if item.code
         }
-        teacher_names = {teacher.username: teacher.name for teacher in teachers}
+
+    def authorized_rosters(year):
+        rows = StudentData.query.filter_by(
+            academic_year=year, is_active=True
+        ).all()
+        teachers = TeacherLogin.query.filter_by(is_active=True).all()
+        assignments_by_department = defaultdict(set)
+        teacher_names_by_department = defaultdict(dict)
+        for teacher in teachers:
+            dept_code = str(teacher.department or "").upper()
+            assignments_by_department[dept_code].add(
+                (teacher.username, teacher.class_assigned)
+            )
+            teacher_names_by_department[dept_code][teacher.username] = teacher.name
+
+        names_by_department = department_names()
         grouped = defaultdict(list)
         for row in rows:
-            grouped[(row.standard, row.division)].append(row)
+            dept_code = str(row.department or "").upper()
+            grouped[(dept_code, row.standard, row.division)].append(row)
         rosters = []
-        warnings = []
-        for (standard, division), candidates in grouped.items():
+        warnings = set()
+        for (dept_code, standard, division), candidates in grouped.items():
+            class_label = f"{standard or ''} {division or ''}".strip()
+            dept_label = names_by_department.get(dept_code) or dept_code or "विभाग उपलब्ध नाही"
             try:
-                record = choose_roster(candidates, assignments)
-                students = json.loads(record.student_json_data or "[]")
-                if not isinstance(students, list):
-                    raise ValueError("invalid_roster")
-                roster = canonical_roster(students, code)
-                rosters.append((record, roster, teacher_names.get(
-                    record.teacher_username, "")))
+                selected = choose_roster(
+                    candidates, assignments_by_department[dept_code]
+                )
+                try:
+                    students = json.loads(selected.student_json_data or "[]")
+                    if not isinstance(students, list):
+                        raise ValueError("invalid_roster")
+                    roster = canonical_roster(students, dept_code)
+                    rosters.append((
+                        selected, roster,
+                        teacher_names_by_department[dept_code].get(
+                            selected.teacher_username, ""),
+                        False, dept_label,
+                    ))
+                    continue
+                except (TypeError, ValueError, json.JSONDecodeError):
+                    warnings.add(f"{dept_label} — {class_label}: roster वाचता आली नाही")
             except (TypeError, ValueError, json.JSONDecodeError):
-                warnings.append(f"{standard} {division}".strip())
-        return rosters, warnings
+                warnings.add(f"{dept_label} — {class_label}: एकापेक्षा जास्त roster याद्या")
+
+            # An unresolved duplicate must not hide a student. Search each
+            # readable copy separately, marking the source as conflicting.
+            for candidate in candidates:
+                try:
+                    students = json.loads(candidate.student_json_data or "[]")
+                    if not isinstance(students, list):
+                        raise ValueError("invalid_roster")
+                    roster = canonical_roster(students, dept_code)
+                    rosters.append((
+                        candidate, roster,
+                        teacher_names_by_department[dept_code].get(
+                            candidate.teacher_username, ""),
+                        True, dept_label,
+                    ))
+                except (TypeError, ValueError, json.JSONDecodeError):
+                    warnings.add(f"{dept_label} — {class_label}: roster वाचता आली नाही")
+        return rosters, sorted(warnings)
 
     def student_search_text(student):
         values = [student.get(field) for field in SEARCH_FIELDS]
@@ -183,14 +217,11 @@ def register_education_student_information_routes(app, models, helpers):
 
     @bp.get("/api/education-student-info/auth")
     def student_info_auth_status():
-        _code, _year, is_authorized = authorized()
+        _year, is_authorized = authorized()
         return no_store(jsonify({"authenticated": is_authorized}))
 
     @bp.post("/api/education-student-info/auth")
     def student_info_authenticate():
-        code = department()
-        if not code:
-            return no_store((jsonify({"error": "विभागासाठी प्रवेश उपलब्ध नाही."}), 403))
         expected = os.environ.get("EDUCATION_STUDENT_INFO_PASSWORD", "")
         if not expected:
             return no_store((jsonify({
@@ -208,7 +239,7 @@ def register_education_student_information_routes(app, models, helpers):
             return no_store((jsonify({"error": "पासवर्ड योग्य नाही."}), 401))
         with _login_lock:
             _login_failures.pop(ip_address, None)
-        session["education_student_info_department"] = code
+        session.pop("education_student_info_department", None)
         session["education_student_info_year"] = str(cur_report_year())
         session["education_student_info_login_at"] = time.time()
         return no_store(jsonify({"authenticated": True}))
@@ -220,7 +251,7 @@ def register_education_student_information_routes(app, models, helpers):
 
     @bp.post("/api/education-student-info/search")
     def student_info_search():
-        code, year, is_authorized = authorized()
+        year, is_authorized = authorized()
         if not is_authorized:
             return no_store((jsonify({"error": "पुन्हा Student Information पासवर्ड टाका."}), 401))
         query = str((request.get_json(silent=True) or {}).get("query") or "").strip()
@@ -228,9 +259,9 @@ def register_education_student_information_routes(app, models, helpers):
         if len(needle) < 2 or len(query) > 120:
             return no_store((jsonify({"error": "किमान 2 अक्षरे टाका."}), 400))
         try:
-            rosters, warnings = authorized_rosters(code, year)
+            rosters, warnings = authorized_rosters(year)
             matches = []
-            for record, students, teacher_name in rosters:
+            for record, students, teacher_name, roster_conflict, dept_label in rosters:
                 for student in students:
                     if not isinstance(student, dict) or needle not in student_search_text(student):
                         continue
@@ -248,10 +279,13 @@ def register_education_student_information_routes(app, models, helpers):
                         "marathi_name": str(student.get("_marathi_display_name") or ""),
                         "standard": str(record.standard or ""),
                         "division": str(record.division or ""),
+                        "department_code": str(record.department or ""),
+                        "department_name": dept_label,
                         "student_id": first_value(student, (
                             "student_id", "gr_no", "admission_number", "roll_no", "roll_number"
                         )),
                         "head_teacher": teacher_name,
+                        "roster_conflict": roster_conflict,
                     })
                     if len(matches) >= 50:
                         break
@@ -262,14 +296,14 @@ def register_education_student_information_routes(app, models, helpers):
                 "limited": len(matches) >= 50,
                 "ambiguous_classes": warnings,
                 "academic_year": year,
-                "department": code,
+                "department": "ALL",
             }))
         except Exception:
             return no_store((jsonify({"error": "विद्यार्थी शोधताना त्रुटी आली."}), 500))
 
     @bp.post("/api/education-student-info/detail")
     def student_info_detail():
-        code, year, is_authorized = authorized()
+        year, is_authorized = authorized()
         if not is_authorized:
             return no_store((jsonify({"error": "पुन्हा Student Information पासवर्ड टाका."}), 401))
         data = request.get_json(silent=True) or {}
@@ -279,16 +313,14 @@ def register_education_student_information_routes(app, models, helpers):
         except (TypeError, ValueError):
             return no_store((jsonify({"error": "विद्यार्थी निवड अवैध आहे."}), 400))
         try:
-            rosters, _warnings = authorized_rosters(code, year)
+            rosters, _warnings = authorized_rosters(year)
             selected = next(
-                ((record, students, teacher_name)
-                 for record, students, teacher_name in rosters
-                 if record.id == record_id),
+                (item for item in rosters if item[0].id == record_id),
                 None,
             )
             if not selected:
                 return no_store((jsonify({"error": "विद्यार्थी सापडला नाही."}), 404))
-            record, students, teacher_name = selected
+            record, students, teacher_name, roster_conflict, dept_label = selected
             student = next(
                 (item for item in students
                  if isinstance(item, dict)
@@ -302,6 +334,8 @@ def register_education_student_information_routes(app, models, helpers):
                 for label, keys in PROFILE_FIELDS
             }
             fields["वर्ग"] = f"{record.standard or ''} {record.division or ''}".strip()
+            fields["विभाग"] = dept_label
+            fields["शैक्षणिक वर्ष"] = year
             custom = student.get("custom_fields")
             custom_fields = []
             if isinstance(custom, dict):
@@ -316,6 +350,11 @@ def register_education_student_information_routes(app, models, helpers):
                 "student_id": fields.get("विद्यार्थी ID / रोल नंबर", ""),
                 "head_teacher": teacher_name,
                 "academic_year": year,
+                "department_code": str(record.department or ""),
+                "department_name": dept_label,
+                "standard": str(record.standard or ""),
+                "division": str(record.division or ""),
+                "roster_conflict": roster_conflict,
                 "fields": [
                     {"label": label, "value": value}
                     for label, value in fields.items() if value

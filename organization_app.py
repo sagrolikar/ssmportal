@@ -13274,6 +13274,7 @@ register_education_monitoring_routes(
 register_education_student_information_routes(
     app,
     models={
+        'Department': Department,
         'StudentData': StudentData,
         'TeacherLogin': TeacherLogin,
     },

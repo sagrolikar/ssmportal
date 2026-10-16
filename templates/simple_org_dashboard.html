@@ -11537,26 +11537,23 @@
                                             <a href="#" class="list-group-item list-group-item-action py-0 px-1" style="font-size: 0.7em;">
                                                 <i class="fas fa-trophy text-info me-1"></i>क्रीडा कार्यक्रम
                                             </a>
-                                            {% if department.code in ['SCSHS', 'IZEST', 'SCSSV', 'JBS', 'MES', 'TCS', 'BBA'] %}
                                             <button type="button" class="list-group-item list-group-item-action py-1 px-2"
                                                     style="font-size: 0.8em; background-color: #e8f4fd; border: 1px solid #8ab6d6;"
                                                     onclick="openEducationStudentInformation()" id="educationStudentInformationButton">
                                                 <i class="fas fa-user-graduate text-primary me-2"></i><strong>Student Information</strong>
                                             </button>
-                                            {% endif %}
                                         </div>
                                     </div>
                                 </div>
                             </div>
                         </div>
-                        {% if department.code in ['SCSHS', 'IZEST', 'SCSSV', 'JBS', 'MES', 'TCS', 'BBA'] %}
                         <div class="modal fade" id="educationStudentInformationModal" tabindex="-1" aria-labelledby="educationStudentInformationTitle" aria-hidden="true">
                             <div class="modal-dialog modal-xl modal-dialog-scrollable">
                                 <div class="modal-content">
                                     <div class="modal-header bg-primary text-white">
                                         <div>
                                             <h5 class="modal-title mb-0" id="educationStudentInformationTitle"><i class="fas fa-id-card me-2"></i>Student Information</h5>
-                                            <small>विभाग: {{ department.code }} · विद्यार्थी शोध निवडलेल्या विभागाच्या चालू शैक्षणिक वर्षापुरता आहे.</small>
+                                            <small>संपूर्ण संस्थेतील सर्व विभाग · चालू शैक्षणिक वर्ष</small>
                                         </div>
                                         <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="बंद करा"></button>
                                     </div>
@@ -11705,7 +11702,7 @@
                                                 + (data.limited ? ' (पहिले 50 दाखवले)' : '') + ' · ' + data.academic_year;
                                         }
                                         if (data.ambiguous_classes && data.ambiguous_classes.length) {
-                                            status.textContent += ' · काही दुहेरी वर्ग याद्या शोधातून वगळल्या: '
+                                            status.textContent += ' · काही वर्गांसाठी एकापेक्षा जास्त/वाचता न येणाऱ्या याद्या आहेत: '
                                                 + data.ambiguous_classes.join(', ');
                                         }
                                         data.students.forEach(function(student) {
@@ -11716,9 +11713,11 @@
                                             title.textContent = student.name || 'नाव उपलब्ध नाही';
                                             var meta = document.createElement('div');
                                             meta.className = 'small text-muted';
-                                            meta.textContent = (student.standard + ' ' + student.division)
+                                            meta.textContent = (student.department_name || student.department_code || 'विभाग उपलब्ध नाही')
+                                                + ' · ' + (student.standard + ' ' + student.division)
                                                 + (student.student_id ? ' · ID: ' + student.student_id : '')
-                                                + (student.head_teacher ? ' · शिक्षक: ' + student.head_teacher : '');
+                                                + (student.head_teacher ? ' · शिक्षक: ' + student.head_teacher : '')
+                                                + (student.roster_conflict ? ' · ⚠ एकापेक्षा जास्त विद्यार्थी याद्या' : '');
                                             button.appendChild(title);
                                             button.appendChild(meta);
                                             button.addEventListener('click', function(){ loadStudentDetail(student); });
@@ -11738,9 +11737,12 @@
                                     var item = data.student;
                                     document.getElementById('educationStudentInfoProfileName').textContent = item.name || 'नाव उपलब्ध नाही';
                                     document.getElementById('educationStudentInfoProfileMeta').textContent =
-                                        'Student ID: ' + (item.student_id || '—')
+                                        'विभाग: ' + (item.department_name || item.department_code || '—')
+                                        + ' · वर्ग: ' + (item.standard || '') + ' ' + (item.division || '')
+                                        + ' · Student ID: ' + (item.student_id || '—')
                                         + ' · Head Teacher: ' + (item.head_teacher || '—')
-                                        + ' · ' + item.academic_year;
+                                        + ' · ' + item.academic_year
+                                        + (item.roster_conflict ? ' · ⚠ विद्यार्थी यादीत फरक; स्रोत तपासा' : '');
                                     var fields = document.getElementById('educationStudentInfoProfileFields');
                                     fields.replaceChildren();
                                     item.fields.forEach(function(field) {
@@ -11797,7 +11799,6 @@
                             });
                         })();
                         </script>
-                        {% endif %}
                         <div class="row mb-3">
                             <div class="col-md-6">
                                 <div class="card h-100">
