@@ -11668,6 +11668,11 @@
                                 status.textContent = '';
                                 showMessage(gateMessage, '', false);
                                 setUnlocked(false);
+                                // Keep this dialog outside the tab-pane: dashboard tab
+                                // recovery timers can rewrite/hide pane contents.
+                                if (modalEl.parentElement !== document.body) {
+                                    document.body.appendChild(modalEl);
+                                }
                                 modal = bootstrap.Modal.getOrCreateInstance(modalEl);
                                 modal.show();
                                 fetch('/api/education-student-info/auth', {credentials:'same-origin'})

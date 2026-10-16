@@ -221,6 +221,9 @@ class EducationStudentInformationTests(unittest.TestCase):
         self.assertIn('id="educationStudentInformationModal"', template)
         self.assertIn("नाव, वडिलांचे नाव, आडनाव", template)
         self.assertIn("आधार क्रमांक", template)
+        move_modal = template.index("document.body.appendChild(modalEl)", template.index("window.openEducationStudentInformation"))
+        create_modal = template.index("bootstrap.Modal.getOrCreateInstance(modalEl)", move_modal)
+        self.assertLess(move_modal, create_modal)
 
 
 if __name__ == "__main__":
