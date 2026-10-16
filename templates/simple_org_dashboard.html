@@ -11537,11 +11537,262 @@
                                             <a href="#" class="list-group-item list-group-item-action py-0 px-1" style="font-size: 0.7em;">
                                                 <i class="fas fa-trophy text-info me-1"></i>क्रीडा कार्यक्रम
                                             </a>
+                                            {% if department.code in ['SCSHS', 'IZEST', 'SCSSV', 'JBS', 'MES', 'TCS', 'BBA'] %}
+                                            <button type="button" class="list-group-item list-group-item-action py-1 px-2"
+                                                    style="font-size: 0.8em; background-color: #e8f4fd; border: 1px solid #8ab6d6;"
+                                                    onclick="openEducationStudentInformation()" id="educationStudentInformationButton">
+                                                <i class="fas fa-user-graduate text-primary me-2"></i><strong>Student Information</strong>
+                                            </button>
+                                            {% endif %}
                                         </div>
                                     </div>
                                 </div>
                             </div>
                         </div>
+                        {% if department.code in ['SCSHS', 'IZEST', 'SCSSV', 'JBS', 'MES', 'TCS', 'BBA'] %}
+                        <div class="modal fade" id="educationStudentInformationModal" tabindex="-1" aria-labelledby="educationStudentInformationTitle" aria-hidden="true">
+                            <div class="modal-dialog modal-xl modal-dialog-scrollable">
+                                <div class="modal-content">
+                                    <div class="modal-header bg-primary text-white">
+                                        <div>
+                                            <h5 class="modal-title mb-0" id="educationStudentInformationTitle"><i class="fas fa-id-card me-2"></i>Student Information</h5>
+                                            <small>विभाग: {{ department.code }} · विद्यार्थी शोध निवडलेल्या विभागाच्या चालू शैक्षणिक वर्षापुरता आहे.</small>
+                                        </div>
+                                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="बंद करा"></button>
+                                    </div>
+                                    <div class="modal-body">
+                                        <div id="educationStudentInfoGate" class="card border-warning">
+                                            <div class="card-body">
+                                                <h6 class="text-warning"><i class="fas fa-lock me-2"></i>सुरक्षित प्रवेश</h6>
+                                                <p class="small text-muted mb-2">विद्यार्थ्यांची वैयक्तिक माहिती पाहण्यासाठी Student Information पासवर्ड टाका.</p>
+                                                <div class="input-group">
+                                                    <input type="password" id="educationStudentInfoPassword" class="form-control" autocomplete="current-password" placeholder="Student Information पासवर्ड">
+                                                    <button type="button" class="btn btn-primary" id="educationStudentInfoUnlock">प्रवेश करा</button>
+                                                </div>
+                                                <div id="educationStudentInfoGateMessage" class="small mt-2" role="status"></div>
+                                            </div>
+                                        </div>
+                                        <div id="educationStudentInfoSearchPanel" style="display:none;">
+                                            <div class="row g-2 align-items-end mb-3">
+                                                <div class="col-md-9">
+                                                    <label for="educationStudentInfoQuery" class="form-label">विद्यार्थी शोधा</label>
+                                                    <input type="search" id="educationStudentInfoQuery" class="form-control"
+                                                           autocomplete="off" maxlength="120"
+                                                           placeholder="नाव, वडिलांचे नाव, आडनाव, गाव, जन्मतारीख, वसतिगृह, मोबाइल किंवा आधार">
+                                                </div>
+                                                <div class="col-md-3 d-grid">
+                                                    <button type="button" class="btn btn-outline-primary" id="educationStudentInfoSearchButton"><i class="fas fa-search me-1"></i>शोधा</button>
+                                                </div>
+                                            </div>
+                                            <div id="educationStudentInfoStatus" class="small text-muted mb-2" role="status"></div>
+                                            <div class="row g-3">
+                                                <div class="col-lg-5">
+                                                    <div id="educationStudentInfoResults" class="list-group" style="max-height:58vh;overflow-y:auto;"></div>
+                                                </div>
+                                                <div class="col-lg-7">
+                                                    <section id="educationStudentInfoProfile" class="card" style="display:none;">
+                                                        <div class="card-header bg-primary text-white">
+                                                            <h5 class="mb-1">Student Profile</h5>
+                                                            <div id="educationStudentInfoProfileName" class="fw-semibold"></div>
+                                                            <div class="small" id="educationStudentInfoProfileMeta"></div>
+                                                        </div>
+                                                        <div class="card-body">
+                                                            <h6 class="bg-light p-2">Personal Information</h6>
+                                                            <dl id="educationStudentInfoProfileFields" class="row small mb-0"></dl>
+                                                            <div id="educationStudentInfoCustomFields"></div>
+                                                        </div>
+                                                    </section>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="modal-footer">
+                                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">बंद करा</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <script>
+                        (function(){
+                            var modalEl = document.getElementById('educationStudentInformationModal');
+                            if (!modalEl) return;
+                            var modal = null;
+                            var gate = document.getElementById('educationStudentInfoGate');
+                            var searchPanel = document.getElementById('educationStudentInfoSearchPanel');
+                            var passwordInput = document.getElementById('educationStudentInfoPassword');
+                            var gateMessage = document.getElementById('educationStudentInfoGateMessage');
+                            var queryInput = document.getElementById('educationStudentInfoQuery');
+                            var results = document.getElementById('educationStudentInfoResults');
+                            var profile = document.getElementById('educationStudentInfoProfile');
+                            var status = document.getElementById('educationStudentInfoStatus');
+                            var debounceTimer = null;
+
+                            function showMessage(el, message, error) {
+                                el.textContent = message || '';
+                                el.className = error ? 'small mt-2 text-danger' : 'small mt-2 text-muted';
+                            }
+                            function clearDetails() {
+                                results.replaceChildren();
+                                profile.style.display = 'none';
+                                document.getElementById('educationStudentInfoProfileName').textContent = '';
+                                document.getElementById('educationStudentInfoProfileMeta').textContent = '';
+                                document.getElementById('educationStudentInfoProfileFields').replaceChildren();
+                                document.getElementById('educationStudentInfoCustomFields').replaceChildren();
+                            }
+                            function postJson(url, payload) {
+                                return fetch(url, {
+                                    method: 'POST',
+                                    credentials: 'same-origin',
+                                    headers: {'Content-Type': 'application/json'},
+                                    body: JSON.stringify(payload || {})
+                                }).then(function(response) {
+                                    return response.json().then(function(data) {
+                                        if (!response.ok) {
+                                            var error = new Error(data.error || 'विनंती पूर्ण झाली नाही.');
+                                            error.status = response.status;
+                                            throw error;
+                                        }
+                                        return data;
+                                    });
+                                });
+                            }
+                            function setUnlocked(unlocked) {
+                                gate.style.display = unlocked ? 'none' : '';
+                                searchPanel.style.display = unlocked ? '' : 'none';
+                                if (unlocked) queryInput.focus();
+                            }
+                            window.openEducationStudentInformation = function() {
+                                clearDetails();
+                                passwordInput.value = '';
+                                queryInput.value = '';
+                                status.textContent = '';
+                                showMessage(gateMessage, '', false);
+                                setUnlocked(false);
+                                modal = bootstrap.Modal.getOrCreateInstance(modalEl);
+                                modal.show();
+                                fetch('/api/education-student-info/auth', {credentials:'same-origin'})
+                                    .then(function(response){ return response.json(); })
+                                    .then(function(data){ if(data.authenticated) setUnlocked(true); })
+                                    .catch(function(){});
+                            };
+                            function unlockStudentInfo() {
+                                showMessage(gateMessage, 'तपासत आहे…', false);
+                                postJson('/api/education-student-info/auth', {password:passwordInput.value})
+                                    .then(function(){ passwordInput.value=''; setUnlocked(true); })
+                                    .catch(function(error){ showMessage(gateMessage, error.message, true); });
+                            }
+                            function loadStudents() {
+                                var query = queryInput.value.trim();
+                                clearDetails();
+                                if (query.length < 2) {
+                                    results.replaceChildren();
+                                    status.textContent = query ? 'किमान 2 अक्षरे टाका.' : '';
+                                    return;
+                                }
+                                status.textContent = 'शोध सुरू आहे…';
+                                postJson('/api/education-student-info/search', {query:query})
+                                    .then(function(data) {
+                                        results.replaceChildren();
+                                        if (!data.students.length) {
+                                            status.textContent = 'जुळणारा विद्यार्थी सापडला नाही.';
+                                        } else {
+                                            status.textContent = data.students.length + ' विद्यार्थी सापडले'
+                                                + (data.limited ? ' (पहिले 50 दाखवले)' : '') + ' · ' + data.academic_year;
+                                        }
+                                        if (data.ambiguous_classes && data.ambiguous_classes.length) {
+                                            status.textContent += ' · काही दुहेरी वर्ग याद्या शोधातून वगळल्या: '
+                                                + data.ambiguous_classes.join(', ');
+                                        }
+                                        data.students.forEach(function(student) {
+                                            var button = document.createElement('button');
+                                            button.type = 'button';
+                                            button.className = 'list-group-item list-group-item-action';
+                                            var title = document.createElement('strong');
+                                            title.textContent = student.name || 'नाव उपलब्ध नाही';
+                                            var meta = document.createElement('div');
+                                            meta.className = 'small text-muted';
+                                            meta.textContent = (student.standard + ' ' + student.division)
+                                                + (student.student_id ? ' · ID: ' + student.student_id : '')
+                                                + (student.head_teacher ? ' · शिक्षक: ' + student.head_teacher : '');
+                                            button.appendChild(title);
+                                            button.appendChild(meta);
+                                            button.addEventListener('click', function(){ loadStudentDetail(student); });
+                                            results.appendChild(button);
+                                        });
+                                    })
+                                    .catch(function(error) {
+                                        status.textContent = error.message;
+                                        if (error.status === 401) setUnlocked(false);
+                                    });
+                            }
+                            function loadStudentDetail(student) {
+                                profile.style.display = 'none';
+                                postJson('/api/education-student-info/detail', {
+                                    record_id:student.record_id, storage_index:student.storage_index
+                                }).then(function(data) {
+                                    var item = data.student;
+                                    document.getElementById('educationStudentInfoProfileName').textContent = item.name || 'नाव उपलब्ध नाही';
+                                    document.getElementById('educationStudentInfoProfileMeta').textContent =
+                                        'Student ID: ' + (item.student_id || '—')
+                                        + ' · Head Teacher: ' + (item.head_teacher || '—')
+                                        + ' · ' + item.academic_year;
+                                    var fields = document.getElementById('educationStudentInfoProfileFields');
+                                    fields.replaceChildren();
+                                    item.fields.forEach(function(field) {
+                                        var label = document.createElement('dt');
+                                        label.className = 'col-sm-5 text-muted';
+                                        label.textContent = field.label;
+                                        var value = document.createElement('dd');
+                                        value.className = 'col-sm-7';
+                                        value.textContent = field.value;
+                                        fields.appendChild(label);
+                                        fields.appendChild(value);
+                                    });
+                                    var custom = document.getElementById('educationStudentInfoCustomFields');
+                                    custom.replaceChildren();
+                                    if(item.custom_fields && item.custom_fields.length) {
+                                        var heading = document.createElement('h6');
+                                        heading.className = 'bg-light p-2 mt-3';
+                                        heading.textContent = 'अतिरिक्त माहिती';
+                                        custom.appendChild(heading);
+                                        item.custom_fields.forEach(function(field) {
+                                            var row = document.createElement('div');
+                                            row.className = 'row small border-bottom py-1';
+                                            var label = document.createElement('strong');
+                                            label.className = 'col-sm-5 text-muted';
+                                            label.textContent = field.label;
+                                            var value = document.createElement('div');
+                                            value.className = 'col-sm-7';
+                                            value.textContent = field.value;
+                                            row.appendChild(label);
+                                            row.appendChild(value);
+                                            custom.appendChild(row);
+                                        });
+                                    }
+                                    profile.style.display = '';
+                                }).catch(function(error) {
+                                    status.textContent = error.message;
+                                    if (error.status === 401) setUnlocked(false);
+                                });
+                            }
+                            document.getElementById('educationStudentInfoUnlock').addEventListener('click', unlockStudentInfo);
+                            passwordInput.addEventListener('keydown', function(event) {
+                                if (event.key === 'Enter') unlockStudentInfo();
+                            });
+                            document.getElementById('educationStudentInfoSearchButton').addEventListener('click', loadStudents);
+                            queryInput.addEventListener('input', function() {
+                                clearTimeout(debounceTimer);
+                                debounceTimer = setTimeout(loadStudents, 300);
+                            });
+                            modalEl.addEventListener('hidden.bs.modal', function() {
+                                clearDetails();
+                                passwordInput.value = '';
+                                queryInput.value = '';
+                                postJson('/api/education-student-info/logout', {}).catch(function(){});
+                            });
+                        })();
+                        </script>
+                        {% endif %}
                         <div class="row mb-3">
                             <div class="col-md-6">
                                 <div class="card h-100">

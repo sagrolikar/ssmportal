@@ -13237,6 +13237,8 @@ except Exception:
     _education_fee_receipt = None
 
 from education_monitoring import register_education_monitoring_routes
+from report_summary_utils import choose_roster as _choose_student_info_roster
+from education_student_information import register_education_student_information_routes
 
 register_education_monitoring_routes(
     app,
@@ -13267,6 +13269,19 @@ register_education_monitoring_routes(
     fee_db=_education_fee_db,
     fee_receipt_model=_education_fee_receipt,
     schedule_db=db,
+)
+
+register_education_student_information_routes(
+    app,
+    models={
+        'StudentData': StudentData,
+        'TeacherLogin': TeacherLogin,
+    },
+    helpers={
+        'cur_report_year': cur_report_year,
+        '_canonical_report_roster': _canonical_report_roster,
+        'choose_roster': _choose_student_info_roster,
+    },
 )
 
 

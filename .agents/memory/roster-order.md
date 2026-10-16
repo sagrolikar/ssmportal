@@ -36,6 +36,16 @@ the stored subject would corrupt its meaning.
 **How to apply:** Keep this a school/unit-test report alias only, reuse it for
 subject tables, totals and ranks, and never rename stored marks to fix display.
 
+For student profiles opened from a department dashboard, use a dedicated
+Student Information password gate; only that feature is gated, not other tabs.
+
+**Why:** The direct department dashboard route itself does not establish an
+authenticated identity, and profiles contain sensitive student identifiers.
+
+**How to apply:** Keep the credential in Replit Secrets, bind authorization to
+department and current academic year, and return only the selected student's
+allowlisted profile fields after the gate succeeds.
+
 **Why:** The older academic year's annual subjects were configured out of 100,
 while its unit-test marks were out of 20. Applying a 35-mark threshold falsely
 made every class fail; annual-only subjects also appeared as invented blanks.

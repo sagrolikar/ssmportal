@@ -25,3 +25,4 @@
 - [HR vacancy workflow](hr-vacancy-workflow.md) — department requests stay pending until Central HR pre-approves; only then can the department save interview scheduling.
 - [Report preview snapshots](report-preview-snapshots.md) — anonymized aggregate-only dev data; mark capture time, exclude from production, invalidate after calculation changes.
 - [Printable report scope](report-print-layout.md) — append A4 pages below the existing घोषवारा; no replacement dashboard/error screen or added navigation buttons.
+- [Student Information privacy gate](roster-order.md) — detailed student records require their own secret-backed, department/year-scoped gate; do not lock unrelated tabs.

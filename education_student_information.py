@@ -1,0 +1,329 @@
+"""Password-gated, read-only student lookup for education administrators."""
+
+import hmac
+import json
+import os
+import threading
+import time
+import unicodedata
+from collections import defaultdict
+
+from flask import Blueprint, jsonify, request, session
+
+
+EDUCATION_DEPARTMENTS = {"SCSHS", "IZEST", "SCSSV", "JBS", "MES", "TCS", "BBA"}
+LOGIN_LIMIT = 5
+LOGIN_WINDOW_SECONDS = 15 * 60
+AUTH_TTL_SECONDS = 15 * 60
+_login_failures = defaultdict(list)
+_login_lock = threading.Lock()
+
+SEARCH_FIELDS = (
+    "english_name", "marathi_name", "name", "student_name", "display_name",
+    "first_name", "first_name_english", "first_name_marathi",
+    "middle_name", "middle_name_english", "middle_name_marathi",
+    "surname", "surname_english", "surname_marathi", "last_name", "father_name",
+    "father_name_english", "father_name_marathi", "mother_name",
+    "mother_name_english", "mother_name_marathi", "village", "city",
+    "taluka", "district", "date_of_birth", "dob", "birth_date", "hostel",
+    "hostel_name", "hostel_id", "mobile", "mobile_number", "phone",
+    "aadhar", "aadhaar", "aadhar_number", "aadhaar_number", "aadhar_no",
+    "aadhaar_no", "gr_no", "admission_number", "roll_no", "roll_number",
+    "student_id",
+)
+
+PROFILE_FIELDS = (
+    ("विद्यार्थ्याचे नाव (इंग्रजी)", ("_english_display_name", "english_name", "name", "student_name")),
+    ("विद्यार्थ्याचे नाव (मराठी)", ("_marathi_display_name", "marathi_name")),
+    ("विद्यार्थी ID / रोल नंबर", ("student_id", "gr_no", "admission_number", "roll_no", "roll_number")),
+    ("वर्ग", ("class",)),
+    ("प्रवेश क्रमांक", ("gr_no", "admission_number")),
+    ("वडिलांचे नाव (इंग्रजी)", ("father_name_english", "father_name")),
+    ("वडिलांचे नाव (मराठी)", ("father_name_marathi",)),
+    ("आईचे नाव (इंग्रजी)", ("mother_name_english",)),
+    ("आईचे नाव (मराठी)", ("mother_name_marathi", "mother_name")),
+    ("जन्मतारीख", ("date_of_birth", "dob", "birth_date")),
+    ("लिंग", ("gender",)),
+    ("मोबाइल नंबर", ("mobile", "mobile_number", "phone")),
+    ("ईमेल", ("email_id", "email")),
+    ("आधार क्रमांक", ("aadhar", "aadhaar", "aadhar_number", "aadhaar_number", "aadhar_no", "aadhaar_no")),
+    ("पत्ता", ("address",)),
+    ("गाव / शहर", ("village", "city")),
+    ("तालुका", ("taluka",)),
+    ("जिल्हा", ("district",)),
+    ("पिन कोड", ("pin_code",)),
+    ("वसतिगृह", ("hostel", "hostel_name", "hostel_id")),
+    ("जात", ("caste",)),
+    ("उपजात", ("sub_caste",)),
+    ("धर्म", ("religion",)),
+    ("प्रवर्ग", ("category",)),
+    ("प्रवेश दिनांक", ("admission_date",)),
+    ("मागील शाळा", ("previous_school",)),
+    ("शैक्षणिक वर्ष", ("academic_year",)),
+    ("RTE", ("is_rte",)),
+    ("बँकेचे नाव", ("bank_name",)),
+    ("खाते क्रमांक", ("account_no", "account_number")),
+    ("IFSC", ("ifsc", "ifsc_code")),
+    ("टिप्पणी", ("remarks",)),
+)
+
+
+def _normalize(value):
+    return unicodedata.normalize("NFKC", str(value or "")).casefold().strip()
+
+
+def register_education_student_information_routes(app, models, helpers):
+    """Register endpoints; every read is gated and limited to one department/year."""
+    bp = Blueprint("education_student_information", __name__)
+    StudentData = models["StudentData"]
+    TeacherLogin = models["TeacherLogin"]
+    cur_report_year = helpers["cur_report_year"]
+    canonical_roster = helpers["_canonical_report_roster"]
+    choose_roster = helpers["choose_roster"]
+
+    def department():
+        code = (session.get("admin_accessing_dept")
+                or session.get("logged_in_department")
+                or session.get("user_department") or "").upper()
+        return code if code in EDUCATION_DEPARTMENTS else None
+
+    def clear_access():
+        for key in (
+            "education_student_info_department",
+            "education_student_info_year",
+            "education_student_info_login_at",
+        ):
+            session.pop(key, None)
+
+    def authorized():
+        code = department()
+        year = str(cur_report_year())
+        login_at = session.get("education_student_info_login_at")
+        try:
+            valid_age = login_at is not None and 0 <= time.time() - float(login_at) <= AUTH_TTL_SECONDS
+        except (TypeError, ValueError):
+            valid_age = False
+        valid = bool(
+            code and valid_age
+            and session.get("education_student_info_department") == code
+            and session.get("education_student_info_year") == year
+        )
+        if not valid:
+            clear_access()
+        return code, year, valid
+
+    def no_store(response):
+        if isinstance(response, tuple):
+            response = (no_store(response[0]), *response[1:])
+            return response
+        response.headers["Cache-Control"] = "no-store, max-age=0"
+        response.headers["Pragma"] = "no-cache"
+        return response
+
+    def limited(ip_address):
+        now = time.time()
+        with _login_lock:
+            recent = [stamp for stamp in _login_failures[ip_address]
+                      if now - stamp < LOGIN_WINDOW_SECONDS]
+            _login_failures[ip_address] = recent
+            return len(recent) >= LOGIN_LIMIT
+
+    def failed_attempt(ip_address):
+        now = time.time()
+        with _login_lock:
+            recent = [stamp for stamp in _login_failures[ip_address]
+                      if now - stamp < LOGIN_WINDOW_SECONDS]
+            recent.append(now)
+            _login_failures[ip_address] = recent
+
+    def authorized_rosters(code, year):
+        rows = StudentData.query.filter_by(
+            department=code, academic_year=year, is_active=True
+        ).all()
+        teachers = TeacherLogin.query.filter_by(
+            department=code, is_active=True
+        ).all()
+        assignments = {
+            (teacher.username, teacher.class_assigned) for teacher in teachers
+        }
+        teacher_names = {teacher.username: teacher.name for teacher in teachers}
+        grouped = defaultdict(list)
+        for row in rows:
+            grouped[(row.standard, row.division)].append(row)
+        rosters = []
+        warnings = []
+        for (standard, division), candidates in grouped.items():
+            try:
+                record = choose_roster(candidates, assignments)
+                students = json.loads(record.student_json_data or "[]")
+                if not isinstance(students, list):
+                    raise ValueError("invalid_roster")
+                roster = canonical_roster(students, code)
+                rosters.append((record, roster, teacher_names.get(
+                    record.teacher_username, "")))
+            except (TypeError, ValueError, json.JSONDecodeError):
+                warnings.append(f"{standard} {division}".strip())
+        return rosters, warnings
+
+    def student_search_text(student):
+        values = [student.get(field) for field in SEARCH_FIELDS]
+        custom = student.get("custom_fields")
+        if isinstance(custom, dict):
+            values.extend(custom.values())
+        return " ".join(_normalize(value) for value in values if value is not None)
+
+    def first_value(student, candidates):
+        for key in candidates:
+            value = student.get(key)
+            if value is not None and str(value).strip():
+                if isinstance(value, (dict, list)):
+                    return json.dumps(value, ensure_ascii=False)
+                return str(value).strip()
+        return ""
+
+    @bp.get("/api/education-student-info/auth")
+    def student_info_auth_status():
+        _code, _year, is_authorized = authorized()
+        return no_store(jsonify({"authenticated": is_authorized}))
+
+    @bp.post("/api/education-student-info/auth")
+    def student_info_authenticate():
+        code = department()
+        if not code:
+            return no_store((jsonify({"error": "विभागासाठी प्रवेश उपलब्ध नाही."}), 403))
+        expected = os.environ.get("EDUCATION_STUDENT_INFO_PASSWORD", "")
+        if not expected:
+            return no_store((jsonify({
+                "error": "Student Information पासवर्ड सुरक्षितरीत्या सेट केलेला नाही."
+            }), 503))
+        ip_address = request.remote_addr or "unknown"
+        if limited(ip_address):
+            return no_store((jsonify({
+                "error": "अनेक अयशस्वी प्रयत्न झाले. 15 मिनिटांनी पुन्हा प्रयत्न करा."
+            }), 429))
+        supplied = str((request.get_json(silent=True) or {}).get("password") or "")
+        if not supplied or not hmac.compare_digest(
+                supplied.encode("utf-8"), expected.encode("utf-8")):
+            failed_attempt(ip_address)
+            return no_store((jsonify({"error": "पासवर्ड योग्य नाही."}), 401))
+        with _login_lock:
+            _login_failures.pop(ip_address, None)
+        session["education_student_info_department"] = code
+        session["education_student_info_year"] = str(cur_report_year())
+        session["education_student_info_login_at"] = time.time()
+        return no_store(jsonify({"authenticated": True}))
+
+    @bp.post("/api/education-student-info/logout")
+    def student_info_logout():
+        clear_access()
+        return no_store(jsonify({"success": True}))
+
+    @bp.post("/api/education-student-info/search")
+    def student_info_search():
+        code, year, is_authorized = authorized()
+        if not is_authorized:
+            return no_store((jsonify({"error": "पुन्हा Student Information पासवर्ड टाका."}), 401))
+        query = str((request.get_json(silent=True) or {}).get("query") or "").strip()
+        needle = _normalize(query)
+        if len(needle) < 2 or len(query) > 120:
+            return no_store((jsonify({"error": "किमान 2 अक्षरे टाका."}), 400))
+        try:
+            rosters, warnings = authorized_rosters(code, year)
+            matches = []
+            for record, students, teacher_name in rosters:
+                for student in students:
+                    if not isinstance(student, dict) or needle not in student_search_text(student):
+                        continue
+                    display_name = (
+                        student.get("_english_display_name")
+                        or student.get("_marathi_display_name")
+                        or student.get("_report_name")
+                        or first_value(student, ("english_name", "marathi_name", "name", "student_name"))
+                        or "नाव उपलब्ध नाही"
+                    )
+                    matches.append({
+                        "record_id": record.id,
+                        "storage_index": student.get("_storage_index"),
+                        "name": str(display_name),
+                        "marathi_name": str(student.get("_marathi_display_name") or ""),
+                        "standard": str(record.standard or ""),
+                        "division": str(record.division or ""),
+                        "student_id": first_value(student, (
+                            "student_id", "gr_no", "admission_number", "roll_no", "roll_number"
+                        )),
+                        "head_teacher": teacher_name,
+                    })
+                    if len(matches) >= 50:
+                        break
+                if len(matches) >= 50:
+                    break
+            return no_store(jsonify({
+                "students": matches,
+                "limited": len(matches) >= 50,
+                "ambiguous_classes": warnings,
+                "academic_year": year,
+                "department": code,
+            }))
+        except Exception:
+            return no_store((jsonify({"error": "विद्यार्थी शोधताना त्रुटी आली."}), 500))
+
+    @bp.post("/api/education-student-info/detail")
+    def student_info_detail():
+        code, year, is_authorized = authorized()
+        if not is_authorized:
+            return no_store((jsonify({"error": "पुन्हा Student Information पासवर्ड टाका."}), 401))
+        data = request.get_json(silent=True) or {}
+        try:
+            record_id = int(data.get("record_id"))
+            storage_index = int(data.get("storage_index"))
+        except (TypeError, ValueError):
+            return no_store((jsonify({"error": "विद्यार्थी निवड अवैध आहे."}), 400))
+        try:
+            rosters, _warnings = authorized_rosters(code, year)
+            selected = next(
+                ((record, students, teacher_name)
+                 for record, students, teacher_name in rosters
+                 if record.id == record_id),
+                None,
+            )
+            if not selected:
+                return no_store((jsonify({"error": "विद्यार्थी सापडला नाही."}), 404))
+            record, students, teacher_name = selected
+            student = next(
+                (item for item in students
+                 if isinstance(item, dict)
+                 and item.get("_storage_index") == storage_index),
+                None,
+            )
+            if student is None:
+                return no_store((jsonify({"error": "विद्यार्थी सापडला नाही."}), 404))
+            fields = {
+                label: first_value(student, keys)
+                for label, keys in PROFILE_FIELDS
+            }
+            fields["वर्ग"] = f"{record.standard or ''} {record.division or ''}".strip()
+            custom = student.get("custom_fields")
+            custom_fields = []
+            if isinstance(custom, dict):
+                custom_fields = [
+                    {"label": str(key)[:100], "value": str(value)[:1000]}
+                    for key, value in custom.items()
+                    if str(key).strip() and value is not None
+                ][:40]
+            profile = {
+                "name": fields.get("विद्यार्थ्याचे नाव (इंग्रजी)")
+                        or fields.get("विद्यार्थ्याचे नाव (मराठी)") or "",
+                "student_id": fields.get("विद्यार्थी ID / रोल नंबर", ""),
+                "head_teacher": teacher_name,
+                "academic_year": year,
+                "fields": [
+                    {"label": label, "value": value}
+                    for label, value in fields.items() if value
+                ],
+                "custom_fields": custom_fields,
+            }
+            return no_store(jsonify({"student": profile}))
+        except Exception:
+            return no_store((jsonify({"error": "विद्यार्थ्याची माहिती वाचता आली नाही."}), 500))
+
+    app.register_blueprint(bp)
