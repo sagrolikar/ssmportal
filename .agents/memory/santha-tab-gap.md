@@ -39,6 +39,13 @@ permission; prefer the bounded CSS fix first and confirm visibility before any J
 ## Stacked active panes (template-wide)
 - #education main tab-pane is hard-coded "show active" in simple_org_dashboard.html, so at load it stacks below any dept's own default active pane. Global ssmDedupeActivePanes script (before </body>) keeps only first active direct child per .tab-content, on load + 1.5s interval. Don't add more statically-active main panes.
 
+## Modals opened from a tab pane
+- Move a modal to `document.body` immediately before calling `bootstrap.Modal.show()`.
+
+**Why:** Dashboard tab-recovery scripts periodically rewrite pane visibility; a modal nested inside the pane can flash or close when those scripts run.
+
+**How to apply:** Keep the modal markup where convenient, but detach it from its tab-pane at open time, then show it. Do not broaden tab selectors as a modal workaround.
+
 ## Central HR sidebar visible but content blank
 - SANTHA's HR sub-tab switcher must target only direct children of `#hrTabContent`. A descendant selector also catches the nested Central HR sidebar panes and leaves them with inline `display:none`.
 - The Central HR pane switcher must remove stale inline `display` styles before applying `show active`; Bootstrap classes cannot override inline `display:none`.
