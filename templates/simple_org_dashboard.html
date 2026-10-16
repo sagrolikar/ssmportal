@@ -816,6 +816,14 @@
 
         <!-- Department Tabs -->
         <div class="content-card p-2 mb-4">
+            {% if department.code == 'SANTHA' %}
+            <div class="d-flex justify-content-end mb-2">
+                <button type="button" class="btn btn-outline-primary btn-sm"
+                        onclick="openEducationStudentInformation()" id="educationStudentInformationGlobalButton">
+                    <i class="fas fa-user-graduate me-1"></i>Student Information
+                </button>
+            </div>
+            {% endif %}
             {% if user.department == 'ADMIN' and user.role == 'admin' and not admin_access %}
             <!-- Admin Department Tabs -->
             <div class="tab-scroll-container" style="overflow-x: auto;">
@@ -11547,7 +11555,8 @@
                                 </div>
                             </div>
                         </div>
-                        <div class="modal fade" id="educationStudentInformationModal" tabindex="-1" aria-labelledby="educationStudentInformationTitle" aria-hidden="true">
+                {% endif %}
+                <div class="modal fade" id="educationStudentInformationModal" tabindex="-1" aria-labelledby="educationStudentInformationTitle" aria-hidden="true">
                             <div class="modal-dialog modal-xl modal-dialog-scrollable">
                                 <div class="modal-content">
                                     <div class="modal-header bg-primary text-white">
@@ -11798,7 +11807,8 @@
                                 postJson('/api/education-student-info/logout', {}).catch(function(){});
                             });
                         })();
-                        </script>
+                </script>
+                {% if department.code != 'SANTHA' %}
                         <div class="row mb-3">
                             <div class="col-md-6">
                                 <div class="card h-100">

@@ -68,15 +68,58 @@ class EducationStudentInformationTests(unittest.TestCase):
             file_name="students_old_teacher.json",
             student_json_data=json.dumps([dict(self.student, english_name="Wrong Student")]),
         )
+        other_department_student = dict(
+            self.student,
+            english_name="Vijay Garbade Aniket",
+            marathi_name="अनिकेत विजय गरबडे",
+            father_name_english="Vijay Garbade",
+            mother_name_english="Kavita Patil",
+            date_of_birth="2011-03-11",
+            mobile="9123987650",
+            aadhar="987609871234",
+            village="Another Village",
+            hostel="Other Hostel",
+        )
+        self.other_department_record = SimpleNamespace(
+            id=9, department="MES", academic_year="2026-27",
+            is_active=True, teacher_username="mes_teacher",
+            class_name="6th A", standard="6th", division="A",
+            file_name="students_mes_teacher.json",
+            student_json_data=json.dumps(
+                [other_department_student], ensure_ascii=False
+            ),
+        )
+        self.old_year_record = SimpleNamespace(
+            id=10, department="MES", academic_year="2025-26",
+            is_active=True, teacher_username="mes_teacher",
+            class_name="7th A", standard="7th", division="A",
+            file_name="students_old_year.json",
+            student_json_data=json.dumps([dict(
+                other_department_student, english_name="HistoricalOnly"
+            )], ensure_ascii=False),
+        )
         self.teacher = SimpleNamespace(
             username="teacher_a", class_assigned="6th A", name="Current Teacher",
             department="SCSHS", is_active=True,
         )
+        self.other_department_teacher = SimpleNamespace(
+            username="mes_teacher", class_assigned="6th A", name="MES Teacher",
+            department="MES", is_active=True,
+        )
         self.students_model = type("StudentDataFake", (), {
-            "query": MemoryQuery([self.current, self.stale])
+            "query": MemoryQuery([
+                self.current, self.stale,
+                self.other_department_record, self.old_year_record,
+            ])
         })
         self.teachers_model = type("TeacherLoginFake", (), {
-            "query": MemoryQuery([self.teacher])
+            "query": MemoryQuery([self.teacher, self.other_department_teacher])
+        })
+        self.departments_model = type("DepartmentFake", (), {
+            "query": MemoryQuery([
+                SimpleNamespace(code="SCSHS", name="SCSHS", marathi_name="शाळा विभाग", is_active=True),
+                SimpleNamespace(code="MES", name="MES", marathi_name="MES विभाग", is_active=True),
+            ])
         })
 
         def canonical_roster(students, _dept):
@@ -84,8 +127,12 @@ class EducationStudentInformationTests(unittest.TestCase):
             for index, original in enumerate(students):
                 row = dict(original)
                 row["_storage_index"] = index
-                row["_english_display_name"] = "Vichare Pallavi Akash"
-                row["_marathi_display_name"] = "विचारे पल्लवी आकाश"
+                row["_english_display_name"] = (
+                    "Vichare Pallavi Akash"
+                    if original.get("english_name") == "Akash Vichare Pallavi"
+                    else original.get("english_name", "")
+                )
+                row["_marathi_display_name"] = original.get("marathi_name", "")
                 result.append(row)
             return result
 
@@ -94,6 +141,7 @@ class EducationStudentInformationTests(unittest.TestCase):
         register_education_student_information_routes(
             self.app,
             models={
+                "Department": self.departments_model,
                 "StudentData": self.students_model,
                 "TeacherLogin": self.teachers_model,
             },
@@ -144,6 +192,7 @@ class EducationStudentInformationTests(unittest.TestCase):
         self.assertEqual(fields["जन्मतारीख"], "2012-06-10")
         self.assertEqual(profile["custom_fields"][0]["value"], "शिक्षकांची नोंद")
         self.assertNotIn("subjects", profile)
+        self.assertEqual(profile["department_code"], "SCSHS")
 
     def test_search_matches_each_requested_profile_field(self):
         self.authenticate()
@@ -167,14 +216,15 @@ class EducationStudentInformationTests(unittest.TestCase):
             self.assertEqual(self.authenticate("wrong").status_code, 429)
             self.assertEqual(self.authenticate("correct").status_code, 429)
 
-    def test_access_expires_on_department_or_academic_year_change(self):
+    def test_access_is_global_across_departments_but_expires_on_year_change(self):
         self.authenticate()
         with self.client.session_transaction() as current_session:
             current_session["logged_in_department"] = "SCSSV"
         response = self.client.post(
             "/api/education-student-info/search", json={"query": "Akash"}
         )
-        self.assertEqual(response.status_code, 401)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(response.get_json()["students"]), 1)
 
         with self.client.session_transaction() as current_session:
             current_session["logged_in_department"] = "SCSHS"
@@ -187,7 +237,7 @@ class EducationStudentInformationTests(unittest.TestCase):
         )
         self.assertEqual(response.status_code, 401)
 
-    def test_short_search_and_unknown_department_are_rejected(self):
+    def test_search_from_santha_context_and_short_query_validation(self):
         self.authenticate()
         short = self.client.post(
             "/api/education-student-info/search", json={"query": "A"}
@@ -196,20 +246,54 @@ class EducationStudentInformationTests(unittest.TestCase):
         self.assertIn("किमान 2", short.get_json()["error"])
         with self.client.session_transaction() as current_session:
             current_session["logged_in_department"] = "SANTHA"
-        self.assertEqual(self.authenticate().status_code, 403)
+        self.assertEqual(self.authenticate().status_code, 200)
 
-    def test_ambiguous_duplicate_class_rosters_are_not_searched(self):
-        self.authenticate()
+    def test_search_finds_student_in_any_department_but_only_selected_year(self):
         with self.client.session_transaction() as current_session:
-            current_session["education_student_info_department"] = "SCSHS"
-            current_session["logged_in_department"] = "SCSHS"
-        self.teachers_model.query = MemoryQuery([])
+            current_session["logged_in_department"] = "SANTHA"
+        self.assertEqual(self.authenticate().status_code, 200)
+        response = self.client.post(
+            "/api/education-student-info/search",
+            json={"query": "Vijay Garbade"},
+        )
+        self.assertEqual(response.status_code, 200)
+        data = response.get_json()
+        self.assertEqual(len(data["students"]), 1)
+        self.assertEqual(data["students"][0]["department_code"], "MES")
+        self.assertEqual(data["students"][0]["department_name"], "MES विभाग")
+        self.assertEqual(data["academic_year"], "2026-27")
+        historical = self.client.post(
+            "/api/education-student-info/search",
+            json={"query": "HistoricalOnly"},
+        )
+        self.assertEqual(historical.status_code, 200)
+        self.assertEqual(historical.get_json()["students"], [])
+
+        detail = self.client.post(
+            "/api/education-student-info/detail",
+            json={
+                "record_id": data["students"][0]["record_id"],
+                "storage_index": data["students"][0]["storage_index"],
+            },
+        )
+        self.assertEqual(detail.status_code, 200)
+        self.assertEqual(detail.get_json()["student"]["department_code"], "MES")
+
+    def test_ambiguous_rosters_are_searched_and_marked_as_conflicting_sources(self):
+        self.authenticate()
+        self.teachers_model.query = MemoryQuery([self.other_department_teacher])
         response = self.client.post(
             "/api/education-student-info/search", json={"query": "Akash"}
         )
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.get_json()["students"], [])
-        self.assertEqual(response.get_json()["ambiguous_classes"], ["6th A"])
+        data = response.get_json()
+        conflict_matches = [
+            row for row in data["students"]
+            if row["department_code"] == "SCSHS"
+        ]
+        self.assertEqual(len(conflict_matches), 2)
+        self.assertTrue(all(row["roster_conflict"] for row in conflict_matches))
+        self.assertTrue(any("6th A" in warning for warning in data["ambiguous_classes"]))
 
     def test_education_management_button_and_profile_modal_are_present(self):
         from jinja2 import Environment
@@ -218,6 +302,7 @@ class EducationStudentInformationTests(unittest.TestCase):
                     / "templates" / "simple_org_dashboard.html").read_text()
         Environment().parse(template)
         self.assertIn('id="educationStudentInformationButton"', template)
+        self.assertIn('id="educationStudentInformationGlobalButton"', template)
         self.assertIn('id="educationStudentInformationModal"', template)
         self.assertIn("नाव, वडिलांचे नाव, आडनाव", template)
         self.assertIn("आधार क्रमांक", template)
