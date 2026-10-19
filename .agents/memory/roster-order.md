@@ -7,13 +7,19 @@ All education-department marks and report rosters must derive display name, surn
 
 **Why:** Sorting or using a visible row number as identity caused marks/report mismatches and could make editing the wrong student appear to create a duplicate.
 
-**How to apply:** Reuse the canonical roster helper for new marks/report/PDF paths, keep stored roll in API payloads and links, and use a separate data attribute when a table visually shows display_roll. Report/PDF row count and TOTAL STUDENTS must equal the current permanent StudentData roster count—not only students with marks; missing marks display as not entered/absent. Temp JSON and marks-derived subsets are legacy fallbacks only. Preserve the सैनिकी row/separator metadata whenever canonical rows are converted into API or template-specific dictionaries.
+**How to apply:** Reuse the canonical roster helper for new marks/report/PDF paths, keep stored roll in API payloads and links, and use a separate data attribute when a table visually shows display_roll. Report/PDF row count and TOTAL STUDENTS must equal the current permanent StudentData roster count—not only students with marks; missing marks display as not entered, not absent. Temp JSON and marks-derived subsets are legacy fallbacks only. Preserve the सैनिकी row/separator metadata whenever canonical rows are converted into API or template-specific dictionaries.
 
 When a saved marks row's roll points to a different current student, redirect it only if its name uniquely identifies another student in the already scoped class roster. Keep exact-roll matching when there is no unique conflicting name match; never rewrite stored marks or roster data.
 
 **Why:** Reused roll numbers can make saved marks disappear from the student's report or attach to the wrong student.
 
 **How to apply:** Apply this read-only matching rule only after marks are scoped to the same department, class, and academic year. Ambiguous names must not be reassigned.
+
+Source rosters can contain two different students with the same stored roll. A marks-entry “Saved” label must join by the resolved roster identity, never the raw roll alone. Preserve existing marks keys; new unit-test entries for duplicate source rolls need separate internal marks identities without rewriting the source roster.
+
+**Why:** A duplicate source roll made the entry screen borrow another student's saved mark while the report correctly showed no separate record. A log showing a numeric mark does not prove which student owns it.
+
+**How to apply:** Inspect the actual scoped roster and saved names/rolls before claiming recovery. Test entry rendering, save, reload and PDF counts together. Reject stale ambiguous saves before any writes. Never reconstruct missing student scores by copying the other student's record.
 
 Department-wide totals must resolve roster ownership against the active class-teacher assignment before collapsing duplicate class records. Old and current teacher rosters can both remain active and have different sizes.
 

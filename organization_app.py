@@ -14,6 +14,9 @@ import threading
 import json
 import glob
 import re
+from unit_test_identity import (
+    roster_key as unit_roster_key, unit_marks_identity, prepare_unit_marks_save,
+)
 
 app = Flask(__name__)
 app.secret_key = os.environ.get("SESSION_SECRET", "sanskruti_samvardhan_mandal_secret")
@@ -7260,57 +7263,19 @@ def get_supervisor_name_by_class(standard, class_name=None):
 def load_student_saved_marks(roll_no, standard, test_name):
     """Load saved marks for a specific student from DATABASE"""
     try:
-        # Define subjects to look for - Including Hindi and Sanskrit
-        subjects = ['मराठी', 'हिंदी', 'संस्कृत', 'इंग्रजी', 'गणित', 'विज्ञान', 'इतिहास', 'भूगोल']
-        student_subjects = []
-        
-        # Get teacher's actual division from session
-        teacher_class = session.get('teacher_class', '5th A')
-        class_parts = teacher_class.split(' ')
-        division = class_parts[1] if len(class_parts) > 1 else 'A'
-        
-        # Load marks from DATABASE for each subject
-        for subject in subjects:
-            # Query database for marks
-            mark_entry = GhatakMarks.query.filter_by(
-                roll_no=str(roll_no),
-                standard=standard,
-                division=division,
-                test_no=test_name,
-                subject=subject
-            ).first()
-            
-            if mark_entry:
-                # Found marks in database
-                student_mark = mark_entry.marks
-                
-                if student_mark is not None:
-                        # Calculate grade based on marks (out of 20) - A1/A2/B1/B2/C1/C2/D
-                        grade = get_grade(student_mark, 20)
-                        
-                        student_subjects.append({
-                            'name': subject,
-                            'marks': student_mark,
-                            'max_marks': 20,
-                            'grade': grade
-                        })
-                        print(f"✅ Loaded {subject}: {student_mark}/20 for roll {roll_no} from DATABASE")
-            else:
-                # No marks found for this student in this subject
-                student_subjects.append({
-                    'name': subject,
-                    'marks': 0,
-                    'max_marks': 20,
-                    'grade': 'N/A'
-                })
-                print(f"❌ No marks found for {subject} - roll {roll_no} in DATABASE")
-        
-        if student_subjects:
-            print(f"✅ Successfully loaded marks for {len(student_subjects)} subjects for roll {roll_no}")
-            return student_subjects
-        else:
-            print(f"❌ No saved marks found for roll {roll_no}")
-            return None
+        standard, division = _report_class_parts(
+            session.get('teacher_class', standard))
+        rows = GhatakMarks.query.filter_by(
+            roll_no=str(roll_no), standard=standard, division=division,
+            test_no=test_name,
+            department=session.get('teacher_department', 'SCSHS'),
+            academic_year=cur_report_year()).order_by(GhatakMarks.id).all()
+        # English/configured labels are real subjects too. Never fabricate
+        # zero rows for a fixed Marathi subject list.
+        return [{
+            'name': row.subject, 'marks': row.marks, 'max_marks': 20,
+            'grade': 'A' if row.marks == -1 else get_grade(row.marks, 20),
+        } for row in rows if row.marks is not None] or None
             
     except Exception as e:
         print(f"Error loading student saved marks: {e}")
@@ -7731,6 +7696,8 @@ def get_unit_test_marks():
                 if roll_no not in student_marks:
                     student_marks[roll_no] = {
                         'roll_no': roll_no,
+                        'roster_key': resolved_mark_roster.get(
+                            roll_no, {}).get('roster_key', ''),
                         'display_roll': student_display_map.get(roll_no, roll_no),
                         '_report_order': resolved_mark_roster.get(
                             roll_no, {}).get(
@@ -7776,7 +7743,8 @@ def get_unit_test_marks():
                 if row_key in student_marks:
                     row_key = f"__roster__{roster_key}"
                 student_marks[row_key] = {
-                    'roll_no': roster_roll,
+                    'roll_no': unit_marks_identity(roster_student, uploaded_students),
+                    'roster_key': roster_key,
                     'display_roll': roster_student.get(
                         'display_roll', roster_roll),
                     '_report_order': roster_student.get(
@@ -7886,6 +7854,7 @@ def get_unit_test_marks():
             # Build dynamic subject data from actual subjects found
             final_student = {
                 'roll_no': student_data.get('roll_no', roll_no),
+                'roster_key': student_data.get('roster_key', ''),
                 'display_roll': student_data.get(
                     'display_roll', student_display_map.get(roll_no, roll_no)),
                 'is_hostel_row': student_data.get(
@@ -9009,19 +8978,32 @@ def print_student_report(roll_no):
             student_data = next(
                 (s for s in _ordered
                  if str(s.get('roll_no', '')) == _requested_roll), None)
-            if student_data is None and _requested_roll.isdigit():
+            if exam_type == 'unit_test':
+                _std, _div = _report_class_parts(teacher_class)
+                _marks = GhatakMarks.query.filter_by(
+                    standard=_std, division=_div, department=_dept,
+                    academic_year=cur_report_year(), test_no=test_no).all()
+                _, _resolved = _resolve_marks_entries_to_roster(_marks, _ordered)
+                _key = _resolved.get(_requested_roll, {}).get('roster_key')
+                _matches = [
+                    s for i, s in enumerate(_ordered)
+                    if (unit_roster_key(s, i) == _key if _key else
+                        unit_marks_identity(s, _ordered) == _requested_roll)]
+                student_data = _matches[0] if len(_matches) == 1 else None
+            if student_data is None and _requested_roll.isdigit() and exam_type != 'unit_test':
                 _n = int(_requested_roll)
                 _numeric = [s for s in _ordered
                             if str(s.get('roll_no', '')).isdigit()
                             and int(str(s.get('roll_no'))) == _n]
                 student_data = _numeric[0] if len(_numeric) == 1 else None
-            if student_data is None and _requested_roll.isdigit():
+            if student_data is None and _requested_roll.isdigit() and exam_type != 'unit_test':
                 _n = int(_requested_roll)
                 if 1 <= _n <= len(_ordered):
                     student_data = _ordered[_n - 1]  # legacy display-roll link
 
             if student_data:
-                actual_roll_no = str(student_data.get('roll_no', roll_no))
+                actual_roll_no = (_requested_roll if exam_type == 'unit_test'
+                                  else str(student_data.get('roll_no', roll_no)))
                 
                 # Load marks based on exam type
                 if exam_type == 'first':
@@ -12383,6 +12365,8 @@ def calculate_class_statistics_from_session(test_no='चाचणी 1'):
         appeared = 0
         pass_count = 0
         fail_count = 0
+        absent_count = 0
+        not_entered_count = 0
         
         for roll_no, student_info in student_marks_db.items():
             marks = student_info['marks'].get(subject, 0)
@@ -12390,6 +12374,10 @@ def calculate_class_statistics_from_session(test_no='चाचणी 1'):
             # EXACT SAME LOGIC as PDF and screen table (line 5146)
             # Skip marks == 0 (not entered)
             if marks == 0:
+                not_entered_count += 1
+                continue
+            if str(marks).upper() == 'A' or marks == -1:
+                absent_count += 1
                 continue
             
             # Count appeared (has marks data)
@@ -12408,6 +12396,8 @@ def calculate_class_statistics_from_session(test_no='चाचणी 1'):
             'appeared': appeared,
             'pass': pass_count,
             'fail': fail_count,
+            'absent': absent_count,
+            'not_entered': not_entered_count,
             'percentage': percentage
         }
     
@@ -13780,10 +13770,12 @@ def department_summary_preview():
     response.headers['Pragma'] = 'no-cache'
     return response
 
-@app.route('/school-reports/delete-student-marks/<int:roll_no>', methods=['DELETE'])
+@app.route('/school-reports/delete-student-marks/<roll_no>', methods=['DELETE'])
 def delete_student_marks(roll_no):
     """Delete student marks from specific tab only - STRICT TAB ISOLATION"""
     try:
+        if not re.fullmatch(r'(?:[0-9]+|u[0-9a-f]{19})', str(roll_no)):
+            return jsonify(success=False, message='Invalid marks identity'), 400
         # Check teacher session
         if not session.get('teacher_logged_in'):
             return jsonify({'success': False, 'message': 'Teacher login required'}), 401
@@ -14848,6 +14840,8 @@ def get_students_api():
 
             return jsonify([{
                 'id': index,
+                'roster_key': unit_roster_key(student, index - 1),
+                'unit_marks_identity': unit_marks_identity(student, roster),
                 'name': student.get('_report_name') or f'विद्यार्थी {index}',
                 'display_name': student.get('_report_name') or f'विद्यार्थी {index}',
                 'display_roll': student.get('display_roll', index),
@@ -15286,6 +15280,9 @@ def save_second_term_marks():
 def save_ghatak_marks():
     """Save घटक चाचणी marks to database - PERMANENT STORAGE"""
     try:
+        if (not session.get('teacher_logged_in')
+                or not _session_teacher_assignment_authorized()):
+            return jsonify(success=False, error='Teacher login required'), 403
         data = request.get_json()
         
         # Normalize inputs to prevent data mismatch
@@ -15337,6 +15334,34 @@ def save_ghatak_marks():
         
         print(f"DEBUG: Saving Ghatak marks to DATABASE - {test_no}, {subject}, {standard} {division}, dept={current_dept}")
         print(f"DEBUG: {len(marks_data)} students' marks to save")
+
+        # Resolve a duplicate source roll to a separate marks identity before
+        # touching any rows. Existing students' saved marks keep their keys.
+        assigned_standard, assigned_division = _report_class_parts(
+            session.get('teacher_class', ''))
+        if assigned_division.upper() in {'ARTS', 'ART', 'COLLEGE'}:
+            assigned_division = 'COLLEGE'
+        if (standard, division) != (assigned_standard, assigned_division.upper()):
+            return jsonify(success=False, error='फक्त आपल्या वर्गाचे गुण जतन करता येतील.'), 403
+        validated_unit_rolls = set()
+        roster_record = _teacher_roster_record(
+            session.get('teacher_username', ''),
+            session.get('teacher_class', ''), current_dept)
+        if roster_record and roster_record.student_json_data:
+            roster = _canonical_report_roster(
+                json.loads(roster_record.student_json_data), current_dept)
+            scoped_marks = GhatakMarks.query.filter_by(
+                standard=standard, division=division, test_no=test_no,
+                subject=subject, department=current_dept,
+                academic_year=cur_report_year()).all()
+            selected_marks, resolved_info = _resolve_marks_entries_to_roster(
+                scoped_marks, roster)
+            try:
+                marks_data = prepare_unit_marks_save(
+                    marks_data, roster, selected_marks, resolved_info)
+                validated_unit_rolls = {row['roll_no'] for row in marks_data}
+            except ValueError as error:
+                return jsonify(success=False, error=str(error)), 409
         
         # Enable incremental marks entry - allow adding new marks without clearing existing ones
         # This supports workflow: today save 4 students, tomorrow add 10 more students
@@ -15377,6 +15402,13 @@ def save_ghatak_marks():
                 ).first()
                 
                 if existing_mark:
+                    if (roll_no not in validated_unit_rolls and
+                            _student_name_identity_key(existing_mark.name) !=
+                            _student_name_identity_key(student.get('name'))):
+                        db.session.rollback()
+                        return jsonify(success=False, error=(
+                            'या रोल नंबरवर दुसऱ्या विद्यार्थ्याचे गुण आहेत. '
+                            'पान Refresh करा; कोणतेही गुण बदलले नाहीत.')), 409
                     # Update existing mark
                     existing_mark.marks = marks_to_save
                     existing_mark.grade = grade

@@ -260,7 +260,13 @@
                 <tr>
                     <td><strong>Absent</strong></td>
                     {% for subject, stats in data.statistics.subjects.items() %}
-                    <td>{{ stats.total - stats.appeared }}</td>
+                    <td>{{ stats.absent|default(0) }}</td>
+                    {% endfor %}
+                </tr>
+                <tr>
+                    <td><strong>गुण नोंद नाही</strong></td>
+                    {% for subject, stats in data.statistics.subjects.items() %}
+                    <td>{{ stats.not_entered|default(0) }}</td>
                     {% endfor %}
                 </tr>
             </tbody>
