@@ -99,6 +99,61 @@ class StudentNameTests(unittest.TestCase):
         self.assertEqual(jbs_row['_marathi_display_name'], 'जाधव आर्या मोहन')
         self.assertEqual(jbs_row['marathi_name'], 'कु. जाधव आर्या मोहन')
 
+    def test_reused_roll_resolves_to_unique_matching_student_name(self):
+        source = Path('organization_app.py').read_text()
+        names = {
+            '_surname_first', '_first_name_first', '_strip_ku_jbs',
+            '_report_disp_name', '_student_is_hostel', '_student_report_sort_key',
+            '_canonical_report_roster', '_student_name_identity_key',
+            '_resolve_marks_entries_to_roster',
+        }
+        functions = [node for node in ast.parse(source).body
+                     if isinstance(node, ast.FunctionDef) and node.name in names]
+        namespace = {'_KU_RE': re.compile(r'(?:(?<=\s)|^)कु\.?(?=\s|$)')}
+        exec(compile(ast.Module(body=functions, type_ignores=[]),
+                     'organization_app.py', 'exec'), namespace)
+
+        roster = namespace['_canonical_report_roster']([
+            dict(roll_no='30', english_name='Patel Riya Suresh'),
+            dict(roll_no='245', english_name='Pinjari Mohammad Asif'),
+        ], 'SCSHS')
+        saved_mark = SimpleNamespace(
+            roll_no='30', name='Asif Pinjari Mohammad',
+            subject='Marathi', marks=12, saved_at=None)
+        resolved, info = namespace['_resolve_marks_entries_to_roster'](
+            [saved_mark], roster)
+
+        self.assertEqual(resolved, [saved_mark])
+        self.assertEqual(info['30']['roll_no'], '245')
+        self.assertEqual(saved_mark.marks, 12)
+
+    def test_exact_roll_is_kept_when_mark_name_has_no_unique_roster_match(self):
+        source = Path('organization_app.py').read_text()
+        names = {
+            '_surname_first', '_first_name_first', '_strip_ku_jbs',
+            '_report_disp_name', '_student_is_hostel', '_student_report_sort_key',
+            '_canonical_report_roster', '_student_name_identity_key',
+            '_resolve_marks_entries_to_roster',
+        }
+        functions = [node for node in ast.parse(source).body
+                     if isinstance(node, ast.FunctionDef) and node.name in names]
+        namespace = {'_KU_RE': re.compile(r'(?:(?<=\s)|^)कु\.?(?=\s|$)')}
+        exec(compile(ast.Module(body=functions, type_ignores=[]),
+                     'organization_app.py', 'exec'), namespace)
+
+        roster = namespace['_canonical_report_roster']([
+            dict(roll_no='30', english_name='Patel Riya Suresh'),
+            dict(roll_no='245', english_name='Pinjari Mohammad Asif'),
+        ], 'SCSHS')
+        saved_mark = SimpleNamespace(
+            roll_no='30', name='Legacy spelling unknown',
+            subject='Marathi', marks=12, saved_at=None)
+        resolved, info = namespace['_resolve_marks_entries_to_roster'](
+            [saved_mark], roster)
+
+        self.assertEqual(resolved, [saved_mark])
+        self.assertEqual(info['30']['roll_no'], '30')
+
     def test_edit_without_name_change_preserves_legacy_storage(self):
         template = Path('templates/report_students.html').read_text()
         functions = [

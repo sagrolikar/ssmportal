@@ -2784,11 +2784,20 @@ def _resolve_marks_entries_to_roster(marks_entries, canonical_roster):
     for mark_entry in marks_entries:
         mark_roll = str(mark_entry.roll_no)
         exact_matches = roster_by_roll.get(mark_roll, [])
+        mark_name_key = _student_name_identity_key(mark_entry.name)
         info = exact_matches[0] if len(exact_matches) == 1 else None
+        # A roll number can be reused after a roster changes. If the saved
+        # name uniquely identifies another current roster student, prefer that
+        # identity over the stale exact-roll match. If the name is not a
+        # unique match, preserve the exact roll as before.
+        if info and mark_name_key:
+            named_matches = name_candidates.get(mark_name_key, {})
+            if (info['roster_key'] not in named_matches
+                    and len(named_matches) == 1):
+                info = next(iter(named_matches.values()))
         # A duplicate stored roll is ambiguous. Resolve it by the mark row's
         # name instead of allowing the last roster student to overwrite another.
         if not info and exact_matches:
-            mark_name_key = _student_name_identity_key(mark_entry.name)
             named_exact = [
                 candidate for candidate in exact_matches
                 if _student_name_identity_key(candidate.get('name')) ==
