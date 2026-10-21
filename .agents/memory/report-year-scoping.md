@@ -110,3 +110,25 @@ department, class and academic year rather than the old teacher's username.
 dashboard, individual edits, bulk Excel corrections and uploads. Save into that
 same source, retain its existing owner, reject stale former-teacher sessions,
 and preserve other years, other class sources and saved marks.
+
+## Legacy cross-school copies after reassignment
+
+Some historical SCSHS class names contain both their real school roster and an
+old copy of an SCSSV roster. Multiple sources do not automatically mean that
+the class history is missing, and a new teacher username must not select a
+different cohort.
+
+**Why:** The 9A and 9B histories became invisible after teacher changes because
+each also contained a different school's old import. Discarding stored rows,
+choosing the newest/largest cohort, or attaching marks by roll alone would risk
+other students' data.
+
+**How to apply:** Keep every saved source and mark unchanged. Exclude a foreign
+copy from source selection only with matching school-owner metadata,
+file/class/year identity, and positive identity matches for every student.
+For old profiles without school IDs, require the full student name, valid
+birth date and parent name together, not names or roll numbers alone.
+Unproven conflicting sources and multiple active class assignments must stay
+blocked rather than expose a different teacher's/vocational stream's roster.
+All class-facing reads and corrections must share this policy, including
+assessment-entry APIs, which previously had a separate owner-only selector.

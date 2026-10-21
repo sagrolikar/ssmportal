@@ -2941,6 +2941,23 @@ def _teacher_roster_record(teacher_id, teacher_class, dept):
             len(assigned_teachers) == 1
             and assigned_teachers[0].username == teacher_id
         )
+        if (assignment_is_unambiguous and len(manual_rows) > 1
+                and cur_report_year() == LEGACY_REPORT_YEAR):
+            # Some legacy imports saved another school's roster under SCSHS.
+            # Distinguish proven copies by source identity AND every student's
+            # stable ID/name, not the current teacher's username or list size.
+            from historical_roster_selection import exclude_proven_department_copies
+            owners = TeacherLogin.query.filter(
+                TeacherLogin.username.in_(
+                    [row.teacher_username for row in manual_rows]),
+                TeacherLogin.is_active == True
+            ).with_entities(TeacherLogin.username, TeacherLogin.department).all()
+            counterparts = StudentData.query.filter_by(
+                class_name=teacher_class, academic_year=cur_report_year(),
+                is_active=True
+            ).all()
+            manual_rows = exclude_proven_department_copies(
+                manual_rows, counterparts, dict(owners))
         if len(manual_rows) == 1 and assignment_is_unambiguous:
             return manual_rows[0]
         return None
@@ -31697,28 +31714,11 @@ def get_akarik_students():
         teacher_department = session.get('teacher_department', 'SCSHS')
         print(f"🔍 API DEBUG: Teacher department = '{teacher_department}'")
         
-        # Get students from database by class_name filtered by teacher's department.
-        # A class can have multiple active rows (two teachers) — prefer the
-        # logged-in teacher's own row, else the most recent one (same policy
-        # as the dashboard) so roster and counts always match the list page.
+        # Use the same authorized class/year source as the list, dashboard and
+        # memo, including safe historical selection after teacher reassignment.
         def _pick_roster(q_class):
-            rows = StudentData.query.filter_by(
-                class_name=q_class,
-                department=teacher_department,
-                is_active=True
-            ).all()
-            if not rows:
-                return None
             _me = session.get('teacher_username', '')
-            mine = [r for r in rows if r.teacher_username == _me]
-            # same policy as _teacher_roster_record: दुसऱ्या शिक्षकाची
-            # Excel नोंद दाखवू नये; fallback फक्त FeeDesk नोंदींना.
-            feedesk_rows = [r for r in rows
-                            if (r.file_name or '').startswith('feedesk_')]
-            pool = mine or feedesk_rows
-            if not pool:
-                return None
-            return max(pool, key=lambda r: r.id or 0)
+            return _teacher_roster_record(_me, q_class, teacher_department)
         db_record = _pick_roster(student_class)
         
         print(f"🔍 API DEBUG: Looking for class '{student_class}' in department '{teacher_department}'")
@@ -31745,11 +31745,6 @@ def get_akarik_students():
         # Parse + order exactly like विद्यार्थी व्यवस्थापन
         students_data = _canonical_report_roster(
             json.loads(db_record.student_json_data), teacher_department)
-        
-        # Debug: Check first student data
-        if students_data:
-            print(f"🔍 First student data keys: {list(students_data[0].keys())}")
-            print(f"🔍 First student sample: {students_data[0]}")
         
         # Parse class to get standard and division for marks lookup
         class_parts = student_class.split(' ')

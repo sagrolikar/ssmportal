@@ -53,6 +53,9 @@ class OtherMetric(db.Model):
     date = db.Column(db.String(20))
     status = db.Column(db.String(20))
     student_id = db.Column(db.Integer)
+    standard = db.Column(db.String(20))
+    exam_type = db.Column(db.String(50))
+    max_marks = db.Column(db.Integer)
 
 
 class SavedMark(db.Model):
@@ -158,6 +161,8 @@ class HistoricalClassDashboardTests(unittest.TestCase):
             'school_report_students', 'download_students_excel',
             'edit_student_data', 'delete_student_from_main_data',
             'bulk_update_students_excel', 'upload_students',
+            'get_akarik_students',
+            'progress_report_card_both',
         }
         nodes = []
         for node in ast.parse((ROOT / 'organization_app.py').read_text()).body:
@@ -183,6 +188,10 @@ class HistoricalClassDashboardTests(unittest.TestCase):
                 ('/bulk', 'bulk_update_students_excel', ['POST']),
                 ('/upload', 'upload_students', ['POST'])):
             self.app.add_url_rule(path, view_func=self.ns[name], methods=methods)
+        self.app.add_url_rule('/api/get-akarik-students',
+                             view_func=self.ns['get_akarik_students'])
+        self.app.add_url_rule('/memo/<roll_no>',
+                             view_func=self.ns['progress_report_card_both'])
         self.client = self.app.test_client()
         self.set_session()
 
@@ -203,6 +212,162 @@ class HistoricalClassDashboardTests(unittest.TestCase):
               r.student_json_data, r.file_name) for r in SavedRoster.query],
             [(m.id, m.academic_year, m.marks) for m in SavedMark.query],
         )
+
+    def install_reassigned_9a(self):
+        AssignedTeacher.query.filter_by(username='former').first().class_assigned = '5th D'
+        old = roster('old9', 60, '2025-26', 'School9')
+        duplicate = roster('foreign9', 44, '2025-26', 'OtherSchool9')
+        foreign = roster('foreign9', 45, '2025-26', 'OtherSchool9', dept='SCSSV')
+        fresh = roster('new9', 62, '2026-27', 'Fresh9', feedesk=True)
+        for row in (old, duplicate, foreign, fresh):
+            row.class_name = '9th A'
+            row.standard = '9th'
+            payload = json.loads(row.student_json_data)
+            for index, student in enumerate(payload):
+                student['standard'] = '9th A'
+                student['student_id'] = str(10000 + index)
+                student['gr_no'] = str(20000 + index)
+            row.student_json_data = json.dumps(payload)
+        # The imported foreign copy differs only in case in some names.
+        payload = json.loads(foreign.student_json_data)
+        payload[0]['english_name'] = payload[0]['english_name'].upper()
+        foreign.student_json_data = json.dumps(payload)
+        db.session.add_all([
+            old, duplicate, foreign, fresh,
+            AssignedTeacher(username='new9', class_assigned='9th A', department='SCSHS'),
+            AssignedTeacher(username='old9', class_assigned='5th D', department='SCSHS'),
+            AssignedTeacher(username='foreign9', class_assigned='9th A', department='SCSSV'),
+        ])
+        db.session.commit()
+        self.set_session(username='new9')
+        with self.client.session_transaction() as sess:
+            sess['teacher_class'] = '9th A'
+            sess['teacher_id'] = 'new9'
+        return old, duplicate, foreign, fresh
+
+    def test_reassigned_9a_old_list_and_dashboard_use_same_60_without_writes(self):
+        old, duplicate, foreign, fresh = self.install_reassigned_9a()
+        before = self.snapshot()
+        self.client.get('/school-reports')
+        self.assertEqual(self.captured[-1]['stats']['total_students'], 60)
+        self.client.get('/school-reports/students')
+        self.assertEqual(len(self.captured[-1]['students']), 60)
+        self.assertTrue(all('School9' in student.english_name
+                            for student in self.captured[-1]['students']))
+        self.assertEqual(self.snapshot(), before)
+        with self.app.test_request_context('/'):
+            session['report_year'] = '2025-26'
+            self.assertIs(self.ns['_teacher_roster_record']('new9', '9th A', 'SCSHS'), old)
+            self.assertIsNone(self.ns['_teacher_roster_record']('old9', '9th A', 'SCSHS'))
+            self.assertIs(self.ns['_teacher_roster_record']('foreign9', '9th A', 'SCSSV'), foreign)
+
+    def test_reassigned_9a_current_year_remains_62(self):
+        self.install_reassigned_9a()
+        before = self.snapshot()
+        with self.client.session_transaction() as sess:
+            sess['report_year'] = '2026-27'
+        self.client.get('/school-reports')
+        self.assertEqual(self.captured[-1]['stats']['total_students'], 62)
+        self.assertEqual(self.snapshot(), before)
+
+    def test_another_teacher_reassignment_keeps_same_historical_9a_source(self):
+        old, duplicate, foreign, fresh = self.install_reassigned_9a()
+        AssignedTeacher.query.filter_by(username='new9').first().class_assigned = '5th C'
+        db.session.add(AssignedTeacher(username='replacement9', class_assigned='9th A',
+                                      department='SCSHS'))
+        db.session.commit()
+        before = self.snapshot()
+        with self.app.test_request_context('/'):
+            session['report_year'] = '2025-26'
+            self.assertIs(self.ns['_teacher_roster_record'](
+                'replacement9', '9th A', 'SCSHS'), old)
+            self.assertIsNone(self.ns['_teacher_roster_record'](
+                'new9', '9th A', 'SCSHS'))
+        self.assertEqual(self.snapshot(), before)
+
+    def test_reassigned_historical_9a_english_memo_and_pdf_use_real_selected_source(self):
+        from flask import render_template as real_render_template
+        from pypdf import PdfReader
+        self.install_reassigned_9a()
+        for term in ('प्रथम सत्र', 'द्वितीय सत्र'):
+            for subject in ('मराठी', 'गणित'):
+                db.session.add(OtherMetric(
+                    standard='9th', division='A', department='SCSHS', name=subject,
+                    exam_type=term, is_active=True, max_marks=100, academic_year='2025-26'))
+        db.session.commit()
+        self.ns.update(
+            render_template=real_render_template,
+            load_first_term_marks=lambda *args: {'मराठी': 75, 'गणित': 80},
+            load_second_term_marks=lambda *args: {'मराठी': 82, 'गणित': 87},
+            get_grade=lambda *args: 'B1',
+            get_student_rank=lambda *args, **kwargs: 2,
+            _order_report_subject_records=lambda records: records,
+            aadhar_mask=lambda value: 'N/A',
+            date_to_words=lambda *args: '',
+            get_profile_name=lambda field, *args: {
+                'teacher_name': 'Current Class Teacher', 'principal_name': 'Principal',
+            }.get(field, ''),
+        )
+        before = self.snapshot()
+        response = self.client.get('/memo/1?lang=en')
+        self.assertEqual(response.status_code, 200)
+        html = response.get_data(as_text=True)
+        self.assertIn('School9', html)
+        self.assertNotIn('OtherSchool9', html)
+        self.assertNotIn('Fresh9', html)
+        self.assertIn('Mathematics', html)
+        response = self.client.get('/memo/1?lang=en&download=pdf')
+        self.assertEqual(response.mimetype, 'application/pdf', response.get_data()[:100])
+        pdf = PdfReader(BytesIO(response.get_data()))
+        self.assertEqual(len(pdf.pages), 1)
+        text = pdf.pages[0].extract_text()
+        self.assertIn('School9', text)
+        self.assertNotIn('OtherSchool9', text)
+        self.assertIn('75', text)
+        self.assertIn('82', text)
+        self.assertNotRegex(text, r'[\u0900-\u097f]')
+        self.assertEqual(self.snapshot(), before)
+
+    def test_reassigned_9a_edit_retains_original_owner_and_other_sources(self):
+        old, duplicate, foreign, fresh = self.install_reassigned_9a()
+        before = self.snapshot()
+        response = self.edit(english_name='School9 Person 1',
+                             address='Corrected historical address')
+        self.assertEqual(response.status_code, 200, response.get_json())
+        db.session.expire_all()
+        updated = db.session.get(SavedRoster, old.id)
+        self.assertEqual(updated.teacher_username, 'old9')
+        self.assertEqual(json.loads(updated.student_json_data)[0]['address'],
+                         'Corrected historical address')
+        after = self.snapshot()
+        self.assertEqual([r for r in before[0] if r[0] != old.id],
+                         [r for r in after[0] if r[0] != old.id])
+        self.assertEqual(before[1], after[1])
+
+    def test_multiple_real_cohorts_or_class_assignments_still_fail_closed(self):
+        old, duplicate, foreign, fresh = self.install_reassigned_9a()
+        foreign.student_json_data = '[]'  # no identity proof for excluding copy
+        db.session.commit()
+        with self.app.test_request_context('/'):
+            session['report_year'] = '2025-26'
+            self.assertIsNone(self.ns['_teacher_roster_record']('new9', '9th A', 'SCSHS'))
+        db.session.add(AssignedTeacher(username='another9', class_assigned='9th A',
+                                      department='SCSHS'))
+        db.session.commit()
+        with self.app.test_request_context('/'):
+            session['report_year'] = '2025-26'
+            self.assertIsNone(self.ns['_teacher_roster_record']('new9', '9th A', 'SCSHS'))
+
+    def test_assessment_entry_uses_same_reassigned_class_source(self):
+        self.install_reassigned_9a()
+        before = self.snapshot()
+        response = self.client.get('/api/get-akarik-students?class=9th%20A')
+        self.assertEqual(response.status_code, 200, response.get_json())
+        self.assertEqual(response.get_json()['count'], 60)
+        self.assertEqual(self.snapshot(), before)
+        # Another class's archive cannot be requested through this endpoint.
+        self.assertEqual(self.client.get(
+            '/api/get-akarik-students?class=8th%20A').status_code, 404)
 
     def test_dashboard_uses_confirmed_53_without_reassigning_or_copying(self):
         before = self.snapshot()
