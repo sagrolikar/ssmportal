@@ -11067,6 +11067,13 @@ def progress_report_card(roll_no):
     formatted_time = now.strftime('%d/%m/%Y, %I:%M:%S %p').lstrip('0').replace(' 0', ' ').lower()
     current_time = formatted_time
     
+    from markmemo_language import (
+        markmemo_options, localize_markmemo, english_school_name)
+    memo_options = markmemo_options(request.path, request.args)
+    student = localize_markmemo(student, student_data, memo_options['memo_language'])
+    if memo_options['memo_language'] == 'en':
+        school_name_marathi = english_school_name(dept_code)
+
     # Check if PDF download is requested
     download_pdf = request.args.get('download') == 'pdf'
     
@@ -11077,7 +11084,7 @@ def progress_report_card(roll_no):
             from urllib.parse import quote
             
             # Render HTML first
-            html_content = render_template('progress_report_card.html', student=student, current_time=current_time, is_pdf=True, school_address=school_address, school_name_marathi=school_name_marathi)
+            html_content = render_template('progress_report_card.html', student=student, current_time=current_time, is_pdf=True, school_address=school_address, school_name_marathi=school_name_marathi, **memo_options)
             
             # Create PDF
             pdf = weasyprint.HTML(string=html_content, base_url=request.base_url).write_pdf()
@@ -11097,10 +11104,10 @@ def progress_report_card(roll_no):
             
         except Exception as e:
             print(f"Progress Report PDF generation error: {e}")
-            return render_template('progress_report_card.html', student=student, current_time=current_time, school_address=school_address, school_name_marathi=school_name_marathi)
+            return render_template('progress_report_card.html', student=student, current_time=current_time, school_address=school_address, school_name_marathi=school_name_marathi, **memo_options)
     
     # Regular HTML view
-    return render_template('progress_report_card.html', student=student, current_time=current_time, school_address=school_address, school_name_marathi=school_name_marathi)
+    return render_template('progress_report_card.html', student=student, current_time=current_time, school_address=school_address, school_name_marathi=school_name_marathi, **memo_options)
 
 
 @app.route('/school-reports/progress-report-both/<roll_no>')
@@ -11349,6 +11356,13 @@ def progress_report_card_both(roll_no):
     now = datetime.now()
     current_time = now.strftime('%d/%m/%Y, %I:%M:%S %p').lstrip('0').replace(' 0', ' ').lower()
 
+    from markmemo_language import markmemo_options, localize_markmemo
+    memo_options = markmemo_options(request.path, request.args)
+    student_first = localize_markmemo(student_first, student_data, memo_options['memo_language'])
+    student_second = localize_markmemo(student_second, student_data, memo_options['memo_language'])
+    if memo_options['memo_language'] == 'en':
+        school_name_marathi = school_inst_name
+
     download_pdf = request.args.get('download') == 'pdf'
     if download_pdf:
         try:
@@ -11359,12 +11373,12 @@ def progress_report_card_both(roll_no):
                                            student_first=student_first, student_second=student_second,
                                            current_time=current_time, is_pdf=True,
                                            school_inst_name=school_inst_name, school_location=school_location,
-                                           school_name_marathi=school_name_marathi)
+                                           school_name_marathi=school_name_marathi, **memo_options)
             pdf = weasyprint.HTML(string=html_content, base_url=request.base_url).write_pdf()
             response = make_response(pdf)
             response.headers['Content-Type'] = 'application/pdf'
             safe_filename = f'Progress_Report_Both_Roll_{roll_no}.pdf'
-            encoded_name = quote(f'Progress_Report_Both_{common_info["name"]}_{roll_no}.pdf')
+            encoded_name = quote(f'Progress_Report_Both_{student_first["name"]}_{roll_no}.pdf')
             response.headers['Content-Disposition'] = f'inline; filename="{safe_filename}"; filename*=UTF-8\'\'{encoded_name}'
             return response
         except Exception as e:
@@ -11374,7 +11388,7 @@ def progress_report_card_both(roll_no):
                            student_first=student_first, student_second=student_second,
                            current_time=current_time,
                            school_inst_name=school_inst_name, school_location=school_location,
-                           school_name_marathi=school_name_marathi)
+                           school_name_marathi=school_name_marathi, **memo_options)
 
 
 @app.route('/school-reports/class-progress-pdf')

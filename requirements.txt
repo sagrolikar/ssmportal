@@ -22,3 +22,4 @@ oauthlib
 pyjwt
 psutil
 pypdf
+Unidecode

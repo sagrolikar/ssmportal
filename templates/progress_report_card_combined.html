@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="mr">
+<html lang="{{ memo_language or 'mr' }}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -344,15 +344,12 @@
             text-align: center;
             padding: 2px 8px;
         }
+        html[lang="en"] .school-name-bottom { font-size:18px !important; line-height:1.1; }
     </style>
 </head>
 <body>
 
-<div class="no-print">
-    <button class="btn-print" onclick="window.print()">🖨️ Print</button>
-    <button class="btn-pdf" onclick="window.location.href='?download=pdf'">📄 PDF Download</button>
-    <button class="btn-close" onclick="window.close()">✕ Close</button>
-</div>
+{% include '_markmemo_toolbar.html' %}
 
 <div class="page-container">
 
@@ -365,7 +362,7 @@
             <img src="{{ student.profile_logo }}" alt="Logo" class="school-logo">
             {% endif %}
             <div class="school-name">
-                <span class="school-name-top" {% if is_9th %}style="font-size:16px;"{% endif %}>संस्कृती संवर्धन मंडळ</span>
+                <span class="school-name-top" {% if is_9th %}style="font-size:16px;"{% endif %}>{{ 'Sanskruti Samvardhan Mandal' if memo_language == 'en' else 'संस्कृती संवर्धन मंडळ' }}</span>
                 <span class="school-name-bottom" {% if is_9th %}style="font-size:24px;"{% endif %}>{{ school_name_marathi or 'श्री छत्रपती शिवाजी हायस्कूल व ज्युनिअर कॉलेज' }}</span>
             </div>
             <div class="school-inst-name" {% if is_9th %}style="font-size:12px;"{% endif %}>{{ school_inst_name or '' }}</div>
@@ -507,19 +504,19 @@
 
             <table class="fee-table" {% if is_9th %}style="font-size:14px; margin-top:12px;"{% endif %}>
                 <tr>
-                    <td>1) शाळा सुरू दिनांक :</td>
-                    <td>15 जून 2026</td>
+                    <td>{{ '1) School Reopening Date:' if memo_language == 'en' else '1) शाळा सुरू दिनांक :' }}</td>
+                    <td>{{ '15 June 2026' if memo_language == 'en' else '15 जून 2026' }}</td>
                 </tr>
                 <tr>
-                    <td>2) राहिलेली Fee :</td>
+                    <td>{{ '2) Outstanding Fee:' if memo_language == 'en' else '2) राहिलेली Fee :' }}</td>
                     <td>&nbsp;</td>
                 </tr>
                 <tr>
-                    <td>3) मागील वर्गाची राहिलेली Fee :</td>
+                    <td>{{ '3) Previous Class Outstanding Fee:' if memo_language == 'en' else '3) मागील वर्गाची राहिलेली Fee :' }}</td>
                     <td>&nbsp;</td>
                 </tr>
                 <tr>
-                    <td>4) एकूण भरावयाची Fee :</td>
+                    <td>{{ '4) Total Fee Payable:' if memo_language == 'en' else '4) एकूण भरावयाची Fee :' }}</td>
                     <td>&nbsp;</td>
                 </tr>
             </table>

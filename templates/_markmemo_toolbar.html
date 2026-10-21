@@ -1,0 +1,21 @@
+{% if not is_pdf %}
+<style>
+    .markmemo-toolbar { text-align:center; padding:10px; background:#fff; display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:8px; }
+    .markmemo-toolbar button, .markmemo-toolbar a, .markmemo-toolbar select { font:600 13px Arial,sans-serif; padding:8px 16px; border-radius:4px; border:1px solid #bbb; text-decoration:none; cursor:pointer; }
+    .markmemo-toolbar label { font:600 13px Arial,sans-serif; }
+    .markmemo-toolbar .memo-print { background:#1e5ba8; color:#fff; border-color:#1e5ba8; }
+    .markmemo-toolbar .memo-pdf { background:#dc3545; color:#fff; border-color:#dc3545; }
+    .markmemo-toolbar .memo-close { background:#6c757d; color:#fff; border-color:#6c757d; }
+    @media print { .markmemo-toolbar { display:none !important; } }
+</style>
+<div class="markmemo-toolbar no-print" aria-label="Mark memo actions">
+    <button type="button" class="memo-print" onclick="window.print()">Print</button>
+    <label for="markmemoLanguage">Language</label>
+    <select id="markmemoLanguage" onchange="window.location.href=this.value" aria-label="Mark memo language">
+        <option value="{{ memo_language_urls.mr }}" {% if memo_language == 'mr' %}selected{% endif %}>Marathi</option>
+        <option value="{{ memo_language_urls.en }}" {% if memo_language == 'en' %}selected{% endif %}>English</option>
+    </select>
+    <a class="memo-pdf" href="{{ memo_pdf_url }}">PDF Download</a>
+    <button type="button" class="memo-close" onclick="window.close()">Close</button>
+</div>
+{% endif %}
