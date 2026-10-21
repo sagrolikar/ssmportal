@@ -40,6 +40,9 @@ SUBJECT_ENGLISH = {
 def english_text(value):
     """Use Roman script for proper names/addresses, never invent missing data."""
     text = '' if value is None else str(value)
+    # Confirmed historical signature spelling, not an edit to stored profiles.
+    if text == 'श्री. मुकुंद महाराज':
+        return 'Shri. Mukund Maharaj'
     for source, target in (
             ('प्राचार्य', 'Principal'), ('शिक्षक', 'Teacher'),
             ('श्रीमती', 'Mrs.'), ('श्री', 'Shri'), ('सौ.', 'Mrs.')):

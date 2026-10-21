@@ -24,3 +24,15 @@ PDF text layer even though the right-hand letters were visually clipped.
 
 **How to apply:** For layout changes, check the PDF renderer's text positions
 against card edges and inspect a rendered PDF with populated result values.
+
+Historical mark memos must show the class teacher from the selected academic
+year, not replace that signature with the current login's or current profile's
+teacher after reassignment.
+
+**Why:** The user explicitly required the 2025–26 class teacher's signature
+instead of the 2026–27 teacher on an old memo.
+
+**How to apply:** Use confirmed year-specific signature information before
+current profile/session defaults. Preserve the current-year profile and its
+cache, and apply the same historical name to Marathi/English, screen and PDF.
+Do not infer an old class teacher merely from who uploaded a roster.

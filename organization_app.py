@@ -7273,6 +7273,19 @@ def get_profile_name(field_name, default_name, class_name=None):
         class_name = session.get('teacher_class', 'default')
     
     department = session.get('teacher_department', 'SCSHS')
+
+    # A current login/profile is not evidence of last year's class teacher.
+    # This historical signature was explicitly confirmed by the institution.
+    # Resolve it before the year-agnostic session/profile cache, without
+    # changing that cache or any current-year profile/student/marks record.
+    if field_name == 'teacher_name':
+        confirmed_historical_names = {
+            ('SCSHS', '9th A', '2025-26'): 'श्री. मुकुंद महाराज',
+        }
+        historical_name = confirmed_historical_names.get(
+            (department, class_name, cur_report_year()))
+        if historical_name:
+            return historical_name
     
     # 🔥 Create department-specific profile key for isolation
     profile_key = f"{department}_{class_name}"

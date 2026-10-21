@@ -163,6 +163,7 @@ class HistoricalClassDashboardTests(unittest.TestCase):
             'bulk_update_students_excel', 'upload_students',
             'get_akarik_students',
             'progress_report_card_both',
+            'get_profile_name',
         }
         nodes = []
         for node in ast.parse((ROOT / 'organization_app.py').read_text()).body:
@@ -304,15 +305,18 @@ class HistoricalClassDashboardTests(unittest.TestCase):
             _order_report_subject_records=lambda records: records,
             aadhar_mask=lambda value: 'N/A',
             date_to_words=lambda *args: '',
-            get_profile_name=lambda field, *args: {
+            _load_class_profile=lambda *args: {
                 'teacher_name': 'Current Class Teacher', 'principal_name': 'Principal',
-            }.get(field, ''),
+            },
         )
         before = self.snapshot()
         response = self.client.get('/memo/1?lang=en')
         self.assertEqual(response.status_code, 200)
         html = response.get_data(as_text=True)
         self.assertIn(expected, html)
+        if division == 'A':
+            self.assertIn('Shri. Mukund Maharaj', html)
+            self.assertNotIn('Current Class Teacher', html)
         for other in excluded:
             self.assertNotIn(other, html)
         self.assertIn('Mathematics', html)
@@ -322,6 +326,9 @@ class HistoricalClassDashboardTests(unittest.TestCase):
         self.assertEqual(len(pdf.pages), 1)
         text = pdf.pages[0].extract_text()
         self.assertIn(expected, text)
+        if division == 'A':
+            self.assertIn('Shri. Mukund Maharaj', text)
+            self.assertNotIn('Current Class Teacher', text)
         for other in excluded:
             self.assertNotIn(other, text)
         self.assertIn('75', text)
@@ -332,6 +339,32 @@ class HistoricalClassDashboardTests(unittest.TestCase):
     def test_reassigned_historical_9a_english_memo_and_pdf_use_real_selected_source(self):
         self.install_reassigned_9a()
         self.assert_historical_english_memo('A', 'School9', ('OtherSchool9', 'Fresh9'))
+
+    def test_historical_teacher_signature_ignores_current_cache_without_changing_it(self):
+        current_profile = {
+            'teacher_name': 'Current Priya Teacher',
+            'principal_name': 'Unchanged Principal'}
+        self.ns['_load_class_profile'] = lambda *args: current_profile
+        with self.app.test_request_context('/'):
+            session.update(teacher_department='SCSHS', teacher_class='9th A',
+                           report_year='2025-26',
+                           class_profile_class='SCSHS_9th A',
+                           class_profile=dict(current_profile))
+            before = dict(session)
+            get_name = self.ns['get_profile_name']
+            self.assertEqual(get_name('teacher_name', 'Current login'),
+                             'श्री. मुकुंद महाराज')
+            self.assertEqual(dict(session), before)
+            self.assertEqual(get_name('principal_name', 'Principal'),
+                             'Unchanged Principal')
+            session['report_year'] = '2026-27'
+            self.assertEqual(get_name('teacher_name', 'Current login'),
+                             'Current Priya Teacher')
+            session['report_year'] = '2025-26'
+            session['teacher_department'] = 'SCSSV'
+            self.assertEqual(get_name('teacher_name', 'Other department'),
+                             'Current Priya Teacher')
+            self.assertEqual(current_profile['teacher_name'], 'Current Priya Teacher')
 
     def install_confirmed_9d(self):
         canonical_source = roster('maloji', 58, '2025-26', 'Archive9D')
