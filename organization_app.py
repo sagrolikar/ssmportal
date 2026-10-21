@@ -2931,6 +2931,49 @@ def _teacher_roster_record(teacher_id, teacher_class, dept):
         return None
     return max(pool, key=lambda r: r.id or 0)
 
+
+# Explicitly confirmed historical source, not a general "largest/latest wins"
+# rule. Keep both archived records and every saved marks row unchanged.
+_CONFIRMED_HISTORICAL_ROSTER_SELECTIONS = {
+    ('SCSHS', '8th A', '2025-26'): 53,
+}
+
+
+def _teacher_roster_read_view(teacher_id, teacher_class, dept):
+    """Return (roster, read_only) for viewing a confirmed historical list.
+
+    Write/edit/delete/marks-entry paths must keep using _teacher_roster_record;
+    this exception grants no additional write access to a former teacher's row.
+    """
+    year = cur_report_year()
+    expected_count = _CONFIRMED_HISTORICAL_ROSTER_SELECTIONS.get(
+        (dept, teacher_class, year))
+    if expected_count is None:
+        return _teacher_roster_record(teacher_id, teacher_class, dept), False
+    if not _teacher_class_assignment_authorized(
+            teacher_id, teacher_class, dept):
+        return None, False
+    assignments = TeacherLogin.query.filter_by(
+        department=dept, class_assigned=teacher_class, is_active=True).all()
+    if len(assignments) != 1 or assignments[0].username != teacher_id:
+        return None, False
+    candidates = []
+    for row in StudentData.query.filter_by(
+            class_name=teacher_class, department=dept,
+            academic_year=year, is_active=True).all():
+        if (row.file_name or '').startswith('feedesk_'):
+            continue
+        try:
+            students = json.loads(row.student_json_data)
+        except (ValueError, TypeError):
+            continue
+        if (isinstance(students, list)
+                and len(students) == expected_count
+                and row.total_students == expected_count):
+            candidates.append(row)
+    # Never silently switch sources if another same-size copy appears.
+    return (candidates[0], True) if len(candidates) == 1 else (None, False)
+
 @app.route('/school-reports/delete-student-main/<int:student_id>', methods=['DELETE'])
 def delete_student_from_main_data(student_id):
     """Delete a student from main uploaded data - NEW UNIFIED ROUTE"""
@@ -5280,6 +5323,7 @@ def school_reports_dashboard():
     total_subjects = 0
     total_marks = 0
     students_by_class = {}
+    historical_roster_read_only = False
     try:
         sd_rows = _scope(StudentData).filter(
             StudentData.academic_year == cur_report_year(),
@@ -5291,7 +5335,8 @@ def school_reports_dashboard():
             # Use the same year-aware roster resolution as the student list.
             # This keeps historical class data visible after a class-teacher
             # change while preserving isolation for ambiguous multi-row classes.
-            teacher_roster = _teacher_roster_record(_me0, tc, dept)
+            teacher_roster, historical_roster_read_only = _teacher_roster_read_view(
+                _me0, tc, dept)
             sd_rows = [teacher_roster] if teacher_roster else []
         # DEDUPE: a class can have multiple active rows (e.g. two teachers own
         # the same class, or an old teacher's row was never deactivated). The
@@ -5435,6 +5480,7 @@ def school_reports_dashboard():
         'teacher_name': teacher_name,
         'is_teacher_access': is_teacher_access,
         'class_filter_active': bool(teacher_class),
+        'historical_roster_read_only': historical_roster_read_only,
     }
     return render_template('report_dashboard.html',
                          stats=stats,
@@ -5751,6 +5797,7 @@ def school_report_students():
     # Try multiple fallback options for student data with simple caching
     uploaded_data = []
     data_source = "none"
+    historical_roster_read_only = False
     
     # 🚀 PRIORITY 1: Check DATABASE first (PREVENTS DATA LOSS!)
     try:
@@ -5762,7 +5809,8 @@ def school_report_students():
         
         # Same row-picking policy as edit/delete (prefer own row, else most
         # recent for the class) so the list and edits never diverge.
-        db_record = _teacher_roster_record(teacher_id, teacher_class_original, current_dept)
+        db_record, historical_roster_read_only = _teacher_roster_read_view(
+            teacher_id, teacher_class_original, current_dept)
         
         if db_record and db_record.student_json_data:
             uploaded_data = json.loads(db_record.student_json_data)
@@ -5778,7 +5826,10 @@ def school_report_students():
     # newer selected year, the year-scoped DATABASE is the only valid source:
     # falling back to these files would show last year's students as if they
     # were this year's (FeeDesk मधून data आला नसतानाही विद्यार्थी दिसतात bug).
-    _allow_legacy_files = (cur_report_year() == LEGACY_REPORT_YEAR)
+    _allow_legacy_files = (
+        cur_report_year() == LEGACY_REPORT_YEAR
+        and (current_dept, teacher_class, cur_report_year())
+        not in _CONFIRMED_HISTORICAL_ROSTER_SELECTIONS)
 
     # FALLBACK 2: Check cache (if database failed)
     if not uploaded_data and _allow_legacy_files:
@@ -6023,9 +6074,10 @@ def school_report_students():
         'total_students': len(student_objects),
         'is_teacher_access': session.get('teacher_logged_in', False)
     }
+    context['historical_roster_read_only'] = historical_roster_read_only
     # FeeDesk data नसलेल्या वर्गांसाठी manual Excel Upload चालू ठेवा
     context['allow_manual_upload'] = (
-        context['is_teacher_access'] and
+        context['is_teacher_access'] and not historical_roster_read_only and
         not _class_has_feedesk_students(session.get('teacher_username'),
                                         teacher_class,
                                         session.get('teacher_department', 'SCSHS')))
@@ -16611,7 +16663,8 @@ def download_students_excel():
         # PRIORITY 1: Read from StudentData database table (updated data) - WITH DEPARTMENT ISOLATION
         try:
             current_dept = session.get('teacher_department', 'SCSHS')
-            db_record = _teacher_roster_record(teacher_id, original_teacher_class, current_dept)
+            db_record, _ = _teacher_roster_read_view(
+                teacher_id, original_teacher_class, current_dept)
 
             if db_record and db_record.student_json_data:
                 uploaded_students = json.loads(db_record.student_json_data)
@@ -16619,6 +16672,13 @@ def download_students_excel():
         except Exception as db_error:
             print(f"⚠️ Database read error: {str(db_error)}")
         
+        if (not uploaded_students and
+                (current_dept, original_teacher_class, cur_report_year())
+                in _CONFIRMED_HISTORICAL_ROSTER_SELECTIONS):
+            return jsonify(success=False, message=(
+                'निवडलेल्या जुन्या यादीची खात्री करता आली नाही. '
+                'इतर cached यादी वापरलेली नाही.')), 409
+
         # FALLBACK: Read from JSON files if database is empty (backward compatibility)
         if not uploaded_students:
             teacher_class = original_teacher_class.replace(' ', '_')  # 5th A -> 5th_A
@@ -19236,7 +19296,7 @@ def school_students():
         teacher_class_file = teacher_class.replace(' ', '_')
         legacy_temp_file = os.path.join(
             'temp_uploads', f'students_{teacher_id}_{teacher_class_file}.json')
-        db_record = _teacher_roster_record(
+        db_record, _ = _teacher_roster_read_view(
             teacher_id,
             teacher_class,
             session.get('teacher_department', 'SCSHS')
@@ -19245,6 +19305,8 @@ def school_students():
         if db_record and db_record.student_json_data:
             student_data = json.loads(db_record.student_json_data)
         elif (cur_report_year() == LEGACY_REPORT_YEAR
+              and (session.get('teacher_department', 'SCSHS'), teacher_class,
+                   cur_report_year()) not in _CONFIRMED_HISTORICAL_ROSTER_SELECTIONS
               and os.path.exists(legacy_temp_file)):
             with open(legacy_temp_file, 'r', encoding='utf-8') as f:
                 student_data = json.load(f)

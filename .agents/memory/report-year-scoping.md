@@ -69,7 +69,9 @@ and DB persistence failure must fail the operation rather than claim success.
 An administrative historical report may use a saved former-teacher roster only
 when it uniquely covers all named assessed students of the selected exam.
 Do not infer the roster from its size, newest ID, or roll numbers alone. This
-exception does not apply to teacher-facing roster access, edit, upload or delete.
+evidence-based automatic exception does not apply to teacher-facing roster
+access, edit, upload or delete. An explicitly user-confirmed historical snapshot
+may be exposed to its currently assigned teacher as a read-only view (below).
 
 **Why:** Historical reports can have several saved cohorts and no roster owned
 by the currently assigned teacher. Blocking on current ownership hid intact
@@ -78,3 +80,19 @@ historical data even when the exam's student names identified the right cohort.
 **How to apply:** Keep all stored rows and owners unchanged. If the evidence
 is genuinely ambiguous, flag that class inline and label totals as partial,
 rather than replacing the entire report with an error/dashboard screen.
+
+## User-confirmed historical class view
+
+For SCSHS 8A, 2025-26, the user selected the 53-student historical list. Keep it
+separate from both the conflicting 44-student archive and the 2026-27 list of
+55 students.
+
+**Why:** The user explicitly chose the 53-student list after teacher reassignment
+left two old sources and made the dashboard show zero. Current-year enrollment
+does not determine which historical cohort is correct.
+
+**How to apply:** Expose that confirmed source only for read-only roster views
+and exports to the unambiguously assigned current class teacher. Keep owners,
+source rows and marks unchanged; do not grant edit/upload/delete or rebind marks
+by roll alone. Fail closed if the approved historical source cannot be uniquely
+identified. Other departments, classes and academic years retain normal policy.
