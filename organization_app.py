@@ -1696,6 +1696,14 @@ def _apply_report_year_scope(execute_state):
 def _run_startup_db_setup():
     with app.app_context():
         db.create_all()
+        # Explicitly approved account retirement, NOT a schema migration or
+        # roster transfer. Keep the archived owner and all marks untouched.
+        try:
+            from teacher_account_retirement import retire_confirmed_legacy_teacher_login
+            retired = retire_confirmed_legacy_teacher_login(db, TeacherLogin)
+            print(f"✅ Confirmed legacy teacher login retirement: {retired} account(s)")
+        except Exception as retirement_error:
+            print(f"❌ Confirmed teacher login retirement not applied: {retirement_error}")
         try:
             from sqlalchemy import text as _text
             with db.engine.connect() as _conn:

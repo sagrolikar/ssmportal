@@ -40,6 +40,7 @@ class AssignedTeacher(db.Model):
     class_assigned = db.Column(db.String(20))
     department = db.Column(db.String(20))
     is_active = db.Column(db.Boolean, default=True)
+    status = db.Column(db.String(20), default='सक्रिय')
 
 
 class OtherMetric(db.Model):
@@ -470,6 +471,91 @@ class HistoricalClassDashboardTests(unittest.TestCase):
 
     def test_confirmed_9d_english_memo_and_pdf_use_selected_historical_source(self):
         self.install_confirmed_9d()
+        self.assert_historical_english_memo('D', 'Archive9D', ('Fresh9D',))
+
+    def install_retirement_targets(self):
+        selected, alternate, fresh = self.install_confirmed_9d()
+        # Match the immutable identity verified in the production read-only audit.
+        AssignedTeacher.query.filter_by(username='maloji').first().id = 64
+        db.session.add(AssignedTeacher(
+            username='malu', class_assigned='9th F', department='SCSHS'))
+        db.session.commit()
+        return selected, alternate, fresh
+
+    def test_confirmed_retirement_only_disables_obsolete_login_and_preserves_9d_archive(self):
+        from teacher_account_retirement import retire_confirmed_legacy_teacher_login
+        selected, alternate, fresh = self.install_retirement_targets()
+        before = self.snapshot()
+        assignments = {t.username: (t.id, t.class_assigned, t.department, t.is_active, t.status)
+                       for t in AssignedTeacher.query}
+        self.assertEqual(retire_confirmed_legacy_teacher_login(db, AssignedTeacher), 1)
+        db.session.expire_all()
+        for teacher in AssignedTeacher.query:
+            expected = assignments[teacher.username]
+            if teacher.username == 'maloji':
+                expected = (*expected[:3], False, 'निष्क्रिय')
+            self.assertEqual((teacher.id, teacher.class_assigned, teacher.department,
+                              teacher.is_active, teacher.status), expected)
+        self.assertEqual(self.snapshot(), before)
+        with self.app.test_request_context('/'):
+            session['report_year'] = '2025-26'
+            self.assertFalse(self.ns['_teacher_class_assignment_authorized'](
+                'maloji', '9th D', 'SCSHS'))
+            self.assertTrue(self.ns['_teacher_class_assignment_authorized'](
+                'malu', '9th F', 'SCSHS'))
+            self.assertIs(self.ns['_teacher_roster_record'](
+                'sulbha', '9th D', 'SCSHS'), selected)
+        self.client.get('/school-reports/students')
+        self.assertEqual(len(self.captured[-1]['students']), 58)
+        self.assertEqual(retire_confirmed_legacy_teacher_login(db, AssignedTeacher), 0)
+        self.assertEqual(self.snapshot(), before)
+
+    def test_retirement_does_not_follow_reused_username_or_changed_original_assignment(self):
+        from teacher_account_retirement import retire_confirmed_legacy_teacher_login
+        self.install_retirement_targets()
+        original = AssignedTeacher.query.filter_by(username='maloji').first()
+        original.id = 6400
+        db.session.commit()
+        self.assertEqual(retire_confirmed_legacy_teacher_login(db, AssignedTeacher), 0)
+        self.assertTrue(original.is_active)
+        original.id = 64
+        original.class_assigned = '9th F'
+        db.session.commit()
+        self.assertEqual(retire_confirmed_legacy_teacher_login(db, AssignedTeacher), 0)
+        self.assertTrue(original.is_active)
+        original.class_assigned = '9th D'
+        original.department = 'SCSSV'
+        db.session.commit()
+        self.assertEqual(retire_confirmed_legacy_teacher_login(db, AssignedTeacher), 0)
+        self.assertTrue(original.is_active)
+
+    def test_retirement_fails_closed_if_a_confirmed_replacement_has_changed(self):
+        from teacher_account_retirement import retire_confirmed_legacy_teacher_login
+        self.install_retirement_targets()
+        replacement = AssignedTeacher.query.filter_by(username='malu').first()
+        replacement.class_assigned = '8th F'
+        db.session.commit()
+        before = self.snapshot()
+        with self.assertRaisesRegex(RuntimeError, 'replacement teacher assignment changed'):
+            retire_confirmed_legacy_teacher_login(db, AssignedTeacher)
+        self.assertTrue(AssignedTeacher.query.filter_by(username='maloji').first().is_active)
+        self.assertEqual(self.snapshot(), before)
+
+    def test_retirement_rolls_back_failed_commit_without_losing_archive_or_disabling_others(self):
+        from teacher_account_retirement import retire_confirmed_legacy_teacher_login
+        self.install_retirement_targets()
+        before = self.snapshot()
+        with mock.patch.object(db.session, 'commit', side_effect=RuntimeError('fixture failure')):
+            with self.assertRaisesRegex(RuntimeError, 'fixture failure'):
+                retire_confirmed_legacy_teacher_login(db, AssignedTeacher)
+        self.assertTrue(AssignedTeacher.query.filter_by(username='maloji').first().is_active)
+        self.assertTrue(AssignedTeacher.query.filter_by(username='malu').first().is_active)
+        self.assertEqual(self.snapshot(), before)
+
+    def test_retired_archive_owner_does_not_prevent_sulbha_historical_english_pdf(self):
+        from teacher_account_retirement import retire_confirmed_legacy_teacher_login
+        self.install_retirement_targets()
+        retire_confirmed_legacy_teacher_login(db, AssignedTeacher)
         self.assert_historical_english_memo('D', 'Archive9D', ('Fresh9D',))
 
     def test_reassigned_9a_edit_retains_original_owner_and_other_sources(self):

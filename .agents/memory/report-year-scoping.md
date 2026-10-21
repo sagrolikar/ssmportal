@@ -137,7 +137,10 @@ assessment-entry APIs, which previously had a separate owner-only selector.
 
 The user confirmed the current 9D class teacher while two class logins remained
 active. That confirmation authorizes access to the identified historical class
-source; it is not permission to disable the other account or reassign records.
+source; it did not itself authorize disabling the other account. The user later
+explicitly chose to retire the obsolete account and retain the existing 9F login.
+This is permission to deactivate that confirmed obsolete login, not to delete
+its archive, move students, merge accounts or change the retained login.
 
 **Why:** Requiring a single active assignment globally would still hide the
 confirmed teacher's history, while relaxing that guard globally could expose
@@ -148,3 +151,24 @@ department, class, year and stable archive identity. Revalidate its live class
 assignment on every read/write. Preserve other logins' existing behavior,
 current-year sources, archive ownership and marks. Never silently switch to
 another same-size archive if the selected source is missing.
+
+Account retirement must retain the historical owner row and its identity.
+
+**Why:** A retired teacher's saved source is still the current class teacher's
+selected old-year roster; deleting or moving that archive would hide history
+again even though the new login is correctly assigned.
+
+**How to apply:** Limit any retirement to the verified obsolete account,
+original assignment and confirmed replacement assignments. Disable sign-in
+and stale-session access, but preserve all student/marks records and historical
+source bindings. Do not infer retirement from a duplicate assignment alone.
+
+Preview teacher assignments can lag production even when old account IDs match.
+
+**Why:** The approved retirement's replacement-assignment checks matched live
+records but correctly refused the preview database, which had older assignments.
+
+**How to apply:** Verify live metadata using read-only production queries.
+Never weaken identity/replacement guards or overwrite preview teacher assignments
+just to make a data-repair check pass. Test the approved live conditions in
+isolated fixtures and state when live application still requires publishing.
