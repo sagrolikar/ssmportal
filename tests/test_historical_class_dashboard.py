@@ -171,7 +171,8 @@ class HistoricalClassDashboardTests(unittest.TestCase):
                 nodes.append(node)
             elif (isinstance(node, ast.Assign) and any(
                     isinstance(t, ast.Name) and
-                    t.id == '_CONFIRMED_HISTORICAL_ROSTER_SELECTIONS'
+                    t.id in ('_CONFIRMED_HISTORICAL_ROSTER_SELECTIONS',
+                             '_CONFIRMED_HISTORICAL_TEACHER_ROSTER_SELECTIONS')
                     for t in node.targets)):
                 nodes.append(node)
         exec(compile(ast.Module(body=nodes, type_ignores=[]),
@@ -285,14 +286,13 @@ class HistoricalClassDashboardTests(unittest.TestCase):
                 'new9', '9th A', 'SCSHS'))
         self.assertEqual(self.snapshot(), before)
 
-    def test_reassigned_historical_9a_english_memo_and_pdf_use_real_selected_source(self):
+    def assert_historical_english_memo(self, division, expected, excluded):
         from flask import render_template as real_render_template
         from pypdf import PdfReader
-        self.install_reassigned_9a()
         for term in ('प्रथम सत्र', 'द्वितीय सत्र'):
             for subject in ('मराठी', 'गणित'):
                 db.session.add(OtherMetric(
-                    standard='9th', division='A', department='SCSHS', name=subject,
+                    standard='9th', division=division, department='SCSHS', name=subject,
                     exam_type=term, is_active=True, max_marks=100, academic_year='2025-26'))
         db.session.commit()
         self.ns.update(
@@ -312,21 +312,132 @@ class HistoricalClassDashboardTests(unittest.TestCase):
         response = self.client.get('/memo/1?lang=en')
         self.assertEqual(response.status_code, 200)
         html = response.get_data(as_text=True)
-        self.assertIn('School9', html)
-        self.assertNotIn('OtherSchool9', html)
-        self.assertNotIn('Fresh9', html)
+        self.assertIn(expected, html)
+        for other in excluded:
+            self.assertNotIn(other, html)
         self.assertIn('Mathematics', html)
         response = self.client.get('/memo/1?lang=en&download=pdf')
         self.assertEqual(response.mimetype, 'application/pdf', response.get_data()[:100])
         pdf = PdfReader(BytesIO(response.get_data()))
         self.assertEqual(len(pdf.pages), 1)
         text = pdf.pages[0].extract_text()
-        self.assertIn('School9', text)
-        self.assertNotIn('OtherSchool9', text)
+        self.assertIn(expected, text)
+        for other in excluded:
+            self.assertNotIn(other, text)
         self.assertIn('75', text)
         self.assertIn('82', text)
         self.assertNotRegex(text, r'[\u0900-\u097f]')
         self.assertEqual(self.snapshot(), before)
+
+    def test_reassigned_historical_9a_english_memo_and_pdf_use_real_selected_source(self):
+        self.install_reassigned_9a()
+        self.assert_historical_english_memo('A', 'School9', ('OtherSchool9', 'Fresh9'))
+
+    def install_confirmed_9d(self):
+        canonical_source = roster('maloji', 58, '2025-26', 'Archive9D')
+        alternate = roster('legacy9d', 58, '2025-26', 'Archive9D')
+        fresh = roster('sulbha', 56, '2026-27', 'Fresh9D', feedesk=True)
+        canonical_source.file_name = self.ns[
+            '_CONFIRMED_HISTORICAL_TEACHER_ROSTER_SELECTIONS'][
+                ('SCSHS', '9th D', '2025-26', 'sulbha')]
+        for row in (canonical_source, alternate, fresh):
+            row.class_name = '9th D'
+            row.standard = '9th'
+            row.division = 'D'
+            payload = json.loads(row.student_json_data)
+            for student in payload:
+                student['standard'] = '9th D'
+                student['division'] = 'D'
+            row.student_json_data = json.dumps(payload)
+        payload = json.loads(canonical_source.student_json_data)
+        payload[0]['address'] = 'Corrected canonical profile'
+        canonical_source.student_json_data = json.dumps(payload)
+        db.session.add_all([
+            canonical_source, alternate, fresh,
+            AssignedTeacher(username='sulbha', class_assigned='9th D', department='SCSHS'),
+            AssignedTeacher(username='maloji', class_assigned='9th D', department='SCSHS'),
+        ])
+        db.session.commit()
+        self.set_session(username='sulbha')
+        with self.client.session_transaction() as sess:
+            sess['teacher_class'] = '9th D'
+            sess['teacher_id'] = 'sulbha'
+        return canonical_source, alternate, fresh
+
+    def test_confirmed_9d_teacher_sees_same_58_source_without_data_or_login_changes(self):
+        selected, alternate, fresh = self.install_confirmed_9d()
+        before = self.snapshot()
+        logins = [(t.username, t.class_assigned, t.is_active) for t in AssignedTeacher.query]
+        self.client.get('/school-reports')
+        self.assertEqual(self.captured[-1]['stats']['total_students'], 58)
+        self.client.get('/school-reports/students')
+        students = self.captured[-1]['students']
+        self.assertEqual(len(students), 58)
+        self.assertEqual(students[0].address, 'Corrected canonical profile')
+        self.assertEqual(self.snapshot(), before)
+        self.assertEqual(logins, [(t.username, t.class_assigned, t.is_active)
+                                 for t in AssignedTeacher.query])
+        with self.app.test_request_context('/'):
+            session['report_year'] = '2025-26'
+            self.assertIs(self.ns['_teacher_roster_record']('sulbha', '9th D', 'SCSHS'), selected)
+            self.assertIs(self.ns['_teacher_roster_record']('maloji', '9th D', 'SCSHS'), selected)
+        # Existing current-year source and count are independent.
+        with self.client.session_transaction() as sess:
+            sess['report_year'] = '2026-27'
+        self.client.get('/school-reports')
+        self.assertEqual(self.captured[-1]['stats']['total_students'], 56)
+
+    def test_confirmed_9d_edits_save_original_archive_not_another_year_or_teacher_copy(self):
+        selected, alternate, fresh = self.install_confirmed_9d()
+        before = self.snapshot()
+        response = self.edit(address='Corrected by assigned teacher')
+        self.assertEqual(response.status_code, 200, response.get_json())
+        db.session.expire_all()
+        self.assertEqual(json.loads(selected.student_json_data)[0]['address'],
+                         'Corrected by assigned teacher')
+        self.assertEqual(selected.teacher_username, 'maloji')
+        after = self.snapshot()
+        self.assertEqual([r for r in before[0] if r[0] != selected.id],
+                         [r for r in after[0] if r[0] != selected.id])
+        self.assertEqual(before[1], after[1])
+
+    def test_confirmed_9d_exception_does_not_authorize_stale_or_unconfirmed_logins(self):
+        self.install_confirmed_9d()
+        db.session.add(AssignedTeacher(username='unconfirmed9d',
+                                      class_assigned='9th D', department='SCSHS'))
+        db.session.commit()
+        with self.app.test_request_context('/'):
+            session['report_year'] = '2025-26'
+            self.assertIsNone(self.ns['_teacher_roster_record'](
+                'unconfirmed9d', '9th D', 'SCSHS'))
+            self.assertIsNone(self.ns['_teacher_roster_record'](
+                'sulbha', '9th D', 'SCSSV'))
+        AssignedTeacher.query.filter_by(username='sulbha').first().class_assigned = '7th A'
+        db.session.commit()
+        with self.app.test_request_context('/'):
+            session['report_year'] = '2025-26'
+            self.assertIsNone(self.ns['_teacher_roster_record'](
+                'sulbha', '9th D', 'SCSHS'))
+
+    def test_confirmed_9d_missing_or_invalid_source_cannot_switch_to_same_size_archive(self):
+        selected, alternate, fresh = self.install_confirmed_9d()
+        for invalid in ('not json', '{}'):
+            selected.student_json_data = invalid
+            db.session.commit()
+            with self.app.test_request_context('/'):
+                session['report_year'] = '2025-26'
+                self.assertIsNone(self.ns['_teacher_roster_record'](
+                    'sulbha', '9th D', 'SCSHS'))
+        selected.is_active = False
+        db.session.commit()
+        with self.app.test_request_context('/'):
+            session['report_year'] = '2025-26'
+            self.assertIsNone(self.ns['_teacher_roster_record'](
+                'sulbha', '9th D', 'SCSHS'))
+
+    def test_confirmed_9d_english_memo_and_pdf_use_selected_historical_source(self):
+        self.install_confirmed_9d()
+        self.assert_historical_english_memo('D', 'Archive9D', ('Fresh9D',))
 
     def test_reassigned_9a_edit_retains_original_owner_and_other_sources(self):
         old, duplicate, foreign, fresh = self.install_reassigned_9a()

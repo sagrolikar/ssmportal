@@ -2899,13 +2899,16 @@ def _teacher_roster_record(teacher_id, teacher_class, dept):
     ).all()
     if not rows:
         return None
-    confirmed_source = _CONFIRMED_HISTORICAL_ROSTER_SELECTIONS.get(
+    confirmed_teacher_source = _CONFIRMED_HISTORICAL_TEACHER_ROSTER_SELECTIONS.get(
+        (dept, teacher_class, cur_report_year(), teacher_id))
+    confirmed_source = confirmed_teacher_source or _CONFIRMED_HISTORICAL_ROSTER_SELECTIONS.get(
         (dept, teacher_class, cur_report_year()))
     if confirmed_source is not None:
-        assignments = TeacherLogin.query.filter_by(
-            department=dept, class_assigned=teacher_class, is_active=True).all()
-        if len(assignments) != 1 or assignments[0].username != teacher_id:
-            return None
+        if confirmed_teacher_source is None:
+            assignments = TeacherLogin.query.filter_by(
+                department=dept, class_assigned=teacher_class, is_active=True).all()
+            if len(assignments) != 1 or assignments[0].username != teacher_id:
+                return None
         candidates = [row for row in rows if row.file_name == confirmed_source]
         if len(candidates) != 1:
             return None
@@ -2968,6 +2971,13 @@ def _teacher_roster_record(teacher_id, teacher_class, dept):
 # Do not copy/reassign this row or pick another cohort by count/latest timestamp.
 _CONFIRMED_HISTORICAL_ROSTER_SELECTIONS = {
     ('SCSHS', '8th A', '2025-26'): 'students_archana_8th_A.json',
+}
+
+# Explicitly confirmed current teacher where duplicate active assignments exist.
+# Live assignment authorization above is still mandatory; no other login/year
+# inherits this exception, and the original archive owner is not reassigned.
+_CONFIRMED_HISTORICAL_TEACHER_ROSTER_SELECTIONS = {
+    ('SCSHS', '9th D', '2025-26', 'sulbha'): 'students_maloji_9th_D.json',
 }
 
 

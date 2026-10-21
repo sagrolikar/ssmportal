@@ -128,7 +128,23 @@ copy from source selection only with matching school-owner metadata,
 file/class/year identity, and positive identity matches for every student.
 For old profiles without school IDs, require the full student name, valid
 birth date and parent name together, not names or roll numbers alone.
-Unproven conflicting sources and multiple active class assignments must stay
+Unproven conflicting sources and unconfirmed multiple active class assignments must stay
 blocked rather than expose a different teacher's/vocational stream's roster.
 All class-facing reads and corrections must share this policy, including
 assessment-entry APIs, which previously had a separate owner-only selector.
+
+## Explicit current-teacher confirmation with duplicate active assignments
+
+The user confirmed the current 9D class teacher while two class logins remained
+active. That confirmation authorizes access to the identified historical class
+source; it is not permission to disable the other account or reassign records.
+
+**Why:** Requiring a single active assignment globally would still hide the
+confirmed teacher's history, while relaxing that guard globally could expose
+other teachers' vocational-stream lists.
+
+**How to apply:** Any exception must be limited to the confirmed login,
+department, class, year and stable archive identity. Revalidate its live class
+assignment on every read/write. Preserve other logins' existing behavior,
+current-year sources, archive ownership and marks. Never silently switch to
+another same-size archive if the selected source is missing.
