@@ -15,3 +15,12 @@ English मध्ये यावे”.
 student names, subjects or marks. Prefer recorded English personal details and
 use Roman transliteration for proper names/addresses lacking an English entry,
 without inventing missing details or changing student identity/name order.
+
+PDF verification must check visible text bounds inside each card, not only
+page count and extracted text.
+
+**Why:** A downloaded English memo retained PASS, First and percentage in its
+PDF text layer even though the right-hand letters were visually clipped.
+
+**How to apply:** For layout changes, check the PDF renderer's text positions
+against card edges and inspect a rendered PDF with populated result values.

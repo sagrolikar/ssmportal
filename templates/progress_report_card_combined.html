@@ -345,6 +345,15 @@
             padding: 2px 8px;
         }
         html[lang="en"] .school-name-bottom { font-size:18px !important; line-height:1.1; }
+        {% if is_pdf and memo_language == 'en' %}
+        /* WeasyPrint stretches this padded flex child beyond its card.
+           Keep its outer width inside the fixed 137mm card, not the clipped edge. */
+        .report-card > .result-section {
+            align-self: center;
+            width: 132mm;
+            min-width: 0;
+        }
+        {% endif %}
     </style>
 </head>
 <body>

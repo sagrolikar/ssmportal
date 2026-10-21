@@ -173,6 +173,45 @@ current_time = '21/10/2026, 2:00 pm'
             self.assertNotRegex(text, r'[\u0900-\u097f]')
             self.assertNotIn('PDF Download', text)
 
+    def test_combined_english_pdf_result_values_are_inside_each_card(self):
+        from weasyprint import HTML
+        # Extracted PDF text also includes clipped glyphs. Verify the actual
+        # print-layout boxes, including all result values and fee-table text.
+        for standard in ('8th A', '9th A'):
+            student = localize_markmemo(deepcopy(STUDENT), SOURCE, 'en')
+            student['standard'] = standard
+            if standard == '9th A':
+                student['subjects'] = student['subjects'][:6]
+            with self.app.test_request_context('/both/22?lang=en'):
+                html = render_template(
+                    'progress_report_card_combined.html',
+                    student_first=student, student_second=deepcopy(student),
+                    school_name_marathi='Shri Chhatrapati Shivaji Highschool & Jr. College',
+                    school_inst_name='Shri Chhatrapati Shivaji Highschool & Jr. College',
+                    school_location='Sagroli, Nanded', current_time='21/10/2026',
+                    is_pdf=True, **markmemo_options('/both/22', {'lang': 'en'}))
+            document = HTML(string=html).render()
+            self.assertEqual(len(document.pages), 1)
+            cards = [box for box in document.pages[0]._page_box.descendants()
+                     if box.element is not None
+                     and box.element.get('class') == 'report-card'
+                     and box.__class__.__name__ == 'FlexBox']
+            self.assertEqual(len(cards), 2)
+            for card in cards:
+                section = next(box for box in card.descendants()
+                               if box.element is not None
+                               and box.element.get('class') == 'result-section')
+                texts = [box for box in section.descendants()
+                         if box.__class__.__name__ == 'TextBox']
+                for expected in ('PASS', 'First', '90.0%', '2'):
+                    self.assertTrue(any(box.text == expected for box in texts))
+                for box in texts:
+                    self.assertGreaterEqual(box.position_x, card.content_box_x())
+                    self.assertLessEqual(
+                        box.position_x + box.width,
+                        card.content_box_x() + card.width - 4,
+                        f'{standard}: clipped text {box.text!r}')
+
 
 if __name__ == '__main__':
     unittest.main()
