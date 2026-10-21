@@ -69,9 +69,8 @@ and DB persistence failure must fail the operation rather than claim success.
 An administrative historical report may use a saved former-teacher roster only
 when it uniquely covers all named assessed students of the selected exam.
 Do not infer the roster from its size, newest ID, or roll numbers alone. This
-evidence-based automatic exception does not apply to teacher-facing roster
-access, edit, upload or delete. An explicitly user-confirmed historical snapshot
-may be exposed to its currently assigned teacher as a read-only view (below).
+evidence-based administrative report fallback is separate from the class
+teacher's normal class/year roster permissions (below).
 
 **Why:** Historical reports can have several saved cohorts and no roster owned
 by the currently assigned teacher. Blocking on current ownership hid intact
@@ -91,8 +90,23 @@ separate from both the conflicting 44-student archive and the 2026-27 list of
 left two old sources and made the dashboard show zero. Current-year enrollment
 does not determine which historical cohort is correct.
 
-**How to apply:** Expose that confirmed source only for read-only roster views
-and exports to the unambiguously assigned current class teacher. Keep owners,
-source rows and marks unchanged; do not grant edit/upload/delete or rebind marks
-by roll alone. Fail closed if the approved historical source cannot be uniquely
-identified. Other departments, classes and academic years retain normal policy.
+**How to apply:** Bind the confirmed source by stable identity, never its current
+student count: legitimate corrections/deletions can change the count. Do not
+copy/reassign it or merge the competing cohorts. Fail closed if its identity
+is ambiguous; do not rebind marks by roll alone.
+
+## Normal correction rights survive teacher changes
+
+The current assigned class teacher must be able to correct the selected year's
+student list normally, like 5A. Teacher reassignment must not turn an old class
+list into a read-only screen. Do not show “जुनी यादी — फक्त पाहण्यासाठी” or the
+historical/read-only dashboard notice.
+
+**Why:** The user explicitly rejected those restrictions and requested the same
+Edit and correction behavior as other classes; class data belongs to its
+department, class and academic year rather than the old teacher's username.
+
+**How to apply:** Use the same authorized class/year source for the list,
+dashboard, individual edits, bulk Excel corrections and uploads. Save into that
+same source, retain its existing owner, reject stale former-teacher sessions,
+and preserve other years, other class sources and saved marks.

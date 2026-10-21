@@ -2882,11 +2882,11 @@ def _session_teacher_assignment_authorized():
 
 
 def _teacher_roster_record(teacher_id, teacher_class, dept):
-    """Pick the SAME StudentData row everywhere (list page, edit, delete,
-    get-students): prefer the logged-in teacher's own row, else any row for the
-    class, taking the most recent (max id). A class can have multiple active
-    rows (FeeDesk broadcasts to all matching teachers) — if the page shows one
-    row but edit/delete loads another, edits fail with 'Student not found'."""
+    """Resolve one class/year source for both viewing and corrections.
+
+    Current class assignment, not the historical row's teacher username,
+    determines access. Ambiguous historical sources need an explicit binding.
+    """
     if not _teacher_class_assignment_authorized(
             teacher_id, teacher_class, dept):
         return None
@@ -2899,6 +2899,21 @@ def _teacher_roster_record(teacher_id, teacher_class, dept):
     ).all()
     if not rows:
         return None
+    confirmed_source = _CONFIRMED_HISTORICAL_ROSTER_SELECTIONS.get(
+        (dept, teacher_class, cur_report_year()))
+    if confirmed_source is not None:
+        assignments = TeacherLogin.query.filter_by(
+            department=dept, class_assigned=teacher_class, is_active=True).all()
+        if len(assignments) != 1 or assignments[0].username != teacher_id:
+            return None
+        candidates = [row for row in rows if row.file_name == confirmed_source]
+        if len(candidates) != 1:
+            return None
+        try:
+            students = json.loads(candidates[0].student_json_data)
+        except (ValueError, TypeError):
+            return None
+        return candidates[0] if isinstance(students, list) else None
     mine = [r for r in rows if r.teacher_username == teacher_id]
     # दुसऱ्या शिक्षकाची Excel-upload नोंद कधीही दाखवू नये (एकाच वर्ग-नावाचे
     # दोन शिक्षक — उदा. 12th HSC_VOCATIONAL EM/MT — एकमेकांचे विद्यार्थी
@@ -2932,47 +2947,12 @@ def _teacher_roster_record(teacher_id, teacher_class, dept):
     return max(pool, key=lambda r: r.id or 0)
 
 
-# Explicitly confirmed historical source, not a general "largest/latest wins"
-# rule. Keep both archived records and every saved marks row unchanged.
+# User-confirmed source identity, stable even when corrections change its size.
+# Do not copy/reassign this row or pick another cohort by count/latest timestamp.
 _CONFIRMED_HISTORICAL_ROSTER_SELECTIONS = {
-    ('SCSHS', '8th A', '2025-26'): 53,
+    ('SCSHS', '8th A', '2025-26'): 'students_archana_8th_A.json',
 }
 
-
-def _teacher_roster_read_view(teacher_id, teacher_class, dept):
-    """Return (roster, read_only) for viewing a confirmed historical list.
-
-    Write/edit/delete/marks-entry paths must keep using _teacher_roster_record;
-    this exception grants no additional write access to a former teacher's row.
-    """
-    year = cur_report_year()
-    expected_count = _CONFIRMED_HISTORICAL_ROSTER_SELECTIONS.get(
-        (dept, teacher_class, year))
-    if expected_count is None:
-        return _teacher_roster_record(teacher_id, teacher_class, dept), False
-    if not _teacher_class_assignment_authorized(
-            teacher_id, teacher_class, dept):
-        return None, False
-    assignments = TeacherLogin.query.filter_by(
-        department=dept, class_assigned=teacher_class, is_active=True).all()
-    if len(assignments) != 1 or assignments[0].username != teacher_id:
-        return None, False
-    candidates = []
-    for row in StudentData.query.filter_by(
-            class_name=teacher_class, department=dept,
-            academic_year=year, is_active=True).all():
-        if (row.file_name or '').startswith('feedesk_'):
-            continue
-        try:
-            students = json.loads(row.student_json_data)
-        except (ValueError, TypeError):
-            continue
-        if (isinstance(students, list)
-                and len(students) == expected_count
-                and row.total_students == expected_count):
-            candidates.append(row)
-    # Never silently switch sources if another same-size copy appears.
-    return (candidates[0], True) if len(candidates) == 1 else (None, False)
 
 @app.route('/school-reports/delete-student-main/<int:student_id>', methods=['DELETE'])
 def delete_student_from_main_data(student_id):
@@ -3006,7 +2986,10 @@ def delete_student_from_main_data(student_id):
         # Legacy temp files carry NO year info (all 2025-26 data), so only use
         # them when the legacy year is selected — otherwise edits would target
         # last year's list while the page shows this year's students.
-        _legacy_year_selected = (cur_report_year() == LEGACY_REPORT_YEAR)
+        _legacy_year_selected = (
+            cur_report_year() == LEGACY_REPORT_YEAR
+            and (session.get('teacher_department', 'SCSHS'), teacher_class,
+                 cur_report_year()) not in _CONFIRMED_HISTORICAL_ROSTER_SELECTIONS)
         current_dept = session.get('teacher_department', 'SCSHS')
         db_record = _teacher_roster_record(teacher_id, teacher_class, current_dept)
         if db_record and db_record.student_json_data:
@@ -3023,10 +3006,6 @@ def delete_student_from_main_data(student_id):
         deleted_student = students.pop(_idx)
         student_name = deleted_student.get('marathi_name', deleted_student.get('english_name', f'Student {student_id}'))
         
-        # Save updated list to file
-        with open(temp_file, 'w', encoding='utf-8') as f:
-            json.dump(students, f, ensure_ascii=False, indent=2)
-        
         # Update database backup - USE TEACHER'S DEPARTMENT
         try:
             if db_record:
@@ -3039,6 +3018,15 @@ def delete_student_from_main_data(student_id):
         except Exception as db_error:
             print(f"❌ Database backup failed: {str(db_error)}")
             db.session.rollback()
+            return jsonify(success=False, message='विद्यार्थी बदल database मध्ये जतन झाला नाही.'), 500
+
+        # The DB is authoritative; an ephemeral backup must never mask a failed save.
+        try:
+            os.makedirs(temp_dir, exist_ok=True)
+            with open(temp_file, 'w', encoding='utf-8') as f:
+                json.dump(students, f, ensure_ascii=False, indent=2)
+        except OSError as backup_error:
+            print(f"Student backup warning (database saved): {backup_error}")
         
         # Auto backup disabled for performance
         
@@ -3220,7 +3208,10 @@ def edit_student_data(student_id):
         # Year-scoped DB is the source of truth for the current academic year.
         # Legacy temp files carry NO year info (all 2025-26 data), so only use
         # them when the legacy year is selected.
-        _legacy_year_selected = (cur_report_year() == LEGACY_REPORT_YEAR)
+        _legacy_year_selected = (
+            cur_report_year() == LEGACY_REPORT_YEAR
+            and (session.get('teacher_department', 'SCSHS'), teacher_class,
+                 cur_report_year()) not in _CONFIRMED_HISTORICAL_ROSTER_SELECTIONS)
         current_dept = session.get('teacher_department', 'SCSHS')
         db_record = _teacher_roster_record(teacher_id, teacher_class, current_dept)
         if db_record and db_record.student_json_data:
@@ -3248,7 +3239,8 @@ def edit_student_data(student_id):
                 students, student_id, current_dept)
         if student_index is None:
             return jsonify({'success': False, 'message': 'Student not found'}), 404
-        original_roll = students[student_index].get('roll_number', '')
+        original_roll = students[student_index].get(
+            'roll_no', students[student_index].get('roll_number', ''))
         _before_edit = dict(students[student_index])  # शिक्षकाने काय बदलले ते ओळखण्यासाठी
 
         # Never let an edit create two records with the same stored roll.
@@ -3272,7 +3264,7 @@ def edit_student_data(student_id):
         # Update student fields
         students[student_index].update({
             'name': data.get('name', students[student_index].get('name', '')),
-            'roll_number': data.get('roll_number', students[student_index].get('roll_number', '')),
+            'roll_number': data.get('roll_number', original_roll),
             'standard': data.get('standard', students[student_index].get('standard', '')),
             'division': data.get('division', students[student_index].get('division', '')),
             'admission_number': data.get('admission_number', students[student_index].get('admission_number', '')),
@@ -3346,10 +3338,6 @@ def edit_student_data(student_id):
                 _locked.add(_k)
         _st['teacher_locked'] = sorted(_locked)
 
-        # Save updated list to file
-        with open(temp_file, 'w', encoding='utf-8') as f:
-            json.dump(students, f, ensure_ascii=False, indent=2)
-        
         # Update database backup — save back to the SAME record we loaded from
         try:
             if db_record:
@@ -3361,6 +3349,14 @@ def edit_student_data(student_id):
         except Exception as db_error:
             print(f"❌ Database backup failed: {str(db_error)}")
             db.session.rollback()
+            return jsonify(success=False, message='विद्यार्थी बदल database मध्ये जतन झाला नाही.'), 500
+
+        try:
+            os.makedirs(temp_dir, exist_ok=True)
+            with open(temp_file, 'w', encoding='utf-8') as f:
+                json.dump(students, f, ensure_ascii=False, indent=2)
+        except OSError as backup_error:
+            print(f"Student backup warning (database saved): {backup_error}")
         
         # Auto backup disabled for performance
         
@@ -5323,7 +5319,6 @@ def school_reports_dashboard():
     total_subjects = 0
     total_marks = 0
     students_by_class = {}
-    historical_roster_read_only = False
     try:
         sd_rows = _scope(StudentData).filter(
             StudentData.academic_year == cur_report_year(),
@@ -5335,7 +5330,7 @@ def school_reports_dashboard():
             # Use the same year-aware roster resolution as the student list.
             # This keeps historical class data visible after a class-teacher
             # change while preserving isolation for ambiguous multi-row classes.
-            teacher_roster, historical_roster_read_only = _teacher_roster_read_view(
+            teacher_roster = _teacher_roster_record(
                 _me0, tc, dept)
             sd_rows = [teacher_roster] if teacher_roster else []
         # DEDUPE: a class can have multiple active rows (e.g. two teachers own
@@ -5480,7 +5475,6 @@ def school_reports_dashboard():
         'teacher_name': teacher_name,
         'is_teacher_access': is_teacher_access,
         'class_filter_active': bool(teacher_class),
-        'historical_roster_read_only': historical_roster_read_only,
     }
     return render_template('report_dashboard.html',
                          stats=stats,
@@ -5797,7 +5791,6 @@ def school_report_students():
     # Try multiple fallback options for student data with simple caching
     uploaded_data = []
     data_source = "none"
-    historical_roster_read_only = False
     
     # 🚀 PRIORITY 1: Check DATABASE first (PREVENTS DATA LOSS!)
     try:
@@ -5809,7 +5802,7 @@ def school_report_students():
         
         # Same row-picking policy as edit/delete (prefer own row, else most
         # recent for the class) so the list and edits never diverge.
-        db_record, historical_roster_read_only = _teacher_roster_read_view(
+        db_record = _teacher_roster_record(
             teacher_id, teacher_class_original, current_dept)
         
         if db_record and db_record.student_json_data:
@@ -6074,10 +6067,9 @@ def school_report_students():
         'total_students': len(student_objects),
         'is_teacher_access': session.get('teacher_logged_in', False)
     }
-    context['historical_roster_read_only'] = historical_roster_read_only
     # FeeDesk data नसलेल्या वर्गांसाठी manual Excel Upload चालू ठेवा
     context['allow_manual_upload'] = (
-        context['is_teacher_access'] and not historical_roster_read_only and
+        context['is_teacher_access'] and
         not _class_has_feedesk_students(session.get('teacher_username'),
                                         teacher_class,
                                         session.get('teacher_department', 'SCSHS')))
@@ -16663,7 +16655,7 @@ def download_students_excel():
         # PRIORITY 1: Read from StudentData database table (updated data) - WITH DEPARTMENT ISOLATION
         try:
             current_dept = session.get('teacher_department', 'SCSHS')
-            db_record, _ = _teacher_roster_read_view(
+            db_record = _teacher_roster_record(
                 teacher_id, original_teacher_class, current_dept)
 
             if db_record and db_record.student_json_data:
@@ -16923,11 +16915,10 @@ def bulk_update_students_excel():
         teacher_class = session.get('teacher_class', 'unknown')
         current_dept = session.get('teacher_department', 'SCSHS')
 
-        # WRITE path: only the teacher's own record — no class-only fallback,
-        # so we never bulk-write into another teacher's row.
-        db_record = StudentData.query.filter_by(
-            teacher_username=teacher_id, class_name=teacher_class,
-            department=current_dept, is_active=True).first()
+        if not _session_teacher_assignment_authorized():
+            return jsonify(success=False, message='कृपया पुन्हा शिक्षक Login करा.'), 403
+        # Match the exact year-scoped roster shown on the list after reassignment.
+        db_record = _teacher_roster_record(teacher_id, teacher_class, current_dept)
         if not db_record or not db_record.student_json_data:
             return jsonify({'success': False, 'message': 'आपल्या वर्गाचा विद्यार्थी डेटा सापडला नाही'}), 404
 
@@ -19296,7 +19287,7 @@ def school_students():
         teacher_class_file = teacher_class.replace(' ', '_')
         legacy_temp_file = os.path.join(
             'temp_uploads', f'students_{teacher_id}_{teacher_class_file}.json')
-        db_record, _ = _teacher_roster_read_view(
+        db_record = _teacher_roster_record(
             teacher_id,
             teacher_class,
             session.get('teacher_department', 'SCSHS')
@@ -19424,12 +19415,12 @@ def upload_students():
                     
                     # Check if this teacher's data already exists - WITH DEPARTMENT ISOLATION
                     current_dept = session.get('teacher_department', 'SCSHS')
-                    existing_data = StudentData.query.filter_by(
-                        teacher_username=teacher_id,
-                        class_name=original_teacher_class,
-                        department=current_dept,
-                        academic_year=active_report_year
-                    ).first()
+                    existing_data = _teacher_roster_record(
+                        teacher_id, original_teacher_class, current_dept)
+                    if (existing_data is None and
+                            (current_dept, original_teacher_class, active_report_year)
+                            in _CONFIRMED_HISTORICAL_ROSTER_SELECTIONS):
+                        raise ValueError('निवडलेली वर्गाची मूळ यादी सापडली नाही.')
                     
                     if existing_data:
                         # Update existing record
