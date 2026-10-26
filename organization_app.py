@@ -25917,14 +25917,23 @@ def submit_department_demand():
     try:
         from datetime import datetime, date
 
-        user_dept = session.get('logged_in_department') or session.get('user_department')
-        if not user_dept:
-            return jsonify({'success': False, 'message': 'कृपया आधी विभागात Login करा'}), 401
-        
-        # Get JSON data from request
         data = request.get_json(silent=True) or {}
-        print(f"DEBUG: Demand submission data received: {data}")
-        print(f"DEBUG: Session data: logged_in_department={session.get('logged_in_department')}, user_department={session.get('user_department')}")
+        if not isinstance(data, dict):
+            return jsonify({'success': False, 'message': 'अवैध मागणी माहिती'}), 400
+        # The public ENV dashboard has no department login. Its session-bound
+        # form token permits ENV demands only, never another department.
+        import hmac
+        form_token = data.get('env_demand_token')
+        session_token = session.get('env_demand_token')
+        env_form = (
+            data.get('dept_code') == 'ENV'
+            and isinstance(form_token, str) and isinstance(session_token, str)
+            and bool(session_token)
+            and hmac.compare_digest(form_token.encode('utf-8'), session_token.encode('utf-8'))
+        )
+        user_dept = session.get('logged_in_department') or session.get('user_department')
+        if not user_dept and not env_form:
+            return jsonify({'success': False, 'message': 'कृपया आधी विभागात Login करा'}), 401
         
         # Map department names to codes
         dept_name_to_code = {
@@ -25938,7 +25947,16 @@ def submit_department_demand():
         
         # Non-SANTHA users can create demands only for their authenticated
         # department. SANTHA's internal modules may use their validated sub-code.
-        if user_dept != 'SANTHA':
+        if env_form:
+            project_name = (data.get('dept_name') or '').strip()
+            if not project_name or len(project_name) > 120:
+                return jsonify({'success': False, 'message': 'वैध प्रकल्प/विभाग नाव निवडा (कमाल १२० अक्षरे)'}), 400
+            if (project_name != ENV_DEFAULT_PROJECT_DEPT
+                    and not EnvProjectDept.query.filter_by(name=project_name).first()):
+                return jsonify({'success': False, 'message': 'प्रकल्प/विभाग यादीतील नाव निवडा'}), 400
+            dept_code = project_name
+            user_dept = 'ENV'
+        elif user_dept != 'SANTHA':
             dept_code = user_dept
         elif data.get('dept_code') == 'SANTHA_HOSTEL':
             # Store hostel name directly (e.g., "ANAND BALGRAM HOSTEL (वस्तीगृह)")
@@ -26012,7 +26030,6 @@ def submit_department_demand():
         import traceback
         print(f"Error submitting demand: {e}")
         print(f"Full error traceback: {traceback.format_exc()}")
-        print(f"Request data received: {data}")
         return jsonify({
             'success': False,
             'message': f'मागणी नोंदवताना त्रुटी: {str(e)}'
@@ -30341,6 +30358,9 @@ def bba_direct():
 @app.route('/env-direct')
 def env_direct():
     """Direct route to Environment and Rural Development dashboard"""
+    import secrets
+    if not session.get('env_demand_token'):
+        session['env_demand_token'] = secrets.token_urlsafe(32)
     return render_template('env_dashboard.html')
 
 

@@ -909,6 +909,7 @@
             }
             const payload = {
                 dept_code: 'ENV',
+                env_demand_token: {{ session.get('env_demand_token') | tojson }},
                 dept_name: deptName,
                 item_name: itemName,
                 estimated_cost: cost,
