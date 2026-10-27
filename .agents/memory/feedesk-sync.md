@@ -30,6 +30,9 @@ description: How the offline FeeDesk pushes fee-registered students into the SSM
 - Class teachers' fee views must read only the exact active FeeDesk-synced roster for their current username, class, department, and selected academic year. Do not mutate student or fee rows from the report.
   **Why:** the user requires reports to show FeeDesk values without changing any saved student/fee data.
   **How to apply:** compute displayed total as FeeDesk paid + remaining unless FeeDesk provides a canonical total; preserve/display both `fee_category` and `fee_type_name` from sync.
+- Display student names using the same `_report_disp_name` policy as Student Management; do not translate or rewrite source names. Show per-student total fee (regular + package/skill), and highlight only the remaining-fee cell green for fully paid students—not the full row. Keep hostel rows red.
+  **Why:** the user asked Student Fee names to match the class roster and corrected the visual emphasis and missing total-fee value.
+  **How to apply:** use the shared read-only roster name helper; total fee is regular total plus package total; restrict green styling to the remaining cell.
 
 ## ROUTE GOTCHA: coming-soon placeholders shadow real routes
 - `_COMING_SOON_PAGES` (dict near the school_reports dashboard) dynamically `add_url_rule`s a placeholder `coming_soon.html` for each key BEFORE many real routes are defined. **Why it bites:** if you add a real `/school-reports/<key>` route while that key is still in the dict, the placeholder is served instead and your route never runs (no error, just the "coming soon" page).

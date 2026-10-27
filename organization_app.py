@@ -5731,6 +5731,7 @@ def school_reports_student_fee():
                         'package_paid': package_paid,
                         'package_remaining': package_remaining,
                         'package_total': package_paid + package_remaining,
+                        'total_fee': total,
                         'paid': total_paid,
                         'remaining': total_remaining,
                         'total': total,

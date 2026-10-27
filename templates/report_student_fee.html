@@ -16,8 +16,8 @@
     .amount { font-size:1.45rem; font-weight:700; }
     .table thead th { white-space:nowrap; background:#eaf1fb; }
     .hostel-row td { background:#f8d7da!important; color:#842029; }
-    .paid-row td { background:#d1e7dd!important; color:#0f5132; }
-    .paid-badge { background:#198754; color:white; }
+    .fully-paid-fee { background:#d1e7dd!important; color:#0f5132!important; font-weight:700; }
+    .hostel-row td.fully-paid-fee { background:#d1e7dd!important; color:#0f5132!important; }
     .print-school-header { display:none; }
     @media print {
       @page { size:A4 portrait; margin:9mm; }
@@ -36,9 +36,9 @@
       .table th, .table td { padding:1.15mm 1mm!important; line-height:1.15; vertical-align:middle; }
       .table thead { display:table-header-group; }
       .table tr { break-inside:avoid; page-break-inside:avoid; }
-      .hostel-row td { background:#f3b7bd!important; print-color-adjust:exact; -webkit-print-color-adjust:exact; }
-      .paid-row td { background:#b8dfc9!important; print-color-adjust:exact; -webkit-print-color-adjust:exact; }
-      .paid-badge { color:#0f5132; background:transparent; font-weight:bold; }
+       .hostel-row td { background:#f3b7bd!important; print-color-adjust:exact; -webkit-print-color-adjust:exact; }
+       .fully-paid-fee,
+       .hostel-row td.fully-paid-fee { background:#b8dfc9!important; color:#0f5132!important; print-color-adjust:exact; -webkit-print-color-adjust:exact; }
       .fee-col { text-align:right; white-space:nowrap; }
     }
   </style>
@@ -79,26 +79,28 @@
           <div class="table-responsive">
             <table class="table table-bordered table-hover align-middle mb-0 feeTable">
               <thead><tr>
-                <th style="width:7%">अ.क्र.</th>
-                <th style="width:24%">विद्यार्थ्याचे नाव</th>
-                <th style="width:13%">प्रवेश क्रमांक</th>
-                <th style="width:16%">वसतिगृह</th>
+                <th style="width:5%">अ.क्र.</th>
+                <th style="width:21%">विद्यार्थ्याचे नाव</th>
+                <th style="width:10%">प्रवेश क्रमांक</th>
+                <th style="width:11%">वसतिगृह</th>
                 <th class="fee-col" style="width:10%">नियमित फी (₹)</th>
                 <th class="fee-col" style="width:12%">पॅकेज / कौशल्य फी (₹)</th>
+                <th class="fee-col" style="width:10%">एकूण फी (₹)</th>
                 <th class="fee-col" style="width:10%">भरलेली फी (₹)</th>
-                <th class="fee-col" style="width:10%">बाकी फी (₹)</th>
+                <th class="fee-col" style="width:11%">बाकी फी (₹)</th>
               </tr></thead>
               <tbody>
               {% for s in page_students %}
-                <tr class="{% if s.hostel %}hostel-row{% elif s.is_fully_paid %}paid-row{% endif %}">
+                <tr class="{% if s.hostel %}hostel-row{% endif %}">
                   <td>{{ page_number * 30 + loop.index }}</td>
-                  <td>{{ s.name or '—' }}{% if s.is_fully_paid %}<span class="badge paid-badge ms-1">पूर्ण</span>{% endif %}</td>
+                  <td>{{ s.name or '—' }}</td>
                   <td>{{ s.gr_no or '—' }}</td>
                   <td>{{ s.hostel or '—' }}</td>
                   <td class="fee-col">{{ '{:,.2f}'.format(s.regular_total) }}</td>
                   <td class="fee-col">{{ '{:,.2f}'.format(s.package_total) }}</td>
+                  <td class="fee-col">{{ '{:,.2f}'.format(s.total_fee) }}</td>
                   <td class="fee-col">{{ '{:,.2f}'.format(s.paid) }}</td>
-                  <td class="fee-col">{{ '{:,.2f}'.format(s.remaining) }}</td>
+                  <td class="fee-col {% if s.is_fully_paid %}fully-paid-fee{% endif %}">{{ '{:,.2f}'.format(s.remaining) }}</td>
                 </tr>
               {% endfor %}
               </tbody>
