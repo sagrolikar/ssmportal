@@ -5719,7 +5719,10 @@ def school_reports_student_fee():
                     total_paid = regular_paid + package_paid
                     total_remaining = regular_remaining + package_remaining
                     students.append({
-                        'name': name,
+                        # Match the exact display-name policy used by the
+                        # Student Management roster; do not translate or
+                        # rewrite any FeeDesk-synced value.
+                        'name': _report_disp_name(item, len(students) + 1, dept),
                         'gr_no': (item.get('gr_no') or '').strip(),
                         'hostel': hostel_name,
                         'regular_paid': regular_paid,

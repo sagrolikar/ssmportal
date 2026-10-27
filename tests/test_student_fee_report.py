@@ -6,6 +6,7 @@ from pathlib import Path
 
 from flask import Flask, flash, jsonify, redirect, render_template, request, session
 from flask_sqlalchemy import SQLAlchemy
+from student_name_utils import surname_first_student_name
 
 
 class StudentFeeReportTest(unittest.TestCase):
@@ -50,6 +51,13 @@ class StudentFeeReportTest(unittest.TestCase):
             _report_class_parts=lambda value: (value.split(' ', 1)[0], value.split(' ', 1)[1]),
             _normalize_hostel_name=lambda value: (
                 'सरदार वसतीगृह' if 'सरदार' in value else value),
+            _strip_ku_jbs=lambda value: value,
+            surname_first_student_name=surname_first_student_name,
+            _first_name_first=lambda value: (
+                ' '.join(str(value or '').strip().split()[1:] +
+                         str(value or '').strip().split()[:1])
+                if len(str(value or '').strip().split()) >= 2
+                else str(value or '').strip()),
             CANONICAL_HOSTELS=('सरदार वसतीगृह',),
             cur_report_year=lambda: '2026-27', DEFAULT_REPORT_YEAR='2026-27',
             json=json, re=__import__('re'),
@@ -57,6 +65,12 @@ class StudentFeeReportTest(unittest.TestCase):
         source = ast.parse(Path('organization_app.py').read_text())
         route = next(n for n in source.body if isinstance(n, ast.FunctionDef)
                      and n.name == 'school_reports_student_fee')
+        roster_name = next(n for n in source.body if isinstance(n, ast.FunctionDef)
+                           and n.name == '_report_disp_name')
+        first_name_first = next(n for n in source.body if isinstance(n, ast.FunctionDef)
+                                and n.name == '_first_name_first')
+        exec(compile(ast.Module(body=[first_name_first, roster_name], type_ignores=[]),
+                     '<student-name-policy>', 'exec'), self.namespace)
         exec(compile(ast.Module(body=[route], type_ignores=[]), '<student-fee-route>', 'exec'),
              self.namespace)
         self.ctx = self.app.app_context()
@@ -64,7 +78,8 @@ class StudentFeeReportTest(unittest.TestCase):
         db.create_all()
         self.client = self.app.test_client()
         self.rows = [
-            {'source': 'feedesk', 'marathi_name': 'Student Two', 'roll_no': '2',
+            {'source': 'feedesk', 'marathi_name': 'मराठी नाव दोन',
+             'english_name': 'English Name Two', 'roll_no': '2',
              'gr_no': 'G2', 'fee_category': 'शैक्षणिक फी',
              'fee_paid': '1,250', 'fee_remaining': '750',
              'hostel': 'सरदार वसतीगृह'},
@@ -118,6 +133,8 @@ class StudentFeeReportTest(unittest.TestCase):
         response = self.client.get('/school-reports/student-fee')
         self.assertEqual(response.status_code, 200)
         self.assertIn('विद्यार्थी फी तपशील'.encode(), response.data)
+        self.assertIn(b'English Name Two', response.data)
+        self.assertNotIn('मराठी नाव दोन'.encode(), response.data)
         self.assertIn('₹ 4,000.00</div>'.encode(), response.data)
         self.assertIn('₹ 2,850.00</div>'.encode(), response.data)
         self.assertIn('₹ 1,150.00</div>'.encode(), response.data)
