@@ -35,6 +35,18 @@ def build_student_fee_payload(assignments, receipts, payments, is_rte, rte_net_a
     }
     category_data_complete = True
     assigned_amounts = []
+    items = {}
+
+    def regular_item(fee_type):
+        key = str(getattr(fee_type, "id", "") or getattr(fee_type, "name", "") or "").strip()
+        if not key:
+            return None
+        if key not in items:
+            items[key] = {
+                "key": key, "name": str(getattr(fee_type, "name", "") or key),
+                "total": Decimal("0.00"), "paid": Decimal("0.00"),
+            }
+        return items[key]
 
     for assignment in assignments:
         amount = _money(rte_net_amount(assignment.assigned_amount, is_rte))
@@ -44,6 +56,10 @@ def build_student_fee_payload(assignments, receipts, payments, is_rte, rte_net_a
             category_data_complete = False
         else:
             categories[bucket]["total"] += amount
+            if bucket == "regular":
+                item = regular_item(assignment.fee_type)
+                if item is not None:
+                    item["total"] += amount
 
     receipt_rows = list(receipts or [])
     total_assigned = sum(assigned_amounts, Decimal("0.00")).quantize(Decimal("0.01"))
@@ -60,6 +76,10 @@ def build_student_fee_payload(assignments, receipts, payments, is_rte, rte_net_a
             category_data_complete = False
         else:
             categories[bucket]["paid"] += amount
+            if bucket == "regular":
+                item = regular_item(payment.fee_type)
+                if item is not None:
+                    item["paid"] += amount
 
     breakdown = None
     if category_data_complete:
@@ -91,10 +111,25 @@ def build_student_fee_payload(assignments, receipts, payments, is_rte, rte_net_a
         if number and number not in receipt_numbers:
             receipt_numbers.append(number)
 
+    fee_items = None
+    if breakdown is not None and (
+        sum((item["total"] for item in items.values()), Decimal("0.00")) == categories["regular"]["total"]
+        and sum((item["paid"] for item in items.values()), Decimal("0.00")) == categories["regular"]["paid"]
+    ):
+        fee_items = [
+            {
+                "key": item["key"], "name": item["name"],
+                "total": f'{item["total"]:.2f}',
+                "paid": f'{item["paid"]:.2f}',
+                "remaining": f'{max(Decimal("0.00"), item["total"] - item["paid"]):.2f}',
+            }
+            for item in items.values()
+        ]
     return {
         "fee_total": f"{total_assigned:.2f}",
         "fee_paid": f"{total_paid:.2f}",
         "fee_remaining": f"{total_remaining:.2f}",
         "fee_breakdown": breakdown,
+        "fee_items": fee_items,
         "receipt_numbers": receipt_numbers,
     }

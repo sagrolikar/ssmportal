@@ -8,7 +8,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
     body { background:#eef4fb; font-family:'Noto Sans Devanagari',sans-serif; color:#23334b; }
-    .page { max-width:1200px; margin:28px auto; padding:0 16px; }
+    .page { max-width:1800px; margin:28px auto; padding:0 16px; }
     .panel { background:#fff; border-radius:14px; box-shadow:0 5px 20px #23334b12; padding:22px; margin-bottom:18px; }
     .summary { border-left:5px solid #168f68; }
     .summary.pending { border-left-color:#f29a22; }
@@ -19,8 +19,11 @@
     .fully-paid-fee { background:#d1e7dd!important; color:#0f5132!important; font-weight:700; }
     .hostel-row td.fully-paid-fee { background:#d1e7dd!important; color:#0f5132!important; }
     .print-school-header { display:none; }
+    .receipt-list { overflow-wrap:anywhere; }
+    .fee-item-heading { min-width:80px; max-width:120px; white-space:normal!important; }
+    .fee-detail { display:block; font-size:.7em; white-space:normal; color:#168f68; font-weight:600; }
     @media print {
-      @page { size:A4 portrait; margin:9mm; }
+      @page { size:A4 landscape; margin:7mm; }
       body { background:#fff; color:#111; font-size:8pt; }
       .page { width:100%; max-width:none; margin:0; padding:0; }
       .screen-header, .summary-wrap, .no-print, .screen-footer { display:none!important; }
@@ -32,15 +35,17 @@
       .print-school-header p { font-size:8pt; margin:0; }
       .panel { border:0; border-radius:0; box-shadow:none; padding:0; margin:0; }
       .table-responsive { overflow:visible!important; }
-       .table { width:100%; table-layout:fixed; font-size:6.6pt; margin:0; }
-      .table th, .table td { padding:1.15mm 1mm!important; line-height:1.15; vertical-align:middle; }
+       .table { width:100%; min-width:0!important; table-layout:fixed; font-size:5.5pt; margin:0; }
+      .table th, .table td { padding:.7mm .45mm!important; line-height:1.12; vertical-align:middle; }
+      .table thead th { white-space:normal; overflow-wrap:anywhere; }
+      .fee-item-heading { min-width:0; max-width:none; }
       .table thead { display:table-header-group; }
       .table tr { break-inside:avoid; page-break-inside:avoid; }
        .hostel-row td { background:#f3b7bd!important; print-color-adjust:exact; -webkit-print-color-adjust:exact; }
        .fully-paid-fee,
        .hostel-row td.fully-paid-fee { background:#b8dfc9!important; color:#0f5132!important; print-color-adjust:exact; -webkit-print-color-adjust:exact; }
       .fee-col { text-align:right; white-space:nowrap; }
-       .receipt-list { font-size:5.5pt; overflow-wrap:anywhere; }
+       .receipt-list { font-size:5pt; overflow-wrap:anywhere; }
     }
   </style>
 </head>
@@ -81,6 +86,7 @@
         स्वतंत्र रक्कम दिसण्यासाठी FeeDesk sync अद्ययावत करून पुन्हा Sync करणे आवश्यक आहे.
       </div>
       {% endif %}
+      <p class="small text-muted no-print">फीच्या प्रकारांत लागू रक्कम दाखवली आहे. पूर्ण भरलेली फी हिरवी; अंशतः भरलेल्या फीखाली भरलेली रक्कम दिली आहे.</p>
       {% for page_students in students|batch(30) %}
         {% set page_number = loop.index0 %}
         <section class="print-page">
@@ -88,21 +94,25 @@
             <h1>{{ school_name }}</h1>
             <h2>विद्यार्थी फी अहवाल</h2>
             <p>वर्ग: {{ student_class }} · तुकडी: {{ student_class.rsplit(' ', 1)[-1] }} · शैक्षणिक वर्ष: {{ report_year }} · वर्गशिक्षक: {{ teacher_name or '—' }}</p>
+            <p>फी प्रकार: लागू रक्कम · हिरवा cell: पूर्ण भरलेली फी</p>
             {% if unknown_breakdown_count %}<p>“—” : FeeDesk मधून फीची स्वतंत्र विभागणी उपलब्ध नाही; एकूण फी शेजारी दिली आहे.</p>{% endif %}
           </header>
           <div class="table-responsive">
-            <table class="table table-bordered table-hover align-middle mb-0 feeTable">
+            <table class="table table-bordered table-hover align-middle mb-0 feeTable" style="min-width:{{ 1050 + fee_columns|length * 85 }}px">
               <thead><tr>
-                <th style="width:4%">अ.क्र.</th>
-                <th style="width:17%">विद्यार्थ्याचे नाव</th>
-                <th style="width:9%">प्रवेश क्रमांक</th>
-                <th style="width:10%">वसतिगृह</th>
-                <th class="fee-col" style="width:9%">नियमित फी (₹)</th>
-                <th class="fee-col" style="width:9%">कौशल्य फी (₹)</th>
-                <th class="fee-col" style="width:9%">एकूण फी (₹)</th>
-                <th class="fee-col" style="width:9%">भरलेली फी (₹)</th>
-                <th class="fee-col" style="width:9%">बाकी फी (₹)</th>
-                <th style="width:15%">पावती क्रमांक</th>
+                <th style="width:3%">अ.क्र.</th>
+                <th style="width:11%">विद्यार्थ्याचे नाव</th>
+                <th style="width:6%">प्रवेश क्रमांक</th>
+                <th style="width:7%">वसतिगृह</th>
+                {% for column in fee_columns %}
+                <th class="fee-item-heading">{{ column.name }} (₹)</th>
+                {% endfor %}
+                <th class="fee-col">नियमित फी (₹)</th>
+                <th class="fee-col">कौशल्य फी (₹)</th>
+                <th class="fee-col">एकूण फी (₹)</th>
+                <th class="fee-col">भरलेली फी (₹)</th>
+                <th class="fee-col">बाकी फी (₹)</th>
+                <th style="width:12%">पावती क्रमांक</th>
               </tr></thead>
               <tbody>
               {% for s in page_students %}
@@ -111,8 +121,14 @@
                   <td>{{ s.name or '—' }}</td>
                   <td>{{ s.gr_no or '—' }}</td>
                   <td>{{ s.hostel or '—' }}</td>
-                  <td class="fee-col {% if s.regular_total is not none and s.regular_total > 0 and s.regular_remaining <= 0 %}fully-paid-fee{% endif %}">{{ '{:,.2f}'.format(s.regular_total) if s.regular_total is not none else '—' }}</td>
-                  <td class="fee-col {% if s.skill_total is not none and s.skill_total > 0 and s.skill_remaining <= 0 %}fully-paid-fee{% endif %}">{{ '{:,.2f}'.format(s.skill_total) if s.skill_total is not none else '—' }}</td>
+                  {% for column in fee_columns %}
+                    {% set item = s.fee_items.get(column.key) %}
+                    <td class="fee-col {% if item and item.total > 0 and item.remaining <= 0 %}fully-paid-fee{% endif %}"{% if item %} title="भरलेली: {{ '{:,.2f}'.format(item.paid) }} · बाकी: {{ '{:,.2f}'.format(item.remaining) }}"{% endif %}>
+                      {% if item %}{{ '{:,.2f}'.format(item.total) }}{% if item.paid > 0 and item.remaining > 0 %}<small class="fee-detail">भरलेली {{ '{:,.2f}'.format(item.paid) }}</small>{% endif %}{% elif s.fee_items_available %}0.00{% else %}—{% endif %}
+                    </td>
+                  {% endfor %}
+                  <td class="fee-col {% if s.regular_total is not none and s.regular_total > 0 and s.regular_remaining <= 0 %}fully-paid-fee{% endif %}">{{ '{:,.2f}'.format(s.regular_total) if s.regular_total is not none else '—' }}{% if s.regular_paid and s.regular_remaining > 0 %}<small class="fee-detail">भरलेली {{ '{:,.2f}'.format(s.regular_paid) }}</small>{% endif %}</td>
+                  <td class="fee-col {% if s.skill_total is not none and s.skill_total > 0 and s.skill_remaining <= 0 %}fully-paid-fee{% endif %}">{{ '{:,.2f}'.format(s.skill_total) if s.skill_total is not none else '—' }}{% if s.skill_paid and s.skill_remaining > 0 %}<small class="fee-detail">भरलेली {{ '{:,.2f}'.format(s.skill_paid) }}</small>{% endif %}</td>
                   <td class="fee-col {% if s.is_fully_paid %}fully-paid-fee{% endif %}">{{ '{:,.2f}'.format(s.total_fee) }}</td>
                   <td class="fee-col {% if s.is_fully_paid %}fully-paid-fee{% endif %}">{{ '{:,.2f}'.format(s.paid) }}</td>
                   <td class="fee-col {% if s.is_fully_paid %}fully-paid-fee{% endif %}">{{ '{:,.2f}'.format(s.remaining) }}</td>

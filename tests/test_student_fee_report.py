@@ -89,7 +89,9 @@ class StudentFeeReportTest(unittest.TestCase):
              'fee_breakdown': {
                  'regular': {'total': '200', 'paid': '100', 'remaining': '100'},
                   'skill': {'total': '800', 'paid': '500', 'remaining': '300'},
-              }, 'receipt_numbers': ['NIY0001', 'PKG0001']},
+              }, 'receipt_numbers': ['NIY0001', 'PKG0001'],
+              'fee_items': [{'key': '11', 'name': 'ग्रंथालय शुल्क',
+                             'total': '200', 'paid': '100', 'remaining': '100'}]},
             {'source': 'feedesk', 'english_name': 'Paid Student', 'roll_no': '3',
              'gr_no': 'G3', 'fee_category': 'नियमित फी',
              'fee_paid': '1,000', 'fee_remaining': '0'},
@@ -155,7 +157,7 @@ class StudentFeeReportTest(unittest.TestCase):
         self.assertIn('कौशल्य फी'.encode(), response.data)
         self.assertIn(b'NIY0001, PKG0001', response.data)
         self.assertIn('वर्ग: 5th A'.encode(), response.data)
-        self.assertGreaterEqual(response.data.count(b'>2,000.00</td>'), 2)
+        self.assertGreaterEqual(response.data.count(b'>2,000.00'), 2)
         self.assertNotIn('रोल नं.'.encode(), response.data)
         self.assertNotIn(b'Do Not Include', response.data)
         self.assertNotIn(b'Other class', response.data)
@@ -164,7 +166,7 @@ class StudentFeeReportTest(unittest.TestCase):
             department='SCSHS', academic_year='2026-27').first().student_json_data
         self.assertEqual(before, after)
 
-    def test_print_batches_students_into_thirty_per_portrait_page(self):
+    def test_print_batches_students_into_thirty_per_landscape_page(self):
         self.login()
         many = [
             {'source': 'feedesk', 'marathi_name': f'Student {i}', 'fee_paid': '10',
@@ -179,7 +181,34 @@ class StudentFeeReportTest(unittest.TestCase):
         response = self.client.get('/school-reports/student-fee')
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.data.count(b'class="print-page"'), 2)
-        self.assertIn(b'@page { size:A4 portrait;', response.data)
+        self.assertIn(b'@page { size:A4 landscape;', response.data)
+
+    def test_fee_components_have_independent_paid_colors_and_all_receipts(self):
+        self.login()
+        row = self.StudentData.query.filter_by(
+            teacher_username='teacher-a', class_name='5th A',
+            department='SCSHS', academic_year='2026-27').first()
+        row.student_json_data = json.dumps([{
+            'source': 'feedesk', 'english_name': 'Component Test',
+            'fee_total': '3000', 'fee_paid': '1500', 'fee_remaining': '1500',
+            'fee_breakdown': {
+                'regular': {'total': '1000', 'paid': '1000', 'remaining': '0'},
+                'skill': {'total': '2000', 'paid': '500', 'remaining': '1500'},
+            },
+            'fee_items': [
+                {'key': '1', 'name': 'शिक्षण शुल्क', 'total': '1000',
+                 'paid': '1000', 'remaining': '0'},
+            ],
+            'receipt_numbers': ['NIY0001', 'NIY0002', 'PKG0001'],
+        }])
+        self.db.session.commit()
+        html = self.client.get('/school-reports/student-fee').data.decode()
+        self.assertIn('शिक्षण शुल्क (₹)', html)
+        self.assertIn('NIY0001, NIY0002, PKG0001', html)
+        self.assertRegex(html, r'<td class="fee-col fully-paid-fee"[^>]*>\s*1,000.00')
+        self.assertIn('<td class="fee-col ">2,000.00<small', html)
+        self.assertNotIn('<td class="fee-col fully-paid-fee">2,000.00', html)
+        self.assertIn('भरलेली 500.00', html)
 
     def test_legacy_package_is_combined_not_a_zero_regular_fee(self):
         self.login()
@@ -198,7 +227,7 @@ class StudentFeeReportTest(unittest.TestCase):
         self.assertIn(b'>3,400.00</td>', response.data)
         self.assertIn(b'>2,800.00</td>', response.data)
         self.assertIn(b'>600.00</td>', response.data)
-        self.assertEqual(response.data.count('>—</td>'.encode()), 2)
+        self.assertEqual(response.data.count('<td class="fee-col ">—</td>'.encode()), 2)
         self.assertNotIn(b'>0.00</td>', response.data)
 
     def test_invalid_source_shows_error_instead_of_partial_totals(self):

@@ -5675,6 +5675,10 @@ def school_reports_student_fee():
     return render_template(
         'report_student_fee.html',
         students=students,
+        fee_columns=list({
+            key: {'key': key, 'name': item['name']}
+            for student in students for key, item in student['fee_items'].items()
+        }.values()),
         fee_report_error=fee_report_error,
         unknown_breakdown_count=sum(not s['breakdown_available'] for s in students),
         student_class=teacher_class,
@@ -22400,6 +22404,12 @@ def feedesk_sync():
         return jsonify({'success': False, 'message': 'students यादी आवश्यक आहे'}), 400
 
     year = cur_report_year()
+    incoming_year = str(data.get('academic_year') or '').strip()
+    if incoming_year and incoming_year != year:
+        # The sync request has no teacher's year-selection session. Do not
+        # silently file another year's FeeDesk records under the default year.
+        return jsonify({'success': False, 'message':
+                        f'FeeDesk चे वर्ष {incoming_year} आणि पोर्टलचे सिंक वर्ष {year} जुळत नाही. नोंदी बदललेल्या नाहीत.'}), 400
     teachers = TeacherLogin.query.filter_by(department=dept, is_active=True).all()
 
     student_buckets = {}   # (teacher_username, class_name) -> [normalized student dict]
@@ -22516,7 +22526,7 @@ def feedesk_sync():
         raw_receipt_numbers = s.get('receipt_numbers')
         if isinstance(raw_receipt_numbers, list):
             receipt_numbers = [str(number).strip() for number in raw_receipt_numbers
-                               if str(number).strip()]
+                               if number is not None and str(number).strip()]
         elif raw_receipt_numbers:
             receipt_numbers = [str(raw_receipt_numbers).strip()]
         else:

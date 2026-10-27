@@ -29,6 +29,7 @@ def normalized_fee_metadata(student):
     metadata = {
         'fee_total': str(total) if raw_total not in (None, '') else None,
         'fee_breakdown': None,
+        'fee_items': None,
     }
     breakdown = student.get('fee_breakdown')
     if not isinstance(breakdown, dict):
@@ -57,6 +58,32 @@ def normalized_fee_metadata(student):
         category: {key: str(value) for key, value in row.items()}
         for category, row in normalized.items()
     }
+    raw_items = student.get('fee_items')
+    if isinstance(raw_items, list):
+        items = []
+        keys = set()
+        try:
+            for item in raw_items:
+                if not isinstance(item, dict):
+                    return metadata
+                key = str(item.get('key') or '').strip()
+                name = str(item.get('name') or '').strip()
+                if not key or not name or key in keys or any(
+                        item.get(field) in (None, '') for field in ('total', 'paid', 'remaining')):
+                    return metadata
+                values = {field: _amount(item[field]) for field in ('total', 'paid', 'remaining')}
+                if abs(values['remaining'] - max(
+                        Decimal('0'), values['total'] - values['paid'])) > Decimal('0.01'):
+                    return metadata
+                keys.add(key)
+                items.append({'key': key, 'name': name,
+                              **{field: str(value) for field, value in values.items()}})
+        except ValueError:
+            return metadata
+        if all(abs(sum((_amount(item[field]) for item in items), Decimal('0'))
+                   - normalized['regular'][field]) <= Decimal('0.01')
+               for field in ('total', 'paid', 'remaining')):
+            metadata['fee_items'] = items
     return metadata
 
 
@@ -69,21 +96,26 @@ def student_fee_summary(student):
     breakdown = metadata['fee_breakdown']
     regular_total = skill_total = None
     regular_remaining = skill_remaining = None
+    regular_paid = skill_paid = None
     if breakdown:
         regular_total = float(_amount(breakdown['regular']['total']))
         regular_remaining = float(_amount(breakdown['regular']['remaining']))
+        regular_paid = float(_amount(breakdown['regular']['paid']))
         skill_total = float(_amount(breakdown['skill']['total']))
         skill_remaining = float(_amount(breakdown['skill']['remaining']))
-    else:
+        skill_paid = float(_amount(breakdown['skill']['paid']))
+    elif student.get('fee_breakdown') is None and metadata['fee_total'] is None:
         # The legacy sender chooses regular only when NO skill package exists.
         category = str(student.get('fee_category') or '').casefold()
         if (any(label in category for label in ('नियमित', 'regular', 'शैक्षणिक'))
                 and not any(label in category for label in ('पॅकेज', 'package'))):
             regular_total, regular_remaining = total, remaining
             skill_total, skill_remaining = 0.0, 0.0
+            regular_paid, skill_paid = paid, 0.0
     raw_receipts = student.get('receipt_numbers')
     if isinstance(raw_receipts, (list, tuple)):
-        receipt_numbers = [str(value).strip() for value in raw_receipts if str(value).strip()]
+        receipt_numbers = [str(value).strip() for value in raw_receipts
+                           if value is not None and str(value).strip()]
     elif raw_receipts:
         receipt_numbers = [str(raw_receipts).strip()]
     else:
@@ -91,13 +123,22 @@ def student_fee_summary(student):
     return {
         'regular_total': regular_total,
         'regular_remaining': regular_remaining,
+        'regular_paid': regular_paid,
         'skill_total': skill_total,
         'skill_remaining': skill_remaining,
+        'skill_paid': skill_paid,
         'total_fee': total,
         'total': total,
         'paid': paid,
         'remaining': remaining,
         'receipt_numbers': receipt_numbers,
+        'fee_items': {
+            item['key']: {
+                'name': item['name'],
+                **{field: float(_amount(item[field])) for field in ('total', 'paid', 'remaining')},
+            } for item in (metadata['fee_items'] or [])
+        },
+        'fee_items_available': metadata['fee_items'] is not None,
         'is_fully_paid': total > 0 and remaining <= 0,
         'breakdown_available': regular_total is not None and skill_total is not None,
     }

@@ -7,11 +7,13 @@ from fee_report_payload import build_student_fee_payload
 
 
 def assignment(category, amount):
-    return Row(assigned_amount=amount, fee_type=Row(category=category))
+    return Row(assigned_amount=amount, fee_type=Row(
+        id=1 if category == "नियमित फी" else 2, name=category, category=category))
 
 
 def payment(category, amount):
-    return Row(amount=amount, fee_type=Row(category=category))
+    return Row(amount=amount, fee_type=Row(
+        id=1 if category == "नियमित फी" else 2, name=category, category=category))
 
 
 def receipt(number, amount):
@@ -39,6 +41,10 @@ class FeeReportPayloadTest(unittest.TestCase):
                 "skill": {"total": "2000.00", "paid": "1700.00", "remaining": "300.00"},
             },
             "receipt_numbers": ["NIY0001", "PKG0001"],
+            "fee_items": [
+                {"key": "1", "name": "नियमित फी", "total": "1000.00",
+                 "paid": "800.00", "remaining": "200.00"},
+            ],
         })
 
     def test_unmatched_category_or_mismatched_receipt_total_keeps_source_totals(self):

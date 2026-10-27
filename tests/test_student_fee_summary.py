@@ -60,7 +60,35 @@ class StudentFeeSummaryTest(unittest.TestCase):
 
     def test_legacy_sync_explicitly_invalidates_older_metadata(self):
         metadata = normalized_fee_metadata({'fee_paid': '500', 'fee_remaining': '0'})
-        self.assertEqual(metadata, {'fee_total': None, 'fee_breakdown': None})
+        self.assertEqual(metadata, {'fee_total': None, 'fee_breakdown': None, 'fee_items': None})
+
+    def test_inconsistent_component_details_do_not_override_category_or_source_totals(self):
+        source = {
+            'fee_total': '3000', 'fee_paid': '1500', 'fee_remaining': '1500',
+            'fee_breakdown': {
+                'regular': {'total': '1000', 'paid': '1000', 'remaining': '0'},
+                'skill': {'total': '2000', 'paid': '500', 'remaining': '1500'},
+            },
+            'fee_items': [
+                {'key': '1', 'name': 'Incorrect detail', 'total': '900',
+                 'paid': '900', 'remaining': '0'},
+            ],
+        }
+        summary = student_fee_summary(source)
+        self.assertTrue(summary['breakdown_available'])
+        self.assertFalse(summary['fee_items_available'])
+        self.assertEqual(summary['regular_total'], 1000)
+        self.assertEqual(summary['total_fee'], 3000)
+
+    def test_old_package_alias_is_accepted_but_new_metadata_uses_skill(self):
+        metadata = normalized_fee_metadata({
+            'fee_total': '200', 'fee_paid': '100', 'fee_remaining': '100',
+            'fee_breakdown': {
+                'regular': {'total': '100', 'paid': '100', 'remaining': '0'},
+                'package': {'total': '100', 'paid': '0', 'remaining': '100'},
+            },
+        })
+        self.assertEqual(metadata['fee_breakdown']['skill']['total'], '100')
 
     def test_explicit_assigned_total_can_represent_overpayment(self):
         summary = student_fee_summary({
