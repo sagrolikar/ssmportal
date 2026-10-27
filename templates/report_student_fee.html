@@ -56,18 +56,30 @@
     </div>
   </header>
 
+  {% if not fee_report_error %}
   <section class="row g-3 mb-3 summary-wrap">
     <div class="col-md-4"><div class="panel summary total h-100 mb-0"><div class="text-muted">एकूण फी (भरलेली + बाकी)</div><div class="amount">₹ {{ '{:,.2f}'.format(total_fee) }}</div></div></div>
     <div class="col-md-4"><div class="panel summary h-100 mb-0"><div class="text-muted">भरलेली फी</div><div class="amount">₹ {{ '{:,.2f}'.format(total_paid) }}</div></div></div>
     <div class="col-md-4"><div class="panel summary pending h-100 mb-0"><div class="text-muted">बाकी फी</div><div class="amount">₹ {{ '{:,.2f}'.format(total_remaining) }}</div></div></div>
   </section>
+  {% endif %}
 
   <section class="panel">
-    {% if students %}
+    {% if fee_report_error %}
+      <div class="alert alert-danger mb-0">FeeDesk फीची माहिती पडताळता आली नाही. अपूर्ण किंवा अंदाजे आकडे दाखवलेले नाहीत. नोंदी बदललेल्या नाहीत.</div>
+    {% elif students %}
       <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3 no-print">
         <h2 class="h5 mb-0">वर्गातील विद्यार्थी <span class="badge text-bg-primary">{{ students|length }}</span></h2>
         <input class="form-control" id="feeSearch" style="max-width:340px" type="search" placeholder="नाव, प्रवेश क्रमांक किंवा वसतिगृह शोधा">
       </div>
+      {% if unknown_breakdown_count %}
+      <div class="alert alert-warning small no-print">
+        {{ unknown_breakdown_count }} विद्यार्थ्यांसाठी FeeDesk मधून नियमित आणि पॅकेजची एकत्रित फी आली आहे;
+        स्वतंत्र विभागणी आलेली नाही. त्यामुळे त्या दोन कॉलममध्ये “—” आहे—याचा अर्थ शून्य फी नाही.
+        एकूण, भरलेली आणि बाकी फी मूळ sync प्रमाणे दाखवली आहे.
+        स्वतंत्र रक्कम दिसण्यासाठी FeeDesk sync अद्ययावत करून पुन्हा Sync करणे आवश्यक आहे.
+      </div>
+      {% endif %}
       {% for page_students in students|batch(30) %}
         {% set page_number = loop.index0 %}
         <section class="print-page">
@@ -75,6 +87,7 @@
             <h1>{{ school_name }}</h1>
             <h2>विद्यार्थी फी अहवाल</h2>
             <p>वर्ग: {{ student_class }} · तुकडी: {{ student_class.rsplit(' ', 1)[-1] }} · शैक्षणिक वर्ष: {{ report_year }} · वर्गशिक्षक: {{ teacher_name or '—' }}</p>
+            {% if unknown_breakdown_count %}<p>“—” : FeeDesk मधून फीची स्वतंत्र विभागणी उपलब्ध नाही; एकूण फी शेजारी दिली आहे.</p>{% endif %}
           </header>
           <div class="table-responsive">
             <table class="table table-bordered table-hover align-middle mb-0 feeTable">
@@ -96,8 +109,8 @@
                   <td>{{ s.name or '—' }}</td>
                   <td>{{ s.gr_no or '—' }}</td>
                   <td>{{ s.hostel or '—' }}</td>
-                  <td class="fee-col">{{ '{:,.2f}'.format(s.regular_total) }}</td>
-                  <td class="fee-col">{{ '{:,.2f}'.format(s.package_total) }}</td>
+                  <td class="fee-col">{{ '{:,.2f}'.format(s.regular_total) if s.regular_total is not none else '—' }}</td>
+                  <td class="fee-col">{{ '{:,.2f}'.format(s.package_total) if s.package_total is not none else '—' }}</td>
                   <td class="fee-col">{{ '{:,.2f}'.format(s.total_fee) }}</td>
                   <td class="fee-col">{{ '{:,.2f}'.format(s.paid) }}</td>
                   <td class="fee-col {% if s.is_fully_paid %}fully-paid-fee{% endif %}">{{ '{:,.2f}'.format(s.remaining) }}</td>

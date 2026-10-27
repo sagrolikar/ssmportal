@@ -5619,6 +5619,7 @@ def school_reports_student_fee():
         return redirect('/teacher-login')
 
     students = []
+    fee_report_error = False
     try:
         # FeeDesk sync writes one year-scoped roster per assigned login/class.
         # Read only that exact row; no roster resolution, fallback, or writes.
@@ -5642,30 +5643,7 @@ def school_reports_student_fee():
         teacher_name = (
             (class_profile.teacher_name or '').strip() if class_profile else ''
         ) or (session.get('teacher_name') or '')
-        class_standard, class_division = _report_class_parts(teacher_class)
-
-        def _class_number(value):
-            match = re.search(r'\d+', str(value or ''))
-            return match.group(0) if match else str(value or '').strip().casefold()
-
-        def _fee_number(value):
-            try:
-                return float(re.sub(r'[^0-9.-]', '', str(value or '').replace(',', '')))
-            except (ValueError, TypeError):
-                return 0.0
-
-        def _fee_name_key(value):
-            return re.sub(r'\s+', ' ', str(value or '').strip().casefold())
-
-        # skill_students is the live FeeDesk package snapshot and has no
-        # academic_year column. Never mix it into a historical-year report.
-        package_rows = []
-        if cur_report_year() == DEFAULT_REPORT_YEAR:
-            package_rows = [
-                p for p in SkillStudent.query.filter_by(department=dept).all()
-                if _class_number(p.student_class) == _class_number(class_standard)
-                and (p.division or '').strip().casefold() == class_division.strip().casefold()
-            ]
+        from student_fee_summary import student_fee_summary
         if record and record.student_json_data:
             raw_students = json.loads(record.student_json_data)
             if isinstance(raw_students, list):
@@ -5673,51 +5651,10 @@ def school_reports_student_fee():
                     if not isinstance(item, dict) or item.get('source') != 'feedesk':
                         continue
 
-                    name = (item.get('marathi_name') or item.get('english_name') or '').strip()
-                    paid = _fee_number(item.get('fee_paid'))
-                    remaining = _fee_number(item.get('fee_remaining'))
-                    fee_category = str(item.get('fee_category') or '')
-                    fee_type_name = str(item.get('fee_type_name') or '')
-                    is_package = any(
-                        marker in (fee_category + ' ' + fee_type_name).casefold()
-                        for marker in ('पॅकेज', 'package', 'कौशल्य', 'skill')
-                    ) or bool(item.get('is_package'))
-                    regular_paid = 0.0 if is_package else paid
-                    regular_remaining = 0.0 if is_package else remaining
-                    package_paid = paid if is_package else 0.0
-                    package_remaining = remaining if is_package else 0.0
-                    aadhar = re.sub(r'\D', '', str(item.get('aadhar') or ''))
-                    mobile = str(item.get('mobile') or '').strip()
-                    name_key = _fee_name_key(name)
-
-                    # Package totals live in SkillStudent separately from regular fees.
-                    # Match only within this class; never combine ambiguous names.
-                    matched_packages = []
-                    if aadhar and len(aadhar) == 12:
-                        matched_packages = [
-                            p for p in package_rows
-                            if re.sub(r'\D', '', str(p.aadhaar or '')) == aadhar
-                        ]
-                    if not matched_packages and name_key:
-                        name_matches = [p for p in package_rows
-                                        if _fee_name_key(p.name) == name_key]
-                        if mobile:
-                            matched_packages = [p for p in name_matches
-                                                if str(p.mobile or '').strip() == mobile]
-                        elif len(name_matches) == 1:
-                            matched_packages = name_matches
-                    if matched_packages:
-                        package_paid = sum(_fee_number(p.fee_paid) for p in matched_packages)
-                        package_remaining = sum(
-                            _fee_number(p.fee_remaining) for p in matched_packages)
-
+                    fee_summary = student_fee_summary(item)
                     hostel_name = _normalize_hostel_name(str(item.get('hostel') or '').strip())
                     if hostel_name not in CANONICAL_HOSTELS:
                         hostel_name = ''
-                    total = (regular_paid + regular_remaining
-                             + package_paid + package_remaining)
-                    total_paid = regular_paid + package_paid
-                    total_remaining = regular_remaining + package_remaining
                     students.append({
                         # Match the exact display-name policy used by the
                         # Student Management roster; do not translate or
@@ -5725,27 +5662,21 @@ def school_reports_student_fee():
                         'name': _report_disp_name(item, len(students) + 1, dept),
                         'gr_no': (item.get('gr_no') or '').strip(),
                         'hostel': hostel_name,
-                        'regular_paid': regular_paid,
-                        'regular_remaining': regular_remaining,
-                        'regular_total': regular_paid + regular_remaining,
-                        'package_paid': package_paid,
-                        'package_remaining': package_remaining,
-                        'package_total': package_paid + package_remaining,
-                        'total_fee': total,
-                        'paid': total_paid,
-                        'remaining': total_remaining,
-                        'total': total,
-                        'is_fully_paid': total > 0 and total_remaining <= 0,
+                        **fee_summary,
                     })
         students.sort(key=lambda row: (
             bool(row['hostel']), row['hostel'].casefold(), row['name'].casefold()))
     except Exception as e:
         app.logger.exception("Student FeeDesk report read failed: %s", e)
+        students = []
+        fee_report_error = True
         flash('FeeDesk फी माहिती वाचताना त्रुटी आली. नोंदी बदललेल्या नाहीत.', 'danger')
 
     return render_template(
         'report_student_fee.html',
         students=students,
+        fee_report_error=fee_report_error,
+        unknown_breakdown_count=sum(not s['breakdown_available'] for s in students),
         student_class=teacher_class,
         report_year=cur_report_year(),
         school_name=school_name if 'school_name' in locals() else 'संस्कृती संवर्धन मंडळ',
@@ -22439,6 +22370,7 @@ def feedesk_sync():
     """Receive fee-registered students from a school's FeeDesk and route them into
     that school's शिक्षण विभाग (student_data for विद्यार्थी tab + skill_students for कौशल्य tab)."""
     import json as _json
+    from student_fee_summary import normalized_fee_metadata
     data = request.get_json(silent=True) or {}
     dept = (data.get('department') or '').strip().upper()
     if dept not in FEEDESK_SYNC_DEPTS:
@@ -22621,6 +22553,9 @@ def feedesk_sync():
             'fee_type_name': fee_type_name,
             'source': 'feedesk',
         }
+        # Preserve category-wise amounts only when they reconcile with this
+        # student's source totals. Old senders must clear any stale split.
+        student_dict.update(normalized_fee_metadata(s))
 
         # शाखा (stream) standard मधून ('11th HSC_VOCATIONAL') किंवा division मधून
         # (standard='11th', division='HSC_VOCATIONAL') — दोन्ही रचना FeeDesk पाठवू शकते.

@@ -27,6 +27,9 @@ description: How the offline FeeDesk pushes fee-registered students into the SSM
 - The "Kaushlya" dashboard buttons link to `/school-reports/kaushlya` → route `school_reports_kaushlya` renders `report_kaushlya.html` (read-only table: name/class/division/skill/fees/mobile + per-class & per-skill breakdowns).
 
 ## Class fee report
+- Legacy FeeDesk's "package" category means the student has any package assignment; its paid/remaining values combine ALL regular and package assignments. The skill table repeats that combined snapshot, not a separate package balance. A category label alone cannot establish the split.
+  **Why:** live reports falsely showed regular fees as zero because a combined amount was treated as package-only.
+  **How to apply:** require a reconciled category breakdown from the sender for mixed-category students; never infer regular fees from rates or add the skill snapshot to roster totals. Show unavailable splits explicitly while retaining source combined totals.
 - Class teachers' fee views must read only the exact active FeeDesk-synced roster for their current username, class, department, and selected academic year. Do not mutate student or fee rows from the report.
   **Why:** the user requires reports to show FeeDesk values without changing any saved student/fee data.
   **How to apply:** compute displayed total as FeeDesk paid + remaining unless FeeDesk provides a canonical total; preserve/display both `fee_category` and `fee_type_name` from sync.

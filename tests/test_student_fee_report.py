@@ -85,7 +85,11 @@ class StudentFeeReportTest(unittest.TestCase):
              'hostel': 'सरदार वसतीगृह'},
             {'source': 'feedesk', 'english_name': 'Student One', 'roll_no': '1',
              'gr_no': 'G1', 'fee_type_name': 'पॅकेज फी',
-             'fee_paid': '500', 'fee_remaining': '0'},
+             'fee_paid': '600', 'fee_remaining': '400', 'fee_total': '1000',
+             'fee_breakdown': {
+                 'regular': {'total': '200', 'paid': '100', 'remaining': '100'},
+                 'package': {'total': '800', 'paid': '500', 'remaining': '300'},
+             }},
             {'source': 'feedesk', 'english_name': 'Paid Student', 'roll_no': '3',
              'gr_no': 'G3', 'fee_category': 'नियमित फी',
              'fee_paid': '1,000', 'fee_remaining': '0'},
@@ -100,7 +104,7 @@ class StudentFeeReportTest(unittest.TestCase):
             profile_key='SCSHS_5th A', school_name='Test School', teacher_name='Test Teacher'))
         db.session.add(SkillStudent(
             department='SCSHS', name='Student One', student_class='5th', division='A',
-            fee_paid='600', fee_remaining='400'))
+            fee_paid='999999', fee_remaining='999999'))
         # Similar records in another class, school, year, and teacher must not leak in.
         for username, cls, dept, year, name in [
                 ('teacher-b', '5th B', 'SCSHS', '2026-27', 'Other class'),
@@ -175,6 +179,41 @@ class StudentFeeReportTest(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.data.count(b'class="print-page"'), 2)
         self.assertIn(b'@page { size:A4 portrait;', response.data)
+
+    def test_legacy_package_is_combined_not_a_zero_regular_fee(self):
+        self.login()
+        row = self.StudentData.query.filter_by(
+            teacher_username='teacher-a', class_name='5th A',
+            department='SCSHS', academic_year='2026-27').first()
+        row.student_json_data = json.dumps([{
+            'source': 'feedesk', 'english_name': 'Legacy Student',
+            'fee_category': 'पॅकेज फी', 'fee_paid': '2800', 'fee_remaining': '600',
+        }])
+        self.db.session.commit()
+        response = self.client.get('/school-reports/student-fee')
+        self.assertEqual(response.status_code, 200)
+        self.assertIn('स्वतंत्र विभागणी आलेली नाही'.encode(), response.data)
+        self.assertIn('₹ 3,400.00</div>'.encode(), response.data)
+        self.assertIn(b'>3,400.00</td>', response.data)
+        self.assertIn(b'>2,800.00</td>', response.data)
+        self.assertIn(b'>600.00</td>', response.data)
+        self.assertEqual(response.data.count('<td class="fee-col">—</td>'.encode()), 2)
+        self.assertNotIn(b'>0.00</td>', response.data)
+
+    def test_invalid_source_shows_error_instead_of_partial_totals(self):
+        self.login()
+        row = self.StudentData.query.filter_by(
+            teacher_username='teacher-a', class_name='5th A',
+            department='SCSHS', academic_year='2026-27').first()
+        row.student_json_data = json.dumps(self.rows + [{
+            'source': 'feedesk', 'english_name': 'Invalid Source',
+            'fee_paid': 'not an amount',
+        }])
+        self.db.session.commit()
+        response = self.client.get('/school-reports/student-fee')
+        self.assertIn('अपूर्ण किंवा अंदाजे आकडे दाखवलेले नाहीत'.encode(), response.data)
+        self.assertNotIn(b'class="amount"', response.data)
+        self.assertNotIn(b'English Name Two', response.data)
 
     def test_no_login_redirects_to_teacher_login(self):
         response = self.client.get('/school-reports/student-fee')
