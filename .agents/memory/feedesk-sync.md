@@ -86,6 +86,9 @@ description: How the offline FeeDesk pushes fee-registered students into the SSM
 - सैनिकी grouping on teacher students page: only hostel values containing 'सैनिकी' group at bottom (user explicitly wants ONLY सैनिकी, not other hostels); student page dict builder must carry the 'hostel' key or grouping silently never fires.
 
 ## Marks identity versus roster identity
+- **Code-update download caution:** Windows screenshots showed downloaded FeeDesk update archives as 0 KB even though the workspace archives passed integrity checks. Do not claim Windows extraction is fixed just because a repackaged ZIP validates locally.
+- **Why:** repeated archive-format changes did not resolve the empty download; transfer and extraction are separate checks.
+- **How to apply:** confirm the downloaded file has a nonzero expected size before troubleshooting ZIP compatibility. Keep update source private; never expose it via a public app route.
 - FeeDesk-era marks can contain a different numeric identity from the current roster `roll_no`, and old/new identities may coexist for one student.
 - **Why:** matching reports only by numeric roll produced duplicate/stale rows and split the सैनिकी group even though विद्यार्थी व्यवस्थापन and marks entry looked correct. Real FeeDesk rosters can also assign the same stored roll to two current students, causing dictionary overwrite.
 - **How to apply:** report aggregation must anchor to each current roster row, not a roll-keyed set. Prefer exact roll only when unique; disambiguate duplicate rolls by unique order-insensitive full name. Choose the most complete marks identity (freshness breaks ties), exclude unresolved marks-only rows, and keep every duplicate-roll roster row visible even when only one has marks.
