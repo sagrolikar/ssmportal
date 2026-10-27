@@ -51,7 +51,8 @@ class StudentFeeReportTest(unittest.TestCase):
             _normalize_hostel_name=lambda value: (
                 'सरदार वसतीगृह' if 'सरदार' in value else value),
             CANONICAL_HOSTELS=('सरदार वसतीगृह',),
-            cur_report_year=lambda: '2026-27', json=json, re=__import__('re'),
+            cur_report_year=lambda: '2026-27', DEFAULT_REPORT_YEAR='2026-27',
+            json=json, re=__import__('re'),
         )
         source = ast.parse(Path('organization_app.py').read_text())
         route = next(n for n in source.body if isinstance(n, ast.FunctionDef)
@@ -127,7 +128,9 @@ class StudentFeeReportTest(unittest.TestCase):
         self.assertIn('सरदार वसतीगृह'.encode(), response.data)
         self.assertIn(b'class="hostel-row"', response.data)
         self.assertIn(b'class="paid-row"', response.data)
-        self.assertIn('शैक्षणिक फी'.encode(), response.data)
+        self.assertIn('नियमित फी'.encode(), response.data)
+        self.assertIn('पॅकेज / कौशल्य फी'.encode(), response.data)
+        self.assertIn('वर्ग: 5th A'.encode(), response.data)
         self.assertNotIn('रोल नं.'.encode(), response.data)
         self.assertNotIn(b'Do Not Include', response.data)
         self.assertNotIn(b'Other class', response.data)

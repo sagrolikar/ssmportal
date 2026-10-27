@@ -5657,11 +5657,15 @@ def school_reports_student_fee():
         def _fee_name_key(value):
             return re.sub(r'\s+', ' ', str(value or '').strip().casefold())
 
-        package_rows = [
-            p for p in SkillStudent.query.filter_by(department=dept).all()
-            if _class_number(p.student_class) == _class_number(class_standard)
-            and (p.division or '').strip().casefold() == class_division.strip().casefold()
-        ]
+        # skill_students is the live FeeDesk package snapshot and has no
+        # academic_year column. Never mix it into a historical-year report.
+        package_rows = []
+        if cur_report_year() == DEFAULT_REPORT_YEAR:
+            package_rows = [
+                p for p in SkillStudent.query.filter_by(department=dept).all()
+                if _class_number(p.student_class) == _class_number(class_standard)
+                and (p.division or '').strip().casefold() == class_division.strip().casefold()
+            ]
         if record and record.student_json_data:
             raw_students = json.loads(record.student_json_data)
             if isinstance(raw_students, list):
