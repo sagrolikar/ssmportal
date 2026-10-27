@@ -5312,7 +5312,6 @@ _COMING_SOON_PAGES = {
     'student-id-card': 'विद्यार्थी ओळखपत्र',
     'ebc-holders': 'ईबीसी धारक',
     'pat-exam': 'पॅट परीक्षा',
-    'student-fee': 'विद्यार्थी फी',
     'scholarship': 'शिष्यवृत्ती',
 }
 
@@ -5593,6 +5592,81 @@ def school_reports_kaushlya():
                          skill_breakdown=skill_breakdown,
                          report_year=cur_report_year(),
                          teacher_department=dept or 'SCSHS')
+
+
+@app.route('/school-reports/student-fee')
+def school_reports_student_fee():
+    """Read-only FeeDesk fee details for only the logged-in teacher's class."""
+    if not session.get('teacher_logged_in'):
+        flash('कृपया आधी शिक्षक Login करा', 'warning')
+        return redirect('/teacher-login')
+    if not _session_teacher_assignment_authorized():
+        flash('तुमचा वर्ग बदलला आहे. कृपया पुन्हा शिक्षक Login करा.', 'warning')
+        return redirect('/school-reports/logout')
+
+    teacher_dept = session.get('teacher_department')
+    current_dept = session.get('logged_in_department') or session.get('user_department')
+    if teacher_dept and current_dept and teacher_dept != current_dept:
+        flash('शिक्षक Login आणि विभाग जुळत नाहीत.', 'danger')
+        session.clear()
+        return redirect('/login')
+
+    dept = teacher_dept or current_dept
+    teacher_class = (session.get('teacher_class') or '').strip()
+    teacher_username = (session.get('teacher_username') or '').strip()
+    if not dept or not teacher_class or not teacher_username:
+        flash('वर्ग किंवा विभागाची माहिती मिळाली नाही. पुन्हा Login करा.', 'warning')
+        return redirect('/teacher-login')
+
+    students = []
+    try:
+        # FeeDesk sync writes one year-scoped roster per assigned login/class.
+        # Read only that exact row; no roster resolution, fallback, or writes.
+        record = StudentData.query.filter_by(
+            teacher_username=teacher_username,
+            class_name=teacher_class,
+            department=dept,
+            academic_year=cur_report_year(),
+            is_active=True,
+        ).first()
+        if record and record.student_json_data:
+            raw_students = json.loads(record.student_json_data)
+            if isinstance(raw_students, list):
+                for item in raw_students:
+                    if not isinstance(item, dict) or item.get('source') != 'feedesk':
+                        continue
+
+                    def money(value):
+                        try:
+                            return float(re.sub(r'[^0-9.-]', '', str(value or '').replace(',', '')))
+                        except (ValueError, TypeError):
+                            return 0.0
+
+                    paid = money(item.get('fee_paid'))
+                    remaining = money(item.get('fee_remaining'))
+                    students.append({
+                        'name': (item.get('marathi_name') or item.get('english_name') or '').strip(),
+                        'roll_no': (item.get('roll_no') or '').strip(),
+                        'gr_no': (item.get('gr_no') or '').strip(),
+                        'fee_type': (item.get('fee_type_name') or item.get('fee_category') or '').strip(),
+                        'paid': paid,
+                        'remaining': remaining,
+                        'total': paid + remaining,
+                    })
+        students.sort(key=lambda row: (row['name'].casefold(), row['roll_no']))
+    except Exception as e:
+        app.logger.exception("Student FeeDesk report read failed: %s", e)
+        flash('FeeDesk फी माहिती वाचताना त्रुटी आली. नोंदी बदललेल्या नाहीत.', 'danger')
+
+    return render_template(
+        'report_student_fee.html',
+        students=students,
+        student_class=teacher_class,
+        report_year=cur_report_year(),
+        total_paid=sum(s['paid'] for s in students),
+        total_remaining=sum(s['remaining'] for s in students),
+        total_fee=sum(s['total'] for s in students),
+    )
 
 
 @app.route('/school-reports/hostel-students')
@@ -22457,6 +22531,7 @@ def feedesk_sync():
             'fee_paid': fee_paid,
             'fee_remaining': fee_remaining,
             'fee_category': fee_category,
+            'fee_type_name': fee_type_name,
             'source': 'feedesk',
         }
 

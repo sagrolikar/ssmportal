@@ -26,6 +26,11 @@ description: How the offline FeeDesk pushes fee-registered students into the SSM
 - The कौशल्य count card on the School Report dashboard is **department-wide** (`SkillStudent.count()` by dept), NOT class-scoped — on a single-class teacher dashboard it shows the whole school's package total, which looks inflated next to one class's student count. This is correct, not a dup bug.
 - The "Kaushlya" dashboard buttons link to `/school-reports/kaushlya` → route `school_reports_kaushlya` renders `report_kaushlya.html` (read-only table: name/class/division/skill/fees/mobile + per-class & per-skill breakdowns).
 
+## Class fee report
+- Class teachers' fee views must read only the exact active FeeDesk-synced roster for their current username, class, department, and selected academic year. Do not mutate student or fee rows from the report.
+  **Why:** the user requires reports to show FeeDesk values without changing any saved student/fee data.
+  **How to apply:** compute displayed total as FeeDesk paid + remaining unless FeeDesk provides a canonical total; preserve/display both `fee_category` and `fee_type_name` from sync.
+
 ## ROUTE GOTCHA: coming-soon placeholders shadow real routes
 - `_COMING_SOON_PAGES` (dict near the school_reports dashboard) dynamically `add_url_rule`s a placeholder `coming_soon.html` for each key BEFORE many real routes are defined. **Why it bites:** if you add a real `/school-reports/<key>` route while that key is still in the dict, the placeholder is served instead and your route never runs (no error, just the "coming soon" page).
 - **How to apply:** when building out any school-reports sub-page, REMOVE its key from `_COMING_SOON_PAGES` first, then add the real route.

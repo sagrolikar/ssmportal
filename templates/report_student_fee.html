@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="mr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>विद्यार्थी फी — {{ student_class }}</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body { background:#eef4fb; font-family:'Noto Sans Devanagari',sans-serif; color:#23334b; }
+    .page { max-width:1200px; margin:28px auto; padding:0 16px; }
+    .panel { background:white; border-radius:14px; box-shadow:0 5px 20px #23334b12; padding:22px; margin-bottom:18px; }
+    .summary { border-left:5px solid #168f68; }
+    .summary.pending { border-left-color:#f29a22; }
+    .summary.total { border-left-color:#2467d1; }
+    .amount { font-size:1.45rem; font-weight:700; }
+    .table thead th { white-space:nowrap; background:#eaf1fb; }
+    @media print {
+      body { background:#fff; }
+      .page { max-width:none; margin:0; padding:0; }
+      .panel { box-shadow:none; border:1px solid #bbb; border-radius:0; break-inside:avoid; }
+      .no-print { display:none!important; }
+      .table { font-size:10pt; }
+      @page { size:A4 landscape; margin:12mm; }
+    }
+  </style>
+</head>
+<body>
+<main class="page">
+  <header class="panel d-flex flex-wrap align-items-center justify-content-between gap-3">
+    <div>
+      <h1 class="h4 mb-1">विद्यार्थी फी तपशील</h1>
+      <div class="text-muted">{{ student_class }} · शैक्षणिक वर्ष {{ report_year }} · FeeDesk मधून आलेली माहिती</div>
+    </div>
+    <div class="no-print d-flex gap-2">
+      <a class="btn btn-outline-secondary" href="/school-reports"><i class="fas fa-arrow-left"></i> डॅशबोर्ड</a>
+      <button class="btn btn-primary" onclick="window.print()">प्रिंट</button>
+    </div>
+  </header>
+
+  <section class="row g-3 mb-3">
+    <div class="col-md-4"><div class="panel summary total h-100 mb-0"><div class="text-muted">एकूण फी (भरलेली + बाकी)</div><div class="amount">₹ {{ '{:,.2f}'.format(total_fee) }}</div></div></div>
+    <div class="col-md-4"><div class="panel summary h-100 mb-0"><div class="text-muted">भरलेली फी</div><div class="amount">₹ {{ '{:,.2f}'.format(total_paid) }}</div></div></div>
+    <div class="col-md-4"><div class="panel summary pending h-100 mb-0"><div class="text-muted">बाकी फी</div><div class="amount">₹ {{ '{:,.2f}'.format(total_remaining) }}</div></div></div>
+  </section>
+
+  <section class="panel">
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+      <h2 class="h5 mb-0">वर्गातील विद्यार्थी <span class="badge text-bg-primary">{{ students|length }}</span></h2>
+      <input class="form-control no-print" id="feeSearch" style="max-width:340px" type="search" placeholder="नाव, रोल नंबर किंवा फी प्रकार शोधा">
+    </div>
+    {% if students %}
+    <div class="table-responsive">
+      <table class="table table-bordered table-hover align-middle mb-0" id="feeTable">
+        <thead><tr><th>अ.क्र.</th><th>विद्यार्थ्याचे नाव</th><th>रोल नं.</th><th>प्रवेश क्रमांक</th><th>फीचा प्रकार</th><th class="text-end">एकूण फी (₹)</th><th class="text-end">भरलेली फी (₹)</th><th class="text-end">बाकी फी (₹)</th></tr></thead>
+        <tbody>
+        {% for s in students %}
+          <tr>
+            <td>{{ loop.index }}</td><td>{{ s.name or '—' }}</td><td>{{ s.roll_no or '—' }}</td><td>{{ s.gr_no or '—' }}</td>
+            <td>{{ s.fee_type or '—' }}</td>
+            <td class="text-end">{{ '{:,.2f}'.format(s.total) }}</td>
+            <td class="text-end">{{ '{:,.2f}'.format(s.paid) }}</td>
+            <td class="text-end">{{ '{:,.2f}'.format(s.remaining) }}</td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="alert alert-info mb-0">
+      या वर्गासाठी {{ report_year }} मध्ये FeeDesk मधून विद्यार्थी फीची नोंद अजून आलेली नाही.
+      FeeDesk मध्ये Sync केल्यानंतर पान पुन्हा उघडा.
+    </div>
+    {% endif %}
+  </section>
+  <footer class="text-muted small text-end">ही माहिती फक्त पाहण्यासाठी आहे. या पानावरून FeeDesk किंवा विद्यार्थी नोंदी बदलल्या जात नाहीत.</footer>
+</main>
+<script>
+  document.getElementById('feeSearch')?.addEventListener('input', function () {
+    const q = this.value.trim().toLocaleLowerCase();
+    document.querySelectorAll('#feeTable tbody tr').forEach(row => {
+      row.hidden = !row.textContent.toLocaleLowerCase().includes(q);
+    });
+  });
+</script>
+</body>
+</html>
