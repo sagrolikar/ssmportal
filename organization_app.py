@@ -22513,6 +22513,14 @@ def feedesk_sync():
         fee_type_name = (s.get('fee_type_name') or '').strip()
         fee_paid = str(s.get('fee_paid') or '').strip()
         fee_remaining = str(s.get('fee_remaining') or '').strip()
+        raw_receipt_numbers = s.get('receipt_numbers')
+        if isinstance(raw_receipt_numbers, list):
+            receipt_numbers = [str(number).strip() for number in raw_receipt_numbers
+                               if str(number).strip()]
+        elif raw_receipt_numbers:
+            receipt_numbers = [str(raw_receipt_numbers).strip()]
+        else:
+            receipt_numbers = []
         is_package = ('पॅकेज' in fee_category) or ('package' in fee_category.lower()) or bool(s.get('is_package'))
 
         student_dict = {
@@ -22551,6 +22559,7 @@ def feedesk_sync():
             'fee_remaining': fee_remaining,
             'fee_category': fee_category,
             'fee_type_name': fee_type_name,
+            'receipt_numbers': receipt_numbers,
             'source': 'feedesk',
         }
         # Preserve category-wise amounts only when they reconcile with this

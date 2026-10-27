@@ -88,8 +88,8 @@ class StudentFeeReportTest(unittest.TestCase):
              'fee_paid': '600', 'fee_remaining': '400', 'fee_total': '1000',
              'fee_breakdown': {
                  'regular': {'total': '200', 'paid': '100', 'remaining': '100'},
-                 'package': {'total': '800', 'paid': '500', 'remaining': '300'},
-             }},
+                  'skill': {'total': '800', 'paid': '500', 'remaining': '300'},
+              }, 'receipt_numbers': ['NIY0001', 'PKG0001']},
             {'source': 'feedesk', 'english_name': 'Paid Student', 'roll_no': '3',
              'gr_no': 'G3', 'fee_category': 'नियमित फी',
              'fee_paid': '1,000', 'fee_remaining': '0'},
@@ -152,7 +152,8 @@ class StudentFeeReportTest(unittest.TestCase):
         self.assertNotIn(b'class="paid-row"', response.data)
         self.assertIn('एकूण फी (₹)'.encode(), response.data)
         self.assertIn('नियमित फी'.encode(), response.data)
-        self.assertIn('पॅकेज / कौशल्य फी'.encode(), response.data)
+        self.assertIn('कौशल्य फी'.encode(), response.data)
+        self.assertIn(b'NIY0001, PKG0001', response.data)
         self.assertIn('वर्ग: 5th A'.encode(), response.data)
         self.assertGreaterEqual(response.data.count(b'>2,000.00</td>'), 2)
         self.assertNotIn('रोल नं.'.encode(), response.data)
@@ -197,7 +198,7 @@ class StudentFeeReportTest(unittest.TestCase):
         self.assertIn(b'>3,400.00</td>', response.data)
         self.assertIn(b'>2,800.00</td>', response.data)
         self.assertIn(b'>600.00</td>', response.data)
-        self.assertEqual(response.data.count('<td class="fee-col">—</td>'.encode()), 2)
+        self.assertEqual(response.data.count('>—</td>'.encode()), 2)
         self.assertNotIn(b'>0.00</td>', response.data)
 
     def test_invalid_source_shows_error_instead_of_partial_totals(self):

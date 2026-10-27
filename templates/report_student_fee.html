@@ -32,7 +32,7 @@
       .print-school-header p { font-size:8pt; margin:0; }
       .panel { border:0; border-radius:0; box-shadow:none; padding:0; margin:0; }
       .table-responsive { overflow:visible!important; }
-      .table { width:100%; table-layout:fixed; font-size:7.2pt; margin:0; }
+       .table { width:100%; table-layout:fixed; font-size:6.6pt; margin:0; }
       .table th, .table td { padding:1.15mm 1mm!important; line-height:1.15; vertical-align:middle; }
       .table thead { display:table-header-group; }
       .table tr { break-inside:avoid; page-break-inside:avoid; }
@@ -40,6 +40,7 @@
        .fully-paid-fee,
        .hostel-row td.fully-paid-fee { background:#b8dfc9!important; color:#0f5132!important; print-color-adjust:exact; -webkit-print-color-adjust:exact; }
       .fee-col { text-align:right; white-space:nowrap; }
+       .receipt-list { font-size:5.5pt; overflow-wrap:anywhere; }
     }
   </style>
 </head>
@@ -92,15 +93,16 @@
           <div class="table-responsive">
             <table class="table table-bordered table-hover align-middle mb-0 feeTable">
               <thead><tr>
-                <th style="width:5%">अ.क्र.</th>
-                <th style="width:21%">विद्यार्थ्याचे नाव</th>
-                <th style="width:10%">प्रवेश क्रमांक</th>
-                <th style="width:11%">वसतिगृह</th>
-                <th class="fee-col" style="width:10%">नियमित फी (₹)</th>
-                <th class="fee-col" style="width:12%">पॅकेज / कौशल्य फी (₹)</th>
-                <th class="fee-col" style="width:10%">एकूण फी (₹)</th>
-                <th class="fee-col" style="width:10%">भरलेली फी (₹)</th>
-                <th class="fee-col" style="width:11%">बाकी फी (₹)</th>
+                <th style="width:4%">अ.क्र.</th>
+                <th style="width:17%">विद्यार्थ्याचे नाव</th>
+                <th style="width:9%">प्रवेश क्रमांक</th>
+                <th style="width:10%">वसतिगृह</th>
+                <th class="fee-col" style="width:9%">नियमित फी (₹)</th>
+                <th class="fee-col" style="width:9%">कौशल्य फी (₹)</th>
+                <th class="fee-col" style="width:9%">एकूण फी (₹)</th>
+                <th class="fee-col" style="width:9%">भरलेली फी (₹)</th>
+                <th class="fee-col" style="width:9%">बाकी फी (₹)</th>
+                <th style="width:15%">पावती क्रमांक</th>
               </tr></thead>
               <tbody>
               {% for s in page_students %}
@@ -109,11 +111,12 @@
                   <td>{{ s.name or '—' }}</td>
                   <td>{{ s.gr_no or '—' }}</td>
                   <td>{{ s.hostel or '—' }}</td>
-                  <td class="fee-col">{{ '{:,.2f}'.format(s.regular_total) if s.regular_total is not none else '—' }}</td>
-                  <td class="fee-col">{{ '{:,.2f}'.format(s.package_total) if s.package_total is not none else '—' }}</td>
-                  <td class="fee-col">{{ '{:,.2f}'.format(s.total_fee) }}</td>
-                  <td class="fee-col">{{ '{:,.2f}'.format(s.paid) }}</td>
+                  <td class="fee-col {% if s.regular_total is not none and s.regular_total > 0 and s.regular_remaining <= 0 %}fully-paid-fee{% endif %}">{{ '{:,.2f}'.format(s.regular_total) if s.regular_total is not none else '—' }}</td>
+                  <td class="fee-col {% if s.skill_total is not none and s.skill_total > 0 and s.skill_remaining <= 0 %}fully-paid-fee{% endif %}">{{ '{:,.2f}'.format(s.skill_total) if s.skill_total is not none else '—' }}</td>
+                  <td class="fee-col {% if s.is_fully_paid %}fully-paid-fee{% endif %}">{{ '{:,.2f}'.format(s.total_fee) }}</td>
+                  <td class="fee-col {% if s.is_fully_paid %}fully-paid-fee{% endif %}">{{ '{:,.2f}'.format(s.paid) }}</td>
                   <td class="fee-col {% if s.is_fully_paid %}fully-paid-fee{% endif %}">{{ '{:,.2f}'.format(s.remaining) }}</td>
+                  <td class="receipt-list">{{ s.receipt_numbers|join(', ') if s.receipt_numbers else '—' }}</td>
                 </tr>
               {% endfor %}
               </tbody>

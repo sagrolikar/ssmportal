@@ -13,17 +13,19 @@ class StudentFeeSummaryTest(unittest.TestCase):
             'fee_category': 'पॅकेज फी',
             'fee_breakdown': {
                 'regular': {'total': '1000', 'paid': '700', 'remaining': '300'},
-                'package': {'total': '2000', 'paid': '1800', 'remaining': '200'},
+                'skill': {'total': '2000', 'paid': '1800', 'remaining': '200'},
             },
+            'receipt_numbers': ['NIY0001', 'PKG0001'],
         }
         before = copy.deepcopy(source)
         summary = student_fee_summary(source)
         self.assertEqual(summary['regular_total'], 1000)
-        self.assertEqual(summary['package_total'], 2000)
+        self.assertEqual(summary['skill_total'], 2000)
         self.assertEqual(summary['total_fee'], 3000)
         self.assertEqual(summary['paid'], 2500)
         self.assertEqual(summary['remaining'], 500)
         self.assertTrue(summary['breakdown_available'])
+        self.assertEqual(summary['receipt_numbers'], ['NIY0001', 'PKG0001'])
         self.assertEqual(source, before)
 
     def test_legacy_package_amounts_are_combined_and_categories_unknown(self):
@@ -31,7 +33,7 @@ class StudentFeeSummaryTest(unittest.TestCase):
             'fee_category': 'पॅकेज फी', 'fee_paid': '2800', 'fee_remaining': '600',
         })
         self.assertIsNone(summary['regular_total'])
-        self.assertIsNone(summary['package_total'])
+        self.assertIsNone(summary['skill_total'])
         self.assertEqual(summary['total_fee'], 3400)
         self.assertFalse(summary['breakdown_available'])
 
@@ -40,7 +42,7 @@ class StudentFeeSummaryTest(unittest.TestCase):
             'fee_category': 'नियमित फी', 'fee_paid': '2000', 'fee_remaining': '0',
         })
         self.assertEqual(summary['regular_total'], 2000)
-        self.assertEqual(summary['package_total'], 0)
+        self.assertEqual(summary['skill_total'], 0)
         self.assertTrue(summary['is_fully_paid'])
 
     def test_inconsistent_breakdown_is_not_presented_as_truth(self):
@@ -48,7 +50,7 @@ class StudentFeeSummaryTest(unittest.TestCase):
             'fee_category': 'पॅकेज फी', 'fee_paid': '900', 'fee_remaining': '100',
             'fee_breakdown': {
                 'regular': {'total': '500', 'paid': '400', 'remaining': '100'},
-                'package': {'total': '600', 'paid': '600', 'remaining': '0'},
+                'skill': {'total': '600', 'paid': '600', 'remaining': '0'},
             },
         }
         summary = student_fee_summary(source)
@@ -65,7 +67,7 @@ class StudentFeeSummaryTest(unittest.TestCase):
             'fee_total': '1000', 'fee_paid': '1100', 'fee_remaining': '0',
             'fee_breakdown': {
                 'regular': {'total': '1000', 'paid': '1100', 'remaining': '0'},
-                'package': {'total': '0', 'paid': '0', 'remaining': '0'},
+                'skill': {'total': '0', 'paid': '0', 'remaining': '0'},
             },
         })
         self.assertTrue(summary['breakdown_available'])

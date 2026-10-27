@@ -35,8 +35,11 @@ def normalized_fee_metadata(student):
         return metadata
     normalized = {}
     try:
-        for category in ('regular', 'package'):
+        for category in ('regular', 'skill'):
             row = breakdown.get(category)
+            # Accept payloads produced by the earlier portal-compatible schema.
+            if category == 'skill' and row is None:
+                row = breakdown.get('package')
             if not isinstance(row, dict) or any(
                     row.get(key) in (None, '') for key in ('total', 'paid', 'remaining')):
                 return metadata
@@ -64,23 +67,37 @@ def student_fee_summary(student):
     remaining = float(_amount(student.get('fee_remaining')))
     total = float(_amount(metadata['fee_total'])) if metadata['fee_total'] is not None else paid + remaining
     breakdown = metadata['fee_breakdown']
-    regular_total = package_total = None
+    regular_total = skill_total = None
+    regular_remaining = skill_remaining = None
     if breakdown:
         regular_total = float(_amount(breakdown['regular']['total']))
-        package_total = float(_amount(breakdown['package']['total']))
+        regular_remaining = float(_amount(breakdown['regular']['remaining']))
+        skill_total = float(_amount(breakdown['skill']['total']))
+        skill_remaining = float(_amount(breakdown['skill']['remaining']))
     else:
-        # The legacy sender chooses regular only when NO package is assigned.
+        # The legacy sender chooses regular only when NO skill package exists.
         category = str(student.get('fee_category') or '').casefold()
         if (any(label in category for label in ('नियमित', 'regular', 'शैक्षणिक'))
                 and not any(label in category for label in ('पॅकेज', 'package'))):
-            regular_total, package_total = total, 0.0
+            regular_total, regular_remaining = total, remaining
+            skill_total, skill_remaining = 0.0, 0.0
+    raw_receipts = student.get('receipt_numbers')
+    if isinstance(raw_receipts, (list, tuple)):
+        receipt_numbers = [str(value).strip() for value in raw_receipts if str(value).strip()]
+    elif raw_receipts:
+        receipt_numbers = [str(raw_receipts).strip()]
+    else:
+        receipt_numbers = []
     return {
         'regular_total': regular_total,
-        'package_total': package_total,
+        'regular_remaining': regular_remaining,
+        'skill_total': skill_total,
+        'skill_remaining': skill_remaining,
         'total_fee': total,
         'total': total,
         'paid': paid,
         'remaining': remaining,
+        'receipt_numbers': receipt_numbers,
         'is_fully_paid': total > 0 and remaining <= 0,
-        'breakdown_available': regular_total is not None and package_total is not None,
+        'breakdown_available': regular_total is not None and skill_total is not None,
     }
