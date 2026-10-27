@@ -24,11 +24,33 @@ class StudentFeeReportTest(unittest.TestCase):
             is_active = db.Column(db.Boolean)
             student_json_data = db.Column(db.Text)
 
+        class ClassProfile(db.Model):
+            id = db.Column(db.Integer, primary_key=True)
+            profile_key = db.Column(db.String(120))
+            school_name = db.Column(db.String(300))
+            teacher_name = db.Column(db.String(200))
+
+        class SkillStudent(db.Model):
+            id = db.Column(db.Integer, primary_key=True)
+            department = db.Column(db.String(50))
+            name = db.Column(db.String(200))
+            aadhaar = db.Column(db.String(20))
+            student_class = db.Column(db.String(30))
+            division = db.Column(db.String(30))
+            fee_paid = db.Column(db.String(30))
+            fee_remaining = db.Column(db.String(30))
+            mobile = db.Column(db.String(15))
+
         self.StudentData = StudentData
         self.namespace = dict(
             app=self.app, session=session, flash=flash, redirect=redirect,
             render_template=render_template, request=request, jsonify=jsonify,
-            StudentData=StudentData, _session_teacher_assignment_authorized=lambda: True,
+            StudentData=StudentData, ClassProfile=ClassProfile, SkillStudent=SkillStudent,
+            _session_teacher_assignment_authorized=lambda: True,
+            _report_class_parts=lambda value: (value.split(' ', 1)[0], value.split(' ', 1)[1]),
+            _normalize_hostel_name=lambda value: (
+                'सरदार वसतीगृह' if 'सरदार' in value else value),
+            CANONICAL_HOSTELS=('सरदार वसतीगृह',),
             cur_report_year=lambda: '2026-27', json=json, re=__import__('re'),
         )
         source = ast.parse(Path('organization_app.py').read_text())
@@ -43,9 +65,14 @@ class StudentFeeReportTest(unittest.TestCase):
         self.rows = [
             {'source': 'feedesk', 'marathi_name': 'Student Two', 'roll_no': '2',
              'gr_no': 'G2', 'fee_category': 'शैक्षणिक फी',
-             'fee_paid': '1,250', 'fee_remaining': '750'},
+             'fee_paid': '1,250', 'fee_remaining': '750',
+             'hostel': 'सरदार वसतीगृह'},
             {'source': 'feedesk', 'english_name': 'Student One', 'roll_no': '1',
-             'gr_no': 'G1', 'fee_type_name': 'Hostel', 'fee_paid': '500', 'fee_remaining': '0'},
+             'gr_no': 'G1', 'fee_type_name': 'पॅकेज फी',
+             'fee_paid': '500', 'fee_remaining': '0'},
+            {'source': 'feedesk', 'english_name': 'Paid Student', 'roll_no': '3',
+             'gr_no': 'G3', 'fee_category': 'नियमित फी',
+             'fee_paid': '1,000', 'fee_remaining': '0'},
             {'source': 'manual', 'marathi_name': 'Do Not Include', 'fee_paid': '9999',
              'fee_remaining': '1'},
         ]
@@ -53,6 +80,11 @@ class StudentFeeReportTest(unittest.TestCase):
         db.session.add(StudentData(
             teacher_username='teacher-a', class_name='5th A', department='SCSHS',
             academic_year='2026-27', is_active=True, student_json_data=self.original_json))
+        db.session.add(ClassProfile(
+            profile_key='SCSHS_5th A', school_name='Test School', teacher_name='Test Teacher'))
+        db.session.add(SkillStudent(
+            department='SCSHS', name='Student One', student_class='5th', division='A',
+            fee_paid='600', fee_remaining='400'))
         # Similar records in another class, school, year, and teacher must not leak in.
         for username, cls, dept, year, name in [
                 ('teacher-b', '5th B', 'SCSHS', '2026-27', 'Other class'),
@@ -85,18 +117,41 @@ class StudentFeeReportTest(unittest.TestCase):
         response = self.client.get('/school-reports/student-fee')
         self.assertEqual(response.status_code, 200)
         self.assertIn('विद्यार्थी फी तपशील'.encode(), response.data)
-        self.assertIn('₹ 2,500.00</div>'.encode(), response.data)
-        self.assertIn('₹ 1,750.00</div>'.encode(), response.data)
-        self.assertIn('₹ 750.00</div>'.encode(), response.data)
+        self.assertIn('₹ 4,000.00</div>'.encode(), response.data)
+        self.assertIn('₹ 2,850.00</div>'.encode(), response.data)
+        self.assertIn('₹ 1,150.00</div>'.encode(), response.data)
         self.assertIn(b'>2,000.00</td>', response.data)
+        self.assertIn(b'>1,000.00</td>', response.data)
+        self.assertIn(b'Test School', response.data)
+        self.assertIn(b'Test Teacher', response.data)
+        self.assertIn('सरदार वसतीगृह'.encode(), response.data)
+        self.assertIn(b'class="hostel-row"', response.data)
+        self.assertIn(b'class="paid-row"', response.data)
         self.assertIn('शैक्षणिक फी'.encode(), response.data)
-        self.assertIn(b'Hostel', response.data)
+        self.assertNotIn('रोल नं.'.encode(), response.data)
         self.assertNotIn(b'Do Not Include', response.data)
         self.assertNotIn(b'Other class', response.data)
         after = self.StudentData.query.filter_by(
             teacher_username='teacher-a', class_name='5th A',
             department='SCSHS', academic_year='2026-27').first().student_json_data
         self.assertEqual(before, after)
+
+    def test_print_batches_students_into_thirty_per_portrait_page(self):
+        self.login()
+        many = [
+            {'source': 'feedesk', 'marathi_name': f'Student {i}', 'fee_paid': '10',
+             'fee_remaining': '0'}
+            for i in range(31)
+        ]
+        row = self.StudentData.query.filter_by(
+            teacher_username='teacher-a', class_name='5th A',
+            department='SCSHS', academic_year='2026-27').first()
+        row.student_json_data = json.dumps(many)
+        self.db.session.commit()
+        response = self.client.get('/school-reports/student-fee')
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data.count(b'class="print-page"'), 2)
+        self.assertIn(b'@page { size:A4 portrait;', response.data)
 
     def test_no_login_redirects_to_teacher_login(self):
         response = self.client.get('/school-reports/student-fee')
