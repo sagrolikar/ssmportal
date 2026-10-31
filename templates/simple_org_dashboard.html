@@ -43332,14 +43332,14 @@ Check browser console for detailed logs.`);
                 }).join('');
                 const headings = feeColumns.map(column => `<th>${_hstEsc(hostelFeeColumnLabel(column.name))} (₹)</th>`).join('');
                 const colgroup = columnWidths.map(width => `<col style="width:${width}">`).join('');
-                pages.push(`<section class="page">
-                    <header><h1>संस्कृती संवर्धन मंडळ</h1><h2>${_hstEsc(data.hostel)} — विद्यार्थी फी तपशील</h2>
+                const pageHeader = page === 1 ? `<header><h1>संस्कृती संवर्धन मंडळ</h1><h2>${_hstEsc(data.hostel)} — विद्यार्थी फी तपशील</h2>
                     <p>शैक्षणिक वर्ष: ${_hstEsc(data.year)} &nbsp; | &nbsp; विद्यार्थी: ${students.length} &nbsp; | &nbsp; पृष्ठ ${page} / ${totalPages}${data.unmatched_count ? ' &nbsp; | &nbsp; * वसतिगृह sync रक्कम; फी-प्रकार जुळलेला नाही' : ''}</p>
                     <div class="fee-summary">
                         <span>एकूण फी: ₹${money(hostelTotals.total)}</span>
                         <span>भरलेली फी: ₹${money(hostelTotals.paid)}</span>
                         <span>बाकी फी: ₹${money(hostelTotals.remaining)}</span>
-                    </div></header>
+                    </div></header>` : '';
+                pages.push(`<section class="page">${pageHeader}
                     <table><colgroup>${colgroup}</colgroup><thead><tr><th>अ.क्र.</th><th>विद्यार्थ्याचे नाव</th><th>वर्ग</th><th>तुकडी</th>${headings}<th>नियमित फी</th><th>कौशल्य फी</th><th>एकूण फी</th><th>भरलेली फी</th><th>बाकी फी</th><th>पावती क्रमांक</th></tr></thead>
                     <tbody>${pageRows || `<tr><td colspan="${10 + feeColumns.length}">या वसतिगृहात विद्यार्थी नाहीत.</td></tr>`}</tbody></table>
                 </section>`);
