@@ -7,7 +7,7 @@ from datetime import datetime
 from pathlib import Path
 from types import SimpleNamespace
 
-from flask import Flask, jsonify, request
+from flask import Flask, jsonify, make_response, render_template, request
 from flask_sqlalchemy import SQLAlchemy
 
 from hostel_fee_details import build_hostel_fee_details
@@ -16,7 +16,9 @@ from student_fee_summary import student_fee_summary
 
 class SanthaHostelFeeRouteTests(unittest.TestCase):
     def setUp(self):
-        self.app = Flask(__name__)
+        self.app = Flask(
+            __name__, template_folder=str(Path("templates").resolve()))
+        self.app.root_path = str(Path.cwd())
         self.app.config.update(
             SECRET_KEY="hostel-fee-test",
             SQLALCHEMY_DATABASE_URI="sqlite://",
@@ -51,6 +53,9 @@ class SanthaHostelFeeRouteTests(unittest.TestCase):
             "app": self.app,
             "request": request,
             "jsonify": jsonify,
+            "make_response": make_response,
+            "render_template": render_template,
+            "datetime": datetime,
             "HostelStudent": HostelStudent,
             "StudentData": StudentData,
             "_santha_hostel_authorized": lambda: self.authorized,
@@ -61,15 +66,23 @@ class SanthaHostelFeeRouteTests(unittest.TestCase):
             "cur_report_year": lambda: "2026-27",
             "build_hostel_fee_details": build_hostel_fee_details,
             "student_fee_summary": student_fee_summary,
+            "_hostel_money": lambda value: float(
+                str(value or "0").replace(",", "").strip() or 0),
+            "_hostel_format_currency": self.format_currency,
             "json": json,
-            "app_logger": None,
         }
         source = ast.parse(Path("organization_app.py").read_text())
-        route = next(node for node in source.body
-                     if isinstance(node, ast.FunctionDef)
-                     and node.name == "api_santha_hostel_fee_details")
-        exec(compile(ast.Module(body=[route], type_ignores=[]),
-                     "<santha-hostel-fee-route>", "exec"), self.namespace)
+        selected = [
+            node for node in source.body
+            if isinstance(node, ast.FunctionDef)
+            and node.name in {
+                "api_santha_hostel_fee_details",
+                "_santha_hostel_fee_details_payload",
+                "download_santha_hostel_no_dues_certificates",
+            }
+        ]
+        exec(compile(ast.Module(body=selected, type_ignores=[]),
+                     "<santha-hostel-fee-routes>", "exec"), self.namespace)
         self.ctx = self.app.app_context()
         self.ctx.push()
         db.create_all()
@@ -154,6 +167,20 @@ class SanthaHostelFeeRouteTests(unittest.TestCase):
         start = int(match.group(1))
         return value if 2026 <= start <= 2042 and match.group(2) == f"{(start+1)%100:02d}" else None
 
+    @staticmethod
+    def format_currency(value):
+        if value is None:
+            return "—"
+        whole, decimals = f"{float(value):.2f}".split(".")
+        if len(whole) > 3:
+            prefix, last_three = whole[:-3], whole[-3:]
+            groups = []
+            while prefix:
+                groups.insert(0, prefix[-2:])
+                prefix = prefix[:-2]
+            whole = ",".join(groups + [last_three])
+        return f"{whole}.{decimals}"
+
     def tearDown(self):
         self.db.session.remove()
         self.db.drop_all()
@@ -234,6 +261,52 @@ class SanthaHostelFeeRouteTests(unittest.TestCase):
             query_string={"hostel": "सरदार वसतीगृह", "year": "2026-27"},
         )
         self.assertEqual(denied.status_code, 403)
+
+    def test_certificate_pdf_contains_only_selected_hostel_students_and_changes_no_rows(self):
+        import sys
+        from types import ModuleType
+        from unittest.mock import patch
+
+        rendered = {}
+
+        class FakeHtml:
+            def __init__(self, string, base_url):
+                rendered["html"] = string
+                rendered["base_url"] = base_url
+
+            def write_pdf(self):
+                return b"%PDF-certificate-test"
+
+        fake_weasyprint = ModuleType("weasyprint")
+        fake_weasyprint.HTML = FakeHtml
+        before_count = self.HostelStudent.query.count()
+        before_fee_json = self.StudentData.query.filter_by(
+            department="SCSHS").first().student_json_data
+
+        with patch.dict(sys.modules, {"weasyprint": fake_weasyprint}):
+            response = self.client.get(
+                "/santha/hostel-no-dues-certificate.pdf",
+                query_string={
+                    "hostel": "सरदार वसतीगृह",
+                    "year": "2026-27",
+                },
+            )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.content_type, "application/pdf")
+        self.assertIn("attachment;", response.headers["Content-Disposition"])
+        self.assertEqual(response.data, b"%PDF-certificate-test")
+        self.assertIn("Student One", rendered["html"])
+        self.assertIn("Unmatched Hostel Student", rendered["html"])
+        self.assertNotIn("Other Hostel Student", rendered["html"])
+        self.assertEqual(rendered["html"].count('class="certificate"'), 2)
+        self.assertIn("फीची बाकी रक्कम देय आहे", rendered["html"])
+        self.assertIn("बाकी रक्कम", rendered["html"])
+        self.assertEqual(self.HostelStudent.query.count(), before_count)
+        self.assertEqual(
+            self.StudentData.query.filter_by(department="SCSHS").first().student_json_data,
+            before_fee_json,
+        )
 
 
 if __name__ == "__main__":

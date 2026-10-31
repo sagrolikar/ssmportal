@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="mr">
+<head>
+    <meta charset="utf-8">
+    <title>{{ data.hostel }} — शुल्क प्रमाणपत्र</title>
+    <style>
+        @font-face {
+            font-family: "NotoDevanagari";
+            src: url("{{ font_data_uri }}");
+        }
+        @page { size: A4 portrait; margin: 13mm 15mm; }
+        * { box-sizing: border-box; }
+        body { font-family: "NotoDevanagari", sans-serif; color: #171717; font-size: 10.5pt; }
+        .certificate { height: 268mm; display: flex; flex-direction: column; page-break-after: always; break-after: page; }
+        .certificate:last-child { page-break-after: auto; break-after: auto; }
+        .masthead { position: relative; min-height: 25mm; text-align: center; border-bottom: 1px solid #777; padding: 1mm 18mm 3mm; }
+        .masthead img { position: absolute; left: 0; top: 1mm; width: 18mm; height: 18mm; object-fit: contain; }
+        h1 { font-size: 15pt; margin: 0 0 1mm; }
+        h2 { font-size: 11pt; margin: 0 0 1mm; font-weight: 600; }
+        .address { font-size: 8.5pt; }
+        .date { text-align: right; margin: 3mm 0 5mm; }
+        .vacation-dates { text-align: right; margin: -3mm 0 4mm; }
+        .to-parent { margin-bottom: 4mm; line-height: 1.8; }
+        .student-line { font-weight: 700; }
+        .intro { line-height: 1.8; margin: 3mm 0; text-align: justify; }
+        .fee-table { border-collapse: collapse; width: 100%; margin: 3mm 0; }
+        .fee-table th, .fee-table td { border: 1px solid #555; padding: 1.6mm 2mm; }
+        .fee-table th { text-align: center; background: #f1f3f5; }
+        .fee-table td:last-child { width: 32%; text-align: right; white-space: nowrap; }
+        .fee-table .total td { font-weight: 700; }
+        .status { margin: 4mm 0; padding: 2mm 3mm; border: 1px solid #777; text-align: center; font-weight: 700; }
+        .status-paid { color: #155724; background: #e7f4ea; }
+        .status-due { color: #7a3212; background: #fff2dc; }
+        .status-unknown { color: #5b4a16; background: #fff8dc; }
+        .note { margin-top: 4mm; line-height: 1.8; text-align: justify; }
+        .signatures { flex: none; margin-top: auto; padding-top: 12mm; display: flex; justify-content: space-between; }
+        .signature { width: 38%; padding-top: 12mm; border-top: 1px solid transparent; }
+        .signature:last-child { text-align: right; }
+        .page-foot { flex: none; border-top: 1px solid #aaa; padding-top: 1.5mm; font-size: 7.5pt; color: #555; text-align: center; }
+    </style>
+</head>
+<body>
+{% for student in data.students %}
+    {% set summary = student.fee_summary or {} %}
+    {% set fee_items = summary.fee_items or {} %}
+    {% set total = summary.get('total_fee') %}
+    {% set paid = summary.get('paid') %}
+    {% set remaining = summary.get('remaining') %}
+    <article class="certificate">
+        <header class="masthead">
+            <img src="{{ logo_data_uri }}" alt="">
+            <h1>संस्कृती संवर्धन मंडळ</h1>
+            <h2>{{ student.hostel_name or data.hostel }} — शुल्क / No Dues प्रमाणपत्र</h2>
+            <div class="address">शारदानगर, सगरोळी</div>
+        </header>
+        <div class="date">दिनांक: {{ printed_on }}</div>
+        <div class="vacation-dates">सुट्टीचा कालावधी: __________ ते __________</div>
+        <div class="to-parent">
+            सन्माननीय पालक श्री./श्रीमती ______________________________________,<br>
+            <span class="student-line">विद्यार्थी: {{ student.name }}</span>
+            &nbsp; | &nbsp; वर्ग: {{ student.student_class or '—' }}
+            &nbsp; | &nbsp; तुकडी: {{ student.division or '—' }}
+            {% if student.admission_number %}&nbsp; | &nbsp; प्रवेश क्र.: {{ student.admission_number }}{% endif %}
+        </div>
+        <p class="intro">
+            वरील विद्यार्थी/विद्यार्थिनी शैक्षणिक वर्ष {{ data.year }} मध्ये
+            {{ student.hostel_name or data.hostel }} येथे निवासी आहे. सुट्टीसाठी घरी जाताना
+            FeeDesk व वसतिगृह sync मधील उपलब्ध नोंदीनुसार शुल्काचा तपशील खाली दिला आहे.
+        </p>
+        <table class="fee-table">
+            <thead><tr><th>तपशील</th><th>रक्कम (₹)</th></tr></thead>
+            <tbody>
+                {% for key, item in fee_items.items() %}
+                <tr><td>{{ item.name }}</td><td>{{ format_currency(item.total) }}</td></tr>
+                {% endfor %}
+                {% if summary.get('breakdown_available') and summary.get('skill_total') is not none and summary.get('skill_total') > 0 %}
+                <tr><td>कौशल्य / पॅकेज फी</td><td>{{ format_currency(summary.get('skill_total')) }}</td></tr>
+                {% endif %}
+                {% if not fee_items and summary.get('breakdown_available') %}
+                    {% if not summary.get('skill_total') %}
+                    <tr><td>नियमित फी</td><td>{{ format_currency(summary.get('regular_total')) }}</td></tr>
+                    {% endif %}
+                    {% if summary.get('skill_total') %}
+                    <tr><td>कौशल्य / पॅकेज फी</td><td>{{ format_currency(summary.get('skill_total')) }}</td></tr>
+                    {% endif %}
+                {% elif not fee_items and not summary.get('breakdown_available') %}
+                <tr><td>फी प्रकारनिहाय तपशील</td><td>FeeDesk मध्ये उपलब्ध नाही</td></tr>
+                {% endif %}
+                <tr class="total"><td>एकूण देय फी</td><td>{{ format_currency(total) if total is not none else '—' }}</td></tr>
+                <tr class="total"><td>भरलेली रक्कम</td><td>{{ format_currency(paid) if paid is not none else '—' }}</td></tr>
+                <tr class="total"><td>बाकी रक्कम</td><td>{{ format_currency(remaining) if remaining is not none else '—' }}</td></tr>
+            </tbody>
+        </table>
+        {% if total is not none and total > 0 and remaining is not none and remaining <= 0 %}
+        <div class="status status-paid">फी पूर्ण भरलेली — No Dues</div>
+        {% elif remaining is not none and remaining > 0 %}
+        <div class="status status-due">फीची बाकी रक्कम देय आहे — हे No Dues प्रमाणपत्र नाही</div>
+        {% else %}
+        <div class="status status-unknown">FeeDesk शुल्क नोंद तपासून प्रमाणपत्राची खात्री करावी</div>
+        {% endif %}
+        <p class="note">
+            हे प्रमाणपत्र शैक्षणिक वर्ष {{ data.year }} मधील उपलब्ध sync नोंदीवरून तयार केले आहे.
+            फी-प्रकारनिहाय माहिती उपलब्ध नसल्यास वर एकूण, भरलेली व बाकी रक्कमच दाखवली आहे.
+        </p>
+        <div class="signatures">
+            <div class="signature">पालकाची सही</div>
+            <div class="signature">वसतीगृह अधीक्षक<br>स्वाक्षरी</div>
+        </div>
+        <div class="page-foot">{{ data.hostel }} &nbsp; | &nbsp; विद्यार्थी फी प्रमाणपत्र</div>
+    </article>
+{% endfor %}
+</body>
+</html>

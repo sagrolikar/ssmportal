@@ -4935,6 +4935,12 @@
                                                     <i class="fas fa-money-bill-wave me-1"></i>Fee Details
                                                 </button>
                                             </li>
+                                            <li class="nav-item" role="presentation">
+                                                <button class="nav-link" id="santha-hostel-certificates-tab" type="button" onclick="switchSanthaHostelTab('santha-hostel-certificates', this)"
+                                                        style="font-weight: 600; color: #495057; border: 1px solid #dee2e6; border-bottom: none;">
+                                                    <i class="fas fa-file-pdf me-1"></i>No Dues Certificate
+                                                </button>
+                                            </li>
                                         </ul>
                                     </div>
                                 </div>
@@ -5035,6 +5041,9 @@
                                             #hostelFeeRoot .hst-fee-paid { background:#d1e7dd; color:#0f5132; font-weight:700; }
                                         </style>
                                         <div id="hostelFeeRoot"><div class="text-center text-muted p-5">वसतिगृहाची फी माहिती लोड होत आहे...</div></div>
+                                    </div>
+                                    <div class="tab-pane fade" id="santha-hostel-certificates" role="tabpanel" style="display: none; min-height: 300px;">
+                                        <div id="hostelCertificateRoot"><div class="text-center text-muted p-5">वसतिगृह यादी लोड होत आहे...</div></div>
                                     </div>
                                     
                                     <!-- Stock Management Tab for SANTHA Hostel - Full SCSHS Style -->
@@ -43048,6 +43057,9 @@ Check browser console for detailed logs.`);
             if (tabId === 'santha-hostel-fees') {
                 try { hostelFeeInit(); } catch(e) { console.error(e); }
             }
+            if (tabId === 'santha-hostel-certificates') {
+                try { hostelCertificateInit(); } catch(e) { console.error(e); }
+            }
             if (tabId === 'santha-hostel-hr') {
                 window.HR_DEPT_OVERRIDE = 'VASTIGRUHA';
                 var _hrAdminRoot = document.getElementById('hrRootAdmin');
@@ -43373,6 +43385,124 @@ Check browser console for detailed logs.`);
             printWindow.document.close();
             printWindow.focus();
             setTimeout(() => printWindow.print(), 350);
+        }
+
+        // ── SANTHA hostel-wise read-only fee/no-dues certificates ──
+        let _hstCertYear = _hstFeeCurrentYear;
+        let _hstCertHostel = '';
+        let _hstCertCounts = {};
+        let _hstCertBusy = false;
+
+        function hostelCertificateYearOptions() {
+            let html = '';
+            for (let start = 2026; start <= 2042; start++) {
+                const year = `${start}-${String((start + 1) % 100).padStart(2, '0')}`;
+                html += `<option value="${year}" ${year === _hstCertYear ? 'selected' : ''}>${year}</option>`;
+            }
+            return html;
+        }
+
+        function hostelCertificateInit() {
+            const root = document.getElementById('hostelCertificateRoot');
+            if (!root) return;
+            root.innerHTML = '<div class="text-center text-muted p-5"><i class="fas fa-spinner fa-spin me-2"></i>वसतिगृह यादी लोड होत आहे...</div>';
+            fetch('/api/santha/hostel-students?year=' + encodeURIComponent(_hstCertYear))
+                .then(response => response.json())
+                .then(data => {
+                    if (!data.success) throw new Error(data.error || 'वसतिगृह यादी मिळाली नाही');
+                    _hstCertCounts = {};
+                    (data.hostels || []).forEach(group => {
+                        _hstCertCounts[group.name] = (group.students || []).length;
+                    });
+                    if (!_hstCertCounts[_hstCertHostel]) _hstCertHostel = '';
+                    hostelCertificateRender();
+                })
+                .catch(error => {
+                    root.innerHTML = `<div class="alert alert-danger">${_hstEsc(error.message)}</div>`;
+                });
+        }
+
+        function hostelCertificateRender() {
+            const root = document.getElementById('hostelCertificateRoot');
+            if (!root) return;
+            const options = Object.keys(_hstCertCounts).map(name =>
+                `<option value="${_hstEsc(name)}" ${name === _hstCertHostel ? 'selected' : ''}>${_hstEsc(name)} (${_hstCertCounts[name]} विद्यार्थी)</option>`
+            ).join('');
+            const count = Number(_hstCertCounts[_hstCertHostel] || 0);
+            root.innerHTML = `
+                <div class="card shadow-sm border-0 p-3 mb-3">
+                    <h5 class="mb-3"><i class="fas fa-file-pdf text-danger me-2"></i>वसतिगृह शुल्क / No Dues प्रमाणपत्र</h5>
+                    <div class="row align-items-end g-3">
+                        <div class="col-sm-4 col-lg-3">
+                            <label class="form-label fw-bold" for="hstCertYear">शैक्षणिक वर्ष</label>
+                            <select id="hstCertYear" class="form-select" onchange="hostelCertificateYearChange(this)">
+                                ${hostelCertificateYearOptions()}
+                            </select>
+                        </div>
+                        <div class="col-sm-5 col-lg-4">
+                            <label class="form-label fw-bold" for="hstCertHostel">वसतिगृह निवडा</label>
+                            <select id="hstCertHostel" class="form-select" onchange="hostelCertificateSelect(this)">
+                                <option value="">-- वसतिगृह निवडा --</option>${options}
+                            </select>
+                        </div>
+                        <div class="col-sm-3 col-lg-3">
+                            <button id="hstCertDownload" class="btn btn-danger w-100" onclick="hostelCertificateDownload()" ${!_hstCertHostel || !count || _hstCertBusy ? 'disabled' : ''}>
+                                <i class="fas fa-download me-1"></i>${_hstCertBusy ? 'PDF तयार होत आहे...' : 'PDF डाउनलोड'}
+                            </button>
+                        </div>
+                    </div>
+                    <div class="alert alert-info small mt-3 mb-0">
+                        ${_hstCertHostel
+                            ? `${_hstEsc(_hstCertHostel)} मधील ${count} विद्यार्थ्यांसाठी प्रत्येक विद्यार्थ्याचे स्वतंत्र A4 प्रमाणपत्र एकाच PDF मध्ये मिळेल.`
+                            : 'वसतिगृह निवडल्यानंतर त्या वसतिगृहातील विद्यार्थ्यांची प्रमाणपत्रे तयार होतील.'}
+                        PDF मधील शुल्क माहिती FeeDesk आणि वसतिगृह sync मधून वाचली जाईल; कोणतीही नोंद बदलली जाणार नाही.
+                    </div>
+                </div>`;
+        }
+
+        function hostelCertificateYearChange(select) {
+            _hstCertYear = select.value;
+            _hstCertHostel = '';
+            hostelCertificateInit();
+        }
+
+        function hostelCertificateSelect(select) {
+            _hstCertHostel = select.value;
+            hostelCertificateRender();
+        }
+
+        async function hostelCertificateDownload() {
+            if (!_hstCertHostel || !_hstCertCounts[_hstCertHostel] || _hstCertBusy) return;
+            _hstCertBusy = true;
+            hostelCertificateRender();
+            try {
+                const url = '/santha/hostel-no-dues-certificate.pdf?year='
+                    + encodeURIComponent(_hstCertYear) + '&hostel='
+                    + encodeURIComponent(_hstCertHostel);
+                const response = await fetch(url);
+                const blob = await response.blob();
+                if (!response.ok || !blob.type.includes('pdf')) {
+                    let message = 'प्रमाणपत्र PDF तयार करता आले नाही.';
+                    try {
+                        const error = JSON.parse(await blob.text());
+                        message = error.error || message;
+                    } catch (_) {}
+                    throw new Error(message);
+                }
+                const downloadUrl = URL.createObjectURL(blob);
+                const link = document.createElement('a');
+                link.href = downloadUrl;
+                link.download = `Hostel-Certificate-${_hstCertYear}.pdf`;
+                document.body.appendChild(link);
+                link.click();
+                link.remove();
+                setTimeout(() => URL.revokeObjectURL(downloadUrl), 1500);
+            } catch (error) {
+                alert(error.message || 'प्रमाणपत्र डाउनलोड करता आले नाही.');
+            } finally {
+                _hstCertBusy = false;
+                hostelCertificateRender();
+            }
         }
 
         // ── SANTHA वसतीगृह — विद्यार्थी व्यवस्थापन tab ─────────────────────────

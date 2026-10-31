@@ -23743,6 +23743,23 @@ def _hostel_money(v):
         return 0.0
 
 
+def _hostel_format_currency(value):
+    if value is None or str(value).strip() == '':
+        return '—'
+    try:
+        whole, decimals = f'{float(value):.2f}'.split('.')
+    except (TypeError, ValueError, OverflowError):
+        return '—'
+    if len(whole) > 3:
+        prefix, last_three = whole[:-3], whole[-3:]
+        groups = []
+        while prefix:
+            groups.insert(0, prefix[-2:])
+            prefix = prefix[:-2]
+        whole = ','.join(groups + [last_three])
+    return f'{whole}.{decimals}'
+
+
 def _santha_hostel_groups(year=None):
     """HostelStudent rows grouped by canonical hostel, with fee totals.
     रिकामी वसतीगृहेही 0 सह परत येतात (नवीन वसतीगृह लगेच दिसावे म्हणून)."""
@@ -23809,77 +23826,135 @@ def api_santha_hostel_fee_details():
         return jsonify({'success': False, 'error': 'मान्य वसतिगृह निवडा'}), 400
 
     try:
-        from hostel_fee_details import build_hostel_fee_details
-        from student_fee_summary import student_fee_summary
-
-        residents = []
-        for row in HostelStudent.query.filter_by(academic_year=year).all():
-            if _normalize_hostel_name(row.hostel_name) != hostel:
-                continue
-            residents.append({
-                'id': row.id,
-                'department': row.department or '',
-                'name': row.name or '',
-                'student_class': row.student_class or '',
-                'division': row.division or '',
-                'admission_number': row.admission_number or '',
-                'mobile': row.mobile or '',
-                'fee_paid': row.fee_paid or '',
-                'fee_remaining': row.fee_remaining or '',
-            })
-
-        fee_rows = []
-        resident_departments = {
-            str(resident['department']).strip()
-            for resident in residents if resident['department']
-        }
-        records = (StudentData.query.filter(
-            StudentData.academic_year == year,
-            StudentData.is_active == True,
-            StudentData.department.in_(resident_departments),
-        ).all() if resident_departments else [])
-        for record in records:
-            try:
-                source_students = json.loads(record.student_json_data or '[]')
-            except (TypeError, ValueError):
-                continue
-            if isinstance(source_students, list):
-                fee_rows.append({
-                    'department': record.department or '',
-                    'students': source_students,
-                })
-
-        students = build_hostel_fee_details(
-            residents, fee_rows, student_fee_summary)
-        hostel_paid = round(sum(_hostel_money(r.get('fee_paid')) for r in residents), 2)
-        hostel_remaining = round(
-            sum(_hostel_money(r.get('fee_remaining')) for r in residents), 2)
-        fee_columns = {}
-        for student in students:
-            summary = student.get('fee_summary')
-            if not summary:
-                continue
-            for key, item in summary.get('fee_items', {}).items():
-                fee_columns.setdefault(key, {'key': key, 'name': item['name']})
-        return jsonify({
-            'success': True,
-            'year': year,
-            'hostel': hostel,
-            'students': students,
-            'fee_columns': list(fee_columns.values()),
-            'hostel_totals': {
-                'total': round(hostel_paid + hostel_remaining, 2),
-                'paid': hostel_paid,
-                'remaining': hostel_remaining,
-            },
-            'unmatched_count': sum(
-                not student['fee_details_available'] for student in students),
-        })
+        return jsonify(_santha_hostel_fee_details_payload(year, hostel))
     except Exception:
         app.logger.exception('SANTHA hostel fee details read failed')
         return jsonify({
             'success': False,
             'error': 'FeeDesk फी माहिती वाचता आली नाही; नोंदी बदललेल्या नाहीत.',
+        }), 500
+
+
+def _santha_hostel_fee_details_payload(year, hostel):
+    """Shared read-only data builder for the hostel fee screen and certificates."""
+    from hostel_fee_details import build_hostel_fee_details
+    from student_fee_summary import student_fee_summary
+
+    residents = []
+    for row in HostelStudent.query.filter_by(academic_year=year).all():
+        if _normalize_hostel_name(row.hostel_name) != hostel:
+            continue
+        residents.append({
+            'id': row.id,
+            'department': row.department or '',
+            'name': row.name or '',
+            'student_class': row.student_class or '',
+            'division': row.division or '',
+            'admission_number': row.admission_number or '',
+            'mobile': row.mobile or '',
+            'fee_paid': row.fee_paid or '',
+            'fee_remaining': row.fee_remaining or '',
+        })
+
+    fee_rows = []
+    resident_departments = {
+        str(resident['department']).strip()
+        for resident in residents if resident['department']
+    }
+    records = (StudentData.query.filter(
+        StudentData.academic_year == year,
+        StudentData.is_active == True,
+        StudentData.department.in_(resident_departments),
+    ).all() if resident_departments else [])
+    for record in records:
+        try:
+            source_students = json.loads(record.student_json_data or '[]')
+        except (TypeError, ValueError):
+            continue
+        if isinstance(source_students, list):
+            fee_rows.append({
+                'department': record.department or '',
+                'students': source_students,
+            })
+
+    students = build_hostel_fee_details(residents, fee_rows, student_fee_summary)
+    hostel_paid = round(sum(_hostel_money(r.get('fee_paid')) for r in residents), 2)
+    hostel_remaining = round(
+        sum(_hostel_money(r.get('fee_remaining')) for r in residents), 2)
+    fee_columns = {}
+    for student in students:
+        summary = student.get('fee_summary')
+        if not summary:
+            continue
+        for key, item in summary.get('fee_items', {}).items():
+            fee_columns.setdefault(key, {'key': key, 'name': item['name']})
+    return {
+        'success': True,
+        'year': year,
+        'hostel': hostel,
+        'students': students,
+        'fee_columns': list(fee_columns.values()),
+        'hostel_totals': {
+            'total': round(hostel_paid + hostel_remaining, 2),
+            'paid': hostel_paid,
+            'remaining': hostel_remaining,
+        },
+        'unmatched_count': sum(
+            not student['fee_details_available'] for student in students),
+    }
+
+
+@app.route('/santha/hostel-no-dues-certificate.pdf')
+def download_santha_hostel_no_dues_certificates():
+    """Download one read-only fee/no-dues certificate page per selected-hostel student."""
+    if not _santha_hostel_authorized():
+        return jsonify({'success': False, 'error': 'unauthorized'}), 403
+    year = _health_billing_academic_year(
+        request.args.get('year') or cur_report_year())
+    if not year:
+        return jsonify({'success': False, 'error': 'शैक्षणिक वर्ष अवैध आहे'}), 400
+    hostel = request.args.get('hostel', '').strip()
+    if hostel not in CANONICAL_HOSTELS:
+        return jsonify({'success': False, 'error': 'मान्य वसतिगृह निवडा'}), 400
+
+    try:
+        data = _santha_hostel_fee_details_payload(year, hostel)
+        if not data['students']:
+            return jsonify({
+                'success': False,
+                'error': 'निवडलेल्या वसतिगृहात या शैक्षणिक वर्षासाठी विद्यार्थी नाहीत.',
+            }), 404
+
+        import base64
+        import os
+        font_path = os.path.join(
+            app.root_path, 'static', 'fonts', 'NotoSansDevanagari-Regular.ttf')
+        logo_path = os.path.join(app.root_path, 'static', 'ssm_logo_left.jpg')
+        with open(font_path, 'rb') as font_file:
+            font_data_uri = 'data:font/ttf;base64,' + base64.b64encode(
+                font_file.read()).decode('ascii')
+        with open(logo_path, 'rb') as logo_file:
+            logo_data_uri = 'data:image/jpeg;base64,' + base64.b64encode(
+                logo_file.read()).decode('ascii')
+        html_content = render_template(
+            'santha_hostel_no_dues_certificate.html', data=data,
+            printed_on=datetime.now().strftime('%d-%m-%Y'),
+            format_currency=_hostel_format_currency,
+            font_data_uri=font_data_uri, logo_data_uri=logo_data_uri)
+        import weasyprint
+        pdf = weasyprint.HTML(
+            string=html_content, base_url=request.url_root).write_pdf()
+        response = make_response(pdf)
+        response.headers['Content-Type'] = 'application/pdf'
+        response.headers['Content-Disposition'] = (
+            f'attachment; filename="hostel-fee-certificate-{year}.pdf"')
+        response.headers['X-Content-Type-Options'] = 'nosniff'
+        return response
+    except Exception:
+        app.logger.exception('SANTHA hostel certificate PDF generation failed')
+        return jsonify({
+            'success': False,
+            'error': 'प्रमाणपत्र PDF तयार करता आले नाही; नोंदी बदललेल्या नाहीत.',
         }), 500
 
 
