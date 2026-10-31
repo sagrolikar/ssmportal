@@ -43394,6 +43394,39 @@ Check browser console for detailed logs.`);
         let _hstCertBusy = false;
         let _hstCertStage = '';
         let _hstCertMessage = '';
+        let _hstCertNoticeTimer = null;
+
+        function hostelCertificateShowNotice(message, state = 'busy') {
+            let notice = document.getElementById('hstCertProgressNotice');
+            if (!notice) {
+                notice = document.createElement('div');
+                notice.id = 'hstCertProgressNotice';
+                document.body.appendChild(notice);
+            }
+            const busy = state === 'busy';
+            const failed = state === 'error';
+            notice.style.cssText = 'position:fixed;top:16px;left:50%;transform:translateX(-50%);width:min(560px,calc(100vw - 24px));z-index:30000;background:#fff;border:2px solid '
+                + (failed ? '#dc3545' : busy ? '#b02a37' : '#198754')
+                + ';border-radius:10px;padding:14px 18px;box-shadow:0 8px 28px rgba(0,0,0,.28);';
+            notice.setAttribute('role', busy ? 'status' : 'alert');
+            notice.setAttribute('aria-live', 'polite');
+            notice.innerHTML = `
+                <div class="d-flex align-items-center gap-3">
+                    ${busy
+                        ? '<span class="spinner-border text-danger" aria-hidden="true"></span>'
+                        : `<i class="fas ${failed ? 'fa-exclamation-circle text-danger' : 'fa-check-circle text-success'} fs-4" aria-hidden="true"></i>`}
+                    <div class="flex-grow-1">
+                        <div class="fw-bold">${_hstEsc(message)}</div>
+                        ${busy
+                            ? '<small class="text-muted">विद्यार्थ्यांची संख्या जास्त असल्यास वेळ लागू शकतो. पान बंद करू नका.</small><div class="progress mt-2" style="height:6px"><div class="progress-bar progress-bar-striped progress-bar-animated bg-danger" style="width:100%"></div></div>'
+                            : ''}
+                    </div>
+                </div>`;
+            clearTimeout(_hstCertNoticeTimer);
+            if (!busy) {
+                _hstCertNoticeTimer = setTimeout(() => notice.remove(), failed ? 12000 : 10000);
+            }
+        }
 
         function hostelCertificateYearOptions() {
             let html = '';
@@ -43493,14 +43526,17 @@ Check browser console for detailed logs.`);
             _hstCertBusy = true;
             _hstCertStage = 'निवडलेल्या वसतिगृहाची प्रमाणपत्रे तयार होत आहेत...';
             _hstCertMessage = '';
+            hostelCertificateShowNotice(_hstCertStage, 'busy');
             hostelCertificateRender();
             try {
-                await new Promise(resolve => requestAnimationFrame(resolve));
+                await new Promise(resolve => requestAnimationFrame(() =>
+                    requestAnimationFrame(resolve)));
                 const url = '/santha/hostel-no-dues-certificate.pdf?year='
                     + encodeURIComponent(_hstCertYear) + '&hostel='
                     + encodeURIComponent(_hstCertHostel);
                 const response = await fetch(url);
-                _hstCertStage = 'PDF डाउनलोड होत आहे...';
+                _hstCertStage = 'PDF तयार झाला आहे; डाउनलोड सुरू होत आहे...';
+                hostelCertificateShowNotice(_hstCertStage, 'busy');
                 hostelCertificateRender();
                 const blob = await response.blob();
                 if (!response.ok || !blob.type.includes('pdf')) {
@@ -43520,13 +43556,16 @@ Check browser console for detailed logs.`);
                 link.remove();
                 setTimeout(() => URL.revokeObjectURL(downloadUrl), 1500);
                 _hstCertMessage = `${_hstCertHostel} मधील ${_hstCertCounts[_hstCertHostel]} विद्यार्थ्यांचा PDF डाउनलोड सुरू झाला.`;
+                hostelCertificateShowNotice(
+                    `${_hstCertMessage} ब्राउझरच्या Downloads मध्ये तपासा.`, 'success');
                 setTimeout(() => {
                     _hstCertMessage = '';
                     if (!_hstCertBusy) hostelCertificateRender();
                 }, 7000);
             } catch (error) {
+                const message = error.message || 'प्रमाणपत्र डाउनलोड करता आले नाही.';
                 _hstCertMessage = '';
-                alert(error.message || 'प्रमाणपत्र डाउनलोड करता आले नाही.');
+                hostelCertificateShowNotice(message, 'error');
             } finally {
                 _hstCertBusy = false;
                 _hstCertStage = '';

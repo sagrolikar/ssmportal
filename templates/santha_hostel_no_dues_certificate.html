@@ -10,6 +10,7 @@
         }
         @page { size: A4 portrait; margin: 13mm 15mm; }
         * { box-sizing: border-box; }
+        html, body { margin: 0; padding: 0; }
         body { font-family: "NotoDevanagari", sans-serif; color: #171717; font-size: 10.5pt; }
         .certificate { height: 268mm; display: flex; flex-direction: column; page-break-after: always; break-after: page; }
         .certificate:last-child { page-break-after: auto; break-after: auto; }
@@ -32,6 +33,7 @@
         .status-paid { color: #155724; background: #e7f4ea; }
         .status-due { color: #7a3212; background: #fff2dc; }
         .status-unknown { color: #5b4a16; background: #fff8dc; }
+        .reentry-instruction { margin: 4mm 0; padding: 2.5mm 3mm; border: 1px solid #777; background: #f6f8fa; font-weight: 700; line-height: 1.6; text-align: center; }
         .note { margin-top: 4mm; line-height: 1.8; text-align: justify; }
         .signatures { flex: none; margin-top: auto; padding-top: 12mm; display: flex; justify-content: space-between; }
         .signature { width: 38%; padding-top: 12mm; border-top: 1px solid transparent; }
@@ -65,8 +67,7 @@
         </div>
         <p class="intro">
             वरील विद्यार्थी/विद्यार्थिनी शैक्षणिक वर्ष {{ data.year }} मध्ये
-            {{ student.hostel_name or data.hostel }} येथे निवासी आहे. सुट्टीनंतर आपल्या पाल्यास
-            पुन्हा वसतिगृहात प्रवेश देताना खालीलप्रमाणे बाकी असलेली फी भरूनच प्रवेश घ्यावा.
+            {{ student.hostel_name or data.hostel }} येथे निवासी आहे.
         </p>
         <table class="fee-table">
             <thead><tr><th>तपशील</th><th>रक्कम (₹)</th></tr></thead>
@@ -99,13 +100,22 @@
         {% else %}
         <div class="status status-unknown">FeeDesk शुल्क नोंद तपासून प्रमाणपत्राची खात्री करावी</div>
         {% endif %}
+        <div class="reentry-instruction">
+            {% if remaining is not none and remaining > 0 %}
+            पुन्हा वसतिगृहात प्रवेश घेताना एकूण भरावयाची फी (बाकी): {{ format_currency(remaining) }} भरूनच प्रवेश घ्यावा.
+            {% elif remaining is not none %}
+            पुन्हा वसतिगृहात प्रवेश घेताना बाकी फी: {{ format_currency(remaining) }} — कोणतीही फी बाकी नाही.
+            {% else %}
+            पुन्हा वसतिगृहात प्रवेश घेताना बाकी फीची रक्कम FeeDesk नोंदीतून तपासावी.
+            {% endif %}
+        </div>
         <div class="signatures">
             <div class="signature">पालकाची सही</div>
             <div class="signature">वसतीगृह अधीक्षक<br>स्वाक्षरी</div>
         </div>
         <div class="page-foot">
             {{ data.hostel }} &nbsp; | &nbsp; विद्यार्थी फी प्रमाणपत्र
-            <span class="credit">Shitalkumar Joshi | @ssmportal.net | CVR Lab, SSM</span>
+            <span class="credit">© Shitalkumar Joshi | @ssmportal.net | CVR Lab, SSM</span>
         </div>
     </article>
 {% endfor %}
