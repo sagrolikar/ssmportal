@@ -36,6 +36,12 @@ Rule: health billing reads `hostel_students` for the hostel tab’s selected aca
 
 **How to apply:** when building health/payment features, resolve selected roster students server-side and keep transaction records separate. A name missing from autocomplete is not permission to alter the master roster. Keep paid/unpaid status and payment timestamps on the billing record, not hostel-fee fields. Mount the Bootstrap billing modal on `document.body` before showing it so tab-pane recovery cannot hide an open dialog.
 
+Hostel fee certificates should show the matching Sanjivni bill-report count, total, paid, unpaid, and latest date separately from FeeDesk. Match linked bills by `student_id`; resolve unlinked manual bills only through a unique exact normalized name+hostel pair. Do not print medical notes.
+
+**Why:** the user wants hospital bills visible on the certificate, while those bills remain a separate read-only ledger and clinical notes are not needed on a fee document.
+
+**How to apply:** add the bill unpaid amount only to the certificate's combined re-entry balance; never write health amounts back to FeeDesk or hostel fee records.
+
 ## Billing demo data lifecycle
 The current Sanjivani Billing entries are demo data. Preserve them during development; remove only the pre-launch demo billing entries when the user says real use is starting.
 

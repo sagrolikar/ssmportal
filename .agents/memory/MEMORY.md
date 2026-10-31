@@ -17,7 +17,7 @@
 - [Deploy boot speed](deploy-boot-speed.md) — keep weasyprint lazy + startup migrations in background thread or autoscale healthchecks fail; ssmportal.net is a Replit-purchased domain.
 - [HR uploads live in DB](hr-uploads-db.md) — autoscale FS wipes /static uploads; employee photo/aadhaar/pan blobs go in hr_employee_files served via /hr/emp-file/.
 - [iZest independent dept](skill-development-module.md) — IZEST has its own SCSHS-clone dashboard; skill-dev is multi-dept via _skill_dept(); admins need explicit dept context.
-- [Hostel dashboard modules](hostel-dashboard.md) — generic hostel CRUD; FeeDesk roster is read-only; certificate signatures and credit must stay within each A4 page.
+- [Hostel dashboard modules](hostel-dashboard.md) — FeeDesk and Sanjivni bills stay read-only; match bills to a unique hostel student, and keep signatures/credit on each A4 certificate page.
 - [Canonical marks/report roster](roster-order.md) — all views share management order/name policy; display_roll is presentation-only and edit uses stored roll identity.
 - [Marks UI/API contract](marks-ui-contract.md) — resolve positional subject keys from API labels; ignore non-student separator rows during saves.
 - [Subject Management class scope](subject-management-class-scope.md) — non-admin subject forms and APIs must use the teacher’s assigned class, especially HSC_VOCATIONAL.

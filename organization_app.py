@@ -23925,6 +23925,68 @@ def download_santha_hostel_no_dues_certificates():
                 'error': 'निवडलेल्या वसतिगृहात या शैक्षणिक वर्षासाठी विद्यार्थी नाहीत.',
             }), 404
 
+        # संजीवनी आरोग्य मंदिराची बिले स्वतंत्र राहतात; प्रमाणपत्रात फक्त
+        # वाचून दाखवायची. student_id हा मुख्य दुवा, आणि manual नोंदींसाठी
+        # नाव+वसतिगृहाची unique जुळवणीच वापरायची.
+        from decimal import Decimal
+        resident_ids = {student['id'] for student in data['students']}
+        roster_identity_map = _health_billing_roster_identity_map(year)
+        health_groups = {}
+        health_rows = HealthBillingRecord.query.filter_by(
+            academic_year=year
+        ).order_by(
+            HealthBillingRecord.bill_date,
+            HealthBillingRecord.id,
+        ).all()
+        for bill in health_rows:
+            if bill.student_id is not None:
+                resident_id = bill.student_id if bill.student_id in resident_ids else None
+            else:
+                identity = (
+                    _health_billing_normalize_identity(bill.student_name),
+                    _health_billing_normalize_identity(bill.hostel_name),
+                )
+                resident_id = roster_identity_map.get(identity)
+                if resident_id not in resident_ids:
+                    resident_id = None
+            if resident_id is None:
+                continue
+
+            group = health_groups.setdefault(resident_id, {
+                'bill_count': 0,
+                'total_amount': Decimal('0.00'),
+                'paid_amount': Decimal('0.00'),
+                'unpaid_amount': Decimal('0.00'),
+                'latest_bill_date': None,
+            })
+            amount = Decimal(str(bill.amount or 0)).quantize(Decimal('0.01'))
+            group['bill_count'] += 1
+            group['total_amount'] += amount
+            field = 'paid_amount' if bill.is_paid else 'unpaid_amount'
+            group[field] += amount
+            if bill.bill_date and (
+                not group['latest_bill_date']
+                or bill.bill_date > group['latest_bill_date']
+            ):
+                group['latest_bill_date'] = bill.bill_date
+
+        for student in data['students']:
+            health = health_groups.get(student['id'], {
+                'bill_count': 0,
+                'total_amount': Decimal('0.00'),
+                'paid_amount': Decimal('0.00'),
+                'unpaid_amount': Decimal('0.00'),
+                'latest_bill_date': None,
+            })
+            student['health_billing'] = health
+            summary = student.get('fee_summary') or {}
+            fee_remaining = summary.get('remaining')
+            student['combined_remaining'] = (
+                Decimal(str(fee_remaining or 0))
+                + health['unpaid_amount']
+                if fee_remaining is not None else None
+            )
+
         import base64
         import os
         font_path = os.path.join(

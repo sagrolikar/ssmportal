@@ -4,6 +4,7 @@ import json
 import re
 import unittest
 from datetime import datetime
+from decimal import Decimal
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -46,8 +47,20 @@ class SanthaHostelFeeRouteTests(unittest.TestCase):
             is_active = db.Column(db.Boolean)
             student_json_data = db.Column(db.Text)
 
+        class HealthBillingRecord(db.Model):
+            id = db.Column(db.Integer, primary_key=True)
+            student_id = db.Column(db.Integer)
+            student_name = db.Column(db.String(200), nullable=False)
+            hostel_name = db.Column(db.String(120), nullable=False)
+            bill_date = db.Column(db.String(10), nullable=False)
+            academic_year = db.Column(db.String(20), nullable=False)
+            amount = db.Column(db.Numeric(12, 2), nullable=False)
+            is_paid = db.Column(db.Boolean, nullable=False, default=False)
+            note = db.Column(db.Text)
+
         self.HostelStudent = HostelStudent
         self.StudentData = StudentData
+        self.HealthBillingRecord = HealthBillingRecord
         self.authorized = True
         self.namespace = {
             "app": self.app,
@@ -58,8 +71,11 @@ class SanthaHostelFeeRouteTests(unittest.TestCase):
             "datetime": datetime,
             "HostelStudent": HostelStudent,
             "StudentData": StudentData,
+            "HealthBillingRecord": HealthBillingRecord,
             "_santha_hostel_authorized": lambda: self.authorized,
             "_health_billing_academic_year": self.valid_year,
+            "_health_billing_normalize_identity": lambda value: " ".join(
+                str(value or "").split()).casefold(),
             "CANONICAL_HOSTELS": ("सरदार वसतीगृह", "समर्थ वसतीगृह"),
             "_normalize_hostel_name": lambda value: value,
             "_hostel_money": lambda value: float(str(value or "0").replace(",", "").strip() or 0),
@@ -78,6 +94,7 @@ class SanthaHostelFeeRouteTests(unittest.TestCase):
             and node.name in {
                 "api_santha_hostel_fee_details",
                 "_santha_hostel_fee_details_payload",
+                "_health_billing_roster_identity_map",
                 "download_santha_hostel_no_dues_certificates",
             }
         ]
@@ -303,7 +320,7 @@ class SanthaHostelFeeRouteTests(unittest.TestCase):
         self.assertIn("फीची बाकी रक्कम देय आहे", rendered["html"])
         self.assertIn("बाकी रक्कम", rendered["html"])
         self.assertIn(
-            "पुन्हा वसतिगृहात प्रवेश घेताना एकूण भरावयाची फी (बाकी): 50.00 भरूनच प्रवेश घ्यावा.",
+            "पुन्हा वसतिगृहात प्रवेश घेताना एकूण भरावयाची फी (FeeDesk बाकी): 50.00 भरूनच प्रवेश घ्यावा.",
             rendered["html"],
         )
         self.assertNotIn("FeeDesk व वसतिगृह sync मधील उपलब्ध नोंदीनुसार", rendered["html"])
@@ -318,6 +335,116 @@ class SanthaHostelFeeRouteTests(unittest.TestCase):
             self.StudentData.query.filter_by(department="SCSHS").first().student_json_data,
             before_fee_json,
         )
+
+    def test_certificate_includes_matched_health_bill_totals_and_combined_due_read_only(self):
+        import sys
+        from types import ModuleType
+        from unittest.mock import patch
+
+        other_hostel = self.HostelStudent.query.filter_by(
+            name="Other Hostel Student").one()
+        self.db.session.add_all([
+            self.HostelStudent(
+                academic_year="2026-27", hostel_name="सरदार वसतीगृह",
+                department="SCSHS", name="Ambiguous Bill Student",
+                student_class="8th", division="C",
+                admission_number="AMB-1", mobile="9000000011"),
+            self.HostelStudent(
+                academic_year="2026-27", hostel_name="सरदार वसतीगृह",
+                department="SCSHS", name="Ambiguous Bill Student",
+                student_class="8th", division="D",
+                admission_number="AMB-2", mobile="9000000012"),
+            self.HealthBillingRecord(
+                student_id=self.resident.id,
+                student_name="Student One",
+                hostel_name="सरदार वसतीगृह",
+                bill_date="2026-10-14",
+                academic_year="2026-27",
+                amount=Decimal("100.00"),
+                is_paid=True,
+                note="TEST_PRIVATE_NOTE",
+            ),
+            self.HealthBillingRecord(
+                student_id=self.resident.id,
+                student_name="Student One",
+                hostel_name="सरदार वसतीगृह",
+                bill_date="2026-10-15",
+                academic_year="2026-27",
+                amount=Decimal("50.00"),
+                is_paid=False,
+            ),
+            self.HealthBillingRecord(
+                student_id=other_hostel.id,
+                student_name="Other Hostel Student",
+                hostel_name="समर्थ वसतीगृह",
+                bill_date="2026-10-16",
+                academic_year="2026-27",
+                amount=Decimal("999.00"),
+                is_paid=False,
+            ),
+            self.HealthBillingRecord(
+                student_name="Unmatched Hostel Student",
+                hostel_name="सरदार वसतीगृह",
+                bill_date="2026-10-17",
+                academic_year="2026-27",
+                amount=Decimal("25.00"),
+                is_paid=False,
+            ),
+            self.HealthBillingRecord(
+                student_name="Not In Hostel Roster",
+                hostel_name="सरदार वसतीगृह",
+                bill_date="2026-10-18",
+                academic_year="2026-27",
+                amount=Decimal("900.00"),
+                is_paid=False,
+            ),
+            self.HealthBillingRecord(
+                student_name="Ambiguous Bill Student",
+                hostel_name="सरदार वसतीगृह",
+                bill_date="2026-10-19",
+                academic_year="2026-27",
+                amount=Decimal("888.00"),
+                is_paid=False,
+            ),
+        ])
+        self.db.session.commit()
+        before_count = self.HealthBillingRecord.query.count()
+
+        rendered = {}
+
+        class FakeHtml:
+            def __init__(self, string, base_url):
+                rendered["html"] = string
+
+            def write_pdf(self):
+                return b"%PDF-health-billing-certificate-test"
+
+        fake_weasyprint = ModuleType("weasyprint")
+        fake_weasyprint.HTML = FakeHtml
+        with patch.dict(sys.modules, {"weasyprint": fake_weasyprint}):
+            response = self.client.get(
+                "/santha/hostel-no-dues-certificate.pdf",
+                query_string={
+                    "hostel": "सरदार वसतीगृह",
+                    "year": "2026-27",
+                },
+            )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("एकूण बिल (2 नोंदी)", rendered["html"])
+        self.assertIn("भरलेले बिल</td><td>100.00", rendered["html"])
+        self.assertIn("बाकी बिल</td><td>50.00", rendered["html"])
+        self.assertIn(
+            "FeeDesk व संजीवनी बिल बाकी): 100.00 भरूनच प्रवेश घ्यावा.",
+            rendered["html"],
+        )
+        self.assertIn("Unmatched Hostel Student", rendered["html"])
+        self.assertNotIn("Other Hostel Student", rendered["html"])
+        self.assertNotIn("999.00", rendered["html"])
+        self.assertNotIn("900.00", rendered["html"])
+        self.assertNotIn("888.00", rendered["html"])
+        self.assertNotIn("TEST_PRIVATE_NOTE", rendered["html"])
+        self.assertEqual(self.HealthBillingRecord.query.count(), before_count)
 
     def test_certificate_preview_returns_inline_pdf_without_changing_data(self):
         import sys
