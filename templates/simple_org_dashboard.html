@@ -43291,6 +43291,12 @@ Check browser console for detailed logs.`);
             const money = value => Number(value || 0).toLocaleString('en-IN', {
                 minimumFractionDigits: 2, maximumFractionDigits: 2
             });
+            const compactMoney = value => {
+                const amount = Number(value || 0);
+                return amount % 1 === 0
+                    ? amount.toLocaleString('en-IN', { maximumFractionDigits: 0 })
+                    : amount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            };
             const known = students.map(student => student.fee_summary).filter(Boolean);
             const fallbackPaid = known.reduce((sum, student) => sum + Number(student.paid || 0), 0);
             const fallbackRemaining = known.reduce((sum, student) => sum + Number(student.remaining || 0), 0);
@@ -43300,9 +43306,9 @@ Check browser console for detailed logs.`);
                 remaining: fallbackRemaining,
             };
             const columnWidths = [
-                '3%', '16%', '4%', '3%',
-                ...feeColumns.map(() => `${37 / Math.max(1, feeColumns.length)}%`),
-                '5%', '5%', '5%', '5%', '5%', '12%',
+                '3%', '13%', '4%', '3%',
+                ...feeColumns.map(() => `${42 / Math.max(1, feeColumns.length)}%`),
+                '5%', '5%', '5%', '5%', '5%', '10%',
             ];
             const paidCell = (value, remaining) =>
                 Number(value || 0) > 0 && Number(remaining || 0) <= 0 ? ' class="paid"' : '';
@@ -43316,7 +43322,7 @@ Check browser console for detailed logs.`);
                     const itemCells = feeColumns.map(column => {
                         const item = items[column.key];
                         return item
-                            ? `<td${paidCell(item.total, item.remaining)}>₹${money(item.total)}${item.paid > 0 && item.remaining > 0 ? `<small>भरलेली ₹${money(item.paid)}</small>` : ''}</td>`
+                            ? `<td${paidCell(item.total, item.remaining)}>₹${compactMoney(item.total)}${item.paid > 0 && item.remaining > 0 ? `<small>भरलेली ₹${compactMoney(item.paid)}</small>` : ''}</td>`
                             : '<td>—</td>';
                     }).join('');
                     const categoryCells = summary
@@ -43357,12 +43363,12 @@ Check browser console for detailed logs.`);
                 header{text-align:center;margin-bottom:1.5mm;flex:none}h1{font-size:10.5pt;margin:0 0 .5mm}h2{font-size:8.5pt;margin:0 0 .5mm}p{font-size:6.5pt;margin:0}
                 .fee-summary{display:flex;justify-content:center;gap:12mm;margin-top:1mm;font-size:7pt;font-weight:bold}
                 table{border-collapse:collapse;width:100%;flex:1 1 0;min-height:0;table-layout:fixed}thead{display:table-header-group}
-                th,td{border:1px solid #777;padding:.5mm .3mm;vertical-align:middle;overflow-wrap:anywhere;line-height:1.08}
+                th,td{border:1px solid #777;padding:.3mm .2mm;vertical-align:middle;overflow-wrap:anywhere;line-height:1}
                 th{font-size:5.2pt}td{font-size:5.5pt}
                 th{background:#eaf1fb!important;text-align:center;font-weight:bold;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-                td:first-child,td:nth-child(3),td:nth-child(4){text-align:center}td:nth-child(n+5):not(:last-child){text-align:right}
+                td:first-child,td:nth-child(3),td:nth-child(4){text-align:center}td:nth-child(n+5):not(:last-child){text-align:right;white-space:nowrap}
                 td.paid{background:#cfe8d9!important;color:#14532d;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-                td small{display:block;color:#167647;font-size:5.3pt}tr{break-inside:avoid;page-break-inside:avoid}
+                td small{display:block;color:#167647;font-size:5.3pt;line-height:1;white-space:nowrap}tr{break-inside:avoid;page-break-inside:avoid}
                 </style></head><body>${pages.join('')}</body></html>`);
             printWindow.document.close();
             printWindow.focus();
