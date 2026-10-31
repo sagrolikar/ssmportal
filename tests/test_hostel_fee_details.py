@@ -1,6 +1,7 @@
 import unittest
 
 from hostel_fee_details import build_hostel_fee_details
+from student_fee_summary import student_fee_summary
 
 
 class HostelFeeDetailMatchingTests(unittest.TestCase):
@@ -76,6 +77,61 @@ class HostelFeeDetailMatchingTests(unittest.TestCase):
         rows = [{"department": "SCSHS", "students": [self.source, duplicate]}]
         result = build_hostel_fee_details([self.resident], rows, self.summary)
         self.assertIsNone(result[0]["fee_summary"])
+
+    def test_exact_duplicate_rows_choose_unique_breakdown_reconciled_to_hostel_snapshot(self):
+        resident = {**self.resident, "fee_paid": "200", "fee_remaining": "50"}
+        legacy = {**self.source, "fee_items_available": False}
+        detailed = {
+            **self.source,
+            "fee_total": "250",
+            "fee_breakdown": {
+                "regular": {"total": "200", "paid": "150", "remaining": "50"},
+                "skill": {"total": "50", "paid": "50", "remaining": "0"},
+            },
+            "fee_items": [{
+                "key": "type-1",
+                "name": "Tuition",
+                "total": "200",
+                "paid": "150",
+                "remaining": "50",
+            }],
+        }
+        result = build_hostel_fee_details(
+            [resident],
+            [{"department": "SCSHS", "students": [legacy, detailed]}],
+            student_fee_summary,
+        )
+        self.assertTrue(result[0]["fee_details_available"])
+        self.assertEqual(result[0]["fee_summary_source"], "class_fee")
+        self.assertEqual(result[0]["fee_summary"]["total_fee"], 250.0)
+
+    def test_unmatched_student_shows_hostel_snapshot_without_claiming_detail_match(self):
+        resident = {**self.resident, "fee_paid": "200.00", "fee_remaining": "50.00"}
+        result = build_hostel_fee_details([resident], [], self.summary)
+        self.assertFalse(result[0]["fee_details_available"])
+        self.assertEqual(result[0]["fee_summary_source"], "hostel_snapshot")
+        self.assertEqual(result[0]["fee_summary"]["total_fee"], 250.0)
+        self.assertEqual(result[0]["fee_summary"]["paid"], 200.0)
+        self.assertEqual(result[0]["fee_summary"]["remaining"], 50.0)
+        self.assertFalse(result[0]["fee_summary"]["breakdown_available"])
+        self.assertEqual(result[0]["fee_summary"]["receipt_numbers"], [])
+
+    def test_ambiguous_duplicate_gr_rows_fall_back_to_snapshot_without_attaching_fee(self):
+        resident = {
+            **self.resident,
+            "mobile": "",
+            "fee_paid": "200",
+            "fee_remaining": "50",
+        }
+        other_mobile = {**self.source, "mobile": "9000000002"}
+        result = build_hostel_fee_details(
+            [resident],
+            [{"department": "SCSHS", "students": [self.source, other_mobile]}],
+            self.summary,
+        )
+        self.assertFalse(result[0]["fee_details_available"])
+        self.assertEqual(result[0]["fee_summary_source"], "hostel_snapshot")
+        self.assertEqual(result[0]["fee_summary"]["paid"], 200.0)
 
     def test_name_class_and_division_fallback_requires_unique_student(self):
         resident = {**self.resident, "admission_number": "", "mobile": ""}

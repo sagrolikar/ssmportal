@@ -174,9 +174,15 @@ class SanthaHostelFeeRouteTests(unittest.TestCase):
         self.assertEqual(student["fee_summary"]["total_fee"], 250.0)
         self.assertEqual(student["fee_summary"]["regular_total"], 200.0)
         self.assertEqual(student["fee_summary"]["receipt_numbers"], ["R-001", "R-002"])
-        self.assertIsNone(next(
+        unmatched_student = next(
             row for row in payload["students"]
-            if row["admission_number"] == "A-UNMATCHED")["fee_summary"])
+            if row["admission_number"] == "A-UNMATCHED")
+        self.assertFalse(unmatched_student["fee_details_available"])
+        self.assertEqual(unmatched_student["fee_summary_source"], "hostel_snapshot")
+        self.assertEqual(unmatched_student["fee_summary"]["total_fee"], 100.0)
+        self.assertEqual(unmatched_student["fee_summary"]["paid"], 80.0)
+        self.assertEqual(unmatched_student["fee_summary"]["remaining"], 20.0)
+        self.assertEqual(payload["unmatched_count"], 1)
         self.assertEqual(payload["hostel_totals"], {
             "total": 350.0, "paid": 280.0, "remaining": 70.0})
         self.assertEqual(payload["fee_columns"], [{"key": "type-1", "name": "Tuition"}])
@@ -184,6 +190,32 @@ class SanthaHostelFeeRouteTests(unittest.TestCase):
         self.assertEqual(
             self.StudentData.query.filter_by(department="SCSSV").first()
             .student_json_data.find('"fee_paid": "999"') > -1, True)
+
+    def test_fee_matching_never_reduces_the_hostel_roster_count(self):
+        self.db.session.add_all([
+            self.HostelStudent(
+                academic_year="2026-27",
+                hostel_name="सरदार वसतीगृह",
+                department="SCSHS",
+                name=f"Resident {index}",
+                student_class="8th",
+                division="B",
+                admission_number=f"RES-{index}",
+                fee_paid="0",
+                fee_remaining="0",
+            )
+            for index in range(110)
+        ])
+        self.db.session.commit()
+
+        response = self.client.get(
+            "/api/santha/hostel-fee-details",
+            query_string={"hostel": "सरदार वसतीगृह", "year": "2026-27"},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(response.json["students"]), 112)
+        self.assertEqual(response.json["unmatched_count"], 111)
 
     def test_rejects_invalid_hostel_year_and_unauthorized_requests(self):
         invalid_hostel = self.client.get(

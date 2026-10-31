@@ -43201,6 +43201,8 @@ Check browser console for detailed logs.`);
                 const summary = student.fee_summary;
                 const items = summary && summary.fee_items || {};
                 const unknown = !summary;
+                const snapshotMark = student.fee_summary_source === 'hostel_snapshot'
+                    ? '<sup class="text-warning fw-bold" title="वसतिगृह sync मधील फी नोंद">*</sup>' : '';
                 const feeTypeCells = feeColumns.map(column => {
                     const item = items[column.key];
                     return item
@@ -43220,7 +43222,7 @@ Check browser console for detailed logs.`);
                     ? summary.receipt_numbers.join(', ') : '—';
                 return `<tr>
                     <td>${(_hstFeePage - 1) * perPage + index + 1}</td>
-                    <td>${_hstEsc(student.name)}</td>
+                    <td>${_hstEsc(student.name)}${snapshotMark}</td>
                     <td>${_hstEsc(student.student_class)}</td>
                     <td>${_hstEsc(student.division)}</td>
                     ${feeTypeCells}${categoryCells}
@@ -43253,7 +43255,7 @@ Check browser console for detailed logs.`);
                     ${kpi('बाकी फी', remaining, '#f29a22')}
                     <div class="col-6 col-lg-3"><div class="p-3 rounded shadow-sm h-100" style="border-left:4px solid #6610f2;background:white"><small>विद्यार्थी</small><div class="h5 mb-0 fw-bold">${allStudents.length}</div></div></div>
                 </div>
-                ${data.unmatched_count ? `<div class="alert alert-warning small">FeeDeskच्या वर्ग यादीशी निश्चित ओळख जुळली नाही अशा ${data.unmatched_count} विद्यार्थ्यांची फी — अशी दाखवली आहे. इतर विद्यार्थ्यांची फी बदललेली नाही.</div>` : ''}
+                 ${data.unmatched_count ? `<div class="alert alert-warning small">* या ${data.unmatched_count} विद्यार्थ्यांसाठी एकूण, भरलेली व बाकी फी वसतिगृह sync मधून दाखवली आहे. फी-प्रकार आणि पावतीची वर्ग FeeDesk नोंदीशी खात्रीशीर जुळवणी नसल्याने तेथे — दिसेल; दुसऱ्या विद्यार्थ्याची फी जोडलेली नाही.</div>` : ''}
                 <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
                     <h5 class="mb-0">${_hstEsc(_hstFeeHostel)} — फी तपशील <span class="badge text-bg-primary">${allStudents.length}</span></h5>
                     <input class="form-control form-control-sm" style="max-width:280px" placeholder="नाव / वर्ग / प्रवेश क्रमांक शोधा"
@@ -43310,6 +43312,7 @@ Check browser console for detailed logs.`);
                 const pageRows = students.slice(offset, offset + 30).map((student, index) => {
                     const summary = student.fee_summary;
                     const items = summary && summary.fee_items || {};
+                    const snapshotMark = student.fee_summary_source === 'hostel_snapshot' ? '*' : '';
                     const itemCells = feeColumns.map(column => {
                         const item = items[column.key];
                         return item
@@ -43325,13 +43328,13 @@ Check browser console for detailed logs.`);
                              <td${paidCell(summary.remaining, summary.remaining)}>₹${money(summary.remaining)}</td>`
                         : '<td>—</td>'.repeat(5);
                     const receipts = summary && summary.receipt_numbers.length ? summary.receipt_numbers.join(', ') : '—';
-                    return `<tr><td>${offset + index + 1}</td><td>${_hstEsc(student.name)}</td><td>${_hstEsc(student.student_class)}</td><td>${_hstEsc(student.division)}</td>${itemCells}${categoryCells}<td>${_hstEsc(receipts)}</td></tr>`;
+                    return `<tr><td>${offset + index + 1}</td><td>${_hstEsc(student.name)}${snapshotMark}</td><td>${_hstEsc(student.student_class)}</td><td>${_hstEsc(student.division)}</td>${itemCells}${categoryCells}<td>${_hstEsc(receipts)}</td></tr>`;
                 }).join('');
                 const headings = feeColumns.map(column => `<th>${_hstEsc(hostelFeeColumnLabel(column.name))} (₹)</th>`).join('');
                 const colgroup = columnWidths.map(width => `<col style="width:${width}">`).join('');
                 pages.push(`<section class="page">
                     <header><h1>संस्कृती संवर्धन मंडळ</h1><h2>${_hstEsc(data.hostel)} — विद्यार्थी फी तपशील</h2>
-                    <p>शैक्षणिक वर्ष: ${_hstEsc(data.year)} &nbsp; | &nbsp; विद्यार्थी: ${students.length} &nbsp; | &nbsp; पृष्ठ ${page} / ${totalPages}</p>
+                    <p>शैक्षणिक वर्ष: ${_hstEsc(data.year)} &nbsp; | &nbsp; विद्यार्थी: ${students.length} &nbsp; | &nbsp; पृष्ठ ${page} / ${totalPages}${data.unmatched_count ? ' &nbsp; | &nbsp; * वसतिगृह sync रक्कम; फी-प्रकार जुळलेला नाही' : ''}</p>
                     <div class="fee-summary">
                         <span>एकूण फी: ₹${money(hostelTotals.total)}</span>
                         <span>भरलेली फी: ₹${money(hostelTotals.paid)}</span>
