@@ -4929,6 +4929,12 @@
                                                     <i class="fas fa-user-graduate me-1"></i>विद्यार्थी व्यवस्थापन
                                                 </button>
                                             </li>
+                                            <li class="nav-item" role="presentation">
+                                                <button class="nav-link" id="santha-hostel-fees-tab" type="button" onclick="switchSanthaHostelTab('santha-hostel-fees', this)"
+                                                        style="font-weight: 600; color: #495057; border: 1px solid #dee2e6; border-bottom: none;">
+                                                    <i class="fas fa-money-bill-wave me-1"></i>Fee Details
+                                                </button>
+                                            </li>
                                         </ul>
                                     </div>
                                 </div>
@@ -5023,6 +5029,12 @@
                                     <!-- विद्यार्थी व्यवस्थापन Tab (hostel residents synced from FeeDesk) -->
                                     <div class="tab-pane fade" id="santha-hostel-students" role="tabpanel" style="display: none; min-height: 300px;">
                                         <div id="hostelStuRoot"><div class="text-center text-muted p-5">लोड होत आहे...</div></div>
+                                    </div>
+                                    <div class="tab-pane fade" id="santha-hostel-fees" role="tabpanel" style="display: none; min-height: 300px;">
+                                        <style>
+                                            #hostelFeeRoot .hst-fee-paid { background:#d1e7dd; color:#0f5132; font-weight:700; }
+                                        </style>
+                                        <div id="hostelFeeRoot"><div class="text-center text-muted p-5">वसतिगृहाची फी माहिती लोड होत आहे...</div></div>
                                     </div>
                                     
                                     <!-- Stock Management Tab for SANTHA Hostel - Full SCSHS Style -->
@@ -43033,6 +43045,9 @@ Check browser console for detailed logs.`);
             if (tabId === 'santha-hostel-students') {
                 try { hostelStuInit(); } catch(e) { console.error(e); }
             }
+            if (tabId === 'santha-hostel-fees') {
+                try { hostelFeeInit(); } catch(e) { console.error(e); }
+            }
             if (tabId === 'santha-hostel-hr') {
                 window.HR_DEPT_OVERRIDE = 'VASTIGRUHA';
                 var _hrAdminRoot = document.getElementById('hrRootAdmin');
@@ -43042,6 +43057,277 @@ Check browser console for detailed logs.`);
                 // Leaving housing HR: drop the override so no other /api/hr call inherits VASTIGRUHA.
                 window.HR_DEPT_OVERRIDE = null;
             }
+        }
+
+        // ── SANTHA वसतिगृह — निवडलेल्या वसतिगृहाचा read-only फी अहवाल ──
+        const _hstFeeCurrentYear = {{ current_academic_year|default('2026-27')|tojson }};
+        let _hstFeeYear = _hstFeeCurrentYear;
+        let _hstFeeHostel = '';
+        let _hstFeeNames = [];
+        let _hstFeeData = null;
+        let _hstFeePage = 1;
+        let _hstFeeSearch = '';
+
+        function hostelFeeYearOptions() {
+            let html = '';
+            for (let start = 2026; start <= 2042; start++) {
+                const year = `${start}-${String((start + 1) % 100).padStart(2, '0')}`;
+                html += `<option value="${year}" ${year === _hstFeeYear ? 'selected' : ''}>${year}</option>`;
+            }
+            return html;
+        }
+
+        function hostelFeeInit() {
+            const root = document.getElementById('hostelFeeRoot');
+            if (!root) return;
+            root.innerHTML = '<div class="text-center text-muted p-5"><i class="fas fa-spinner fa-spin me-2"></i>फी माहिती लोड होत आहे...</div>';
+            fetch('/api/santha/hostel-students?year=' + encodeURIComponent(_hstFeeYear))
+                .then(response => response.json())
+                .then(data => {
+                    if (!data.success) throw new Error(data.error || 'वसतिगृह यादी मिळाली नाही');
+                    const currentHostels = (data.hostels || []).map(group => group.name);
+                    _hstFeeNames = currentHostels;
+                    if (_hstFeeHostel && !currentHostels.includes(_hstFeeHostel)) _hstFeeHostel = '';
+                    hostelFeeRender(currentHostels);
+                })
+                .catch(error => {
+                    root.innerHTML = `<div class="alert alert-danger">${_hstEsc(error.message)}</div>`;
+                });
+        }
+
+        function hostelFeeYearChange(select) {
+            _hstFeeYear = select.value;
+            _hstFeeData = null;
+            _hstFeeHostel = '';
+            hostelFeeInit();
+        }
+
+        function hostelFeeSelect(select) {
+            _hstFeeHostel = select.value;
+            _hstFeePage = 1;
+            _hstFeeSearch = '';
+            if (!_hstFeeHostel) { hostelFeeRender(); return; }
+            const root = document.getElementById('hostelFeeRoot');
+            const content = document.getElementById('hstFeeContent');
+            if (content) content.innerHTML = '<div class="text-center text-muted p-5"><i class="fas fa-spinner fa-spin me-2"></i>फक्त निवडलेल्या वसतिगृहाची फी माहिती लोड होत आहे...</div>';
+            fetch('/api/santha/hostel-fee-details?year=' + encodeURIComponent(_hstFeeYear)
+                + '&hostel=' + encodeURIComponent(_hstFeeHostel))
+                .then(response => response.json().then(data => {
+                    if (!response.ok || !data.success) throw new Error(data.error || 'फी माहिती मिळाली नाही');
+                    return data;
+                }))
+                .then(data => {
+                    _hstFeeData = data;
+                    hostelFeeRender();
+                })
+                .catch(error => {
+                    if (root) {
+                        const box = document.getElementById('hstFeeContent');
+                        if (box) box.innerHTML = `<div class="alert alert-danger">${_hstEsc(error.message)}</div>`;
+                    }
+                });
+        }
+
+        function hostelFeeRender(hostelNames) {
+            const root = document.getElementById('hostelFeeRoot');
+            if (!root) return;
+            const names = hostelNames || _hstFeeNames;
+            const options = names.map(name =>
+                `<option value="${_hstEsc(name)}" ${name === _hstFeeHostel ? 'selected' : ''}>${_hstEsc(name)}</option>`
+            ).join('');
+            root.innerHTML = `
+                <div class="card shadow-sm border-0 p-3 mb-3">
+                    <div class="row align-items-end g-3">
+                        <div class="col-sm-4 col-lg-3">
+                            <label class="form-label fw-bold" for="hstFeeYear">शैक्षणिक वर्ष</label>
+                            <select id="hstFeeYear" class="form-select" onchange="hostelFeeYearChange(this)">${hostelFeeYearOptions()}</select>
+                        </div>
+                        <div class="col-sm-5 col-lg-4">
+                            <label class="form-label fw-bold" for="hstFeeHostel">वसतिगृह निवडा</label>
+                            <select id="hstFeeHostel" class="form-select" onchange="hostelFeeSelect(this)">
+                                <option value="">-- वसतिगृह निवडा --</option>${options}
+                            </select>
+                        </div>
+                        <div class="col-sm-3 col-lg-2">
+                            <button class="btn btn-primary w-100" onclick="hostelFeePrint()" ${_hstFeeData ? '' : 'disabled'}>
+                                <i class="fas fa-print me-1"></i>Print
+                            </button>
+                        </div>
+                        <div class="col-lg-3 text-muted small">निवडलेल्या वसतिगृहातील FeeDesk विद्यार्थी</div>
+                    </div>
+                </div>
+                <div id="hstFeeContent"></div>`;
+            if (_hstFeeData && _hstFeeData.hostel === _hstFeeHostel) {
+                hostelFeeDraw();
+            } else if (!_hstFeeHostel) {
+                const box = document.getElementById('hstFeeContent');
+                if (box) box.innerHTML = '<div class="alert alert-info">फी तपशील पाहण्यासाठी वसतिगृह निवडा.</div>';
+            }
+        }
+
+        function hostelFeeDraw(page) {
+            if (page) _hstFeePage = page;
+            const box = document.getElementById('hstFeeContent');
+            const data = _hstFeeData;
+            if (!box || !data || data.hostel !== _hstFeeHostel) return;
+            const allStudents = data.students || [];
+            const query = _hstFeeSearch.trim().toLocaleLowerCase();
+            const students = allStudents.filter(student => !query ||
+                `${student.name} ${student.student_class} ${student.division} ${student.admission_number}`
+                    .toLocaleLowerCase().includes(query));
+            const perPage = 30;
+            const pages = Math.max(1, Math.ceil(students.length / perPage));
+            _hstFeePage = Math.min(_hstFeePage, pages);
+            const shown = students.slice((_hstFeePage - 1) * perPage, _hstFeePage * perPage);
+            const feeColumns = data.fee_columns || [];
+            const money = value => Number(value || 0).toLocaleString('en-IN', {
+                minimumFractionDigits: 2, maximumFractionDigits: 2
+            });
+            const feeCell = (value, paid, remaining, unknown) => {
+                if (unknown || value === null || value === undefined) return '<td class="text-end">—</td>';
+                const isPaid = Number(value) > 0 && Number(remaining || 0) <= 0;
+                const partial = Number(paid || 0) > 0 && Number(remaining || 0) > 0
+                    ? `<small class="d-block text-success">भरलेली ₹${money(paid)}</small>` : '';
+                return `<td class="text-end ${isPaid ? 'hst-fee-paid' : ''}">₹${money(value)}${partial}</td>`;
+            };
+            const rows = shown.map((student, index) => {
+                const summary = student.fee_summary;
+                const items = summary && summary.fee_items || {};
+                const unknown = !summary;
+                const feeTypeCells = feeColumns.map(column => {
+                    const item = items[column.key];
+                    return item
+                        ? feeCell(item.total, item.paid, item.remaining, false)
+                        : `<td class="text-end">${unknown || !summary.fee_items_available ? '—' : '₹0.00'}</td>`;
+                }).join('');
+                const categoryCells = summary
+                    ? feeCell(summary.regular_total, summary.regular_paid, summary.regular_remaining,
+                              !summary.breakdown_available)
+                      + feeCell(summary.skill_total, summary.skill_paid, summary.skill_remaining,
+                                !summary.breakdown_available)
+                      + feeCell(summary.total_fee, summary.paid, summary.remaining, false)
+                      + feeCell(summary.paid, summary.paid, summary.remaining, false)
+                      + feeCell(summary.remaining, summary.remaining, summary.remaining, false)
+                    : '<td class="text-end">—</td>'.repeat(5);
+                const receipts = summary && summary.receipt_numbers.length
+                    ? summary.receipt_numbers.join(', ') : '—';
+                return `<tr>
+                    <td>${(_hstFeePage - 1) * perPage + index + 1}</td>
+                    <td>${_hstEsc(student.name)}</td>
+                    <td>${_hstEsc(student.student_class)}</td>
+                    <td>${_hstEsc(student.division)}</td>
+                    ${feeTypeCells}${categoryCells}
+                    <td class="hst-receipts">${_hstEsc(receipts)}</td>
+                </tr>`;
+            }).join('');
+            const headers = feeColumns.map(column => `<th>${_hstEsc(column.name)} (₹)</th>`).join('');
+            const p = _hstFeePage, pageCount = pages;
+            const pager = pageCount > 1
+                ? `<div class="d-flex justify-content-center align-items-center gap-2 mt-2">
+                     <button class="btn btn-sm btn-outline-primary" onclick="hostelFeeDraw(${Math.max(1, p - 1)})" ${p === 1 ? 'disabled' : ''}>मागील</button>
+                     <span>पृष्ठ ${p} / ${pageCount}</span>
+                     <button class="btn btn-sm btn-outline-primary" onclick="hostelFeeDraw(${Math.min(pageCount, p + 1)})" ${p === pageCount ? 'disabled' : ''}>पुढील</button>
+                   </div>` : '';
+            const known = allStudents.map(student => student.fee_summary).filter(Boolean);
+            const total = known.reduce((sum, student) => sum + student.total_fee, 0);
+            const paid = known.reduce((sum, student) => sum + student.paid, 0);
+            const remaining = known.reduce((sum, student) => sum + student.remaining, 0);
+            const kpi = (label, value, color) => `<div class="col-6 col-lg-3"><div class="p-3 rounded shadow-sm" style="border-left:4px solid ${color};background:white"><small>${label}</small><div class="h5 mb-0 fw-bold">₹${money(value)}</div></div></div>`;
+            box.innerHTML = `
+                <div class="row g-2 mb-3">
+                    ${kpi('एकूण फी', total, '#2467d1')}${kpi('भरलेली फी', paid, '#168f68')}
+                    ${kpi('बाकी फी', remaining, '#f29a22')}
+                    <div class="col-6 col-lg-3"><div class="p-3 rounded shadow-sm h-100" style="border-left:4px solid #6610f2;background:white"><small>विद्यार्थी</small><div class="h5 mb-0 fw-bold">${allStudents.length}</div></div></div>
+                </div>
+                ${data.unmatched_count ? `<div class="alert alert-warning small">FeeDeskच्या वर्ग यादीशी निश्चित ओळख जुळली नाही अशा ${data.unmatched_count} विद्यार्थ्यांची फी — अशी दाखवली आहे. इतर विद्यार्थ्यांची फी बदललेली नाही.</div>` : ''}
+                <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+                    <h5 class="mb-0">${_hstEsc(_hstFeeHostel)} — फी तपशील <span class="badge text-bg-primary">${allStudents.length}</span></h5>
+                    <input class="form-control form-control-sm" style="max-width:280px" placeholder="नाव / वर्ग / प्रवेश क्रमांक शोधा"
+                        value="${_hstEsc(_hstFeeSearch)}" oninput="hostelFeeSearch(this.value)">
+                </div>
+                <div class="table-responsive border rounded" style="max-height:60vh;overflow:auto">
+                    <table class="table table-sm table-bordered table-hover align-middle mb-0 hst-fee-table">
+                        <thead class="table-primary" style="position:sticky;top:0;z-index:2"><tr>
+                            <th>अ.क्र.</th><th>विद्यार्थ्याचे नाव</th><th>वर्ग</th><th>तुकडी</th>
+                            ${headers}<th>नियमित फी</th><th>कौशल्य फी</th><th>एकूण फी</th><th>भरलेली फी</th><th>बाकी फी</th><th>पावती क्रमांक</th>
+                        </tr></thead><tbody>${rows || `<tr><td colspan="${9 + feeColumns.length}" class="text-center p-4">या वसतिगृहात विद्यार्थी नाहीत.</td></tr>`}</tbody>
+                    </table>
+                </div>${pager}`;
+        }
+
+        function hostelFeeSearch(value) {
+            _hstFeeSearch = value || '';
+            _hstFeePage = 1;
+            hostelFeeDraw();
+            const input = document.querySelector('#hstFeeContent input[placeholder^="नाव / वर्ग"]');
+            if (input) {
+                input.focus();
+                input.setSelectionRange(input.value.length, input.value.length);
+            }
+        }
+
+        function hostelFeePrint() {
+            const data = _hstFeeData;
+            if (!data || data.hostel !== _hstFeeHostel) return;
+            const students = data.students || [];
+            const feeColumns = data.fee_columns || [];
+            const totalPages = Math.max(1, Math.ceil(students.length / 30));
+            const money = value => Number(value || 0).toLocaleString('en-IN', {
+                minimumFractionDigits: 2, maximumFractionDigits: 2
+            });
+            const paidCell = (value, remaining) =>
+                Number(value || 0) > 0 && Number(remaining || 0) <= 0 ? ' class="paid"' : '';
+            const pages = [];
+            for (let offset = 0; offset < students.length || (offset === 0 && !students.length); offset += 30) {
+                const page = Math.floor(offset / 30) + 1;
+                const pageRows = students.slice(offset, offset + 30).map((student, index) => {
+                    const summary = student.fee_summary;
+                    const items = summary && summary.fee_items || {};
+                    const itemCells = feeColumns.map(column => {
+                        const item = items[column.key];
+                        return item
+                            ? `<td${paidCell(item.total, item.remaining)}>₹${money(item.total)}${item.paid > 0 && item.remaining > 0 ? `<small>भरलेली ₹${money(item.paid)}</small>` : ''}</td>`
+                            : '<td>—</td>';
+                    }).join('');
+                    const categoryCells = summary
+                        ? (summary.breakdown_available
+                            ? `<td${paidCell(summary.regular_total, summary.regular_remaining)}>₹${money(summary.regular_total)}</td><td${paidCell(summary.skill_total, summary.skill_remaining)}>₹${money(summary.skill_total)}</td>`
+                            : '<td>—</td><td>—</td>')
+                          + `<td${paidCell(summary.total_fee, summary.remaining)}>₹${money(summary.total_fee)}</td>
+                             <td${paidCell(summary.paid, summary.remaining)}>₹${money(summary.paid)}</td>
+                             <td${paidCell(summary.remaining, summary.remaining)}>₹${money(summary.remaining)}</td>`
+                        : '<td>—</td>'.repeat(5);
+                    const receipts = summary && summary.receipt_numbers.length ? summary.receipt_numbers.join(', ') : '—';
+                    return `<tr><td>${offset + index + 1}</td><td>${_hstEsc(student.name)}</td><td>${_hstEsc(student.student_class)}</td><td>${_hstEsc(student.division)}</td>${itemCells}${categoryCells}<td>${_hstEsc(receipts)}</td></tr>`;
+                }).join('');
+                const headings = feeColumns.map(column => `<th>${_hstEsc(column.name)} (₹)</th>`).join('');
+                pages.push(`<section class="page">
+                    <header><h1>संस्कृती संवर्धन मंडळ</h1><h2>${_hstEsc(data.hostel)} — विद्यार्थी फी तपशील</h2>
+                    <p>शैक्षणिक वर्ष: ${_hstEsc(data.year)} &nbsp; | &nbsp; विद्यार्थी: ${students.length} &nbsp; | &nbsp; पृष्ठ ${page} / ${totalPages}</p></header>
+                    <table><thead><tr><th>अ.क्र.</th><th>विद्यार्थ्याचे नाव</th><th>वर्ग</th><th>तुकडी</th>${headings}<th>नियमित फी</th><th>कौशल्य फी</th><th>एकूण फी</th><th>भरलेली फी</th><th>बाकी फी</th><th>पावती क्रमांक</th></tr></thead>
+                    <tbody>${pageRows || `<tr><td colspan="${9 + feeColumns.length}">या वसतिगृहात विद्यार्थी नाहीत.</td></tr>`}</tbody></table>
+                </section>`);
+                if (!students.length) break;
+            }
+            const printWindow = window.open('', '_blank');
+            if (!printWindow) { alert('Print पान उघडण्यासाठी browser मधील pop-up परवानगी द्या.'); return; }
+            printWindow.document.open();
+            printWindow.document.write(`<!doctype html><html lang="mr"><head><meta charset="utf-8"><title>${_hstEsc(data.hostel)} Fee Details</title>
+                <style>
+                @page{size:A4 landscape;margin:7mm}
+                *{box-sizing:border-box}body{font:7pt Arial,sans-serif;color:#111;margin:0}
+                .page{page-break-after:always;break-after:page}.page:last-child{page-break-after:auto;break-after:auto}
+                header{text-align:center;margin-bottom:3mm}h1{font-size:12pt;margin:0 0 1mm}h2{font-size:10pt;margin:0 0 1mm}p{font-size:8pt;margin:0}
+                table{border-collapse:collapse;width:100%;table-layout:fixed}thead{display:table-header-group}
+                th,td{border:1px solid #777;padding:1mm .6mm;vertical-align:middle;overflow-wrap:anywhere}
+                th{background:#eaf1fb!important;text-align:center;font-weight:bold;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+                td:first-child,td:nth-child(3),td:nth-child(4){text-align:center}td:nth-child(n+5):not(:last-child){text-align:right}
+                td.paid{background:#cfe8d9!important;color:#14532d;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+                td small{display:block;color:#167647;font-size:5pt}tr{break-inside:avoid;page-break-inside:avoid}
+                </style></head><body>${pages.join('')}</body></html>`);
+            printWindow.document.close();
+            printWindow.focus();
+            setTimeout(() => printWindow.print(), 350);
         }
 
         // ── SANTHA वसतीगृह — विद्यार्थी व्यवस्थापन tab ─────────────────────────

@@ -4140,7 +4140,8 @@ def dashboard():
                          stats=stats,
                          today=today,
                          logged_in_department=session.get('logged_in_department'),
-                         stock_items=stock_items))
+                         stock_items=stock_items,
+                         current_academic_year=cur_report_year()))
     
     # Disable caching for template changes
     response.headers['Cache-Control'] = 'no-cache, no-store, must-revalidate'
@@ -23792,6 +23793,84 @@ def api_santha_hostel_students():
     except Exception as e:
         print(f"Hostel students API error: {e}")
         return jsonify({'success': False, 'error': str(e)}), 500
+
+
+@app.route('/api/santha/hostel-fee-details')
+def api_santha_hostel_fee_details():
+    """Read-only FeeDesk fee report for one selected SANTHA hostel."""
+    if not _santha_hostel_authorized():
+        return jsonify({'success': False, 'error': 'unauthorized'}), 403
+    year = _health_billing_academic_year(
+        request.args.get('year') or cur_report_year())
+    if not year:
+        return jsonify({'success': False, 'error': 'शैक्षणिक वर्ष अवैध आहे'}), 400
+    hostel = request.args.get('hostel', '').strip()
+    if hostel not in CANONICAL_HOSTELS:
+        return jsonify({'success': False, 'error': 'मान्य वसतिगृह निवडा'}), 400
+
+    try:
+        from hostel_fee_details import build_hostel_fee_details
+        from student_fee_summary import student_fee_summary
+
+        residents = []
+        for row in HostelStudent.query.filter_by(academic_year=year).all():
+            if _normalize_hostel_name(row.hostel_name) != hostel:
+                continue
+            residents.append({
+                'id': row.id,
+                'department': row.department or '',
+                'name': row.name or '',
+                'student_class': row.student_class or '',
+                'division': row.division or '',
+                'admission_number': row.admission_number or '',
+                'mobile': row.mobile or '',
+            })
+
+        fee_rows = []
+        resident_departments = {
+            str(resident['department']).strip()
+            for resident in residents if resident['department']
+        }
+        records = (StudentData.query.filter(
+            StudentData.academic_year == year,
+            StudentData.is_active == True,
+            StudentData.department.in_(resident_departments),
+        ).all() if resident_departments else [])
+        for record in records:
+            try:
+                source_students = json.loads(record.student_json_data or '[]')
+            except (TypeError, ValueError):
+                continue
+            if isinstance(source_students, list):
+                fee_rows.append({
+                    'department': record.department or '',
+                    'students': source_students,
+                })
+
+        students = build_hostel_fee_details(
+            residents, fee_rows, student_fee_summary)
+        fee_columns = {}
+        for student in students:
+            summary = student.get('fee_summary')
+            if not summary:
+                continue
+            for key, item in summary.get('fee_items', {}).items():
+                fee_columns.setdefault(key, {'key': key, 'name': item['name']})
+        return jsonify({
+            'success': True,
+            'year': year,
+            'hostel': hostel,
+            'students': students,
+            'fee_columns': list(fee_columns.values()),
+            'unmatched_count': sum(
+                not student['fee_details_available'] for student in students),
+        })
+    except Exception:
+        app.logger.exception('SANTHA hostel fee details read failed')
+        return jsonify({
+            'success': False,
+            'error': 'FeeDesk फी माहिती वाचता आली नाही; नोंदी बदललेल्या नाहीत.',
+        }), 500
 
 
 @app.route('/api/santha/hostel-students/delete', methods=['POST'])
