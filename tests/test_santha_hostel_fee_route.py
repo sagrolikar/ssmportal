@@ -319,6 +319,44 @@ class SanthaHostelFeeRouteTests(unittest.TestCase):
             before_fee_json,
         )
 
+    def test_certificate_preview_returns_inline_pdf_without_changing_data(self):
+        import sys
+        from types import ModuleType
+        from unittest.mock import patch
+
+        class FakeHtml:
+            def __init__(self, string, base_url):
+                pass
+
+            def write_pdf(self):
+                return b"%PDF-preview-test"
+
+        fake_weasyprint = ModuleType("weasyprint")
+        fake_weasyprint.HTML = FakeHtml
+        before_count = self.HostelStudent.query.count()
+        before_fee_json = self.StudentData.query.filter_by(
+            department="SCSHS").first().student_json_data
+
+        with patch.dict(sys.modules, {"weasyprint": fake_weasyprint}):
+            response = self.client.get(
+                "/santha/hostel-no-dues-certificate.pdf",
+                query_string={
+                    "hostel": "सरदार वसतीगृह",
+                    "year": "2026-27",
+                    "preview": "1",
+                },
+            )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.content_type, "application/pdf")
+        self.assertIn("inline;", response.headers["Content-Disposition"])
+        self.assertEqual(response.data, b"%PDF-preview-test")
+        self.assertEqual(self.HostelStudent.query.count(), before_count)
+        self.assertEqual(
+            self.StudentData.query.filter_by(department="SCSHS").first().student_json_data,
+            before_fee_json,
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

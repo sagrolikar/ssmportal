@@ -23946,8 +23946,9 @@ def download_santha_hostel_no_dues_certificates():
             string=html_content, base_url=request.url_root).write_pdf()
         response = make_response(pdf)
         response.headers['Content-Type'] = 'application/pdf'
+        disposition = 'inline' if request.args.get('preview') == '1' else 'attachment'
         response.headers['Content-Disposition'] = (
-            f'attachment; filename="hostel-fee-certificate-{year}.pdf"')
+            f'{disposition}; filename="hostel-fee-certificate-{year}.pdf"')
         response.headers['X-Content-Type-Options'] = 'nosniff'
         return response
     except Exception:

@@ -43395,6 +43395,11 @@ Check browser console for detailed logs.`);
         let _hstCertStage = '';
         let _hstCertMessage = '';
         let _hstCertNoticeTimer = null;
+        let _hstCertPreviewUrls = [];
+        window.addEventListener('pagehide', () => {
+            _hstCertPreviewUrls.forEach(url => URL.revokeObjectURL(url));
+            _hstCertPreviewUrls = [];
+        });
 
         function hostelCertificateShowNotice(message, state = 'busy') {
             let notice = document.getElementById('hstCertProgressNotice');
@@ -43468,22 +43473,27 @@ Check browser console for detailed logs.`);
                 <div class="card shadow-sm border-0 p-3 mb-3">
                     <h5 class="mb-3"><i class="fas fa-file-pdf text-danger me-2"></i>वसतिगृह शुल्क / No Dues प्रमाणपत्र</h5>
                     <div class="row align-items-end g-3">
-                        <div class="col-sm-4 col-lg-3">
+                        <div class="col-md-3">
                             <label class="form-label fw-bold" for="hstCertYear">शैक्षणिक वर्ष</label>
-                            <select id="hstCertYear" class="form-select" onchange="hostelCertificateYearChange(this)">
+                            <select id="hstCertYear" class="form-select" onchange="hostelCertificateYearChange(this)" ${_hstCertBusy ? 'disabled' : ''}>
                                 ${hostelCertificateYearOptions()}
                             </select>
                         </div>
-                        <div class="col-sm-5 col-lg-4">
+                        <div class="col-md-4">
                             <label class="form-label fw-bold" for="hstCertHostel">वसतिगृह निवडा</label>
-                            <select id="hstCertHostel" class="form-select" onchange="hostelCertificateSelect(this)">
+                            <select id="hstCertHostel" class="form-select" onchange="hostelCertificateSelect(this)" ${_hstCertBusy ? 'disabled' : ''}>
                                 <option value="">-- वसतिगृह निवडा --</option>${options}
                             </select>
                         </div>
-                        <div class="col-sm-3 col-lg-3">
-                            <button id="hstCertDownload" class="btn btn-danger w-100" onclick="hostelCertificateDownload()" ${!_hstCertHostel || !count || _hstCertBusy ? 'disabled' : ''}>
-                                <i class="fas ${_hstCertBusy ? 'fa-spinner fa-spin' : 'fa-download'} me-1"></i>${_hstCertBusy ? (_hstCertStage.includes('डाउनलोड') ? 'डाउनलोड सुरू आहे...' : 'PDF तयार होत आहे...') : 'PDF डाउनलोड'}
-                            </button>
+                        <div class="col-md-5">
+                            <div class="d-flex flex-wrap gap-2">
+                                <button id="hstCertPreview" class="btn btn-outline-primary flex-fill" onclick="hostelCertificatePreview()" ${!_hstCertHostel || !count || _hstCertBusy ? 'disabled' : ''}>
+                                    <i class="fas ${_hstCertBusy && _hstCertStage.includes('पूर्वदृश्य') ? 'fa-spinner fa-spin' : 'fa-eye'} me-1"></i>${_hstCertBusy && _hstCertStage.includes('पूर्वदृश्य') ? 'पूर्वदृश्य तयार होत आहे...' : 'पूर्वदृश्य'}
+                                </button>
+                                <button id="hstCertDownload" class="btn btn-danger flex-fill" onclick="hostelCertificateDownload()" ${!_hstCertHostel || !count || _hstCertBusy ? 'disabled' : ''}>
+                                    <i class="fas ${_hstCertBusy && _hstCertStage.includes('डाउनलोड') ? 'fa-spinner fa-spin' : 'fa-download'} me-1"></i>${_hstCertBusy && _hstCertStage.includes('डाउनलोड') ? 'डाउनलोड सुरू आहे...' : 'PDF डाउनलोड'}
+                                </button>
+                            </div>
                         </div>
                     </div>
                     ${_hstCertBusy ? `
@@ -43521,8 +43531,69 @@ Check browser console for detailed logs.`);
             hostelCertificateRender();
         }
 
+        async function hostelCertificatePreview() {
+            if (!_hstCertHostel || !_hstCertCounts[_hstCertHostel] || _hstCertBusy) return;
+            const previewWindow = window.open('about:blank', '_blank');
+            if (!previewWindow) {
+                hostelCertificateShowNotice(
+                    'पूर्वदृश्यासाठी नवीन tab उघडता आला नाही. Browser मध्ये pop-up परवानगी द्या.', 'error');
+                return;
+            }
+            previewWindow.document.write(
+                '<!doctype html><meta charset="utf-8"><title>PDF पूर्वदृश्य</title>' +
+                '<p style="font:16px sans-serif;text-align:center;margin-top:20vh">PDF पूर्वदृश्य तयार होत आहे…</p>');
+            previewWindow.document.close();
+
+            const selectedYear = _hstCertYear;
+            const selectedHostel = _hstCertHostel;
+            const selectedCount = Number(_hstCertCounts[selectedHostel] || 0);
+            _hstCertBusy = true;
+            _hstCertStage = 'निवडलेल्या वसतिगृहाचे PDF पूर्वदृश्य तयार होत आहे...';
+            _hstCertMessage = '';
+            hostelCertificateShowNotice(_hstCertStage, 'busy');
+            hostelCertificateRender();
+            try {
+                await new Promise(resolve => requestAnimationFrame(() =>
+                    requestAnimationFrame(resolve)));
+                const url = '/santha/hostel-no-dues-certificate.pdf?year='
+                    + encodeURIComponent(selectedYear) + '&hostel='
+                    + encodeURIComponent(selectedHostel) + '&preview=1';
+                const response = await fetch(url);
+                const blob = await response.blob();
+                if (!response.ok || !blob.type.includes('pdf')) {
+                    let message = 'PDF पूर्वदृश्य तयार करता आले नाही.';
+                    try {
+                        const error = JSON.parse(await blob.text());
+                        message = error.error || message;
+                    } catch (_) {}
+                    throw new Error(message);
+                }
+                const previewUrl = URL.createObjectURL(blob);
+                _hstCertPreviewUrls.push(previewUrl);
+                previewWindow.location.replace(previewUrl);
+                _hstCertMessage = `${selectedHostel} मधील ${selectedCount} विद्यार्थ्यांचे PDF पूर्वदृश्य उघडले. Print चिन्हावरून प्रिंट काढा.`;
+                hostelCertificateShowNotice(_hstCertMessage, 'success');
+                setTimeout(() => {
+                    _hstCertMessage = '';
+                    if (!_hstCertBusy) hostelCertificateRender();
+                }, 9000);
+            } catch (error) {
+                previewWindow.close();
+                const message = error.message || 'PDF पूर्वदृश्य उघडता आले नाही.';
+                _hstCertMessage = '';
+                hostelCertificateShowNotice(message, 'error');
+            } finally {
+                _hstCertBusy = false;
+                _hstCertStage = '';
+                hostelCertificateRender();
+            }
+        }
+
         async function hostelCertificateDownload() {
             if (!_hstCertHostel || !_hstCertCounts[_hstCertHostel] || _hstCertBusy) return;
+            const selectedYear = _hstCertYear;
+            const selectedHostel = _hstCertHostel;
+            const selectedCount = Number(_hstCertCounts[selectedHostel] || 0);
             _hstCertBusy = true;
             _hstCertStage = 'निवडलेल्या वसतिगृहाची प्रमाणपत्रे तयार होत आहेत...';
             _hstCertMessage = '';
@@ -43532,8 +43603,8 @@ Check browser console for detailed logs.`);
                 await new Promise(resolve => requestAnimationFrame(() =>
                     requestAnimationFrame(resolve)));
                 const url = '/santha/hostel-no-dues-certificate.pdf?year='
-                    + encodeURIComponent(_hstCertYear) + '&hostel='
-                    + encodeURIComponent(_hstCertHostel);
+                    + encodeURIComponent(selectedYear) + '&hostel='
+                    + encodeURIComponent(selectedHostel);
                 const response = await fetch(url);
                 _hstCertStage = 'तयार PDF डाउनलोडसाठी मिळवत आहोत...';
                 hostelCertificateShowNotice(_hstCertStage, 'busy');
@@ -43550,12 +43621,12 @@ Check browser console for detailed logs.`);
                 const downloadUrl = URL.createObjectURL(blob);
                 const link = document.createElement('a');
                 link.href = downloadUrl;
-                link.download = `Hostel-Certificate-${_hstCertYear}.pdf`;
+                link.download = `Hostel-Certificate-${selectedYear}.pdf`;
                 document.body.appendChild(link);
                 link.click();
                 link.remove();
                 setTimeout(() => URL.revokeObjectURL(downloadUrl), 1500);
-                _hstCertMessage = `${_hstCertHostel} मधील ${_hstCertCounts[_hstCertHostel]} विद्यार्थ्यांचा PDF डाउनलोड सुरू झाला.`;
+                _hstCertMessage = `${selectedHostel} मधील ${selectedCount} विद्यार्थ्यांचा PDF डाउनलोड सुरू झाला.`;
                 hostelCertificateShowNotice(
                     `${_hstCertMessage} ब्राउझरच्या Downloads मध्ये तपासा.`, 'success');
                 setTimeout(() => {

@@ -12,7 +12,7 @@
         * { box-sizing: border-box; }
         html, body { margin: 0; padding: 0; }
         body { font-family: "NotoDevanagari", sans-serif; color: #171717; font-size: 10.5pt; }
-        .certificate { height: 268mm; display: flex; flex-direction: column; page-break-after: always; break-after: page; }
+        .certificate { position: relative; display: block; height: 268mm; overflow: hidden; page-break-after: always; break-after: page; }
         .certificate:last-child { page-break-after: auto; break-after: auto; }
         .masthead { position: relative; min-height: 25mm; text-align: center; border-bottom: 1px solid #777; padding: 1mm 18mm 3mm; }
         .masthead img { position: absolute; left: 0; top: 1mm; width: 18mm; height: 18mm; object-fit: contain; }
@@ -35,10 +35,10 @@
         .status-unknown { color: #5b4a16; background: #fff8dc; }
         .reentry-instruction { margin: 4mm 0; padding: 2.5mm 3mm; border: 1px solid #777; background: #f6f8fa; font-weight: 700; line-height: 1.6; text-align: center; }
         .note { margin-top: 4mm; line-height: 1.8; text-align: justify; }
-        .signatures { flex: none; margin-top: auto; padding-top: 12mm; display: flex; justify-content: space-between; }
-        .signature { width: 38%; padding-top: 12mm; border-top: 1px solid transparent; }
+        .signatures { position: absolute; left: 0; right: 0; bottom: 13mm; height: 24mm; display: flex; justify-content: space-between; }
+        .signature { width: 38%; border-top: 1px solid #777; padding-top: 2mm; }
         .signature:last-child { text-align: right; }
-        .page-foot { flex: none; border-top: 1px solid #aaa; padding-top: 1.5mm; font-size: 7.5pt; color: #555; text-align: center; }
+        .page-foot { position: absolute; left: 0; right: 0; bottom: 0; height: 8mm; border-top: 1px solid #aaa; padding-top: 1mm; font-size: 7.5pt; color: #555; text-align: center; }
         .credit { display: block; margin-top: .7mm; font-size: 6pt; color: #777; }
     </style>
 </head>

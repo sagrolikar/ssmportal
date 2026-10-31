@@ -23,6 +23,9 @@ description: वसतीगृह dashboard — generic CRUD registry, assign/c
 - For hostel certificates, label a student “No Dues” only when a positive total is confirmed and the synced balance is zero; show due/unknown states honestly. Embed the local Devanagari font and logo in the PDF because the renderer may not fetch the app’s static URLs.
 - **Why:** an inaccurate no-dues claim can mislead hostel staff, and local PDF rendering previously dropped Marathi glyphs when it could not fetch the font URL.
 - **How to apply:** generate each certificate from the same selected-hostel/year read-only FeeDesk payload; preserve roster counts and fee rows, and test rendered Marathi text plus page count.
+- Keep each certificate's signature area and credit footer positioned inside the fixed A4 page box; flowing flex footers can spill onto a second page and create blank pages between students.
+- **Why:** even a few millimeters of footer overflow splits one student's certificate and disrupts every following page.
+- **How to apply:** reserve signature space and place the footer within the certificate page container; render a multi-student PDF and confirm page count equals student count.
 - **Why:** the institution needs hostel-wise fee reports without leaking other hostel, department, or year rows or changing FeeDesk's source data; strict matching hid fees for name aliases and repeated fee-type rows, while aggregate totals still need to include roster students whose detail match is unresolved.
 - **How to apply:** derive student rows from the canonical read-only class FeeDesk payload; derive hostel-wide totals from synced hostel rows; verify department/year isolation, alias/duplicate-ID and repeated fee-row matching, and 30-row pages. In print CSS, size the table to the space left after the header, not to the full page height; fit long amount/paid text without clipping or wrapping into overflow.
 
