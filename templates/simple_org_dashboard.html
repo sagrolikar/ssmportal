@@ -43535,7 +43535,7 @@ Check browser console for detailed logs.`);
                     + encodeURIComponent(_hstCertYear) + '&hostel='
                     + encodeURIComponent(_hstCertHostel);
                 const response = await fetch(url);
-                _hstCertStage = 'PDF तयार झाला आहे; डाउनलोड सुरू होत आहे...';
+                _hstCertStage = 'तयार PDF डाउनलोडसाठी मिळवत आहोत...';
                 hostelCertificateShowNotice(_hstCertStage, 'busy');
                 hostelCertificateRender();
                 const blob = await response.blob();
