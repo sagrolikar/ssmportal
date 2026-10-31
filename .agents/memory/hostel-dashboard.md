@@ -13,10 +13,10 @@ description: वसतीगृह dashboard — generic CRUD registry, assign/c
 - Aug 2026: hostels list is now module-level CANONICAL_HOSTELS (7 names incl. बालक ग्राम/बालक मंदिर/सेवाश्रम); empty groups shown with 0. hostel_students has academic_year (default '2026-27', startup migration); sync upserts per-year; SANTHA tab has year dropdown 2026-27..2042-43 (_hstYear), APIs take ?year=. New-hostel names map Devanagari-only so old latin junk (balakmandir/savasharm) stays hidden. New hostel => add to CANONICAL_HOSTELS + _normalize_hostel_name only. FeeDesk zip keyword list needs 'सेवाश्रम' (portal side added; zip v1.12 lacks it — bump zip when सेवाश्रम students actually start).
 
 ## Hostel-specific FeeDesk fee details
-- The SANTHA hostel tab has a separate read-only fee-details view; selecting a hostel and academic year scopes every row to that hostel. Match FeeDesk rows only within the same department, prefer GR/admission number, and hide fees for ambiguous identities rather than attach another student's fees.
+- The SANTHA hostel tab has a separate read-only fee-details view; selecting a hostel and academic year scopes every row to that hostel. A unique GR/admission number within department/year is authoritative even when Marathi/English name aliases differ; reused IDs require secondary identity checks, and ambiguous rows must not receive another student's fees.
 - Print is landscape A4 with the hostel name and page numbers; keep screen pagination and print pages to at most 30 students, include available receipts, and never mutate synchronized roster or fee amounts.
-- **Why:** the institution needs hostel-wise fee reports without leaking other hostel, department, or year rows or changing FeeDesk's source data.
-- **How to apply:** derive the SANTHA report from the canonical read-only class FeeDesk payload; verify boundary isolation and 30-row pages.
+- **Why:** the institution needs hostel-wise fee reports without leaking other hostel, department, or year rows or changing FeeDesk's source data; overly strict name matching hid fees when the same student had different language aliases.
+- **How to apply:** derive the SANTHA report from the canonical read-only class FeeDesk payload; verify department/year isolation, alias/duplicate-ID matching, and 30-row pages.
 
 ## Health billing and the FeeDesk roster
 Rule: health billing reads `hostel_students` for the hostel tab’s selected academic year and stores charges in a separate billing table. A manually entered name belongs only to that bill; never create or edit a FeeDesk-synced hostel student from the health form.

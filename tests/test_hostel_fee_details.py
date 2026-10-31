@@ -41,6 +41,31 @@ class HostelFeeDetailMatchingTests(unittest.TestCase):
         self.assertEqual(self.source["fee_paid"], "200")
         self.assertEqual(self.resident["admission_number"], "A-1001")
 
+    def test_unique_gr_matches_even_when_fee_snapshot_prefers_another_name_script(self):
+        source = {
+            **self.source,
+            "name": "विद्यार्थ्याचे मराठी नाव",
+            "marathi_name": "विद्यार्थ्याचे मराठी नाव",
+            "english_name": "A Different English Variant",
+        }
+        result = build_hostel_fee_details(
+            [self.resident], [{"department": "SCSHS", "students": [source]}],
+            self.summary)
+        self.assertTrue(result[0]["fee_details_available"])
+
+    def test_name_fallback_checks_all_source_name_aliases(self):
+        resident = {**self.resident, "admission_number": "", "mobile": ""}
+        source = {
+            **self.source,
+            "name": "विद्यार्थ्याचे मराठी नाव",
+            "marathi_name": "विद्यार्थ्याचे मराठी नाव",
+            "english_name": "Student One",
+        }
+        result = build_hostel_fee_details(
+            [resident], [{"department": "SCSHS", "students": [source]}],
+            self.summary)
+        self.assertTrue(result[0]["fee_details_available"])
+
     def test_never_matches_student_from_another_department(self):
         rows = [{"department": "SCSSV", "students": [self.source]}]
         result = build_hostel_fee_details([self.resident], rows, self.summary)

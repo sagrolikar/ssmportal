@@ -12,13 +12,13 @@ def _class_key(value):
     return match.group(0) if match else _key(value)
 
 
-def _student_name(student):
-    return (
-        student.get("marathi_name")
-        or student.get("english_name")
-        or student.get("name")
-        or ""
-    )
+def _student_names(student):
+    """All source-name aliases; hostel and class rosters may prefer different scripts."""
+    return {
+        _key(student.get(field))
+        for field in ("name", "marathi_name", "english_name")
+        if _key(student.get(field))
+    }
 
 
 def _class_matches(resident, candidate):
@@ -63,8 +63,8 @@ def build_hostel_fee_details(residents, fee_rows, summarize):
         same_dept = [(d, s) for d, s in candidates if d == dept]
 
         def compatible(student, require_mobile=False):
-            source_name = _key(_student_name(student))
-            if name and source_name and name != source_name:
+            source_names = _student_names(student)
+            if name and source_names and name not in source_names:
                 return False
             if not _class_matches(resident, student):
                 return False
@@ -77,16 +77,25 @@ def build_hostel_fee_details(residents, fee_rows, summarize):
 
         matches = []
         if gr_no:
-            matches = [
+            gr_matches = [
                 student
                 for _, student in same_dept
-                if _key(student.get("gr_no")) == gr_no and compatible(student)
+                if _key(student.get("gr_no")) == gr_no
             ]
-        if len(matches) != 1 and name:
+            if len(gr_matches) == 1:
+                # A unique GR/admission number in this department and year is
+                # authoritative; name spelling and class labels can differ
+                # between FeeDesk's hostel and fee snapshots.
+                matches = gr_matches
+            elif len(gr_matches) > 1:
+                # Reused GRs are not safe by themselves: require a unique
+                # secondary identity match before attaching fees.
+                matches = [student for student in gr_matches if compatible(student)]
+        if not matches and name:
             matches = [
                 student
                 for _, student in same_dept
-                if _key(_student_name(student)) == name
+                if name in _student_names(student)
                 and compatible(student, require_mobile=bool(mobile))
             ]
         if len(matches) == 1:
