@@ -302,6 +302,10 @@ class SanthaHostelFeeRouteTests(unittest.TestCase):
         self.assertEqual(rendered["html"].count('class="certificate"'), 2)
         self.assertIn("फीची बाकी रक्कम देय आहे", rendered["html"])
         self.assertIn("बाकी रक्कम", rendered["html"])
+        self.assertIn("सुट्टीनंतर आपल्या पाल्यास", rendered["html"])
+        self.assertNotIn("FeeDesk व वसतिगृह sync मधील उपलब्ध नोंदीनुसार", rendered["html"])
+        self.assertNotIn("हे प्रमाणपत्र शैक्षणिक वर्ष", rendered["html"])
+        self.assertIn("Shitalkumar Joshi | @ssmportal.net | CVR Lab, SSM", rendered["html"])
         self.assertEqual(self.HostelStudent.query.count(), before_count)
         self.assertEqual(
             self.StudentData.query.filter_by(department="SCSHS").first().student_json_data,

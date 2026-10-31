@@ -37,6 +37,7 @@
         .signature { width: 38%; padding-top: 12mm; border-top: 1px solid transparent; }
         .signature:last-child { text-align: right; }
         .page-foot { flex: none; border-top: 1px solid #aaa; padding-top: 1.5mm; font-size: 7.5pt; color: #555; text-align: center; }
+        .credit { display: block; margin-top: .7mm; font-size: 6pt; color: #777; }
     </style>
 </head>
 <body>
@@ -64,8 +65,8 @@
         </div>
         <p class="intro">
             वरील विद्यार्थी/विद्यार्थिनी शैक्षणिक वर्ष {{ data.year }} मध्ये
-            {{ student.hostel_name or data.hostel }} येथे निवासी आहे. सुट्टीसाठी घरी जाताना
-            FeeDesk व वसतिगृह sync मधील उपलब्ध नोंदीनुसार शुल्काचा तपशील खाली दिला आहे.
+            {{ student.hostel_name or data.hostel }} येथे निवासी आहे. सुट्टीनंतर आपल्या पाल्यास
+            पुन्हा वसतिगृहात प्रवेश देताना खालीलप्रमाणे बाकी असलेली फी भरूनच प्रवेश घ्यावा.
         </p>
         <table class="fee-table">
             <thead><tr><th>तपशील</th><th>रक्कम (₹)</th></tr></thead>
@@ -98,15 +99,14 @@
         {% else %}
         <div class="status status-unknown">FeeDesk शुल्क नोंद तपासून प्रमाणपत्राची खात्री करावी</div>
         {% endif %}
-        <p class="note">
-            हे प्रमाणपत्र शैक्षणिक वर्ष {{ data.year }} मधील उपलब्ध sync नोंदीवरून तयार केले आहे.
-            फी-प्रकारनिहाय माहिती उपलब्ध नसल्यास वर एकूण, भरलेली व बाकी रक्कमच दाखवली आहे.
-        </p>
         <div class="signatures">
             <div class="signature">पालकाची सही</div>
             <div class="signature">वसतीगृह अधीक्षक<br>स्वाक्षरी</div>
         </div>
-        <div class="page-foot">{{ data.hostel }} &nbsp; | &nbsp; विद्यार्थी फी प्रमाणपत्र</div>
+        <div class="page-foot">
+            {{ data.hostel }} &nbsp; | &nbsp; विद्यार्थी फी प्रमाणपत्र
+            <span class="credit">Shitalkumar Joshi | @ssmportal.net | CVR Lab, SSM</span>
+        </div>
     </article>
 {% endfor %}
 </body>

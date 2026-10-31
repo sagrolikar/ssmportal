@@ -43392,6 +43392,8 @@ Check browser console for detailed logs.`);
         let _hstCertHostel = '';
         let _hstCertCounts = {};
         let _hstCertBusy = false;
+        let _hstCertStage = '';
+        let _hstCertMessage = '';
 
         function hostelCertificateYearOptions() {
             let html = '';
@@ -43447,10 +43449,23 @@ Check browser console for detailed logs.`);
                         </div>
                         <div class="col-sm-3 col-lg-3">
                             <button id="hstCertDownload" class="btn btn-danger w-100" onclick="hostelCertificateDownload()" ${!_hstCertHostel || !count || _hstCertBusy ? 'disabled' : ''}>
-                                <i class="fas fa-download me-1"></i>${_hstCertBusy ? 'PDF तयार होत आहे...' : 'PDF डाउनलोड'}
+                                <i class="fas ${_hstCertBusy ? 'fa-spinner fa-spin' : 'fa-download'} me-1"></i>${_hstCertBusy ? (_hstCertStage.includes('डाउनलोड') ? 'डाउनलोड सुरू आहे...' : 'PDF तयार होत आहे...') : 'PDF डाउनलोड'}
                             </button>
                         </div>
                     </div>
+                    ${_hstCertBusy ? `
+                        <div class="d-flex align-items-center gap-2 mt-3 p-2 rounded bg-light" role="status" aria-live="polite">
+                            <div class="spinner-border spinner-border-sm text-danger" aria-hidden="true"></div>
+                            <div class="flex-grow-1">
+                                <div class="fw-bold">${_hstEsc(_hstCertStage)}</div>
+                                <small class="text-muted">विद्यार्थ्यांची संख्या जास्त असल्यास यास थोडा वेळ लागू शकतो. पान बंद करू नका.</small>
+                                <div class="progress mt-2" style="height:6px" aria-label="PDF तयार होत आहे">
+                                    <div class="progress-bar progress-bar-striped progress-bar-animated bg-danger" style="width:100%"></div>
+                                </div>
+                            </div>
+                        </div>` : (_hstCertMessage
+                            ? `<div class="alert alert-success mt-3 mb-0" role="status">${_hstEsc(_hstCertMessage)}</div>`
+                            : '')}
                     <div class="alert alert-info small mt-3 mb-0">
                         ${_hstCertHostel
                             ? `${_hstEsc(_hstCertHostel)} मधील ${count} विद्यार्थ्यांसाठी प्रत्येक विद्यार्थ्याचे स्वतंत्र A4 प्रमाणपत्र एकाच PDF मध्ये मिळेल.`
@@ -43463,23 +43478,30 @@ Check browser console for detailed logs.`);
         function hostelCertificateYearChange(select) {
             _hstCertYear = select.value;
             _hstCertHostel = '';
+            _hstCertMessage = '';
             hostelCertificateInit();
         }
 
         function hostelCertificateSelect(select) {
             _hstCertHostel = select.value;
+            _hstCertMessage = '';
             hostelCertificateRender();
         }
 
         async function hostelCertificateDownload() {
             if (!_hstCertHostel || !_hstCertCounts[_hstCertHostel] || _hstCertBusy) return;
             _hstCertBusy = true;
+            _hstCertStage = 'निवडलेल्या वसतिगृहाची प्रमाणपत्रे तयार होत आहेत...';
+            _hstCertMessage = '';
             hostelCertificateRender();
             try {
+                await new Promise(resolve => requestAnimationFrame(resolve));
                 const url = '/santha/hostel-no-dues-certificate.pdf?year='
                     + encodeURIComponent(_hstCertYear) + '&hostel='
                     + encodeURIComponent(_hstCertHostel);
                 const response = await fetch(url);
+                _hstCertStage = 'PDF डाउनलोड होत आहे...';
+                hostelCertificateRender();
                 const blob = await response.blob();
                 if (!response.ok || !blob.type.includes('pdf')) {
                     let message = 'प्रमाणपत्र PDF तयार करता आले नाही.';
@@ -43497,10 +43519,17 @@ Check browser console for detailed logs.`);
                 link.click();
                 link.remove();
                 setTimeout(() => URL.revokeObjectURL(downloadUrl), 1500);
+                _hstCertMessage = `${_hstCertHostel} मधील ${_hstCertCounts[_hstCertHostel]} विद्यार्थ्यांचा PDF डाउनलोड सुरू झाला.`;
+                setTimeout(() => {
+                    _hstCertMessage = '';
+                    if (!_hstCertBusy) hostelCertificateRender();
+                }, 7000);
             } catch (error) {
+                _hstCertMessage = '';
                 alert(error.message || 'प्रमाणपत्र डाउनलोड करता आले नाही.');
             } finally {
                 _hstCertBusy = false;
+                _hstCertStage = '';
                 hostelCertificateRender();
             }
         }
