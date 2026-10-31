@@ -23824,6 +23824,8 @@ def api_santha_hostel_fee_details():
                 'division': row.division or '',
                 'admission_number': row.admission_number or '',
                 'mobile': row.mobile or '',
+                'fee_paid': row.fee_paid or '',
+                'fee_remaining': row.fee_remaining or '',
             })
 
         fee_rows = []
@@ -23849,6 +23851,9 @@ def api_santha_hostel_fee_details():
 
         students = build_hostel_fee_details(
             residents, fee_rows, student_fee_summary)
+        hostel_paid = round(sum(_hostel_money(r.get('fee_paid')) for r in residents), 2)
+        hostel_remaining = round(
+            sum(_hostel_money(r.get('fee_remaining')) for r in residents), 2)
         fee_columns = {}
         for student in students:
             summary = student.get('fee_summary')
@@ -23862,6 +23867,11 @@ def api_santha_hostel_fee_details():
             'hostel': hostel,
             'students': students,
             'fee_columns': list(fee_columns.values()),
+            'hostel_totals': {
+                'total': round(hostel_paid + hostel_remaining, 2),
+                'paid': hostel_paid,
+                'remaining': hostel_remaining,
+            },
             'unmatched_count': sum(
                 not student['fee_details_available'] for student in students),
         })

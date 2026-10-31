@@ -34,6 +34,8 @@ class SanthaHostelFeeRouteTests(unittest.TestCase):
             division = db.Column(db.String(20))
             admission_number = db.Column(db.String(40))
             mobile = db.Column(db.String(20))
+            fee_paid = db.Column(db.String(30))
+            fee_remaining = db.Column(db.String(30))
 
         class StudentData(db.Model):
             id = db.Column(db.Integer, primary_key=True)
@@ -55,6 +57,7 @@ class SanthaHostelFeeRouteTests(unittest.TestCase):
             "_health_billing_academic_year": self.valid_year,
             "CANONICAL_HOSTELS": ("सरदार वसतीगृह", "समर्थ वसतीगृह"),
             "_normalize_hostel_name": lambda value: value,
+            "_hostel_money": lambda value: float(str(value or "0").replace(",", "").strip() or 0),
             "cur_report_year": lambda: "2026-27",
             "build_hostel_fee_details": build_hostel_fee_details,
             "student_fee_summary": student_fee_summary,
@@ -81,6 +84,8 @@ class SanthaHostelFeeRouteTests(unittest.TestCase):
             division="A",
             admission_number="A-1001",
             mobile="9000000001",
+            fee_paid="200",
+            fee_remaining="50",
         )
         fee_student = {
             "source": "feedesk",
@@ -109,6 +114,12 @@ class SanthaHostelFeeRouteTests(unittest.TestCase):
         }
         self.db.session.add_all([
             self.resident,
+            HostelStudent(
+                academic_year="2026-27", hostel_name="सरदार वसतीगृह",
+                department="SCSHS", name="Unmatched Hostel Student",
+                student_class="8th", division="B",
+                admission_number="A-UNMATCHED", mobile="9000000099",
+                fee_paid="80", fee_remaining="20"),
             HostelStudent(
                 academic_year="2026-27", hostel_name="समर्थ वसतीगृह",
                 department="SCSHS", name="Other Hostel Student",
@@ -156,11 +167,18 @@ class SanthaHostelFeeRouteTests(unittest.TestCase):
         )
         self.assertEqual(response.status_code, 200)
         payload = response.json
-        self.assertEqual(len(payload["students"]), 1)
-        student = payload["students"][0]
+        self.assertEqual(len(payload["students"]), 2)
+        student = next(
+            row for row in payload["students"]
+            if row["admission_number"] == "A-1001")
         self.assertEqual(student["fee_summary"]["total_fee"], 250.0)
         self.assertEqual(student["fee_summary"]["regular_total"], 200.0)
         self.assertEqual(student["fee_summary"]["receipt_numbers"], ["R-001", "R-002"])
+        self.assertIsNone(next(
+            row for row in payload["students"]
+            if row["admission_number"] == "A-UNMATCHED")["fee_summary"])
+        self.assertEqual(payload["hostel_totals"], {
+            "total": 350.0, "paid": 280.0, "remaining": 70.0})
         self.assertEqual(payload["fee_columns"], [{"key": "type-1", "name": "Tuition"}])
         self.assertEqual(self.resident.admission_number, before)
         self.assertEqual(

@@ -43077,6 +43077,13 @@ Check browser console for detailed logs.`);
             return html;
         }
 
+        function hostelFeeColumnLabel(value) {
+            return String(value || '')
+                .trim()
+                .replace(/^(?:सरदार|समर्थ|अनुसया(?:\s+मुलींचे)?|सैनिकी)\s+(?=वस्तीगृह|वसतीगृह|वसतिगृह)/u, '')
+                .replace(/^वसतीगृह/u, 'वस्तीगृह');
+        }
+
         function hostelFeeInit() {
             const root = document.getElementById('hostelFeeRoot');
             if (!root) return;
@@ -43220,7 +43227,7 @@ Check browser console for detailed logs.`);
                     <td class="hst-receipts">${_hstEsc(receipts)}</td>
                 </tr>`;
             }).join('');
-            const headers = feeColumns.map(column => `<th>${_hstEsc(column.name)} (₹)</th>`).join('');
+            const headers = feeColumns.map(column => `<th>${_hstEsc(hostelFeeColumnLabel(column.name))} (₹)</th>`).join('');
             const p = _hstFeePage, pageCount = pages;
             const pager = pageCount > 1
                 ? `<div class="d-flex justify-content-center align-items-center gap-2 mt-2">
@@ -43229,9 +43236,16 @@ Check browser console for detailed logs.`);
                      <button class="btn btn-sm btn-outline-primary" onclick="hostelFeeDraw(${Math.min(pageCount, p + 1)})" ${p === pageCount ? 'disabled' : ''}>पुढील</button>
                    </div>` : '';
             const known = allStudents.map(student => student.fee_summary).filter(Boolean);
-            const total = known.reduce((sum, student) => sum + student.total_fee, 0);
-            const paid = known.reduce((sum, student) => sum + student.paid, 0);
-            const remaining = known.reduce((sum, student) => sum + student.remaining, 0);
+            const fallbackPaid = known.reduce((sum, student) => sum + student.paid, 0);
+            const fallbackRemaining = known.reduce((sum, student) => sum + student.remaining, 0);
+            const hostelTotals = data.hostel_totals || {
+                total: fallbackPaid + fallbackRemaining,
+                paid: fallbackPaid,
+                remaining: fallbackRemaining,
+            };
+            const total = Number(hostelTotals.total || 0);
+            const paid = Number(hostelTotals.paid || 0);
+            const remaining = Number(hostelTotals.remaining || 0);
             const kpi = (label, value, color) => `<div class="col-6 col-lg-3"><div class="p-3 rounded shadow-sm" style="border-left:4px solid ${color};background:white"><small>${label}</small><div class="h5 mb-0 fw-bold">₹${money(value)}</div></div></div>`;
             box.innerHTML = `
                 <div class="row g-2 mb-3">
@@ -43275,6 +43289,19 @@ Check browser console for detailed logs.`);
             const money = value => Number(value || 0).toLocaleString('en-IN', {
                 minimumFractionDigits: 2, maximumFractionDigits: 2
             });
+            const known = students.map(student => student.fee_summary).filter(Boolean);
+            const fallbackPaid = known.reduce((sum, student) => sum + Number(student.paid || 0), 0);
+            const fallbackRemaining = known.reduce((sum, student) => sum + Number(student.remaining || 0), 0);
+            const hostelTotals = data.hostel_totals || {
+                total: fallbackPaid + fallbackRemaining,
+                paid: fallbackPaid,
+                remaining: fallbackRemaining,
+            };
+            const columnWidths = [
+                '3%', '16%', '4%', '3%',
+                ...feeColumns.map(() => `${37 / Math.max(1, feeColumns.length)}%`),
+                '5%', '5%', '5%', '5%', '5%', '12%',
+            ];
             const paidCell = (value, remaining) =>
                 Number(value || 0) > 0 && Number(remaining || 0) <= 0 ? ' class="paid"' : '';
             const pages = [];
@@ -43300,12 +43327,18 @@ Check browser console for detailed logs.`);
                     const receipts = summary && summary.receipt_numbers.length ? summary.receipt_numbers.join(', ') : '—';
                     return `<tr><td>${offset + index + 1}</td><td>${_hstEsc(student.name)}</td><td>${_hstEsc(student.student_class)}</td><td>${_hstEsc(student.division)}</td>${itemCells}${categoryCells}<td>${_hstEsc(receipts)}</td></tr>`;
                 }).join('');
-                const headings = feeColumns.map(column => `<th>${_hstEsc(column.name)} (₹)</th>`).join('');
+                const headings = feeColumns.map(column => `<th>${_hstEsc(hostelFeeColumnLabel(column.name))} (₹)</th>`).join('');
+                const colgroup = columnWidths.map(width => `<col style="width:${width}">`).join('');
                 pages.push(`<section class="page">
                     <header><h1>संस्कृती संवर्धन मंडळ</h1><h2>${_hstEsc(data.hostel)} — विद्यार्थी फी तपशील</h2>
-                    <p>शैक्षणिक वर्ष: ${_hstEsc(data.year)} &nbsp; | &nbsp; विद्यार्थी: ${students.length} &nbsp; | &nbsp; पृष्ठ ${page} / ${totalPages}</p></header>
-                    <table><thead><tr><th>अ.क्र.</th><th>विद्यार्थ्याचे नाव</th><th>वर्ग</th><th>तुकडी</th>${headings}<th>नियमित फी</th><th>कौशल्य फी</th><th>एकूण फी</th><th>भरलेली फी</th><th>बाकी फी</th><th>पावती क्रमांक</th></tr></thead>
-                    <tbody>${pageRows || `<tr><td colspan="${9 + feeColumns.length}">या वसतिगृहात विद्यार्थी नाहीत.</td></tr>`}</tbody></table>
+                    <p>शैक्षणिक वर्ष: ${_hstEsc(data.year)} &nbsp; | &nbsp; विद्यार्थी: ${students.length} &nbsp; | &nbsp; पृष्ठ ${page} / ${totalPages}</p>
+                    <div class="fee-summary">
+                        <span>एकूण फी: ₹${money(hostelTotals.total)}</span>
+                        <span>भरलेली फी: ₹${money(hostelTotals.paid)}</span>
+                        <span>बाकी फी: ₹${money(hostelTotals.remaining)}</span>
+                    </div></header>
+                    <table><colgroup>${colgroup}</colgroup><thead><tr><th>अ.क्र.</th><th>विद्यार्थ्याचे नाव</th><th>वर्ग</th><th>तुकडी</th>${headings}<th>नियमित फी</th><th>कौशल्य फी</th><th>एकूण फी</th><th>भरलेली फी</th><th>बाकी फी</th><th>पावती क्रमांक</th></tr></thead>
+                    <tbody>${pageRows || `<tr><td colspan="${10 + feeColumns.length}">या वसतिगृहात विद्यार्थी नाहीत.</td></tr>`}</tbody></table>
                 </section>`);
                 if (!students.length) break;
             }
@@ -43314,12 +43347,15 @@ Check browser console for detailed logs.`);
             printWindow.document.open();
             printWindow.document.write(`<!doctype html><html lang="mr"><head><meta charset="utf-8"><title>${_hstEsc(data.hostel)} Fee Details</title>
                 <style>
-                @page{size:A4 landscape;margin:7mm}
-                *{box-sizing:border-box}body{font:7pt Arial,sans-serif;color:#111;margin:0}
-                .page{page-break-after:always;break-after:page}.page:last-child{page-break-after:auto;break-after:auto}
-                header{text-align:center;margin-bottom:3mm}h1{font-size:12pt;margin:0 0 1mm}h2{font-size:10pt;margin:0 0 1mm}p{font-size:8pt;margin:0}
-                table{border-collapse:collapse;width:100%;table-layout:fixed}thead{display:table-header-group}
-                th,td{border:1px solid #777;padding:1mm .6mm;vertical-align:middle;overflow-wrap:anywhere}
+                @page{size:A4 landscape;margin:4mm}
+                *{box-sizing:border-box}body{font:5pt Arial,sans-serif;color:#111;margin:0}
+                .page{height:201mm;display:flex;flex-direction:column;page-break-after:always;break-after:page}
+                .page:last-child{page-break-after:auto;break-after:auto}
+                header{text-align:center;margin-bottom:1.5mm;flex:none}h1{font-size:10pt;margin:0 0 .5mm}h2{font-size:8pt;margin:0 0 .5mm}p{font-size:6pt;margin:0}
+                .fee-summary{display:flex;justify-content:center;gap:12mm;margin-top:1mm;font-size:6.5pt;font-weight:bold}
+                table{border-collapse:collapse;width:100%;height:100%;flex:1;table-layout:fixed}thead{display:table-header-group}
+                th,td{border:1px solid #777;padding:.45mm .25mm;vertical-align:middle;overflow-wrap:anywhere;line-height:1.05}
+                th{font-size:4.6pt}td{font-size:4.8pt}
                 th{background:#eaf1fb!important;text-align:center;font-weight:bold;-webkit-print-color-adjust:exact;print-color-adjust:exact}
                 td:first-child,td:nth-child(3),td:nth-child(4){text-align:center}td:nth-child(n+5):not(:last-child){text-align:right}
                 td.paid{background:#cfe8d9!important;color:#14532d;-webkit-print-color-adjust:exact;print-color-adjust:exact}
