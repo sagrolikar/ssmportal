@@ -15,6 +15,7 @@ description: वसतीगृह dashboard — generic CRUD registry, assign/c
 ## Hostel-specific FeeDesk fee details
 - The SANTHA hostel tab has a separate read-only fee-details view; selecting a hostel and academic year scopes every row to that hostel. A unique GR/admission number within department/year is authoritative even when Marathi/English name aliases differ; reused IDs require secondary identity checks, and ambiguous rows must not receive another student's fees.
 - Print is landscape A4 with the hostel name, page numbers, and hostel-wide total/paid/balance; calculate aggregate totals from synced HostelStudent fee fields so unmatched per-student FeeDesk rows do not vanish from the totals. Keep print pages to at most 30 students, include available receipts, and never mutate synchronized roster or fee amounts.
+- Keep this fee printout's text large enough to read; the user said the previous small print font caused reading difficulty.
 - **Why:** the institution needs hostel-wise fee reports without leaking other hostel, department, or year rows or changing FeeDesk's source data; strict matching hid fees for name aliases, while aggregate totals still need to include roster students whose detail match is unresolved.
 - **How to apply:** derive student rows from the canonical read-only class FeeDesk payload; derive hostel-wide totals from synced hostel rows; verify department/year isolation, alias/duplicate-ID matching, and 30-row pages.
 
