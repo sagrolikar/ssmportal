@@ -13,6 +13,14 @@ description: Library books now live in server DB (library_books/library_transact
 
 **How to apply:** preserve the source teacher rosters as read-only; match history by keyed identity when present and only join legacy rows when exact name plus class disambiguate them.
 
+## Sainiki staff borrowers
+- Teachers and other employees are separate Library borrowers from students; keep only staff ID, name, designation, and unit in the library directory, and keep employee transactions out of student history.
+- Excel uploads upsert by staff ID. If an ID is missing, exact name + designation is the fallback; same-name/same-role records need an ID to avoid merging identities. Uploads never remove staff who are absent from the sheet.
+
+**Why:** the library needs employee checkout history without coupling it to HR records or exposing unrelated employee data.
+
+**How to apply:** keep the staff list department-scoped, treat the employee number as the stable key, and filter each history by reader type plus its keyed identity.
+
 ## Modal flash trap (dashboard-wide)
 - Modals defined inside a `.tab-pane` in simple_org_dashboard.html FLASH (open-close frame) because background intervals (ssmDedupeActivePanes 1.5s, forceTabActivation 10s, preserve/restore tab state) toggle pane classes. Fix: on DOMContentLoaded `document.body.appendChild(modal)` to move them out of the pane. Also never attach a second bootstrap.Modal instance to the same element (old initializeSearchModal did — now a no-op override).
 - Live search: use a request sequence counter so a late (stale) response never overwrites a newer render.

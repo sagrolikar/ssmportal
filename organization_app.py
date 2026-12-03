@@ -1460,6 +1460,19 @@ class LibraryBook(db.Model):
                  'language', 'remarks', 'quantity', 'available')}
 
 
+class LibraryStaff(db.Model):
+    """Sainiki library readers who are teachers or other employees."""
+    __tablename__ = 'library_staff'
+    id = db.Column(db.Integer, primary_key=True)
+    department = db.Column(db.String(50), default='SCSSV', nullable=False, index=True)
+    staff_code = db.Column(db.String(100), index=True)
+    name = db.Column(db.String(200), nullable=False)
+    designation = db.Column(db.String(160), default='')
+    unit = db.Column(db.String(160), default='')
+    active = db.Column(db.Boolean, default=True, nullable=False, index=True)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+
 class LibraryTransaction(db.Model):
     """SCSSV ग्रंथालय — पुस्तक देणे/परत घेणे नोंदी (issue/return records)."""
     __tablename__ = 'library_transactions'
@@ -1472,6 +1485,7 @@ class LibraryTransaction(db.Model):
     borrower_name = db.Column(db.String(200), nullable=False)
     borrower_info = db.Column(db.String(200))  # वर्ग / रोल नं / मोबाईल
     borrower_identity_key = db.Column(db.String(64), index=True)
+    borrower_type = db.Column(db.String(20), index=True)  # student/staff; legacy NULL means student
     issue_date    = db.Column(db.String(30))
     due_date      = db.Column(db.String(30))
     return_date   = db.Column(db.String(30))
@@ -1483,11 +1497,13 @@ class LibraryTransaction(db.Model):
     created_at    = db.Column(db.DateTime, default=datetime.utcnow)
 
     def to_dict(self):
-        return {c: getattr(self, c) for c in
+        data = {c: getattr(self, c) for c in
                 ('id', 'book_id', 'book_title', 'book_no', 'isbn', 'borrower_name',
                  'borrower_info', 'issue_date', 'due_date', 'return_date',
                  'issue_notes', 'return_condition', 'fine_amount', 'return_notes',
                  'status')}
+        data['borrower_type'] = self.borrower_type or 'student'
+        return data
 
 
 class KvkUnit(db.Model):
@@ -1907,24 +1923,29 @@ def _run_startup_db_setup():
         except Exception as _lib_mig_err:
             print(f"⚠️  library migration skipped: {_lib_mig_err}")
         try:
-            from sqlalchemy import text as _text
-            with db.engine.connect() as _conn:
-                _conn.execute(_text(
-                    "ALTER TABLE library_transactions "
-                    "ADD COLUMN IF NOT EXISTS borrower_identity_key VARCHAR(64)"))
-                _conn.execute(_text(
-                    "CREATE INDEX IF NOT EXISTS ix_library_transactions_borrower_identity_key "
-                    "ON library_transactions (borrower_identity_key)"))
+            from sqlalchemy import inspect as _sa_inspect, text as _text
+            with db.engine.begin() as _conn:
+                _columns = {c['name'] for c in _sa_inspect(_conn).get_columns(
+                    'library_transactions')}
                 for _col, _typ in (
+                    ('borrower_identity_key', 'VARCHAR(64)'),
                     ('issue_notes', 'TEXT'),
                     ('return_condition', 'VARCHAR(30)'),
                     ('fine_amount', 'DOUBLE PRECISION DEFAULT 0'),
                     ('return_notes', 'TEXT'),
+                    ('borrower_type', 'VARCHAR(20)'),
                 ):
-                    _conn.execute(_text(
-                        f"ALTER TABLE library_transactions ADD COLUMN IF NOT EXISTS {_col} {_typ}"))
-                _conn.commit()
-            print("✅ library student-history key ensured")
+                    if _col not in _columns:
+                        _conn.execute(_text(
+                            f"ALTER TABLE library_transactions ADD COLUMN {_col} {_typ}"))
+                        _columns.add(_col)
+                _conn.execute(_text(
+                    "CREATE INDEX IF NOT EXISTS ix_library_transactions_borrower_identity_key "
+                    "ON library_transactions (borrower_identity_key)"))
+                _conn.execute(_text(
+                    "CREATE INDEX IF NOT EXISTS ix_library_transactions_borrower_type "
+                    "ON library_transactions (borrower_type)"))
+            print("✅ library student/staff history fields ensured")
         except Exception as _lib_identity_mig_err:
             print(f"⚠️  library identity migration skipped: {_lib_identity_mig_err}")
 
@@ -32961,6 +32982,13 @@ LIBRARY_IMPORT_COLS = ['BOOK-NO/पुस्तक क्रमांक', 'SECT
                        'VENDOR/विक्रेता', 'ISBN/ISBN', 'PHYSICAL LOCATION/भौतिक स्थान',
                        'LANGUAGE/भाषा', 'REMARKS/शेरा']
 
+LIBRARY_STAFF_IMPORT_COLS = [
+    'STAFF-ID/कर्मचारी क्रमांक',
+    'EMPLOYEE NAME/कर्मचारी नाव',
+    'DESIGNATION/पद',
+    'UNIT/विभाग',
+]
+
 
 @app.route('/api/library/books-template', methods=['GET'])
 def library_books_template():
@@ -33095,10 +33123,171 @@ def _library_guard():
     return None
 
 
+@app.route('/api/library/staff-template', methods=['GET'])
+def library_staff_template():
+    _g = _library_guard()
+    if _g:
+        return _g
+    import io
+    from openpyxl import Workbook
+    from openpyxl.styles import Font, PatternFill
+    wb = Workbook()
+    ws = wb.active
+    ws.title = 'Library Staff'
+    ws.append(LIBRARY_STAFF_IMPORT_COLS)
+    for cell in ws[1]:
+        cell.font = Font(bold=True, color='FFFFFF')
+        cell.fill = PatternFill('solid', fgColor='1B5E20')
+    for col, width in enumerate([24, 30, 24, 24], 1):
+        ws.column_dimensions[ws.cell(row=1, column=col).column_letter].width = width
+    buf = io.BytesIO()
+    wb.save(buf)
+    buf.seek(0)
+    return send_file(buf, as_attachment=True, download_name='library_staff_template.xlsx',
+                     mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+
+
 def _library_search_normalize(value):
     import re as _re
     text_value = str(value or '').strip().casefold()
     return ' '.join(_re.sub(r'[^\w]+', ' ', text_value, flags=_re.UNICODE).split())
+
+
+def _library_staff_identity(staff, dept):
+    """Stable department-scoped reference; staff identifiers aren't exposed as secrets."""
+    import hashlib as _hashlib
+    import hmac as _hmac
+    secret = app.secret_key
+    secret = secret if isinstance(secret, bytes) else str(secret or '').encode('utf-8')
+    payload = f'{dept}|library-staff:{staff.id}'.encode('utf-8')
+    return _hmac.new(secret, payload, _hashlib.sha256).hexdigest()
+
+
+@app.route('/api/library/parse-staff-excel', methods=['POST'])
+def library_parse_staff_excel():
+    _g = _library_guard()
+    if _g:
+        return _g
+    f = request.files.get('file')
+    if not f or not f.filename:
+        return jsonify({'success': False, 'error': 'कर्मचारी Excel फाईल निवडा'}), 400
+    if not f.filename.lower().endswith(('.xlsx', '.xlsm')):
+        return jsonify({'success': False, 'error': 'फक्त .xlsx फाईल चालेल'}), 400
+    from openpyxl import load_workbook
+    try:
+        wb = load_workbook(f, data_only=True)
+    except Exception:
+        return jsonify({'success': False, 'error': 'Excel फाईल वाचता आली नाही'}), 400
+    ws = wb.active
+    header = [str(cell.value).strip() if cell.value is not None else '' for cell in ws[1]]
+    while header and not header[-1]:
+        header.pop()
+    if header != LIBRARY_STAFF_IMPORT_COLS:
+        return jsonify({'success': False, 'error': 'कर्मचारी template मधील header जुळत नाही'}), 400
+
+    dept = _library_dept()
+    records, errors = [], []
+    seen_codes, seen_unkeyed = set(), set()
+    for row_number, row in enumerate(ws.iter_rows(min_row=2, values_only=True), start=2):
+        values = [_lib_clip(value.strftime('%Y-%m-%d') if hasattr(value, 'strftime')
+                            else value, 160) for value in row[:4]]
+        values += [''] * (4 - len(values))
+        staff_code, name, designation, unit = values
+        if not any(values):
+            continue
+        if not name:
+            errors.append(f'ओळ {row_number}: कर्मचारी नाव आवश्यक आहे')
+            continue
+        code_key = _library_search_normalize(staff_code)
+        natural_key = tuple(_library_search_normalize(value)
+                            for value in (name, designation))
+        if code_key and code_key in seen_codes:
+            errors.append(f'ओळ {row_number}: कर्मचारी क्रमांक {staff_code} पुन्हा आला आहे')
+            continue
+        if not code_key and natural_key in seen_unkeyed:
+            errors.append(f'ओळ {row_number}: समान नाव/पदासाठी वेगळा कर्मचारी क्रमांक द्या')
+            continue
+        if code_key:
+            seen_codes.add(code_key)
+        else:
+            seen_unkeyed.add(natural_key)
+        records.append({
+            'staff_code': staff_code[:100],
+            'name': name[:200],
+            'designation': designation[:160],
+            'unit': unit[:160],
+            'code_key': code_key,
+            'natural_key': natural_key,
+            'row_number': row_number,
+        })
+
+    existing = LibraryStaff.query.filter_by(department=dept).all()
+    added = updated = 0
+    for item in records:
+        match = None
+        if item['code_key']:
+            match = next((staff for staff in existing
+                          if _library_search_normalize(staff.staff_code) == item['code_key']), None)
+        if match is None:
+            candidates = [staff for staff in existing if tuple(
+                _library_search_normalize(value)
+                for value in (staff.name, staff.designation)
+            ) == item['natural_key']]
+            if len(candidates) > 1:
+                errors.append(
+                    f"ओळ {item['row_number']}: {item['name']} साठी कर्मचारी क्रमांक भरून पुन्हा upload करा")
+                continue
+            match = candidates[0] if candidates else None
+        if match:
+            match.staff_code = item['staff_code'] or match.staff_code
+            match.name = item['name']
+            match.designation = item['designation']
+            match.unit = item['unit']
+            match.active = True
+            updated += 1
+        else:
+            match = LibraryStaff(
+                department=dept, staff_code=item['staff_code'], name=item['name'],
+                designation=item['designation'], unit=item['unit'], active=True)
+            db.session.add(match)
+            existing.append(match)
+            added += 1
+    try:
+        db.session.commit()
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({'success': False, 'error': 'कर्मचारी यादी जतन झाली नाही: ' + str(e)}), 500
+    return jsonify({'success': True, 'added': added, 'updated': updated,
+                    'errors': errors, 'saved_to_db': True})
+
+
+@app.route('/api/library/staff', methods=['GET'])
+def library_search_staff():
+    _g = _library_guard()
+    if _g:
+        return _g
+    dept = _library_dept()
+    query = _library_search_normalize(request.args.get('q') or '')
+    if not query:
+        return jsonify({'success': True, 'staff': []})
+    rows = LibraryStaff.query.filter_by(department=dept, active=True).all()
+    results = []
+    for staff in rows:
+        searchable = _library_search_normalize(' '.join(
+            (staff.staff_code or '', staff.name or '', staff.designation or '', staff.unit or '')
+        ))
+        if query not in searchable:
+            continue
+        results.append({
+            'staff_id': staff.id,
+            'staff_ref': _library_staff_identity(staff, dept),
+            'name': staff.name,
+            'designation': staff.designation or '',
+            'unit': staff.unit or '',
+            'staff_code': staff.staff_code or '',
+        })
+    results.sort(key=lambda item: (item['name'].casefold(), item['staff_code'].casefold()))
+    return jsonify({'success': True, 'staff': results[:50], 'total': len(results)})
 
 
 def _library_student_identity(student, dept):
@@ -33355,15 +33544,37 @@ def library_find_book():
 
 @app.route('/api/library/issue', methods=['POST'])
 def library_issue_book():
-    """पुस्तक देणे — record जतन होतो व उपलब्ध संख्या 1 ने कमी होते."""
+    """विद्यार्थी किंवा कर्मचारी यांना पुस्तक देऊन नोंद आणि उपलब्धता जतन करा."""
     _g = _library_guard()
     if _g:
         return _g
     dept = _library_dept()
     d = request.get_json(silent=True) or {}
     key = (d.get('book_key') or '').strip()
+    borrower_type = (d.get('borrower_type') or 'student').strip().lower()
+    if borrower_type not in ('student', 'staff'):
+        return jsonify({'success': False, 'error': 'वाचकाचा प्रकार वैध नाही'}), 400
     borrower = (d.get('borrower_name') or '').strip()
-    borrower_identity_key = (d.get('borrower_identity_key') or '').strip()
+    borrower_info = (d.get('borrower_info') or '').strip()
+    borrower_identity_key = ''
+    if borrower_type == 'staff':
+        try:
+            staff_id = int(d.get('staff_id') or 0)
+        except (TypeError, ValueError):
+            staff_id = 0
+        staff = LibraryStaff.query.filter_by(
+            id=staff_id, department=dept, active=True).first()
+        if not staff:
+            return jsonify({'success': False, 'error': 'कर्मचारी यादीतून निवडा'}), 400
+        borrower = staff.name
+        borrower_info = _lib_clip(' | '.join(part for part in (
+            ('पद: ' + staff.designation) if staff.designation else '',
+            ('विभाग: ' + staff.unit) if staff.unit else '',
+            ('कर्मचारी क्र.: ' + staff.staff_code) if staff.staff_code else '',
+        ) if part), 200)
+        borrower_identity_key = _library_staff_identity(staff, dept)
+    else:
+        borrower_identity_key = (d.get('borrower_identity_key') or '').strip()
     if not borrower:
         return jsonify({'success': False, 'error': 'विद्यार्थी/वाचकाचे नाव आवश्यक'}), 400
     if borrower_identity_key and not re.fullmatch(r'[a-f0-9]{64}', borrower_identity_key):
@@ -33387,8 +33598,9 @@ def library_issue_book():
     db.session.refresh(b)
     t = LibraryTransaction(
         department=dept, book_id=b.id, book_title=b.title, book_no=b.book_no, isbn=b.isbn,
-        borrower_name=borrower, borrower_info=(d.get('borrower_info') or '').strip(),
+        borrower_name=borrower, borrower_info=_lib_clip(borrower_info, 200),
         borrower_identity_key=borrower_identity_key or None,
+        borrower_type=borrower_type,
         issue_date=(d.get('issue_date') or datetime.now().strftime('%Y-%m-%d')),
         due_date=(d.get('due_date') or '').strip(),
         issue_notes=(d.get('issue_notes') or '').strip(), status='issued')
@@ -33450,6 +33662,13 @@ def library_list_transactions():
     dept = _library_dept()
     status = (request.args.get('status') or '').strip()
     qy = LibraryTransaction.query.filter_by(department=dept)
+    borrower_type = (request.args.get('borrower_type') or '').strip().lower()
+    if borrower_type == 'staff':
+        qy = qy.filter_by(borrower_type='staff')
+    elif borrower_type == 'student':
+        qy = qy.filter(db.or_(
+            LibraryTransaction.borrower_type == 'student',
+            LibraryTransaction.borrower_type.is_(None)))
     if status in ('issued', 'returned'):
         qy = qy.filter_by(status=status)
     query = (request.args.get('q') or '').strip()
@@ -33468,9 +33687,11 @@ def library_list_transactions():
         matchers = [LibraryTransaction.borrower_identity_key == student_ref]
         student_name = (request.args.get('student_name') or '').strip()
         class_name = (request.args.get('class_name') or '').strip()
-        if student_name and class_name:
+        if borrower_type != 'staff' and student_name and class_name:
             matchers.append(db.and_(
                 LibraryTransaction.borrower_identity_key.is_(None),
+                db.or_(LibraryTransaction.borrower_type == 'student',
+                       LibraryTransaction.borrower_type.is_(None)),
                 db.func.lower(LibraryTransaction.borrower_name) == student_name.lower(),
                 LibraryTransaction.borrower_info.ilike(f'%{class_name}%')))
         qy = qy.filter(db.or_(*matchers))
@@ -33491,7 +33712,7 @@ def library_list_transactions():
 
 @app.route('/api/library/transactions/<int:transaction_id>/student-history', methods=['GET'])
 def library_student_history(transaction_id):
-    """Show all issue/return transactions associated with the selected student."""
+    """Show all issue/return transactions associated with the selected reader."""
     _g = _library_guard()
     if _g:
         return _g
@@ -33503,6 +33724,7 @@ def library_student_history(transaction_id):
 
     name = (selected.borrower_name or '').strip()
     info = (selected.borrower_info or '').strip()
+    borrower_type = selected.borrower_type or 'student'
     legacy_class = ''
     if 'वर्ग:' in info:
         legacy_class = info.split('वर्ग:', 1)[1].split('|', 1)[0].strip()
@@ -33512,15 +33734,20 @@ def library_student_history(transaction_id):
     if selected.borrower_identity_key:
         matchers.append(
             LibraryTransaction.borrower_identity_key == selected.borrower_identity_key)
-    if name and legacy_class:
+    if borrower_type == 'student' and name and legacy_class:
         matchers.append(db.and_(
             LibraryTransaction.borrower_identity_key.is_(None),
+            db.or_(LibraryTransaction.borrower_type == 'student',
+                   LibraryTransaction.borrower_type.is_(None)),
             db.func.lower(LibraryTransaction.borrower_name) == name.lower(),
             LibraryTransaction.borrower_info.ilike(f'%{legacy_class}%')))
     if not matchers:
         matchers.append(LibraryTransaction.id == selected.id)
     rows = (LibraryTransaction.query.filter(
         LibraryTransaction.department == dept,
+        db.or_(LibraryTransaction.borrower_type == borrower_type,
+               db.and_(borrower_type == 'student',
+                       LibraryTransaction.borrower_type.is_(None))),
         db.or_(*matchers))
         .order_by(LibraryTransaction.id.desc()).all())
     transactions = [row.to_dict() for row in rows]
@@ -33529,6 +33756,11 @@ def library_student_history(transaction_id):
     return jsonify({
         'success': True,
         'student': {'name': name, 'class_name': legacy_class},
+        'borrower': {
+            'name': name, 'type': borrower_type,
+            'class_name': legacy_class,
+            'info': info if borrower_type == 'staff' else '',
+        },
         'summary': {
             'times_borrowed': len(rows),
             'returned': returned_count,

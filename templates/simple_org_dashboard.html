@@ -9288,6 +9288,34 @@
                                                         </div>
                                                     </div>
                                                 </div>
+                                                <div class="row mb-4">
+                                                    <div class="col-12">
+                                                        <div class="card" style="background: linear-gradient(135deg, #eef7ff, #e2f0ff); border: 2px solid #0d6efd;">
+                                                            <div class="card-header text-center" style="background: linear-gradient(135deg, #0d6efd, #0aa2c0); color: white;">
+                                                                <h6 class="mb-0"><i class="fas fa-users me-2"></i>शिक्षक / कर्मचारी यादी Upload</h6>
+                                                            </div>
+                                                            <div class="card-body">
+                                                                <div class="row align-items-end">
+                                                                    <div class="col-md-7">
+                                                                        <label class="form-label">कर्मचारी यादी Excel Upload करा</label>
+                                                                        <div class="input-group">
+                                                                            <input type="file" class="form-control" id="libraryStaffExcelFile" accept=".xlsx,.xlsm">
+                                                                            <button type="button" class="btn btn-primary" id="libraryStaffExcelSubmitBtn" onclick="uploadLibraryStaffExcel()"><i class="fas fa-upload"></i> Upload करा</button>
+                                                                        </div>
+                                                                        <div id="libraryStaffExcelUploadStatus" class="small mt-1" aria-live="polite"></div>
+                                                                        <small class="text-muted">कर्मचारी क्रमांक, नाव, पद आणि विभाग भरा. कर्मचारी क्रमांक दिल्यास त्याच नावाच्या कर्मचाऱ्यांची नोंद वेगळी राहते.</small>
+                                                                    </div>
+                                                                    <div class="col-md-5">
+                                                                        <label class="form-label">कर्मचारी यादीचा नमुना</label>
+                                                                        <button type="button" class="btn btn-outline-primary w-100" onclick="downloadLibraryStaffTemplate()">
+                                                                            <i class="fas fa-download"></i> Excel Template Download
+                                                                        </button>
+                                                                    </div>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </div>
 
                                                 <div class="row">
                                                     <div class="col-md-6">
@@ -22359,18 +22387,25 @@
                         <div class="row">
                             <div class="col-md-6">
                                 <div class="mb-3">
-                                    <label for="issueStudentId" class="form-label">विद्यार्थी शोधा *</label>
+                                    <label for="issueBorrowerType" class="form-label">वाचकाचा प्रकार *</label>
+                                    <select class="form-select" id="issueBorrowerType" onchange="setLibraryBorrowerType('issue')">
+                                        <option value="student">विद्यार्थी</option>
+                                        <option value="staff">शिक्षक / कर्मचारी</option>
+                                    </select>
+                                </div>
+                                <div class="mb-3">
+                                    <label for="issueStudentId" class="form-label" id="issueBorrowerSearchLabel">विद्यार्थी शोधा *</label>
                                     <input type="text" class="form-control" id="issueStudentId" placeholder="नाव / वडिलांचे नाव / आडनाव / आधार क्रमांक" autocomplete="off" oninput="searchLibraryStudent('issue')" required>
                                     <div id="issueStudentSearchResults" class="list-group mt-1" style="max-height:220px;overflow-y:auto;"></div>
                                     <input type="hidden" id="issueStudentRef">
-                                    <small class="text-muted">शिक्षकांच्या चालू वर्षातील सर्व वर्गांमधून शोध होतो.</small>
+                                    <small class="text-muted" id="issueBorrowerHelp">शिक्षकांच्या चालू वर्षातील सर्व वर्गांमधून शोध होतो.</small>
                                 </div>
                                 <div class="mb-3">
-                                    <label for="issueStudentName" class="form-label">विद्यार्थ्याचे नाव *</label>
+                                    <label for="issueStudentName" class="form-label">निवडलेल्या वाचकाचे नाव *</label>
                                     <input type="text" class="form-control" id="issueStudentName" placeholder="यादीतून विद्यार्थी निवडा" readonly required>
                                 </div>
                                 <div class="mb-3">
-                                    <label for="issueStudentClass" class="form-label">वर्ग</label>
+                                    <label for="issueStudentClass" class="form-label" id="issueBorrowerDetailsLabel">वर्ग</label>
                                     <input type="text" class="form-control" id="issueStudentClass" readonly>
                                 </div>
                             </div>
@@ -22423,14 +22458,21 @@
                         <div class="row">
                             <div class="col-md-6">
                                 <div class="mb-3">
-                                    <label for="returnStudentId" class="form-label">विद्यार्थी शोधा *</label>
+                                    <label for="returnBorrowerType" class="form-label">वाचकाचा प्रकार *</label>
+                                    <select class="form-select" id="returnBorrowerType" onchange="setLibraryBorrowerType('return')">
+                                        <option value="student">विद्यार्थी</option>
+                                        <option value="staff">शिक्षक / कर्मचारी</option>
+                                    </select>
+                                </div>
+                                <div class="mb-3">
+                                    <label for="returnStudentId" class="form-label" id="returnBorrowerSearchLabel">विद्यार्थी शोधा *</label>
                                     <input type="text" class="form-control" id="returnStudentId" placeholder="नाव / वडिलांचे नाव / आडनाव / आधार क्रमांक" autocomplete="off" required oninput="searchLibraryStudent('return')">
                                     <div id="returnStudentSearchResults" class="list-group mt-1" style="max-height:220px;overflow-y:auto;"></div>
                                     <input type="hidden" id="returnStudentRef">
                                     <input type="hidden" id="returnStudentClass">
                                 </div>
                                 <div class="mb-3">
-                                    <label for="returnStudentName" class="form-label">विद्यार्थ्याचे नाव</label>
+                                    <label for="returnStudentName" class="form-label">निवडलेल्या वाचकाचे नाव</label>
                                     <input type="text" class="form-control" id="returnStudentName" readonly>
                                 </div>
                                 <div class="mb-3">
@@ -49174,6 +49216,49 @@ async function uploadBooksExcel() {
     }
 }
 
+async function uploadLibraryStaffExcel() {
+    const input = document.getElementById('libraryStaffExcelFile');
+    const button = document.getElementById('libraryStaffExcelSubmitBtn');
+    const status = document.getElementById('libraryStaffExcelUploadStatus');
+    const show = function (html) { if (status) status.innerHTML = html; };
+    if (!input || !input.files || !input.files.length) {
+        show('<span class="text-danger">आधी कर्मचारी Excel file निवडा.</span>');
+        return;
+    }
+    const form = new FormData();
+    form.append('file', input.files[0]);
+    if (button) { button.disabled = true; button.innerHTML = 'Upload होत आहे...'; }
+    show('<span class="text-primary"><i class="fas fa-spinner fa-spin"></i> कर्मचारी यादी जतन होत आहे...</span>');
+    try {
+        const response = await fetch('/api/library/parse-staff-excel', {
+            method: 'POST', body: form, credentials: 'same-origin'
+        });
+        const data = await response.json();
+        if (!data.success) {
+            show('<span class="text-danger">❌ ' + _libEsc(data.error || 'Upload अयशस्वी') + '</span>');
+            return;
+        }
+        let message = '✅ <b>' + (data.added || 0) + ' कर्मचारी जोडले; ' +
+            (data.updated || 0) + ' नोंदी अद्ययावत केल्या.</b>';
+        if (data.errors && data.errors.length) {
+            message += '<br><span class="text-danger">' +
+                _libEsc(data.errors.slice(0, 5).join('; ')) + '</span>';
+        }
+        show('<span class="text-success">' + message + '</span>');
+        input.value = '';
+    } catch (error) {
+        show('<span class="text-danger">❌ Upload त्रुटी: ' + _libEsc(error) + '</span>');
+    } finally {
+        if (button) {
+            button.disabled = false;
+            button.innerHTML = '<i class="fas fa-upload"></i> Upload करा';
+        }
+    }
+}
+function downloadLibraryStaffTemplate() {
+    window.location.href = '/api/library/staff-template';
+}
+
 /* सर्व पुस्तकं Excel download (server export) */
 function downloadAllBooksExcel() { window.location.href = '/api/library/export-books'; }
 
@@ -49334,32 +49419,74 @@ async function submitIssueBook() {
     const key = val('issueBookKey');
     const name = val('issueStudentName');
     const studentRef = val('issueStudentRef');
+    const borrowerType = (document.getElementById('issueBorrowerType') || {}).value || 'student';
     if (!key) { alert('पुस्तकाचा ISBN / क्रमांक / नाव टाका!'); return; }
-    if (!studentRef || !name) { alert('विद्यार्थी शोधून यादीतून निवडा!'); return; }
+    if (!studentRef || !name) { alert('वाचक शोधून यादीतून निवडा!'); return; }
     const selectedStudent = _libStudentsByRef[studentRef] || {};
     const info = [
-        val('issueStudentClass') ? 'वर्ग: ' + val('issueStudentClass') : '',
-        selectedStudent.admission_no ? 'प्रवेश क्र.: ' + selectedStudent.admission_no : ''
+        borrowerType === 'student' && val('issueStudentClass')
+            ? 'वर्ग: ' + val('issueStudentClass') : '',
+        borrowerType === 'staff' && val('issueStudentClass')
+            ? 'पद/विभाग: ' + val('issueStudentClass') : '',
+        borrowerType === 'student' && selectedStudent.admission_no
+            ? 'प्रवेश क्र.: ' + selectedStudent.admission_no : ''
     ].filter(Boolean).join(' | ');
     const d = await _libPost('/api/library/issue', {
         book_key: key, borrower_name: name, borrower_info: info,
-        borrower_identity_key: studentRef,
+        borrower_type: borrowerType,
+        staff_id: borrowerType === 'staff' ? selectedStudent.staff_id : undefined,
+        borrower_identity_key: borrowerType === 'student' ? studentRef : undefined,
         issue_date: val('issueDate'), due_date: val('returnDate'),
         issue_notes: val('issueNotes')
     });
     if (!d.success) { alert(d.error || 'नोंद जतन झाली नाही'); return; }
-    alert('✅ "' + d.transaction.book_title + '" — ' + name + ' ला दिले.\nनोंद server वर जतन झाली. उपलब्ध: ' + d.book.available);
+    alert('✅ "' + d.transaction.book_title + '" — ' + name + ' यांना दिले.\nनोंद server वर जतन झाली. उपलब्ध: ' + d.book.available);
     const form = document.getElementById('issueBookForm');
     if (form) form.reset();
+    setLibraryBorrowerType('issue');
     const m = bootstrap.Modal.getInstance(document.getElementById('issueBookModal'));
     if (m) m.hide();
     updateLibraryStatistics();
 }
 
-/* विद्यार्थ्याचा शोध — चालू वर्षातील सर्व शिक्षक-वर्गांच्या यादीतून */
+/* विद्यार्थी किंवा कर्मचारी शोध */
 let _libStudentSearchTimers = { issue: null, return: null };
 let _libStudentSearchSeqs = { issue: 0, return: 0 };
 let _libStudentsByRef = {};
+function setLibraryBorrowerType(mode) {
+    const isIssue = mode === 'issue';
+    const prefix = isIssue ? 'issue' : 'return';
+    if (_libStudentSearchTimers[mode]) clearTimeout(_libStudentSearchTimers[mode]);
+    _libStudentSearchSeqs[mode] += 1;
+    const select = document.getElementById(prefix + 'BorrowerType');
+    const type = select ? select.value : 'student';
+    const isStaff = type === 'staff';
+    const searchLabel = document.getElementById(prefix + 'BorrowerSearchLabel');
+    if (searchLabel) searchLabel.textContent = isStaff ? 'शिक्षक / कर्मचारी शोधा *' : 'विद्यार्थी शोधा *';
+    const search = document.getElementById(isIssue ? 'issueStudentId' : 'returnStudentId');
+    if (search) search.placeholder = isStaff
+        ? 'नाव / कर्मचारी क्रमांक / पद / विभाग'
+        : 'नाव / वडिलांचे नाव / आडनाव / आधार क्रमांक';
+    const help = document.getElementById('issueBorrowerHelp');
+    if (isIssue && help) help.textContent = isStaff
+        ? 'Upload केलेल्या शिक्षक / कर्मचारी यादीमधून शोध होतो.'
+        : 'शिक्षकांच्या चालू वर्षातील सर्व वर्गांमधून शोध होतो.';
+    const detailsLabel = document.getElementById('issueBorrowerDetailsLabel');
+    if (isIssue && detailsLabel) detailsLabel.textContent = isStaff ? 'पद / विभाग' : 'वर्ग';
+    if (search) search.value = '';
+    const ref = document.getElementById(isIssue ? 'issueStudentRef' : 'returnStudentRef');
+    const name = document.getElementById(isIssue ? 'issueStudentName' : 'returnStudentName');
+    const detail = document.getElementById(isIssue ? 'issueStudentClass' : 'returnStudentClass');
+    const results = document.getElementById(isIssue ? 'issueStudentSearchResults' : 'returnStudentSearchResults');
+    if (ref) ref.value = '';
+    if (name) name.value = '';
+    if (detail) detail.value = '';
+    if (results) results.innerHTML = '';
+    if (!isIssue) {
+        const books = document.getElementById('returnBookSelect');
+        if (books) books.innerHTML = '<option value="">आधी वाचक निवडा</option>';
+    }
+}
 function searchLibraryStudent(mode) {
     const inputId = mode === 'return' ? 'returnStudentId' : 'issueStudentId';
     const resultId = mode === 'return' ? 'returnStudentSearchResults' : 'issueStudentSearchResults';
@@ -49380,30 +49507,48 @@ function searchLibraryStudent(mode) {
     if (_libStudentSearchTimers[mode]) clearTimeout(_libStudentSearchTimers[mode]);
     const seq = ++_libStudentSearchSeqs[mode];
     if (!query) return;
-    out.innerHTML = '<div class="list-group-item text-muted"><i class="fas fa-spinner fa-spin"></i> विद्यार्थी शोधत आहोत...</div>';
+    out.innerHTML = '<div class="list-group-item text-muted"><i class="fas fa-spinner fa-spin"></i> वाचक शोधत आहोत...</div>';
     _libStudentSearchTimers[mode] = setTimeout(async function () {
         try {
-            const d = await _libGet('/api/library/students?q=' + encodeURIComponent(query));
+            const typeSelect = document.getElementById(mode === 'return'
+                ? 'returnBorrowerType' : 'issueBorrowerType');
+            const borrowerType = typeSelect ? typeSelect.value : 'student';
+            const endpoint = borrowerType === 'staff' ? '/api/library/staff' : '/api/library/students';
+            const d = await _libGet(endpoint + '?q=' + encodeURIComponent(query));
             if (seq !== _libStudentSearchSeqs[mode]) return;
             if (!d.success) {
                 out.innerHTML = '<div class="list-group-item text-danger">' + _libEsc(d.error || 'शोध अयशस्वी') + '</div>';
                 return;
             }
-            if (!d.students.length) {
-                out.innerHTML = '<div class="list-group-item text-warning">या नाव/आधारासाठी विद्यार्थी सापडला नाही.</div>';
+            const people = borrowerType === 'staff'
+                ? (d.staff || []).map(function (person) {
+                    return Object.assign({}, person, {
+                        student_ref: person.staff_ref,
+                        borrower_type: 'staff',
+                        class_name: [person.designation, person.unit].filter(Boolean).join(' / '),
+                        admission_no: person.staff_code || ''
+                    });
+                })
+                : (d.students || []).map(function (person) {
+                    return Object.assign({}, person, { borrower_type: 'student' });
+                });
+            if (!people.length) {
+                out.innerHTML = '<div class="list-group-item text-warning">या शोधासाठी वाचक सापडला नाही.</div>';
                 return;
             }
-            out.innerHTML = d.students.map(function (student) {
+            out.innerHTML = people.map(function (student) {
                 _libStudentsByRef[student.student_ref] = student;
                 return '<button type="button" class="list-group-item list-group-item-action" onclick="selectLibraryStudent(\'' +
                     mode + '\',\'' + student.student_ref + '\')"><b>' + _libEsc(student.name) +
-                    '</b><span class="text-muted"> — ' + _libEsc(student.class_name || 'वर्ग नाही') +
+                    '</b><span class="text-muted"> — ' + _libEsc(student.class_name ||
+                        (student.borrower_type === 'staff' ? 'कर्मचारी' : 'वर्ग नाही')) +
                     (student.aadhaar_masked ? ' | आधार ' + _libEsc(student.aadhaar_masked) : '') +
+                    (student.staff_code ? ' | कर्मचारी क्र. ' + _libEsc(student.staff_code) : '') +
                     '</span></button>';
             }).join('');
         } catch (error) {
             if (seq === _libStudentSearchSeqs[mode]) {
-                out.innerHTML = '<div class="list-group-item text-danger">विद्यार्थी शोधता आला नाही.</div>';
+                out.innerHTML = '<div class="list-group-item text-danger">वाचक शोधता आला नाही.</div>';
             }
         }
     }, 250);
@@ -49422,7 +49567,8 @@ function selectLibraryStudent(mode, studentRef) {
     if (name) name.value = student.name;
     if (cls) cls.value = student.class_name || '';
     if (result) result.innerHTML = '<div class="list-group-item list-group-item-success">' +
-        _libEsc(student.name) + ' — ' + _libEsc(student.class_name || 'वर्ग नाही') +
+        _libEsc(student.name) + ' — ' + _libEsc(student.class_name ||
+            (student.borrower_type === 'staff' ? 'कर्मचारी' : 'वर्ग नाही')) +
         (student.aadhaar_masked ? ' | आधार ' + _libEsc(student.aadhaar_masked) : '') + '</div>';
     if (isReturn) loadIssuedForReturn();
 }
@@ -49433,15 +49579,16 @@ async function loadIssuedForReturn() {
     const studentRef = (document.getElementById('returnStudentRef') || {}).value || '';
     const studentName = (document.getElementById('returnStudentName') || {}).value || '';
     const className = (document.getElementById('returnStudentClass') || {}).value || '';
+    const borrowerType = (document.getElementById('returnBorrowerType') || {}).value || 'student';
     if (!sel) return;
     if (!studentRef) {
-        sel.innerHTML = '<option value="">आधी विद्यार्थी यादीतून निवडा</option>';
+        sel.innerHTML = '<option value="">आधी वाचक यादीतून निवडा</option>';
         return;
     }
     sel.innerHTML = '<option value="">शोधत आहे...</option>';
     const params = new URLSearchParams({
         status: 'issued', student_ref: studentRef,
-        student_name: studentName, class_name: className
+        borrower_type: borrowerType, student_name: studentName, class_name: className
     });
     const d = await _libGet('/api/library/transactions?' + params.toString());
     if (!d.success) { sel.innerHTML = '<option value="">त्रुटी</option>'; return; }
@@ -49469,6 +49616,7 @@ async function submitReturnBook() {
     alert('✅ "' + d.transaction.book_title + '" परत घेतले. नोंद जतन झाली.');
     const form = document.getElementById('returnBookForm');
     if (form) form.reset();
+    setLibraryBorrowerType('return');
     const m = bootstrap.Modal.getInstance(document.getElementById('returnBookModal'));
     if (m) m.hide();
     updateLibraryStatistics();
@@ -49500,13 +49648,13 @@ async function generateLibraryReport(page) {
         '<div class="col"><div class="p-2 bg-info text-white rounded"><h4>' + s.available + '</h4>उपलब्ध</div></div>' +
         '<div class="col"><div class="p-2 bg-warning rounded"><h4>' + s.overdue + '</h4>मुदत संपली</div></div></div>';
     html += '<div class="input-group mb-3"><input id="libraryReportSearch" class="form-control" value="' +
-        _libEsc(query) + '" placeholder="विद्यार्थी किंवा पुस्तक शोधा" onkeydown="if(event.keyCode===13)searchLibraryReport()">' +
+        _libEsc(query) + '" placeholder="विद्यार्थी / कर्मचारी किंवा पुस्तक शोधा" onkeydown="if(event.keyCode===13)searchLibraryReport()">' +
         '<button class="btn btn-primary" onclick="searchLibraryReport()">शोधा</button></div>';
     if (tr.success && tr.transactions.length) {
         html += '<p class="text-muted">एकूण ' + tr.total + ' व्यवहार — पान ' + tr.page + '/' + tr.pages +
             '. विद्यार्थ्याच्या नावावर क्लिक केल्यास त्याचा संपूर्ण इतिहास दिसेल.</p>';
         html += '<div class="table-responsive"><table class="table table-sm table-bordered">' +
-            '<thead class="table-dark"><tr><th>विद्यार्थी</th><th>वर्ग/माहिती</th><th>पुस्तक</th>' +
+            '<thead class="table-dark"><tr><th>विद्यार्थी / कर्मचारी</th><th>वर्ग / पद / माहिती</th><th>पुस्तक</th>' +
             '<th>दिल्याची तारीख</th><th>देय तारीख</th><th>परत तारीख</th><th>परत स्थिती / दंड</th><th>स्थिती</th></tr></thead><tbody>';
         html += tr.transactions.map(function (t) {
             const status = t.status === 'returned'
@@ -49542,17 +49690,20 @@ async function showLibraryStudentHistory(transactionId) {
     if (!body || !modal) return;
     body.innerHTML = '<div class="text-center p-4"><i class="fas fa-spinner fa-spin"></i> विद्यार्थी इतिहास आणत आहोत...</div>';
     const title = modal.querySelector('.modal-title');
-    if (title) title.innerHTML = '<i class="fas fa-user-clock"></i> विद्यार्थ्याचा पुस्तक इतिहास';
+    if (title) title.innerHTML = '<i class="fas fa-user-clock"></i> वाचकाचा पुस्तक इतिहास';
     const d = await _libGet('/api/library/transactions/' + transactionId + '/student-history');
     if (!d.success) {
         body.innerHTML = '<div class="alert alert-danger">' + _libEsc(d.error || 'इतिहास आणता आला नाही') + '</div>';
         return;
     }
     const s = d.summary;
+    const borrower = d.borrower || d.student || {};
+    const borrowerTypeLabel = borrower.type === 'staff' ? 'कर्मचारी' : 'विद्यार्थी';
     let html = '<button class="btn btn-sm btn-outline-secondary mb-3" onclick="generateLibraryReport(' +
         _libraryReportPage + ')"><i class="fas fa-arrow-left"></i> अहवालाकडे परत</button>' +
-        '<h5>' + _libEsc(d.student.name) + ' <small class="text-muted">(' +
-        _libEsc(d.student.class_name || 'वर्ग नोंद नाही') + ')</small></h5>' +
+        '<h5>' + _libEsc(borrower.name || d.student.name) + ' <small class="text-muted">(' +
+        _libEsc(borrower.class_name || borrower.info || 'वर्ग / पद नोंद नाही') +
+        ' — ' + borrowerTypeLabel + ')</small></h5>' +
         '<div class="row text-center mb-3">' +
         '<div class="col"><div class="p-2 bg-primary text-white rounded"><b>' + s.times_borrowed +
         '</b><br>एकूण वेळा घेतली</div></div>' +

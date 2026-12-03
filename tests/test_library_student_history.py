@@ -3,10 +3,12 @@ import json
 import re
 import unittest
 from datetime import datetime
+from io import BytesIO
 from pathlib import Path
 
-from flask import Flask, jsonify, request, session
+from flask import Flask, jsonify, request, send_file, session
 from flask_sqlalchemy import SQLAlchemy
+from openpyxl import Workbook
 
 
 class LibraryStudentHistoryTests(unittest.TestCase):
@@ -34,6 +36,7 @@ class LibraryStudentHistoryTests(unittest.TestCase):
             "request": request,
             "jsonify": jsonify,
             "session": session,
+            "send_file": send_file,
             "datetime": datetime,
             "json": json,
             "re": re,
@@ -44,11 +47,17 @@ class LibraryStudentHistoryTests(unittest.TestCase):
             node for node in source.body
             if (isinstance(node, ast.ClassDef)
                 and node.name in {"LibraryBook", "LibraryTransaction"})
+            or (isinstance(node, ast.ClassDef) and node.name == "LibraryStaff")
             or (isinstance(node, ast.FunctionDef) and node.name in {
                 "_library_dept",
                 "_library_guard",
+                "_lib_clip",
                 "_library_search_normalize",
+                "_library_staff_identity",
                 "_library_student_identity",
+                "library_staff_template",
+                "library_search_staff",
+                "library_parse_staff_excel",
                 "library_search_students",
                 "library_stats",
                 "library_issue_book",
@@ -56,12 +65,17 @@ class LibraryStudentHistoryTests(unittest.TestCase):
                 "library_list_transactions",
                 "library_student_history",
             })
+            or (isinstance(node, ast.Assign)
+                and any(isinstance(target, ast.Name)
+                        and target.id == "LIBRARY_STAFF_IMPORT_COLS"
+                        for target in node.targets))
         ]
         exec(compile(ast.Module(body=selected, type_ignores=[]),
                      "<library-student-history>", "exec"), self.namespace)
         self.ctx = self.app.app_context()
         self.ctx.push()
         db.create_all()
+        self.LibraryStaff = self.namespace["LibraryStaff"]
         self.client = self.app.test_client()
         with self.client.session_transaction() as saved_session:
             saved_session["logged_in_department"] = "SCSSV"
@@ -106,6 +120,17 @@ class LibraryStudentHistoryTests(unittest.TestCase):
         )
         db.session.add(self.book)
         db.session.commit()
+
+    def _staff_excel(self, records):
+        wb = Workbook()
+        ws = wb.active
+        ws.append(self.namespace["LIBRARY_STAFF_IMPORT_COLS"])
+        for record in records:
+            ws.append(record)
+        buf = BytesIO()
+        wb.save(buf)
+        buf.seek(0)
+        return buf
 
     def tearDown(self):
         self.db.session.remove()
@@ -210,6 +235,115 @@ class LibraryStudentHistoryTests(unittest.TestCase):
             + "&student_name=Aarav%20Ramesh%20Patil&class_name=9th%20A")
         self.assertEqual(filtered.json["total"], 1)
         self.assertEqual(filtered.json["transactions"][0]["status"], "issued")
+
+    def test_employee_excel_upload_is_department_scoped_and_upserts_without_deleting(self):
+        template = self.client.get("/api/library/staff-template")
+        self.assertEqual(template.status_code, 200)
+        from openpyxl import load_workbook
+        template_book = load_workbook(BytesIO(template.data), read_only=True)
+        self.assertEqual(
+            [cell.value for cell in template_book.active[1]],
+            self.namespace["LIBRARY_STAFF_IMPORT_COLS"],
+        )
+
+        upload = self.client.post(
+            "/api/library/parse-staff-excel",
+            data={"file": (self._staff_excel([
+                ["T-01", "Ramesh Patil", "Teacher", "Marathi"],
+                ["", "Suresh Jadhav", "Clerk", "Office"],
+            ]), "staff.xlsx")},
+            content_type="multipart/form-data",
+        )
+        self.assertEqual(upload.status_code, 200)
+        self.assertEqual(upload.json["added"], 2)
+        self.assertEqual(self.LibraryStaff.query.filter_by(department="SCSSV").count(), 2)
+
+        updated = self.client.post(
+            "/api/library/parse-staff-excel",
+            data={"file": (self._staff_excel([
+                ["T-01", "Ramesh Patil", "Senior Teacher", "Marathi"],
+            ]), "staff.xlsx")},
+            content_type="multipart/form-data",
+        )
+        self.assertEqual(updated.status_code, 200)
+        self.assertEqual(updated.json["added"], 0)
+        self.assertEqual(updated.json["updated"], 1)
+        self.assertEqual(self.LibraryStaff.query.filter_by(department="SCSSV").count(), 2)
+
+        search = self.client.get("/api/library/staff?q=T-01")
+        self.assertEqual(search.status_code, 200)
+        self.assertEqual(search.json["total"], 1)
+        self.assertEqual(search.json["staff"][0]["designation"], "Senior Teacher")
+        self.assertEqual(
+            self.client.get("/api/library/staff?q=Office").json["staff"][0]["name"],
+            "Suresh Jadhav",
+        )
+
+        other_dept = self.LibraryStaff(
+            department="SCSHS", staff_code="T-01", name="Other Department",
+            designation="Teacher", unit="Campus", active=True)
+        self.db.session.add(other_dept)
+        self.db.session.commit()
+        self.assertEqual(self.client.get("/api/library/staff?q=Other Department").json["total"], 0)
+        rejected = self.client.post("/api/library/issue", json={
+            "book_id": self.book.id,
+            "borrower_type": "staff",
+            "staff_id": other_dept.id,
+        })
+        self.assertEqual(rejected.status_code, 400)
+
+    def test_staff_issue_return_and_history_stay_separate_from_student_history(self):
+        upload = self.client.post(
+            "/api/library/parse-staff-excel",
+            data={"file": (self._staff_excel([
+                ["T-22", "Aarav Ramesh Patil", "Teacher", "Library"],
+            ]), "staff.xlsx")},
+            content_type="multipart/form-data",
+        )
+        self.assertEqual(upload.status_code, 200)
+        staff = self.client.get("/api/library/staff?q=T-22").json["staff"][0]
+
+        self.db.session.add(self.namespace["LibraryTransaction"](
+            department="SCSSV",
+            book_id=self.book.id,
+            book_title=self.book.title,
+            borrower_name="Aarav Ramesh Patil",
+            borrower_info="वर्ग: 9th A",
+            borrower_identity_key="a" * 64,
+            borrower_type="student",
+            status="returned",
+        ))
+        self.db.session.commit()
+        issued = self.client.post("/api/library/issue", json={
+            "book_id": self.book.id,
+            "borrower_type": "staff",
+            "staff_id": staff["staff_id"],
+        })
+        self.assertEqual(issued.status_code, 200)
+        self.assertEqual(issued.json["transaction"]["borrower_type"], "staff")
+        self.assertEqual(issued.json["transaction"]["borrower_name"], "Aarav Ramesh Patil")
+
+        filtered = self.client.get(
+            "/api/library/transactions?borrower_type=staff&status=issued&student_ref="
+            + staff["staff_ref"])
+        self.assertEqual(filtered.json["total"], 1)
+        self.assertEqual(filtered.json["transactions"][0]["borrower_type"], "staff")
+        history = self.client.get(
+            f"/api/library/transactions/{issued.json['transaction']['id']}/student-history")
+        self.assertEqual(history.status_code, 200)
+        self.assertEqual(history.json["borrower"]["type"], "staff")
+        self.assertEqual(history.json["summary"]["times_borrowed"], 1)
+
+        returned = self.client.post("/api/library/return", json={
+            "transaction_id": issued.json["transaction"]["id"],
+            "return_date": "2026-12-03",
+            "condition": "चांगली",
+        })
+        self.assertEqual(returned.status_code, 200)
+        final_history = self.client.get(
+            f"/api/library/transactions/{issued.json['transaction']['id']}/student-history")
+        self.assertEqual(final_history.json["summary"]["returned"], 1)
+        self.assertEqual(final_history.json["summary"]["times_borrowed"], 1)
 
 
 if __name__ == "__main__":
