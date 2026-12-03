@@ -1471,16 +1471,23 @@ class LibraryTransaction(db.Model):
     isbn          = db.Column(db.String(40))
     borrower_name = db.Column(db.String(200), nullable=False)
     borrower_info = db.Column(db.String(200))  # वर्ग / रोल नं / मोबाईल
+    borrower_identity_key = db.Column(db.String(64), index=True)
     issue_date    = db.Column(db.String(30))
     due_date      = db.Column(db.String(30))
     return_date   = db.Column(db.String(30))
+    issue_notes   = db.Column(db.Text)
+    return_condition = db.Column(db.String(30))
+    fine_amount   = db.Column(db.Float, default=0)
+    return_notes  = db.Column(db.Text)
     status        = db.Column(db.String(20), default='issued', index=True)  # issued/returned
     created_at    = db.Column(db.DateTime, default=datetime.utcnow)
 
     def to_dict(self):
         return {c: getattr(self, c) for c in
                 ('id', 'book_id', 'book_title', 'book_no', 'isbn', 'borrower_name',
-                 'borrower_info', 'issue_date', 'due_date', 'return_date', 'status')}
+                 'borrower_info', 'issue_date', 'due_date', 'return_date',
+                 'issue_notes', 'return_condition', 'fine_amount', 'return_notes',
+                 'status')}
 
 
 class KvkUnit(db.Model):
@@ -1899,6 +1906,27 @@ def _run_startup_db_setup():
             print("✅ library_books columns widened")
         except Exception as _lib_mig_err:
             print(f"⚠️  library migration skipped: {_lib_mig_err}")
+        try:
+            from sqlalchemy import text as _text
+            with db.engine.connect() as _conn:
+                _conn.execute(_text(
+                    "ALTER TABLE library_transactions "
+                    "ADD COLUMN IF NOT EXISTS borrower_identity_key VARCHAR(64)"))
+                _conn.execute(_text(
+                    "CREATE INDEX IF NOT EXISTS ix_library_transactions_borrower_identity_key "
+                    "ON library_transactions (borrower_identity_key)"))
+                for _col, _typ in (
+                    ('issue_notes', 'TEXT'),
+                    ('return_condition', 'VARCHAR(30)'),
+                    ('fine_amount', 'DOUBLE PRECISION DEFAULT 0'),
+                    ('return_notes', 'TEXT'),
+                ):
+                    _conn.execute(_text(
+                        f"ALTER TABLE library_transactions ADD COLUMN IF NOT EXISTS {_col} {_typ}"))
+                _conn.commit()
+            print("✅ library student-history key ensured")
+        except Exception as _lib_identity_mig_err:
+            print(f"⚠️  library identity migration skipped: {_lib_identity_mig_err}")
 
         # ── Migration: KVK Sell billing v2 columns (additive, nullable, safe) ─────
         try:
@@ -33067,6 +33095,138 @@ def _library_guard():
     return None
 
 
+def _library_search_normalize(value):
+    import re as _re
+    text_value = str(value or '').strip().casefold()
+    return ' '.join(_re.sub(r'[^\w]+', ' ', text_value, flags=_re.UNICODE).split())
+
+
+def _library_student_identity(student, dept):
+    """Build a roster suggestion and keyed, non-reversible history identity."""
+    import hashlib as _hashlib
+    import hmac as _hmac
+    import re as _re
+
+    def pick(*keys):
+        for key in keys:
+            value = student.get(key)
+            if value is not None and str(value).strip():
+                return str(value).strip()
+        return ''
+
+    first = pick('first_name', 'firstName', 'student_first_name', 'firstname',
+                 'student_firstname')
+    father = pick('father_name', 'fatherName', 'fathers_name', 'fathersName',
+                  'father', 'father_name_marathi', 'father_name_english',
+                  'fatherNameEnglish')
+    surname = pick('surname', 'last_name', 'lastName', 'family_name',
+                   'surname_marathi', 'surname_english')
+    name = pick('name', 'student_name', 'full_name', 'fullName',
+                'marathi_name', 'english_name')
+    if not name:
+        name = ' '.join(part for part in (first, father, surname) if part)
+    if not name:
+        return None
+    name_tokens = _library_search_normalize(name)
+    missing_parts = [
+        part for part in (first, father, surname)
+        if part and _library_search_normalize(part) not in name_tokens
+    ]
+    if missing_parts:
+        name = ' '.join([name] + missing_parts)
+
+    aadhaar = _re.sub(r'\D', '', pick(
+        'aadhaar_number', 'aadhar', 'aadhaar', 'aadhar_number', 'aadhar_no',
+        'aadhaar_no', 'adhar', 'adhar_number'))
+    aadhaar = aadhaar if len(aadhaar) == 12 else ''
+    admission_no = pick('admission_number', 'admission_no', 'gr_no', 'gr_number',
+                        'register_number', 'registration_no')
+    if aadhaar:
+        identity = 'aadhaar:' + aadhaar
+    elif admission_no:
+        identity = 'admission:' + _library_search_normalize(admission_no)
+    else:
+        identity = 'name:' + '|'.join(
+            _library_search_normalize(part) for part in (name, father, surname))
+
+    secret = app.secret_key
+    secret = secret if isinstance(secret, bytes) else str(secret or '').encode('utf-8')
+    key_payload = f'{dept}|{identity}'.encode('utf-8')
+    student_ref = _hmac.new(secret, key_payload, _hashlib.sha256).hexdigest()
+    standard = pick('standard', 'class', 'class_name')
+    division = pick('division', 'section')
+    class_name = pick('class_name') or ' '.join(
+        part for part in (standard, division) if part)
+    search_values = [
+        name, first, father, surname, class_name, admission_no,
+        aadhaar,
+        pick('marathi_name', 'english_name'),
+    ]
+    return {
+        'student_ref': student_ref,
+        'name': name,
+        'father_name': father,
+        'surname': surname,
+        'class_name': class_name,
+        'admission_no': admission_no,
+        'aadhaar_masked': ('•••• ' + aadhaar[-4:]) if aadhaar else '',
+        '_search_text': _library_search_normalize(' '.join(search_values)),
+        '_search_digits': aadhaar,
+        '_class_rank': int(_re.search(r'\d+', standard).group())
+                       if _re.search(r'\d+', standard) else 0,
+    }
+
+
+@app.route('/api/library/students', methods=['GET'])
+def library_search_students():
+    """Search every active class roster in the current academic year."""
+    _g = _library_guard()
+    if _g:
+        return _g
+    dept = _library_dept()
+    query = (request.args.get('q') or '').strip()
+    if not query:
+        return jsonify({'success': True, 'students': []})
+    normalized = _library_search_normalize(query)
+    digits = re.sub(r'\D', '', query)
+    year = cur_report_year()
+    rows = StudentData.query.filter_by(
+        department=dept, academic_year=year, is_active=True
+    ).order_by(StudentData.id.desc()).all()
+    matches = {}
+    for roster in rows:
+        try:
+            students = json.loads(roster.student_json_data or '[]')
+        except (TypeError, ValueError):
+            continue
+        if not isinstance(students, list):
+            continue
+        for raw in students:
+            if not isinstance(raw, dict):
+                continue
+            roster_student = dict(raw)
+            roster_student.setdefault('class_name', roster.class_name or '')
+            student = _library_student_identity(roster_student, dept)
+            if not student:
+                continue
+            text_match = normalized and normalized in student['_search_text']
+            aadhaar_match = digits and digits in student['_search_digits']
+            if not (text_match or aadhaar_match):
+                continue
+            current = matches.get(student['student_ref'])
+            if current is None or student['_class_rank'] > current['_class_rank']:
+                matches[student['student_ref']] = student
+    result = []
+    for student in sorted(
+        matches.values(),
+        key=lambda item: (item['name'].casefold(), item['class_name'].casefold())
+    )[:50]:
+        result.append({key: value for key, value in student.items()
+                       if not key.startswith('_')})
+    return jsonify({'success': True, 'students': result, 'year': year,
+                    'total': len(matches)})
+
+
 LIBRARY_PAGE_SIZE = 50
 
 
@@ -33120,13 +33280,14 @@ def library_stats():
     avail = db.session.query(db.func.coalesce(db.func.sum(LibraryBook.available), 0)).filter(
         LibraryBook.department == dept).scalar()
     issued = LibraryTransaction.query.filter_by(department=dept, status='issued').count()
+    returned = LibraryTransaction.query.filter_by(department=dept, status='returned').count()
     today = datetime.now().strftime('%Y-%m-%d')
     overdue = LibraryTransaction.query.filter(
         LibraryTransaction.department == dept, LibraryTransaction.status == 'issued',
         LibraryTransaction.due_date != '', LibraryTransaction.due_date != None,  # noqa: E711
         LibraryTransaction.due_date < today).count()
     return jsonify({'success': True, 'total': int(total), 'available': int(avail),
-                    'issued': issued, 'overdue': overdue})
+                    'issued': issued, 'returned': returned, 'overdue': overdue})
 
 
 @app.route('/api/library/books', methods=['POST'])
@@ -33202,8 +33363,11 @@ def library_issue_book():
     d = request.get_json(silent=True) or {}
     key = (d.get('book_key') or '').strip()
     borrower = (d.get('borrower_name') or '').strip()
+    borrower_identity_key = (d.get('borrower_identity_key') or '').strip()
     if not borrower:
         return jsonify({'success': False, 'error': 'विद्यार्थी/वाचकाचे नाव आवश्यक'}), 400
+    if borrower_identity_key and not re.fullmatch(r'[a-f0-9]{64}', borrower_identity_key):
+        return jsonify({'success': False, 'error': 'विद्यार्थी ओळख नोंद वैध नाही'}), 400
     b = None
     if d.get('book_id'):
         b = LibraryBook.query.filter_by(id=d['book_id'], department=dept).first()
@@ -33224,8 +33388,10 @@ def library_issue_book():
     t = LibraryTransaction(
         department=dept, book_id=b.id, book_title=b.title, book_no=b.book_no, isbn=b.isbn,
         borrower_name=borrower, borrower_info=(d.get('borrower_info') or '').strip(),
+        borrower_identity_key=borrower_identity_key or None,
         issue_date=(d.get('issue_date') or datetime.now().strftime('%Y-%m-%d')),
-        due_date=(d.get('due_date') or '').strip(), status='issued')
+        due_date=(d.get('due_date') or '').strip(),
+        issue_notes=(d.get('issue_notes') or '').strip(), status='issued')
     db.session.add(t)
     db.session.commit()
     return jsonify({'success': True, 'transaction': t.to_dict(), 'book': b.to_dict()})
@@ -33257,8 +33423,18 @@ def library_return_book():
             t = qy.order_by(LibraryTransaction.id.desc()).first()
     if not t:
         return jsonify({'success': False, 'error': 'दिलेल्या पुस्तकाची नोंद सापडली नाही'}), 404
+    fine_raw = d.get('fine_amount', d.get('fine', 0))
+    try:
+        fine_amount = float(str(fine_raw or 0).replace(',', ''))
+        if fine_amount < 0:
+            raise ValueError
+    except (TypeError, ValueError):
+        return jsonify({'success': False, 'error': 'दंड रक्कम शून्य किंवा त्यापेक्षा जास्त असावी'}), 400
     t.status = 'returned'
-    t.return_date = datetime.now().strftime('%Y-%m-%d')
+    t.return_date = (d.get('return_date') or datetime.now().strftime('%Y-%m-%d')).strip()
+    t.return_condition = (d.get('condition') or '').strip()[:30]
+    t.fine_amount = fine_amount
+    t.return_notes = (d.get('return_notes') or d.get('notes') or '').strip()
     b = LibraryBook.query.filter_by(id=t.book_id, department=dept).first()
     if b:
         b.available = min((b.quantity or 1), (b.available or 0) + 1)
@@ -33276,8 +33452,91 @@ def library_list_transactions():
     qy = LibraryTransaction.query.filter_by(department=dept)
     if status in ('issued', 'returned'):
         qy = qy.filter_by(status=status)
-    rows = qy.order_by(LibraryTransaction.id.desc()).limit(500).all()
-    return jsonify({'success': True, 'transactions': [t.to_dict() for t in rows]})
+    query = (request.args.get('q') or '').strip()
+    if query:
+        like = f'%{query}%'
+        qy = qy.filter(db.or_(
+            LibraryTransaction.borrower_name.ilike(like),
+            LibraryTransaction.borrower_info.ilike(like),
+            LibraryTransaction.book_title.ilike(like),
+            LibraryTransaction.book_no.ilike(like),
+            LibraryTransaction.isbn.ilike(like)))
+    student_ref = (request.args.get('student_ref') or '').strip()
+    if student_ref:
+        if not re.fullmatch(r'[a-f0-9]{64}', student_ref):
+            return jsonify({'success': False, 'error': 'विद्यार्थी ओळख नोंद वैध नाही'}), 400
+        matchers = [LibraryTransaction.borrower_identity_key == student_ref]
+        student_name = (request.args.get('student_name') or '').strip()
+        class_name = (request.args.get('class_name') or '').strip()
+        if student_name and class_name:
+            matchers.append(db.and_(
+                LibraryTransaction.borrower_identity_key.is_(None),
+                db.func.lower(LibraryTransaction.borrower_name) == student_name.lower(),
+                LibraryTransaction.borrower_info.ilike(f'%{class_name}%')))
+        qy = qy.filter(db.or_(*matchers))
+    try:
+        page = max(1, int(request.args.get('page', 1)))
+        page_size = min(500, max(1, int(request.args.get('page_size', 500))))
+    except (TypeError, ValueError):
+        page, page_size = 1, 500
+    total = qy.count()
+    pages = max(1, (total + page_size - 1) // page_size)
+    page = min(page, pages)
+    rows = (qy.order_by(LibraryTransaction.id.desc())
+            .offset((page - 1) * page_size).limit(page_size).all())
+    return jsonify({'success': True, 'transactions': [t.to_dict() for t in rows],
+                    'total': total, 'page': page, 'pages': pages,
+                    'page_size': page_size})
+
+
+@app.route('/api/library/transactions/<int:transaction_id>/student-history', methods=['GET'])
+def library_student_history(transaction_id):
+    """Show all issue/return transactions associated with the selected student."""
+    _g = _library_guard()
+    if _g:
+        return _g
+    dept = _library_dept()
+    selected = LibraryTransaction.query.filter_by(
+        id=transaction_id, department=dept).first()
+    if not selected:
+        return jsonify({'success': False, 'error': 'व्यवहाराची नोंद सापडली नाही'}), 404
+
+    name = (selected.borrower_name or '').strip()
+    info = (selected.borrower_info or '').strip()
+    legacy_class = ''
+    if 'वर्ग:' in info:
+        legacy_class = info.split('वर्ग:', 1)[1].split('|', 1)[0].strip()
+    elif ',' in info:
+        legacy_class = info.rsplit(',', 1)[-1].strip()
+    matchers = []
+    if selected.borrower_identity_key:
+        matchers.append(
+            LibraryTransaction.borrower_identity_key == selected.borrower_identity_key)
+    if name and legacy_class:
+        matchers.append(db.and_(
+            LibraryTransaction.borrower_identity_key.is_(None),
+            db.func.lower(LibraryTransaction.borrower_name) == name.lower(),
+            LibraryTransaction.borrower_info.ilike(f'%{legacy_class}%')))
+    if not matchers:
+        matchers.append(LibraryTransaction.id == selected.id)
+    rows = (LibraryTransaction.query.filter(
+        LibraryTransaction.department == dept,
+        db.or_(*matchers))
+        .order_by(LibraryTransaction.id.desc()).all())
+    transactions = [row.to_dict() for row in rows]
+    returned_count = sum(1 for row in rows if row.status == 'returned')
+    issued_count = sum(1 for row in rows if row.status == 'issued')
+    return jsonify({
+        'success': True,
+        'student': {'name': name, 'class_name': legacy_class},
+        'summary': {
+            'times_borrowed': len(rows),
+            'returned': returned_count,
+            'currently_issued': issued_count,
+            'different_books': len({row.book_title for row in rows if row.book_title}),
+        },
+        'transactions': transactions,
+    })
 
 
 @app.route('/api/library/export-books', methods=['GET'])

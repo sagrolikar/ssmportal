@@ -22359,17 +22359,19 @@
                         <div class="row">
                             <div class="col-md-6">
                                 <div class="mb-3">
-                                    <label for="issueStudentId" class="form-label">विद्यार्थी ID *</label>
-                                    <input type="text" class="form-control" id="issueStudentId" placeholder="विद्यार्थी ID टाका" required>
-                                    <small class="text-muted">विद्यार्थी शोधण्यासाठी ID किंवा नाव टाका</small>
+                                    <label for="issueStudentId" class="form-label">विद्यार्थी शोधा *</label>
+                                    <input type="text" class="form-control" id="issueStudentId" placeholder="नाव / वडिलांचे नाव / आडनाव / आधार क्रमांक" autocomplete="off" oninput="searchLibraryStudent('issue')" required>
+                                    <div id="issueStudentSearchResults" class="list-group mt-1" style="max-height:220px;overflow-y:auto;"></div>
+                                    <input type="hidden" id="issueStudentRef">
+                                    <small class="text-muted">शिक्षकांच्या चालू वर्षातील सर्व वर्गांमधून शोध होतो.</small>
                                 </div>
                                 <div class="mb-3">
                                     <label for="issueStudentName" class="form-label">विद्यार्थ्याचे नाव *</label>
-                                    <input type="text" class="form-control" id="issueStudentName" placeholder="विद्यार्थ्याचे नाव टाका">
+                                    <input type="text" class="form-control" id="issueStudentName" placeholder="यादीतून विद्यार्थी निवडा" readonly required>
                                 </div>
                                 <div class="mb-3">
                                     <label for="issueStudentClass" class="form-label">वर्ग</label>
-                                    <input type="text" class="form-control" id="issueStudentClass" placeholder="उदा. 8th A">
+                                    <input type="text" class="form-control" id="issueStudentClass" readonly>
                                 </div>
                             </div>
                             <div class="col-md-6">
@@ -22421,8 +22423,11 @@
                         <div class="row">
                             <div class="col-md-6">
                                 <div class="mb-3">
-                                    <label for="returnStudentId" class="form-label">विद्यार्थ्याचे नाव / ISBN / पुस्तक क्रमांक *</label>
-                                    <input type="text" class="form-control" id="returnStudentId" placeholder="नाव किंवा ISBN टाका आणि यादीतून निवडा" required onblur="loadIssuedForReturn()">
+                                    <label for="returnStudentId" class="form-label">विद्यार्थी शोधा *</label>
+                                    <input type="text" class="form-control" id="returnStudentId" placeholder="नाव / वडिलांचे नाव / आडनाव / आधार क्रमांक" autocomplete="off" required oninput="searchLibraryStudent('return')">
+                                    <div id="returnStudentSearchResults" class="list-group mt-1" style="max-height:220px;overflow-y:auto;"></div>
+                                    <input type="hidden" id="returnStudentRef">
+                                    <input type="hidden" id="returnStudentClass">
                                 </div>
                                 <div class="mb-3">
                                     <label for="returnStudentName" class="form-label">विद्यार्थ्याचे नाव</label>
@@ -22431,7 +22436,7 @@
                                 <div class="mb-3">
                                     <label for="returnBookSelect" class="form-label">परत करण्याची पुस्तक *</label>
                                     <select class="form-control" id="returnBookSelect" required>
-                                        <option value="">प्रथम विद्यार्थी ID टाका</option>
+                                        <option value="">प्रथम विद्यार्थी निवडा</option>
                                     </select>
                                 </div>
                             </div>
@@ -49327,14 +49332,20 @@ async function submitBook() {
 async function submitIssueBook() {
     const val = function (id) { const el = document.getElementById(id); return el ? el.value.trim() : ''; };
     const key = val('issueBookKey');
-    const name = val('issueStudentName') || val('issueStudentId');
+    const name = val('issueStudentName');
+    const studentRef = val('issueStudentRef');
     if (!key) { alert('पुस्तकाचा ISBN / क्रमांक / नाव टाका!'); return; }
-    if (!name) { alert('विद्यार्थ्याचे नाव टाका!'); return; }
-    const info = [val('issueStudentId') ? 'ID: ' + val('issueStudentId') : '', val('issueStudentClass')]
-        .filter(Boolean).join(', ');
+    if (!studentRef || !name) { alert('विद्यार्थी शोधून यादीतून निवडा!'); return; }
+    const selectedStudent = _libStudentsByRef[studentRef] || {};
+    const info = [
+        val('issueStudentClass') ? 'वर्ग: ' + val('issueStudentClass') : '',
+        selectedStudent.admission_no ? 'प्रवेश क्र.: ' + selectedStudent.admission_no : ''
+    ].filter(Boolean).join(' | ');
     const d = await _libPost('/api/library/issue', {
         book_key: key, borrower_name: name, borrower_info: info,
-        issue_date: val('issueDate'), due_date: val('returnDate')
+        borrower_identity_key: studentRef,
+        issue_date: val('issueDate'), due_date: val('returnDate'),
+        issue_notes: val('issueNotes')
     });
     if (!d.success) { alert(d.error || 'नोंद जतन झाली नाही'); return; }
     alert('✅ "' + d.transaction.book_title + '" — ' + name + ' ला दिले.\nनोंद server वर जतन झाली. उपलब्ध: ' + d.book.available);
@@ -49345,34 +49356,115 @@ async function submitIssueBook() {
     updateLibraryStatistics();
 }
 
-/* परत घेणे — नाव/ISBN टाकल्यावर दिलेल्या पुस्तकांची यादी भरा */
+/* विद्यार्थ्याचा शोध — चालू वर्षातील सर्व शिक्षक-वर्गांच्या यादीतून */
+let _libStudentSearchTimers = { issue: null, return: null };
+let _libStudentSearchSeqs = { issue: 0, return: 0 };
+let _libStudentsByRef = {};
+function searchLibraryStudent(mode) {
+    const inputId = mode === 'return' ? 'returnStudentId' : 'issueStudentId';
+    const resultId = mode === 'return' ? 'returnStudentSearchResults' : 'issueStudentSearchResults';
+    const refId = mode === 'return' ? 'returnStudentRef' : 'issueStudentRef';
+    const nameId = mode === 'return' ? 'returnStudentName' : 'issueStudentName';
+    const classId = mode === 'return' ? 'returnStudentClass' : 'issueStudentClass';
+    const inp = document.getElementById(inputId);
+    const out = document.getElementById(resultId);
+    if (!inp || !out) return;
+    const ref = document.getElementById(refId);
+    const name = document.getElementById(nameId);
+    const cls = document.getElementById(classId);
+    if (ref) ref.value = '';
+    if (name) name.value = '';
+    if (cls) cls.value = '';
+    const query = inp.value.trim();
+    out.innerHTML = '';
+    if (_libStudentSearchTimers[mode]) clearTimeout(_libStudentSearchTimers[mode]);
+    const seq = ++_libStudentSearchSeqs[mode];
+    if (!query) return;
+    out.innerHTML = '<div class="list-group-item text-muted"><i class="fas fa-spinner fa-spin"></i> विद्यार्थी शोधत आहोत...</div>';
+    _libStudentSearchTimers[mode] = setTimeout(async function () {
+        try {
+            const d = await _libGet('/api/library/students?q=' + encodeURIComponent(query));
+            if (seq !== _libStudentSearchSeqs[mode]) return;
+            if (!d.success) {
+                out.innerHTML = '<div class="list-group-item text-danger">' + _libEsc(d.error || 'शोध अयशस्वी') + '</div>';
+                return;
+            }
+            if (!d.students.length) {
+                out.innerHTML = '<div class="list-group-item text-warning">या नाव/आधारासाठी विद्यार्थी सापडला नाही.</div>';
+                return;
+            }
+            out.innerHTML = d.students.map(function (student) {
+                _libStudentsByRef[student.student_ref] = student;
+                return '<button type="button" class="list-group-item list-group-item-action" onclick="selectLibraryStudent(\'' +
+                    mode + '\',\'' + student.student_ref + '\')"><b>' + _libEsc(student.name) +
+                    '</b><span class="text-muted"> — ' + _libEsc(student.class_name || 'वर्ग नाही') +
+                    (student.aadhaar_masked ? ' | आधार ' + _libEsc(student.aadhaar_masked) : '') +
+                    '</span></button>';
+            }).join('');
+        } catch (error) {
+            if (seq === _libStudentSearchSeqs[mode]) {
+                out.innerHTML = '<div class="list-group-item text-danger">विद्यार्थी शोधता आला नाही.</div>';
+            }
+        }
+    }, 250);
+}
+function selectLibraryStudent(mode, studentRef) {
+    const student = _libStudentsByRef[studentRef];
+    if (!student) return;
+    const isReturn = mode === 'return';
+    const input = document.getElementById(isReturn ? 'returnStudentId' : 'issueStudentId');
+    const result = document.getElementById(isReturn ? 'returnStudentSearchResults' : 'issueStudentSearchResults');
+    const ref = document.getElementById(isReturn ? 'returnStudentRef' : 'issueStudentRef');
+    const name = document.getElementById(isReturn ? 'returnStudentName' : 'issueStudentName');
+    const cls = document.getElementById(isReturn ? 'returnStudentClass' : 'issueStudentClass');
+    if (input) input.value = student.name;
+    if (ref) ref.value = student.student_ref;
+    if (name) name.value = student.name;
+    if (cls) cls.value = student.class_name || '';
+    if (result) result.innerHTML = '<div class="list-group-item list-group-item-success">' +
+        _libEsc(student.name) + ' — ' + _libEsc(student.class_name || 'वर्ग नाही') +
+        (student.aadhaar_masked ? ' | आधार ' + _libEsc(student.aadhaar_masked) : '') + '</div>';
+    if (isReturn) loadIssuedForReturn();
+}
+
+/* निवडलेल्या विद्यार्थ्याची सध्या दिलेली पुस्तकं भरा */
 async function loadIssuedForReturn() {
-    const inp = document.getElementById('returnStudentId');
     const sel = document.getElementById('returnBookSelect');
-    if (!inp || !sel) return;
-    const q = inp.value.trim();
+    const studentRef = (document.getElementById('returnStudentRef') || {}).value || '';
+    const studentName = (document.getElementById('returnStudentName') || {}).value || '';
+    const className = (document.getElementById('returnStudentClass') || {}).value || '';
+    if (!sel) return;
+    if (!studentRef) {
+        sel.innerHTML = '<option value="">आधी विद्यार्थी यादीतून निवडा</option>';
+        return;
+    }
     sel.innerHTML = '<option value="">शोधत आहे...</option>';
-    const d = await _libGet('/api/library/transactions?status=issued');
-    if (!d.success) { sel.innerHTML = '<option value="">त्रुटी</option>'; return; }
-    const ql = q.toLowerCase();
-    const list = d.transactions.filter(function (t) {
-        return !q ||
-            (t.borrower_name || '').toLowerCase().includes(ql) ||
-            (t.isbn || '') === q || (t.book_no || '') === q ||
-            (t.book_title || '').toLowerCase().includes(ql);
+    const params = new URLSearchParams({
+        status: 'issued', student_ref: studentRef,
+        student_name: studentName, class_name: className
     });
+    const d = await _libGet('/api/library/transactions?' + params.toString());
+    if (!d.success) { sel.innerHTML = '<option value="">त्रुटी</option>'; return; }
+    const list = d.transactions;
     if (!list.length) { sel.innerHTML = '<option value="">जुळणारी नोंद नाही</option>'; return; }
     sel.innerHTML = '<option value="">निवडा</option>' + list.map(function (t) {
         return '<option value="' + t.id + '">' + _libEsc(t.book_title) + ' — ' + _libEsc(t.borrower_name) +
             ' (' + _libEsc(t.issue_date) + ')</option>';
     }).join('');
-    const nameEl = document.getElementById('returnStudentName');
-    if (nameEl && list.length) nameEl.value = list[0].borrower_name || '';
 }
 async function submitReturnBook() {
     const sel = document.getElementById('returnBookSelect');
-    if (!sel || !sel.value) { alert('परत करण्याची नोंद निवडा! (आधी नाव/ISBN टाकून यादी भरा)'); return; }
-    const d = await _libPost('/api/library/return', { transaction_id: parseInt(sel.value, 10) });
+    const returnDate = (document.getElementById('actualReturnDate') || {}).value || '';
+    const condition = (document.getElementById('bookCondition') || {}).value || '';
+    if (!sel || !sel.value) { alert('परत करण्याची नोंद निवडा!'); return; }
+    if (!returnDate || !condition) { alert('परत तारीख आणि पुस्तकाची स्थिती निवडा!'); return; }
+    const d = await _libPost('/api/library/return', {
+        transaction_id: parseInt(sel.value, 10),
+        return_date: returnDate,
+        condition: condition,
+        fine_amount: (document.getElementById('fineAmount') || {}).value || 0,
+        return_notes: (document.getElementById('returnNotes') || {}).value || ''
+    });
     if (!d.success) { alert(d.error || 'नोंद जतन झाली नाही'); return; }
     alert('✅ "' + d.transaction.book_title + '" परत घेतले. नोंद जतन झाली.');
     const form = document.getElementById('returnBookForm');
@@ -49382,25 +49474,111 @@ async function submitReturnBook() {
     updateLibraryStatistics();
 }
 
-/* ग्रंथालय अहवाल — server आकडेवारी */
-async function generateLibraryReport() {
+/* ग्रंथालय अहवाल — दिलेली व परत केलेली सर्व नोंद; विद्यार्थी इतिहास क्लिकवर */
+let _libraryReportQuery = '';
+let _libraryReportPage = 1;
+function searchLibraryReport() {
+    _libraryReportQuery = (document.getElementById('libraryReportSearch') || {}).value || '';
+    _libraryReportQuery = _libraryReportQuery.trim();
+    _libraryReportPage = 1;
+    generateLibraryReport(1);
+}
+async function generateLibraryReport(page) {
+    _libraryReportPage = Math.max(1, parseInt(page || 1, 10) || 1);
+    const query = _libraryReportQuery || '';
     const results = await Promise.all([
         _libGet('/api/library/stats'),
-        _libGet('/api/library/transactions?status=issued')
+        _libGet('/api/library/transactions?page=' + _libraryReportPage +
+            '&page_size=100&q=' + encodeURIComponent(query))
     ]);
     const s = results[0], tr = results[1];
     if (!s.success) { alert('अहवाल आणता आला नाही'); return; }
     let html = '<div class="row text-center mb-3">' +
-        '<div class="col-3"><div class="p-2 bg-primary text-white rounded"><h4>' + s.total + '</h4>एकूण</div></div>' +
-        '<div class="col-3"><div class="p-2 bg-danger text-white rounded"><h4>' + s.issued + '</h4>दिलेली</div></div>' +
-        '<div class="col-3"><div class="p-2 bg-success text-white rounded"><h4>' + s.available + '</h4>उपलब्ध</div></div>' +
-        '<div class="col-3"><div class="p-2 bg-warning rounded"><h4>' + s.overdue + '</h4>मुदत संपली</div></div></div>';
+        '<div class="col"><div class="p-2 bg-primary text-white rounded"><h4>' + s.total + '</h4>एकूण प्रती</div></div>' +
+        '<div class="col"><div class="p-2 bg-danger text-white rounded"><h4>' + s.issued + '</h4>सध्या दिलेली</div></div>' +
+        '<div class="col"><div class="p-2 bg-success text-white rounded"><h4>' + s.returned + '</h4>परत आलेली</div></div>' +
+        '<div class="col"><div class="p-2 bg-info text-white rounded"><h4>' + s.available + '</h4>उपलब्ध</div></div>' +
+        '<div class="col"><div class="p-2 bg-warning rounded"><h4>' + s.overdue + '</h4>मुदत संपली</div></div></div>';
+    html += '<div class="input-group mb-3"><input id="libraryReportSearch" class="form-control" value="' +
+        _libEsc(query) + '" placeholder="विद्यार्थी किंवा पुस्तक शोधा" onkeydown="if(event.keyCode===13)searchLibraryReport()">' +
+        '<button class="btn btn-primary" onclick="searchLibraryReport()">शोधा</button></div>';
     if (tr.success && tr.transactions.length) {
-        html += '<h6>सध्या दिलेली पुस्तकं:</h6><ul>' + tr.transactions.slice(0, 30).map(function (t) {
-            return '<li>' + _libEsc(t.book_title) + ' — ' + _libEsc(t.borrower_name) + ' (' + _libEsc(t.issue_date) + ')</li>';
-        }).join('') + '</ul>';
+        html += '<p class="text-muted">एकूण ' + tr.total + ' व्यवहार — पान ' + tr.page + '/' + tr.pages +
+            '. विद्यार्थ्याच्या नावावर क्लिक केल्यास त्याचा संपूर्ण इतिहास दिसेल.</p>';
+        html += '<div class="table-responsive"><table class="table table-sm table-bordered">' +
+            '<thead class="table-dark"><tr><th>विद्यार्थी</th><th>वर्ग/माहिती</th><th>पुस्तक</th>' +
+            '<th>दिल्याची तारीख</th><th>देय तारीख</th><th>परत तारीख</th><th>परत स्थिती / दंड</th><th>स्थिती</th></tr></thead><tbody>';
+        html += tr.transactions.map(function (t) {
+            const status = t.status === 'returned'
+                ? '<span class="badge bg-success">परत केले</span>'
+                : '<span class="badge bg-danger">दिलेली</span>';
+            return '<tr><td><button class="btn btn-link btn-sm p-0" onclick="showLibraryStudentHistory(' +
+                t.id + ')">' + _libEsc(t.borrower_name) + '</button></td><td>' +
+                _libEsc(t.borrower_info || '—') + '</td><td>' + _libEsc(t.book_title) +
+                '</td><td>' + _libEsc(t.issue_date || '—') + '</td><td>' +
+                _libEsc(t.due_date || '—') + '</td><td>' +
+                _libEsc(t.return_date || '—') + '</td><td>' +
+                _libEsc(t.return_condition || '—') +
+                (Number(t.fine_amount || 0) > 0 ? ' | ₹' + Number(t.fine_amount).toFixed(2) : '') +
+                '</td><td>' + status + '</td></tr>';
+        }).join('');
+        html += '</tbody></table></div>' + _libPager(tr.page, tr.pages, 'generateLibraryReport');
+    } else {
+        html += '<div class="alert alert-info">या शोधासाठी व्यवहार सापडले नाहीत.</div>';
     }
-    _libListModal('<i class="fas fa-chart-bar"></i> ग्रंथालय अहवाल', html);
+    const modal = document.getElementById('libServerListModal');
+    const body = document.getElementById('libServerListBody');
+    if (modal && body && modal.classList.contains('show')) {
+        const title = modal.querySelector('.modal-title');
+        if (title) title.innerHTML = '<i class="fas fa-chart-bar"></i> ग्रंथालय अहवाल';
+        body.innerHTML = html;
+    } else {
+        _libListModal('<i class="fas fa-chart-bar"></i> ग्रंथालय अहवाल', html);
+    }
+}
+async function showLibraryStudentHistory(transactionId) {
+    const body = document.getElementById('libServerListBody');
+    const modal = document.getElementById('libServerListModal');
+    if (!body || !modal) return;
+    body.innerHTML = '<div class="text-center p-4"><i class="fas fa-spinner fa-spin"></i> विद्यार्थी इतिहास आणत आहोत...</div>';
+    const title = modal.querySelector('.modal-title');
+    if (title) title.innerHTML = '<i class="fas fa-user-clock"></i> विद्यार्थ्याचा पुस्तक इतिहास';
+    const d = await _libGet('/api/library/transactions/' + transactionId + '/student-history');
+    if (!d.success) {
+        body.innerHTML = '<div class="alert alert-danger">' + _libEsc(d.error || 'इतिहास आणता आला नाही') + '</div>';
+        return;
+    }
+    const s = d.summary;
+    let html = '<button class="btn btn-sm btn-outline-secondary mb-3" onclick="generateLibraryReport(' +
+        _libraryReportPage + ')"><i class="fas fa-arrow-left"></i> अहवालाकडे परत</button>' +
+        '<h5>' + _libEsc(d.student.name) + ' <small class="text-muted">(' +
+        _libEsc(d.student.class_name || 'वर्ग नोंद नाही') + ')</small></h5>' +
+        '<div class="row text-center mb-3">' +
+        '<div class="col"><div class="p-2 bg-primary text-white rounded"><b>' + s.times_borrowed +
+        '</b><br>एकूण वेळा घेतली</div></div>' +
+        '<div class="col"><div class="p-2 bg-success text-white rounded"><b>' + s.returned +
+        '</b><br>परत केलेली</div></div>' +
+        '<div class="col"><div class="p-2 bg-danger text-white rounded"><b>' + s.currently_issued +
+        '</b><br>सध्या घेतलेली</div></div>' +
+        '<div class="col"><div class="p-2 bg-info text-white rounded"><b>' + s.different_books +
+        '</b><br>वेगवेगळी पुस्तके</div></div></div>';
+    html += '<div class="table-responsive"><table class="table table-sm table-bordered">' +
+        '<thead class="table-light"><tr><th>पुस्तक</th><th>क्रमांक</th><th>दिल्याची तारीख</th>' +
+        '<th>देय तारीख</th><th>परत तारीख</th><th>स्थिती / दंड</th><th>टिप्पणी</th><th>स्थिती</th></tr></thead><tbody>';
+    html += d.transactions.map(function (t) {
+        return '<tr><td>' + _libEsc(t.book_title) + '</td><td>' +
+            _libEsc(t.book_no || t.isbn || '—') + '</td><td>' +
+            _libEsc(t.issue_date || '—') + '</td><td>' + _libEsc(t.due_date || '—') +
+            '</td><td>' + _libEsc(t.return_date || '—') + '</td><td>' +
+            _libEsc(t.return_condition || (t.status === 'issued' ? 'दिलेली' : '—')) +
+            (Number(t.fine_amount || 0) > 0 ? ' | ₹' + Number(t.fine_amount).toFixed(2) : '') +
+            '</td><td>' + _libEsc(t.return_notes || t.issue_notes || '—') + '</td><td>' +
+            (t.status === 'returned'
+                ? '<span class="badge bg-success">परत केले</span>'
+                : '<span class="badge bg-danger">दिलेली</span>') + '</td></tr>';
+    }).join('');
+    html += '</tbody></table></div>';
+    body.innerHTML = html;
 }
 
 /* पुस्तक देणे — नाव/ISBN टाकताच पुस्तकाची माहिती आपोआप दाखवा */
