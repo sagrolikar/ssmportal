@@ -105,6 +105,21 @@ current_time = '21/10/2026, 2:00 pm'
             self.assertIn('Marathi</option>', html)
             self.assertIn('English</option>', html)
 
+    def test_progress_report_title_uses_selected_academic_year(self):
+        student = deepcopy(STUDENT)
+        student['academic_year'] = '2026-27'
+        with self.app.test_request_context('/single/22'):
+            html = render_template(
+                'progress_report_card.html',
+                student=student,
+                current_time='04/12/2026, 12:00 pm',
+                school_address='Sagroli, Nanded',
+                school_name_marathi='School',
+                **markmemo_options('/single/22', {}),
+            )
+        self.assertIn('PROGRESS REPORT: 2026-27', self.visible(html))
+        self.assertNotIn('PROGRESS REPORT: 2025-26', self.visible(html))
+
     def test_english_translates_all_printed_content_in_both_views(self):
         for path in ('/single/22?exam_type=second&lang=en', '/both/22?lang=en'):
             response = self.client.get(path)

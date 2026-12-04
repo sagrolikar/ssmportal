@@ -35,6 +35,8 @@ different year (matches the user's absolute no-data-loss rule) — including bul
 - `cur_report_year()` reads `session['report_year']`; set via `/school-reports/set-year`.
   A context processor (`inject_report_year`) exposes `report_year`/`report_years`
   to all templates for the dropdown.
+- Printed report titles and labels must also use the selected year; ORM query
+  scoping does not correct a hardcoded year in the presentation template.
 - Migration + model columns + listener all live near the top/model section of
   organization_app.py and run idempotently at startup (dev now, prod on deploy).
 
