@@ -97,6 +97,10 @@
     tr.department-row:hover { background:#f5f8f3; }
     .dept-name { color:var(--ink); font-weight:700; }
     .dept-code { display:block; margin-top:2px; color:#8a978d; font:9px var(--mono); }
+    .entry-status { display:inline-block; padding:4px 7px; border-radius:99px; font-size:9px; font-weight:700; white-space:nowrap; }
+    .entry-status.pending { color:#8b5a1c; background:#fff2d8; }
+    .entry-status.partial { color:#78589c; background:#f0e9f8; }
+    .entry-status.entered { color:#28705a; background:#e3f2e9; }
     .num { font:500 11px var(--mono); font-variant-numeric:tabular-nums; }
     .bar-cell { display:flex; align-items:center; gap:8px; min-width:115px; }
     .bar { width:59px; height:5px; background:#e8ede7; border-radius:9px; overflow:hidden; }
@@ -355,6 +359,13 @@
           const key = `dept-${i}`;
           const details = Array.isArray(d.class_details) ? d.class_details : [];
           const expand = details.length ? `<button class="expand" type="button" data-expand="${key}" aria-expanded="false" aria-label="Show class details for ${escapeHtml(d.name)}">+</button>` : `<span class="expand" aria-hidden="true" style="display:inline-block"></span>`;
+          const enteredClasses = Number(d.classes_reporting) || 0;
+          const totalClasses = Number(d.classes) || 0;
+          const entryStatus = enteredClasses === 0
+            ? `<span class="entry-status pending">Data Entry Pending</span>`
+            : enteredClasses < totalClasses
+              ? `<span class="entry-status partial">Partially Entered</span>`
+              : `<span class="entry-status entered">Data Entered</span>`;
           const teacherDetails = Array.isArray(d.teacher_details) ? d.teacher_details : [];
           const teacherMarkup = teacherDetails.length ? `<div class="class-heading">Teacher / class teacher performance · ranked by pass rate</div><div class="table-wrap"><table class="teacher-table"><thead><tr><th>Rank</th><th>Teacher</th><th>Classes</th><th>Students</th><th>Present</th><th>Passed</th><th>Failed</th><th>Pass rate</th></tr></thead><tbody>${teacherDetails.map((t,index) => `<tr><td>${index + 1}</td><td>${escapeHtml(t.name)}</td><td>${numeric(t.classes)}</td><td>${numeric(t.students)}</td><td>${numeric(t.present)}</td><td>${numeric(t.passed)}</td><td>${numeric(t.failed)}</td><td>${percent(t.pass_pct)}</td></tr>`).join("")}</tbody></table></div>` : `<div class="class-heading">Teacher performance not available: no unambiguous active class-teacher assignment.</div>`;
           const detailMarkup = details.map((c, classIndex) => {
@@ -362,16 +373,16 @@
             const subjectMarkup = subjects.length ? `<details class="class-subjects"><summary>View ${subjects.length} subject summaries</summary><div class="table-wrap"><table class="subject-table"><thead><tr><th>Subject</th><th>Present</th><th>Absent</th><th>No marks</th><th>Passed</th><th>Failed</th><th>Pass rate</th></tr></thead><tbody>${subjects.map(subject => `<tr><td>${escapeHtml(subject.subject)}</td><td>${numeric(subject.present)}</td><td>${numeric(subject.absent)}</td><td>${numeric(subject.unentered)}</td><td>${numeric(subject.passed)}</td><td>${numeric(subject.failed)}</td><td>${percent(subject.pass_pct)}</td></tr>`).join("")}</tbody></table></div></details>` : `<span class="class-subjects">No subject-level marks were recorded.</span>`;
             return `<div class="class-card"><strong>${escapeHtml(c.class_name || "Class")}</strong><span>${escapeHtml(c.group || "Aggregate class summary")}${c.teacher_name ? ` · ${escapeHtml(c.teacher_name)}` : ""}</span><span class="class-stat">${percent(c.pass_pct)}</span><span>${numeric(c.students)} students · ${numeric(c.marked_students)} marked</span><span>${numeric(c.present)} present · ${numeric(c.absent)} absent · ${numeric(c.unentered)} unentered</span>${subjectMarkup}</div>`;
           }).join("");
-          return `<tr class="department-row"><td>${expand}</td><td><span class="dept-name">${escapeHtml(d.name)}</span><span class="dept-code">${escapeHtml([d.code,d.group].filter(Boolean).join(" · "))}</span></td><td class="num">${numeric(d.students)}</td><td class="num">${numeric(d.classes)}</td><td><div class="bar-cell"><span class="num">${percent(d.completion_pct)}</span><span class="bar report-bar"><i style="width:${Number.isFinite(d.completion_pct) ? Math.max(0,Math.min(100,d.completion_pct)) : 0}%"></i></span></div></td><td class="num">${numeric(d.passed)}</td><td class="num">${percent(d.pass_pct)}</td><td class="num">${numeric(d.present)}</td><td class="num">${numeric(d.absent)}</td><td class="num">${numeric(d.unentered)}</td></tr>${details.length ? `<tr class="class-row" id="${key}" hidden><td colspan="10"><div class="class-panel"><div class="class-heading">Class, teacher and subject results · aggregate only, no student names</div>${teacherMarkup}<div class="class-heading">Class-level results</div><div class="class-list">${detailMarkup || empty("No class details were returned for this department.")}</div></div></td></tr>` : ""}`;
+          return `<tr class="department-row"><td>${expand}</td><td><span class="dept-name">${escapeHtml(d.name)}</span></td><td class="num">${numeric(d.students)}</td><td>${escapeHtml(data.exam_label || "Assessment unavailable")}</td><td class="num">${numeric(d.present)}</td><td class="num">${numeric(d.passed)}</td><td class="num">${numeric(d.failed)}</td><td>${entryStatus}</td></tr>${details.length ? `<tr class="class-row" id="${key}" hidden><td colspan="8"><div class="class-panel"><div class="class-heading">Class, teacher and subject results · aggregate only, no student names</div>${teacherMarkup}<div class="class-heading">Class-level results</div><div class="class-list">${detailMarkup || empty("No class details were returned for this school.")}</div></div></td></tr>` : ""}`;
         }).join("") : "";
-        const table = `<section class="section" id="departments"><div class="section-head"><div><h2 class="section-title">Department overview</h2><div class="section-kicker">Performance, reporting completion and class summary</div></div><div class="section-tools"><button class="small-button" id="exportButton" type="button">Export CSV</button></div></div>${depts.length ? `<div class="table-wrap"><table><thead><tr><th aria-label="Expand"></th><th>Department</th><th>Students</th><th>Classes</th><th>Reporting</th><th>Passed</th><th>Pass rate</th><th>Present</th><th>Absent</th><th>Unentered</th></tr></thead><tbody>${departments}</tbody></table></div>` : empty("No department records were returned for the selected year, assessment and month.")}</section>`;
+        const table = `<section class="section" id="departments"><div class="section-head"><div><h2 class="section-title">School-wise exam results</h2><div class="section-kicker">Student count, selected exam participation and results</div></div><div class="section-tools"><button class="small-button" id="exportButton" type="button">Export CSV</button></div></div>${depts.length ? `<div class="table-wrap"><table><thead><tr><th aria-label="Expand"></th><th>School name</th><th>Students</th><th>Exam type</th><th>Exam given</th><th>Passed</th><th>Failed</th><th>Data entry</th></tr></thead><tbody>${departments}</tbody></table></div>` : empty("No school records were returned for the selected year and exam.")}</section>`;
         const termRows = Array.isArray(data.term_comparison) ? data.term_comparison : [];
         const termMarkup = termRows.length ? `<div class="table-wrap"><table style="min-width:680px"><thead><tr><th>Department / learning stream</th><th>First-term pass rate</th><th>Second-term pass rate</th><th>Progress</th></tr></thead><tbody>${termRows.map(t => {
           const progressClass = Number.isFinite(t.progress_pp) ? (t.progress_pp > 0 ? "progress-positive" : t.progress_pp < 0 ? "progress-negative" : "progress-neutral") : "progress-neutral";
           const progressText = Number.isFinite(t.progress_pp) ? `${t.progress_pp > 0 ? "+" : ""}${new Intl.NumberFormat("en-US",{maximumFractionDigits:1}).format(t.progress_pp)} pp` : "—";
           const firstLabel = Number.isFinite(t.first_pass_pct) ? `${percent(t.first_pass_pct)} <small>(${numeric(t.first_passed)} / ${numeric(t.first_present)} passed / present)</small>` : "—";
           const secondLabel = Number.isFinite(t.second_pass_pct) ? `${percent(t.second_pass_pct)} <small>(${numeric(t.second_passed)} / ${numeric(t.second_present)} passed / present)</small>` : "—";
-          return `<tr><td><span class="dept-name">${escapeHtml(t.name)}</span><span class="dept-code">${escapeHtml([t.code,t.group].filter(Boolean).join(" · "))}</span></td><td class="num">${firstLabel}</td><td class="num">${secondLabel}</td><td class="num ${progressClass}">${progressText}</td></tr>`;
+          return `<tr><td><span class="dept-name">${escapeHtml(t.name)}</span></td><td class="num">${firstLabel}</td><td class="num">${secondLabel}</td><td class="num ${progressClass}">${progressText}</td></tr>`;
         }).join("")}</tbody></table></div>` : empty("No first- or second-term results are available for comparison.");
         const termTable = `<section class="section" id="term-progress"><div class="section-head"><div><h2 class="section-title">Term results and progress</h2><div class="section-kicker">Second-term pass rate minus first-term pass rate · percentage-point change</div></div></div>${termMarkup}</section>`;
         const alerts = Array.isArray(data.alerts) ? data.alerts : [];
@@ -557,7 +568,7 @@
       }
       function exportDepartments() {
         if (!currentData || !Array.isArray(currentData.departments) || !currentData.departments.length) return;
-        const columns = ["row_type","department_code","department","learning_group","class","teacher","subject","students","classes","reported_classes","completion_pct","passed","failed","present","absent","unentered","pass_pct"];
+        const columns = ["row_type","department_code","school_name","exam_type","learning_group","class","teacher","subject","students","classes","reported_classes","completion_pct","exam_given","passed","failed","present","absent","unentered","pass_pct","data_entry_status"];
          const quote = value => {
            let text = String(value ?? "");
            if (/^[\s]*[=+\-@]/.test(text)) text = `'${text}`;
@@ -566,32 +577,39 @@
         const rows = [];
         for (const dept of currentData.departments) {
           rows.push({
-            row_type:"department", department_code:dept.code, department:dept.name,
+            row_type:"school", department_code:dept.code, school_name:dept.name,
+            exam_type:currentData.exam_label,
             learning_group:dept.group, students:dept.students, classes:dept.classes,
             reported_classes:dept.classes_reporting, completion_pct:dept.completion_pct,
-            passed:dept.passed, failed:dept.failed, present:dept.present,
-            absent:dept.absent, unentered:dept.unentered, pass_pct:dept.pass_pct
+            exam_given:dept.present, passed:dept.passed, failed:dept.failed,
+            present:dept.present, absent:dept.absent, unentered:dept.unentered,
+            pass_pct:dept.pass_pct, data_entry_status:dept.data_entry_status
           });
           for (const teacher of (dept.teacher_details || [])) rows.push({
-            row_type:"teacher", department_code:dept.code, department:dept.name,
-            learning_group:dept.group, teacher:teacher.name, students:teacher.students,
+            row_type:"teacher", department_code:dept.code, school_name:dept.name,
+            exam_type:currentData.exam_label, learning_group:dept.group,
+            teacher:teacher.name, students:teacher.students,
             classes:teacher.classes, passed:teacher.passed, failed:teacher.failed,
-            present:teacher.present, unentered:teacher.unentered, pass_pct:teacher.pass_pct
+            exam_given:teacher.present, present:teacher.present,
+            unentered:teacher.unentered, pass_pct:teacher.pass_pct
           });
           for (const klass of (dept.class_details || [])) {
             rows.push({
-              row_type:"class", department_code:dept.code, department:dept.name,
-              learning_group:dept.group, class:klass.class_name, teacher:klass.teacher_name,
+              row_type:"class", department_code:dept.code, school_name:dept.name,
+              exam_type:currentData.exam_label, learning_group:klass.group,
+              class:klass.class_name, teacher:klass.teacher_name,
               students:klass.students, passed:klass.passed, failed:klass.failed,
-              present:klass.present, absent:klass.absent, unentered:klass.unentered,
+              exam_given:klass.present, present:klass.present, absent:klass.absent,
+              unentered:klass.unentered,
               pass_pct:klass.pass_pct
             });
             for (const subject of (klass.subject_details || [])) rows.push({
-              row_type:"subject", department_code:dept.code, department:dept.name,
-              learning_group:dept.group, class:klass.class_name, teacher:klass.teacher_name,
+              row_type:"subject", department_code:dept.code, school_name:dept.name,
+              exam_type:currentData.exam_label, learning_group:klass.group,
+              class:klass.class_name, teacher:klass.teacher_name,
               subject:subject.subject, students:subject.students,
               passed:subject.passed, failed:subject.failed,
-              present:subject.present, absent:subject.absent,
+              exam_given:subject.present, present:subject.present, absent:subject.absent,
               unentered:subject.unentered, pass_pct:subject.pass_pct
             });
           }

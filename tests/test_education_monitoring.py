@@ -2,14 +2,18 @@ import os
 import re
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import patch
 
 from flask import Flask
 
 from education_monitoring import (
+    EDUCATION_CARD_CODES,
     _academic_year_bounds,
     _academic_year_for_date,
+    _education_card_department_names,
     _preferred_dashboard_year,
+    _school_data_entry_status,
     classify_education_class,
     normalize_dashboard_subject,
     register_education_monitoring_routes,
@@ -158,6 +162,40 @@ class EducationMonitoringTests(unittest.TestCase):
             classify_education_class("SCSHS", "12th", "HSC_VOCATIONAL"),
             "HSC Vocational",
         )
+
+    def test_school_overview_matches_education_cards_and_marks_missing_entries(self):
+        self.assertEqual(
+            EDUCATION_CARD_CODES,
+            {"SCSHS", "IZEST", "SCSSV", "JBS", "MES", "BBA"},
+        )
+        self.assertEqual(_school_data_entry_status(0, 0), "Data Entry Pending")
+        self.assertEqual(_school_data_entry_status(0, 4), "Data Entry Pending")
+        self.assertEqual(_school_data_entry_status(2, 4), "Partially Entered")
+        self.assertEqual(_school_data_entry_status(4, 4), "Data Entered")
+        names = _education_card_department_names([
+            SimpleNamespace(
+                code="SCSHS", marathi_name="श्री छत्रपती शिवाजी हायस्कूल",
+                name="SCSHS", is_active=True),
+            SimpleNamespace(
+                code="TCS", marathi_name="कन्सेप्ट स्कूल",
+                name="The Concept School", is_active=True),
+            SimpleNamespace(
+                code="MES", marathi_name="मिलेनियम स्कूल",
+                name="MES", is_active=False),
+        ])
+        self.assertEqual(set(names), {"SCSHS", "IZEST"})
+        self.assertEqual(names["SCSHS"], "श्री छत्रपती शिवाजी हायस्कूल")
+        self.assertEqual(names["IZEST"], "जुनिअर कॉलेज (iZest)")
+
+        dashboard = (
+            Path(__file__).resolve().parents[1]
+            / "templates/education_monitoring/dashboard.html"
+        ).read_text()
+        self.assertIn("School-wise exam results", dashboard)
+        self.assertIn("<th>Exam type</th>", dashboard)
+        self.assertIn("<th>Exam given</th>", dashboard)
+        self.assertIn("Data Entry Pending", dashboard)
+        self.assertNotIn("<th>Department</th>", dashboard)
 
     def test_academic_year_uses_june_to_may_boundaries(self):
         self.assertEqual(_academic_year_for_date("2026-06-01"), "2026-27")

@@ -14,6 +14,7 @@ from flask import Blueprint, abort, jsonify, redirect, render_template, request,
 
 
 EDUCATION_DEPARTMENT_CODES = {"SCSHS", "IZEST", "SCSSV", "JBS", "MES", "TCS", "BBA"}
+EDUCATION_CARD_CODES = {"SCSHS", "IZEST", "SCSSV", "JBS", "MES", "BBA"}
 NON_EDUCATION_CODES = {"SANTHA", "ADMIN", "KVK", "UDYAMITA", "UTKARSH"}
 EXAM_LABELS = {
     "ghatak_1": ("घटक चाचणी 1", "ghatak"),
@@ -25,12 +26,12 @@ EXAM_LABELS = {
 }
 FALLBACK_DEPARTMENT_NAMES = {
     "SCSHS": "श्री छत्रपती शिवाजी हायस्कूल व ज्युनिअर कॉलेज",
-    "IZEST": "iZest",
+    "IZEST": "जुनिअर कॉलेज (iZest)",
     "SCSSV": "राजर्षी श्री छत्रपती शाहू सैनिक विद्यालय",
     "JBS": "श्री छत्रपती शिवाजी जुनियर बेसिक स्कूल",
-    "MES": "मिलिनियम स्कूल",
+    "MES": "मिलेनियम स्कूल",
     "TCS": "द कन्सेप्ट स्कूल",
-    "BBA": "BBA College",
+    "BBA": "बीबीए कॉलेज",
 }
 
 _login_failures = defaultdict(list)
@@ -97,6 +98,30 @@ def classify_education_class(department_code, standard, division):
     if 1 <= grade <= 10:
         return "School"
     return "Other"
+
+
+def _school_data_entry_status(reporting_classes, total_classes):
+    """Summarize whether any or all classes in a school have exam marks."""
+    if reporting_classes <= 0:
+        return "Data Entry Pending"
+    if reporting_classes < total_classes:
+        return "Partially Entered"
+    return "Data Entered"
+
+
+def _education_card_department_names(departments):
+    """Use active institution-card names, plus the standalone iZest card."""
+    names = {
+        department.code: (
+            _clean_name(department.marathi_name)
+            or _clean_name(department.name)
+            or FALLBACK_DEPARTMENT_NAMES.get(department.code, department.code)
+        )
+        for department in departments
+        if department.is_active and department.code in EDUCATION_CARD_CODES
+    }
+    names["IZEST"] = FALLBACK_DEPARTMENT_NAMES["IZEST"]
+    return {code: names[code] for code in sorted(names)}
 
 
 def _month_bounds(month_value):
@@ -791,33 +816,28 @@ def register_education_monitoring_routes(
 
         rows_by_department = {}
         for code in code_list:
-            unit_groups = (
-                ("High School (5–10)", "Junior College", "HSC Vocational")
-                if code == "SCSHS" else ("शैक्षणिक विभाग",)
-            )
-            for unit_group in unit_groups:
-                key = f"{code}:{unit_group}" if code == "SCSHS" else code
-                rows_by_department[key] = {
-                    "key": key,
-                    "code": code,
-                    "name": department_names[code],
-                    "group": unit_group,
-                    "students": 0,
-                    "classes": 0,
-                    "classes_reporting": 0,
-                    "completion_pct": None,
-                    "passed": 0,
-                    "failed": 0,
-                    "present": 0,
-                    "absent": 0,
-                    "unentered": 0,
-                    "pass_pct": None,
-                    "skill_students": 0,
-                    "vocational_students": 0,
-                    "teacher_count": 0,
-                    "class_details": [],
-                    "teacher_details": [],
-                }
+            rows_by_department[code] = {
+                "key": code,
+                "code": code,
+                "name": department_names[code],
+                "group": "",
+                "students": 0,
+                "classes": 0,
+                "classes_reporting": 0,
+                "completion_pct": None,
+                "passed": 0,
+                "failed": 0,
+                "present": 0,
+                "absent": 0,
+                "unentered": 0,
+                "pass_pct": None,
+                "data_entry_status": "Data Entry Pending",
+                "skill_students": 0,
+                "vocational_students": 0,
+                "teacher_count": 0,
+                "class_details": [],
+                "teacher_details": [],
+            }
 
         mark_rows_by_department = {}
         for code in code_list:
@@ -846,15 +866,13 @@ def register_education_monitoring_routes(
                 class_marks.get((code, standard, division), []),
                 teacher_names,
             )
-            unit_key = (
-                f"{code}:{detail['group']}" if code == "SCSHS" else code
-            )
+            unit_key = code
             if unit_key not in rows_by_department:
                 rows_by_department[unit_key] = {
                     "key": unit_key,
                     "code": code,
                     "name": department_names[code],
-                    "group": detail["group"],
+                    "group": "",
                     "students": 0,
                     "classes": 0,
                     "classes_reporting": 0,
@@ -865,6 +883,7 @@ def register_education_monitoring_routes(
                     "absent": 0,
                     "unentered": 0,
                     "pass_pct": None,
+                    "data_entry_status": "Data Entry Pending",
                     "skill_students": 0,
                     "vocational_students": 0,
                     "teacher_count": 0,
@@ -888,6 +907,9 @@ def register_education_monitoring_routes(
                     row["classes_reporting"] * 100 / row["classes"], 2
                 )
             row["pass_pct"] = _pass_percentage(row["passed"], row["present"])
+            row["data_entry_status"] = _school_data_entry_status(
+                row["classes_reporting"], row["classes"]
+            )
             row["teacher_count"] = len({
                 detail["teacher_key"] for detail in row["class_details"]
                 if detail.get("teacher_key")
@@ -925,43 +947,7 @@ def register_education_monitoring_routes(
         return list(rows_by_department.values())
 
     def _education_units(year, warnings):
-        year_query = StudentData.query.execution_options(include_all_years=True)
-        data_codes = {
-            code for (code,) in year_query.with_entities(
-                StudentData.department
-            ).filter(
-                StudentData.academic_year == year,
-                StudentData.is_active.is_(True),
-            ).distinct().all() if code
-        }
-        departments = Department.query.all()
-        all_department_codes = {department.code for department in departments}
-        department_names = {
-            department.code: (
-                _clean_name(department.marathi_name)
-                or _clean_name(department.name)
-                or department.code
-            )
-            for department in departments
-            if department.is_active and department.code not in NON_EDUCATION_CODES
-        }
-        department_names.update({
-            code: FALLBACK_DEPARTMENT_NAMES[code]
-            for code in EDUCATION_DEPARTMENT_CODES
-            if code not in department_names and code not in all_department_codes
-        })
-        codes = set(department_names)
-        codes.update(
-            code for code in data_codes
-            if code not in NON_EDUCATION_CODES
-            and (code not in all_department_codes or code in department_names)
-        )
-        return {
-            code: department_names.get(
-                code, FALLBACK_DEPARTMENT_NAMES.get(code, code)
-            )
-            for code in sorted(codes)
-        }
+        return _education_card_department_names(Department.query.all())
 
     def _program_department_from_name(value, department_names):
         normalized = " ".join(str(value or "").casefold().split())

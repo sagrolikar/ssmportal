@@ -27,3 +27,4 @@
 - [Printable report scope](report-print-layout.md) — append A4 pages below the existing घोषवारा; no replacement dashboard/error screen or added navigation buttons.
 - [Student Information privacy gate](roster-order.md) — institution-wide directory includes historical years behind its own secret gate; suggestions are not confirmed identities.
 - [Mark memo languages](markmemo-language.md) — Marathi/English selection applies to the whole memo and PDF; English display must not rewrite student records.
+- [Education monitoring school scope](education-monitoring-card-scope.md) — Keep one row per active education card; combine SCSHS streams, include standalone iZest, and omit non-card departments.
