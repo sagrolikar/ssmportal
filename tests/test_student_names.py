@@ -46,7 +46,7 @@ class StudentNameTests(unittest.TestCase):
         source = Path('organization_app.py').read_text()
         names = {
             '_surname_first', '_first_name_first', '_strip_ku_jbs',
-            '_report_disp_name', '_student_is_hostel', '_student_report_sort_key',
+            '_scssv_display_name', '_report_disp_name', '_student_is_hostel', '_student_report_sort_key',
             '_canonical_report_roster', '_student_name_identity_key',
             '_resolve_marks_entries_to_roster', '_display_index_to_storage_index',
         }
@@ -99,11 +99,51 @@ class StudentNameTests(unittest.TestCase):
         self.assertEqual(jbs_row['_marathi_display_name'], 'जाधव आर्या मोहन')
         self.assertEqual(jbs_row['marathi_name'], 'कु. जाधव आर्या मोहन')
 
+    def test_scssv_uses_requested_name_order_without_changing_any_records(self):
+        source = Path('organization_app.py').read_text()
+        names = {
+            '_surname_first', '_first_name_first', '_strip_ku_jbs',
+            '_scssv_display_name', '_report_disp_name', '_student_is_hostel',
+            '_student_report_sort_key', '_canonical_report_roster',
+        }
+        functions = [node for node in ast.parse(source).body
+                     if isinstance(node, ast.FunctionDef) and node.name in names]
+        namespace = {
+            '_KU_RE': re.compile(r'(?:(?<=\s)|^)कु\.?(?=\s|$)'),
+            '_student_name_identity_key': lambda value: str(value or '').casefold(),
+        }
+        exec(compile(ast.Module(body=functions, type_ignores=[]),
+                     'organization_app.py', 'exec'), namespace)
+        student = dict(
+            roll_no='151', english_name='Chandrakant Panchal Virendra',
+            marathi_name='चंद्रकांत पांचाळ वीरेंद्र',
+            father_name_english='Chandrakant Panchal',
+            father_name_marathi='चंद्रकांत पांचाळ')
+        original = copy.deepcopy(student)
+        roster = namespace['_canonical_report_roster']([student], 'SCSSV')
+
+        self.assertEqual(roster[0]['_report_name'],
+                         'Panchal Virendra Chandrakant')
+        self.assertEqual(roster[0]['_english_display_name'],
+                         'Panchal Virendra Chandrakant')
+        self.assertEqual(roster[0]['_marathi_display_name'],
+                         'पांचाळ वीरेंद्र चंद्रकांत')
+        self.assertEqual(roster[0]['roll_no'], '151')
+        self.assertEqual(student, original)
+        again = namespace['_canonical_report_roster'](roster, 'SCSSV')
+        self.assertEqual(again[0]['_report_name'],
+                         'Panchal Virendra Chandrakant')
+
+        other_school = namespace['_canonical_report_roster'](
+            [dict(english_name='Chandrakant Panchal Virendra')], 'MES')
+        self.assertEqual(other_school[0]['_report_name'],
+                         'Virendra Chandrakant Panchal')
+
     def test_reused_roll_resolves_to_unique_matching_student_name(self):
         source = Path('organization_app.py').read_text()
         names = {
             '_surname_first', '_first_name_first', '_strip_ku_jbs',
-            '_report_disp_name', '_student_is_hostel', '_student_report_sort_key',
+            '_scssv_display_name', '_report_disp_name', '_student_is_hostel', '_student_report_sort_key',
             '_canonical_report_roster', '_student_name_identity_key',
             '_resolve_marks_entries_to_roster',
         }
@@ -131,7 +171,7 @@ class StudentNameTests(unittest.TestCase):
         source = Path('organization_app.py').read_text()
         names = {
             '_surname_first', '_first_name_first', '_strip_ku_jbs',
-            '_report_disp_name', '_student_is_hostel', '_student_report_sort_key',
+            '_scssv_display_name', '_report_disp_name', '_student_is_hostel', '_student_report_sort_key',
             '_canonical_report_roster', '_student_name_identity_key',
             '_resolve_marks_entries_to_roster',
         }

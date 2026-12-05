@@ -90,7 +90,7 @@ fabricated component scores. Verify years separately, not against another
 year's preview snapshot.
 
 All student screens, edit forms, rank tables, reports, printouts and Excel
-exports use surname → student given name → father name. Historical uploads
+exports use the department's confirmed display order. Historical uploads
 include different stored name orders; a universal last-word rotation is unsafe.
 
 **Why:** The user explicitly corrected the required order to surname-first
@@ -101,6 +101,19 @@ father first, affecting student lists as well as past-year results.
 metadata to derive display order, without rewriting saved records or marks.
 Opening/saving an unrelated edit and an unchanged Excel round-trip must preserve
 the original stored name. Display ordering must not change stored roll identity.
+
+For SCSSV teacher screens, keep the confirmed English display order
+`Given Surname Middle` → `Surname Middle Given` (for example,
+`Chandrakant Panchal Virendra` → `Panchal Virendra Chandrakant`). This is only
+for presentation; keep every stored name and marks identity unchanged.
+
+**Why:** The user confirmed this order for the Sainiki school's Student
+Management, marks-entry and result tabs, while requiring other schools to remain
+unchanged.
+
+**How to apply:** Apply the SCSSV-only order at canonical roster display time so
+all roster-backed tabs share it. Never save this reordered value into source
+records or apply it to other departments.
 
 Rank columns represent the top three distinct score levels: ties share a
 rank, and the next score receives the next consecutive rank (1, 2, 2, 3).

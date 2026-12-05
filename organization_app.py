@@ -2664,6 +2664,21 @@ def _strip_ku_jbs(name):
     return ' '.join(_KU_RE.sub(' ', s).split())
 
 
+def _scssv_display_name(student, field=None):
+    """SCSSV English roster sources are Given Surname Middle; display as
+    Surname Middle Given without changing the stored student record."""
+    if field:
+        raw = student.get(field) or ''
+    else:
+        raw = next((student.get(key) for key in (
+            'english_name', 'marathi_name', 'name', 'student_name',
+            'display_name', '_report_name') if student.get(key)), '')
+    parts = str(raw).strip().split()
+    if len(parts) < 2:
+        return ' '.join(parts)
+    return ' '.join(parts[1:] + parts[:1])
+
+
 def _report_disp_name(st, pos, dept=None):
     """Students page display name — MUST be identical on the page and in
     _display_index_to_storage_index. JBS: मराठी नाव आधी (इंग्रजी नाव भरले तरी
@@ -2677,8 +2692,13 @@ def _report_disp_name(st, pos, dept=None):
         field = 'marathi_name' if mar else 'english_name' if eng else 'name'
         chosen[field] = _strip_ku_jbs(mar or eng or generic)
         display = surname_first_student_name(chosen, field)
+    elif dept == 'SCSSV':
+        display = str(st.get('_report_name') or
+                      _scssv_display_name(st) or '').strip()
     else:
         display = surname_first_student_name(st)
+    if dept == 'SCSSV':
+        return display or f'विद्यार्थी {pos}'
     # Callers historically convert this base to surname-first. Supply a
     # normalized base so that conversion happens exactly once.
     return _first_name_first(display) if display else f'विद्यार्थी {pos}'
@@ -2741,7 +2761,8 @@ def _student_report_sort_key(name, st=None, dept=None):
     """Sort key for the students report page. ALL education departments use the
     same format (user asked for SCSHS-style everywhere): case-insensitive
     surname-first A→Z; ONLY SCSHS सैनिकी students are grouped at the end."""
-    key = _surname_first(name).strip()
+    key = (str(name or '').strip() if dept == 'SCSSV'
+           else _surname_first(name).strip())
     hostel_last = bool(dept == 'SCSHS' and st and _student_is_hostel(st))
     return (1 if hostel_last else 0, key.casefold(), key)
 
@@ -2780,17 +2801,25 @@ def _canonical_report_roster(students, dept):
     indexed = list(enumerate(rows))
     for pos, (_, s) in enumerate(indexed, 1):
         base = _report_disp_name(s, pos, dept)
-        s['_report_name'] = _surname_first(base)
+        if dept == 'SCSSV':
+            s['_report_name'] = base
+            s['_english_display_name'] = (
+                _scssv_display_name(s, 'english_name')
+                if s.get('english_name') else _scssv_display_name(s))
+            s['_marathi_display_name'] = _scssv_display_name(
+                s, 'marathi_name') if s.get('marathi_name') else ''
+        else:
+            s['_report_name'] = _surname_first(base)
+            display_source = s
+            if dept == 'JBS':
+                display_source = dict(s)
+                for field in ('english_name', 'marathi_name'):
+                    display_source[field] = _strip_ku_jbs(s.get(field))
+            s['_english_display_name'] = surname_first_student_name(
+                display_source, 'english_name')
+            s['_marathi_display_name'] = surname_first_student_name(
+                display_source, 'marathi_name')
         s['_report_sort_name'] = base
-        display_source = s
-        if dept == 'JBS':
-            display_source = dict(s)
-            for field in ('english_name', 'marathi_name'):
-                display_source[field] = _strip_ku_jbs(s.get(field))
-        s['_english_display_name'] = surname_first_student_name(
-            display_source, 'english_name')
-        s['_marathi_display_name'] = surname_first_student_name(
-            display_source, 'marathi_name')
     indexed.sort(key=lambda pair: (
         _student_report_sort_key(pair[1]['_report_sort_name'], pair[1], dept),
         pair[0]))
