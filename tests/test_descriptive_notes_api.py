@@ -231,7 +231,7 @@ class DescriptiveNoteApiTests(unittest.TestCase):
         response = self.client.post(
             '/api/school-reports/varnanatmak-nondi/settings/import',
             data={
-                'subject': 'पर्यावरण अभ्यास',
+                'subject': 'मराठी',
                 'file': (first_file, 'phrases.xlsx'),
             },
             content_type='multipart/form-data',
@@ -244,7 +244,7 @@ class DescriptiveNoteApiTests(unittest.TestCase):
         response = self.client.post(
             '/api/school-reports/varnanatmak-nondi/settings/import',
             data={
-                'subject': 'पर्यावरण अभ्यास',
+                'subject': 'मराठी',
                 'file': (second_file, 'phrases.xlsx'),
             },
             content_type='multipart/form-data',
@@ -254,6 +254,13 @@ class DescriptiveNoteApiTests(unittest.TestCase):
             len(json.loads(self.note_sets.query.rows[0].sentences_json)),
             52,
         )
+        for class_name in ('5th A', '6th A', '7th A', '8th A'):
+            with self.subTest(class_name=class_name):
+                self.login_as(class_name=class_name)
+                available = self.client.get(
+                    '/api/school-reports/varnanatmak-nondi/settings'
+                ).get_json()['subjects']['मराठी']
+                self.assertEqual(len(available), 52)
 
     def test_demo_excel_import_never_saves_to_database(self):
         demo_file = self.make_excel_upload(['डेमो वाक्य १', 'डेमो वाक्य २'])
