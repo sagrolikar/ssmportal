@@ -17,6 +17,13 @@ import re
 from unit_test_identity import (
     roster_key as unit_roster_key, unit_marks_identity, prepare_unit_marks_save,
 )
+from descriptive_notes_utils import (
+    DESCRIPTIVE_NOTE_GROUPS,
+    DESCRIPTIVE_NOTE_SUBJECTS,
+    descriptive_note_identity_key,
+    normalize_descriptive_note_items,
+    normalize_descriptive_note_sentences,
+)
 
 app = Flask(__name__)
 app.secret_key = os.environ.get("SESSION_SECRET", "sanskruti_samvardhan_mandal_secret")
@@ -1060,6 +1067,51 @@ class ClassProfile(db.Model):
     school_name = db.Column(db.String(300), default='')
     logo_path = db.Column(db.String(500), default='')
     updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+
+class DescriptiveNoteSet(db.Model):
+    """Reusable descriptive sentences per department, academic year and grade."""
+    __tablename__ = 'descriptive_note_sets'
+
+    id = db.Column(db.Integer, primary_key=True)
+    department = db.Column(db.String(20), nullable=False, index=True)
+    academic_year = db.Column(db.String(20), nullable=False, index=True)
+    group_code = db.Column(db.String(8), nullable=False)
+    sentences_json = db.Column(db.Text, nullable=False, default='[]')
+    updated_by = db.Column(db.String(80), nullable=True)
+    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+    __table_args__ = (
+        db.UniqueConstraint(
+            'department', 'academic_year', 'group_code',
+            name='uq_descriptive_note_set_scope',
+        ),
+    )
+
+
+class DescriptiveStudentNote(db.Model):
+    """A student's chosen descriptive sentence for one subject."""
+    __tablename__ = 'descriptive_student_notes'
+
+    id = db.Column(db.Integer, primary_key=True)
+    department = db.Column(db.String(20), nullable=False, index=True)
+    academic_year = db.Column(db.String(20), nullable=False, index=True)
+    class_name = db.Column(db.String(50), nullable=False, index=True)
+    roll_no = db.Column(db.String(30), nullable=False)
+    student_key = db.Column(db.String(64), nullable=False)
+    subject = db.Column(db.String(100), nullable=False)
+    group_code = db.Column(db.String(8), nullable=False)
+    sentence = db.Column(db.String(500), nullable=False)
+    updated_by = db.Column(db.String(80), nullable=True)
+    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+    __table_args__ = (
+        db.UniqueConstraint(
+            'department', 'academic_year', 'class_name', 'student_key', 'subject',
+            name='uq_descriptive_student_note_scope',
+        ),
+    )
+
 
 def _class_profile_dict(row):
     """Return the public profile shape used by existing report templates."""
@@ -19406,13 +19458,19 @@ def varnanatmak_nondi():
         division_variants = [division, division.upper(), division.lower()]
         
         # Get unique students from AkarikSankalitMarks
-        unique_entries = db.session.query(
+        student_query = db.session.query(
             AkarikSankalitMarks.roll_no,
             AkarikSankalitMarks.name
         ).filter(
             AkarikSankalitMarks.standard.in_(standard_variants),
             AkarikSankalitMarks.division.in_(division_variants)
-        ).distinct().all()
+        )
+        teacher_department = str(session.get('teacher_department') or '').strip().upper()
+        if teacher_department:
+            student_query = student_query.filter(
+                AkarikSankalitMarks.department == teacher_department
+            )
+        unique_entries = student_query.distinct().all()
         
         for entry in unique_entries:
             students.append({
@@ -19422,6 +19480,10 @@ def varnanatmak_nondi():
         
         # Sort numerically by roll_no
         students.sort(key=lambda x: int(x['roll_no']) if str(x['roll_no']).isdigit() else 0)
+        for student in students:
+            student['student_key'] = descriptive_note_identity_key(
+                student['roll_no'], student['name']
+            )
         
         print(f"✅ Loaded {len(students)} students for {teacher_class}")
     except Exception as e:
@@ -19431,7 +19493,154 @@ def varnanatmak_nondi():
                            students=students,
                            teacher_class=teacher_class,
                            standard=standard,
-                           division=division)
+                           division=division,
+                           subject_names=DESCRIPTIVE_NOTE_SUBJECTS)
+
+
+def _descriptive_note_scope():
+    """Use only the signed-in teacher's department, year and assigned class."""
+    if not session.get('teacher_logged_in'):
+        return None
+    teacher_username = str(session.get('teacher_username') or '').strip()
+    class_name = str(session.get('teacher_class') or '').strip()
+    department = str(
+        session.get('teacher_department')
+        or session.get('user_department')
+        or session.get('logged_in_department')
+        or ''
+    ).strip().upper()
+    if not teacher_username or not class_name or not department:
+        return None
+    return {
+        'teacher_username': teacher_username[:80],
+        'class_name': class_name[:50],
+        'department': department[:20],
+        'academic_year': cur_report_year(),
+    }
+
+@app.route('/api/school-reports/varnanatmak-nondi/settings', methods=['GET', 'POST'])
+def descriptive_note_settings_api():
+    scope = _descriptive_note_scope()
+    if not scope:
+        return jsonify({'success': False, 'message': 'शिक्षक लॉगिन आवश्यक आहे.'}), 401
+
+    if request.method == 'GET':
+        groups = {group: [] for group in DESCRIPTIVE_NOTE_GROUPS}
+        rows = DescriptiveNoteSet.query.filter_by(
+            department=scope['department'],
+            academic_year=scope['academic_year'],
+        ).all()
+        for row in rows:
+            if row.group_code not in groups:
+                continue
+            try:
+                groups[row.group_code] = normalize_descriptive_note_sentences(
+                    json.loads(row.sentences_json or '[]')
+                )
+            except (TypeError, ValueError):
+                groups[row.group_code] = []
+        return jsonify({
+            'success': True,
+            'academic_year': scope['academic_year'],
+            'groups': groups,
+        })
+
+    data = request.get_json(silent=True) or {}
+    group_code = str(data.get('group') or '').strip()
+    if group_code not in DESCRIPTIVE_NOTE_GROUPS:
+        return jsonify({'success': False, 'message': 'अ, ब, क किंवा ड गट निवडा.'}), 400
+    try:
+        sentences = normalize_descriptive_note_sentences(data.get('sentences'))
+    except ValueError as exc:
+        return jsonify({'success': False, 'message': str(exc)}), 400
+    if not 4 <= len(sentences) <= 5:
+        return jsonify({
+            'success': False,
+            'message': 'प्रत्येक गटासाठी 4 किंवा 5 वाक्ये जोडा.',
+        }), 400
+
+    try:
+        row = DescriptiveNoteSet.query.filter_by(
+            department=scope['department'],
+            academic_year=scope['academic_year'],
+            group_code=group_code,
+        ).first()
+        if row is None:
+            row = DescriptiveNoteSet(
+                department=scope['department'],
+                academic_year=scope['academic_year'],
+                group_code=group_code,
+            )
+            db.session.add(row)
+        row.sentences_json = json.dumps(sentences, ensure_ascii=False)
+        row.updated_by = scope['teacher_username']
+        row.updated_at = datetime.utcnow()
+        db.session.commit()
+        return jsonify({'success': True, 'group': group_code, 'sentences': sentences})
+    except Exception as exc:
+        db.session.rollback()
+        app.logger.error('Descriptive sentence settings save failed: %s', type(exc).__name__)
+        return jsonify({'success': False, 'message': 'वाक्ये जतन करता आली नाहीत.'}), 500
+
+
+@app.route('/api/school-reports/varnanatmak-nondi/records', methods=['GET', 'POST'])
+def descriptive_student_notes_api():
+    scope = _descriptive_note_scope()
+    if not scope:
+        return jsonify({'success': False, 'message': 'शिक्षक लॉगिन आवश्यक आहे.'}), 401
+
+    filters = {
+        'department': scope['department'],
+        'academic_year': scope['academic_year'],
+        'class_name': scope['class_name'],
+    }
+    if request.method == 'GET':
+        rows = DescriptiveStudentNote.query.filter_by(**filters).order_by(
+            DescriptiveStudentNote.roll_no, DescriptiveStudentNote.subject
+        ).all()
+        return jsonify({
+            'success': True,
+            'notes': [{
+                'roll_no': row.roll_no,
+                'student_key': row.student_key,
+                'subject': row.subject,
+                'group': row.group_code,
+                'sentence': row.sentence,
+            } for row in rows],
+        })
+
+    data = request.get_json(silent=True) or {}
+    try:
+        normalized = normalize_descriptive_note_items(data.get('notes'))
+    except ValueError as exc:
+        return jsonify({'success': False, 'message': str(exc)}), 400
+
+    try:
+        for item in normalized:
+            row = DescriptiveStudentNote.query.filter_by(
+                **filters,
+                student_key=item['student_key'],
+                subject=item['subject'],
+            ).first()
+            if row is None:
+                row = DescriptiveStudentNote(
+                    **filters,
+                    student_key=item['student_key'],
+                    roll_no=item['roll_no'],
+                    subject=item['subject'],
+                )
+                db.session.add(row)
+            row.group_code = item['group_code']
+            row.sentence = item['sentence']
+            row.updated_by = scope['teacher_username']
+            row.updated_at = datetime.utcnow()
+        if normalized:
+            db.session.commit()
+        return jsonify({'success': True, 'saved_count': len(normalized)})
+    except Exception as exc:
+        db.session.rollback()
+        app.logger.error('Descriptive student notes save failed: %s', type(exc).__name__)
+        return jsonify({'success': False, 'message': 'विद्यार्थ्यांच्या नोंदी जतन करता आल्या नाहीत.'}), 500
 
 @app.route('/teacher-schedule-planner')
 def teacher_schedule_planner():
