@@ -3,16 +3,19 @@ import ast
 import json
 import unittest
 from datetime import datetime
+from io import BytesIO
 from pathlib import Path
 
-from flask import Flask, jsonify, request, session
+from flask import Flask, abort, jsonify, request, send_file, session
 
 from descriptive_notes_utils import (
     DESCRIPTIVE_NOTE_GROUPS,
     DESCRIPTIVE_NOTE_SUBJECTS,
+    build_descriptive_note_template,
     descriptive_note_identity_key,
     normalize_descriptive_note_items,
     normalize_descriptive_note_sentences,
+    parse_descriptive_note_workbook,
 )
 
 
@@ -106,7 +109,10 @@ class DescriptiveNoteApiTests(unittest.TestCase):
             'session': session,
             'request': request,
             'jsonify': jsonify,
+            'send_file': send_file,
+            'abort': abort,
             'json': json,
+            'BytesIO': BytesIO,
             'datetime': datetime,
             'app': None,
             'db': MemoryDB(),
@@ -118,7 +124,10 @@ class DescriptiveNoteApiTests(unittest.TestCase):
             'DESCRIPTIVE_NOTE_SUBJECTS': DESCRIPTIVE_NOTE_SUBJECTS,
             'normalize_descriptive_note_sentences': normalize_descriptive_note_sentences,
             'normalize_descriptive_note_items': normalize_descriptive_note_items,
+            'build_descriptive_note_template': build_descriptive_note_template,
+            'parse_descriptive_note_workbook': parse_descriptive_note_workbook,
             'descriptive_note_identity_key': descriptive_note_identity_key,
+            '_is_replit_development_preview': lambda: True,
             '_report_class_parts': lambda value: tuple(
                 (str(value).split(' ', 1) + ['A'])[:2]
             ),
@@ -130,6 +139,9 @@ class DescriptiveNoteApiTests(unittest.TestCase):
             '_descriptive_note_scope',
             '_descriptive_note_allowed_subjects',
             'descriptive_note_settings_api',
+            'descriptive_note_template_api',
+            '_read_descriptive_note_upload',
+            'descriptive_note_settings_import_api',
             'descriptive_student_notes_api',
         }
         functions = [
@@ -157,6 +169,16 @@ class DescriptiveNoteApiTests(unittest.TestCase):
             view_func=globals_['descriptive_student_notes_api'],
             methods=['GET', 'POST'],
         )
+        self.app.add_url_rule(
+            '/api/school-reports/varnanatmak-nondi/settings/template',
+            view_func=globals_['descriptive_note_template_api'],
+            methods=['GET'],
+        )
+        self.app.add_url_rule(
+            '/api/school-reports/varnanatmak-nondi/settings/import',
+            view_func=globals_['descriptive_note_settings_import_api'],
+            methods=['POST'],
+        )
         self.note_sets = DescriptiveSubjectNoteSet
         self.student_notes = DescriptiveStudentNote
         self.client = self.app.test_client()
@@ -168,6 +190,103 @@ class DescriptiveNoteApiTests(unittest.TestCase):
             signed_session['teacher_class'] = class_name
             signed_session['teacher_department'] = department
             signed_session['report_year'] = year
+
+    @staticmethod
+    def make_excel_upload(sentences):
+        from openpyxl import load_workbook
+
+        workbook = load_workbook(
+            build_descriptive_note_template('पर्यावरण अभ्यास')
+        )
+        worksheet = workbook['वाक्ये']
+        for sentence in sentences:
+            worksheet.append([sentence])
+        output = BytesIO()
+        workbook.save(output)
+        workbook.close()
+        output.seek(0)
+        return output
+
+    def test_template_download_contains_expected_heading_and_subject(self):
+        self.login_as()
+        response = self.client.get(
+            '/api/school-reports/varnanatmak-nondi/settings/template'
+            '?subject=%E0%A4%AA%E0%A4%B0%E0%A5%8D%E0%A4%AF%E0%A4%BE%E0%A4%B5%E0%A4%B0%E0%A4%A3%20%E0%A4%85%E0%A4%AD%E0%A5%8D%E0%A4%AF%E0%A4%BE%E0%A4%B8'
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(
+            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            response.content_type,
+        )
+        from openpyxl import load_workbook
+        workbook = load_workbook(BytesIO(response.data))
+        self.assertEqual(workbook['वाक्ये']['A1'].value, 'वर्णनात्मक वाक्य')
+        self.assertEqual(workbook['सूचना']['B2'].value, 'पर्यावरण अभ्यास')
+        workbook.close()
+
+    def test_excel_upload_appends_unique_sentences_and_rejects_overflow(self):
+        self.login_as()
+        first_file = self.make_excel_upload([
+            'नवे वाक्य १', 'नवे वाक्य २', 'नवे वाक्य १',
+        ])
+        response = self.client.post(
+            '/api/school-reports/varnanatmak-nondi/settings/import',
+            data={
+                'subject': 'पर्यावरण अभ्यास',
+                'file': (first_file, 'phrases.xlsx'),
+            },
+            content_type='multipart/form-data',
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.get_json()['added_count'], 2)
+        self.assertEqual(response.get_json()['total_count'], 2)
+
+        second_file = self.make_excel_upload(['नवे वाक्य २', 'नवे वाक्य ३'])
+        response = self.client.post(
+            '/api/school-reports/varnanatmak-nondi/settings/import',
+            data={
+                'subject': 'पर्यावरण अभ्यास',
+                'file': (second_file, 'phrases.xlsx'),
+            },
+            content_type='multipart/form-data',
+        )
+        self.assertEqual(response.get_json()['sentences'], [
+            'नवे वाक्य १', 'नवे वाक्य २', 'नवे वाक्य ३',
+        ])
+
+        overflow = self.make_excel_upload([
+            f'जादा वाक्य {index}' for index in range(1, 49)
+        ])
+        response = self.client.post(
+            '/api/school-reports/varnanatmak-nondi/settings/import',
+            data={
+                'subject': 'पर्यावरण अभ्यास',
+                'file': (overflow, 'phrases.xlsx'),
+            },
+            content_type='multipart/form-data',
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(
+            self.note_sets.query.rows[0].sentences_json,
+            json.dumps(['नवे वाक्य १', 'नवे वाक्य २', 'नवे वाक्य ३'], ensure_ascii=False),
+        )
+
+    def test_demo_excel_import_never_saves_to_database(self):
+        demo_file = self.make_excel_upload(['डेमो वाक्य १', 'डेमो वाक्य २'])
+        response = self.client.post(
+            '/api/school-reports/varnanatmak-nondi/settings/import',
+            data={
+                'subject': 'मराठी',
+                'demo': '1',
+                'file': (demo_file, 'phrases.xlsx'),
+            },
+            content_type='multipart/form-data',
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.get_json()['sentences'], [
+            'डेमो वाक्य १', 'डेमो वाक्य २',
+        ])
+        self.assertEqual(self.note_sets.query.rows, [])
 
     def test_subject_sentence_sets_are_saved_per_department_and_year(self):
         self.assertEqual(

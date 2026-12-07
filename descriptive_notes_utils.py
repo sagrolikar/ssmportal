@@ -37,6 +37,96 @@ def normalize_descriptive_note_sentences(values):
     return sentences
 
 
+def build_descriptive_note_template(subject):
+    """Build a blank one-sentence-per-row Excel template."""
+    from io import BytesIO
+    from openpyxl import Workbook
+    from openpyxl.styles import Font, PatternFill
+
+    workbook = Workbook()
+    worksheet = workbook.active
+    worksheet.title = 'वाक्ये'
+    worksheet.append(['वर्णनात्मक वाक्य'])
+    worksheet.freeze_panes = 'A2'
+    worksheet.column_dimensions['A'].width = 80
+    worksheet['A1'].font = Font(bold=True, color='FFFFFF')
+    worksheet['A1'].fill = PatternFill('solid', fgColor='7B1FA2')
+
+    instructions = workbook.create_sheet('सूचना')
+    instructions.append(['सूचना', 'माहिती'])
+    instructions.append(['विषय', str(subject or '').strip()])
+    instructions.append(['वाक्ये', 'वाक्ये sheet मध्ये प्रत्येक ओळीत एक वाक्य लिहा.'])
+    instructions.append(['कमाल संख्या', 'एका विषयासाठी एकूण 50 वाक्ये.'])
+    instructions.append(['Upload पद्धत', 'नवीन वाक्ये आधीच्या यादीत जोडली जातील; duplicate वाक्ये वगळली जातील.'])
+    instructions.column_dimensions['A'].width = 22
+    instructions.column_dimensions['B'].width = 80
+    for cell in instructions[1]:
+        cell.font = Font(bold=True, color='FFFFFF')
+        cell.fill = PatternFill('solid', fgColor='7B1FA2')
+
+    output = BytesIO()
+    workbook.save(output)
+    workbook.close()
+    output.seek(0)
+    return output
+
+
+def parse_descriptive_note_workbook(file_bytes):
+    """Read the expected Excel template and return unique sentence strings."""
+    from io import BytesIO
+    from openpyxl import load_workbook
+
+    if not file_bytes:
+        raise ValueError('Excel फाइल रिकामी आहे.')
+    try:
+        workbook = load_workbook(
+            BytesIO(file_bytes), read_only=True, data_only=False
+        )
+    except Exception as exc:
+        raise ValueError('योग्य .xlsx Excel फाइल निवडा.') from exc
+
+    try:
+        if 'वाक्ये' not in workbook.sheetnames:
+            raise ValueError('Template मधील “वाक्ये” sheet सापडली नाही.')
+        worksheet = workbook['वाक्ये']
+        header = next(
+            worksheet.iter_rows(min_row=1, max_row=1, values_only=True),
+            (),
+        )
+        sentence_column = next(
+            (
+                index for index, value in enumerate(header)
+                if isinstance(value, str)
+                and value.strip() == 'वर्णनात्मक वाक्य'
+            ),
+            None,
+        )
+        if sentence_column is None:
+            raise ValueError('“वर्णनात्मक वाक्य” हा column header बदलू नका.')
+
+        values = []
+        for row_number, row in enumerate(
+            worksheet.iter_rows(min_row=2, values_only=False), start=2
+        ):
+            if sentence_column >= len(row):
+                continue
+            cell = row[sentence_column]
+            value = cell.value
+            if value is None or (isinstance(value, str) and not value.strip()):
+                continue
+            if cell.data_type == 'f':
+                raise ValueError(f'ओळ {row_number} मध्ये formula ऐवजी साधे वाक्य लिहा.')
+            values.append(value)
+            if len(values) > 250:
+                raise ValueError('Excel मध्ये जास्त नोंदी आहेत; जास्तीत जास्त 50 वाक्ये वापरा.')
+        sentences = normalize_descriptive_note_sentences(values)
+        if not sentences:
+            raise ValueError('Excel मध्ये किमान एक वाक्य लिहा.')
+        return sentences
+    finally:
+        workbook.close()
+
+
 def normalize_descriptive_note_items(items, allowed_subjects=None):
     """Validate 5–6 sentence selections for each student and subject."""
     if not isinstance(items, list) or len(items) > 5000:

@@ -20,3 +20,9 @@ The descriptive-notes demo route is only for a Replit development host. It uses 
 **Why:** The user needs to review the multi-subject interface before publishing, while preview may not have a student roster and actual student data must stay private.
 
 **How to apply:** Keep the development-host gate, visible fake-data warning, and non-persistent save behavior together if the demo preview changes.
+
+Excel sentence imports use the provided one-sentence-per-row template, append to the existing subject bank, skip duplicates, and reject a total above 50 without saving any part of the upload.
+
+**Why:** The user requested bulk subject sentence entry while keeping the existing sentence bank and its limit safe.
+
+**How to apply:** Keep upload validation and merging atomic; preview/demo imports must only update in-memory demo state.

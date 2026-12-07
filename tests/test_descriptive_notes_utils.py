@@ -2,14 +2,63 @@ import unittest
 
 from descriptive_notes_utils import (
     DESCRIPTIVE_NOTE_GROUPS,
+    build_descriptive_note_template,
     build_descriptive_note_students,
     ensure_descriptive_student_note_schema,
     normalize_descriptive_note_items,
     normalize_descriptive_note_sentences,
+    parse_descriptive_note_workbook,
 )
 
 
 class DescriptiveNoteValidationTests(unittest.TestCase):
+    def test_excel_template_round_trips_sentence_rows_and_subject_instructions(self):
+        from io import BytesIO
+        from openpyxl import load_workbook
+
+        template = build_descriptive_note_template('मराठी')
+        workbook = load_workbook(template)
+        self.assertEqual(workbook['वाक्ये']['A1'].value, 'वर्णनात्मक वाक्य')
+        self.assertEqual(workbook['सूचना']['B2'].value, 'मराठी')
+        worksheet = workbook['वाक्ये']
+        worksheet['A2'] = 'पहिले वाक्य.'
+        worksheet['A3'] = 'दुसरे वाक्य.'
+        output = BytesIO()
+        workbook.save(output)
+        workbook.close()
+
+        self.assertEqual(
+            parse_descriptive_note_workbook(output.getvalue()),
+            ['पहिले वाक्य.', 'दुसरे वाक्य.'],
+        )
+
+    def test_excel_import_rejects_missing_header_and_more_than_fifty_unique_sentences(self):
+        from io import BytesIO
+        from openpyxl import Workbook
+
+        workbook = Workbook()
+        worksheet = workbook.active
+        worksheet.title = 'वाक्ये'
+        worksheet.append(['चुकीचा Header'])
+        worksheet.append(['वाक्य'])
+        output = BytesIO()
+        workbook.save(output)
+        workbook.close()
+        with self.assertRaises(ValueError):
+            parse_descriptive_note_workbook(output.getvalue())
+
+        workbook = Workbook()
+        worksheet = workbook.active
+        worksheet.title = 'वाक्ये'
+        worksheet.append(['वर्णनात्मक वाक्य'])
+        for index in range(1, 52):
+            worksheet.append([f'वाक्य {index}'])
+        output = BytesIO()
+        workbook.save(output)
+        workbook.close()
+        with self.assertRaises(ValueError):
+            parse_descriptive_note_workbook(output.getvalue())
+
     def test_roster_rows_keep_real_roll_and_unique_name_identity(self):
         students = build_descriptive_note_students([
             {'roll_no': '7', 'name': 'पहिला विद्यार्थी', '_report_name': 'विद्यार्थी पहिला'},

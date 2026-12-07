@@ -20,10 +20,12 @@ from unit_test_identity import (
 from descriptive_notes_utils import (
     DESCRIPTIVE_NOTE_GROUPS,
     DESCRIPTIVE_NOTE_SUBJECTS,
+    build_descriptive_note_template,
     build_descriptive_note_students,
     ensure_descriptive_student_note_schema,
     normalize_descriptive_note_items,
     normalize_descriptive_note_sentences,
+    parse_descriptive_note_workbook,
 )
 
 app = Flask(__name__)
@@ -19734,6 +19736,133 @@ def descriptive_note_settings_api():
         db.session.rollback()
         app.logger.error('Descriptive sentence settings save failed: %s', type(exc).__name__)
         return jsonify({'success': False, 'message': 'वाक्ये जतन करता आली नाहीत.'}), 500
+
+
+@app.route('/api/school-reports/varnanatmak-nondi/settings/template')
+def descriptive_note_template_api():
+    demo_mode = request.args.get('demo') == '1'
+    if demo_mode:
+        if not _is_replit_development_preview():
+            abort(404)
+        allowed_subjects = set(DESCRIPTIVE_NOTE_SUBJECTS)
+    else:
+        scope = _descriptive_note_scope()
+        if not scope:
+            return jsonify({'success': False, 'message': 'शिक्षक लॉगिन आवश्यक आहे.'}), 401
+        allowed_subjects = _descriptive_note_allowed_subjects(scope)
+
+    subject = str(request.args.get('subject') or '').strip()
+    if subject not in allowed_subjects:
+        return jsonify({'success': False, 'message': 'योग्य विषय निवडा.'}), 400
+
+    return send_file(
+        build_descriptive_note_template(subject),
+        mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        as_attachment=True,
+        download_name='varnanatmak_nondi_template.xlsx',
+    )
+
+
+def _read_descriptive_note_upload():
+    if request.content_length and request.content_length > 1_200_000:
+        raise ValueError('Excel फाइल 1 MB पेक्षा लहान असावी.')
+    upload = request.files.get('file')
+    if not upload or not upload.filename:
+        raise ValueError('Excel फाइल निवडा.')
+    if not upload.filename.lower().endswith('.xlsx'):
+        raise ValueError('फक्त .xlsx स्वरूपातील Excel फाइल स्वीकारली जाते.')
+    file_bytes = upload.stream.read(1_048_577)
+    if len(file_bytes) > 1_048_576:
+        raise ValueError('Excel फाइल 1 MB पेक्षा लहान असावी.')
+    return parse_descriptive_note_workbook(file_bytes)
+
+
+@app.route('/api/school-reports/varnanatmak-nondi/settings/import', methods=['POST'])
+def descriptive_note_settings_import_api():
+    demo_mode = request.form.get('demo') == '1'
+    if demo_mode:
+        if not _is_replit_development_preview():
+            abort(404)
+        subject = str(request.form.get('subject') or '').strip()
+        if subject not in DESCRIPTIVE_NOTE_SUBJECTS:
+            return jsonify({'success': False, 'message': 'योग्य विषय निवडा.'}), 400
+        try:
+            sentences = _read_descriptive_note_upload()
+        except ValueError as exc:
+            return jsonify({'success': False, 'message': str(exc)}), 400
+        return jsonify({
+            'success': True,
+            'demo_mode': True,
+            'subject': subject,
+            'sentences': sentences,
+        })
+
+    scope = _descriptive_note_scope()
+    if not scope:
+        return jsonify({'success': False, 'message': 'शिक्षक लॉगिन आवश्यक आहे.'}), 401
+    subject = str(request.form.get('subject') or '').strip()
+    if subject not in _descriptive_note_allowed_subjects(scope):
+        return jsonify({'success': False, 'message': 'योग्य विषय निवडा.'}), 400
+    try:
+        imported_sentences = _read_descriptive_note_upload()
+    except ValueError as exc:
+        return jsonify({'success': False, 'message': str(exc)}), 400
+
+    try:
+        row = DescriptiveSubjectNoteSet.query.filter_by(
+            department=scope['department'],
+            academic_year=scope['academic_year'],
+            subject=subject,
+        ).first()
+        existing = []
+        if row is not None:
+            existing = normalize_descriptive_note_sentences(
+                json.loads(row.sentences_json or '[]')
+            )
+        merged = existing + [
+            sentence for sentence in imported_sentences
+            if sentence not in existing
+        ]
+        if len(merged) > 50:
+            return jsonify({
+                'success': False,
+                'message': (
+                    f'या विषयात आधीच {len(existing)} वाक्ये आहेत. '
+                    'Upload नंतर एकूण संख्या 50 पेक्षा जास्त होईल; काही वाक्ये फाइलमधून काढा.'
+                ),
+            }), 400
+
+        added_count = len(merged) - len(existing)
+        if added_count:
+            if row is None:
+                row = DescriptiveSubjectNoteSet(
+                    department=scope['department'],
+                    academic_year=scope['academic_year'],
+                    subject=subject,
+                )
+                db.session.add(row)
+            row.sentences_json = json.dumps(merged, ensure_ascii=False)
+            row.updated_by = scope['teacher_username']
+            row.updated_at = datetime.utcnow()
+            db.session.commit()
+        return jsonify({
+            'success': True,
+            'subject': subject,
+            'sentences': merged,
+            'added_count': added_count,
+            'total_count': len(merged),
+        })
+    except (TypeError, ValueError, json.JSONDecodeError) as exc:
+        db.session.rollback()
+        app.logger.error('Descriptive sentence import data invalid: %s', type(exc).__name__)
+        return jsonify({
+            'success': False,
+            'message': 'आधीची वाक्ये वाचता आली नाहीत; काहीही बदललेले नाही.',
+        }), 500
+    except Exception as exc:
+        db.session.rollback()
+        app.logger.error('Descriptive sentence Excel import failed: %s', type(exc).__name__)
+        return jsonify({'success': False, 'message': 'Excel मधील वाक्ये जतन करता आली नाहीत.'}), 500
 
 
 @app.route('/api/school-reports/varnanatmak-nondi/records', methods=['GET', 'POST'])
