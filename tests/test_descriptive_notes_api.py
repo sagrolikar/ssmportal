@@ -224,11 +224,10 @@ class DescriptiveNoteApiTests(unittest.TestCase):
         self.assertEqual(workbook['सूचना']['B2'].value, 'पर्यावरण अभ्यास')
         workbook.close()
 
-    def test_excel_upload_appends_unique_sentences_and_rejects_overflow(self):
+    def test_excel_upload_appends_more_than_fifty_unique_sentences(self):
         self.login_as()
-        first_file = self.make_excel_upload([
-            'नवे वाक्य १', 'नवे वाक्य २', 'नवे वाक्य १',
-        ])
+        imported = [f'नवे वाक्य {index}' for index in range(1, 52)]
+        first_file = self.make_excel_upload(imported + ['नवे वाक्य 1'])
         response = self.client.post(
             '/api/school-reports/varnanatmak-nondi/settings/import',
             data={
@@ -238,10 +237,10 @@ class DescriptiveNoteApiTests(unittest.TestCase):
             content_type='multipart/form-data',
         )
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.get_json()['added_count'], 2)
-        self.assertEqual(response.get_json()['total_count'], 2)
+        self.assertEqual(response.get_json()['added_count'], 51)
+        self.assertEqual(response.get_json()['total_count'], 51)
 
-        second_file = self.make_excel_upload(['नवे वाक्य २', 'नवे वाक्य ३'])
+        second_file = self.make_excel_upload(['नवे वाक्य 51', 'नवे वाक्य 52'])
         response = self.client.post(
             '/api/school-reports/varnanatmak-nondi/settings/import',
             data={
@@ -250,25 +249,10 @@ class DescriptiveNoteApiTests(unittest.TestCase):
             },
             content_type='multipart/form-data',
         )
-        self.assertEqual(response.get_json()['sentences'], [
-            'नवे वाक्य १', 'नवे वाक्य २', 'नवे वाक्य ३',
-        ])
-
-        overflow = self.make_excel_upload([
-            f'जादा वाक्य {index}' for index in range(1, 49)
-        ])
-        response = self.client.post(
-            '/api/school-reports/varnanatmak-nondi/settings/import',
-            data={
-                'subject': 'पर्यावरण अभ्यास',
-                'file': (overflow, 'phrases.xlsx'),
-            },
-            content_type='multipart/form-data',
-        )
-        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.get_json()['total_count'], 52)
         self.assertEqual(
-            self.note_sets.query.rows[0].sentences_json,
-            json.dumps(['नवे वाक्य १', 'नवे वाक्य २', 'नवे वाक्य ३'], ensure_ascii=False),
+            len(json.loads(self.note_sets.query.rows[0].sentences_json)),
+            52,
         )
 
     def test_demo_excel_import_never_saves_to_database(self):
@@ -294,16 +278,7 @@ class DescriptiveNoteApiTests(unittest.TestCase):
             401,
         )
         self.login_as()
-        response = self.client.post(
-            '/api/school-reports/varnanatmak-nondi/settings',
-            json={
-                'subject': 'पर्यावरण अभ्यास',
-                'sentences': [f'वाक्य {index}' for index in range(1, 52)],
-            },
-        )
-        self.assertEqual(response.status_code, 400)
-
-        sentences = [f'वाक्य {index}' for index in range(1, 51)]
+        sentences = [f'वाक्य {index}' for index in range(1, 76)]
         response = self.client.post(
             '/api/school-reports/varnanatmak-nondi/settings',
             json={'subject': 'पर्यावरण अभ्यास', 'sentences': sentences},
@@ -328,6 +303,35 @@ class DescriptiveNoteApiTests(unittest.TestCase):
             '/api/school-reports/varnanatmak-nondi/settings'
         ).get_json()['subjects']
         self.assertEqual(other_year['पर्यावरण अभ्यास'], [])
+
+    def test_saving_fewer_or_zero_sentences_keeps_removals_from_reappearing(self):
+        self.login_as()
+        initial = ['जुने वाक्य १', 'जुने वाक्य २', 'जुने वाक्य ३']
+        saved = self.client.post(
+            '/api/school-reports/varnanatmak-nondi/settings',
+            json={'subject': 'पर्यावरण अभ्यास', 'sentences': initial},
+        )
+        self.assertEqual(saved.status_code, 200)
+
+        removed_one = self.client.post(
+            '/api/school-reports/varnanatmak-nondi/settings',
+            json={'subject': 'पर्यावरण अभ्यास', 'sentences': ['जुने वाक्य १']},
+        )
+        self.assertEqual(removed_one.status_code, 200)
+        current = self.client.get(
+            '/api/school-reports/varnanatmak-nondi/settings'
+        ).get_json()['subjects']['पर्यावरण अभ्यास']
+        self.assertEqual(current, ['जुने वाक्य १'])
+
+        removed_all = self.client.post(
+            '/api/school-reports/varnanatmak-nondi/settings',
+            json={'subject': 'पर्यावरण अभ्यास', 'sentences': []},
+        )
+        self.assertEqual(removed_all.status_code, 200)
+        current = self.client.get(
+            '/api/school-reports/varnanatmak-nondi/settings'
+        ).get_json()['subjects']['पर्यावरण अभ्यास']
+        self.assertEqual(current, [])
 
     def test_student_notes_reload_and_blank_save_never_erases_existing_rows(self):
         self.login_as()

@@ -19708,12 +19708,6 @@ def descriptive_note_settings_api():
         sentences = normalize_descriptive_note_sentences(data.get('sentences'))
     except ValueError as exc:
         return jsonify({'success': False, 'message': str(exc)}), 400
-    if not 1 <= len(sentences) <= 50:
-        return jsonify({
-            'success': False,
-            'message': 'विषयासाठी किमान 1 आणि जास्तीत जास्त 50 वाक्ये जोडा.',
-        }), 400
-
     try:
         row = DescriptiveSubjectNoteSet.query.filter_by(
             department=scope['department'],
@@ -19764,16 +19758,17 @@ def descriptive_note_template_api():
 
 
 def _read_descriptive_note_upload():
-    if request.content_length and request.content_length > 1_200_000:
-        raise ValueError('Excel फाइल 1 MB पेक्षा लहान असावी.')
+    max_file_bytes = 5 * 1024 * 1024
+    if request.content_length and request.content_length > max_file_bytes + 250_000:
+        raise ValueError('Excel फाइल 5 MB पेक्षा लहान असावी.')
     upload = request.files.get('file')
     if not upload or not upload.filename:
         raise ValueError('Excel फाइल निवडा.')
     if not upload.filename.lower().endswith('.xlsx'):
         raise ValueError('फक्त .xlsx स्वरूपातील Excel फाइल स्वीकारली जाते.')
-    file_bytes = upload.stream.read(1_048_577)
-    if len(file_bytes) > 1_048_576:
-        raise ValueError('Excel फाइल 1 MB पेक्षा लहान असावी.')
+    file_bytes = upload.stream.read(max_file_bytes + 1)
+    if len(file_bytes) > max_file_bytes:
+        raise ValueError('Excel फाइल 5 MB पेक्षा लहान असावी.')
     return parse_descriptive_note_workbook(file_bytes)
 
 
@@ -19823,15 +19818,6 @@ def descriptive_note_settings_import_api():
             sentence for sentence in imported_sentences
             if sentence not in existing
         ]
-        if len(merged) > 50:
-            return jsonify({
-                'success': False,
-                'message': (
-                    f'या विषयात आधीच {len(existing)} वाक्ये आहेत. '
-                    'Upload नंतर एकूण संख्या 50 पेक्षा जास्त होईल; काही वाक्ये फाइलमधून काढा.'
-                ),
-            }), 400
-
         added_count = len(merged) - len(existing)
         if added_count:
             if row is None:

@@ -173,7 +173,7 @@
             </div>
             <div class="modal-body">
                 <p class="small text-muted mb-3">
-                    निवडलेल्या शैक्षणिक वर्षात या विभागातील विषयासाठी जास्तीत जास्त 50 वाक्ये जतन करा.
+                    निवडलेल्या शैक्षणिक वर्षात या विभागातील विषयासाठी आवश्यक तेवढी वाक्ये जतन करा.
                     विद्यार्थ्याच्या नोंदीसाठी यापैकी 5 किंवा 6 वाक्ये निवडा.
                 </p>
                 <div class="row g-3 align-items-end">
@@ -216,7 +216,7 @@
                 </div>
                 <div id="noteExcelMessage" class="small mt-2" role="status"></div>
                 <div class="mt-3">
-                    <strong id="noteSentenceCount">0 / 50 वाक्ये</strong>
+                    <strong id="noteSentenceCount">0 वाक्ये</strong>
                     <ol class="note-settings-list mt-2" id="noteSentenceList"></ol>
                     <div id="noteSettingsMessage" class="small" role="status"></div>
                 </div>
@@ -245,6 +245,7 @@ const descriptiveRecordsUrl = '/api/school-reports/varnanatmak-nondi/records';
 const demoMode = {{ demo_mode|tojson }};
 const demoSentences = {{ demo_sentences|tojson }};
 const descriptiveSentences = {};
+let demoSettingsLoaded = false;
 let editingSentences = [];
 
 function renderSentenceSettings() {
@@ -262,12 +263,15 @@ function renderSentenceSettings() {
         remove.addEventListener('click', () => {
             editingSentences.splice(index, 1);
             renderSentenceSettings();
+            const message = document.getElementById('noteSettingsMessage');
+            message.className = 'small text-warning';
+            message.textContent = 'वाक्य यादीतून काढले. बदल कायम करण्यासाठी खालील जतन बटण दाबा.';
         });
         item.append(text, remove);
         list.appendChild(item);
     });
-    count.textContent = `${editingSentences.length} / 50 वाक्ये`;
-    document.getElementById('addNoteSentence').disabled = editingSentences.length >= 50;
+    count.textContent = `${editingSentences.length} वाक्ये`;
+    document.getElementById('addNoteSentence').disabled = false;
 }
 
 function checkedSentences(row) {
@@ -348,10 +352,12 @@ function rowsForStudent(studentKey) {
 
 async function fetchDescriptiveSettings() {
     if (demoMode) {
-        Object.keys(descriptiveSentences).forEach(subject => delete descriptiveSentences[subject]);
-        Object.entries(demoSentences).forEach(([subject, sentences]) => {
-            descriptiveSentences[subject] = Array.isArray(sentences) ? sentences : [];
-        });
+        if (!demoSettingsLoaded) {
+            Object.entries(demoSentences).forEach(([subject, sentences]) => {
+                descriptiveSentences[subject] = Array.isArray(sentences) ? sentences : [];
+            });
+            demoSettingsLoaded = true;
+        }
         return;
     }
     const response = await fetch(descriptiveSettingsUrl, {
@@ -406,11 +412,6 @@ document.getElementById('addNoteSentence').addEventListener('click', () => {
     if (sentence.length > 300) {
         message.className = 'small text-danger';
         message.textContent = 'एका वाक्याची कमाल मर्यादा 300 अक्षरे आहे.';
-        return;
-    }
-    if (editingSentences.length >= 50) {
-        message.className = 'small text-danger';
-        message.textContent = 'एका विषयासाठी जास्तीत जास्त 50 वाक्ये जोडा.';
         return;
     }
     if (editingSentences.includes(sentence)) {
@@ -491,9 +492,6 @@ document.getElementById('uploadNoteExcel').addEventListener('click', async () =>
             (data.sentences || []).forEach(sentence => {
                 if (!merged.includes(sentence)) merged.push(sentence);
             });
-            if (merged.length > 50) {
-                throw new Error('Upload नंतर 50 पेक्षा जास्त वाक्ये होतील; काही वाक्ये काढा.');
-            }
             editingSentences = merged;
             descriptiveSentences[subject] = [...merged];
             renderSentenceSettings();
@@ -509,7 +507,7 @@ document.getElementById('uploadNoteExcel').addEventListener('click', async () =>
             });
             message.className = 'small text-success';
             message.textContent =
-                `${data.added_count} नवीन वाक्ये जोडली; एकूण ${data.total_count} / 50 वाक्ये.`;
+                `${data.added_count} नवीन वाक्ये जोडली; एकूण ${data.total_count} वाक्ये.`;
         }
         input.value = '';
     } catch (error) {
@@ -523,11 +521,16 @@ document.getElementById('uploadNoteExcel').addEventListener('click', async () =>
 document.getElementById('saveNoteSettings').addEventListener('click', async () => {
     const subject = document.getElementById('noteSettingsSubject').value;
     const message = document.getElementById('noteSettingsMessage');
-    if (!subject || editingSentences.length < 1 || editingSentences.length > 50) {
+    if (!subject) {
         message.className = 'small text-danger';
-        message.textContent = 'विषय निवडून किमान 1 आणि जास्तीत जास्त 50 वाक्ये जोडा.';
+        message.textContent = 'विषय निवडा.';
         return;
     }
+    if (!editingSentences.length &&
+        (descriptiveSentences[subject] || []).length > 0 &&
+        !window.confirm(
+        `${subject} विषयातील सर्व सेट केलेली वाक्ये काढायची? आधीच्या विद्यार्थ्यांच्या नोंदी बदलणार नाहीत.`
+    )) return;
     if (demoMode) {
         descriptiveSentences[subject] = [...editingSentences];
         document.querySelectorAll('.note-entry-row').forEach(row => {

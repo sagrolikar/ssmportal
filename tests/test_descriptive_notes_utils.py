@@ -32,7 +32,7 @@ class DescriptiveNoteValidationTests(unittest.TestCase):
             ['पहिले वाक्य.', 'दुसरे वाक्य.'],
         )
 
-    def test_excel_import_rejects_missing_header_and_more_than_fifty_unique_sentences(self):
+    def test_excel_import_rejects_missing_header_but_accepts_more_than_fifty_sentences(self):
         from io import BytesIO
         from openpyxl import Workbook
 
@@ -51,13 +51,15 @@ class DescriptiveNoteValidationTests(unittest.TestCase):
         worksheet = workbook.active
         worksheet.title = 'वाक्ये'
         worksheet.append(['वर्णनात्मक वाक्य'])
-        for index in range(1, 52):
+        for index in range(1, 126):
             worksheet.append([f'वाक्य {index}'])
         output = BytesIO()
         workbook.save(output)
         workbook.close()
-        with self.assertRaises(ValueError):
-            parse_descriptive_note_workbook(output.getvalue())
+        self.assertEqual(
+            len(parse_descriptive_note_workbook(output.getvalue())),
+            125,
+        )
 
     def test_roster_rows_keep_real_roll_and_unique_name_identity(self):
         students = build_descriptive_note_students([
@@ -99,7 +101,7 @@ class DescriptiveNoteValidationTests(unittest.TestCase):
         self.assertIsNone(row.sentences_json)
         engine.dispose()
 
-    def test_sentence_sets_accept_up_to_fifty_unique_sentences(self):
+    def test_sentence_sets_accept_more_than_fifty_unique_sentences(self):
         self.assertEqual(DESCRIPTIVE_NOTE_GROUPS, ('अ', 'ब', 'क', 'ड'))
         self.assertEqual(
             normalize_descriptive_note_sentences([
@@ -109,9 +111,9 @@ class DescriptiveNoteValidationTests(unittest.TestCase):
         )
         self.assertEqual(
             len(normalize_descriptive_note_sentences([
-                f'वाक्य {index}' for index in range(1, 51)
+                f'वाक्य {index}' for index in range(1, 126)
             ])),
-            50,
+            125,
         )
 
     def test_sentence_sets_reject_oversized_or_invalid_values(self):
@@ -119,10 +121,12 @@ class DescriptiveNoteValidationTests(unittest.TestCase):
             normalize_descriptive_note_sentences(['x' * 301])
         with self.assertRaises(ValueError):
             normalize_descriptive_note_sentences(['पहिले', 2])
-        with self.assertRaises(ValueError):
-            normalize_descriptive_note_sentences([
+        self.assertEqual(
+            len(normalize_descriptive_note_sentences([
                 f'वाक्य {index}' for index in range(1, 52)
-            ])
+            ])),
+            51,
+        )
 
     def test_student_note_rows_require_five_or_six_sentences(self):
         normalized = normalize_descriptive_note_items([{

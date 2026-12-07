@@ -3,7 +3,7 @@ name: Descriptive note persistence
 description: Safe storage and scope for reusable Marathi descriptive sentences and student selections.
 ---
 
-Subject sentence banks are scoped by department, academic year, and subject, and may contain up to 50 sentences. Each student-subject entry is separate within the department, year, and class, with a stable identity derived from roll number and normalized name so duplicate rolls do not collide. A student may select 5–6 sentences for each subject.
+Subject sentence banks are scoped by department, academic year, and subject, with no fixed sentence-count limit. Each student-subject entry is separate within the department, year, and class, with a stable identity derived from roll number and normalized name so duplicate rolls do not collide. A student may select 5–6 sentences for each subject.
 
 **Why:** The user asked for independent subject choices and explicitly said existing data must remain safe.
 
@@ -21,8 +21,8 @@ The descriptive-notes demo route is only for a Replit development host. It uses 
 
 **How to apply:** Keep the development-host gate, visible fake-data warning, and non-persistent save behavior together if the demo preview changes.
 
-Excel sentence imports use the provided one-sentence-per-row template, append to the existing subject bank, skip duplicates, and reject a total above 50 without saving any part of the upload.
+Excel sentence imports use the provided one-sentence-per-row template, append to the existing subject bank, skip duplicates, and keep the saved bank unlimited. Saving an empty sentence list clears only that subject's reusable bank; prior student notes must remain untouched.
 
-**Why:** The user requested bulk subject sentence entry while keeping the existing sentence bank and its limit safe.
+**Why:** The user requested unbounded bulk sentence import and removal of old presets that otherwise reappear.
 
-**How to apply:** Keep upload validation and merging atomic; preview/demo imports must only update in-memory demo state.
+**How to apply:** Keep upload validation and merging atomic; allow explicit empty-bank saves, but never delete student note records; preview/demo imports must only update in-memory demo state.

@@ -18,7 +18,7 @@ DESCRIPTIVE_NOTE_SUBJECTS = (
 
 
 def normalize_descriptive_note_sentences(values):
-    """Validate up to fifty reusable sentences without truncation."""
+    """Validate and deduplicate reusable sentences without truncation."""
     if not isinstance(values, list):
         raise ValueError('वाक्यांची यादी योग्य नाही.')
     sentences = []
@@ -32,8 +32,6 @@ def normalize_descriptive_note_sentences(values):
             raise ValueError('एका वाक्याची कमाल मर्यादा 300 अक्षरे आहे.')
         if sentence not in sentences:
             sentences.append(sentence)
-    if len(sentences) > 50:
-        raise ValueError('एका विषयासाठी जास्तीत जास्त 50 वाक्ये जतन करता येतील.')
     return sentences
 
 
@@ -56,7 +54,7 @@ def build_descriptive_note_template(subject):
     instructions.append(['सूचना', 'माहिती'])
     instructions.append(['विषय', str(subject or '').strip()])
     instructions.append(['वाक्ये', 'वाक्ये sheet मध्ये प्रत्येक ओळीत एक वाक्य लिहा.'])
-    instructions.append(['कमाल संख्या', 'एका विषयासाठी एकूण 50 वाक्ये.'])
+    instructions.append(['वाक्य मर्यादा', 'वाक्य संख्येची ठराविक मर्यादा नाही.'])
     instructions.append(['Upload पद्धत', 'नवीन वाक्ये आधीच्या यादीत जोडली जातील; duplicate वाक्ये वगळली जातील.'])
     instructions.column_dimensions['A'].width = 22
     instructions.column_dimensions['B'].width = 80
@@ -117,8 +115,6 @@ def parse_descriptive_note_workbook(file_bytes):
             if cell.data_type == 'f':
                 raise ValueError(f'ओळ {row_number} मध्ये formula ऐवजी साधे वाक्य लिहा.')
             values.append(value)
-            if len(values) > 250:
-                raise ValueError('Excel मध्ये जास्त नोंदी आहेत; जास्तीत जास्त 50 वाक्ये वापरा.')
         sentences = normalize_descriptive_note_sentences(values)
         if not sentences:
             raise ValueError('Excel मध्ये किमान एक वाक्य लिहा.')
