@@ -1,10 +1,12 @@
 """Exercise the descriptive-notes roster route with an isolated fixture."""
 import ast
 import json
+import os
 import unittest
 from pathlib import Path
 
-from flask import Flask, flash, redirect, session
+from flask import Flask, abort, flash, redirect, request, session
+from werkzeug.exceptions import NotFound
 
 from descriptive_notes_utils import (
     DESCRIPTIVE_NOTE_SUBJECTS,
@@ -55,6 +57,7 @@ class DescriptiveNotesRosterRouteTests(unittest.TestCase):
             'flash': flash,
             'redirect': redirect,
             '_session_teacher_assignment_authorized': lambda: True,
+            '_is_replit_development_preview': lambda: True,
             '_report_class_parts': lambda value: tuple(
                 (str(value).split(' ', 1) + ['A'])[:2]
             ),
@@ -87,6 +90,58 @@ class DescriptiveNotesRosterRouteTests(unittest.TestCase):
         self.assertEqual([student['roll_no'] for student in captured['students']], ['4', '9'])
         self.assertEqual(captured['subject_names'], ['पर्यावरण अभ्यास'])
         self.assertEqual(captured['students'][0]['identity_name'], 'रोहन पाटील')
+
+    def test_demo_route_uses_fake_students_and_is_not_available_on_production_host(self):
+        app = Flask('descriptive-notes-demo-test')
+        captured = {}
+        globals_ = {
+            'request': request,
+            'abort': abort,
+            'os': os,
+            'render_template': lambda _template, **context: captured.update(context) or context,
+            'build_descriptive_note_students': build_descriptive_note_students,
+            'DESCRIPTIVE_NOTE_SUBJECTS': DESCRIPTIVE_NOTE_SUBJECTS,
+        }
+        tree = ast.parse((ROOT / 'organization_app.py').read_text())
+        names = {'_is_replit_development_preview', 'varnanatmak_nondi_demo'}
+        functions = [
+            node for node in tree.body
+            if isinstance(node, ast.FunctionDef) and node.name in names
+        ]
+        for function in functions:
+            function.decorator_list = []
+        exec(
+            compile(ast.Module(body=functions, type_ignores=[]), '<test-demo-route>', 'exec'),
+            globals_,
+        )
+
+        preview_host = (
+            os.environ.get('REPLIT_DEV_DOMAIN')
+            or 'workspace.pike.replit.dev'
+        ).removeprefix('https://').split('/', 1)[0].split(':', 1)[0]
+        with app.test_request_context(
+            '/school-reports/varnanatmak-nondi/demo',
+            base_url=f'https://{preview_host}',
+        ):
+            globals_['varnanatmak_nondi_demo']()
+
+        self.assertTrue(captured['demo_mode'])
+        self.assertEqual(
+            [student['roll_no'] for student in captured['students']],
+            ['D-01', 'D-02', 'D-03'],
+        )
+        self.assertTrue(all(
+            student['name'].startswith('डेमो विद्यार्थी')
+            for student in captured['students']
+        ))
+        self.assertEqual(len(captured['demo_sentences']['मराठी']), 10)
+
+        with app.test_request_context(
+            '/school-reports/varnanatmak-nondi/demo',
+            base_url='https://ssmportal.net',
+        ):
+            with self.assertRaises(NotFound):
+                globals_['varnanatmak_nondi_demo']()
 
 
 if __name__ == '__main__':

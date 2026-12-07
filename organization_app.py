@@ -19469,6 +19469,19 @@ def performance_analysis():
     }
     return render_template('performance_analysis.html', data=analysis_data)
 
+def _is_replit_development_preview():
+    """Keep synthetic descriptive-note data available only on the dev hostname."""
+    host = request.host.split(':', 1)[0].strip().lower()
+    configured_domain = str(os.environ.get('REPLIT_DEV_DOMAIN') or '').strip().lower()
+    if configured_domain:
+        configured_domain = configured_domain.removeprefix('https://').split('/', 1)[0]
+        configured_domain = configured_domain.split(':', 1)[0]
+    return host in {'localhost', '127.0.0.1'} or (
+        host.endswith('.replit.dev')
+        and (not configured_domain or host == configured_domain)
+    )
+
+
 @app.route('/school-reports/varnanatmak-nondi')
 def varnanatmak_nondi():
     """वर्णनात्मक नोंदी - Descriptive Notes for Students"""
@@ -19578,6 +19591,40 @@ def varnanatmak_nondi():
         standard=standard,
         division=division,
         subject_names=subject_names,
+        preview_demo_available=_is_replit_development_preview(),
+        demo_mode=False,
+        demo_sentences={},
+    )
+
+
+@app.route('/school-reports/varnanatmak-nondi/demo')
+def varnanatmak_nondi_demo():
+    """Show synthetic students on a development host without touching records."""
+    if not _is_replit_development_preview():
+        abort(404)
+
+    students = build_descriptive_note_students([
+        {'roll_no': 'D-01', 'name': 'डेमो विद्यार्थी १'},
+        {'roll_no': 'D-02', 'name': 'डेमो विद्यार्थी २'},
+        {'roll_no': 'D-03', 'name': 'डेमो विद्यार्थी ३'},
+    ])
+    demo_sentences = {
+        subject: [
+            f'{subject} विषयासाठी डेमो वाक्य {index}.'
+            for index in range(1, 11)
+        ]
+        for subject in DESCRIPTIVE_NOTE_SUBJECTS
+    }
+    return render_template(
+        'varnanatmak_nondi.html',
+        students=students,
+        teacher_class='5th A (डेमो)',
+        standard='5th',
+        division='A',
+        subject_names=list(DESCRIPTIVE_NOTE_SUBJECTS),
+        preview_demo_available=True,
+        demo_mode=True,
+        demo_sentences=demo_sentences,
     )
 
 

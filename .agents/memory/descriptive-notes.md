@@ -14,3 +14,9 @@ Existing production tables are not altered by `db.create_all()`. Extend this fea
 **Why:** The deployed PostgreSQL table predated the `student_key` model field, causing note reads to fail despite the updated Python model.
 
 **How to apply:** Before adding a model field used by an API query, migrate the existing table at startup and test the migration against a legacy-shaped table.
+
+The descriptive-notes demo route is only for a Replit development host. It uses generated demo identities/sentences and must never call the real save APIs; demo sentence settings stay in page memory.
+
+**Why:** The user needs to review the multi-subject interface before publishing, while preview may not have a student roster and actual student data must stay private.
+
+**How to apply:** Keep the development-host gate, visible fake-data warning, and non-persistent save behavior together if the demo preview changes.

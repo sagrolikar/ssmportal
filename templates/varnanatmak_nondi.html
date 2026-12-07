@@ -82,6 +82,19 @@
         </div>
         
         <div class="card-body p-2">
+            {% if preview_demo_available and not demo_mode %}
+            <div class="alert alert-info py-2 mb-2">
+                Preview मध्ये विद्यार्थी यादी नसल्यास, बनावट विद्यार्थ्यांसह बदल तपासण्यासाठी
+                <a href="/school-reports/varnanatmak-nondi/demo" class="alert-link">Demo Preview उघडा</a>.
+                Demo मधील नोंदी database मध्ये जतन होत नाहीत.
+            </div>
+            {% endif %}
+            {% if demo_mode %}
+            <div class="alert alert-warning py-2 mb-2">
+                हा फक्त Demo आहे: विद्यार्थी आणि वाक्ये बनावट आहेत. येथे केलेले save database मध्ये जतन होणार नाही.
+            </div>
+            <div id="demoSaveMessage" class="small text-success mb-2" role="status"></div>
+            {% endif %}
             <div class="table-responsive">
                 <table class="table table-bordered table-hover student-table mb-0">
                     <thead>
@@ -208,6 +221,8 @@ function loadStudents() {
 
 const descriptiveSettingsUrl = '/api/school-reports/varnanatmak-nondi/settings';
 const descriptiveRecordsUrl = '/api/school-reports/varnanatmak-nondi/records';
+const demoMode = {{ demo_mode|tojson }};
+const demoSentences = {{ demo_sentences|tojson }};
 const descriptiveSentences = {};
 let editingSentences = [];
 
@@ -311,6 +326,13 @@ function rowsForStudent(studentKey) {
 }
 
 async function fetchDescriptiveSettings() {
+    if (demoMode) {
+        Object.keys(descriptiveSentences).forEach(subject => delete descriptiveSentences[subject]);
+        Object.entries(demoSentences).forEach(([subject, sentences]) => {
+            descriptiveSentences[subject] = Array.isArray(sentences) ? sentences : [];
+        });
+        return;
+    }
     const response = await fetch(descriptiveSettingsUrl, {
         headers: { 'Accept': 'application/json' },
         credentials: 'same-origin'
@@ -397,6 +419,17 @@ document.getElementById('saveNoteSettings').addEventListener('click', async () =
         message.textContent = 'विषय निवडून किमान 1 आणि जास्तीत जास्त 50 वाक्ये जोडा.';
         return;
     }
+    if (demoMode) {
+        descriptiveSentences[subject] = [...editingSentences];
+        document.querySelectorAll('.note-entry-row').forEach(row => {
+            if (row.querySelector('.note-subject-select').value === subject) {
+                fillSentenceChoices(row, checkedSentences(row));
+            }
+        });
+        message.className = 'small text-success';
+        message.textContent = `${subject} विषयाची वाक्ये Demo मध्येच जतन झाली.`;
+        return;
+    }
     const button = document.getElementById('saveNoteSettings');
     button.disabled = true;
     try {
@@ -434,6 +467,7 @@ document.getElementById('studentTableBody').addEventListener('change', event => 
 async function loadSavedDescriptiveNotes() {
     try {
         await fetchDescriptiveSettings();
+        if (demoMode) return;
         const response = await fetch(descriptiveRecordsUrl, {
             headers: { 'Accept': 'application/json' },
             credentials: 'same-origin'
@@ -546,6 +580,11 @@ async function saveNondi() {
     }
     if (!notes.length) {
         alert('जतन करण्यासाठी विषय निवडून 5 किंवा 6 वाक्ये निवडा.');
+        return;
+    }
+    if (demoMode) {
+        document.getElementById('demoSaveMessage').textContent =
+            `Demo तपासणी: ${notes.length} विषय-नोंदी योग्य आहेत. कोणताही विद्यार्थी data database मध्ये जतन केलेला नाही.`;
         return;
     }
     const button = document.querySelector('button[onclick="saveNondi()"]');
