@@ -47,7 +47,7 @@ class DescriptiveNotesRosterRouteTests(unittest.TestCase):
         class Roster:
             student_json_data = json.dumps([
                 {'roll_no': '4', 'name': 'रोहन पाटील'},
-                {'roll_no': '9', 'name': 'सई देशमुख'},
+                {'roll_no': '9', 'name': 'सई देशमुख', 'gender': 'Female'},
             ], ensure_ascii=False)
 
         captured = {}
@@ -90,6 +90,7 @@ class DescriptiveNotesRosterRouteTests(unittest.TestCase):
         self.assertEqual([student['roll_no'] for student in captured['students']], ['4', '9'])
         self.assertEqual(captured['subject_names'], ['पर्यावरण अभ्यास'])
         self.assertEqual(captured['students'][0]['identity_name'], 'रोहन पाटील')
+        self.assertEqual(captured['students'][1]['gender'], 'Female')
 
     def test_demo_route_uses_fake_students_and_is_not_available_on_production_host(self):
         app = Flask('descriptive-notes-demo-test')
@@ -130,11 +131,16 @@ class DescriptiveNotesRosterRouteTests(unittest.TestCase):
             [student['roll_no'] for student in captured['students']],
             ['D-01', 'D-02', 'D-03'],
         )
-        self.assertTrue(all(
-            student['name'].startswith('डेमो विद्यार्थी')
-            for student in captured['students']
-        ))
+        self.assertEqual(captured['students'][1]['gender'], 'Female')
+        self.assertEqual(captured['students'][1]['name'], 'डेमो विद्यार्थिनी २')
         self.assertEqual(len(captured['demo_sentences']['मराठी']), 10)
+        self.assertEqual(
+            captured['demo_sentences']['मराठी'][:2],
+            [
+                'अक्षर ऐकून शब्दातील अक्षर ओळखतो.',
+                'चित्र पाहून शब्द सांगतो.',
+            ],
+        )
 
         with app.test_request_context(
             '/school-reports/varnanatmak-nondi/demo',

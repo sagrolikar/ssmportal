@@ -63,13 +63,16 @@ class DescriptiveNoteValidationTests(unittest.TestCase):
 
     def test_roster_rows_keep_real_roll_and_unique_name_identity(self):
         students = build_descriptive_note_students([
-            {'roll_no': '7', 'name': 'पहिला विद्यार्थी', '_report_name': 'विद्यार्थी पहिला'},
+            {'roll_no': '7', 'name': 'पहिला विद्यार्थी', '_report_name': 'विद्यार्थी पहिला',
+             'gender': 'Female'},
             {'roll_no': '7', 'name': 'दुसरा विद्यार्थी'},
             {'roll_no': '8', 'name': ''},
         ])
         self.assertEqual(len(students), 2)
         self.assertEqual(students[0]['roll_no'], '7')
         self.assertEqual(students[0]['name'], 'विद्यार्थी पहिला')
+        self.assertEqual(students[0]['gender'], 'Female')
+        self.assertEqual(students[1]['gender'], '')
         self.assertNotEqual(students[0]['student_key'], students[1]['student_key'])
 
     def test_legacy_notes_schema_migration_adds_identity_without_dropping_rows(self):

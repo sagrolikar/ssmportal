@@ -26,3 +26,9 @@ Excel sentence imports use the provided one-sentence-per-row template, append to
 **Why:** The user requested unbounded bulk sentence import and removal of old presets that otherwise reappear.
 
 **How to apply:** Keep upload validation and merging atomic; allow explicit empty-bank saves, but never delete student note records; preview/demo imports must only update in-memory demo state.
+
+Gender agreement is a per-student presentation/save transformation, not a mutation of the shared sentence bank. Use only the roster's explicit gender value; do not infer gender from names.
+
+**Why:** The same uploaded sentence bank is shared across classes, while Marathi verb endings need to agree with each student's recorded gender.
+
+**How to apply:** Preserve the original preset text and student identity. When adapting a selected sentence, display and save the student's gender-specific form, and leave unknown gender values unchanged.

@@ -112,7 +112,8 @@
                             <tr class="note-entry-row"
                                 data-roll-no="{{ student.roll_no }}"
                                 data-student-key="{{ student.student_key }}"
-                                data-student-name="{{ student.identity_name }}">
+                                data-student-name="{{ student.identity_name }}"
+                                data-student-gender="{{ student.gender }}">
                                 <td>{{ student.roll_no }}</td>
                                 <td class="student-name">{{ student.name }}</td>
                                 <td>
@@ -176,6 +177,7 @@
                     हा वाक्यसंच विभाग, शैक्षणिक वर्ष आणि विषयासाठी सामायिक आहे.
                     ५वी ते ८वीच्या सर्व वर्गांत एकदा upload केल्यावर तोच संच वापरता येईल.
                     विद्यार्थ्याच्या नोंदीसाठी यापैकी 5 किंवा 6 वाक्ये निवडा.
+                    विद्यार्थी यादीत लिंग मुलगी/Female असल्यास वाक्याच्या शेवटी `तो` ऐवजी `ते` दाखवले जाईल.
                 </p>
                 <div class="row g-3 align-items-end">
                     <div class="col-md-3">
@@ -280,10 +282,34 @@ function checkedSentences(row) {
         .map(input => input.value);
 }
 
+function isFemaleStudent(row) {
+    const gender = String(row.dataset.studentGender || '')
+        .normalize('NFKC')
+        .trim()
+        .toLocaleLowerCase();
+    return ['female', 'f', 'girl', 'girls', 'स्त्री', 'स्त्रीलिंग',
+        'स्त्रीलिंगी', 'मुलगी', 'मुली', 'महिला'].includes(gender)
+        || gender.startsWith('female ');
+}
+
+function sentenceForStudent(row, sentence) {
+    if (!isFemaleStudent(row)) return sentence;
+    return String(sentence).replace(/तो(?=$|[\s.,!?;:।॥])/gu, 'ते');
+}
+
+function canonicalSentenceForStudent(row, sentence) {
+    const subject = row.querySelector('.note-subject-select').value;
+    const options = descriptiveSentences[subject] || [];
+    return options.find(option => sentenceForStudent(row, option) === sentence) || sentence;
+}
+
 function fillSentenceChoices(row, selectedSentences = []) {
     const subject = row.querySelector('.note-subject-select').value;
     const list = row.querySelector('.note-sentence-list');
     const options = descriptiveSentences[subject] || [];
+    const canonicalSelected = selectedSentences.map(sentence =>
+        canonicalSentenceForStudent(row, sentence)
+    );
     list.replaceChildren();
 
     if (!subject) {
@@ -299,7 +325,7 @@ function fillSentenceChoices(row, selectedSentences = []) {
     }
 
     const allSentences = [...options];
-    selectedSentences.forEach(sentence => {
+    canonicalSelected.forEach(sentence => {
         if (!allSentences.includes(sentence)) allSentences.push(sentence);
     });
     allSentences.forEach(sentence => {
@@ -309,7 +335,7 @@ function fillSentenceChoices(row, selectedSentences = []) {
         checkbox.type = 'checkbox';
         checkbox.className = 'note-sentence-checkbox';
         checkbox.value = sentence;
-        checkbox.checked = selectedSentences.includes(sentence);
+        checkbox.checked = canonicalSelected.includes(sentence);
         checkbox.addEventListener('change', () => {
             row.dataset.legacySelection = 'false';
             const count = checkedSentences(row).length;
@@ -322,7 +348,7 @@ function fillSentenceChoices(row, selectedSentences = []) {
             if (counter) counter.textContent = `${checkedSentences(row).length} निवडली`;
         });
         const text = document.createElement('span');
-        text.textContent = sentence;
+        text.textContent = sentenceForStudent(row, sentence);
         label.append(checkbox, text);
         list.appendChild(label);
     });
@@ -679,7 +705,9 @@ async function saveNondi() {
                 roll_no: row.dataset.rollNo,
                 student_name: row.dataset.studentName,
                 subject,
-                sentences
+                sentences: sentences.map(sentence =>
+                    sentenceForStudent(row, sentence)
+                )
             });
         }
     });

@@ -301,6 +301,10 @@ def build_descriptive_note_students(roster):
             'roll_no': roll_no,
             'name': str(row.get('_report_name') or identity_name).strip(),
             'identity_name': identity_name,
+            'gender': str(
+                row.get('gender') or row.get('sex') or row.get('लिंग')
+                or row.get('Gender / लिंग') or ''
+            ).strip(),
             'student_key': descriptive_note_identity_key(roll_no, identity_name),
         })
     return students

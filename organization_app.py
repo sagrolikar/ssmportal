@@ -19606,8 +19606,8 @@ def varnanatmak_nondi_demo():
         abort(404)
 
     students = build_descriptive_note_students([
-        {'roll_no': 'D-01', 'name': 'डेमो विद्यार्थी १'},
-        {'roll_no': 'D-02', 'name': 'डेमो विद्यार्थी २'},
+        {'roll_no': 'D-01', 'name': 'डेमो विद्यार्थी १', 'gender': 'Male'},
+        {'roll_no': 'D-02', 'name': 'डेमो विद्यार्थिनी २', 'gender': 'Female'},
         {'roll_no': 'D-03', 'name': 'डेमो विद्यार्थी ३'},
     ])
     demo_sentences = {
@@ -19617,6 +19617,11 @@ def varnanatmak_nondi_demo():
         ]
         for subject in DESCRIPTIVE_NOTE_SUBJECTS
     }
+    demo_sentences['मराठी'] = [
+        'अक्षर ऐकून शब्दातील अक्षर ओळखतो.',
+        'चित्र पाहून शब्द सांगतो.',
+        *demo_sentences['मराठी'][2:],
+    ]
     return render_template(
         'varnanatmak_nondi.html',
         students=students,
