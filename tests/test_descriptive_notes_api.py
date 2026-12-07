@@ -65,6 +65,13 @@ class DescriptiveNoteApiTests(unittest.TestCase):
                 for key, value in values.items():
                     setattr(self, key, value)
 
+        class DescriptiveSubjectNoteSet:
+            query = MemoryQuery(None, [])
+
+            def __init__(self, **values):
+                for key, value in values.items():
+                    setattr(self, key, value)
+
         class DescriptiveStudentNote:
             query = MemoryQuery(None, [])
             roll_no = 'roll_no'
@@ -80,6 +87,9 @@ class DescriptiveNoteApiTests(unittest.TestCase):
                     setattr(self, key, value)
 
         DescriptiveNoteSet.query = MemoryQuery(DescriptiveNoteSet, [])
+        DescriptiveSubjectNoteSet.query = MemoryQuery(
+            DescriptiveSubjectNoteSet, []
+        )
         DescriptiveStudentNote.query = MemoryQuery(DescriptiveStudentNote, [])
         Subject = type('Subject', (), {})
         Subject.query = MemoryQuery(Subject, [
@@ -101,6 +111,7 @@ class DescriptiveNoteApiTests(unittest.TestCase):
             'app': None,
             'db': MemoryDB(),
             'DescriptiveNoteSet': DescriptiveNoteSet,
+            'DescriptiveSubjectNoteSet': DescriptiveSubjectNoteSet,
             'DescriptiveStudentNote': DescriptiveStudentNote,
             'Subject': Subject,
             'DESCRIPTIVE_NOTE_GROUPS': DESCRIPTIVE_NOTE_GROUPS,
@@ -146,7 +157,7 @@ class DescriptiveNoteApiTests(unittest.TestCase):
             view_func=globals_['descriptive_student_notes_api'],
             methods=['GET', 'POST'],
         )
-        self.note_sets = DescriptiveNoteSet
+        self.note_sets = DescriptiveSubjectNoteSet
         self.student_notes = DescriptiveStudentNote
         self.client = self.app.test_client()
 
@@ -158,7 +169,7 @@ class DescriptiveNoteApiTests(unittest.TestCase):
             signed_session['teacher_department'] = department
             signed_session['report_year'] = year
 
-    def test_settings_are_saved_per_department_and_year(self):
+    def test_subject_sentence_sets_are_saved_per_department_and_year(self):
         self.assertEqual(
             self.client.get('/api/school-reports/varnanatmak-nondi/settings').status_code,
             401,
@@ -166,30 +177,38 @@ class DescriptiveNoteApiTests(unittest.TestCase):
         self.login_as()
         response = self.client.post(
             '/api/school-reports/varnanatmak-nondi/settings',
-            json={'group': 'अ', 'sentences': ['एक', 'दोन', 'तीन']},
+            json={
+                'subject': 'पर्यावरण अभ्यास',
+                'sentences': [f'वाक्य {index}' for index in range(1, 52)],
+            },
         )
         self.assertEqual(response.status_code, 400)
 
-        sentences = ['एक', 'दोन', 'तीन', 'चार']
+        sentences = [f'वाक्य {index}' for index in range(1, 51)]
         response = self.client.post(
             '/api/school-reports/varnanatmak-nondi/settings',
-            json={'group': 'अ', 'sentences': sentences},
+            json={'subject': 'पर्यावरण अभ्यास', 'sentences': sentences},
         )
         self.assertEqual(response.status_code, 200)
         self.assertEqual(self.note_sets.query.rows[0].academic_year, '2026-27')
         self.assertEqual(self.note_sets.query.rows[0].department, 'SCSHS')
 
+        saved = self.client.get(
+            '/api/school-reports/varnanatmak-nondi/settings'
+        ).get_json()['subjects']
+        self.assertEqual(saved['पर्यावरण अभ्यास'], sentences)
+
         self.login_as(department='SCSSV')
         other_department = self.client.get(
             '/api/school-reports/varnanatmak-nondi/settings'
-        ).get_json()
-        self.assertEqual(other_department['groups']['अ'], [])
+        ).get_json()['subjects']
+        self.assertEqual(other_department.get('पर्यावरण अभ्यास', []), [])
 
         self.login_as(department='SCSHS', year='2025-26')
         other_year = self.client.get(
             '/api/school-reports/varnanatmak-nondi/settings'
-        ).get_json()
-        self.assertEqual(other_year['groups']['अ'], [])
+        ).get_json()['subjects']
+        self.assertEqual(other_year['पर्यावरण अभ्यास'], [])
 
     def test_student_notes_reload_and_blank_save_never_erases_existing_rows(self):
         self.login_as()
@@ -197,27 +216,45 @@ class DescriptiveNoteApiTests(unittest.TestCase):
             'roll_no': '7',
             'student_name': 'पहिला विद्यार्थी',
             'subject': 'मराठी',
-            'group': 'अ',
-            'sentence': 'वाचन चांगले आहे.',
+            'sentences': [f'पहिले {index}' for index in range(1, 6)],
+        }, {
+            'roll_no': '7',
+            'student_name': 'पहिला विद्यार्थी',
+            'subject': 'हिंदी / संस्कृत',
+            'sentences': [f'हिंदी {index}' for index in range(1, 7)],
         }, {
             'roll_no': '7',
             'student_name': 'दुसरा विद्यार्थी',
             'subject': 'मराठी',
-            'group': 'ब',
-            'sentence': 'लेखन सुधारत आहे.',
+            'sentences': [f'दुसरे {index}' for index in range(1, 7)],
         }]
         response = self.client.post(
             '/api/school-reports/varnanatmak-nondi/records',
             json={'notes': notes},
         )
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.get_json()['saved_count'], 2)
+        self.assertEqual(response.get_json()['saved_count'], 3)
 
         saved = self.client.get(
             '/api/school-reports/varnanatmak-nondi/records'
         ).get_json()['notes']
-        self.assertEqual(len(saved), 2)
-        self.assertNotEqual(saved[0]['student_key'], saved[1]['student_key'])
+        self.assertEqual(len(saved), 3)
+        first_student_notes = [
+            note for note in saved
+            if note['student_key'] == descriptive_note_identity_key(
+                '7', 'पहिला विद्यार्थी'
+            )
+        ]
+        self.assertEqual(len(first_student_notes), 2)
+        self.assertEqual(
+            {note['subject']: len(note['sentences']) for note in first_student_notes},
+            {'मराठी': 5, 'हिंदी / संस्कृत': 6},
+        )
+        self.assertEqual(
+            first_student_notes[0]['student_key'],
+            first_student_notes[1]['student_key'],
+        )
+        self.assertEqual(len({note['student_key'] for note in saved}), 2)
 
         blank_save = self.client.post(
             '/api/school-reports/varnanatmak-nondi/records',
@@ -227,7 +264,7 @@ class DescriptiveNoteApiTests(unittest.TestCase):
         saved_again = self.client.get(
             '/api/school-reports/varnanatmak-nondi/records'
         ).get_json()['notes']
-        self.assertEqual(len(saved_again), 2)
+        self.assertEqual(len(saved_again), 3)
 
         self.login_as(class_name='6th A')
         self.assertEqual(
@@ -242,8 +279,7 @@ class DescriptiveNoteApiTests(unittest.TestCase):
             'roll_no': '1',
             'student_name': 'विद्यार्थी',
             'subject': 'पर्यावरण अभ्यास',
-            'group': 'अ',
-            'sentence': 'छान निरीक्षण करतो.',
+            'sentences': [f'नोंद {index}' for index in range(1, 6)],
         }
         response = self.client.post(
             '/api/school-reports/varnanatmak-nondi/records',

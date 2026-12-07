@@ -41,15 +41,16 @@ class DescriptiveNoteValidationTests(unittest.TestCase):
         ensure_descriptive_student_note_schema(engine)
         with engine.connect() as connection:
             row = connection.execute(text(
-                'SELECT roll_no, sentence, student_key '
+                'SELECT roll_no, sentence, student_key, sentences_json '
                 'FROM descriptive_student_notes WHERE id = 1'
             )).one()
         self.assertEqual(row.roll_no, '7')
         self.assertEqual(row.sentence, 'जुनी नोंद')
         self.assertEqual(row.student_key, 'legacy:1')
+        self.assertIsNone(row.sentences_json)
         engine.dispose()
 
-    def test_sentence_sets_accept_four_or_five_unique_sentences(self):
+    def test_sentence_sets_accept_up_to_fifty_unique_sentences(self):
         self.assertEqual(DESCRIPTIVE_NOTE_GROUPS, ('अ', 'ब', 'क', 'ड'))
         self.assertEqual(
             normalize_descriptive_note_sentences([
@@ -59,9 +60,9 @@ class DescriptiveNoteValidationTests(unittest.TestCase):
         )
         self.assertEqual(
             len(normalize_descriptive_note_sentences([
-                'एक', 'दोन', 'तीन', 'चार', 'पाच',
+                f'वाक्य {index}' for index in range(1, 51)
             ])),
-            5,
+            50,
         )
 
     def test_sentence_sets_reject_oversized_or_invalid_values(self):
@@ -70,29 +71,34 @@ class DescriptiveNoteValidationTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             normalize_descriptive_note_sentences(['पहिले', 2])
         with self.assertRaises(ValueError):
-            normalize_descriptive_note_sentences(['एक', 'दोन', 'तीन', 'चार', 'पाच', 'सहा'])
+            normalize_descriptive_note_sentences([
+                f'वाक्य {index}' for index in range(1, 52)
+            ])
 
-    def test_student_note_rows_are_scoped_and_unique_by_roll_and_subject(self):
+    def test_student_note_rows_require_five_or_six_sentences(self):
         normalized = normalize_descriptive_note_items([{
             'roll_no': '007',
             'student_name': 'विद्यार्थी एक',
             'subject': 'मराठी',
-            'group': 'अ',
-            'sentence': 'सुंदर वाचन करतो.',
+            'sentences': [f'सुंदर वाचन {index}' for index in range(1, 6)],
         }])
         self.assertEqual(normalized[0]['roll_no'], '007')
         self.assertEqual(normalized[0]['subject'], 'मराठी')
         self.assertEqual(normalized[0]['group_code'], 'अ')
-        self.assertEqual(normalized[0]['sentence'], 'सुंदर वाचन करतो.')
+        self.assertEqual(len(normalized[0]['sentences']), 5)
         self.assertEqual(len(normalized[0]['student_key']), 64)
         with self.assertRaises(ValueError):
             normalize_descriptive_note_items([
-                {'roll_no': '7', 'student_name': 'एक', 'subject': 'मराठी', 'group': 'अ', 'sentence': 'पहिले'},
-                {'roll_no': '7', 'student_name': 'एक', 'subject': 'मराठी', 'group': 'ब', 'sentence': 'दुसरे'},
+                {'roll_no': '7', 'student_name': 'एक', 'subject': 'मराठी',
+                 'sentences': ['पहिले'] * 5},
+                {'roll_no': '7', 'student_name': 'एक', 'subject': 'मराठी',
+                 'sentences': ['दुसरे'] * 5},
             ])
         duplicates = normalize_descriptive_note_items([
-            {'roll_no': '7', 'student_name': 'एक', 'subject': 'मराठी', 'group': 'अ', 'sentence': 'पहिले'},
-            {'roll_no': '7', 'student_name': 'दोन', 'subject': 'मराठी', 'group': 'ब', 'sentence': 'दुसरे'},
+            {'roll_no': '7', 'student_name': 'एक', 'subject': 'मराठी',
+             'sentences': [f'पहिले {index}' for index in range(1, 6)]},
+            {'roll_no': '7', 'student_name': 'दोन', 'subject': 'मराठी',
+             'sentences': [f'दुसरे {index}' for index in range(1, 6)]},
         ])
         self.assertEqual(len(duplicates), 2)
         with self.assertRaises(ValueError):
@@ -100,8 +106,14 @@ class DescriptiveNoteValidationTests(unittest.TestCase):
                 'roll_no': '7',
                 'student_name': 'विद्यार्थी',
                 'subject': 'unknown',
-                'group': 'अ',
-                'sentence': 'नोंद',
+                'sentences': [f'नोंद {index}' for index in range(1, 6)],
+            }])
+        with self.assertRaises(ValueError):
+            normalize_descriptive_note_items([{
+                'roll_no': '7',
+                'student_name': 'विद्यार्थी',
+                'subject': 'मराठी',
+                'sentences': [f'नोंद {index}' for index in range(1, 5)],
             }])
 
 

@@ -31,11 +31,21 @@
 .note-entry-row td { min-width: 115px; }
 .note-entry-row .student-name { min-width: 180px; }
 .note-subject-select { min-width: 160px; font-size: 11px; }
-.note-cell { min-width: 105px; }
-.note-sentence-select { margin-top: 4px; font-size: 9px; min-width: 100px; }
+.note-sentence-list {
+    min-width: 260px;
+    max-height: 145px;
+    overflow-y: auto;
+    text-align: left;
+    padding: 5px 8px;
+    border: 1px solid #dee2e6;
+    border-radius: 4px;
+}
+.note-sentence-choice { display: block; margin: 2px 0; font-size: 10px; }
+.note-sentence-choice input { margin-right: 5px; }
 .note-settings-list { padding-left: 25px; }
 .note-settings-list li { margin-bottom: 7px; }
 .note-settings-list button { margin-left: 8px; }
+#noteSentenceList { max-height: 300px; overflow-y: auto; }
 </style>
 
 <div class="container-fluid py-3">
@@ -79,8 +89,7 @@
                             <th style="width: 6%;">अ.क्र.</th>
                             <th style="width: 24%;">विद्यार्थी नाव</th>
                             <th class="subject-col">विषय</th>
-                            <th class="subject-col">गट</th>
-                            <th class="subject-col">वर्णनात्मक वाक्य</th>
+                            <th class="subject-col">वर्णनात्मक वाक्ये (5 ते 6 निवडा)</th>
                             <th class="subject-col">विषय जोडा</th>
                         </tr>
                     </thead>
@@ -102,18 +111,9 @@
                                     </select>
                                 </td>
                                 <td>
-                                    <select class="form-select note-dropdown note-grade-select" aria-label="{{ student.name }} गट">
-                                        <option value="">गट निवडा</option>
-                                        <option value="अ">अ</option>
-                                        <option value="ब">ब</option>
-                                        <option value="क">क</option>
-                                        <option value="ड">ड</option>
-                                    </select>
-                                </td>
-                                <td>
-                                    <select class="form-select note-sentence-select" aria-label="{{ student.name }} वर्णनात्मक वाक्य" disabled>
-                                        <option value="">गट निवडून वाक्य निवडा</option>
-                                    </select>
+                                    <div class="note-sentence-list" aria-label="{{ student.name }} वर्णनात्मक वाक्ये">
+                                        <span class="text-muted">आधी विषय निवडा.</span>
+                                    </div>
                                 </td>
                                 <td>
                                     <button class="btn btn-outline-primary btn-sm" type="button"
@@ -125,7 +125,7 @@
                             {% endfor %}
                         {% else %}
                             <tr>
-                                <td colspan="6" class="text-center text-muted py-4">
+                                <td colspan="5" class="text-center text-muted py-4">
                                     <i class="fas fa-users fa-2x mb-2"></i><br>
                                     या वर्गाची विद्यार्थी यादी सापडली नाही. कृपया योग्य शिक्षक Login आणि वर्ग तपासा.
                                 </td>
@@ -154,29 +154,28 @@
         <div class="modal-content">
             <div class="modal-header text-white" style="background:#8e24aa">
                 <h5 class="modal-title" id="noteSettingsTitle">
-                    <i class="fas fa-list-check"></i> गटानुसार वर्णनात्मक वाक्ये सेट करा
+                    <i class="fas fa-list-check"></i> विषयानुसार वर्णनात्मक वाक्ये सेट करा
                 </h5>
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="बंद करा"></button>
             </div>
             <div class="modal-body">
                 <p class="small text-muted mb-3">
-                    निवडलेल्या शैक्षणिक वर्षात या विभागातील सर्व वर्गांसाठी गटाची वाक्ये वापरली जातील.
-                    प्रत्येक गटासाठी 4 किंवा 5 वाक्ये जतन करा.
+                    निवडलेल्या शैक्षणिक वर्षात या विभागातील विषयासाठी जास्तीत जास्त 50 वाक्ये जतन करा.
+                    विद्यार्थ्याच्या नोंदीसाठी यापैकी 5 किंवा 6 वाक्ये निवडा.
                 </p>
                 <div class="row g-3 align-items-end">
                     <div class="col-md-3">
-                        <label class="form-label" for="noteSettingsGroup">गट</label>
-                        <select class="form-select" id="noteSettingsGroup">
-                            <option value="अ">अ गट</option>
-                            <option value="ब">ब गट</option>
-                            <option value="क">क गट</option>
-                            <option value="ड">ड गट</option>
+                        <label class="form-label" for="noteSettingsSubject">विषय</label>
+                        <select class="form-select" id="noteSettingsSubject">
+                            {% for subject in subject_names %}
+                            <option value="{{ subject }}">{{ subject }}</option>
+                            {% endfor %}
                         </select>
                     </div>
                     <div class="col-md-7">
                         <label class="form-label" for="noteSentenceInput">नवीन वाक्य</label>
                         <input class="form-control" id="noteSentenceInput" maxlength="300"
-                               placeholder="या गटासाठी वर्णनात्मक वाक्य लिहा">
+                               placeholder="या विषयासाठी वर्णनात्मक वाक्य लिहा">
                     </div>
                     <div class="col-md-2">
                         <button class="btn btn-outline-success w-100" id="addNoteSentence" type="button">
@@ -185,7 +184,7 @@
                     </div>
                 </div>
                 <div class="mt-3">
-                    <strong id="noteSentenceCount">0 / 5 वाक्ये</strong>
+                    <strong id="noteSentenceCount">0 / 50 वाक्ये</strong>
                     <ol class="note-settings-list mt-2" id="noteSentenceList"></ol>
                     <div id="noteSettingsMessage" class="small" role="status"></div>
                 </div>
@@ -193,7 +192,7 @@
             <div class="modal-footer">
                 <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">बंद करा</button>
                 <button type="button" class="btn btn-success" id="saveNoteSettings">
-                    <i class="fas fa-save"></i> या गटाची वाक्ये जतन करा
+                    <i class="fas fa-save"></i> या विषयाची वाक्ये जतन करा
                 </button>
             </div>
         </div>
@@ -209,9 +208,7 @@ function loadStudents() {
 
 const descriptiveSettingsUrl = '/api/school-reports/varnanatmak-nondi/settings';
 const descriptiveRecordsUrl = '/api/school-reports/varnanatmak-nondi/records';
-const descriptiveGroups = ['अ', 'ब', 'क', 'ड'];
-const descriptiveSubjects = {{ subject_names|tojson }};
-const descriptiveSentences = { 'अ': [], 'ब': [], 'क': [], 'ड': [] };
+const descriptiveSentences = {};
 let editingSentences = [];
 
 function renderSentenceSettings() {
@@ -233,38 +230,65 @@ function renderSentenceSettings() {
         item.append(text, remove);
         list.appendChild(item);
     });
-    count.textContent = `${editingSentences.length} / 5 वाक्ये`;
-    document.getElementById('addNoteSentence').disabled = editingSentences.length >= 5;
+    count.textContent = `${editingSentences.length} / 50 वाक्ये`;
+    document.getElementById('addNoteSentence').disabled = editingSentences.length >= 50;
 }
 
-function fillSentenceSelect(cell, selectedSentence = '') {
-    const gradeSelect = cell.querySelector('.note-grade-select');
-    const sentenceSelect = cell.querySelector('.note-sentence-select');
-    const group = gradeSelect.value;
-    const options = descriptiveSentences[group] || [];
-    sentenceSelect.replaceChildren();
+function checkedSentences(row) {
+    return Array.from(row.querySelectorAll('.note-sentence-checkbox:checked'))
+        .map(input => input.value);
+}
 
-    const placeholder = document.createElement('option');
-    placeholder.value = '';
-    placeholder.textContent = group
-        ? (options.length ? 'वाक्य निवडा' : 'या गटासाठी वाक्ये सेट नाहीत')
-        : 'गट निवडून वाक्य निवडा';
-    sentenceSelect.appendChild(placeholder);
+function fillSentenceChoices(row, selectedSentences = []) {
+    const subject = row.querySelector('.note-subject-select').value;
+    const list = row.querySelector('.note-sentence-list');
+    const options = descriptiveSentences[subject] || [];
+    list.replaceChildren();
 
-    options.forEach(sentence => {
-        const option = document.createElement('option');
-        option.value = sentence;
-        option.textContent = sentence;
-        sentenceSelect.appendChild(option);
-    });
-    if (selectedSentence && !options.includes(selectedSentence)) {
-        const savedOption = document.createElement('option');
-        savedOption.value = selectedSentence;
-        savedOption.textContent = `${selectedSentence} (जतन केलेली नोंद)`;
-        sentenceSelect.appendChild(savedOption);
+    if (!subject) {
+        list.textContent = 'आधी विषय निवडा.';
+        list.classList.add('text-muted');
+        return;
     }
-    sentenceSelect.disabled = !group || (!options.length && !selectedSentence);
-    sentenceSelect.value = selectedSentence || '';
+    list.classList.remove('text-muted');
+    if (!options.length && !selectedSentences.length) {
+        list.textContent = 'या विषयासाठी वाक्ये सेट नाहीत.';
+        list.classList.add('text-muted');
+        return;
+    }
+
+    const allSentences = [...options];
+    selectedSentences.forEach(sentence => {
+        if (!allSentences.includes(sentence)) allSentences.push(sentence);
+    });
+    allSentences.forEach(sentence => {
+        const label = document.createElement('label');
+        label.className = 'note-sentence-choice';
+        const checkbox = document.createElement('input');
+        checkbox.type = 'checkbox';
+        checkbox.className = 'note-sentence-checkbox';
+        checkbox.value = sentence;
+        checkbox.checked = selectedSentences.includes(sentence);
+        checkbox.addEventListener('change', () => {
+            row.dataset.legacySelection = 'false';
+            const count = checkedSentences(row).length;
+            if (count > 6) {
+                checkbox.checked = false;
+                alert('एका विषयासाठी जास्तीत जास्त 6 वाक्ये निवडा.');
+                return;
+            }
+            const counter = row.querySelector('.note-selection-count');
+            if (counter) counter.textContent = `${checkedSentences(row).length} निवडली`;
+        });
+        const text = document.createElement('span');
+        text.textContent = sentence;
+        label.append(checkbox, text);
+        list.appendChild(label);
+    });
+    const counter = document.createElement('small');
+    counter.className = 'note-selection-count text-muted d-block mt-1';
+    counter.textContent = `${checkedSentences(row).length} निवडली`;
+    list.appendChild(counter);
 }
 
 function addSubjectRow(button) {
@@ -272,8 +296,7 @@ function addSubjectRow(button) {
     if (!sourceRow) return;
     const newRow = sourceRow.cloneNode(true);
     newRow.querySelector('.note-subject-select').value = '';
-    newRow.querySelector('.note-grade-select').value = '';
-    fillSentenceSelect(newRow);
+    fillSentenceChoices(newRow);
     let lastRow = sourceRow;
     while (lastRow.nextElementSibling &&
            lastRow.nextElementSibling.dataset.studentKey === sourceRow.dataset.studentKey) {
@@ -296,8 +319,9 @@ async function fetchDescriptiveSettings() {
     if (!response.ok || !data.success) {
         throw new Error(data.message || 'नोंदींची वाक्ये लोड करता आली नाहीत.');
     }
-    descriptiveGroups.forEach(group => {
-        descriptiveSentences[group] = Array.isArray(data.groups[group]) ? data.groups[group] : [];
+    Object.keys(descriptiveSentences).forEach(subject => delete descriptiveSentences[subject]);
+    Object.entries(data.subjects || {}).forEach(([subject, sentences]) => {
+        descriptiveSentences[subject] = Array.isArray(sentences) ? sentences : [];
     });
 }
 
@@ -310,8 +334,8 @@ async function openNoteSettings() {
     modal.show();
     try {
         await fetchDescriptiveSettings();
-        const group = document.getElementById('noteSettingsGroup').value;
-        editingSentences = [...descriptiveSentences[group]];
+        const subject = document.getElementById('noteSettingsSubject').value;
+        editingSentences = [...(descriptiveSentences[subject] || [])];
         renderSentenceSettings();
         message.textContent = '';
     } catch (error) {
@@ -320,7 +344,7 @@ async function openNoteSettings() {
     }
 }
 
-document.getElementById('noteSettingsGroup').addEventListener('change', event => {
+document.getElementById('noteSettingsSubject').addEventListener('change', event => {
     editingSentences = [...(descriptiveSentences[event.target.value] || [])];
     document.getElementById('noteSettingsMessage').textContent = '';
     renderSentenceSettings();
@@ -341,9 +365,9 @@ document.getElementById('addNoteSentence').addEventListener('click', () => {
         message.textContent = 'एका वाक्याची कमाल मर्यादा 300 अक्षरे आहे.';
         return;
     }
-    if (editingSentences.length >= 5) {
+    if (editingSentences.length >= 50) {
         message.className = 'small text-danger';
-        message.textContent = 'एका गटासाठी जास्तीत जास्त 5 वाक्ये जोडा.';
+        message.textContent = 'एका विषयासाठी जास्तीत जास्त 50 वाक्ये जोडा.';
         return;
     }
     if (editingSentences.includes(sentence)) {
@@ -366,11 +390,11 @@ document.getElementById('noteSentenceInput').addEventListener('keydown', event =
 });
 
 document.getElementById('saveNoteSettings').addEventListener('click', async () => {
-    const group = document.getElementById('noteSettingsGroup').value;
+    const subject = document.getElementById('noteSettingsSubject').value;
     const message = document.getElementById('noteSettingsMessage');
-    if (editingSentences.length < 4 || editingSentences.length > 5) {
+    if (!subject || editingSentences.length < 1 || editingSentences.length > 50) {
         message.className = 'small text-danger';
-        message.textContent = 'जतन करण्यासाठी या गटात 4 किंवा 5 वाक्ये जोडा.';
+        message.textContent = 'विषय निवडून किमान 1 आणि जास्तीत जास्त 50 वाक्ये जोडा.';
         return;
     }
     const button = document.getElementById('saveNoteSettings');
@@ -380,17 +404,18 @@ document.getElementById('saveNoteSettings').addEventListener('click', async () =
             method: 'POST',
             credentials: 'same-origin',
             headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-            body: JSON.stringify({ group, sentences: editingSentences })
+            body: JSON.stringify({ subject, sentences: editingSentences })
         });
         const data = await response.json();
         if (!response.ok || !data.success) throw new Error(data.message || 'वाक्ये जतन झाली नाहीत.');
-        descriptiveSentences[group] = [...data.sentences];
-        document.querySelectorAll('.note-entry-row').forEach(cell => {
-            const select = cell.querySelector('.note-sentence-select');
-            fillSentenceSelect(cell, select.value);
+        descriptiveSentences[subject] = [...data.sentences];
+        document.querySelectorAll('.note-entry-row').forEach(row => {
+            if (row.querySelector('.note-subject-select').value === subject) {
+                fillSentenceChoices(row, checkedSentences(row));
+            }
         });
         message.className = 'small text-success';
-        message.textContent = `${group} गटाची वाक्ये जतन झाली.`;
+        message.textContent = `${subject} विषयाची वाक्ये जतन झाली.`;
     } catch (error) {
         message.className = 'small text-danger';
         message.textContent = error.message;
@@ -400,9 +425,10 @@ document.getElementById('saveNoteSettings').addEventListener('click', async () =
 });
 
 document.getElementById('studentTableBody').addEventListener('change', event => {
-    if (!event.target.matches('.note-grade-select')) return;
+    if (!event.target.matches('.note-subject-select')) return;
     const row = event.target.closest('.note-entry-row');
-    fillSentenceSelect(row);
+    row.dataset.legacySelection = 'false';
+    fillSentenceChoices(row);
 });
 
 async function loadSavedDescriptiveNotes() {
@@ -466,9 +492,14 @@ async function loadSavedDescriptiveNotes() {
                     subjectSelect.appendChild(option);
                 }
                 subjectSelect.value = note.subject;
-                const groupSelect = row.querySelector('.note-grade-select');
-                groupSelect.value = note.group;
-                fillSentenceSelect(row, note.sentence);
+                const savedSentences = Array.isArray(note.sentences) && note.sentences.length
+                    ? note.sentences
+                    : (note.sentence ? [note.sentence] : []);
+                row.dataset.legacySelection =
+                    savedSentences.length > 0 && savedSentences.length < 5
+                        ? 'true'
+                        : 'false';
+                fillSentenceChoices(row, savedSentences);
             }
         }
     } catch (error) {
@@ -483,10 +514,10 @@ async function saveNondi() {
     const seenSubjects = new Set();
     document.querySelectorAll('.note-entry-row').forEach(row => {
         const subject = row.querySelector('.note-subject-select').value;
-        const group = row.querySelector('.note-grade-select').value;
-        const sentence = row.querySelector('.note-sentence-select').value;
-        if (!subject && !group && !sentence) return;
-        if (!subject || !group || !sentence) {
+        const sentences = checkedSentences(row);
+        if (!subject && !sentences.length) return;
+        if (row.dataset.legacySelection === 'true' && sentences.length < 5) return;
+        if (!subject || sentences.length < 5 || sentences.length > 6) {
             incompleteRow = true;
             return;
         }
@@ -501,13 +532,12 @@ async function saveNondi() {
                 roll_no: row.dataset.rollNo,
                 student_name: row.dataset.studentName,
                 subject,
-                group,
-                sentence
+                sentences
             });
         }
     });
     if (incompleteRow) {
-        alert('नोंद करायची असल्यास विषय, गट आणि वाक्य तिन्ही निवडा.');
+        alert('प्रत्येक निवडलेल्या विषयासाठी 5 किंवा 6 वाक्ये निवडा.');
         return;
     }
     if (duplicateSubject) {
@@ -515,7 +545,7 @@ async function saveNondi() {
         return;
     }
     if (!notes.length) {
-        alert('जतन करण्यासाठी गट आणि वाक्य निवडा.');
+        alert('जतन करण्यासाठी विषय निवडून 5 किंवा 6 वाक्ये निवडा.');
         return;
     }
     const button = document.querySelector('button[onclick="saveNondi()"]');

@@ -1090,6 +1090,26 @@ class DescriptiveNoteSet(db.Model):
     )
 
 
+class DescriptiveSubjectNoteSet(db.Model):
+    """Reusable descriptive sentences per department, year and subject."""
+    __tablename__ = 'descriptive_subject_note_sets'
+
+    id = db.Column(db.Integer, primary_key=True)
+    department = db.Column(db.String(20), nullable=False, index=True)
+    academic_year = db.Column(db.String(20), nullable=False, index=True)
+    subject = db.Column(db.String(100), nullable=False)
+    sentences_json = db.Column(db.Text, nullable=False, default='[]')
+    updated_by = db.Column(db.String(80), nullable=True)
+    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+    __table_args__ = (
+        db.UniqueConstraint(
+            'department', 'academic_year', 'subject',
+            name='uq_descriptive_subject_note_set_scope',
+        ),
+    )
+
+
 class DescriptiveStudentNote(db.Model):
     """A student's chosen descriptive sentence for one subject."""
     __tablename__ = 'descriptive_student_notes'
@@ -1103,6 +1123,7 @@ class DescriptiveStudentNote(db.Model):
     subject = db.Column(db.String(100), nullable=False)
     group_code = db.Column(db.String(8), nullable=False)
     sentence = db.Column(db.String(500), nullable=False)
+    sentences_json = db.Column(db.Text, nullable=True)
     updated_by = db.Column(db.String(80), nullable=True)
     updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 
@@ -19605,58 +19626,63 @@ def descriptive_note_settings_api():
         return jsonify({'success': False, 'message': 'शिक्षक लॉगिन आवश्यक आहे.'}), 401
 
     if request.method == 'GET':
-        groups = {group: [] for group in DESCRIPTIVE_NOTE_GROUPS}
-        rows = DescriptiveNoteSet.query.filter_by(
+        allowed_subjects = _descriptive_note_allowed_subjects(scope)
+        ordered_subjects = [
+            subject for subject in DESCRIPTIVE_NOTE_SUBJECTS
+            if subject in allowed_subjects
+        ] + sorted(allowed_subjects - set(DESCRIPTIVE_NOTE_SUBJECTS))
+        subjects = {subject: [] for subject in ordered_subjects}
+        rows = DescriptiveSubjectNoteSet.query.filter_by(
             department=scope['department'],
             academic_year=scope['academic_year'],
         ).all()
         for row in rows:
-            if row.group_code not in groups:
+            if row.subject not in subjects:
                 continue
             try:
-                groups[row.group_code] = normalize_descriptive_note_sentences(
+                subjects[row.subject] = normalize_descriptive_note_sentences(
                     json.loads(row.sentences_json or '[]')
                 )
             except (TypeError, ValueError):
-                groups[row.group_code] = []
+                subjects[row.subject] = []
         return jsonify({
             'success': True,
             'academic_year': scope['academic_year'],
-            'groups': groups,
+            'subjects': subjects,
         })
 
     data = request.get_json(silent=True) or {}
-    group_code = str(data.get('group') or '').strip()
-    if group_code not in DESCRIPTIVE_NOTE_GROUPS:
-        return jsonify({'success': False, 'message': 'अ, ब, क किंवा ड गट निवडा.'}), 400
+    subject = str(data.get('subject') or '').strip()
+    if subject not in _descriptive_note_allowed_subjects(scope):
+        return jsonify({'success': False, 'message': 'योग्य विषय निवडा.'}), 400
     try:
         sentences = normalize_descriptive_note_sentences(data.get('sentences'))
     except ValueError as exc:
         return jsonify({'success': False, 'message': str(exc)}), 400
-    if not 4 <= len(sentences) <= 5:
+    if not 1 <= len(sentences) <= 50:
         return jsonify({
             'success': False,
-            'message': 'प्रत्येक गटासाठी 4 किंवा 5 वाक्ये जोडा.',
+            'message': 'विषयासाठी किमान 1 आणि जास्तीत जास्त 50 वाक्ये जोडा.',
         }), 400
 
     try:
-        row = DescriptiveNoteSet.query.filter_by(
+        row = DescriptiveSubjectNoteSet.query.filter_by(
             department=scope['department'],
             academic_year=scope['academic_year'],
-            group_code=group_code,
+            subject=subject,
         ).first()
         if row is None:
-            row = DescriptiveNoteSet(
+            row = DescriptiveSubjectNoteSet(
                 department=scope['department'],
                 academic_year=scope['academic_year'],
-                group_code=group_code,
+                subject=subject,
             )
             db.session.add(row)
         row.sentences_json = json.dumps(sentences, ensure_ascii=False)
         row.updated_by = scope['teacher_username']
         row.updated_at = datetime.utcnow()
         db.session.commit()
-        return jsonify({'success': True, 'group': group_code, 'sentences': sentences})
+        return jsonify({'success': True, 'subject': subject, 'sentences': sentences})
     except Exception as exc:
         db.session.rollback()
         app.logger.error('Descriptive sentence settings save failed: %s', type(exc).__name__)
@@ -19678,16 +19704,28 @@ def descriptive_student_notes_api():
         rows = DescriptiveStudentNote.query.filter_by(**filters).order_by(
             DescriptiveStudentNote.roll_no, DescriptiveStudentNote.subject
         ).all()
-        return jsonify({
-            'success': True,
-            'notes': [{
+        notes = []
+        for row in rows:
+            try:
+                saved_sentences = normalize_descriptive_note_sentences(
+                    json.loads(row.sentences_json or '[]')
+                ) if row.sentences_json else []
+            except (TypeError, ValueError):
+                saved_sentences = []
+            if not saved_sentences and row.sentence:
+                saved_sentences = [row.sentence]
+            notes.append({
                 'roll_no': row.roll_no,
                 'student_key': row.student_key,
                 'legacy': str(row.student_key or '').startswith('legacy:'),
                 'subject': row.subject,
                 'group': row.group_code,
+                'sentences': saved_sentences,
                 'sentence': row.sentence,
-            } for row in rows],
+            })
+        return jsonify({
+            'success': True,
+            'notes': notes,
         })
 
     data = request.get_json(silent=True) or {}
@@ -19715,7 +19753,8 @@ def descriptive_student_notes_api():
                 )
                 db.session.add(row)
             row.group_code = item['group_code']
-            row.sentence = item['sentence']
+            row.sentences_json = json.dumps(item['sentences'], ensure_ascii=False)
+            row.sentence = item['sentences'][0]
             row.updated_by = scope['teacher_username']
             row.updated_at = datetime.utcnow()
         if normalized:

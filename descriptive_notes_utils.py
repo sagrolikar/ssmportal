@@ -18,7 +18,7 @@ DESCRIPTIVE_NOTE_SUBJECTS = (
 
 
 def normalize_descriptive_note_sentences(values):
-    """Validate a list of up to five reusable sentences without truncation."""
+    """Validate up to fifty reusable sentences without truncation."""
     if not isinstance(values, list):
         raise ValueError('वाक्यांची यादी योग्य नाही.')
     sentences = []
@@ -32,13 +32,13 @@ def normalize_descriptive_note_sentences(values):
             raise ValueError('एका वाक्याची कमाल मर्यादा 300 अक्षरे आहे.')
         if sentence not in sentences:
             sentences.append(sentence)
-    if len(sentences) > 5:
-        raise ValueError('एका गटासाठी जास्तीत जास्त 5 वाक्ये जतन करता येतील.')
+    if len(sentences) > 50:
+        raise ValueError('एका विषयासाठी जास्तीत जास्त 50 वाक्ये जतन करता येतील.')
     return sentences
 
 
 def normalize_descriptive_note_items(items, allowed_subjects=None):
-    """Validate and normalize student/subject selections before database writes."""
+    """Validate 5–6 sentence selections for each student and subject."""
     if not isinstance(items, list) or len(items) > 5000:
         raise ValueError('विद्यार्थ्यांच्या नोंदी योग्य नाहीत.')
 
@@ -53,16 +53,31 @@ def normalize_descriptive_note_items(items, allowed_subjects=None):
             'NFKC', str(item.get('student_name') or '')
         ).strip()
         subject = str(item.get('subject') or '').strip()
-        group_code = str(item.get('group') or '').strip()
-        sentence = str(item.get('sentence') or '').strip()
+        group_code = str(item.get('group') or 'अ').strip()
+        raw_sentences = item.get('sentences')
+        if raw_sentences is None and item.get('sentence'):
+            raw_sentences = [item.get('sentence')]
+        if not isinstance(raw_sentences, list):
+            raise ValueError('विद्यार्थ्यासाठी 5 ते 6 वाक्ये निवडा.')
+        sentences = []
+        for value in raw_sentences:
+            if not isinstance(value, str):
+                raise ValueError('प्रत्येक वाक्य मजकूर स्वरूपात असावे.')
+            sentence = value.strip()
+            if not sentence:
+                continue
+            if len(sentence) > 500:
+                raise ValueError('एका वाक्याची कमाल मर्यादा 500 अक्षरे आहे.')
+            if sentence not in sentences:
+                sentences.append(sentence)
         if (
             not roll_no or len(roll_no) > 30
             or len(student_name) > 200
             or subject not in subjects
             or group_code not in DESCRIPTIVE_NOTE_GROUPS
-            or not sentence or len(sentence) > 500
+            or not 5 <= len(sentences) <= 6
         ):
-            raise ValueError('गट, विषय किंवा वाक्य तपासा.')
+            raise ValueError('प्रत्येक विद्यार्थ्यासाठी विषय निवडून 5 ते 6 वाक्ये निवडा.')
         student_key = descriptive_note_identity_key(roll_no, student_name)
         key = (student_key, subject)
         if key in seen:
@@ -73,13 +88,13 @@ def normalize_descriptive_note_items(items, allowed_subjects=None):
             'student_key': student_key,
             'subject': subject,
             'group_code': group_code,
-            'sentence': sentence,
+            'sentences': sentences,
         })
     return normalized
 
 
 def ensure_descriptive_student_note_schema(engine):
-    """Safely add the student identity column to an older notes table.
+    """Safely add newer note fields to an older notes table.
 
     Existing rows receive a unique legacy key and are preserved. PostgreSQL
     databases also replace the old roll-based unique constraint with the
@@ -103,6 +118,16 @@ def ensure_descriptive_student_note_schema(engine):
             else:
                 connection.execute(text(
                     f'ALTER TABLE {table} ADD COLUMN student_key VARCHAR(64)'
+                ))
+        if 'sentences_json' not in columns:
+            if engine.dialect.name == 'postgresql':
+                connection.execute(text(
+                    f'ALTER TABLE {table} ADD COLUMN IF NOT EXISTS '
+                    'sentences_json TEXT'
+                ))
+            else:
+                connection.execute(text(
+                    f'ALTER TABLE {table} ADD COLUMN sentences_json TEXT'
                 ))
         connection.execute(text(
             f"UPDATE {table} SET student_key = 'legacy:' || CAST(id AS VARCHAR) "
