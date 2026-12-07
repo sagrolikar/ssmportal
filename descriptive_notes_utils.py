@@ -37,11 +37,12 @@ def normalize_descriptive_note_sentences(values):
     return sentences
 
 
-def normalize_descriptive_note_items(items):
+def normalize_descriptive_note_items(items, allowed_subjects=None):
     """Validate and normalize student/subject selections before database writes."""
     if not isinstance(items, list) or len(items) > 5000:
         raise ValueError('विद्यार्थ्यांच्या नोंदी योग्य नाहीत.')
 
+    subjects = set(allowed_subjects or DESCRIPTIVE_NOTE_SUBJECTS)
     normalized = []
     seen = set()
     for item in items:
@@ -57,7 +58,7 @@ def normalize_descriptive_note_items(items):
         if (
             not roll_no or len(roll_no) > 30
             or len(student_name) > 200
-            or subject not in DESCRIPTIVE_NOTE_SUBJECTS
+            or subject not in subjects
             or group_code not in DESCRIPTIVE_NOTE_GROUPS
             or not sentence or len(sentence) > 500
         ):
@@ -77,6 +78,90 @@ def normalize_descriptive_note_items(items):
     return normalized
 
 
+def ensure_descriptive_student_note_schema(engine):
+    """Safely add the student identity column to an older notes table.
+
+    Existing rows receive a unique legacy key and are preserved. PostgreSQL
+    databases also replace the old roll-based unique constraint with the
+    current student-identity constraint so duplicate rolls remain supported.
+    """
+    from sqlalchemy import inspect, text
+
+    table = 'descriptive_student_notes'
+    inspector = inspect(engine)
+    if not inspector.has_table(table):
+        return
+
+    columns = {column['name'] for column in inspector.get_columns(table)}
+    with engine.begin() as connection:
+        if 'student_key' not in columns:
+            if engine.dialect.name == 'postgresql':
+                connection.execute(text(
+                    f'ALTER TABLE {table} ADD COLUMN IF NOT EXISTS '
+                    'student_key VARCHAR(64)'
+                ))
+            else:
+                connection.execute(text(
+                    f'ALTER TABLE {table} ADD COLUMN student_key VARCHAR(64)'
+                ))
+        connection.execute(text(
+            f"UPDATE {table} SET student_key = 'legacy:' || CAST(id AS VARCHAR) "
+            "WHERE student_key IS NULL OR student_key = ''"
+        ))
+
+    if engine.dialect.name != 'postgresql':
+        return
+
+    expected = {
+        'department', 'academic_year', 'class_name', 'student_key', 'subject'
+    }
+    constraints = inspect(engine).get_unique_constraints(table)
+    indexes = inspect(engine).get_indexes(table)
+    preparer = engine.dialect.identifier_preparer
+    with engine.begin() as connection:
+        for constraint in constraints:
+            columns = set(constraint.get('column_names') or [])
+            old_roll_scope = 'roll_no' in columns and 'subject' in columns and 'student_key' not in columns
+            wrong_named_scope = (
+                constraint.get('name') == 'uq_descriptive_student_note_scope'
+                and columns != expected
+            )
+            if old_roll_scope or wrong_named_scope:
+                name = constraint.get('name')
+                if name:
+                    connection.execute(text(
+                        f'ALTER TABLE {table} DROP CONSTRAINT IF EXISTS '
+                        f'{preparer.quote(name)}'
+                    ))
+        for index in indexes:
+            columns = set(index.get('column_names') or [])
+            old_roll_scope = (
+                index.get('unique') and 'roll_no' in columns
+                and 'subject' in columns and 'student_key' not in columns
+            )
+            constraint_backed = bool(index.get('duplicates_constraint'))
+            if old_roll_scope and not constraint_backed and index.get('name'):
+                connection.execute(text(
+                    f'DROP INDEX IF EXISTS {preparer.quote(index["name"])}'
+                ))
+
+    inspector = inspect(engine)
+    constraints = inspector.get_unique_constraints(table)
+    indexes = inspector.get_indexes(table)
+    has_expected_index = (
+        any(set(item.get('column_names') or []) == expected for item in constraints)
+        or any(item.get('name') == 'uq_descriptive_student_note_scope'
+               and item.get('unique') for item in indexes)
+    )
+    if not has_expected_index:
+        with engine.begin() as connection:
+            connection.execute(text(
+                'CREATE UNIQUE INDEX IF NOT EXISTS '
+                'uq_descriptive_student_note_scope ON '
+                f'{table} (department, academic_year, class_name, student_key, subject)'
+            ))
+
+
 def descriptive_note_identity_key(roll_no, student_name):
     """Keep duplicate roll numbers belonging to different students separate."""
     identity = unicodedata.normalize(
@@ -84,3 +169,27 @@ def descriptive_note_identity_key(roll_no, student_name):
     ).strip().casefold()
     value = f'{str(roll_no or "").strip()}\x1f{identity}'
     return hashlib.sha256(value.encode('utf-8')).hexdigest()
+
+
+def build_descriptive_note_students(roster):
+    """Build the display-safe rows while keeping stored roll/name identity."""
+    students = []
+    for row in roster or []:
+        if not isinstance(row, dict):
+            continue
+        roll_no = str(
+            row.get('roll_no') or row.get('roll') or row.get('roll_number') or ''
+        ).strip()
+        identity_name = str(
+            row.get('name') or row.get('marathi_name')
+            or row.get('english_name') or row.get('student_name') or ''
+        ).strip()
+        if not roll_no or not identity_name:
+            continue
+        students.append({
+            'roll_no': roll_no,
+            'name': str(row.get('_report_name') or identity_name).strip(),
+            'identity_name': identity_name,
+            'student_key': descriptive_note_identity_key(roll_no, identity_name),
+        })
+    return students

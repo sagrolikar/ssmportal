@@ -74,8 +74,24 @@ class DescriptiveNoteApiTests(unittest.TestCase):
                 for key, value in values.items():
                     setattr(self, key, value)
 
+        class SubjectRow:
+            def __init__(self, **values):
+                for key, value in values.items():
+                    setattr(self, key, value)
+
         DescriptiveNoteSet.query = MemoryQuery(DescriptiveNoteSet, [])
         DescriptiveStudentNote.query = MemoryQuery(DescriptiveStudentNote, [])
+        Subject = type('Subject', (), {})
+        Subject.query = MemoryQuery(Subject, [
+            SubjectRow(
+                standard='5th', division='A', department='SCSHS',
+                is_active=True, name='पर्यावरण अभ्यास',
+            ),
+            SubjectRow(
+                standard='5th', division='A', department='SCSSV',
+                is_active=True, name='विज्ञान',
+            ),
+        ])
         globals_ = {
             'session': session,
             'request': request,
@@ -86,17 +102,22 @@ class DescriptiveNoteApiTests(unittest.TestCase):
             'db': MemoryDB(),
             'DescriptiveNoteSet': DescriptiveNoteSet,
             'DescriptiveStudentNote': DescriptiveStudentNote,
+            'Subject': Subject,
             'DESCRIPTIVE_NOTE_GROUPS': DESCRIPTIVE_NOTE_GROUPS,
             'DESCRIPTIVE_NOTE_SUBJECTS': DESCRIPTIVE_NOTE_SUBJECTS,
             'normalize_descriptive_note_sentences': normalize_descriptive_note_sentences,
             'normalize_descriptive_note_items': normalize_descriptive_note_items,
             'descriptive_note_identity_key': descriptive_note_identity_key,
+            '_report_class_parts': lambda value: tuple(
+                (str(value).split(' ', 1) + ['A'])[:2]
+            ),
             'cur_report_year': lambda: session.get('report_year', '2026-27'),
         }
         source = (ROOT / 'organization_app.py').read_text()
         tree = ast.parse(source)
         names = {
             '_descriptive_note_scope',
+            '_descriptive_note_allowed_subjects',
             'descriptive_note_settings_api',
             'descriptive_student_notes_api',
         }
@@ -214,6 +235,35 @@ class DescriptiveNoteApiTests(unittest.TestCase):
             .get_json()['notes'],
             [],
         )
+
+    def test_custom_subjects_are_limited_to_the_signed_in_class_and_department(self):
+        self.login_as()
+        custom_note = {
+            'roll_no': '1',
+            'student_name': 'विद्यार्थी',
+            'subject': 'पर्यावरण अभ्यास',
+            'group': 'अ',
+            'sentence': 'छान निरीक्षण करतो.',
+        }
+        response = self.client.post(
+            '/api/school-reports/varnanatmak-nondi/records',
+            json={'notes': [custom_note]},
+        )
+        self.assertEqual(response.status_code, 200)
+
+        self.login_as(department='SCSHS', class_name='6th A')
+        denied_other_class = self.client.post(
+            '/api/school-reports/varnanatmak-nondi/records',
+            json={'notes': [custom_note]},
+        )
+        self.assertEqual(denied_other_class.status_code, 400)
+
+        self.login_as(department='SCSSV')
+        denied_other_department = self.client.post(
+            '/api/school-reports/varnanatmak-nondi/records',
+            json={'notes': [custom_note]},
+        )
+        self.assertEqual(denied_other_department.status_code, 400)
 
 
 if __name__ == '__main__':

@@ -28,6 +28,9 @@
     font-size: 9px;
     font-weight: 600;
 }
+.note-entry-row td { min-width: 115px; }
+.note-entry-row .student-name { min-width: 180px; }
+.note-subject-select { min-width: 160px; font-size: 11px; }
 .note-cell { min-width: 105px; }
 .note-sentence-select { margin-top: 4px; font-size: 9px; min-width: 100px; }
 .note-settings-list { padding-left: 25px; }
@@ -73,53 +76,58 @@
                 <table class="table table-bordered table-hover student-table mb-0">
                     <thead>
                         <tr class="table-dark">
-                            <th style="width: 4%;">अ.क्र.</th>
-                            <th style="width: 18%;">विद्यार्थी नाव</th>
-                            <th class="subject-col">मराठी</th>
-                            <th class="subject-col">हिंदी / संस्कृत</th>
-                            <th class="subject-col">इंग्रजी</th>
-                            <th class="subject-col">गणित</th>
-                            <th class="subject-col">इतिहास / भूगोल / सामाजिक शास्त्र</th>
-                            <th class="subject-col">कला</th>
-                            <th class="subject-col">कार्यानुभव</th>
-                            <th class="subject-col">शा.शिक्षण</th>
-                            <th class="subject-col">परिसर अभ्यास / विज्ञान</th>
+                            <th style="width: 6%;">अ.क्र.</th>
+                            <th style="width: 24%;">विद्यार्थी नाव</th>
+                            <th class="subject-col">विषय</th>
+                            <th class="subject-col">गट</th>
+                            <th class="subject-col">वर्णनात्मक वाक्य</th>
+                            <th class="subject-col">विषय जोडा</th>
                         </tr>
                     </thead>
                     <tbody id="studentTableBody">
                         {% if students %}
                             {% for student in students %}
-                            <tr>
+                            <tr class="note-entry-row"
+                                data-roll-no="{{ student.roll_no }}"
+                                data-student-key="{{ student.student_key }}"
+                                data-student-name="{{ student.identity_name }}">
                                 <td>{{ student.roll_no }}</td>
                                 <td class="student-name">{{ student.name }}</td>
-                                {% for subject in subject_names %}
-                                <td class="note-cell"
-                                    data-roll-no="{{ student.roll_no }}"
-                                    data-student-key="{{ student.student_key }}"
-                                    data-student-name="{{ student.name }}"
-                                    data-subject="{{ subject }}">
-                                    <select class="form-select note-dropdown note-grade-select"
-                                            aria-label="{{ student.name }} - {{ subject }} गट">
-                                        <option value="">-</option>
+                                <td>
+                                    <select class="form-select note-subject-select" aria-label="{{ student.name }} विषय">
+                                        <option value="">विषय निवडा</option>
+                                        {% for subject in subject_names %}
+                                        <option value="{{ subject }}">{{ subject }}</option>
+                                        {% endfor %}
+                                    </select>
+                                </td>
+                                <td>
+                                    <select class="form-select note-dropdown note-grade-select" aria-label="{{ student.name }} गट">
+                                        <option value="">गट निवडा</option>
                                         <option value="अ">अ</option>
                                         <option value="ब">ब</option>
                                         <option value="क">क</option>
                                         <option value="ड">ड</option>
                                     </select>
-                                    <select class="form-select note-sentence-select"
-                                            aria-label="{{ student.name }} - {{ subject }} वर्णनात्मक वाक्य"
-                                            disabled>
+                                </td>
+                                <td>
+                                    <select class="form-select note-sentence-select" aria-label="{{ student.name }} वर्णनात्मक वाक्य" disabled>
                                         <option value="">गट निवडून वाक्य निवडा</option>
                                     </select>
                                 </td>
-                                {% endfor %}
+                                <td>
+                                    <button class="btn btn-outline-primary btn-sm" type="button"
+                                            onclick="addSubjectRow(this)" aria-label="या विद्यार्थ्यासाठी दुसरा विषय जोडा">
+                                        <i class="fas fa-plus"></i>
+                                    </button>
+                                </td>
                             </tr>
                             {% endfor %}
                         {% else %}
                             <tr>
-                                <td colspan="11" class="text-center text-muted py-4">
+                                <td colspan="6" class="text-center text-muted py-4">
                                     <i class="fas fa-users fa-2x mb-2"></i><br>
-                                    "विद्यार्थी लोड करा" बटण क्लिक करा
+                                    या वर्गाची विद्यार्थी यादी सापडली नाही. कृपया योग्य शिक्षक Login आणि वर्ग तपासा.
                                 </td>
                             </tr>
                         {% endif %}
@@ -202,6 +210,7 @@ function loadStudents() {
 const descriptiveSettingsUrl = '/api/school-reports/varnanatmak-nondi/settings';
 const descriptiveRecordsUrl = '/api/school-reports/varnanatmak-nondi/records';
 const descriptiveGroups = ['अ', 'ब', 'क', 'ड'];
+const descriptiveSubjects = {{ subject_names|tojson }};
 const descriptiveSentences = { 'अ': [], 'ब': [], 'क': [], 'ड': [] };
 let editingSentences = [];
 
@@ -256,6 +265,26 @@ function fillSentenceSelect(cell, selectedSentence = '') {
     }
     sentenceSelect.disabled = !group || (!options.length && !selectedSentence);
     sentenceSelect.value = selectedSentence || '';
+}
+
+function addSubjectRow(button) {
+    const sourceRow = button.closest('.note-entry-row');
+    if (!sourceRow) return;
+    const newRow = sourceRow.cloneNode(true);
+    newRow.querySelector('.note-subject-select').value = '';
+    newRow.querySelector('.note-grade-select').value = '';
+    fillSentenceSelect(newRow);
+    let lastRow = sourceRow;
+    while (lastRow.nextElementSibling &&
+           lastRow.nextElementSibling.dataset.studentKey === sourceRow.dataset.studentKey) {
+        lastRow = lastRow.nextElementSibling;
+    }
+    lastRow.after(newRow);
+}
+
+function rowsForStudent(studentKey) {
+    return Array.from(document.querySelectorAll('.note-entry-row'))
+        .filter(row => row.dataset.studentKey === studentKey);
 }
 
 async function fetchDescriptiveSettings() {
@@ -356,7 +385,7 @@ document.getElementById('saveNoteSettings').addEventListener('click', async () =
         const data = await response.json();
         if (!response.ok || !data.success) throw new Error(data.message || 'वाक्ये जतन झाली नाहीत.');
         descriptiveSentences[group] = [...data.sentences];
-        document.querySelectorAll('.note-cell').forEach(cell => {
+        document.querySelectorAll('.note-entry-row').forEach(cell => {
             const select = cell.querySelector('.note-sentence-select');
             fillSentenceSelect(cell, select.value);
         });
@@ -370,11 +399,10 @@ document.getElementById('saveNoteSettings').addEventListener('click', async () =
     }
 });
 
-document.querySelectorAll('.note-grade-select').forEach(select => {
-    select.addEventListener('change', event => {
-        const cell = event.target.closest('.note-cell');
-        fillSentenceSelect(cell);
-    });
+document.getElementById('studentTableBody').addEventListener('change', event => {
+    if (!event.target.matches('.note-grade-select')) return;
+    const row = event.target.closest('.note-entry-row');
+    fillSentenceSelect(row);
 });
 
 async function loadSavedDescriptiveNotes() {
@@ -386,18 +414,63 @@ async function loadSavedDescriptiveNotes() {
         });
         const data = await response.json();
         if (!response.ok || !data.success) throw new Error(data.message || 'जतन केलेल्या नोंदी लोड झाल्या नाहीत.');
-        const saved = new Map((data.notes || []).map(note => [
-            JSON.stringify([note.student_key, note.subject]),
-            note
-        ]));
-        document.querySelectorAll('.note-cell').forEach(cell => {
-            const key = JSON.stringify([cell.dataset.studentKey, cell.dataset.subject]);
-            const note = saved.get(key);
-            if (!note) return;
-            const groupSelect = cell.querySelector('.note-grade-select');
-            groupSelect.value = note.group;
-            fillSentenceSelect(cell, note.sentence);
+        const studentRows = Array.from(document.querySelectorAll('.note-entry-row'));
+        const rollCounts = new Map();
+        const studentByRoll = new Map();
+        const exactNotes = new Map();
+        const legacyNotes = [];
+        studentRows.forEach(row => {
+            const roll = row.dataset.rollNo;
+            rollCounts.set(roll, (rollCounts.get(roll) || 0) + 1);
+            studentByRoll.set(roll, row.dataset.studentKey);
         });
+        (data.notes || []).forEach(note => {
+            if (note.legacy) {
+                legacyNotes.push(note);
+                return;
+            }
+            const key = note.student_key;
+            if (!exactNotes.has(key)) exactNotes.set(key, []);
+            exactNotes.get(key).push(note);
+        });
+        legacyNotes.forEach(note => {
+            const roll = String(note.roll_no || '');
+            if (rollCounts.get(roll) !== 1) return;
+            const studentKey = studentByRoll.get(roll);
+            if (!studentKey) return;
+            if (!exactNotes.has(studentKey)) exactNotes.set(studentKey, []);
+            const alreadyHasSubject = exactNotes.get(studentKey)
+                .some(existing => existing.subject === note.subject);
+            if (!alreadyHasSubject) exactNotes.get(studentKey).push(note);
+        });
+
+        for (const [studentKey, notes] of exactNotes.entries()) {
+            let rows = rowsForStudent(studentKey);
+            for (const note of notes) {
+                let row = rows.find(candidate =>
+                    !candidate.querySelector('.note-subject-select').value
+                );
+                if (!row && rows.length) {
+                    const last = rows[rows.length - 1];
+                    const addButton = last.querySelector('button[onclick="addSubjectRow(this)"]');
+                    addSubjectRow(addButton);
+                    rows = rowsForStudent(studentKey);
+                    row = rows[rows.length - 1];
+                }
+                if (!row) continue;
+                const subjectSelect = row.querySelector('.note-subject-select');
+                if (![...subjectSelect.options].some(option => option.value === note.subject)) {
+                    const option = document.createElement('option');
+                    option.value = note.subject;
+                    option.textContent = `${note.subject} (जतन केलेली नोंद)`;
+                    subjectSelect.appendChild(option);
+                }
+                subjectSelect.value = note.subject;
+                const groupSelect = row.querySelector('.note-grade-select');
+                groupSelect.value = note.group;
+                fillSentenceSelect(row, note.sentence);
+            }
+        }
     } catch (error) {
         console.error('Descriptive notes load failed:', error);
     }
@@ -405,23 +478,40 @@ async function loadSavedDescriptiveNotes() {
 
 async function saveNondi() {
     const notes = [];
-    let missingSentence = false;
-    document.querySelectorAll('.note-cell').forEach(cell => {
-        const group = cell.querySelector('.note-grade-select').value;
-        const sentence = cell.querySelector('.note-sentence-select').value;
-        if (group && !sentence) missingSentence = true;
-        if (group && sentence) {
+    let incompleteRow = false;
+    let duplicateSubject = false;
+    const seenSubjects = new Set();
+    document.querySelectorAll('.note-entry-row').forEach(row => {
+        const subject = row.querySelector('.note-subject-select').value;
+        const group = row.querySelector('.note-grade-select').value;
+        const sentence = row.querySelector('.note-sentence-select').value;
+        if (!subject && !group && !sentence) return;
+        if (!subject || !group || !sentence) {
+            incompleteRow = true;
+            return;
+        }
+        const duplicateKey = JSON.stringify([row.dataset.studentKey, subject]);
+        if (seenSubjects.has(duplicateKey)) {
+            duplicateSubject = true;
+            return;
+        }
+        seenSubjects.add(duplicateKey);
+        {
             notes.push({
-                roll_no: cell.dataset.rollNo,
-                student_name: cell.dataset.studentName,
-                subject: cell.dataset.subject,
+                roll_no: row.dataset.rollNo,
+                student_name: row.dataset.studentName,
+                subject,
                 group,
                 sentence
             });
         }
     });
-    if (missingSentence) {
-        alert('निवडलेल्या प्रत्येक गटासाठी एक वाक्य निवडा.');
+    if (incompleteRow) {
+        alert('नोंद करायची असल्यास विषय, गट आणि वाक्य तिन्ही निवडा.');
+        return;
+    }
+    if (duplicateSubject) {
+        alert('एका विद्यार्थ्यासाठी एकाच विषयाची नोंद दोनदा निवडली आहे.');
         return;
     }
     if (!notes.length) {

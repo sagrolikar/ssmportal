@@ -20,7 +20,8 @@ from unit_test_identity import (
 from descriptive_notes_utils import (
     DESCRIPTIVE_NOTE_GROUPS,
     DESCRIPTIVE_NOTE_SUBJECTS,
-    descriptive_note_identity_key,
+    build_descriptive_note_students,
+    ensure_descriptive_student_note_schema,
     normalize_descriptive_note_items,
     normalize_descriptive_note_sentences,
 )
@@ -1771,6 +1772,14 @@ def _apply_report_year_scope(execute_state):
 def _run_startup_db_setup():
     with app.app_context():
         db.create_all()
+        try:
+            ensure_descriptive_student_note_schema(db.engine)
+            print("✅ Descriptive student-note schema ensured")
+        except Exception as _descriptive_note_migration_error:
+            print(
+                "⚠️ Descriptive student-note schema migration skipped: "
+                f"{_descriptive_note_migration_error}"
+            )
         # Explicitly approved account retirement, NOT a schema migration or
         # roster transfer. Keep the archived owner and all marks untouched.
         try:
@@ -19442,59 +19451,113 @@ def performance_analysis():
 @app.route('/school-reports/varnanatmak-nondi')
 def varnanatmak_nondi():
     """वर्णनात्मक नोंदी - Descriptive Notes for Students"""
-    teacher_class = session.get('teacher_class', '5th A')
-    
-    # Parse class
-    class_parts = teacher_class.split(' ')
-    standard = class_parts[0] if class_parts else '5th'
-    division = class_parts[1] if len(class_parts) > 1 else 'A'
-    
-    # Get students from AkarikSankalitMarks (same as अकारिक व संकलित page)
+    if not session.get('teacher_logged_in'):
+        flash('कृपया आधी शिक्षक Login करा', 'warning')
+        return redirect('/teacher-login')
+
+    teacher_username = str(session.get('teacher_username') or '').strip()
+    teacher_class = str(session.get('teacher_class') or '').strip()
+    teacher_department = str(
+        session.get('teacher_department')
+        or session.get('user_department')
+        or session.get('logged_in_department')
+        or ''
+    ).strip().upper()
+    current_department = str(
+        session.get('logged_in_department') or session.get('user_department') or ''
+    ).strip().upper()
+    if not teacher_username or not teacher_class or not teacher_department:
+        flash('शिक्षक Login मधील वर्ग किंवा विभागाची माहिती मिळाली नाही.', 'warning')
+        return redirect('/teacher-login')
+    if current_department and current_department != teacher_department:
+        flash('शिक्षक Login आणि विभाग जुळत नाहीत.', 'danger')
+        session.clear()
+        return redirect('/login')
+    if not _session_teacher_assignment_authorized():
+        flash('तुमचा वर्ग बदलला आहे. कृपया पुन्हा शिक्षक Login करा.', 'warning')
+        return redirect('/school-reports/logout')
+
+    standard, division = _report_class_parts(teacher_class)
     students = []
+    roster_record_found = False
     try:
-        # Standard variants
-        std_num = standard.replace('st', '').replace('nd', '').replace('rd', '').replace('th', '')
-        standard_variants = [standard, std_num, f"{std_num}th", f"{std_num}st", f"{std_num}nd", f"{std_num}rd"]
-        division_variants = [division, division.upper(), division.lower()]
-        
-        # Get unique students from AkarikSankalitMarks
-        student_query = db.session.query(
-            AkarikSankalitMarks.roll_no,
-            AkarikSankalitMarks.name
-        ).filter(
-            AkarikSankalitMarks.standard.in_(standard_variants),
-            AkarikSankalitMarks.division.in_(division_variants)
+        # StudentData is the roster source of truth; marks may not exist yet
+        # for a newly enrolled student or a subject with no saved marks.
+        roster_record = _teacher_roster_record(
+            teacher_username, teacher_class, teacher_department
         )
-        teacher_department = str(session.get('teacher_department') or '').strip().upper()
-        if teacher_department:
-            student_query = student_query.filter(
-                AkarikSankalitMarks.department == teacher_department
-            )
-        unique_entries = student_query.distinct().all()
-        
-        for entry in unique_entries:
-            students.append({
-                'roll_no': entry.roll_no,
-                'name': entry.name
-            })
-        
-        # Sort numerically by roll_no
-        students.sort(key=lambda x: int(x['roll_no']) if str(x['roll_no']).isdigit() else 0)
-        for student in students:
-            student['student_key'] = descriptive_note_identity_key(
-                student['roll_no'], student['name']
-            )
-        
-        print(f"✅ Loaded {len(students)} students for {teacher_class}")
+        raw_students = []
+        if roster_record and roster_record.student_json_data:
+            roster_record_found = True
+            parsed_roster = json.loads(roster_record.student_json_data)
+            if isinstance(parsed_roster, list):
+                raw_students = parsed_roster
+
+        # Older classes can lack a StudentData record while already having
+        # marks. Use only same-class, same-department, current-year marks then.
+        if not roster_record_found:
+            standard_number = re.sub(r'[^0-9]', '', standard)
+            standard_variants = list(dict.fromkeys([
+                standard, standard_number,
+                f'{standard_number}th', f'{standard_number}st',
+                f'{standard_number}nd', f'{standard_number}rd',
+            ]))
+            division_variants = list(dict.fromkeys([
+                division, division.upper(), division.lower(),
+            ]))
+            mark_rows = db.session.query(
+                AkarikSankalitMarks.roll_no,
+                AkarikSankalitMarks.name,
+            ).filter(
+                AkarikSankalitMarks.standard.in_(standard_variants),
+                AkarikSankalitMarks.division.in_(division_variants),
+                AkarikSankalitMarks.department == teacher_department,
+            ).distinct().all()
+            raw_students = [
+                {'roll_no': row.roll_no, 'name': row.name or ''}
+                for row in mark_rows
+            ]
+
+        canonical_students = _canonical_report_roster(
+            raw_students, teacher_department
+        )
+        students = build_descriptive_note_students(canonical_students)
+
+        # Subject Management is class/department/year scoped. Keep the former
+        # standard list only as a fallback for classes without configured rows.
+        subject_names = []
+        subject_rows = Subject.query.filter_by(
+            standard=standard,
+            division=division,
+            department=teacher_department,
+            is_active=True,
+        ).order_by(Subject.id).all()
+        for subject_row in subject_rows:
+            name = str(subject_row.name or '').strip()
+            if name and name not in subject_names:
+                subject_names.append(name)
+        if not subject_names:
+            subject_names = list(DESCRIPTIVE_NOTE_SUBJECTS)
+
+        print(
+            f"✅ Loaded {len(students)} descriptive-note students for "
+            f"{teacher_class} ({teacher_department}, {cur_report_year()})"
+        )
     except Exception as e:
-        print(f"Error loading students: {e}")
-    
-    return render_template('varnanatmak_nondi.html', 
-                           students=students,
-                           teacher_class=teacher_class,
-                           standard=standard,
-                           division=division,
-                           subject_names=DESCRIPTIVE_NOTE_SUBJECTS)
+        db.session.rollback()
+        print(f"Error loading descriptive-note roster: {e}")
+
+    if not locals().get('subject_names'):
+        subject_names = list(DESCRIPTIVE_NOTE_SUBJECTS)
+
+    return render_template(
+        'varnanatmak_nondi.html',
+        students=students,
+        teacher_class=teacher_class,
+        standard=standard,
+        division=division,
+        subject_names=subject_names,
+    )
 
 
 def _descriptive_note_scope():
@@ -19517,6 +19580,23 @@ def _descriptive_note_scope():
         'department': department[:20],
         'academic_year': cur_report_year(),
     }
+
+
+def _descriptive_note_allowed_subjects(scope):
+    subjects = set(DESCRIPTIVE_NOTE_SUBJECTS)
+    standard, division = _report_class_parts(scope['class_name'])
+    rows = Subject.query.filter_by(
+        standard=standard,
+        division=division,
+        department=scope['department'],
+        is_active=True,
+    ).all()
+    subjects.update(
+        str(row.name).strip() for row in rows
+        if str(row.name or '').strip()
+    )
+    return subjects
+
 
 @app.route('/api/school-reports/varnanatmak-nondi/settings', methods=['GET', 'POST'])
 def descriptive_note_settings_api():
@@ -19603,6 +19683,7 @@ def descriptive_student_notes_api():
             'notes': [{
                 'roll_no': row.roll_no,
                 'student_key': row.student_key,
+                'legacy': str(row.student_key or '').startswith('legacy:'),
                 'subject': row.subject,
                 'group': row.group_code,
                 'sentence': row.sentence,
@@ -19611,7 +19692,10 @@ def descriptive_student_notes_api():
 
     data = request.get_json(silent=True) or {}
     try:
-        normalized = normalize_descriptive_note_items(data.get('notes'))
+        normalized = normalize_descriptive_note_items(
+            data.get('notes'),
+            allowed_subjects=_descriptive_note_allowed_subjects(scope),
+        )
     except ValueError as exc:
         return jsonify({'success': False, 'message': str(exc)}), 400
 
