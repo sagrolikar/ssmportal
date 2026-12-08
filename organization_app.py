@@ -20012,7 +20012,10 @@ def descriptive_student_notes_api():
 _DESCRIPTIVE_NOTES_PDF_FONT_DATA_URI = None
 
 
-def _descriptive_note_pdf_response(student_reports, class_name, academic_year, demo=False):
+def _descriptive_note_pdf_response(
+        student_reports, class_name, academic_year, school_name='',
+        class_teacher_name='', supervisor_name='', headmaster_name='',
+        demo=False):
     """Render a class PDF with one landscape A4 sheet per student."""
     from io import BytesIO
     import base64
@@ -20043,11 +20046,30 @@ def _descriptive_note_pdf_response(student_reports, class_name, academic_year, d
         static_font.close()
         if static_font is not variable_font:
             variable_font.close()
+    for student in student_reports:
+        first_count = sum(
+            len(note.get('sentences') or [])
+            for note in student.get('first_notes', [])
+        )
+        second_count = sum(
+            len(note.get('sentences') or [])
+            for note in student.get('second_notes', [])
+        )
+        most_populated_term = max(first_count, second_count)
+        student['density'] = (
+            'sparse' if most_populated_term <= 12
+            else 'medium' if most_populated_term <= 30
+            else 'dense'
+        )
     html_content = render_template(
         'descriptive_notes_print.html',
         students=student_reports,
         class_name=class_name,
         academic_year=academic_year,
+        school_name=school_name,
+        class_teacher_name=class_teacher_name,
+        supervisor_name=supervisor_name,
+        headmaster_name=headmaster_name,
         demo_mode=demo,
         font_data_uri=_DESCRIPTIVE_NOTES_PDF_FONT_DATA_URI,
     )
@@ -20190,6 +20212,31 @@ def descriptive_note_print_pdf():
             })
 
         standard, division = _report_class_parts(scope['class_name'])
+        class_profile = _load_class_profile(
+            f"{scope['department']}_{scope['class_name']}",
+            scope['class_name'],
+        )
+        dept_school_names = {
+            'JBS': 'श्री छत्रपती शिवाजी जूनियर बेसिक स्कूल (मेघाली)',
+            'SCSSV': 'Rajarshi Shri Chhatrapati Shahu Sainiki Vidyalay, Sagaroli',
+            'SCSHS': 'श्री छत्रपति शिवाजी हायस्कूल व जूनियर कॉलेज सागरोळी',
+        }
+        school_name = (
+            class_profile.get('school_name')
+            or dept_school_names.get(
+                scope['department'], 'संस्कृती संवर्धन मंडळ'
+            )
+        )
+        class_teacher_name = (
+            class_profile.get('teacher_name')
+            or session.get('teacher_name') or ''
+        )
+        supervisor_name = (
+            class_profile.get('supervisor_name')
+            or get_supervisor_name_by_class(standard, scope['class_name'])
+            or ''
+        )
+        headmaster_name = class_profile.get('principal_name') or ''
         student_reports = []
         for student in students:
             raw = raw_by_key.get(student['student_key'], {})
@@ -20229,6 +20276,10 @@ def descriptive_note_print_pdf():
             student_reports,
             scope['class_name'],
             scope['academic_year'],
+            school_name=school_name,
+            class_teacher_name=class_teacher_name,
+            supervisor_name=supervisor_name,
+            headmaster_name=headmaster_name,
         )
     except Exception as exc:
         db.session.rollback()
@@ -20275,7 +20326,14 @@ def descriptive_note_demo_pdf():
         }],
     }
     return _descriptive_note_pdf_response(
-        [student], '5th A (Demo)', cur_report_year(), demo=True
+        [student],
+        '5th A (Demo)',
+        cur_report_year(),
+        school_name='डेमो शाळा — सागरोळी',
+        class_teacher_name='डेमो वर्गशिक्षक',
+        supervisor_name='डेमो पर्यवेक्षक',
+        headmaster_name='डेमो मुख्याध्यापक',
+        demo=True,
     )
 
 

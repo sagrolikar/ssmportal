@@ -38,3 +38,9 @@ Gender agreement is a per-student presentation/save transformation, not a mutati
 **Why:** The same uploaded sentence bank is shared across classes, while Marathi verb endings need to agree with each student's recorded gender.
 
 **How to apply:** Preserve the original preset text and student identity. When adapting a selected sentence, display and save the student's gender-specific form, and leave unknown gender values unchanged.
+
+The printable two-term notes page uses the department/class profile for the school and staff names, and adjusts note font size to keep ordinary full selections on one A4 page. It embeds a static instance of the bundled Devanagari variable font for correct PDF shaping.
+
+**Why:** Profile names must remain class-specific, and the variable font rendered incorrectly in the PDF engine until instantiated.
+
+**How to apply:** Keep the class/department profile lookup scoped, preserve both terms side by side, and test both sparse and dense note sets for one-page A4 output.

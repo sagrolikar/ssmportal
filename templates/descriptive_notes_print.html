@@ -28,9 +28,14 @@
         .student-page:last-child { page-break-after: auto; }
         .school-title {
             text-align: center;
-            font-size: 12pt;
+            font-size: 14pt;
             font-weight: 700;
-            margin: 0 0 1mm;
+            margin: 0 0 0.5mm;
+        }
+        .organization-title {
+            text-align: center;
+            font-size: 8pt;
+            margin-bottom: 1mm;
         }
         .report-title {
             text-align: center;
@@ -52,7 +57,7 @@
             border: 1px solid #777;
             padding: 2mm 3mm;
             margin-bottom: 2mm;
-            font-size: 7.5pt;
+            font-size: 8pt;
         }
         .info-item { white-space: nowrap; }
         .info-label { font-weight: 700; }
@@ -65,19 +70,21 @@
         .term-panel {
             border: 1px solid #555;
             padding: 1.5mm 2mm;
-            min-height: 125mm;
+            min-height: 135mm;
         }
         .term-heading {
             text-align: center;
             font-weight: 700;
-            font-size: 8pt;
+            font-size: 9pt;
             background: #eee;
             padding: 1mm;
             margin: -1.5mm -2mm 1.5mm;
             border-bottom: 1px solid #777;
         }
         .subject-block {
-            margin: 0 0 1.2mm;
+            margin: 0 0 0.8mm;
+            padding-bottom: 0.6mm;
+            border-bottom: 0.5px solid #aaa;
             break-inside: avoid;
         }
         .subject-name {
@@ -90,12 +97,49 @@
             text-align: center;
             margin-top: 8mm;
         }
+        .student-page.sparse .term-panel {
+            min-height: 130mm;
+            font-size: 12pt;
+            line-height: 1.22;
+        }
+        .student-page.medium .term-panel {
+            min-height: 122mm;
+            font-size: 10pt;
+            line-height: 1.14;
+        }
+        .student-page.dense .term-panel {
+            min-height: 0;
+            font-size: 8pt;
+            line-height: 1.05;
+        }
+        .signature-row {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 6mm;
+            margin-top: 3mm;
+            font-size: 8pt;
+        }
+        .signature-box { text-align: center; }
+        .signature-role { font-weight: 700; }
+        .signature-name {
+            margin-top: 1mm;
+            min-height: 4mm;
+            white-space: nowrap;
+            font-size: 7.5pt;
+        }
+        .signature-line {
+            border-top: 1px solid #333;
+            margin: 4mm auto 0;
+            padding-top: 0.8mm;
+            width: 78%;
+        }
     </style>
 </head>
 <body>
     {% for student in students %}
-    <section class="student-page">
-        <h1 class="school-title">संस्कृती संवर्धन मंडळ</h1>
+    <section class="student-page {{ student.density or 'medium' }}">
+        <h1 class="school-title">{{ school_name or 'संस्कृती संवर्धन मंडळ' }}</h1>
+        <div class="organization-title">संस्कृती संवर्धन मंडळ</div>
         <div class="report-title">
             वर्णनात्मक नोंदी — {{ academic_year }}
             {% if demo_mode %}<span class="demo-label"> (डेमो)</span>{% endif %}
@@ -149,6 +193,24 @@
                     <div class="empty-note">द्वितीय सत्राच्या नोंदी जतन केलेल्या नाहीत.</div>
                 {% endif %}
             </section>
+        </div>
+
+        <div class="signature-row">
+            <div class="signature-box">
+                <div class="signature-role">वर्गशिक्षक</div>
+                <div class="signature-name">नाव: {{ class_teacher_name or '________________' }}</div>
+                <div class="signature-line">सही</div>
+            </div>
+            <div class="signature-box">
+                <div class="signature-role">पर्यवेक्षक</div>
+                <div class="signature-name">नाव: {{ supervisor_name or '________________' }}</div>
+                <div class="signature-line">सही</div>
+            </div>
+            <div class="signature-box">
+                <div class="signature-role">मुख्याध्यापक</div>
+                <div class="signature-name">नाव: {{ headmaster_name or '________________' }}</div>
+                <div class="signature-line">सही</div>
+            </div>
         </div>
     </section>
     {% endfor %}
