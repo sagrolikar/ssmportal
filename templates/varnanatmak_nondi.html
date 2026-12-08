@@ -3,6 +3,12 @@
 
 {% block content %}
 <style>
+.subject-header .btn { white-space: nowrap; }
+.subject-header .dashboard-link {
+    padding-left: 2px;
+    padding-right: 2px;
+    font-size: 10px;
+}
 .subject-header {
     background: linear-gradient(135deg, #9c27b0, #7b1fa2);
     color: white;
@@ -52,12 +58,19 @@
     <div class="card shadow-sm">
         <div class="card-header subject-header">
             <div class="row align-items-center">
-                <div class="col-md-3">
+                <div class="col-md-2">
                     <h5 class="mb-0 text-white">
                         <i class="fas fa-pen-fancy"></i> वर्णनात्मक नोंदी
                     </h5>
                 </div>
-                <div class="col-md-3">
+                <div class="col-md-2">
+                    <label class="text-white mb-1 small" for="noteTerm">सत्र:</label>
+                    <select class="form-select form-select-sm" id="noteTerm">
+                        <option value="first">प्रथम सत्र</option>
+                        <option value="second">द्वितीय सत्र</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
                     <label class="text-white mb-1 small">आपला वर्ग:</label>
                     <input type="text" class="form-control form-control-sm" value="{{ teacher_class }}" readonly>
                 </div>
@@ -73,8 +86,16 @@
                         <i class="fas fa-list-check"></i> नोंदी सेट करा
                     </button>
                 </div>
-                <div class="col-md-2 text-end">
-                    <a href="/school-reports" class="btn btn-light btn-sm">
+                <div class="col-md-1">
+                    <label class="text-white mb-1 small">&nbsp;</label>
+                    <a class="btn btn-success btn-sm w-100"
+                       href="{{ '/school-reports/varnanatmak-nondi/demo/pdf' if demo_mode else '/school-reports/varnanatmak-nondi/pdf' }}">
+                        <i class="fas fa-file-pdf"></i> PDF
+                    </a>
+                </div>
+                <div class="col-md-1 text-end">
+                    <label class="text-white mb-1 small">&nbsp;</label>
+                    <a href="/school-reports" class="btn btn-light btn-sm w-100 dashboard-link">
                         <i class="fas fa-arrow-left"></i> Dashboard
                     </a>
                 </div>
@@ -109,7 +130,7 @@
                     <tbody id="studentTableBody">
                         {% if students %}
                             {% for student in students %}
-                            <tr class="note-entry-row"
+                            <tr class="note-entry-row" data-base-row="true"
                                 data-roll-no="{{ student.roll_no }}"
                                 data-student-key="{{ student.student_key }}"
                                 data-student-name="{{ student.identity_name }}"
@@ -250,6 +271,8 @@ const demoSentences = {{ demo_sentences|tojson }};
 const descriptiveSentences = {};
 let demoSettingsLoaded = false;
 let editingSentences = [];
+let currentNoteTerm = 'first';
+let notesHaveUnsavedChanges = false;
 
 function renderSentenceSettings() {
     const list = document.getElementById('noteSentenceList');
@@ -338,6 +361,7 @@ function fillSentenceChoices(row, selectedSentences = []) {
         checkbox.checked = canonicalSelected.includes(sentence);
         checkbox.addEventListener('change', () => {
             row.dataset.legacySelection = 'false';
+            notesHaveUnsavedChanges = true;
             const count = checkedSentences(row).length;
             if (count > 6) {
                 checkbox.checked = false;
@@ -362,6 +386,7 @@ function addSubjectRow(button) {
     const sourceRow = button.closest('.note-entry-row');
     if (!sourceRow) return;
     const newRow = sourceRow.cloneNode(true);
+    newRow.dataset.baseRow = 'false';
     newRow.querySelector('.note-subject-select').value = '';
     fillSentenceChoices(newRow);
     let lastRow = sourceRow;
@@ -600,14 +625,24 @@ document.getElementById('studentTableBody').addEventListener('change', event => 
     if (!event.target.matches('.note-subject-select')) return;
     const row = event.target.closest('.note-entry-row');
     row.dataset.legacySelection = 'false';
+    notesHaveUnsavedChanges = true;
     fillSentenceChoices(row);
 });
 
 async function loadSavedDescriptiveNotes() {
     try {
         await fetchDescriptiveSettings();
+        const rows = Array.from(document.querySelectorAll('.note-entry-row'));
+        rows.filter(row => row.dataset.baseRow !== 'true').forEach(row => row.remove());
+        rows.filter(row => row.dataset.baseRow === 'true').forEach(row => {
+            row.querySelector('.note-subject-select').value = '';
+            row.dataset.legacySelection = 'false';
+            fillSentenceChoices(row);
+        });
         if (demoMode) return;
-        const response = await fetch(descriptiveRecordsUrl, {
+        const term = document.getElementById('noteTerm').value;
+        const response = await fetch(
+            `${descriptiveRecordsUrl}?term=${encodeURIComponent(term)}`, {
             headers: { 'Accept': 'application/json' },
             credentials: 'same-origin'
         });
@@ -680,6 +715,19 @@ async function loadSavedDescriptiveNotes() {
     }
 }
 
+document.getElementById('noteTerm').addEventListener('change', () => {
+    const nextTerm = document.getElementById('noteTerm').value;
+    if (notesHaveUnsavedChanges && !window.confirm(
+        'जतन न केलेल्या निवडी आहेत. सत्र बदलल्यास त्या हरवतील. तरी सत्र बदलायचे?'
+    )) {
+        document.getElementById('noteTerm').value = currentNoteTerm;
+        return;
+    }
+    currentNoteTerm = nextTerm;
+    notesHaveUnsavedChanges = false;
+    loadSavedDescriptiveNotes();
+});
+
 async function saveNondi() {
     const notes = [];
     let incompleteRow = false;
@@ -726,6 +774,7 @@ async function saveNondi() {
     if (demoMode) {
         document.getElementById('demoSaveMessage').textContent =
             `Demo तपासणी: ${notes.length} विषय-नोंदी योग्य आहेत. कोणताही विद्यार्थी data database मध्ये जतन केलेला नाही.`;
+        notesHaveUnsavedChanges = false;
         return;
     }
     const button = document.querySelector('button[onclick="saveNondi()"]');
@@ -735,11 +784,16 @@ async function saveNondi() {
             method: 'POST',
             credentials: 'same-origin',
             headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-            body: JSON.stringify({ notes })
+            body: JSON.stringify({
+                term: document.getElementById('noteTerm').value,
+                notes
+            })
         });
         const data = await response.json();
         if (!response.ok || !data.success) throw new Error(data.message || 'नोंदी जतन झाल्या नाहीत.');
-        alert(`${data.saved_count} वर्णनात्मक नोंदी जतन झाल्या.`);
+        const termLabel = document.getElementById('noteTerm').selectedOptions[0].text;
+        notesHaveUnsavedChanges = false;
+        alert(`${termLabel}: ${data.saved_count} वर्णनात्मक नोंदी जतन झाल्या.`);
     } catch (error) {
         alert(error.message);
     } finally {

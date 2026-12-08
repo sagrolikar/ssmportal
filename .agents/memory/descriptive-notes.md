@@ -15,6 +15,12 @@ Existing production tables are not altered by `db.create_all()`. Extend this fea
 
 **How to apply:** Before adding a model field used by an API query, migrate the existing table at startup and test the migration against a legacy-shaped table.
 
+Term-specific selections live separately from the legacy student-subject table because its unique key has no term dimension. Legacy entries should remain visible as first-term notes unless a newer first-term entry replaces that student-subject pair.
+
+**Why:** First and second term notes must coexist without rebuilding or weakening the deployed legacy table's uniqueness rules.
+
+**How to apply:** Keep new term-based storage additive and preserve old records; only attach legacy rows to a roster student when the roll number is unambiguous.
+
 The descriptive-notes demo route is only for a Replit development host. It uses generated demo identities/sentences and must never call the real save APIs; demo sentence settings stay in page memory.
 
 **Why:** The user needs to review the multi-subject interface before publishing, while preview may not have a student roster and actual student data must stay private.

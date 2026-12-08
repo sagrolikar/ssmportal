@@ -23,6 +23,7 @@ from descriptive_notes_utils import (
     build_descriptive_note_template,
     build_descriptive_note_students,
     ensure_descriptive_student_note_schema,
+    descriptive_note_identity_key,
     normalize_descriptive_note_items,
     normalize_descriptive_note_sentences,
     parse_descriptive_note_workbook,
@@ -1133,6 +1134,32 @@ class DescriptiveStudentNote(db.Model):
         db.UniqueConstraint(
             'department', 'academic_year', 'class_name', 'student_key', 'subject',
             name='uq_descriptive_student_note_scope',
+        ),
+    )
+
+
+class DescriptiveStudentTermNote(db.Model):
+    """A student's selected descriptive sentences for one subject and term."""
+    __tablename__ = 'descriptive_student_term_notes'
+
+    id = db.Column(db.Integer, primary_key=True)
+    department = db.Column(db.String(20), nullable=False, index=True)
+    academic_year = db.Column(db.String(20), nullable=False, index=True)
+    class_name = db.Column(db.String(50), nullable=False, index=True)
+    roll_no = db.Column(db.String(30), nullable=False)
+    student_key = db.Column(db.String(64), nullable=False)
+    subject = db.Column(db.String(100), nullable=False)
+    term = db.Column(db.String(12), nullable=False)
+    group_code = db.Column(db.String(8), nullable=False, default='अ')
+    sentences_json = db.Column(db.Text, nullable=False, default='[]')
+    updated_by = db.Column(db.String(80), nullable=True)
+    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+    __table_args__ = (
+        db.UniqueConstraint(
+            'department', 'academic_year', 'class_name', 'student_key',
+            'subject', 'term',
+            name='uq_descriptive_student_term_note_scope',
         ),
     )
 
@@ -19862,17 +19889,55 @@ def descriptive_student_notes_api():
     if not scope:
         return jsonify({'success': False, 'message': 'शिक्षक लॉगिन आवश्यक आहे.'}), 401
 
+    allowed_terms = {'first', 'second'}
     filters = {
         'department': scope['department'],
         'academic_year': scope['academic_year'],
         'class_name': scope['class_name'],
     }
     if request.method == 'GET':
-        rows = DescriptiveStudentNote.query.filter_by(**filters).order_by(
-            DescriptiveStudentNote.roll_no, DescriptiveStudentNote.subject
-        ).all()
+        term = str(request.args.get('term') or 'first').strip().lower()
+        if term not in allowed_terms:
+            return jsonify({'success': False, 'message': 'योग्य सत्र निवडा.'}), 400
+
         notes = []
-        for row in rows:
+        term_rows = DescriptiveStudentTermNote.query.filter_by(
+            **filters, term=term
+        ).order_by(
+            DescriptiveStudentTermNote.roll_no,
+            DescriptiveStudentTermNote.subject,
+        ).all()
+        term_keys = set()
+        for row in term_rows:
+            try:
+                saved_sentences = normalize_descriptive_note_sentences(
+                    json.loads(row.sentences_json or '[]')
+                )
+            except (TypeError, ValueError):
+                saved_sentences = []
+            term_keys.add((row.student_key, row.subject))
+            notes.append({
+                'roll_no': row.roll_no,
+                'student_key': row.student_key,
+                'legacy': False,
+                'subject': row.subject,
+                'group': row.group_code,
+                'sentences': saved_sentences,
+                'sentence': saved_sentences[0] if saved_sentences else '',
+                'term': term,
+            })
+
+        # Rows saved before term selection existed remain visible under प्रथम सत्र.
+        legacy_rows = []
+        if term == 'first':
+            legacy_rows = DescriptiveStudentNote.query.filter_by(
+                **filters
+            ).order_by(
+                DescriptiveStudentNote.roll_no, DescriptiveStudentNote.subject
+            ).all()
+        for row in legacy_rows:
+            if (row.student_key, row.subject) in term_keys:
+                continue
             try:
                 saved_sentences = normalize_descriptive_note_sentences(
                     json.loads(row.sentences_json or '[]')
@@ -19889,13 +19954,18 @@ def descriptive_student_notes_api():
                 'group': row.group_code,
                 'sentences': saved_sentences,
                 'sentence': row.sentence,
+                'term': 'first',
             })
         return jsonify({
             'success': True,
+            'term': term,
             'notes': notes,
         })
 
     data = request.get_json(silent=True) or {}
+    term = str(data.get('term') or 'first').strip().lower()
+    if term not in allowed_terms:
+        return jsonify({'success': False, 'message': 'योग्य सत्र निवडा.'}), 400
     try:
         normalized = normalize_descriptive_note_items(
             data.get('notes'),
@@ -19906,31 +19976,308 @@ def descriptive_student_notes_api():
 
     try:
         for item in normalized:
-            row = DescriptiveStudentNote.query.filter_by(
+            row = DescriptiveStudentTermNote.query.filter_by(
                 **filters,
                 student_key=item['student_key'],
                 subject=item['subject'],
+                term=term,
             ).first()
             if row is None:
-                row = DescriptiveStudentNote(
+                row = DescriptiveStudentTermNote(
                     **filters,
                     student_key=item['student_key'],
                     roll_no=item['roll_no'],
                     subject=item['subject'],
+                    term=term,
                 )
                 db.session.add(row)
             row.group_code = item['group_code']
             row.sentences_json = json.dumps(item['sentences'], ensure_ascii=False)
-            row.sentence = item['sentences'][0]
+            row.roll_no = item['roll_no']
             row.updated_by = scope['teacher_username']
             row.updated_at = datetime.utcnow()
         if normalized:
             db.session.commit()
-        return jsonify({'success': True, 'saved_count': len(normalized)})
+        return jsonify({
+            'success': True,
+            'saved_count': len(normalized),
+            'term': term,
+        })
     except Exception as exc:
         db.session.rollback()
         app.logger.error('Descriptive student notes save failed: %s', type(exc).__name__)
         return jsonify({'success': False, 'message': 'विद्यार्थ्यांच्या नोंदी जतन करता आल्या नाहीत.'}), 500
+
+
+_DESCRIPTIVE_NOTES_PDF_FONT_DATA_URI = None
+
+
+def _descriptive_note_pdf_response(student_reports, class_name, academic_year, demo=False):
+    """Render a class PDF with one landscape A4 sheet per student."""
+    from io import BytesIO
+    import base64
+
+    global _DESCRIPTIVE_NOTES_PDF_FONT_DATA_URI
+    if _DESCRIPTIVE_NOTES_PDF_FONT_DATA_URI is None:
+        from fontTools.ttLib import TTFont
+        from fontTools.varLib.instancer import instantiateVariableFont
+
+        font_path = os.path.join(
+            app.root_path, 'static', 'fonts', 'NotoSansDevanagari-Regular.ttf'
+        )
+        variable_font = TTFont(font_path)
+        default_axes = {
+            axis.axisTag: axis.defaultValue
+            for axis in variable_font['fvar'].axes
+        } if 'fvar' in variable_font else {}
+        static_font = (
+            instantiateVariableFont(variable_font, default_axes, inplace=False)
+            if default_axes else variable_font
+        )
+        font_buffer = BytesIO()
+        static_font.save(font_buffer)
+        _DESCRIPTIVE_NOTES_PDF_FONT_DATA_URI = (
+            'data:font/ttf;base64,'
+            + base64.b64encode(font_buffer.getvalue()).decode('ascii')
+        )
+        static_font.close()
+        if static_font is not variable_font:
+            variable_font.close()
+    html_content = render_template(
+        'descriptive_notes_print.html',
+        students=student_reports,
+        class_name=class_name,
+        academic_year=academic_year,
+        demo_mode=demo,
+        font_data_uri=_DESCRIPTIVE_NOTES_PDF_FONT_DATA_URI,
+    )
+    import weasyprint
+    pdf_bytes = weasyprint.HTML(
+        string=html_content,
+        base_url=request.url_root,
+    ).write_pdf()
+    safe_class = secure_filename(str(class_name or 'class')) or 'class'
+    return send_file(
+        BytesIO(pdf_bytes),
+        mimetype='application/pdf',
+        as_attachment=True,
+        download_name=f'varnanatmak_nondi_{safe_class}.pdf',
+    )
+
+
+@app.route('/school-reports/varnanatmak-nondi/pdf')
+def descriptive_note_print_pdf():
+    """Download both terms' descriptive notes, one A4 page per student."""
+    scope = _descriptive_note_scope()
+    if not scope:
+        flash('कृपया आधी शिक्षक Login करा', 'warning')
+        return redirect('/teacher-login')
+    if not _session_teacher_assignment_authorized():
+        flash('तुमचा वर्ग बदलला आहे. कृपया पुन्हा शिक्षक Login करा.', 'warning')
+        return redirect('/school-reports/logout')
+
+    try:
+        roster_record = _teacher_roster_record(
+            scope['teacher_username'], scope['class_name'], scope['department']
+        )
+        raw_students = []
+        if roster_record and roster_record.student_json_data:
+            parsed_roster = json.loads(roster_record.student_json_data)
+            if isinstance(parsed_roster, list):
+                raw_students = parsed_roster
+        if not raw_students:
+            standard, division = _report_class_parts(scope['class_name'])
+            standard_number = re.sub(r'[^0-9]', '', standard)
+            standard_variants = list(dict.fromkeys([
+                standard, standard_number,
+                f'{standard_number}th', f'{standard_number}st',
+                f'{standard_number}nd', f'{standard_number}rd',
+            ]))
+            division_variants = list(dict.fromkeys([
+                division, division.upper(), division.lower(),
+            ]))
+            mark_rows = db.session.query(
+                AkarikSankalitMarks.roll_no,
+                AkarikSankalitMarks.name,
+            ).filter(
+                AkarikSankalitMarks.standard.in_(standard_variants),
+                AkarikSankalitMarks.division.in_(division_variants),
+                AkarikSankalitMarks.department == scope['department'],
+                AkarikSankalitMarks.academic_year == scope['academic_year'],
+            ).distinct().all()
+            raw_students = [
+                {'roll_no': row.roll_no, 'name': row.name or ''}
+                for row in mark_rows
+            ]
+
+        canonical_students = _canonical_report_roster(
+            raw_students, scope['department']
+        )
+        students = build_descriptive_note_students(canonical_students)
+        roster_roll_counts = {}
+        roster_key_by_roll = {}
+        for student in students:
+            roster_roll_counts[student['roll_no']] = (
+                roster_roll_counts.get(student['roll_no'], 0) + 1
+            )
+            roster_key_by_roll[student['roll_no']] = student['student_key']
+        raw_by_key = {}
+        for raw in canonical_students:
+            raw_name = str(
+                raw.get('name') or raw.get('marathi_name')
+                or raw.get('english_name') or raw.get('student_name') or ''
+            ).strip()
+            raw_roll = str(
+                raw.get('roll_no') or raw.get('roll') or raw.get('roll_number') or ''
+            ).strip()
+            if raw_name and raw_roll:
+                raw_by_key[descriptive_note_identity_key(raw_roll, raw_name)] = raw
+
+        note_filters = {
+            'department': scope['department'],
+            'academic_year': scope['academic_year'],
+            'class_name': scope['class_name'],
+        }
+        notes_by_term = {'first': {}, 'second': {}}
+        term_rows = DescriptiveStudentTermNote.query.filter_by(
+            **note_filters
+        ).order_by(
+            DescriptiveStudentTermNote.roll_no,
+            DescriptiveStudentTermNote.subject,
+        ).all()
+        for row in term_rows:
+            try:
+                sentences = normalize_descriptive_note_sentences(
+                    json.loads(row.sentences_json or '[]')
+                )
+            except (TypeError, ValueError):
+                sentences = []
+            notes_by_term.setdefault(row.term, {}).setdefault(
+                row.student_key, []
+            ).append({'subject': row.subject, 'sentences': sentences})
+
+        # Preserve records created before the session selector existed.
+        old_rows = DescriptiveStudentNote.query.filter_by(
+            **note_filters
+        ).order_by(
+            DescriptiveStudentNote.roll_no,
+            DescriptiveStudentNote.subject,
+        ).all()
+        first_term_keys = {
+            (student_key, item['subject'])
+            for student_key, items in notes_by_term['first'].items()
+            for item in items
+        }
+        for row in old_rows:
+            student_key = row.student_key
+            if str(student_key or '').startswith('legacy:'):
+                if roster_roll_counts.get(str(row.roll_no or '')) != 1:
+                    continue
+                student_key = roster_key_by_roll.get(str(row.roll_no or ''))
+            if not student_key or (student_key, row.subject) in first_term_keys:
+                continue
+            try:
+                sentences = normalize_descriptive_note_sentences(
+                    json.loads(row.sentences_json or '[]')
+                ) if row.sentences_json else []
+            except (TypeError, ValueError):
+                sentences = []
+            if not sentences and row.sentence:
+                sentences = [row.sentence]
+            notes_by_term['first'].setdefault(student_key, []).append({
+                'subject': row.subject,
+                'sentences': sentences,
+            })
+
+        standard, division = _report_class_parts(scope['class_name'])
+        student_reports = []
+        for student in students:
+            raw = raw_by_key.get(student['student_key'], {})
+            student_reports.append({
+                **student,
+                'standard': standard,
+                'division': division,
+                'display_roll': raw.get('display_roll') or student['roll_no'],
+                'gender': raw.get('gender') or raw.get('sex') or raw.get('लिंग') or '',
+                'dob': raw.get('dob') or raw.get('date_of_birth') or '',
+                'father_name': (
+                    raw.get('father_name_marathi')
+                    or raw.get('father_name_english')
+                    or raw.get('father_name') or ''
+                ),
+                'mother_name': (
+                    raw.get('mother_name_marathi')
+                    or raw.get('mother_name_english')
+                    or raw.get('mother_name') or ''
+                ),
+                'gr_number': (
+                    raw.get('child_id') or raw.get('gr_number')
+                    or raw.get('gr_no') or ''
+                ),
+                'first_notes': notes_by_term['first'].get(
+                    student['student_key'], []
+                ),
+                'second_notes': notes_by_term['second'].get(
+                    student['student_key'], []
+                ),
+            })
+        if not student_reports:
+            flash('या वर्गाची विद्यार्थी यादी उपलब्ध नाही.', 'warning')
+            return redirect('/school-reports/varnanatmak-nondi')
+
+        return _descriptive_note_pdf_response(
+            student_reports,
+            scope['class_name'],
+            scope['academic_year'],
+        )
+    except Exception as exc:
+        db.session.rollback()
+        app.logger.error('Descriptive-note PDF generation failed: %s', type(exc).__name__)
+        return 'वर्णनात्मक नोंदींचा PDF तयार करता आला नाही. कृपया पुन्हा प्रयत्न करा.', 500
+
+
+@app.route('/school-reports/varnanatmak-nondi/demo/pdf')
+def descriptive_note_demo_pdf():
+    """Synthetic PDF preview; never reads or writes real students or notes."""
+    if not _is_replit_development_preview():
+        abort(404)
+    sample_sentences = [
+        'अक्षर ऐकून शब्दातील अक्षर ओळखते.',
+        'चित्र पाहून शब्द सांगते.',
+        'वाचन करताना योग्य उच्चार करते.',
+        'नवीन शब्दांचा अर्थ समजून घेते.',
+        'वर्गातील उपक्रमात उत्साहाने सहभागी होते.',
+    ]
+    student = {
+        'roll_no': 'D-02',
+        'display_roll': 'D-02',
+        'name': 'डेमो विद्यार्थिनी २',
+        'standard': '5th',
+        'division': 'A',
+        'gender': 'मुलगी',
+        'dob': '01-01-2016',
+        'father_name': 'डेमो वडिलांचे नाव',
+        'mother_name': 'डेमो आईचे नाव',
+        'gr_number': 'DEMO-02',
+        'first_notes': [{
+            'subject': 'मराठी',
+            'sentences': sample_sentences,
+        }],
+        'second_notes': [{
+            'subject': 'मराठी',
+            'sentences': [
+                'वाचलेल्या उताऱ्याचा अर्थ सांगते.',
+                'नवीन शब्दांचा वाक्यात योग्य वापर करते.',
+                'स्वतःचे विचार स्पष्टपणे मांडते.',
+                'लेखनात योग्य विरामचिन्हांचा वापर करते.',
+                'भाषेच्या उपक्रमात आत्मविश्वासाने सहभागी होते.',
+            ],
+        }],
+    }
+    return _descriptive_note_pdf_response(
+        [student], '5th A (Demo)', cur_report_year(), demo=True
+    )
+
 
 @app.route('/teacher-schedule-planner')
 def teacher_schedule_planner():

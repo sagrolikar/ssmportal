@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="mr">
+<head>
+    <meta charset="utf-8">
+    <title>वर्णनात्मक नोंदी</title>
+    <style>
+        @font-face {
+            font-family: "Noto Sans Devanagari";
+            src: url("{{ font_data_uri }}") format("truetype");
+            font-style: normal;
+            font-weight: 400;
+        }
+        @page {
+            size: A4 landscape;
+            margin: 7mm;
+        }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            color: #111;
+            font-family: "Noto Sans Devanagari", "Noto Sans", sans-serif;
+            font-size: 8pt;
+        }
+        .student-page {
+            page-break-after: always;
+            width: 100%;
+        }
+        .student-page:last-child { page-break-after: auto; }
+        .school-title {
+            text-align: center;
+            font-size: 12pt;
+            font-weight: 700;
+            margin: 0 0 1mm;
+        }
+        .report-title {
+            text-align: center;
+            font-size: 9pt;
+            font-weight: 700;
+            border-bottom: 1px solid #444;
+            padding-bottom: 1.5mm;
+            margin-bottom: 2mm;
+        }
+        .demo-label {
+            color: #9c1c1c;
+            font-weight: 700;
+            font-size: 7pt;
+        }
+        .student-info {
+            display: grid;
+            grid-template-columns: 1.2fr 1fr 1fr 1fr;
+            gap: 1mm 4mm;
+            border: 1px solid #777;
+            padding: 2mm 3mm;
+            margin-bottom: 2mm;
+            font-size: 7.5pt;
+        }
+        .info-item { white-space: nowrap; }
+        .info-label { font-weight: 700; }
+        .terms {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 3mm;
+            align-items: start;
+        }
+        .term-panel {
+            border: 1px solid #555;
+            padding: 1.5mm 2mm;
+            min-height: 125mm;
+        }
+        .term-heading {
+            text-align: center;
+            font-weight: 700;
+            font-size: 8pt;
+            background: #eee;
+            padding: 1mm;
+            margin: -1.5mm -2mm 1.5mm;
+            border-bottom: 1px solid #777;
+        }
+        .subject-block {
+            margin: 0 0 1.2mm;
+            break-inside: avoid;
+        }
+        .subject-name {
+            font-weight: 700;
+            display: inline;
+        }
+        .sentence-list { display: inline; }
+        .empty-note {
+            color: #555;
+            text-align: center;
+            margin-top: 8mm;
+        }
+    </style>
+</head>
+<body>
+    {% for student in students %}
+    <section class="student-page">
+        <h1 class="school-title">संस्कृती संवर्धन मंडळ</h1>
+        <div class="report-title">
+            वर्णनात्मक नोंदी — {{ academic_year }}
+            {% if demo_mode %}<span class="demo-label"> (डेमो)</span>{% endif %}
+        </div>
+        <div class="student-info">
+            <div class="info-item"><span class="info-label">विद्यार्थ्याचे नाव:</span> {{ student.name or '—' }}</div>
+            <div class="info-item"><span class="info-label">वर्ग:</span> {{ student.standard or '—' }}</div>
+            <div class="info-item"><span class="info-label">तुकडी:</span> {{ student.division or '—' }}</div>
+            <div class="info-item"><span class="info-label">हजेरी क्रमांक:</span> {{ student.display_roll or student.roll_no or '—' }}</div>
+            <div class="info-item"><span class="info-label">वडिलांचे नाव:</span> {{ student.father_name or '—' }}</div>
+            <div class="info-item"><span class="info-label">आईचे नाव:</span> {{ student.mother_name or '—' }}</div>
+            <div class="info-item"><span class="info-label">जी.आर. क्रमांक:</span> {{ student.gr_number or '—' }}</div>
+            <div class="info-item"><span class="info-label">शैक्षणिक वर्ष:</span> {{ academic_year }}</div>
+            <div class="info-item"><span class="info-label">लिंग:</span> {{ student.gender or '—' }}</div>
+            <div class="info-item"><span class="info-label">जन्मतारीख:</span> {{ student.dob or '—' }}</div>
+        </div>
+
+        <div class="terms">
+            <section class="term-panel">
+                <div class="term-heading">प्रथम सत्र</div>
+                {% if student.first_notes %}
+                    {% for note in student.first_notes %}
+                    <div class="subject-block">
+                        <span class="subject-name">{{ note.subject }}:</span>
+                        <span class="sentence-list">
+                            {% for sentence in note.sentences %}
+                            <span>{{ sentence }}{% if not loop.last %} · {% endif %}</span>
+                            {% endfor %}
+                        </span>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <div class="empty-note">प्रथम सत्राच्या नोंदी जतन केलेल्या नाहीत.</div>
+                {% endif %}
+            </section>
+
+            <section class="term-panel">
+                <div class="term-heading">द्वितीय सत्र</div>
+                {% if student.second_notes %}
+                    {% for note in student.second_notes %}
+                    <div class="subject-block">
+                        <span class="subject-name">{{ note.subject }}:</span>
+                        <span class="sentence-list">
+                            {% for sentence in note.sentences %}
+                            <span>{{ sentence }}{% if not loop.last %} · {% endif %}</span>
+                            {% endfor %}
+                        </span>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <div class="empty-note">द्वितीय सत्राच्या नोंदी जतन केलेल्या नाहीत.</div>
+                {% endif %}
+            </section>
+        </div>
+    </section>
+    {% endfor %}
+</body>
+</html>
