@@ -212,6 +212,15 @@ def _pass_percentage(passed, present):
     return round(passed * 100 / present, 2) if present else None
 
 
+def _assessment_pass_threshold(exam_type):
+    """Match the teacher result print's fixed marks threshold."""
+    return 7 if exam_type == "ghatak" else 35
+
+
+def _assessment_mark_passes(value, exam_type):
+    return value >= _assessment_pass_threshold(exam_type)
+
+
 def _clean_name(value, fallback=""):
     return str(value or fallback).strip()
 
@@ -687,6 +696,7 @@ def register_education_monitoring_routes(
         college_only_subjects = {
             "political_science", "history_political_science", "sociology"
         }
+        pass_threshold = _assessment_pass_threshold(exam_type)
         totals = {
             "students": len(group["students"]),
             "marked_students": 0,
@@ -733,7 +743,7 @@ def register_education_monitoring_routes(
                 attempts.append({
                     "state": state,
                     "value": value,
-                    "threshold": configured_max * 0.35,
+                    "threshold": pass_threshold,
                 })
                 subject_total = subject_totals[subject_key]
                 if state == "absent":
@@ -741,7 +751,7 @@ def register_education_monitoring_routes(
                 elif state == "present":
                     subject_total["present"] += 1
                     subject_total[
-                        "passed" if value >= configured_max * 0.35 else "failed"
+                        "passed" if _assessment_mark_passes(value, exam_type) else "failed"
                     ] += 1
             outcome = overall_attempt(attempts)
             if outcome != "unentered":

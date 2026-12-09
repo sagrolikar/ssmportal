@@ -33,10 +33,11 @@ When a report separates students with recorded marks, explicit absences, and no 
 
 **How to apply:** Explain that no-entry students are not automatically absent, and that adding this group to the other two reconciles to the roster total.
 
-Report pass/fail thresholds must use the selected exam's mark scale, not the
-annual subject configuration. घटक चाचणी is out of 20 with a 7-mark pass threshold.
-Annual/practical subject lists alone do not establish the unit-test syllabus.
-Keep legacy combined assessments combined unless separate marks exist.
+Keep result-print and Education Council thresholds identical: प्रथम/द्वितीय
+सत्र pass at 35 marks, घटक चाचणी pass at 7 marks. Do not derive these cutoffs
+from annual Subject.max_marks. Annual/practical subject lists alone do not
+establish the unit-test syllabus. Keep legacy combined assessments combined
+unless separate marks exist.
 
 In SCSHS school unit-test imports, `SOCIOLOGY` can mean History (confirmed for
 6th A, 2026-27); college Sociology remains a genuinely different subject.
@@ -80,11 +81,13 @@ student dossiers without disturbing other departments.
 across as many A4 pages as needed. Do not auto-fill unentered values, including
 age from DOB; show only the teacher's saved information.
 
-**Why:** The older academic year's annual subjects were configured out of 100,
-while its unit-test marks were out of 20. Applying a 35-mark threshold falsely
-made every class fail; annual-only subjects also appeared as invented blanks.
+**Why:** The teacher result print uses fixed term cutoffs, while Education
+Council had scaled them from configured subject maxima, producing different
+class pass/fail totals. The older unit-test mismatch also showed why thresholds
+must not be borrowed from annual subjects.
 
-**How to apply:** Reconcile unit-test reports against their saved exam rows,
+**How to apply:** Use 35 for both term exams and 7 for unit tests in every
+department summary. Reconcile unit-test reports against their saved exam rows,
 including explicitly unentered rows, and never split a combined mark into
 fabricated component scores. Verify years separately, not against another
 year's preview snapshot.

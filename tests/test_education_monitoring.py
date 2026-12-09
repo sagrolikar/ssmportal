@@ -13,6 +13,8 @@ from education_monitoring import (
     _academic_year_for_date,
     _education_card_department_names,
     _preferred_dashboard_year,
+    _assessment_mark_passes,
+    _assessment_pass_threshold,
     _school_data_entry_status,
     classify_education_class,
     normalize_dashboard_subject,
@@ -162,6 +164,15 @@ class EducationMonitoringTests(unittest.TestCase):
             classify_education_class("SCSHS", "12th", "HSC_VOCATIONAL"),
             "HSC Vocational",
         )
+
+    def test_council_pass_threshold_matches_teacher_result_print(self):
+        self.assertEqual(_assessment_pass_threshold("first"), 35)
+        self.assertEqual(_assessment_pass_threshold("second"), 35)
+        self.assertEqual(_assessment_pass_threshold("ghatak"), 7)
+        self.assertTrue(_assessment_mark_passes(35, "first"))
+        self.assertFalse(_assessment_mark_passes(34, "first"))
+        self.assertTrue(_assessment_mark_passes(7, "ghatak"))
+        self.assertFalse(_assessment_mark_passes(6, "ghatak"))
 
     def test_school_overview_matches_education_cards_and_marks_missing_entries(self):
         self.assertEqual(
