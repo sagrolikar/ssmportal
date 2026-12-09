@@ -367,7 +367,7 @@
               ? `<span class="entry-status partial">Partially Entered</span>`
               : `<span class="entry-status entered">Data Entered</span>`;
           const teacherDetails = Array.isArray(d.teacher_details) ? d.teacher_details : [];
-          const teacherMarkup = teacherDetails.length ? `<div class="class-heading">Teacher / class teacher performance · ranked by pass rate</div><div class="table-wrap"><table class="teacher-table"><thead><tr><th>Rank</th><th>Teacher</th><th>Classes</th><th>Students</th><th>Present</th><th>Passed</th><th>Failed</th><th>Pass rate</th></tr></thead><tbody>${teacherDetails.map((t,index) => `<tr><td>${index + 1}</td><td>${escapeHtml(t.name)}</td><td>${numeric(t.classes)}</td><td>${numeric(t.students)}</td><td>${numeric(t.present)}</td><td>${numeric(t.passed)}</td><td>${numeric(t.failed)}</td><td>${percent(t.pass_pct)}</td></tr>`).join("")}</tbody></table></div>` : `<div class="class-heading">Teacher performance not available: no unambiguous active class-teacher assignment.</div>`;
+          const teacherMarkup = teacherDetails.length ? `<div class="class-heading">Teacher / class teacher performance · ranked by pass rate</div><div class="table-wrap"><table class="teacher-table"><thead><tr><th>Rank</th><th>Teacher</th><th>Class</th><th>Students</th><th>Present</th><th>Passed</th><th>Failed</th><th>Pass rate</th></tr></thead><tbody>${teacherDetails.map((t,index) => `<tr><td>${index + 1}</td><td>${escapeHtml(t.name)}</td><td>${escapeHtml(t.class_name || numeric(t.classes))}</td><td>${numeric(t.students)}</td><td>${numeric(t.present)}</td><td>${numeric(t.passed)}</td><td>${numeric(t.failed)}</td><td>${percent(t.pass_pct)}</td></tr>`).join("")}</tbody></table></div>` : `<div class="class-heading">Teacher performance not available: no unambiguous active class-teacher assignment.</div>`;
           const detailMarkup = details.map((c, classIndex) => {
             const subjects = Array.isArray(c.subject_details) ? c.subject_details : [];
             const subjectMarkup = subjects.length ? `<details class="class-subjects"><summary>View ${subjects.length} subject summaries</summary><div class="table-wrap"><table class="subject-table"><thead><tr><th>Subject</th><th>Present</th><th>Absent</th><th>No marks</th><th>Passed</th><th>Failed</th><th>Pass rate</th></tr></thead><tbody>${subjects.map(subject => `<tr><td>${escapeHtml(subject.subject)}</td><td>${numeric(subject.present)}</td><td>${numeric(subject.absent)}</td><td>${numeric(subject.unentered)}</td><td>${numeric(subject.passed)}</td><td>${numeric(subject.failed)}</td><td>${percent(subject.pass_pct)}</td></tr>`).join("")}</tbody></table></div></details>` : `<span class="class-subjects">No subject-level marks were recorded.</span>`;
@@ -588,6 +588,7 @@
           for (const teacher of (dept.teacher_details || [])) rows.push({
             row_type:"teacher", department_code:dept.code, school_name:dept.name,
             exam_type:currentData.exam_label, learning_group:dept.group,
+            class:teacher.class_name || "",
             teacher:teacher.name, students:teacher.students,
             classes:teacher.classes, passed:teacher.passed, failed:teacher.failed,
             exam_given:teacher.present, present:teacher.present,

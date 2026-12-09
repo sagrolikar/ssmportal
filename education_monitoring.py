@@ -928,15 +928,26 @@ def register_education_monitoring_routes(
                     continue
                 teacher = teachers.setdefault(teacher_key, {
                     "name": detail["teacher_name"],
+                    "class_names": [],
                     "classes": 0, "students": 0, "present": 0,
                     "passed": 0, "failed": 0, "unentered": 0,
                 })
+                class_label = str(detail.get("class_name") or "").strip()
+                if class_label and class_label not in teacher["class_names"]:
+                    teacher["class_names"].append(class_label)
                 teacher["classes"] += 1
                 for metric in ("students", "present", "passed", "failed", "unentered"):
                     teacher[metric] += detail[metric]
             row["teacher_details"] = sorted(
                 [{
-                    **teacher,
+                    **{k: v for k, v in teacher.items() if k != "class_names"},
+                    "class_name": ", ".join(sorted(
+                        teacher["class_names"],
+                        key=lambda label: (
+                            int("".join(c for c in label if c.isdigit()) or 0),
+                            label.casefold(),
+                        ),
+                    )),
                     "pass_pct": _pass_percentage(teacher["passed"], teacher["present"]),
                 } for teacher in teachers.values()],
                 key=lambda item: (
