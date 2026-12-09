@@ -23224,7 +23224,7 @@ def skill_students_upload():
 # never deletes existing students; synced rows are marked source='feedesk' so teachers
 # cannot edit/delete them (only the accountant edits in FeeDesk then re-syncs).
 # ============================================================
-FEEDESK_SYNC_DEPTS = {'SCSHS', 'SCSSV', 'JBS', 'MES', 'TCS', 'BBA'}
+FEEDESK_SYNC_DEPTS = {'SCSHS', 'IZEST', 'SCSSV', 'JBS', 'MES', 'TCS', 'BBA'}
 _FEEDESK_DIV_MAP = {'अ': 'A', 'ब': 'B', 'क': 'C', 'ड': 'D', 'इ': 'E', 'ई': 'F', 'फ': 'F'}
 
 
@@ -23252,9 +23252,13 @@ def _feedesk_norm_division(div):
 
 def _feedesk_stream_key(text):
     """Normalize a stream/section suffix for comparison:
-    'HSC_VOCATIONAL' / 'HSC Vocational' / 'hsc-vocational' -> 'HSCVOCATIONAL'."""
+    'HSC_VOCATIONAL' / 'HSC Vocational' / 'hsc-vocational' -> 'HSCVOCATIONAL'.
+    Arts and College labels ('ART', 'ARTS', 'COLLEGE', 'COLLAGE') map to 'ARTS'."""
     import re
-    return re.sub(r'[^A-Z0-9]', '', str(text or '').upper())
+    key = re.sub(r'[^A-Z0-9]', '', str(text or '').upper())
+    if key in ('ART', 'ARTS', 'COLLEGE', 'COLLAGE'):
+        return 'ARTS'
+    return key
 
 
 def _feedesk_student_stream(raw_standard):

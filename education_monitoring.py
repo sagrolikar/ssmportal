@@ -125,9 +125,11 @@ def _education_card_department_names(departments):
 
 
 def _education_result_row_identity(department_code, class_group, department_name):
-    """Give SCSHS HSC Vocational its own school-results row."""
+    """Partition SCSHS HSC Vocational to its own row and SCSHS Junior College/Arts into iZest."""
     if department_code == "SCSHS" and class_group == "HSC Vocational":
         return "SCSHS_HSC_VOCATIONAL", "HSC Vocational"
+    if department_code == "SCSHS" and class_group == "Junior College":
+        return "IZEST", FALLBACK_DEPARTMENT_NAMES["IZEST"]
     return department_code, department_name
 
 

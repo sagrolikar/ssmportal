@@ -169,6 +169,10 @@ class EducationMonitoringTests(unittest.TestCase):
         )
         self.assertEqual(
             _education_result_row_identity("SCSHS", "Junior College", "school"),
+            ("IZEST", "जुनिअर कॉलेज (iZest)"),
+        )
+        self.assertEqual(
+            _education_result_row_identity("SCSHS", "High School (5–10)", "school"),
             ("SCSHS", "school"),
         )
 
