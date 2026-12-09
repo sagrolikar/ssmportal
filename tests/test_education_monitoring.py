@@ -13,6 +13,7 @@ from education_monitoring import (
     _academic_year_for_date,
     _education_card_department_names,
     _education_result_row_identity,
+    _filter_marks_for_roster_names,
     _preferred_dashboard_year,
     _school_data_entry_status,
     classify_education_class,
@@ -174,6 +175,20 @@ class EducationMonitoringTests(unittest.TestCase):
         self.assertEqual(
             _education_result_row_identity("SCSHS", "High School (5–10)", "school"),
             ("SCSHS", "school"),
+        )
+        em_roster = [{"roll_no": "10", "english_name": "Abhijit Ananda Sangnale"}]
+        et_roster = [{"roll_no": "10", "english_name": "Girgaonkar Shivaji Shankar"}]
+        shared_marks = [
+            SimpleNamespace(roll_no="10", name="Abhijit Ananda Sangnale", marks=15),
+            SimpleNamespace(roll_no="10", name="Girgaonkar Shivaji Shankar", marks=9),
+        ]
+        self.assertEqual(
+            [m.name for m in _filter_marks_for_roster_names(shared_marks, em_roster)],
+            ["Abhijit Ananda Sangnale"],
+        )
+        self.assertEqual(
+            [m.name for m in _filter_marks_for_roster_names(shared_marks, et_roster)],
+            ["Girgaonkar Shivaji Shankar"],
         )
 
     def test_school_overview_matches_education_cards_and_marks_missing_entries(self):

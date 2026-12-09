@@ -124,6 +124,26 @@ def _education_card_department_names(departments):
     return {code: names[code] for code in sorted(names)}
 
 
+def _norm_student_name(value):
+    return " ".join(unicodedata.normalize("NFKC", str(value or "")).casefold().split())
+
+
+def _filter_marks_for_roster_names(mark_rows, roster):
+    """Keep only mark rows whose student name belongs to this roster (for multi-trade classes)."""
+    roster_names = set()
+    for student in roster or []:
+        for key in ("_report_name", "english_name", "marathi_name", "name", "display_name"):
+            norm = _norm_student_name(student.get(key))
+            if norm:
+                roster_names.add(norm)
+    if not roster_names:
+        return []
+    return [
+        row for row in mark_rows
+        if _norm_student_name(getattr(row, "name", None)) in roster_names
+    ]
+
+
 def _education_result_row_identity(department_code, class_group, department_name):
     """Partition SCSHS HSC Vocational to its own row and SCSHS Junior College/Arts into iZest."""
     if department_code == "SCSHS" and class_group == "HSC Vocational":
@@ -860,6 +880,10 @@ def register_education_monitoring_routes(
             rows_by_department[code] = _empty_education_result_row(
                 code, code, department_names[code]
             )
+        if "SCSHS" in rows_by_department:
+            rows_by_department["SCSHS_HSC_VOCATIONAL"] = _empty_education_result_row(
+                "SCSHS_HSC_VOCATIONAL", "SCSHS", "HSC Vocational", "HSC Vocational"
+            )
 
         mark_rows_by_department = {}
         for code in code_list:
@@ -877,35 +901,55 @@ def register_education_monitoring_routes(
             )
 
         for (code, standard, division), candidates in roster_candidates.items():
-            group = _build_class_metrics(
-                code, year, exam_key, (standard, division), candidates,
-                assignments, teacher_names, warnings,
+            raw_class_marks = class_marks.get((code, standard, division), [])
+            is_vocational = (
+                classify_education_class(code, standard, division) == "HSC Vocational"
             )
-            if group is None:
-                continue
-            detail = _score_class(
-                code, year, exam_key, group,
-                class_marks.get((code, standard, division), []),
-                teacher_names,
-            )
-            unit_key, unit_name = _education_result_row_identity(
-                code, detail["group"], department_names[code]
-            )
-            if unit_key not in rows_by_department:
-                rows_by_department[unit_key] = _empty_education_result_row(
-                    unit_key,
-                    code,
-                    unit_name,
-                    "HSC Vocational"
-                    if unit_key == "SCSHS_HSC_VOCATIONAL" else "",
+            trade_batches = None
+            if is_vocational:
+                by_teacher = defaultdict(list)
+                for cand in candidates:
+                    if (cand.teacher_username, cand.class_name) in assignments:
+                        by_teacher[cand.teacher_username].append(cand)
+                if len(by_teacher) > 1:
+                    trade_batches = list(by_teacher.values())
+
+            batch_list = trade_batches if trade_batches is not None else [candidates]
+            for batch in batch_list:
+                group = _build_class_metrics(
+                    code, year, exam_key, (standard, division), batch,
+                    assignments, teacher_names, warnings,
                 )
-            row = rows_by_department[unit_key]
-            row["class_details"].append(detail)
-            row["classes"] += 1
-            row["students"] += detail["students"]
-            row["classes_reporting"] += int(detail["marked_students"] > 0)
-            for metric in ("present", "absent", "unentered", "passed", "failed"):
-                row[metric] += detail[metric]
+                if group is None:
+                    continue
+                scoped_marks = (
+                    _filter_marks_for_roster_names(raw_class_marks, group["students"])
+                    if trade_batches is not None
+                    else raw_class_marks
+                )
+                detail = _score_class(
+                    code, year, exam_key, group,
+                    scoped_marks,
+                    teacher_names,
+                )
+                unit_key, unit_name = _education_result_row_identity(
+                    code, detail["group"], department_names[code]
+                )
+                if unit_key not in rows_by_department:
+                    rows_by_department[unit_key] = _empty_education_result_row(
+                        unit_key,
+                        code,
+                        unit_name,
+                        "HSC Vocational"
+                        if unit_key == "SCSHS_HSC_VOCATIONAL" else "",
+                    )
+                row = rows_by_department[unit_key]
+                row["class_details"].append(detail)
+                row["classes"] += 1
+                row["students"] += detail["students"]
+                row["classes_reporting"] += int(detail["marked_students"] > 0)
+                for metric in ("present", "absent", "unentered", "passed", "failed"):
+                    row[metric] += detail[metric]
 
         for row in rows_by_department.values():
             row["unentered"] = max(
