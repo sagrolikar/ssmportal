@@ -626,11 +626,14 @@ def register_education_monitoring_routes(
         return classes
 
     def _score_class(department_code, year, exam_key, group, mark_rows, teacher_names):
-        from report_summary_utils import teacher_report_attempt
+        from report_summary_utils import (
+            combine_term_subject_marks, teacher_report_attempt
+        )
 
         standard = group["standard"]
         division = group["division"]
         _, exam_type = EXAM_LABELS[exam_key]
+        is_college = "COLLEGE" in f"{standard or ''} {division or ''}".upper()
         resolved_rows, resolved_info = helpers["_resolve_marks_entries_to_roster"](
             mark_rows, group["students"]
         )
@@ -639,11 +642,14 @@ def register_education_monitoring_routes(
             roster_key = info.get("roster_key")
             if not roster_key:
                 continue
-            value = (
-                row.sankalit_total2
-                if isinstance(row, AkarikSankalitMarks)
-                else row.marks
-            )
+            if isinstance(row, AkarikSankalitMarks):
+                value = (
+                    row.sankalit_total2
+                    if row.sankalit_total2 is not None
+                    else (row.akarik_total or 0) + (row.sankalit_total1 or 0)
+                )
+            else:
+                value = row.marks
             status = (getattr(row, "status", "") or "").strip().lower()
             if _is_absent_status(status):
                 value = -1
@@ -665,8 +671,17 @@ def register_education_monitoring_routes(
         report_group = classify_education_class(
             department_code, standard, division
         )
-        for subject in configured_subjects:
-            key = normalize_dashboard_subject(subject.name)
+        configured_names = [subject.name for subject in configured_subjects]
+        if exam_type in ("first", "second") and configured_names:
+            configured_combined = combine_term_subject_marks(
+                {name: [] for name in configured_names},
+                standard=standard,
+                division=division,
+                department=department_code,
+            )
+            configured_names = list(configured_combined.keys())
+        for subject_name in configured_names:
+            key = normalize_dashboard_subject(subject_name)
             if (
                 department_code == "SCSHS"
                 and report_group == "High School (5–10)"
@@ -698,8 +713,17 @@ def register_education_monitoring_routes(
                 f"{student.get('_storage_index', '')}"
             )
             raw_marks = group["marks"].get(roster_key, {})
+            if exam_type in ("first", "second"):
+                effective_marks = combine_term_subject_marks(
+                    raw_marks,
+                    standard=standard,
+                    division=division,
+                    department=department_code,
+                )
+            else:
+                effective_marks = raw_marks
             by_subject = defaultdict(list)
-            for raw_name, attempts in raw_marks.items():
+            for raw_name, attempts in effective_marks.items():
                 subject_key = normalize_dashboard_subject(raw_name)
                 if (
                     department_code == "SCSHS"
@@ -715,14 +739,18 @@ def register_education_monitoring_routes(
             for subject_key, values in by_subject.items():
                 subject_values = [attempt.get("value") for attempt in values]
                 student_values.extend(subject_values)
-                state = teacher_report_attempt(subject_values, exam_type)
+                state = teacher_report_attempt(
+                    subject_values, exam_type, is_college=is_college
+                )
                 subject_total = subject_totals[subject_key]
                 if state == "absent":
                     subject_total["absent"] += 1
                 elif state in ("passed", "failed"):
                     subject_total["present"] += 1
                     subject_total[state] += 1
-            outcome = teacher_report_attempt(student_values, exam_type)
+            outcome = teacher_report_attempt(
+                student_values, exam_type, is_college=is_college
+            )
             if outcome != "unentered":
                 totals["marked_students"] += 1
             if outcome in ("passed", "failed"):

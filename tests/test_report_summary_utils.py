@@ -1,7 +1,7 @@
 import unittest
 from report_summary_utils import (
     report_rank_name, report_subject_maximum, paginate_rank_rows,
-    teacher_report_attempt)
+    teacher_report_attempt, combine_term_subject_marks)
 
 
 class ReportScaleAndNameTests(unittest.TestCase):
@@ -136,10 +136,60 @@ class AttemptTests(unittest.TestCase):
     def test_teacher_result_attempt_is_shared_for_term_and_unit_reports(self):
         self.assertEqual(teacher_report_attempt([35, 0], 'first'), 'passed')
         self.assertEqual(teacher_report_attempt([34, 80], 'second'), 'failed')
+        self.assertEqual(teacher_report_attempt([18, 25], 'first', is_college=True), 'passed')
+        self.assertEqual(teacher_report_attempt([17, 25], 'first', is_college=True), 'failed')
         self.assertEqual(teacher_report_attempt([7], 'ghatak'), 'passed')
         self.assertEqual(teacher_report_attempt([6], 'ghatak'), 'failed')
         self.assertEqual(teacher_report_attempt(['A', 0], 'first'), 'absent')
         self.assertEqual(teacher_report_attempt([0, None], 'second'), 'unentered')
+
+    def test_combine_term_subject_marks_merges_two_part_subjects_like_ahwal(self):
+        raw_pass = {
+            'मराठी': [{'value': 60}],
+            'इंग्लिश': [{'value': 45}],
+            'गणित भाग १': [{'value': 22}],
+            'गणित भाग २': [{'value': 15}],
+            'विज्ञान भाग १': [{'value': 18}],
+            'विज्ञान भाग २': [{'value': 20}],
+            'इतिहास': [{'value': 17}],
+            'भूगोल': [{'value': 21}],
+            'हिंदी': [{'value': 50}],
+            'कला': [{'value': 10}],
+        }
+        combined = combine_term_subject_marks(raw_pass, standard='10th', division='C', department='SCSHS')
+        self.assertEqual(combined['गणित'], [{'value': 37}])
+        self.assertEqual(combined['विज्ञान'], [{'value': 38}])
+        self.assertEqual(combined['सा. शास्त्र'], [{'value': 38}])
+        self.assertEqual(combined['हिंदी/संस्कृत'], [{'value': 50}])
+        self.assertNotIn('गणित भाग १', combined)
+        self.assertNotIn('कला', combined)
+        all_vals = [a['value'] for vals in combined.values() for a in vals]
+        self.assertEqual(teacher_report_attempt(all_vals, 'first'), 'passed')
+
+        raw_fail = dict(raw_pass, **{'गणित भाग १': [{'value': 20}], 'गणित भाग २': [{'value': 14}]})
+        combined_fail = combine_term_subject_marks(raw_fail, standard='10th', division='C', department='SCSHS')
+        self.assertEqual(combined_fail['गणित'], [{'value': 34}])
+        fail_vals = [a['value'] for vals in combined_fail.values() for a in vals]
+        self.assertEqual(teacher_report_attempt(fail_vals, 'first'), 'failed')
+
+        raw_absent_pair = {'गणित भाग १': [{'value': -1}], 'गणित भाग २': [{'value': -1}]}
+        combined_abs = combine_term_subject_marks(raw_absent_pair, standard='10th', division='C', department='SCSHS')
+        self.assertEqual(combined_abs['गणित'], [{'value': -1}])
+
+        raw_eng = {
+            'Maths I': [{'value': 19}], 'Maths II': [{'value': 18}],
+            'Science I': [{'value': 20}], 'Science II': [{'value': 16}],
+            'History': [{'value': 15}], 'Geography': [{'value': 22}],
+        }
+        combined_eng = combine_term_subject_marks(raw_eng, standard='9th', division='A', department='SCSSV')
+        self.assertEqual(combined_eng['Mathematics'], [{'value': 37}])
+        self.assertEqual(combined_eng['Science'], [{'value': 36}])
+        self.assertEqual(combined_eng['Social Science'], [{'value': 37}])
+
+        raw_5th = {'परिसर अ.१': [{'value': 20}], 'परिसर अ.२': [{'value': 25}], 'मराठी': [{'value': 40}]}
+        combined_5th = combine_term_subject_marks(raw_5th, standard='5th', division='A', department='SCSHS')
+        self.assertEqual(combined_5th['सा. शास्त्र'], [{'value': 45}])
+        self.assertNotIn('परिसर अ.१', combined_5th)
 
     def test_unentered_is_not_absent(self):
         for marks in ([], [{'value': None}], [{'value': 0}]):

@@ -133,14 +133,19 @@ def overall_attempt(attempts):
     return 'unentered'
 
 
-def teacher_report_attempt(values, exam_type):
+def teacher_report_attempt(values, exam_type, is_college=False):
     """Return the existing teacher result-print outcome for saved mark values.
 
     Education Council aggregates these outcomes; it must not derive a separate
     cutoff from Subject.max_marks. Zero/None remain unentered, and a wholly
     absent record stays separate from students who appeared.
     """
-    threshold = 7 if exam_type == 'ghatak' else 35
+    if exam_type == 'ghatak':
+        threshold = 7
+    elif is_college:
+        threshold = 18
+    else:
+        threshold = 35
     present = []
     absent = False
     for value in values or []:
@@ -155,6 +160,212 @@ def teacher_report_attempt(values, exam_type):
     if absent or any(value < threshold for value in present):
         return 'failed'
     return 'passed'
+
+
+_MATHS_PART1_VARIANTS = frozenset(
+    ('Maths I', 'Math -1', 'Maths 1', 'Math 1', 'Math-1', 'Maths-1')
+)
+_MATHS_PART2_VARIANTS = frozenset(
+    ('Maths II', 'Math -2', 'Maths 2', 'Math 2', 'Math-2', 'Maths-2')
+)
+_SCIENCE_PART1_VARIANTS = frozenset(
+    ('Science I', 'Science -1', 'Science 1', 'Science-1')
+)
+_SCIENCE_PART2_VARIANTS = frozenset(
+    ('Science II', 'Science -2', 'Science 2', 'Science-2')
+)
+_GRADE_ONLY_9_10_SUBJECTS = frozenset(
+    ('कला', 'कार्यानुभव', 'शा. शिक्षण', 'शारीरिक शिक्षण')
+)
+_VOCATIONAL_PART_MARKERS = ('लेखी', 'प्रात्याक्षिक', 'प्रत्याक्षिक', 'प्रात्य.')
+
+
+def _grade_number_from_standard(standard):
+    digits = ''.join(ch for ch in str(standard or '') if ch.isdigit())
+    return int(digits) if digits else 0
+
+
+def _combine_part_attempts(part_attempt_lists):
+    """Combine split-subject parts (e.g. भाग १ + भाग २) into one subject."""
+    positive_total = 0
+    has_present = False
+    has_absent = False
+    for attempts in part_attempt_lists:
+        if not attempts:
+            continue
+        state, val = subject_attempt(attempts)
+        if state == 'present' and val is not None:
+            has_present = True
+            positive_total += val
+        elif state == 'absent':
+            has_absent = True
+    if has_present:
+        return [{'value': positive_total}]
+    if has_absent:
+        return [{'value': -1}]
+    return []
+
+
+def combine_term_subject_marks(raw_marks, standard='', division='', department=''):
+    """Combine split term-exam subjects the same way as the teacher result print.
+
+    `raw_marks` maps raw subject name -> list of attempt dicts (`{'value': ...}`).
+    Returns a new dict mapping combined subject name -> list of attempt dicts.
+    """
+    raw = {str(k or '').strip(): list(v or []) for k, v in (raw_marks or {}).items() if str(k or '').strip()}
+    if not raw:
+        return {}
+
+    class_number = _grade_number_from_standard(standard)
+    combined = {}
+
+    if 1 <= class_number <= 8:
+        if class_number == 5:
+            p1_keys = [k for k in raw if 'परिसर अ.१' in k]
+            p2_keys = [k for k in raw if 'परिसर अ.२' in k]
+            if p1_keys or p2_keys:
+                merged = _combine_part_attempts([raw[k] for k in p1_keys + p2_keys])
+                if merged:
+                    combined['सा. शास्त्र'] = merged
+        elif 6 <= class_number <= 8:
+            if 'इतिहास' in raw or 'भूगोल' in raw:
+                merged = _combine_part_attempts([raw.get('इतिहास', []), raw.get('भूगोल', [])])
+                if merged:
+                    combined['सा. शास्त्र'] = merged
+
+        for subject, attempts in raw.items():
+            if subject.count('/') >= 2:
+                continue
+            if class_number == 5:
+                if 'परिसर अ.१' in subject or 'परिसर अ.२' in subject or 'चित्रकला' in subject:
+                    continue
+                if department == 'SCSHS' and subject in (
+                    'Marathi', 'English', 'Hindi', 'Mathematics', 'Science', 'Social Science'
+                ):
+                    continue
+            elif class_number < 5:
+                if 'परिसर अ.१' in subject or 'परिसर अ.२' in subject:
+                    continue
+                if '/' in subject and 'संस्कृत' in subject:
+                    continue
+            elif 6 <= class_number <= 8:
+                if subject in ('इतिहास', 'भूगोल'):
+                    continue
+            combined.setdefault(subject, []).extend(attempts)
+        return combined
+
+    # 9th–12th term exams (matches get_class_marks_intelligent + school_reports_ahwal.html)
+    if 'इतिहास' in raw or 'भूगोल' in raw:
+        merged = _combine_part_attempts([raw.get('इतिहास', []), raw.get('भूगोल', [])])
+        if merged:
+            combined['सा. शास्त्र'] = merged
+
+    ganit_p1 = raw.get('गणित भाग १') or raw.get('गणित भाग 1') or []
+    ganit_p2 = raw.get('गणित भाग २') or raw.get('गणित भाग 2') or []
+    ganit_short = False
+    if not ganit_p1 and not ganit_p2 and ('गणित' in raw and 'गणित 2' in raw):
+        ganit_p1 = raw.get('गणित', [])
+        ganit_p2 = raw.get('गणित 2', [])
+        ganit_short = True
+    if ganit_p1 or ganit_p2:
+        merged = _combine_part_attempts([ganit_p1, ganit_p2])
+        if merged:
+            combined['गणित'] = merged
+
+    vigyan_p1 = raw.get('विज्ञान भाग १') or raw.get('विज्ञान भाग 1') or []
+    vigyan_p2 = raw.get('विज्ञान भाग २') or raw.get('विज्ञान भाग 2') or []
+    vigyan_short = False
+    if not vigyan_p1 and not vigyan_p2 and ('विज्ञान' in raw and 'विज्ञान 2' in raw):
+        vigyan_p1 = raw.get('विज्ञान', [])
+        vigyan_p2 = raw.get('विज्ञान 2', [])
+        vigyan_short = True
+    if vigyan_p1 or vigyan_p2:
+        merged = _combine_part_attempts([vigyan_p1, vigyan_p2])
+        if merged:
+            combined['विज्ञान'] = merged
+
+    if 'हिंदी/संस्कृत' in raw:
+        merged = _combine_part_attempts([raw['हिंदी/संस्कृत']])
+        if merged:
+            combined['हिंदी/संस्कृत'] = merged
+    elif 'हिंदी' in raw or 'संस्कृत' in raw:
+        merged = _combine_part_attempts([raw.get('हिंदी', []), raw.get('संस्कृत', [])])
+        if merged:
+            combined['हिंदी/संस्कृत'] = merged
+
+    # Vocational V 1 / V1 / V 3 लेखी + प्रात्याक्षिक combining
+    vocational_groups = {}
+    vocational_part_keys = set()
+    for subject, attempts in raw.items():
+        low = subject.lower()
+        if (('v 1' in low or 'v1' in low or 'v 3' in low)
+                and any(marker in subject for marker in _VOCATIONAL_PART_MARKERS)):
+            base = (subject
+                    .replace(' लेखी', '')
+                    .replace(' प्रात्याक्षिक', '')
+                    .replace(' प्रत्याक्षिक', '')
+                    .replace(' प्रात्य.', '')
+                    .strip())
+            vocational_groups.setdefault(base, []).append(attempts)
+            vocational_part_keys.add(subject)
+    for base, part_lists in vocational_groups.items():
+        merged = _combine_part_attempts(part_lists)
+        if merged:
+            combined[base] = merged
+
+    # English-medium split subjects (SCSSV etc.)
+    maths_eng_parts = [raw[k] for k in raw if k in _MATHS_PART1_VARIANTS or k in _MATHS_PART2_VARIANTS]
+    if maths_eng_parts:
+        merged = _combine_part_attempts(maths_eng_parts)
+        if merged:
+            combined['Mathematics'] = merged
+
+    sci_eng_parts = [raw[k] for k in raw if k in _SCIENCE_PART1_VARIANTS or k in _SCIENCE_PART2_VARIANTS]
+    if sci_eng_parts:
+        merged = _combine_part_attempts(sci_eng_parts)
+        if merged:
+            combined['Science'] = merged
+
+    if 'History' in raw or 'Geography' in raw:
+        merged = _combine_part_attempts([raw.get('History', []), raw.get('Geography', [])])
+        if merged:
+            combined['Social Science'] = merged
+
+    is_9_or_10 = class_number in (9, 10)
+    for subject, attempts in raw.items():
+        if subject in ('इतिहास', 'भूगोल', 'हिंदी', 'संस्कृत', 'हिंदी/संस्कृत'):
+            continue
+        if 'गणित भाग' in subject or 'विज्ञान भाग' in subject:
+            continue
+        if subject == 'गणित 2' and 'गणित' in combined:
+            continue
+        if subject == 'गणित' and (ganit_short or ganit_p1 or ganit_p2):
+            continue
+        if subject == 'विज्ञान 2' and 'विज्ञान' in combined:
+            continue
+        if subject == 'विज्ञान' and (vigyan_short or vigyan_p1 or vigyan_p2):
+            continue
+        if subject in vocational_part_keys:
+            continue
+        if subject.count('/') >= 2 or 'परिसर' in subject:
+            continue
+        if subject in _MATHS_PART1_VARIANTS or subject in _MATHS_PART2_VARIANTS:
+            continue
+        if subject == 'Mathematics' and 'Mathematics' in combined:
+            continue
+        if subject in _SCIENCE_PART1_VARIANTS or subject in _SCIENCE_PART2_VARIANTS:
+            continue
+        if subject == 'Science' and 'Science' in combined:
+            continue
+        if subject in ('History', 'Geography'):
+            continue
+        if subject == 'Social Science' and 'Social Science' in combined:
+            continue
+        if is_9_or_10 and subject in _GRADE_ONLY_9_10_SUBJECTS:
+            continue
+        combined.setdefault(subject, []).extend(attempts)
+
+    return combined
 
 
 def report_rank_name(student):

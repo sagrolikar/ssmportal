@@ -86,10 +86,13 @@ reports and must not define its own result rules. Separate report calculations
 can make the same class show different outcomes.
 
 **How to apply:** Reuse the existing department result calculation for each
-class before aggregating department totals. Reconcile reports against their
-saved exam rows, including explicitly unentered rows, and never split a
-combined mark into fabricated component scores. Verify years separately, not
-against another year's preview snapshot.
+class before aggregating department totals, including combining split term
+subjects (such as गणित भाग १/२, विज्ञान भाग १/२, इतिहास/भूगोल, परिसर अ.१/अ.२,
+Maths/Science I–II, and vocational लेखी/प्रात्यक्षिक parts) before scoring
+pass/fail. Reconcile reports against their saved exam rows, including
+explicitly unentered rows, and never split a combined mark into fabricated
+component scores. Verify years separately, not against another year's preview
+snapshot.
 
 All student screens, edit forms, rank tables, reports, printouts and Excel
 exports use the department's confirmed display order. Historical uploads
