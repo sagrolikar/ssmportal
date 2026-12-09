@@ -12,6 +12,7 @@ from education_monitoring import (
     _academic_year_bounds,
     _academic_year_for_date,
     _education_card_department_names,
+    _education_result_row_identity,
     _preferred_dashboard_year,
     _school_data_entry_status,
     classify_education_class,
@@ -161,6 +162,14 @@ class EducationMonitoringTests(unittest.TestCase):
         self.assertEqual(
             classify_education_class("SCSHS", "12th", "HSC_VOCATIONAL"),
             "HSC Vocational",
+        )
+        self.assertEqual(
+            _education_result_row_identity("SCSHS", "HSC Vocational", "school"),
+            ("SCSHS_HSC_VOCATIONAL", "HSC Vocational"),
+        )
+        self.assertEqual(
+            _education_result_row_identity("SCSHS", "Junior College", "school"),
+            ("SCSHS", "school"),
         )
 
     def test_school_overview_matches_education_cards_and_marks_missing_entries(self):

@@ -124,6 +124,38 @@ def _education_card_department_names(departments):
     return {code: names[code] for code in sorted(names)}
 
 
+def _education_result_row_identity(department_code, class_group, department_name):
+    """Give SCSHS HSC Vocational its own school-results row."""
+    if department_code == "SCSHS" and class_group == "HSC Vocational":
+        return "SCSHS_HSC_VOCATIONAL", "HSC Vocational"
+    return department_code, department_name
+
+
+def _empty_education_result_row(key, code, name, group=""):
+    return {
+        "key": key,
+        "code": code,
+        "name": name,
+        "group": group,
+        "students": 0,
+        "classes": 0,
+        "classes_reporting": 0,
+        "completion_pct": None,
+        "passed": 0,
+        "failed": 0,
+        "present": 0,
+        "absent": 0,
+        "unentered": 0,
+        "pass_pct": None,
+        "data_entry_status": "Data Entry Pending",
+        "skill_students": 0,
+        "vocational_students": 0,
+        "teacher_count": 0,
+        "class_details": [],
+        "teacher_details": [],
+    }
+
+
 def _month_bounds(month_value):
     year, month = (int(part) for part in month_value.split("-"))
     start = datetime(year, month, 1)
@@ -823,28 +855,9 @@ def register_education_monitoring_routes(
 
         rows_by_department = {}
         for code in code_list:
-            rows_by_department[code] = {
-                "key": code,
-                "code": code,
-                "name": department_names[code],
-                "group": "",
-                "students": 0,
-                "classes": 0,
-                "classes_reporting": 0,
-                "completion_pct": None,
-                "passed": 0,
-                "failed": 0,
-                "present": 0,
-                "absent": 0,
-                "unentered": 0,
-                "pass_pct": None,
-                "data_entry_status": "Data Entry Pending",
-                "skill_students": 0,
-                "vocational_students": 0,
-                "teacher_count": 0,
-                "class_details": [],
-                "teacher_details": [],
-            }
+            rows_by_department[code] = _empty_education_result_row(
+                code, code, department_names[code]
+            )
 
         mark_rows_by_department = {}
         for code in code_list:
@@ -873,30 +886,17 @@ def register_education_monitoring_routes(
                 class_marks.get((code, standard, division), []),
                 teacher_names,
             )
-            unit_key = code
+            unit_key, unit_name = _education_result_row_identity(
+                code, detail["group"], department_names[code]
+            )
             if unit_key not in rows_by_department:
-                rows_by_department[unit_key] = {
-                    "key": unit_key,
-                    "code": code,
-                    "name": department_names[code],
-                    "group": "",
-                    "students": 0,
-                    "classes": 0,
-                    "classes_reporting": 0,
-                    "completion_pct": None,
-                    "passed": 0,
-                    "failed": 0,
-                    "present": 0,
-                    "absent": 0,
-                    "unentered": 0,
-                    "pass_pct": None,
-                    "data_entry_status": "Data Entry Pending",
-                    "skill_students": 0,
-                    "vocational_students": 0,
-                    "teacher_count": 0,
-                    "class_details": [],
-                    "teacher_details": [],
-                }
+                rows_by_department[unit_key] = _empty_education_result_row(
+                    unit_key,
+                    code,
+                    unit_name,
+                    "HSC Vocational"
+                    if unit_key == "SCSHS_HSC_VOCATIONAL" else "",
+                )
             row = rows_by_department[unit_key]
             row["class_details"].append(detail)
             row["classes"] += 1
@@ -962,7 +962,15 @@ def register_education_monitoring_routes(
                 int("".join(c for c in item["class_name"] if c.isdigit()) or 0),
                 item["class_name"].casefold(),
             ))
-        return list(rows_by_department.values())
+        department_order = {code: index for index, code in enumerate(code_list)}
+        return sorted(
+            rows_by_department.values(),
+            key=lambda row: (
+                department_order.get(row["code"], len(department_order)),
+                1 if row["key"] == "SCSHS_HSC_VOCATIONAL" else 0,
+                row["name"].casefold(),
+            ),
+        )
 
     def _education_units(year, warnings):
         return _education_card_department_names(Department.query.all())
@@ -1342,7 +1350,7 @@ def register_education_monitoring_routes(
             0, totals["students"] - totals["present"] - totals["absent"]
         )
         summary = {
-            "department_count": len(department_rows),
+            "department_count": len(department_names),
             "total_students": totals["students"],
             "pass_pct": _pass_percentage(totals["passed"], totals["present"]),
             "passed_students": totals["passed"],
