@@ -21236,6 +21236,8 @@ def teacher_auth_login():
         referrer = request.headers.get('Referer', '')
         if '/scshs-dashboard' in referrer:
             current_dept = 'SCSHS'
+        elif '/izest-dashboard' in referrer:
+            current_dept = 'IZEST'
         elif '/scssv-dashboard' in referrer:
             current_dept = 'SCSSV'
         elif '/jbs-dashboard' in referrer:
@@ -21244,6 +21246,8 @@ def teacher_auth_login():
             current_dept = 'MES'
         elif '/tcs-dashboard' in referrer:
             current_dept = 'TCS'
+        elif '/bba-dashboard' in referrer:
+            current_dept = 'BBA'
         else:
             current_dept = (session.get('logged_in_department') or 
                            session.get('user_department') or 
@@ -21346,7 +21350,7 @@ def create_teacher_login():
     try:
         data = request.json
         
-        # Get current user's department from multiple sources (FIXED for JBS/MES/SCSSV)
+        # Get current user's department from multiple sources (FIXED for JBS/MES/SCSSV/IZEST)
         referrer = request.headers.get('Referer', '')
         if '/jbs-dashboard' in referrer:
             current_department = 'JBS'
@@ -21358,6 +21362,8 @@ def create_teacher_login():
             current_department = 'TCS'
         elif '/bba-dashboard' in referrer:
             current_department = 'BBA'
+        elif '/izest-dashboard' in referrer:
+            current_department = 'IZEST'
         elif '/scshs-dashboard' in referrer:
             current_department = 'SCSHS'
         else:
@@ -21427,6 +21433,8 @@ def list_teacher_logins():
             current_department = 'TCS'
         elif '/bba-dashboard' in referrer:
             current_department = 'BBA'
+        elif '/izest-dashboard' in referrer:
+            current_department = 'IZEST'
         elif '/scshs-dashboard' in referrer:
             current_department = 'SCSHS'
         else:
@@ -21441,7 +21449,7 @@ def list_teacher_logins():
         print(f"DEBUG: Filtering teachers for department: {current_department}")
         
         # VALIDATE DEPARTMENT SECURITY
-        if current_department not in ['SCSHS', 'SCSSV', 'JBS', 'MES', 'TCS', 'BBA', 'ADMIN']:
+        if current_department not in ['SCSHS', 'IZEST', 'SCSSV', 'JBS', 'MES', 'TCS', 'BBA', 'ADMIN']:
             return jsonify({
                 'success': False,
                 'message': f'अवैध विभाग कोड: {current_department}. डेटा सुरक्षा उल्लंघन!'
@@ -21452,7 +21460,7 @@ def list_teacher_logins():
             TeacherLogin.department == current_department,
             TeacherLogin.department.isnot(None),
             TeacherLogin.department != '',
-            TeacherLogin.department.in_(['SCSHS', 'SCSSV', 'JBS', 'MES', 'TCS', 'BBA', 'ADMIN'])
+            TeacherLogin.department.in_(['SCSHS', 'IZEST', 'SCSSV', 'JBS', 'MES', 'TCS', 'BBA', 'ADMIN'])
         ).all()
         print(f"DEBUG: Found {len(teachers)} teachers for {current_department}")
         
@@ -21650,6 +21658,8 @@ def delete_teacher_login():
             current_department = 'TCS'
         elif '/bba-dashboard' in referrer:
             current_department = 'BBA'
+        elif '/izest-dashboard' in referrer:
+            current_department = 'IZEST'
         elif '/scshs-dashboard' in referrer:
             current_department = 'SCSHS'
         else:
@@ -21701,12 +21711,32 @@ def export_teacher_logins_excel():
         
         print("🔄 Starting Excel export for teacher logins...")
         
-        # Get current user's department from session with better fallback
-        current_department = session.get('user_department') or session.get('logged_in_department') or session.get('department', 'SCSHS')
+        # Get current user's department from referrer first, then session
+        referrer = request.headers.get('Referer', '')
+        if '/jbs-dashboard' in referrer:
+            current_department = 'JBS'
+        elif '/scssv-dashboard' in referrer:
+            current_department = 'SCSSV'
+        elif '/mes-dashboard' in referrer:
+            current_department = 'MES'
+        elif '/tcs-dashboard' in referrer:
+            current_department = 'TCS'
+        elif '/bba-dashboard' in referrer:
+            current_department = 'BBA'
+        elif '/izest-dashboard' in referrer:
+            current_department = 'IZEST'
+        elif '/scshs-dashboard' in referrer:
+            current_department = 'SCSHS'
+        else:
+            current_department = (
+                session.get('logged_in_department')
+                or session.get('user_department')
+                or session.get('department', 'SCSHS')
+            )
         print(f"📊 Excel Export Department: {current_department}")
         
         # VALIDATE DEPARTMENT SECURITY FOR EXCEL EXPORT
-        valid_departments = ['SCSHS', 'SCSSV', 'JBS', 'MES', 'TCS', 'ADMIN']
+        valid_departments = ['SCSHS', 'IZEST', 'SCSSV', 'JBS', 'MES', 'TCS', 'BBA', 'ADMIN']
         if current_department not in valid_departments:
             print(f"❌ Invalid department: {current_department}")
             return jsonify({
@@ -21791,10 +21821,12 @@ def export_teacher_logins_excel():
             # Department name mapping for filename (English only for HTTP compatibility)
             dept_names = {
                 'SCSHS': 'SCSHS_Teachers',
+                'IZEST': 'IZEST_Teachers',
                 'SCSSV': 'SCSSV_Teachers', 
                 'JBS': 'JBS_Teachers',
                 'MES': 'MES_Teachers',
                 'TCS': 'TCS_Teachers',
+                'BBA': 'BBA_Teachers',
                 'ADMIN': 'ADMIN_Teachers'
             }
             dept_name = dept_names.get(current_department, f'{current_department}_Teachers')
