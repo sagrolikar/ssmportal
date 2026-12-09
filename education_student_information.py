@@ -150,6 +150,11 @@ def register_education_student_information_routes(app, models, helpers):
     StudentData = models["StudentData"]
     TeacherLogin = models["TeacherLogin"]
     Department = models.get("Department")
+    GhatakMarks = models.get("GhatakMarks")
+    FirstTermMarks = models.get("FirstTermMarks")
+    SecondTermMarks = models.get("SecondTermMarks")
+    AkarikSankalitMarks = models.get("AkarikSankalitMarks")
+    Subject = models.get("Subject")
     cur_report_year = helpers["cur_report_year"]
     canonical_roster = helpers["_canonical_report_roster"]
     choose_roster = helpers["choose_roster"]
@@ -306,6 +311,266 @@ def register_education_student_information_routes(app, models, helpers):
                     return json.dumps(value, ensure_ascii=False)
                 return str(value).strip()
         return ""
+
+    def _student_name_keys(student):
+        keys = set()
+        for key in (
+            "_report_name", "_english_display_name", "_marathi_display_name",
+            "english_name", "marathi_name", "name", "student_name",
+            "display_name",
+        ):
+            normalized = _normalize(student.get(key))
+            if normalized:
+                keys.add(normalized)
+        return keys
+
+    def _student_assessment_report(record, students, student):
+        """Read saved exam marks for this one roster identity, year, and class."""
+        if not all((GhatakMarks, FirstTermMarks, SecondTermMarks)):
+            return []
+
+        grade_match = re.search(r"\d+", str(record.standard or ""))
+        grade = int(grade_match.group()) if grade_match else 0
+        is_college = grade in (11, 12) or "COLLEGE" in (
+            f"{record.standard or ''} {record.division or ''}".upper()
+        )
+        target_roll = str(student.get("roll_no") or student.get("roll_number") or "")
+        target_names = _student_name_keys(student)
+        if not target_roll and not target_names:
+            return []
+        name_counts = defaultdict(int)
+        for roster_student in students:
+            for name_key in _student_name_keys(roster_student):
+                name_counts[name_key] += 1
+        unique_target_names = {
+            name_key for name_key in target_names if name_counts[name_key] == 1
+        }
+
+        same_roll_count = sum(
+            1 for roster_student in students
+            if str(roster_student.get("roll_no") or roster_student.get("roll_number") or "")
+            == target_roll
+        ) if target_roll else 0
+
+        def matches_student(mark):
+            mark_roll = str(getattr(mark, "roll_no", "") or "")
+            mark_name = _normalize(getattr(mark, "name", ""))
+            if mark_name:
+                # A matching full name is safe even if a historical roll number
+                # was reused. A different non-empty name must never be attached
+                # by roll number alone.
+                return mark_name in unique_target_names
+            return bool(target_roll and same_roll_count == 1 and mark_roll == target_roll)
+
+        def scoped_rows(model):
+            if model is None:
+                return []
+            query = model.query.execution_options(include_all_years=True)
+            rows = query.filter_by(
+                department=record.department,
+                academic_year=record.academic_year,
+                standard=record.standard,
+                division=record.division,
+            ).all()
+            return [row for row in rows if matches_student(row)]
+
+        def mark_value(raw):
+            if raw is None:
+                return None
+            try:
+                number = float(raw)
+            except (TypeError, ValueError):
+                return str(raw).strip() or None
+            return int(number) if number.is_integer() else number
+
+        exams = {}
+
+        def add_exam(key, title, exam_type, rows, value_getter):
+            if not rows:
+                return
+            by_subject = {}
+
+            def saved_at_rank(value):
+                if value is None:
+                    return 0.0
+                if hasattr(value, "timestamp"):
+                    try:
+                        return value.timestamp()
+                    except (OverflowError, OSError, ValueError):
+                        return 0.0
+                try:
+                    return float(value)
+                except (TypeError, ValueError):
+                    return 0.0
+
+            for mark in rows:
+                subject = str(getattr(mark, "subject", "") or "").strip()
+                if not subject:
+                    continue
+                value = mark_value(value_getter(mark))
+                if value is None:
+                    continue
+                # The mark tables are unique by year/class/subject. If old
+                # duplicates exist, retain the most recently saved entry.
+                existing = by_subject.get(subject)
+                if existing is None or (
+                    saved_at_rank(getattr(mark, "saved_at", None))
+                    >= saved_at_rank(existing[0])
+                ):
+                    by_subject[subject] = (
+                        getattr(mark, "saved_at", None),
+                        value,
+                    )
+            if not by_subject:
+                return
+            max_by_subject = {}
+            if Subject is not None:
+                subject_rows = Subject.query.filter_by(
+                    department=record.department,
+                    standard=record.standard,
+                    division=record.division,
+                    is_active=True,
+                ).all()
+                expected_exam = (
+                    "घटक चाचणी" if exam_type == "ghatak"
+                    else "प्रथम सत्र" if key == "first_term"
+                    else "द्वितीय सत्र"
+                )
+                for subject_row in subject_rows:
+                    if _normalize(subject_row.exam_type) != _normalize(expected_exam):
+                        continue
+                    try:
+                        maximum = float(subject_row.max_marks or 0)
+                    except (TypeError, ValueError):
+                        continue
+                    if maximum > 0:
+                        max_by_subject[_normalize(subject_row.name)] = maximum
+            subjects = []
+            values = []
+            total_marks = 0
+            maximum_total = 0
+            all_maxima_known = True
+            for subject in sorted(by_subject, key=lambda value: value.casefold()):
+                value = by_subject[subject][1]
+                values.append(value)
+                if isinstance(value, (int, float)) and value > 0:
+                    total_marks += value
+                maximum = max_by_subject.get(_normalize(subject))
+                if maximum is None:
+                    all_maxima_known = False
+                else:
+                    maximum_total += maximum
+                if isinstance(value, (int, float)) and value > 0:
+                    status = "गुण नोंदले"
+                elif (isinstance(value, (int, float)) and value < 0) or (
+                    isinstance(value, str) and value.upper() == "A"
+                ):
+                    status = "अनुपस्थित"
+                else:
+                    status = "गुण नोंद नाही"
+                subjects.append({
+                    "subject": subject,
+                    "marks": value,
+                    "status": status,
+                })
+            try:
+                from report_summary_utils import teacher_report_attempt
+                result_state = teacher_report_attempt(
+                    values, exam_type, is_college=is_college
+                )
+            except Exception:
+                result_state = "unentered"
+            result_labels = {
+                "passed": "उत्तीर्ण",
+                "failed": "अनुत्तीर्ण",
+                "absent": "अनुपस्थित",
+                "unentered": "गुण नोंद नाही",
+            }
+            exams[key] = {
+                "key": key,
+                "title": title,
+                "subjects": subjects,
+                "total_marks": total_marks,
+                "maximum_marks": (
+                    maximum_total
+                    if all_maxima_known and maximum_total > 0 else None
+                ),
+                "percentage": (
+                    round(total_marks * 100 / maximum_total, 2)
+                    if all_maxima_known and maximum_total > 0 else None
+                ),
+                "result": result_labels.get(result_state, "गुण नोंद नाही"),
+            }
+
+        ghatak_rows = scoped_rows(GhatakMarks)
+        test_numbers = sorted(
+            {str(row.test_no or "").strip() for row in ghatak_rows if row.test_no},
+            key=lambda value: (
+                int(re.search(r"\d+", value).group())
+                if re.search(r"\d+", value) else 999,
+                value.casefold(),
+            ),
+        )
+        for index, test_no in enumerate(test_numbers, 1):
+            test_rows = [
+                row for row in ghatak_rows
+                if str(row.test_no or "").strip() == test_no
+            ]
+            test_match = re.search(r"\d+", test_no)
+            test_number = int(test_match.group()) if test_match else index
+            add_exam(
+                f"ghatak_{test_number}",
+                f"घटक चाचणी {test_number}",
+                "ghatak",
+                test_rows,
+                lambda row: row.marks,
+            )
+
+        if grade <= 8 and AkarikSankalitMarks is not None:
+            akarik_rows = scoped_rows(AkarikSankalitMarks)
+            for term, title in (("first", "प्रथम सत्र"), ("second", "द्वितीय सत्र")):
+                add_exam(
+                    f"{term}_term",
+                    title,
+                    "term",
+                    [row for row in akarik_rows if str(row.term or "").lower() == term],
+                    lambda row: (
+                        row.sankalit_total2
+                        if row.sankalit_total2 is not None else row.akarik_total
+                    ),
+                )
+        else:
+            add_exam(
+                "first_term",
+                "प्रथम सत्र",
+                "term",
+                scoped_rows(FirstTermMarks),
+                lambda row: row.marks,
+            )
+            add_exam(
+                "second_term",
+                "द्वितीय सत्र",
+                "term",
+                scoped_rows(SecondTermMarks),
+                lambda row: row.marks,
+            )
+
+        ordered = []
+        for index in range(1, 5):
+            exam = exams.get(f"ghatak_{index}")
+            if exam:
+                ordered.append(exam)
+        for key in ("first_term", "second_term"):
+            if key in exams:
+                ordered.append(exams[key])
+        ordered.extend(
+            exam for key, exam in sorted(exams.items())
+            if key not in {
+                "first_term", "second_term",
+                "ghatak_1", "ghatak_2", "ghatak_3", "ghatak_4",
+            }
+        )
+        return ordered
 
     @bp.get("/api/education-student-info/auth")
     def student_info_auth_status():
@@ -470,6 +735,9 @@ def register_education_student_information_routes(app, models, helpers):
                     for label, value in fields.items()
                 ],
                 "custom_fields": custom_fields,
+                "academic_progress": _student_assessment_report(
+                    record, students, student
+                ),
             }
             return no_store(jsonify({"student": profile}))
         except Exception:

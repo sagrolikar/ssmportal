@@ -11722,6 +11722,18 @@
                                                             <h6 class="bg-light p-2">Student details</h6>
                                                             <dl id="educationStudentInfoProfileFields" class="row small mb-0"></dl>
                                                             <div id="educationStudentInfoCustomFields"></div>
+                                                            <div class="d-grid mt-4">
+                                                                <button type="button" id="educationStudentInfoContinueProgress" class="btn btn-outline-primary">
+                                                                    <i class="fas fa-arrow-down me-1"></i>पुढे सुरू ठेवा · शैक्षणिक प्रगती अहवाल
+                                                                </button>
+                                                            </div>
+                                                            <section id="educationStudentInfoProgress" class="mt-4 pt-3 border-top" aria-labelledby="educationStudentInfoProgressTitle">
+                                                                <h6 id="educationStudentInfoProgressTitle" class="bg-light p-2">
+                                                                    <i class="fas fa-chart-line me-1"></i>शैक्षणिक प्रगती अहवाल
+                                                                </h6>
+                                                                <div id="educationStudentInfoProgressStatus" class="small text-muted mb-2" role="status">विद्यार्थ्याची माहिती निवडा.</div>
+                                                                <div id="educationStudentInfoProgressReports"></div>
+                                                            </section>
                                                         </div>
                                                     </section>
                                                 </div>
@@ -11750,6 +11762,10 @@
                             var status = document.getElementById('educationStudentInfoStatus');
                             var previewButton = document.getElementById('educationStudentInfoPreview');
                             var printButton = document.getElementById('educationStudentInfoPrint');
+                            var progressSection = document.getElementById('educationStudentInfoProgress');
+                            var progressStatus = document.getElementById('educationStudentInfoProgressStatus');
+                            var progressReports = document.getElementById('educationStudentInfoProgressReports');
+                            var continueProgressButton = document.getElementById('educationStudentInfoContinueProgress');
                             var debounceTimer = null;
                             var searchRequestNumber = 0;
                             var detailRequestNumber = 0;
@@ -11779,6 +11795,9 @@
                                 document.getElementById('educationStudentInfoProfileMeta').textContent = '';
                                 document.getElementById('educationStudentInfoProfileFields').replaceChildren();
                                 document.getElementById('educationStudentInfoCustomFields').replaceChildren();
+                                progressStatus.textContent = 'विद्यार्थ्याची माहिती निवडा.';
+                                progressReports.replaceChildren();
+                                progressSection.style.display = '';
                             }
                             function valueText(value) {
                                 if (value === null || value === undefined || String(value).trim() === '') {
@@ -11834,6 +11853,7 @@
                                     ' h1{font-size:23pt;margin:0 0 4mm;color:#173f70}.meta{font-size:10pt;color:#536477;border-bottom:2px solid #d9e3ef;padding-bottom:5mm;margin-bottom:7mm;white-space:pre-wrap}' +
                                     ' h2{font-size:13pt;background:#edf3f9;padding:8px 10px;margin:6mm 0 2mm;color:#173f70;break-after:avoid}' +
                                     ' .field{display:grid;grid-template-columns:minmax(0,38fr) minmax(0,62fr);gap:4mm;padding:6px;font-size:10pt;border-bottom:1px solid #dce3eb;white-space:pre-wrap;overflow-wrap:anywhere;break-inside:avoid-page}' +
+                                     ' .progress-page{break-before:page}.assessment{margin:5mm 0;break-inside:avoid}.assessment table{width:100%;border-collapse:collapse;font-size:9pt}.assessment th,.assessment td{border:1px solid #dce3eb;padding:5px;text-align:left}.assessment th{background:#edf3f9}.assessment-summary{font-size:9pt;color:#536477;margin:2mm 0}' +
                                     ' .label{font-weight:600;color:#536477}.value{color:#202a35;min-width:0}.notice{color:#6a7480;font-style:italic}' +
                                     ' @media screen{.sheet{max-width:calc(100% - 24px)}}@media print{html{background:#fff}.toolbar{display:none}.sheet{width:auto;min-height:0;margin:0;padding:0;box-shadow:none}}' +
                                     '</style></head><body></body></html>');
@@ -11877,6 +11897,42 @@
                                         sheet.appendChild(row);
                                     });
                                 }
+                                var progressPage = doc.createElement('section');
+                                progressPage.className = 'progress-page';
+                                appendPrintText(progressPage, 'h2', '', 'शैक्षणिक प्रगती अहवाल');
+                                if (!selectedProfile.progressReports.length) {
+                                    appendPrintText(progressPage, 'div', 'notice', 'या विद्यार्थ्यासाठी परीक्षा गुण नोंदलेले नाहीत.');
+                                }
+                                selectedProfile.progressReports.forEach(function(exam) {
+                                    var section = doc.createElement('section');
+                                    section.className = 'assessment';
+                                    appendPrintText(section, 'h3', '', exam.title);
+                                    var summary = 'एकूण गुण: ' + exam.total_marks
+                                        + (exam.maximum_marks !== null ? ' / ' + exam.maximum_marks : '')
+                                        + (exam.percentage !== null ? ' · ' + exam.percentage + '%' : '')
+                                        + ' · निकाल: ' + exam.result;
+                                    appendPrintText(section, 'div', 'assessment-summary', summary);
+                                    var table = doc.createElement('table');
+                                    var thead = doc.createElement('thead');
+                                    var header = doc.createElement('tr');
+                                    ['विषय', 'गुण', 'स्थिती'].forEach(function(label) {
+                                        appendPrintText(header, 'th', '', label);
+                                    });
+                                    thead.appendChild(header);
+                                    table.appendChild(thead);
+                                    var tbody = doc.createElement('tbody');
+                                    exam.subjects.forEach(function(subject) {
+                                        var row = doc.createElement('tr');
+                                        appendPrintText(row, 'td', '', subject.subject);
+                                        appendPrintText(row, 'td', '', String(subject.marks));
+                                        appendPrintText(row, 'td', '', subject.status);
+                                        tbody.appendChild(row);
+                                    });
+                                    table.appendChild(tbody);
+                                    section.appendChild(table);
+                                    progressPage.appendChild(section);
+                                });
+                                sheet.appendChild(progressPage);
                                 if (printNow) {
                                     // The new print document is assembled synchronously; defer until its layout settles.
                                     printWindow.setTimeout(function() { printWindow.focus(); printWindow.print(); }, 250);
@@ -11990,6 +12046,65 @@
                                         if (error.status === 401) setUnlocked(false);
                                     });
                             }
+                            function renderAcademicProgress(exams) {
+                                progressReports.replaceChildren();
+                                if (!Array.isArray(exams) || !exams.length) {
+                                    progressStatus.textContent = 'या विद्यार्थ्यासाठी निवडलेल्या शैक्षणिक वर्षात परीक्षा गुण नोंदलेले नाहीत.';
+                                    return;
+                                }
+                                progressStatus.textContent = exams.length + ' परीक्षांचे गुण उपलब्ध आहेत.';
+                                exams.forEach(function(exam) {
+                                    var card = document.createElement('div');
+                                    card.className = 'card mb-3';
+                                    var header = document.createElement('div');
+                                    header.className = 'card-header d-flex flex-wrap justify-content-between align-items-center gap-2';
+                                    var title = document.createElement('strong');
+                                    title.textContent = exam.title || 'परीक्षा';
+                                    header.appendChild(title);
+                                    var badge = document.createElement('span');
+                                    badge.className = 'badge ' + (exam.result === 'उत्तीर्ण' ? 'bg-success' : (exam.result === 'अनुत्तीर्ण' ? 'bg-danger' : 'bg-secondary'));
+                                    badge.textContent = exam.result || 'गुण नोंद नाही';
+                                    header.appendChild(badge);
+                                    card.appendChild(header);
+                                    var body = document.createElement('div');
+                                    body.className = 'card-body p-2';
+                                    var summary = document.createElement('div');
+                                    summary.className = 'small text-muted mb-2';
+                                    summary.textContent = 'एकूण गुण: ' + String(exam.total_marks)
+                                        + (exam.maximum_marks !== null ? ' / ' + String(exam.maximum_marks) : '')
+                                        + (exam.percentage !== null ? ' · ' + String(exam.percentage) + '%' : '');
+                                    body.appendChild(summary);
+                                    var responsive = document.createElement('div');
+                                    responsive.className = 'table-responsive';
+                                    var table = document.createElement('table');
+                                    table.className = 'table table-sm table-bordered align-middle mb-0';
+                                    var thead = document.createElement('thead');
+                                    var headRow = document.createElement('tr');
+                                    ['विषय', 'गुण', 'स्थिती'].forEach(function(label) {
+                                        var th = document.createElement('th');
+                                        th.scope = 'col';
+                                        th.textContent = label;
+                                        headRow.appendChild(th);
+                                    });
+                                    thead.appendChild(headRow);
+                                    table.appendChild(thead);
+                                    var tbody = document.createElement('tbody');
+                                    (exam.subjects || []).forEach(function(subject) {
+                                        var row = document.createElement('tr');
+                                        [subject.subject, subject.marks, subject.status].forEach(function(value) {
+                                            var cell = document.createElement('td');
+                                            cell.textContent = value === null || value === undefined ? '' : String(value);
+                                            row.appendChild(cell);
+                                        });
+                                        tbody.appendChild(row);
+                                    });
+                                    table.appendChild(tbody);
+                                    responsive.appendChild(table);
+                                    body.appendChild(responsive);
+                                    card.appendChild(body);
+                                    progressReports.appendChild(card);
+                                });
+                            }
                             function loadStudentDetail(student) {
                                 var requestNumber = ++detailRequestNumber;
                                 selectedProfile = null;
@@ -12019,7 +12134,8 @@
                                     selectedProfile = {
                                         meta: (item.name || 'नाव उपलब्ध नाही') + '\n' + metaText,
                                         fields: completeFields,
-                                        customFields: customFields
+                                        customFields: customFields,
+                                        progressReports: Array.isArray(item.academic_progress) ? item.academic_progress : []
                                     };
                                     document.getElementById('educationStudentInfoProfileName').textContent = item.name || 'नाव उपलब्ध नाही';
                                     document.getElementById('educationStudentInfoProfileMeta').textContent = metaText;
@@ -12056,6 +12172,7 @@
                                             custom.appendChild(row);
                                         });
                                     }
+                                    renderAcademicProgress(selectedProfile.progressReports);
                                     profile.style.display = '';
                                     previewButton.disabled = false;
                                     printButton.disabled = false;
@@ -12068,6 +12185,9 @@
                             }
                             previewButton.addEventListener('click', function() { openStudentPrintDocument(false); });
                             printButton.addEventListener('click', function() { openStudentPrintDocument(true); });
+                            continueProgressButton.addEventListener('click', function() {
+                                progressSection.scrollIntoView({behavior:'smooth', block:'start'});
+                            });
                             document.getElementById('educationStudentInfoUnlock').addEventListener('click', unlockStudentInfo);
                             passwordInput.addEventListener('keydown', function(event) {
                                 if (event.key === 'Enter') unlockStudentInfo();

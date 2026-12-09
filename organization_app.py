@@ -13658,6 +13658,11 @@ register_education_student_information_routes(
         'Department': Department,
         'StudentData': StudentData,
         'TeacherLogin': TeacherLogin,
+        'GhatakMarks': GhatakMarks,
+        'FirstTermMarks': FirstTermMarks,
+        'SecondTermMarks': SecondTermMarks,
+        'AkarikSankalitMarks': AkarikSankalitMarks,
+        'Subject': Subject,
     },
     helpers={
         'cur_report_year': cur_report_year,

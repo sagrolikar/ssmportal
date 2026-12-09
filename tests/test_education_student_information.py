@@ -118,6 +118,69 @@ class EducationStudentInformationTests(unittest.TestCase):
         self.teachers_model = type("TeacherLoginFake", (), {
             "query": MemoryQuery([self.teacher, self.other_department_teacher])
         })
+        self.ghatak_marks = [
+            SimpleNamespace(
+                roll_no="7", name="Akash Vichare Pallavi",
+                standard="6th", division="A", department="SCSHS",
+                academic_year="2026-27", test_no="चाचणी 1",
+                subject="गणित", marks=18, saved_at=1,
+            ),
+            SimpleNamespace(
+                roll_no="7", name="Wrong Student",
+                standard="6th", division="A", department="SCSHS",
+                academic_year="2026-27", test_no="चाचणी 1",
+                subject="गणित", marks=2, saved_at=2,
+            ),
+            SimpleNamespace(
+                roll_no="7", name="Akash Vichare Pallavi",
+                standard="6th", division="A", department="SCSHS",
+                academic_year="2025-26", test_no="चाचणी 1",
+                subject="गणित", marks=1, saved_at=3,
+            ),
+            SimpleNamespace(
+                roll_no="7", name="Akash Vichare Pallavi",
+                standard="6th", division="A", department="MES",
+                academic_year="2026-27", test_no="चाचणी 1",
+                subject="गणित", marks=1, saved_at=4,
+            ),
+        ]
+        self.akarik_marks = [
+            SimpleNamespace(
+                roll_no="7", name="Akash Vichare Pallavi",
+                standard="6th", division="A", department="SCSHS",
+                academic_year="2026-27", subject="गणित",
+                term="first", sankalit_total2=82, akarik_total=20,
+                saved_at=1,
+            ),
+        ]
+        self.first_term_marks = []
+        self.second_term_marks = []
+        self.ghatak_model = type("GhatakMarksFake", (), {
+            "query": MemoryQuery(self.ghatak_marks)
+        })
+        self.first_term_model = type("FirstTermMarksFake", (), {
+            "query": MemoryQuery(self.first_term_marks)
+        })
+        self.second_term_model = type("SecondTermMarksFake", (), {
+            "query": MemoryQuery(self.second_term_marks)
+        })
+        self.akarik_model = type("AkarikSankalitMarksFake", (), {
+            "query": MemoryQuery(self.akarik_marks)
+        })
+        self.subject_model = type("SubjectFake", (), {
+            "query": MemoryQuery([
+                SimpleNamespace(
+                    department="SCSHS", standard="6th", division="A",
+                    is_active=True, exam_type="घटक चाचणी", name="गणित",
+                    max_marks=20,
+                ),
+                SimpleNamespace(
+                    department="SCSHS", standard="6th", division="A",
+                    is_active=True, exam_type="प्रथम सत्र", name="गणित",
+                    max_marks=100,
+                ),
+            ])
+        })
         self.departments_model = type("DepartmentFake", (), {
             "query": MemoryQuery([
                 SimpleNamespace(code="SCSHS", name="SCSHS", marathi_name="शाळा विभाग", is_active=True),
@@ -147,6 +210,11 @@ class EducationStudentInformationTests(unittest.TestCase):
                 "Department": self.departments_model,
                 "StudentData": self.students_model,
                 "TeacherLogin": self.teachers_model,
+                "GhatakMarks": self.ghatak_model,
+                "FirstTermMarks": self.first_term_model,
+                "SecondTermMarks": self.second_term_model,
+                "AkarikSankalitMarks": self.akarik_model,
+                "Subject": self.subject_model,
             },
             helpers={
                 "cur_report_year": lambda: session.get("report_year", "2026-27"),
@@ -196,6 +264,47 @@ class EducationStudentInformationTests(unittest.TestCase):
         self.assertEqual(profile["custom_fields"][0]["value"], "शिक्षकांची नोंद")
         self.assertNotIn("subjects", profile)
         self.assertEqual(profile["department_code"], "SCSHS")
+        self.assertEqual(
+            profile["academic_progress"],
+            [
+                {
+                    "key": "ghatak_1",
+                    "title": "घटक चाचणी 1",
+                    "subjects": [
+                        {"subject": "गणित", "marks": 18, "status": "गुण नोंदले"}
+                    ],
+                    "total_marks": 18,
+                    "maximum_marks": 20,
+                    "percentage": 90.0,
+                    "result": "उत्तीर्ण",
+                },
+                {
+                    "key": "first_term",
+                    "title": "प्रथम सत्र",
+                    "subjects": [
+                        {"subject": "गणित", "marks": 82, "status": "गुण नोंदले"}
+                    ],
+                    "total_marks": 82,
+                    "maximum_marks": 100,
+                    "percentage": 82.0,
+                    "result": "उत्तीर्ण",
+                },
+            ],
+        )
+
+    def test_progress_marks_are_not_attached_when_roster_name_is_ambiguous(self):
+        self.current.student_json_data = json.dumps([
+            self.student,
+            dict(self.student, roll_no="8", gr_no="GR-46"),
+        ], ensure_ascii=False)
+        self.authenticate()
+
+        response = self.client.post(
+            "/api/education-student-info/detail",
+            json={"record_id": 8, "storage_index": 0},
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.get_json()["student"]["academic_progress"], [])
 
     def test_fee_desk_fee_values_appear_in_student_information_for_each_department(self):
         self.current.student_json_data = json.dumps([
@@ -488,6 +597,10 @@ class EducationStudentInformationTests(unittest.TestCase):
         self.assertIn('id="educationStudentInformationGlobalButton"', template)
         self.assertIn('id="educationStudentInformationModal"', template)
         self.assertIn('id="educationStudentInfoYear"', template)
+        self.assertIn('id="educationStudentInfoContinueProgress"', template)
+        self.assertIn('id="educationStudentInfoProgress"', template)
+        self.assertIn("शैक्षणिक प्रगती अहवाल", template)
+        self.assertIn("selectedProfile.progressReports", template)
         self.assertIn('value="ALL" selected', template)
         self.assertIn("student.match_type === 'similar_name'", template)
         self.assertIn("नाव, वडिलांचे नाव, आडनाव", template)
