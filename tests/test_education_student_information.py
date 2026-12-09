@@ -226,6 +226,44 @@ class EducationStudentInformationTests(unittest.TestCase):
                 self.assertEqual(fields["जमा फी"], expected_paid)
                 self.assertEqual(fields["बाकी फी"], expected_remaining)
 
+    def test_teacher_profile_aliases_and_custom_labels_fill_matching_fields(self):
+        student = dict(
+            self.student,
+            dateOfBirth="2012-06-10",
+            sex="Female",
+            mobileNumber="9876543210",
+            custom_fields={
+                "Height (cm)": "145",
+                "रक्त गट": "B+",
+                "पालकाचा मोबाईल": "9876500000",
+                "वडिलांचा धंदा": "शेतकरी",
+                "जन्मस्थान": "नांदेड",
+            },
+        )
+        self.current.student_json_data = json.dumps([student], ensure_ascii=False)
+        self.authenticate()
+        response = self.client.post(
+            "/api/education-student-info/detail",
+            json={"record_id": 8, "storage_index": 0},
+        )
+        self.assertEqual(response.status_code, 200)
+        fields = {
+            field["label"]: field["value"]
+            for field in response.get_json()["student"]["fields"]
+        }
+        for label, expected in (
+            ("जन्मतारीख", "2012-06-10"),
+            ("लिंग", "Female"),
+            ("मोबाइल नंबर", "9876543210"),
+            ("उंची", "145"),
+            ("रक्तगट", "B+"),
+            ("पालकाचा मोबाइल", "9876500000"),
+            ("वडिलांचा व्यवसाय", "शेतकरी"),
+            ("जन्मस्थान", "नांदेड"),
+        ):
+            with self.subTest(label=label):
+                self.assertEqual(fields[label], expected)
+
     def test_search_matches_each_requested_profile_field(self):
         self.authenticate()
         for term in (

@@ -44,54 +44,60 @@ PROFILE_FIELDS = (
     ("वडिलांचे नाव (मराठी)", ("father_name_marathi",)),
     ("आईचे नाव (इंग्रजी)", ("mother_name_english",)),
     ("आईचे नाव (मराठी)", ("mother_name_marathi", "mother_name")),
-    ("जन्मतारीख", ("date_of_birth", "dob", "birth_date")),
-    ("लिंग", ("gender",)),
-    ("मोबाइल नंबर", ("mobile", "mobile_number", "phone")),
-    ("ईमेल", ("email_id", "email")),
-    ("आधार क्रमांक", ("aadhar", "aadhaar", "aadhar_number", "aadhaar_number", "aadhar_no", "aadhaar_no")),
-    ("पत्ता", ("address",)),
-    ("कायमचा पत्ता", ("permanent_address", "permanentAddress")),
-    ("सध्याचा पत्ता", ("current_address", "residential_address")),
+    ("जन्मतारीख", ("date_of_birth", "dob", "birth_date", "birthdate", "जन्मतारीख")),
+    ("लिंग", ("gender", "sex", "लिंग")),
+    ("मोबाइल नंबर", ("mobile", "mobile_number", "mobile_no", "phone", "contact_number", "student_mobile", "मोबाइल नंबर", "मोबाईल नंबर")),
+    ("ईमेल", ("email_id", "email", "email_address", "ईमेल आयडी", "ईमेल")),
+    ("आधार क्रमांक", ("aadhar", "aadhaar", "aadhar_number", "aadhaar_number", "aadhar_no", "aadhaar_no", "आधार नंबर", "आधार क्रमांक")),
+    ("पत्ता", ("address", "home_address", "student_address", "पत्ता")),
+    ("कायमचा पत्ता", ("permanent_address", "permanentAddress", "कायमचा पत्ता")),
+    ("सध्याचा पत्ता", ("current_address", "residential_address", "currentAddress", "सध्याचा पत्ता")),
     ("गाव / शहर", ("village", "city")),
     ("शहर", ("city", "town")),
     ("तालुका", ("taluka",)),
     ("जिल्हा", ("district",)),
-    ("पिन कोड", ("pin_code",)),
-    ("वसतिगृह", ("hostel", "hostel_name", "hostel_id")),
-    ("उंची", ("height", "height_cm", "student_height")),
-    ("वजन", ("weight", "weight_kg", "student_weight")),
+    ("पिन कोड", ("pin_code", "pincode", "postal_code", "पिन कोड")),
+    ("वसतिगृह", ("hostel", "hostel_name", "hostel_id", "वसतिगृह", "वसतीगृह")),
+    ("उंची", ("height", "height_cm", "student_height", "heightCm", "उंची", "उंची सेमी", "उंची (सेमी)")),
+    ("वजन", ("weight", "weight_kg", "student_weight", "weightKg", "वजन", "वजन किलो")),
     ("वय", ("age", "student_age", "वय")),
-    ("रक्तगट", ("blood_group", "bloodGroup")),
-    ("जन्मस्थान", ("birth_place", "birthplace", "place_of_birth")),
-    ("राष्ट्रीयत्व", ("nationality",)),
-    ("मातृभाषा", ("mother_tongue",)),
-    ("पालकाचे नाव", ("guardian_name",)),
-    ("पालकाचा मोबाइल", ("guardian_mobile", "guardian_phone")),
-    ("वडिलांचा व्यवसाय", ("father_occupation",)),
-    ("आईचा व्यवसाय", ("mother_occupation",)),
-    ("दिव्यांगत्व / आरोग्यविषयक नोंद", ("disability", "medical_conditions", "health_notes")),
-    ("जात", ("caste",)),
-    ("उपजात", ("sub_caste",)),
-    ("धर्म", ("religion",)),
-    ("प्रवर्ग", ("category",)),
-    ("प्रवेश दिनांक", ("admission_date",)),
-    ("मागील शाळा", ("previous_school",)),
+    ("रक्तगट", ("blood_group", "bloodGroup", "bloodgroup", "रक्तगट", "रक्त गट", "ब्लड ग्रुप")),
+    ("जन्मस्थान", ("birth_place", "birthplace", "place_of_birth", "birthPlace", "जन्मस्थान")),
+    ("राष्ट्रीयत्व", ("nationality", "राष्ट्रीयत्व")),
+    ("मातृभाषा", ("mother_tongue", "motherTongue", "मातृभाषा")),
+    ("पालकाचे नाव", ("guardian_name", "parent_name", "guardianName", "पालकाचे नाव", "पालकाचे पूर्ण नाव")),
+    ("पालकाचा मोबाइल", ("guardian_mobile", "guardian_phone", "parent_mobile", "parent_phone", "guardianMobile", "पालकाचा मोबाइल", "पालकाचा मोबाईल", "पालकांचा मोबाइल")),
+    ("वडिलांचा व्यवसाय", ("father_occupation", "fatherOccupation", "वडिलांचा व्यवसाय", "वडिलांचा धंदा")),
+    ("आईचा व्यवसाय", ("mother_occupation", "motherOccupation", "आईचा व्यवसाय", "आईचा धंदा")),
+    ("दिव्यांगत्व / आरोग्यविषयक नोंद", ("disability", "medical_conditions", "health_notes", "health_condition", "दिव्यांगत्व", "आरोग्यविषयक नोंद")),
+    ("जात", ("caste", "जात")),
+    ("उपजात", ("sub_caste", "subcaste", "उपजात")),
+    ("धर्म", ("religion", "धर्म")),
+    ("प्रवर्ग", ("category", "caste_category", "प्रवर्ग", "श्रेणी")),
+    ("प्रवेश दिनांक", ("admission_date", "date_of_admission", "प्रवेश दिनांक")),
+    ("मागील शाळा", ("previous_school", "last_school", "मागील शाळा", "पूर्वीची शाळा")),
     # FeeDesk is authoritative when its synced value and an older alias both
     # exist; retain the old keys as a fallback for manually uploaded records.
     ("जमा फी", ("fee_paid", "deposit_fee")),
     ("बाकी फी", ("fee_remaining", "balance_fee")),
     ("शैक्षणिक वर्ष", ("academic_year",)),
-    ("RTE", ("is_rte",)),
+    ("RTE", ("is_rte", "rte", "आरटीई")),
     ("बँकेचे नाव", ("bank_name",)),
-    ("खाते क्रमांक", ("account_no", "account_number")),
-    ("IFSC", ("ifsc", "ifsc_code")),
-    ("टिप्पणी", ("remarks",)),
+    ("खाते क्रमांक", ("account_no", "account_number", "bank_account_no", "खाते क्रमांक", "खाते नंबर")),
+    ("IFSC", ("ifsc", "ifsc_code", "ifscCode", "आयएफएससी")),
+    ("टिप्पणी", ("remarks", "comment", "notes", "टिप्पणी")),
 )
 
 
 def _normalize(value):
     value = unicodedata.normalize("NFKC", str(value or "")).casefold()
     return " ".join(re.sub(r"[^\w\u0900-\u097f]+", " ", value).split())
+
+
+def _normalize_field_key(value):
+    """Treat camelCase, snake_case, and punctuation variants as the same key."""
+    value = re.sub(r"([a-z0-9])([A-Z])", r"\1 \2", str(value or ""))
+    return _normalize(value)
 
 
 def _one_edit_apart(left, right):
@@ -284,6 +290,17 @@ def register_education_student_information_routes(app, models, helpers):
     def first_value(student, candidates):
         for key in candidates:
             value = student.get(key)
+            if value is not None and str(value).strip():
+                if isinstance(value, (dict, list)):
+                    return json.dumps(value, ensure_ascii=False)
+                return str(value).strip()
+        normalized_values = {}
+        for key, value in student.items():
+            normalized_key = _normalize_field_key(key)
+            if normalized_key and value is not None and str(value).strip():
+                normalized_values.setdefault(normalized_key, value)
+        for key in candidates:
+            value = normalized_values.get(_normalize_field_key(key))
             if value is not None and str(value).strip():
                 if isinstance(value, (dict, list)):
                     return json.dumps(value, ensure_ascii=False)
