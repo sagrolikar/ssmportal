@@ -76,8 +76,10 @@ PROFILE_FIELDS = (
     ("प्रवर्ग", ("category",)),
     ("प्रवेश दिनांक", ("admission_date",)),
     ("मागील शाळा", ("previous_school",)),
-    ("जमा फी", ("deposit_fee",)),
-    ("बाकी फी", ("balance_fee",)),
+    # FeeDesk is authoritative when its synced value and an older alias both
+    # exist; retain the old keys as a fallback for manually uploaded records.
+    ("जमा फी", ("fee_paid", "deposit_fee")),
+    ("बाकी फी", ("fee_remaining", "balance_fee")),
     ("शैक्षणिक वर्ष", ("academic_year",)),
     ("RTE", ("is_rte",)),
     ("बँकेचे नाव", ("bank_name",)),

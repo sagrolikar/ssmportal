@@ -197,6 +197,35 @@ class EducationStudentInformationTests(unittest.TestCase):
         self.assertNotIn("subjects", profile)
         self.assertEqual(profile["department_code"], "SCSHS")
 
+    def test_fee_desk_fee_values_appear_in_student_information_for_each_department(self):
+        self.current.student_json_data = json.dumps([
+            dict(self.student, fee_paid="51500", fee_remaining="21000",
+                 deposit_fee="0", balance_fee="999")
+        ], ensure_ascii=False)
+        mes_student = json.loads(self.other_department_record.student_json_data)[0]
+        self.other_department_record.student_json_data = json.dumps([
+            dict(mes_student, fee_paid="32000", fee_remaining="18000",
+                 deposit_fee="0", balance_fee="999")
+        ], ensure_ascii=False)
+        self.authenticate()
+
+        for record_id, expected_paid, expected_remaining in (
+            (8, "51500", "21000"),
+            (9, "32000", "18000"),
+        ):
+            with self.subTest(record_id=record_id):
+                response = self.client.post(
+                    "/api/education-student-info/detail",
+                    json={"record_id": record_id, "storage_index": 0},
+                )
+                self.assertEqual(response.status_code, 200)
+                fields = {
+                    field["label"]: field["value"]
+                    for field in response.get_json()["student"]["fields"]
+                }
+                self.assertEqual(fields["जमा फी"], expected_paid)
+                self.assertEqual(fields["बाकी फी"], expected_remaining)
+
     def test_search_matches_each_requested_profile_field(self):
         self.authenticate()
         for term in (
