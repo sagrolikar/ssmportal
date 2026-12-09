@@ -133,6 +133,30 @@ def overall_attempt(attempts):
     return 'unentered'
 
 
+def teacher_report_attempt(values, exam_type):
+    """Return the existing teacher result-print outcome for saved mark values.
+
+    Education Council aggregates these outcomes; it must not derive a separate
+    cutoff from Subject.max_marks. Zero/None remain unentered, and a wholly
+    absent record stays separate from students who appeared.
+    """
+    threshold = 7 if exam_type == 'ghatak' else 35
+    present = []
+    absent = False
+    for value in values or []:
+        if ((isinstance(value, (int, float)) and value < 0) or
+                (isinstance(value, str) and value.strip().upper() == 'A')):
+            absent = True
+        elif isinstance(value, (int, float)) and value > 0:
+            present.append(value)
+
+    if not present:
+        return 'absent' if absent else 'unentered'
+    if absent or any(value < threshold for value in present):
+        return 'failed'
+    return 'passed'
+
+
 def report_rank_name(student):
     """Ranks use the same surname-first convention as student management."""
     from student_name_utils import surname_first_student_name

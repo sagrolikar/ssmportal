@@ -212,15 +212,6 @@ def _pass_percentage(passed, present):
     return round(passed * 100 / present, 2) if present else None
 
 
-def _assessment_pass_threshold(exam_type):
-    """Match the teacher result print's fixed marks threshold."""
-    return 7 if exam_type == "ghatak" else 35
-
-
-def _assessment_mark_passes(value, exam_type):
-    return value >= _assessment_pass_threshold(exam_type)
-
-
 def _clean_name(value, fallback=""):
     return str(value or fallback).strip()
 
@@ -635,7 +626,7 @@ def register_education_monitoring_routes(
         return classes
 
     def _score_class(department_code, year, exam_key, group, mark_rows, teacher_names):
-        from report_summary_utils import overall_attempt, subject_attempt
+        from report_summary_utils import teacher_report_attempt
 
         standard = group["standard"]
         division = group["division"]
@@ -659,11 +650,6 @@ def register_education_monitoring_routes(
             group["marks"][roster_key][row.subject].append({
                 "value": value,
                 "status": status,
-                "default_max": (
-                    20 if exam_type == "ghatak"
-                    else 30 if isinstance(row, AkarikSankalitMarks)
-                    else 100
-                ),
             })
 
         configured_subjects = Subject.query.execution_options(
@@ -675,7 +661,7 @@ def register_education_monitoring_routes(
             academic_year=year,
             is_active=True,
         ).all()
-        max_by_subject = {}
+        configured_subject_keys = set()
         report_group = classify_education_class(
             department_code, standard, division
         )
@@ -689,14 +675,11 @@ def register_education_monitoring_routes(
                 }
             ):
                 continue
-            max_by_subject[key] = max(
-                max_by_subject.get(key, 0), subject.max_marks or 0
-            )
+            configured_subject_keys.add(key)
 
         college_only_subjects = {
             "political_science", "history_political_science", "sociology"
         }
-        pass_threshold = _assessment_pass_threshold(exam_type)
         totals = {
             "students": len(group["students"]),
             "marked_students": 0,
@@ -725,35 +708,21 @@ def register_education_monitoring_routes(
                 ):
                     continue
                 by_subject[subject_key].extend(attempts)
-            for subject_key in max_by_subject:
+            for subject_key in configured_subject_keys:
                 by_subject.setdefault(subject_key, [])
 
-            attempts = []
+            student_values = []
             for subject_key, values in by_subject.items():
-                state, value = subject_attempt(values)
-                configured_max = max_by_subject.get(subject_key)
-                default_max = values[0].get("default_max") if values else 0
-                if not configured_max:
-                    configured_max = default_max or (
-                        20 if exam_type == "ghatak"
-                        else 30 if exam_type in ("first", "second")
-                        and 0 < _grade_number(standard) <= 8
-                        else 100
-                    )
-                attempts.append({
-                    "state": state,
-                    "value": value,
-                    "threshold": pass_threshold,
-                })
+                subject_values = [attempt.get("value") for attempt in values]
+                student_values.extend(subject_values)
+                state = teacher_report_attempt(subject_values, exam_type)
                 subject_total = subject_totals[subject_key]
                 if state == "absent":
                     subject_total["absent"] += 1
-                elif state == "present":
+                elif state in ("passed", "failed"):
                     subject_total["present"] += 1
-                    subject_total[
-                        "passed" if _assessment_mark_passes(value, exam_type) else "failed"
-                    ] += 1
-            outcome = overall_attempt(attempts)
+                    subject_total[state] += 1
+            outcome = teacher_report_attempt(student_values, exam_type)
             if outcome != "unentered":
                 totals["marked_students"] += 1
             if outcome in ("passed", "failed"):

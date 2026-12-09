@@ -1,6 +1,7 @@
 import unittest
 from report_summary_utils import (
-    report_rank_name, report_subject_maximum, paginate_rank_rows)
+    report_rank_name, report_subject_maximum, paginate_rank_rows,
+    teacher_report_attempt)
 
 
 class ReportScaleAndNameTests(unittest.TestCase):
@@ -132,6 +133,14 @@ class RosterSelectionTests(unittest.TestCase):
 
 
 class AttemptTests(unittest.TestCase):
+    def test_teacher_result_attempt_is_shared_for_term_and_unit_reports(self):
+        self.assertEqual(teacher_report_attempt([35, 0], 'first'), 'passed')
+        self.assertEqual(teacher_report_attempt([34, 80], 'second'), 'failed')
+        self.assertEqual(teacher_report_attempt([7], 'ghatak'), 'passed')
+        self.assertEqual(teacher_report_attempt([6], 'ghatak'), 'failed')
+        self.assertEqual(teacher_report_attempt(['A', 0], 'first'), 'absent')
+        self.assertEqual(teacher_report_attempt([0, None], 'second'), 'unentered')
+
     def test_unentered_is_not_absent(self):
         for marks in ([], [{'value': None}], [{'value': 0}]):
             self.assertEqual(subject_attempt(marks), ('unentered', None))

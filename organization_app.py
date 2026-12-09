@@ -6765,6 +6765,7 @@ def school_reports_ahwal():
     
     # Load existing student data with marks
     import json
+    from report_summary_utils import teacher_report_attempt
     import os
     import glob
     
@@ -6839,7 +6840,8 @@ def school_reports_ahwal():
             print(f"❌ _load_term_cache error: {ex}")
         return cache
     
-    def _build_student_list(uploaded_data, term_cache, std_for_calc, display_div, pass_threshold=35):
+    def _build_student_list(
+            uploaded_data, term_cache, std_for_calc, display_div, exam_type):
         """Build student list dicts from uploaded_data + a marks cache."""
         result = []
         for i, student in enumerate(uploaded_data, 1):
@@ -6863,13 +6865,13 @@ def school_reports_ahwal():
                 max_m = len(valid) * 100
                 sd['percentage'] = round((total / max_m) * 100, 2)
             sd['grade'] = get_grade(sd['percentage'], 100)
-            # Pass/Fail: any subject < pass_threshold fails
-            has_marks = [v for v in saved.values() if v != 'A' and isinstance(v, (int, float)) and v > 0]
-            if not has_marks and 'A' not in saved.values():
+            state = teacher_report_attempt(saved.values(), exam_type)
+            if state == 'unentered':
                 sd['result'] = 'मार्क्स भरा'
+            elif state in ('absent', 'failed'):
+                sd['result'] = 'अनुत्तीर्ण'
             else:
-                failed = [v for v in saved.values() if (v == 'A') or (isinstance(v, (int, float)) and 0 < v < pass_threshold)]
-                sd['result'] = 'अनुत्तीर्ण' if failed else 'उत्तीर्ण'
+                sd['result'] = 'उत्तीर्ण'
             result.append(sd)
         return result
     
@@ -7191,33 +7193,17 @@ def school_reports_ahwal():
                 # Assign grade based on percentage (A1/A2/B1/B2/C1/C2/D)
                 student_dict['grade'] = get_grade(student_dict['percentage'], 100)
                 
-                # Set basic pass/fail status for Ghatak Chachni - minimum 7 marks per subject required
-                # Only check subjects that have marks entered (skip 0 marks which means not entered)
-                subjects_with_marks = []
-                
-                # Collect ALL subjects from saved_marks with actual marks entered (not 0)
-                for subject_key, marks in saved_marks.items():
-                    # Only consider subjects with marks > 0 (marks were actually entered)
-                    try:
-                        if isinstance(marks, (int, float)) and marks > 0:
-                            subjects_with_marks.append((subject_key, marks))
-                        elif marks == 'A':
-                            subjects_with_marks.append((subject_key, marks))
-                    except (ValueError, TypeError):
-                        pass
-                
-                # Pass/Fail logic: 7+ marks in all entered subjects = Pass
-                failed_subjects = []
-                for subject_key, marks in subjects_with_marks:
-                    if marks == 'A' or (isinstance(marks, (int, float)) and marks < 7):
-                        failed_subjects.append(subject_key)
-                
-                # If no subjects have marks entered, show as "मार्क्स भरा"
-                if len(subjects_with_marks) == 0:
+                result_exam_type = (
+                    'ghatak' if tab_type == 'unit' else
+                    'second' if tab_type == 'second' else 'first')
+                result_state = teacher_report_attempt(
+                    saved_marks.values(), result_exam_type)
+                if result_state == 'unentered':
                     student_dict['result'] = 'मार्क्स भरा'
+                elif result_state in ('absent', 'failed'):
+                    student_dict['result'] = 'अनुत्तीर्ण'
                 else:
-                    has_failed_subject = len(failed_subjects) > 0
-                    student_dict['result'] = 'अनुत्तीर्ण' if has_failed_subject else 'उत्तीर्ण'
+                    student_dict['result'] = 'उत्तीर्ण'
                 
                 all_students.append(student_dict)
             
@@ -7228,8 +7214,12 @@ def school_reports_ahwal():
                     _ft_cache = _load_term_cache(standard, division, teacher_dept, 'first')
                     _st_cache = _load_term_cache(standard, division, teacher_dept, 'second')
                     uploaded_data = _canonical_report_roster(uploaded_data, teacher_dept)
-                    first_students  = _build_student_list(uploaded_data, _ft_cache,  standard_for_calc, display_division)
-                    second_students = _build_student_list(uploaded_data, _st_cache, standard_for_calc, display_division)
+                    first_students  = _build_student_list(
+                        uploaded_data, _ft_cache, standard_for_calc,
+                        display_division, 'first')
+                    second_students = _build_student_list(
+                        uploaded_data, _st_cache, standard_for_calc,
+                        display_division, 'second')
                     print(f"✅ Built first_students={len(first_students)}, second_students={len(second_students)}")
                 except Exception as ex:
                     print(f"❌ Error building first/second students: {ex}")
