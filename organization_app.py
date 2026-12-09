@@ -23420,8 +23420,15 @@ def feedesk_sync():
         return jsonify({'success': False, 'message':
                         f'FeeDesk चे वर्ष {incoming_year} आणि पोर्टलचे सिंक वर्ष {year} जुळत नाही. नोंदी बदललेल्या नाहीत.'}), 400
     teachers = TeacherLogin.query.filter_by(department=dept, is_active=True).all()
+    # SCSHS आणि IZEST साठी एकच FeeDesk सॉफ्टवेअर व एकच Key वापरली जाते:
+    # 11वी/12वी Science व Art (College) विद्यार्थी SCSHS sync मधूनच येतात,
+    # म्हणून ते IZEST शिक्षकांकडे आपोआप वळवतो.
+    izest_teachers = (
+        TeacherLogin.query.filter_by(department='IZEST', is_active=True).all()
+        if dept == 'SCSHS' else []
+    )
 
-    student_buckets = {}   # (teacher_username, class_name) -> [normalized student dict]
+    student_buckets = {}   # (target_dept, teacher_username, class_name) -> [normalized student dict]
     skill_rows = []        # package-fee students -> skill_students
     no_teacher = {}        # "8th A" -> count of students with no matching teacher
     pkg_count = 0
@@ -23592,7 +23599,25 @@ def feedesk_sync():
             _div_raw = str(s.get('division') or '').strip()
             if len(_div_raw) > 1:
                 stream_key = _feedesk_stream_key(_div_raw)
-        matched = [t for t in teachers if _feedesk_class_matches(t.class_assigned, std_norm, div_norm, stream_key)]
+        is_izest_stream = (
+            dept == 'SCSHS'
+            and std_norm in ('11th', '12th')
+            and stream_key in ('SCIENCE', 'ARTS')
+        )
+        target_dept = dept
+        matched = []
+        if is_izest_stream and izest_teachers:
+            matched = [
+                t for t in izest_teachers
+                if _feedesk_class_matches(t.class_assigned, std_norm, div_norm, stream_key)
+            ]
+            if matched:
+                target_dept = 'IZEST'
+        if not matched:
+            matched = [
+                t for t in teachers
+                if _feedesk_class_matches(t.class_assigned, std_norm, div_norm, stream_key)
+            ]
         if matched:
             for t in matched:
                 # Align the stored standard/division with the teacher's class_assigned so
@@ -23600,7 +23625,7 @@ def feedesk_sync():
                 sd = dict(student_dict)
                 sd['standard'] = t.class_assigned
                 sd['division'] = t.class_assigned.split(' ', 1)[1] if ' ' in t.class_assigned else div_norm
-                student_buckets.setdefault((t.username, t.class_assigned), []).append(sd)
+                student_buckets.setdefault((target_dept, t.username, t.class_assigned), []).append(sd)
         else:
             if class_full not in no_teacher:
                 # डायग्नोस्टिक: जुळणी न झालेल्या वर्गाचा नमुना logs मध्ये (v2-stream-match)
@@ -23665,10 +23690,10 @@ def feedesk_sync():
     students_added = 0
     students_updated = 0
     students_merged = 0
-    for (teacher_username, class_name), new_students in student_buckets.items():
+    for (target_dept, teacher_username, class_name), new_students in student_buckets.items():
         rec = StudentData.query.filter_by(
             teacher_username=teacher_username, class_name=class_name,
-            department=dept, academic_year=year, is_active=True).first()
+            department=target_dept, academic_year=year, is_active=True).first()
         existing = []
         if rec and rec.student_json_data:
             try:
@@ -23817,7 +23842,7 @@ def feedesk_sync():
                 teacher_username=teacher_username,
                 teacher_id=f"{teacher_username}_{std_part}",
                 class_name=class_name, standard=std_part, division=div_part,
-                department=dept, academic_year=year,
+                department=target_dept, academic_year=year,
                 file_name=f'feedesk_{teacher_username}_{class_name.replace(" ", "_")}.json',
                 student_json_data=_json.dumps(existing, ensure_ascii=False),
                 total_students=len(existing), is_active=True))
@@ -23859,13 +23884,17 @@ def feedesk_sync():
                     keys.append(f'N:{nm}|{mob}')
             return keys
 
-        for (t_user, cls), studs in student_buckets.items():
+        touched_depts = sorted({t_dept for (t_dept, _, _) in student_buckets.keys()} | {dept})
+        for (t_dept, t_user, cls), studs in student_buckets.items():
             for d in studs:
                 for k in _dict_identities(d):
-                    ident_class[k] = cls
+                    ident_class[k] = (t_dept, cls)
         if ident_class:
-            for other in StudentData.query.filter_by(department=dept, academic_year=year,
-                                                     is_active=True).all():
+            for other in StudentData.query.filter(
+                StudentData.department.in_(touched_depts),
+                StudentData.academic_year == year,
+                StudentData.is_active == True,
+            ).all():
                 try:
                     lst = _json.loads(other.student_json_data or '[]')
                 except Exception:
@@ -23878,12 +23907,12 @@ def feedesk_sync():
                     # काढा फक्त जेव्हा: कुठलीतरी ओळख दुसऱ्या वर्गाकडे निर्देश करते
                     # आणि एकही ओळख या वर्गाकडे नाही (सुरक्षितता).
                     if (hits and str(d.get('source') or '') == 'feedesk'
-                            and other.class_name not in hits):
+                            and (other.department, other.class_name) not in hits):
                         moved_removed += 1
                         changed = True
-                        app.logger.info("feedesk-sync cleanup: '%s' removed from %s (now in %s)",
+                        app.logger.info("feedesk-sync cleanup: '%s' removed from %s/%s (now in %s/%s)",
                                         d.get('marathi_name') or d.get('english_name'),
-                                        other.class_name, hits[0])
+                                        other.department, other.class_name, hits[0][0], hits[0][1])
                         continue
                     kept.append(d)
                 if changed:
@@ -23898,15 +23927,18 @@ def feedesk_sync():
         # (मोठा payload, >=100 विद्यार्थी) — अर्धवट sync ने कोणी उडू नये.
         left_removed = 0
         all_sync_idents = set()
-        for (t_user, cls), studs in student_buckets.items():
+        for (t_dept, t_user, cls), studs in student_buckets.items():
             for d in studs:
                 all_sync_idents.update(_dict_identities(d))
         # सुरक्षा: incoming यादी सध्याच्या feedesk-विद्यार्थ्यांच्या (unique
         # ओळखी — दुप्पट नोंदी न मोजता) किमान 50% असेल तरच सफाई — अर्धवट/
         # वर्गनिहाय sync ने इतर विद्यार्थी उडू नयेत.
         _existing_ids = set()
-        for _row in StudentData.query.filter_by(department=dept, academic_year=year,
-                                                is_active=True).all():
+        for _row in StudentData.query.filter(
+            StudentData.department.in_(touched_depts),
+            StudentData.academic_year == year,
+            StudentData.is_active == True,
+        ).all():
             try:
                 for d in _json.loads(_row.student_json_data or '[]'):
                     if isinstance(d, dict) and str(d.get('source') or '') == 'feedesk':
@@ -23916,8 +23948,11 @@ def feedesk_sync():
                 pass
         if (len(incoming) >= 100 and all_sync_idents
                 and len(incoming) >= 0.5 * len(_existing_ids)):
-            for other in StudentData.query.filter_by(department=dept, academic_year=year,
-                                                     is_active=True).all():
+            for other in StudentData.query.filter(
+                StudentData.department.in_(touched_depts),
+                StudentData.academic_year == year,
+                StudentData.is_active == True,
+            ).all():
                 try:
                     lst = _json.loads(other.student_json_data or '[]')
                 except Exception:
