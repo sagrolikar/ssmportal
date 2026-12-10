@@ -88,3 +88,17 @@ mtime_ms = 1796910583071
 storage_uri = "gcs://replit-rams-assets-pike/rams/assets/repl:6313918c-e43f-44e9-b1f4-95514227e62c/8d3b32b7-cfff-4f92-8ca2-b2bbf7370182/db52aeda-367a-4e5f-883f-43aa12b721e1"
 storage_version_token = "1796910626124592"
 content_type = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+
+[[outputs]]
+id = "Lm04FTFdzZkyaM5DprPvd"
+uri = "file://generated-artifacts/Teacher_Schedule_2026_27_SCSHS_HR_Mobile_Enriched.xlsx"
+type = "table"
+title = "SCSHS वेळापत्रक — HR mobile जुळणी"
+description = "47 शिक्षकांची HR मधील mobile माहिती 222 वेळापत्रक ओळींमध्ये जोडली. न जुळलेल्या 11 नावांसाठी HR Mobile Review sheet आहे; अपूर्ण वर्ग/तुकडीच्या 44 ओळी विद्यार्थी profile ला जोडल्या जाणार नाहीत."
+logical_id = "3ed65168-cf6d-4b9d-aa66-a38db95b553c"
+content_hash = "sha256:deb6cdd2eacbf3488e149b4c38fb3f930a3e28d6d57b039bdcf5a0841e0eae4e"
+size = 126500
+mtime_ms = 1796918676479
+storage_uri = "gcs://replit-rams-assets-pike/rams/assets/repl:6313918c-e43f-44e9-b1f4-95514227e62c/3ed65168-cf6d-4b9d-aa66-a38db95b553c/67a4840e-f338-458d-8e13-0aafd6c23c1f"
+storage_version_token = "1796919053786739"
+content_type = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"

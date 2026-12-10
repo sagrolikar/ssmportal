@@ -168,6 +168,74 @@ class EducationTeacherScheduleTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "teacher name रिकामे"):
             parse_teacher_schedule_workbook(incomplete)
 
+    def test_scs_hs_can_keep_school_activity_rows_without_class_assignment(self):
+        headers = [label for _key, label in SCHEDULE_COLUMNS + WEEKDAY_COLUMNS]
+        activity = [
+            1, "शिक्षक अ", "", 5, "", "", "छंद", "", "सांस्कृतिक कार्यक्रम", "",
+            "P2", "P2", "", "", "", "",
+        ]
+        with self.assertRaisesRegex(ValueError, "class name रिकामे"):
+            parse_teacher_schedule_workbook(workbook_bytes([activity], headers))
+
+        records = parse_teacher_schedule_workbook(
+            workbook_bytes([activity], headers), allow_nonclass_rows=True
+        )
+        self.assertEqual(len(records), 1)
+        self.assertEqual(records[0]["class_name"], "")
+        self.assertEqual(records[0]["division"], "")
+        self.assertEqual(records[0]["monday"], "2")
+        self.assertEqual(
+            teacher_assignments_for_class(records, "6th", "A"),
+            [],
+        )
+
+    def test_upload_keeps_scs_hs_activity_rows_and_warns_without_affecting_other_depts(self):
+        headers = [label for _key, label in SCHEDULE_COLUMNS + WEEKDAY_COLUMNS]
+        rows = [
+            [
+                1, "विषय शिक्षक", "", 5, "8th", "A", "गणित", "", "", "",
+                "P2", "", "", "", "", "",
+            ],
+            [
+                2, "उपक्रम शिक्षक", "", 5, "", "", "छंद", "", "सांस्कृतिक कार्यक्रम", "",
+                "P3", "", "", "", "", "",
+            ],
+            [
+                3, "अपूर्ण तुकडी शिक्षक", "", 5, 12, "", "मराठी", "",
+                "वर्गशिक्षक 10 ब", "", "P4", "", "", "", "", "",
+            ],
+            [
+                4, "रिकामी ओळ", "", 5, "", "", "", "", "", "",
+                "", "", "", "", "", "",
+            ],
+        ]
+        response = self.client.post(
+            "/api/education-teacher-schedule/upload",
+            data={
+                "academic_year": "2026-27",
+                "file": (workbook_bytes(rows, headers), "scshs-school-format.xlsx"),
+            },
+            content_type="multipart/form-data",
+        )
+        self.assertEqual(response.status_code, 200, response.get_json())
+        data = response.get_json()
+        self.assertEqual(data["row_count"], 3)
+        self.assertEqual(data["rows_without_complete_class"], 2)
+        saved_rows = json.loads(ScheduleUploadStore.rows[-1].rows_json)
+        self.assertEqual(len(saved_rows), 3)
+        self.assertEqual(saved_rows[1]["other_activity"], "सांस्कृतिक कार्यक्रम")
+
+        self.scope["department"] = "MES"
+        other_dept_response = self.client.post(
+            "/api/education-teacher-schedule/upload",
+            data={
+                "academic_year": "2026-27",
+                "file": (workbook_bytes([rows[1]], headers), "mes-school-format.xlsx"),
+            },
+            content_type="multipart/form-data",
+        )
+        self.assertEqual(other_dept_response.status_code, 400)
+
     def test_assignment_lookup_matches_only_the_same_class_and_division(self):
         rows = [
             {"teacher_name": "Math Teacher", "subject": "गणित",
@@ -316,6 +384,7 @@ class EducationTeacherScheduleTests(unittest.TestCase):
         self.assertIn("Other Activity", template)
         self.assertIn("Extra Classes", template)
         self.assertIn("सक्रिय वेळापत्रकाची जागा घेईल", template)
+        self.assertIn("rows_without_complete_class", template)
         self.assertEqual(template.count("function openExcelUploadModal()"), 1)
         self.assertNotIn("Excel Upload feature उपलब्ध लवकरच", template)
 

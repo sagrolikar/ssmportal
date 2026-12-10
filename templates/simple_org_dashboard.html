@@ -28819,6 +28819,11 @@ Save करायचा का?`;
                 if (!response.ok || !data.success) throw new Error(data.message || 'अपलोड करता आले नाही.');
                 status.className = 'small text-success';
                 status.textContent = data.message + ' · आवृत्ती ' + data.version + ' · ' + data.row_count + ' नोंदी.';
+                if (Number(data.rows_without_complete_class || 0) > 0) {
+                    status.textContent += ' · वर्ग/तुकडी नसलेल्या किंवा अपूर्ण असलेल्या '
+                        + data.rows_without_complete_class
+                        + ' ओळी जतन केल्या; त्या विद्यार्थी profile ला जोडल्या जाणार नाहीत.';
+                }
                 fileInput.value = '';
                 validateExcelFile();
                 loadTimetableUploadStatus();

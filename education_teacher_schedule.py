@@ -198,7 +198,7 @@ def build_teacher_schedule_template():
     return output
 
 
-def parse_teacher_schedule_workbook(stream):
+def parse_teacher_schedule_workbook(stream, allow_nonclass_rows=False):
     """Validate the upload and return normalized assignment rows."""
     try:
         workbook = load_workbook(stream, read_only=True, data_only=True)
@@ -240,9 +240,25 @@ def parse_teacher_schedule_workbook(stream):
         }
         for key, label in WEEKDAY_COLUMNS:
             record[key] = _normalize_period_list(record[key], row_number, label)
-        for required in ("teacher_name", "class_name", "division"):
-            if not record.get(required):
-                raise ValueError(f"Excel row {row_number}: {required.replace('_', ' ')} रिकामे आहे.")
+        assignment_fields = (
+            "class_name", "division", "subject", "class_timing",
+            "other_activity", "extra_classes",
+            *(key for key, _label in WEEKDAY_COLUMNS),
+        )
+        if not any(record.get(key) for key in assignment_fields):
+            continue
+        if not record.get("teacher_name"):
+            raise ValueError(f"Excel row {row_number}: teacher name रिकामे आहे.")
+        has_class = bool(record.get("class_name"))
+        has_division = bool(record.get("division"))
+        if not allow_nonclass_rows or (has_class != has_division and not (
+            record.get("other_activity") or record.get("extra_classes")
+        )):
+            for required in ("class_name", "division"):
+                if not record.get(required):
+                    raise ValueError(
+                        f"Excel row {row_number}: {required.replace('_', ' ')} रिकामे आहे."
+                    )
         if not (record.get("subject") or record.get("other_activity") or record.get("extra_classes")):
             raise ValueError(f"Excel row {row_number}: Subject किंवा activity तपशील द्या.")
         if not record.get("no"):
@@ -277,6 +293,8 @@ def teacher_assignments_for_class(rows, standard, division):
     division_key = _division_key(division)
     assignments = {}
     for row in rows or []:
+        if not _cell_text(row.get("class_name")) or not _cell_text(row.get("division")):
+            continue
         if _class_key(row.get("class_name")) != class_key:
             continue
         if _division_key(row.get("division")) != division_key:
@@ -418,7 +436,9 @@ def register_education_teacher_schedule_routes(app, db, upload_model, helpers):
         if len(content) > MAX_UPLOAD_BYTES:
             return jsonify({"success": False, "message": "फाइल 5 MB पेक्षा लहान असावी."}), 413
         try:
-            rows = parse_teacher_schedule_workbook(BytesIO(content))
+            rows = parse_teacher_schedule_workbook(
+                BytesIO(content), allow_nonclass_rows=(department == "SCSHS")
+            )
         except ValueError as exc:
             return jsonify({"success": False, "message": str(exc)}), 400
 
@@ -453,6 +473,10 @@ def register_education_teacher_schedule_routes(app, db, upload_model, helpers):
             "academic_year": year,
             "version": version,
             "row_count": len(rows),
+            "rows_without_complete_class": sum(
+                1 for row in rows
+                if not row.get("class_name") or not row.get("division")
+            ),
         })
 
     app.register_blueprint(bp)
