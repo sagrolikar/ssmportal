@@ -30,3 +30,4 @@
 - [Mark memo languages](markmemo-language.md) — Marathi/English selection applies to the whole memo and PDF; English display must not rewrite student records.
 - [Education monitoring school scope](education-monitoring-card-scope.md) — Keep one row per active education card; combine SCSHS streams, include standalone iZest, and omit non-card departments.
 - [Descriptive note persistence](descriptive-notes.md) — Keep grade-sentence presets department/year scoped and save each subject note separately without deleting blank submissions.
+- [Hello SSM access scope](hello-ssm-access.md) — Cross-school student and academic-progress questions are for selected authorized officers, not all staff.
