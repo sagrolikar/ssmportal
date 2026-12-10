@@ -220,6 +220,7 @@ class EducationStudentInformationTests(unittest.TestCase):
                     rows_json=json.dumps([
                         {
                             "teacher_name": "सध्याचे गणित शिक्षक", "subject": "गणित",
+                            "class_timing": "10:30 AM - 11:15 AM",
                             "mobile_number": "09123456789", "class_name": "6th",
                             "division": "A",
                         },
@@ -330,11 +331,13 @@ class EducationStudentInformationTests(unittest.TestCase):
                 {
                     "teacher_name": "सध्याचे गणित शिक्षक",
                     "subject": "गणित",
+                    "class_timing": "10:30 AM - 11:15 AM",
                     "mobile_number": "09123456789",
                 },
                 {
                     "teacher_name": "सध्याचे विज्ञान शिक्षक",
                     "subject": "विज्ञान",
+                    "class_timing": "",
                     "mobile_number": "09111111111",
                 },
             ],

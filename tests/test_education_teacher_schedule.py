@@ -106,17 +106,20 @@ class EducationTeacherScheduleTests(unittest.TestCase):
 
     def test_template_has_all_requested_columns_and_parser_keeps_rows(self):
         template = load_workbook(build_teacher_schedule_template(), read_only=True)
+        headers = [cell.value for cell in next(template["Teacher Schedule"].iter_rows())]
         self.assertEqual(
-            [cell.value for cell in next(template["Teacher Schedule"].iter_rows())],
+            headers,
             [label for _key, label in SCHEDULE_COLUMNS],
         )
+        self.assertIn("Class Timing", headers)
 
         upload = workbook_bytes([[
-            1, "शिक्षक अ", "09123456789", 5, "6th", "A", "गणित", "समिती", 1,
+            1, "शिक्षक अ", "09123456789", 5, "6th", "A", "गणित", "10:30 AM - 11:15 AM", "समिती", 1,
         ]])
         records = parse_teacher_schedule_workbook(upload)
         self.assertEqual(len(records), 1)
         self.assertEqual(records[0]["mobile_number"], "09123456789")
+        self.assertEqual(records[0]["class_timing"], "10:30 AM - 11:15 AM")
         self.assertEqual(records[0]["other_activity"], "समिती")
         template.close()
 
@@ -126,7 +129,7 @@ class EducationTeacherScheduleTests(unittest.TestCase):
             parse_teacher_schedule_workbook(missing)
 
         incomplete = workbook_bytes([[
-            1, "", "09123456789", 5, "6th", "A", "गणित", "", "",
+            1, "", "09123456789", 5, "6th", "A", "गणित", "10:30 - 11:15", "", "",
         ]])
         with self.assertRaisesRegex(ValueError, "teacher name रिकामे"):
             parse_teacher_schedule_workbook(incomplete)
@@ -134,18 +137,24 @@ class EducationTeacherScheduleTests(unittest.TestCase):
     def test_assignment_lookup_matches_only_the_same_class_and_division(self):
         rows = [
             {"teacher_name": "Math Teacher", "subject": "गणित",
+             "class_timing": "10:30 AM - 11:15 AM",
              "mobile_number": "091", "class_name": "6th", "division": "A"},
             {"teacher_name": "Science Teacher", "subject": "विज्ञान",
              "mobile_number": "092", "class_name": "6 वी", "division": "अ"},
             {"teacher_name": "Wrong Division", "subject": "गणित",
+             "class_timing": "11:15 AM - 12:00 PM",
              "mobile_number": "093", "class_name": "6th", "division": "B"},
             {"teacher_name": "Wrong Class", "subject": "गणित",
+             "class_timing": "12:00 PM - 12:45 PM",
              "mobile_number": "094", "class_name": "7th", "division": "A"},
         ]
         assignments = teacher_assignments_for_class(rows, "6th", "A")
         self.assertEqual(
-            [(row["teacher_name"], row["subject"]) for row in assignments],
-            [("Math Teacher", "गणित"), ("Science Teacher", "विज्ञान")],
+            [(row["teacher_name"], row["subject"], row["class_timing"]) for row in assignments],
+            [
+                ("Math Teacher", "गणित", "10:30 AM - 11:15 AM"),
+                ("Science Teacher", "विज्ञान", ""),
+            ],
         )
 
     def test_uploads_create_versions_without_replacing_prior_rows(self):
@@ -156,7 +165,7 @@ class EducationTeacherScheduleTests(unittest.TestCase):
                     "academic_year": "2026-27",
                     "file": (workbook_bytes([[
                         1, f"Teacher {expected_version}", "09123456789", 5,
-                        "6th", "A", "Maths", "", "",
+                        "6th", "A", "Maths", "10:30 - 11:15", "", "",
                     ]]), f"schedule-{expected_version}.xlsx"),
                 },
                 content_type="multipart/form-data",
@@ -209,6 +218,8 @@ class EducationTeacherScheduleTests(unittest.TestCase):
         self.assertIn("/api/education-teacher-schedule/template", template)
         self.assertIn("/api/education-teacher-schedule/upload", template)
         self.assertIn("Total Classes", template)
+        self.assertIn("Class Timing", template)
+        self.assertIn("वर्ग वेळ", template)
         self.assertIn("Other Activity", template)
         self.assertIn("Extra Classes", template)
         self.assertEqual(template.count("function openExcelUploadModal()"), 1)

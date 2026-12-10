@@ -25,6 +25,7 @@ SCHEDULE_COLUMNS = (
     ("class_name", "Class Name"),
     ("division", "Division"),
     ("subject", "Subject"),
+    ("class_timing", "Class Timing"),
     ("other_activity", "Other Activity"),
     ("extra_classes", "Extra Classes"),
 )
@@ -37,6 +38,7 @@ _COLUMN_ALIASES = {
     "class_name": {"class name", "class", "वर्गाचे नाव", "वर्ग"},
     "division": {"division", "section", "तुकडी", "विभाग"},
     "subject": {"subject", "विषय"},
+    "class_timing": {"class timing", "classroom timing", "class room timing", "timing", "time", "class time", "वर्ग वेळ", "तासिका वेळ", "वेळ"},
     "other_activity": {"other activity", "activity", "इतर उपक्रम", "इतर काम"},
     "extra_classes": {"extra classes", "additional classes", "अतिरिक्त वर्ग", "अतिरिक्त तासिका"},
 }
@@ -86,21 +88,23 @@ def build_teacher_schedule_template():
     for cell in sheet[1]:
         cell.font = Font(bold=True, color="FFFFFF")
         cell.fill = PatternFill("solid", fgColor="176B55")
-    widths = (10, 28, 20, 16, 20, 14, 24, 26, 20)
+    widths = (10, 28, 20, 16, 20, 14, 24, 20, 26, 20)
     for column_index, width in enumerate(widths, 1):
         sheet.column_dimensions[
             sheet.cell(row=1, column=column_index).column_letter
         ].width = width
     sheet.freeze_panes = "A2"
-    sheet.auto_filter.ref = f"A1:I{MAX_SCHEDULE_ROWS + 1}"
-    # Preserve leading zeroes when staff enter phone numbers.
+    sheet.auto_filter.ref = f"A1:J{MAX_SCHEDULE_ROWS + 1}"
+    # Preserve leading zeroes for phone numbers and keep timing strings as entered.
     for row in range(2, MAX_SCHEDULE_ROWS + 2):
         sheet.cell(row=row, column=3).number_format = "@"
+        sheet.cell(row=row, column=8).number_format = "@"
 
     notes = workbook.create_sheet("Instructions")
     notes.append(["Teacher schedule upload"])
-    notes.append(["Fill one row per teacher, class, division, and subject."])
+    notes.append(["Fill one row per teacher, class, division, subject, and classroom timing."])
     notes.append(["Teacher Name, Class Name, Division, and Subject are required for subject assignments."])
+    notes.append(["Enter Class Timing as text (for example: 10:30 AM - 11:15 AM)."])
     notes.append(["Keep Mobile Number as text to preserve any leading zeroes."])
     notes.append(["Do not rename or remove the columns on the Teacher Schedule sheet."])
     notes.column_dimensions["A"].width = 100
@@ -196,10 +200,12 @@ def teacher_assignments_for_class(rows, standard, division):
         if not subject or not teacher:
             continue
         mobile = _cell_text(row.get("mobile_number"))
-        identity = (_normalize(subject), _normalize(teacher), mobile)
+        class_timing = _cell_text(row.get("class_timing"))
+        identity = (_normalize(subject), _normalize(teacher), mobile, _normalize(class_timing))
         assignments[identity] = {
             "teacher_name": teacher,
             "subject": subject,
+            "class_timing": class_timing,
             "mobile_number": mobile,
         }
     return sorted(
@@ -207,6 +213,7 @@ def teacher_assignments_for_class(rows, standard, division):
         key=lambda item: (
             _normalize(item["subject"]),
             _normalize(item["teacher_name"]),
+            item["class_timing"],
             item["mobile_number"],
         ),
     )

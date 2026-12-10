@@ -11984,7 +11984,7 @@
                                     var teacherTable = doc.createElement('table');
                                     var teacherHead = doc.createElement('thead');
                                     var teacherHeadRow = doc.createElement('tr');
-                                    ['शिक्षकाचे नाव', 'विषय', 'मोबाइल नंबर'].forEach(function(label) {
+                                    ['शिक्षकाचे नाव', 'विषय', 'वर्ग वेळ', 'मोबाइल नंबर'].forEach(function(label) {
                                         appendPrintText(teacherHeadRow, 'th', '', label);
                                     });
                                     teacherHead.appendChild(teacherHeadRow);
@@ -11994,6 +11994,7 @@
                                         var row = doc.createElement('tr');
                                         appendPrintText(row, 'td', '', assignment.teacher_name);
                                         appendPrintText(row, 'td', '', assignment.subject);
+                                        appendPrintText(row, 'td', '', assignment.class_timing || '');
                                         appendPrintText(row, 'td', '', assignment.mobile_number);
                                         teacherBody.appendChild(row);
                                     });
@@ -12187,7 +12188,7 @@
                                 table.className = 'table table-sm table-bordered align-middle mb-0';
                                 var thead = document.createElement('thead');
                                 var headRow = document.createElement('tr');
-                                ['शिक्षकाचे नाव', 'विषय', 'मोबाइल नंबर'].forEach(function(label) {
+                                ['शिक्षकाचे नाव', 'विषय', 'वर्ग वेळ', 'मोबाइल नंबर'].forEach(function(label) {
                                     var th = document.createElement('th');
                                     th.scope = 'col';
                                     th.textContent = label;
@@ -12198,7 +12199,7 @@
                                 var tbody = document.createElement('tbody');
                                 assignments.forEach(function(assignment) {
                                     var row = document.createElement('tr');
-                                    [assignment.teacher_name, assignment.subject, assignment.mobile_number].forEach(function(value) {
+                                    [assignment.teacher_name, assignment.subject, assignment.class_timing, assignment.mobile_number].forEach(function(value) {
                                         var cell = document.createElement('td');
                                         cell.textContent = value || '';
                                         row.appendChild(cell);
@@ -28695,7 +28696,7 @@ Save करायचा का?`;
                 '<div class="modal-header bg-primary text-white"><h5 class="modal-title" id="excelUploadModalTitle">शिक्षक वेळापत्रक Excel अपलोड</h5>' +
                 '<button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="बंद करा"></button></div>' +
                 '<div class="modal-body">' +
-                '<div class="alert alert-info py-2">Template मध्ये No., Teacher Name, Mobile Number, Total Classes, Class Name, Division, Subject, Other Activity आणि Extra Classes हे columns आहेत. नवीन upload स्वतंत्र आवृत्ती म्हणून जतन होईल; आधीची आवृत्ती सुरक्षित राहील.</div>' +
+                '<div class="alert alert-info py-2">Template मध्ये No., Teacher Name, Mobile Number, Total Classes, Class Name, Division, Subject, Class Timing, Other Activity आणि Extra Classes हे columns आहेत. नवीन upload स्वतंत्र आवृत्ती म्हणून जतन होईल; आधीची आवृत्ती सुरक्षित राहील.</div>' +
                 '<div class="mb-3"><label class="form-label" for="academicYear">शैक्षणिक वर्ष</label><select class="form-select" id="academicYear"></select></div>' +
                 '<div class="mb-3"><label class="form-label" for="timetableFile">वेळापत्रक Excel फाइल</label>' +
                 '<input type="file" class="form-control" id="timetableFile" accept=".xlsx">' +
