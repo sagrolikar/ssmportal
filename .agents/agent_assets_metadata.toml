@@ -74,3 +74,17 @@ mtime_ms = 1796909020183
 storage_uri = "gcs://replit-rams-assets-pike/rams/assets/repl:6313918c-e43f-44e9-b1f4-95514227e62c/dbe149d4-0dcd-4094-a6f6-aa2cc7679b7e/20bdcda0-b594-4c2b-95c8-37906e316dad"
 storage_version_token = "1796909032179254"
 content_type = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+
+[[outputs]]
+id = "yHZXvcagW-HwpLQnJSgKB"
+uri = "file://generated-artifacts/SCSHS_Teacher_Schedule_Final_Template.xlsx"
+type = "table"
+title = "SCSHS Teacher Schedule — Final Template"
+description = "Final 16-column blank template: the existing fields plus Monday–Saturday. Class Timing supports multiple period-specific times; each day accepts period numbers 1–8. The upload parser saves these fields."
+logical_id = "8d3b32b7-cfff-4f92-8ca2-b2bbf7370182"
+content_hash = "sha256:df0e634cf5c3e799b20f5ed39f8cd3c8d2f2c5d7bb81356fcefe533775e54bf3"
+size = 107151
+mtime_ms = 1796910583071
+storage_uri = "gcs://replit-rams-assets-pike/rams/assets/repl:6313918c-e43f-44e9-b1f4-95514227e62c/8d3b32b7-cfff-4f92-8ca2-b2bbf7370182/db52aeda-367a-4e5f-883f-43aa12b721e1"
+storage_version_token = "1796910626124592"
+content_type = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"

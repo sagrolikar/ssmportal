@@ -7,7 +7,8 @@ from io import BytesIO
 
 from flask import Blueprint, jsonify, request, send_file
 from openpyxl import Workbook, load_workbook
-from openpyxl.styles import Font, PatternFill
+from openpyxl.styles import Alignment, Font, PatternFill
+from openpyxl.comments import Comment
 from werkzeug.utils import secure_filename
 
 
@@ -30,6 +31,15 @@ SCHEDULE_COLUMNS = (
     ("extra_classes", "Extra Classes"),
 )
 
+WEEKDAY_COLUMNS = (
+    ("monday", "Monday"),
+    ("tuesday", "Tuesday"),
+    ("wednesday", "Wednesday"),
+    ("thursday", "Thursday"),
+    ("friday", "Friday"),
+    ("saturday", "Saturday"),
+)
+
 _COLUMN_ALIASES = {
     "no": {"no", "number", "क्रमांक", "क्र"},
     "teacher_name": {"teacher name", "teacher", "शिक्षकाचे नाव", "शिक्षक नाव"},
@@ -41,6 +51,12 @@ _COLUMN_ALIASES = {
     "class_timing": {"class timing", "classroom timing", "class room timing", "timing", "time", "class time", "वर्ग वेळ", "तासिका वेळ", "वेळ"},
     "other_activity": {"other activity", "activity", "इतर उपक्रम", "इतर काम"},
     "extra_classes": {"extra classes", "additional classes", "अतिरिक्त वर्ग", "अतिरिक्त तासिका"},
+    "monday": {"monday", "mon", "सोमवार"},
+    "tuesday": {"tuesday", "tue", "tues", "मंगळवार"},
+    "wednesday": {"wednesday", "wed", "बुधवार"},
+    "thursday": {"thursday", "thu", "thur", "गुरुवार"},
+    "friday": {"friday", "fri", "शुक्रवार"},
+    "saturday": {"saturday", "sat", "शनिवार"},
 }
 
 
@@ -88,37 +104,85 @@ def _cell_text(value):
     return str(value).strip()
 
 
+def _normalize_period_list(value, row_number, day_label):
+    """Validate and normalize a day cell containing period numbers 1 through 8."""
+    text = _cell_text(value)
+    if not text:
+        return ""
+    periods = []
+    for token in re.split(r"[,;、\s]+", text):
+        token = token.strip()
+        if not token:
+            continue
+        token = re.sub(r"^[Pp]", "", token)
+        if not re.fullmatch(r"\d+", token):
+            raise ValueError(
+                f"Excel row {row_number}: {day_label} मध्ये 1 ते 8 तासिका क्रमांक comma ने वेगळे लिहा."
+            )
+        period = int(token)
+        if period < 1 or period > 8:
+            raise ValueError(
+                f"Excel row {row_number}: {day_label} मधील तासिका 1 ते 8 दरम्यान असावी."
+            )
+        if period in periods:
+            raise ValueError(
+                f"Excel row {row_number}: {day_label} मध्ये तासिका {period} पुन्हा आली आहे."
+            )
+        periods.append(period)
+    return ", ".join(str(period) for period in periods)
+
+
 def build_teacher_schedule_template():
     """Create the blank, bilingual-friendly teacher-assignment workbook."""
     workbook = Workbook()
     sheet = workbook.active
     sheet.title = "Teacher Schedule"
-    headers = [label for _key, label in SCHEDULE_COLUMNS]
+    headers = [label for _key, label in SCHEDULE_COLUMNS + WEEKDAY_COLUMNS]
     sheet.append(headers)
     for cell in sheet[1]:
         cell.font = Font(bold=True, color="FFFFFF")
         cell.fill = PatternFill("solid", fgColor="176B55")
-    widths = (10, 28, 20, 16, 20, 14, 24, 20, 26, 20)
+    widths = (10, 28, 20, 16, 20, 14, 24, 52, 26, 20, 16, 16, 16, 16, 16, 16)
     for column_index, width in enumerate(widths, 1):
         sheet.column_dimensions[
             sheet.cell(row=1, column=column_index).column_letter
         ].width = width
-    sheet.freeze_panes = "A2"
-    sheet.auto_filter.ref = f"A1:J{MAX_SCHEDULE_ROWS + 1}"
-    # Preserve leading zeroes for phone numbers and keep timing strings as entered.
+    sheet.freeze_panes = "C2"
+    sheet.auto_filter.ref = f"A1:P{MAX_SCHEDULE_ROWS + 1}"
+    sheet.row_dimensions[1].height = 32
+    # Preserve phone numbers, period-wise times, and day period lists as text.
     for row in range(2, MAX_SCHEDULE_ROWS + 2):
         sheet.cell(row=row, column=3).number_format = "@"
         sheet.cell(row=row, column=8).number_format = "@"
+        sheet.cell(row=row, column=8).alignment = Alignment(wrap_text=True, vertical="top")
+        for column in range(11, 17):
+            sheet.cell(row=row, column=column).number_format = "@"
+            sheet.cell(row=row, column=column).alignment = Alignment(horizontal="center")
+    sheet.cell(row=1, column=8).comment = Comment(
+        "प्रत्येक तासिकेची वेळ period क्रमांकासह लिहा. उदाहरण: P1: 2:30 PM - 3:00 PM; P4: 3:30 PM - 4:00 PM; P5: 4:00 PM - 4:30 PM.",
+        "Replit Agent",
+    )
+    for column in range(11, 17):
+        sheet.cell(row=1, column=column).comment = Comment(
+            "त्या दिवसाच्या तासिका क्रमांक comma ने वेगळे लिहा. उदाहरण: 1, 4, 5. रिकामे ठेवल्यास त्या दिवशी तासिका नाही.",
+            "Replit Agent",
+        )
+    sheet.sheet_view.showGridLines = False
 
     notes = workbook.create_sheet("Instructions")
-    notes.append(["Teacher schedule upload"])
-    notes.append(["Fill one row per teacher, class, division, subject, and classroom timing."])
+    notes.append(["Teacher schedule upload / शिक्षक वेळापत्रक अपलोड"])
+    notes.append(["Fill one row per teacher, class, division, and subject assignment. / प्रत्येक शिक्षक-वर्ग-तुकडी-विषयासाठी एक ओळ भरा."])
     notes.append(["Teacher Name, Class Name, Division, and Subject are required for subject assignments."])
-    notes.append(["Enter Class Timing as text (for example: 10:30 AM - 11:15 AM)."])
-    notes.append(["Keep Mobile Number as text to preserve any leading zeroes."])
-    notes.append(["Do not rename or remove the columns on the Teacher Schedule sheet."])
-    notes.column_dimensions["A"].width = 100
+    notes.append(["Enter period-wise times in Class Timing. Example: P1: 2:30 PM - 3:00 PM; P4: 3:30 PM - 4:00 PM; P5: 4:00 PM - 4:30 PM."])
+    notes.append(["In Monday to Saturday, enter only that day's period numbers, separated by commas. Example: 1, 4, 5. Valid periods are 1 to 8. / प्रत्येक दिवसात त्या दिवशीचे तासिका क्रमांक comma ने लिहा. उदाहरण: 1, 4, 5."])
+    notes.append(["Keep Mobile Number as text to preserve any leading zeroes. / सुरुवातीचा 0 जपण्यासाठी mobile number text म्हणून भरा."])
+    notes.append(["Do not rename or remove columns from the Teacher Schedule sheet. / Teacher Schedule sheet मधील columns चे नाव बदलू किंवा काढू नका."])
+    notes.column_dimensions["A"].width = 140
     notes["A1"].font = Font(bold=True, size=14, color="176B55")
+    for row in range(1, notes.max_row + 1):
+        notes.cell(row=row, column=1).alignment = Alignment(wrap_text=True, vertical="top")
+        notes.row_dimensions[row].height = 34
+    notes.sheet_view.showGridLines = False
     output = BytesIO()
     workbook.save(output)
     output.seek(0)
@@ -142,12 +206,13 @@ def parse_teacher_schedule_workbook(stream):
         alias: key for key, names in _COLUMN_ALIASES.items()
         for alias in (_normalize(name) for name in names)
     }
+    column_labels = dict(SCHEDULE_COLUMNS + WEEKDAY_COLUMNS)
     column_indexes = {}
     for index, label in enumerate(header_row):
         key = aliases.get(_normalize(label))
         if key:
             if key in column_indexes:
-                raise ValueError(f"'{SCHEDULE_COLUMNS[[c[0] for c in SCHEDULE_COLUMNS].index(key)][1]}' column दोनदा आहे.")
+                raise ValueError(f"'{column_labels.get(key, key)}' column दोनदा आहे.")
             column_indexes[key] = index
     missing = [label for key, label in SCHEDULE_COLUMNS if key not in column_indexes]
     if missing:
@@ -161,9 +226,11 @@ def parse_teacher_schedule_workbook(stream):
         if len(records) >= MAX_SCHEDULE_ROWS:
             raise ValueError(f"एका upload मध्ये जास्तीत जास्त {MAX_SCHEDULE_ROWS} नोंदी मान्य आहेत.")
         record = {
-            key: values[index] if index < len(values) else ""
-            for key, index in column_indexes.items()
+            key: values[column_indexes[key]] if key in column_indexes and column_indexes[key] < len(values) else ""
+            for key, _label in SCHEDULE_COLUMNS + WEEKDAY_COLUMNS
         }
+        for key, label in WEEKDAY_COLUMNS:
+            record[key] = _normalize_period_list(record[key], row_number, label)
         for required in ("teacher_name", "class_name", "division"):
             if not record.get(required):
                 raise ValueError(f"Excel row {row_number}: {required.replace('_', ' ')} रिकामे आहे.")

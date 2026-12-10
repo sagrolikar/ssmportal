@@ -9,6 +9,7 @@ from openpyxl import Workbook, load_workbook
 
 from education_teacher_schedule import (
     SCHEDULE_COLUMNS,
+    WEEKDAY_COLUMNS,
     build_teacher_schedule_template,
     education_schedule_department_for_user,
     latest_schedule_upload,
@@ -111,9 +112,15 @@ class EducationTeacherScheduleTests(unittest.TestCase):
         headers = [cell.value for cell in next(template["Teacher Schedule"].iter_rows())]
         self.assertEqual(
             headers,
-            [label for _key, label in SCHEDULE_COLUMNS],
+            [label for _key, label in SCHEDULE_COLUMNS + WEEKDAY_COLUMNS],
         )
         self.assertIn("Class Timing", headers)
+        self.assertEqual(
+            headers[-6:],
+            ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
+        )
+        instructions = list(template["Instructions"].values)
+        self.assertTrue(any("P1: 2:30 PM" in str(row[0]) for row in instructions))
 
         upload = workbook_bytes([[
             1, "शिक्षक अ", "09123456789", 5, "6th", "A", "गणित", "10:30 AM - 11:15 AM", "समिती", 1,
@@ -123,7 +130,32 @@ class EducationTeacherScheduleTests(unittest.TestCase):
         self.assertEqual(records[0]["mobile_number"], "09123456789")
         self.assertEqual(records[0]["class_timing"], "10:30 AM - 11:15 AM")
         self.assertEqual(records[0]["other_activity"], "समिती")
+        self.assertEqual(records[0]["monday"], "")
         template.close()
+
+    def test_parser_keeps_weekday_periods_and_normalizes_them(self):
+        headers = [label for _key, label in SCHEDULE_COLUMNS + WEEKDAY_COLUMNS]
+        row = [
+            1, "शिक्षक अ", "09123456789", 5, "8th", "A", "गणित",
+            "P1: 2:30 PM - 3:00 PM; P4: 3:30 PM - 4:00 PM; P5: 4:00 PM - 4:30 PM",
+            "", "",
+            "P1, 4, 5", "2", "", "3", "1; 5", "",
+        ]
+        records = parse_teacher_schedule_workbook(workbook_bytes([row], headers))
+        self.assertEqual(records[0]["monday"], "1, 4, 5")
+        self.assertEqual(records[0]["tuesday"], "2")
+        self.assertEqual(records[0]["wednesday"], "")
+        self.assertEqual(records[0]["friday"], "1, 5")
+        self.assertIn("P4: 3:30 PM - 4:00 PM", records[0]["class_timing"])
+
+    def test_parser_rejects_invalid_weekday_period_values(self):
+        headers = [label for _key, label in SCHEDULE_COLUMNS + WEEKDAY_COLUMNS]
+        base = [1, "शिक्षक अ", "09123456789", 5, "8th", "A", "गणित", "", "", ""]
+        for value, message in (("9", "1 ते 8"), ("first", "क्रमांक"), ("2, 2", "पुन्हा आली")):
+            with self.subTest(value=value):
+                row = base + [value, "", "", "", "", ""]
+                with self.assertRaisesRegex(ValueError, message):
+                    parse_teacher_schedule_workbook(workbook_bytes([row], headers))
 
     def test_parser_rejects_missing_columns_and_incomplete_rows(self):
         missing = workbook_bytes(headers=["Teacher Name", "Class Name"])
@@ -188,6 +220,27 @@ class EducationTeacherScheduleTests(unittest.TestCase):
         self.assertEqual(status["version"], 2)
         self.assertEqual(status["row_count"], 1)
 
+    def test_upload_persists_weekday_periods(self):
+        headers = [label for _key, label in SCHEDULE_COLUMNS + WEEKDAY_COLUMNS]
+        row = [
+            1, "Teacher", "09123456789", 5, "8th", "A", "Maths",
+            "P1: 2:30 PM - 3:00 PM", "", "",
+            "1, 4, 5", "2", "", "3", "", "",
+        ]
+        response = self.client.post(
+            "/api/education-teacher-schedule/upload",
+            data={
+                "academic_year": "2026-27",
+                "file": (workbook_bytes([row], headers), "week-schedule.xlsx"),
+            },
+            content_type="multipart/form-data",
+        )
+        self.assertEqual(response.status_code, 200, response.get_json())
+        stored = json.loads(ScheduleUploadStore.rows[0].rows_json)[0]
+        self.assertEqual(stored["monday"], "1, 4, 5")
+        self.assertEqual(stored["tuesday"], "2")
+        self.assertEqual(stored["thursday"], "3")
+
     def test_upload_rejects_unauthorized_context_and_invalid_year(self):
         self.scope["department"] = None
         denied = self.client.post("/api/education-teacher-schedule/upload")
@@ -245,6 +298,8 @@ class EducationTeacherScheduleTests(unittest.TestCase):
         self.assertIn("/api/education-teacher-schedule/upload", template)
         self.assertIn("Total Classes", template)
         self.assertIn("Class Timing", template)
+        self.assertIn("Monday–Saturday columns", template)
+        self.assertIn("period क्रमांक", template)
         self.assertIn("वर्ग वेळ", template)
         self.assertIn("Other Activity", template)
         self.assertIn("Extra Classes", template)
