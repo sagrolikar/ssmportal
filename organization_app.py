@@ -1077,6 +1077,44 @@ class Subject(db.Model):
                            name='_subject_unique_constraint'),
     )
 
+
+MES_EXAM_TYPE_ENGLISH_DEFAULTS = {
+    'घटक चाचणी': 'Unit test',
+    'घटक चाचणी 1': 'Unit test 1',
+    'घटक चाचणी 2': 'Unit test 2',
+    'घटक चाचणी 3': 'Unit test 3',
+    'घटक चाचणी 4': 'Unit test 4',
+    'प्रथम सत्र': 'First term',
+    'द्वितीय सत्र': 'Second semester',
+    'अकारिक व संकलित - प्रथम सत्र': 'Formative and Summative - First Term',
+    'अकारिक व संकलित - द्वितीय सत्र': 'Formative and Summative - Second Term',
+}
+
+
+class DepartmentExamTypeLabel(db.Model):
+    """Department-scoped English labels for canonical Marathi exam types."""
+    __tablename__ = 'department_exam_type_labels'
+
+    id = db.Column(db.Integer, primary_key=True)
+    department = db.Column(db.String(20), nullable=False, index=True)
+    exam_type = db.Column(db.String(100), nullable=False)
+    english_name = db.Column(db.String(150), nullable=False)
+    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+    __table_args__ = (
+        db.UniqueConstraint('department', 'exam_type', name='uq_dept_exam_type_label'),
+    )
+
+
+def _mes_exam_type_english_labels():
+    labels = dict(MES_EXAM_TYPE_ENGLISH_DEFAULTS)
+    rows = DepartmentExamTypeLabel.query.filter_by(department='MES').all()
+    for row in rows:
+        if row.exam_type in labels and row.english_name.strip():
+            labels[row.exam_type] = row.english_name.strip()
+    return labels
+
+
 class DefaultSubjectConfig(db.Model):
     """Configuration for default subject names that can be customized"""
     __tablename__ = 'default_subject_config'
@@ -6505,7 +6543,14 @@ def school_report_subjects():
         teacher_department=session.get('teacher_department', 'SCSHS'),
         assigned_standard=assigned_standard,
         assigned_division=assigned_division,
-        is_master_admin=is_master_admin
+        is_master_admin=is_master_admin,
+        mes_exam_type_labels=(
+            [
+                {'marathi_name': marathi_name, 'english_name': english_name}
+                for marathi_name, english_name in _mes_exam_type_english_labels().items()
+            ]
+            if teacher_dept == 'MES' else []
+        )
     )
 
 @app.route('/school-reports/exams')
@@ -16426,6 +16471,89 @@ def get_subjects():
             'success': False,
             'error': f'Failed to get subjects: {str(e)}'
         }), 500
+
+def _mes_exam_type_labels_access_allowed():
+    """Keep English exam-label settings restricted to authenticated MES teachers."""
+    if not session.get('teacher_logged_in'):
+        return False
+    teacher_department = str(session.get('teacher_department') or '').upper()
+    current_department = (
+        session.get('logged_in_department')
+        or session.get('user_department')
+    )
+    return (
+        teacher_department == 'MES'
+        and (
+            not current_department
+            or str(current_department).upper() == 'MES'
+        )
+    )
+
+
+@app.route('/api/mes-exam-type-labels', methods=['GET'])
+def get_mes_exam_type_labels():
+    if not _mes_exam_type_labels_access_allowed():
+        return jsonify({'success': False, 'error': 'MES teacher access required'}), 403
+    try:
+        labels = _mes_exam_type_english_labels()
+        return jsonify({
+            'success': True,
+            'labels': [
+                {'marathi_name': key, 'english_name': value}
+                for key, value in labels.items()
+            ],
+        })
+    except Exception as exc:
+        print(f"❌ MES exam label load error: {exc}")
+        return jsonify({'success': False, 'error': 'Could not load English exam names'}), 500
+
+
+@app.route('/api/mes-exam-type-labels', methods=['POST'])
+def save_mes_exam_type_labels():
+    if not _mes_exam_type_labels_access_allowed():
+        return jsonify({'success': False, 'error': 'MES teacher access required'}), 403
+
+    data = request.get_json(silent=True) or {}
+    supplied_labels = data.get('labels')
+    if not isinstance(supplied_labels, dict):
+        return jsonify({'success': False, 'error': 'English exam names are required'}), 400
+
+    allowed_names = set(MES_EXAM_TYPE_ENGLISH_DEFAULTS)
+    if set(supplied_labels) != allowed_names:
+        return jsonify({'success': False, 'error': 'Submit one English name for each exam type'}), 400
+
+    clean_labels = {}
+    for exam_type in MES_EXAM_TYPE_ENGLISH_DEFAULTS:
+        english_name = supplied_labels.get(exam_type)
+        if not isinstance(english_name, str):
+            return jsonify({'success': False, 'error': 'Exam names must be text'}), 400
+        english_name = english_name.strip()
+        if not english_name or len(english_name) > 150:
+            return jsonify({'success': False, 'error': 'Each English exam name must be 1–150 characters'}), 400
+        clean_labels[exam_type] = english_name
+
+    try:
+        existing_rows = {
+            row.exam_type: row
+            for row in DepartmentExamTypeLabel.query.filter_by(department='MES').all()
+        }
+        for exam_type, english_name in clean_labels.items():
+            row = existing_rows.get(exam_type)
+            if row:
+                row.english_name = english_name
+            else:
+                db.session.add(DepartmentExamTypeLabel(
+                    department='MES',
+                    exam_type=exam_type,
+                    english_name=english_name,
+                ))
+        db.session.commit()
+        return jsonify({'success': True, 'message': 'English exam names saved'})
+    except Exception as exc:
+        db.session.rollback()
+        print(f"❌ MES exam label save error: {exc}")
+        return jsonify({'success': False, 'error': 'Could not save English exam names'}), 500
+
 
 @app.route('/api/edit-subject', methods=['POST'])
 def edit_subject():

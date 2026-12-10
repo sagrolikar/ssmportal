@@ -23,6 +23,15 @@
         'संपर्क:': 'Contact:',
         'ईमेल:': 'Email:',
         'मुख्य Logout': 'Logout',
+        'इंग्रजी परीक्षा नावे': 'English exam names',
+        'इंग्रजी परीक्षा प्रकार नावे संपादित करा': 'Edit English exam type names',
+        'मराठी परीक्षा प्रकार तसेच राहतील. ही इंग्रजी नावे MES च्या report पानांवर दिसतील.': 'Marathi exam types stay unchanged. English names appear on MES report pages.',
+        'मराठी परीक्षा प्रकार': 'Marathi exam type',
+        'इंग्रजी प्रदर्शित नाव': 'English display name',
+        'इंग्रजी नावे जतन करा': 'Save English names',
+        'प्रत्येक परीक्षा प्रकारासाठी इंग्रजी नाव भरा.': 'Enter an English name for every exam type.',
+        'इंग्रजी परीक्षा प्रकारांची नावे जतन झाली.': 'English exam type names saved.',
+        'इंग्रजी परीक्षा प्रकारांची नावे जतन करता आली नाहीत.': 'Could not save English exam type names.',
         'शिक्षण विभाग व्यवस्थापन': 'Education Department Management',
         'शिक्षण विभाग': 'Education Department',
         'लेखा विभाग': 'Accounts Department',
@@ -80,13 +89,19 @@
         return String(value || '').replace(/\u00a0/g, ' ').replace(/\s+/g, ' ').trim();
     }
 
-    function lookup(source) {
+    function lookup(source, parentElement) {
         const key = normalize(source);
         if (
             PRESERVED_NAMES.has(key) ||
             /^S\d{3}\s*[-–]/i.test(key) ||
             /(?:^|[ :])(?:श्री|श्रीमती|डॉ\.|प्रो\.)\s/u.test(key)
         ) return '';
+        if (selectedLanguage === 'en' && window.MES_EXAM_TYPE_LABELS) {
+            const examOption = parentElement && parentElement.closest('option[data-mes-exam-type-key]');
+            const examTypeKey = examOption && examOption.dataset.mesExamTypeKey;
+            const customExamName = window.MES_EXAM_TYPE_LABELS[examTypeKey || key];
+            if (customExamName) return customExamName;
+        }
         return MANUAL_TRANSLATIONS[key] || translations[key] || '';
     }
 
@@ -115,6 +130,25 @@
         return parsed;
     }
 
+    async function loadCustomExamTypeLabels() {
+        window.MES_EXAM_TYPE_LABELS = {};
+        if (!isReportPage) return;
+        try {
+            const response = await fetch('/api/mes-exam-type-labels', {
+                credentials: 'same-origin',
+                headers: {'Accept': 'application/json'}
+            });
+            if (!response.ok) return;
+            const data = await response.json();
+            if (!data.success || !Array.isArray(data.labels)) return;
+            window.MES_EXAM_TYPE_LABELS = Object.fromEntries(
+                data.labels.map(label => [label.marathi_name, label.english_name])
+            );
+        } catch (_error) {
+            // Use the built-in English labels if MES settings are unavailable.
+        }
+    }
+
     function isSkippedElement(element) {
         return !element ||
             element.matches('script, style, noscript, textarea, code, pre, input, [contenteditable="true"], [data-mes-language-switch]') ||
@@ -134,7 +168,7 @@
 
         let next = record.source;
         if (selectedLanguage === 'en') {
-            const translated = lookup(record.source);
+            const translated = lookup(record.source, parent);
             if (translated) {
                 const leading = (record.source.match(/^\s*/) || [''])[0];
                 const trailing = (record.source.match(/\s*$/) || [''])[0];
@@ -164,7 +198,7 @@
                 records.set(name, record);
             }
             const next = selectedLanguage === 'en'
-                ? (lookup(record.source) || record.source)
+                ? (lookup(record.source, element) || record.source)
                 : record.source;
             if (current !== next) element.setAttribute(name, next);
             record.lastApplied = next;
@@ -274,6 +308,7 @@
         addLanguageSelector();
         try {
             translations = await loadTranslations();
+            await loadCustomExamTypeLabels();
             switchSelect.disabled = false;
             applyLanguage(selectedLanguage);
             observeDynamicContent();
