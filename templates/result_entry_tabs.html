@@ -216,7 +216,7 @@
                             {% elif dept == 'SCSSV' and standard_num >= 1 and standard_num <= 8 %}
                                 {% set show_akarik = true %}
                             {% endif %}
-                            {% set show_first_akarik = show_akarik or (dept == 'MES' and akarik_first_subjects) %}
+                            {% set show_first_akarik = show_akarik or (dept == 'MES' and standard_num >= 5 and standard_num <= 8) %}
                             {% if show_first_akarik %}
                             <li class="nav-item" role="presentation">
                                 <button class="nav-link" id="first-term-akarik-tab" data-bs-toggle="pill" data-bs-target="#first-term-akarik" type="button" role="tab">
