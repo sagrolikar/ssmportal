@@ -11,6 +11,11 @@ from collections import defaultdict
 
 from flask import Blueprint, jsonify, request, session
 
+from education_teacher_schedule import (
+    latest_schedule_upload,
+    teacher_assignments_for_class,
+)
+
 
 LOGIN_LIMIT = 5
 LOGIN_WINDOW_SECONDS = 15 * 60
@@ -155,6 +160,7 @@ def register_education_student_information_routes(app, models, helpers):
     SecondTermMarks = models.get("SecondTermMarks")
     AkarikSankalitMarks = models.get("AkarikSankalitMarks")
     Subject = models.get("Subject")
+    TeacherScheduleUpload = models.get("TeacherScheduleUpload")
     cur_report_year = helpers["cur_report_year"]
     canonical_roster = helpers["_canonical_report_roster"]
     choose_roster = helpers["choose_roster"]
@@ -572,6 +578,26 @@ def register_education_student_information_routes(app, models, helpers):
         )
         return ordered
 
+    def _student_teacher_assignments(record):
+        if TeacherScheduleUpload is None:
+            return []
+        upload = latest_schedule_upload(
+            TeacherScheduleUpload,
+            str(record.department or "").upper(),
+            str(record.academic_year or ""),
+        )
+        if upload is None:
+            return []
+        try:
+            rows = json.loads(upload.rows_json or "[]")
+        except (TypeError, ValueError, json.JSONDecodeError):
+            return []
+        if not isinstance(rows, list):
+            return []
+        return teacher_assignments_for_class(
+            rows, record.standard, record.division
+        )
+
     @bp.get("/api/education-student-info/auth")
     def student_info_auth_status():
         _year, is_authorized = authorized()
@@ -738,6 +764,7 @@ def register_education_student_information_routes(app, models, helpers):
                 "academic_progress": _student_assessment_report(
                     record, students, student
                 ),
+                "teacher_assignments": _student_teacher_assignments(record),
             }
             return no_store(jsonify({"student": profile}))
         except Exception:

@@ -113,7 +113,11 @@ def cur_report_year():
 def inject_report_year():
     """Make the selected academic year available to every template (for the
     School Report System year dropdown)."""
-    return {'report_year': cur_report_year(), 'report_years': REPORT_YEARS}
+    return {
+        'report_year': cur_report_year(),
+        'report_years': REPORT_YEARS,
+        'current_report_year': DEFAULT_REPORT_YEAR,
+    }
 
 # Cache prevention decorator
 @app.after_request
@@ -808,6 +812,29 @@ class StudentData(db.Model):
     
     def __repr__(self):
         return f"<StudentData {self.teacher_username} - {self.class_name} ({self.total_students} students)>"
+
+
+class TeacherScheduleUpload(db.Model):
+    """Immutable upload versions for one education department and school year."""
+    __tablename__ = 'teacher_schedule_uploads'
+
+    id = db.Column(db.Integer, primary_key=True)
+    department = db.Column(db.String(20), nullable=False, index=True)
+    academic_year = db.Column(db.String(20), nullable=False, index=True)
+    version = db.Column(db.Integer, nullable=False)
+    filename = db.Column(db.String(200), nullable=False, default='')
+    rows_json = db.Column(db.Text, nullable=False)
+    row_count = db.Column(db.Integer, nullable=False, default=0)
+    uploaded_by = db.Column(db.String(120), nullable=False, default='')
+    created_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
+
+    __table_args__ = (
+        db.UniqueConstraint(
+            'department', 'academic_year', 'version',
+            name='uq_teacher_schedule_department_year_version',
+        ),
+    )
+
 
 class Announcement(db.Model):
     """Announcements for different departments"""
@@ -1798,7 +1825,7 @@ from sqlalchemy.orm import Session as _SA_Session, with_loader_criteria as _with
 
 _YEAR_SCOPED_MODELS = (
     StudentData, GhatakMarks, FirstTermMarks,
-    SecondTermMarks, AkarikSankalitMarks, Subject,
+    SecondTermMarks, AkarikSankalitMarks, Subject, TeacherScheduleUpload,
 )
 
 @_sa_event.listens_for(_SA_Session, "do_orm_execute")
@@ -13620,6 +13647,10 @@ except Exception:
 from education_monitoring import register_education_monitoring_routes
 from report_summary_utils import choose_roster as _choose_student_info_roster
 from education_student_information import register_education_student_information_routes
+from education_teacher_schedule import (
+    education_schedule_department_for_user,
+    register_education_teacher_schedule_routes,
+)
 
 register_education_monitoring_routes(
     app,
@@ -13663,12 +13694,36 @@ register_education_student_information_routes(
         'SecondTermMarks': SecondTermMarks,
         'AkarikSankalitMarks': AkarikSankalitMarks,
         'Subject': Subject,
+        'TeacherScheduleUpload': TeacherScheduleUpload,
     },
     helpers={
         'cur_report_year': cur_report_year,
         '_canonical_report_roster': _canonical_report_roster,
         'choose_roster': _choose_student_info_roster,
         'report_years': REPORT_YEARS,
+    },
+)
+
+
+def _education_schedule_caller_department():
+    """Require a signed-in education department admin context for uploads."""
+    try:
+        return education_schedule_department_for_user(
+            current_user, session.get('admin_accessing_dept')
+        )
+    except Exception:
+        return None
+
+
+register_education_teacher_schedule_routes(
+    app,
+    db,
+    TeacherScheduleUpload,
+    helpers={
+        'caller_department': _education_schedule_caller_department,
+        'cur_report_year': cur_report_year,
+        'report_years': REPORT_YEARS,
+        'uploader_name': lambda: getattr(current_user, 'username', ''),
     },
 )
 

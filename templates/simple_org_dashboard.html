@@ -11629,12 +11629,35 @@
                         max-height: 65vh;
                         overflow-y: auto;
                     }
-                    #educationStudentInformationModal #educationStudentInfoProfileFields dt,
-                    #educationStudentInformationModal #educationStudentInfoProfileFields dd {
-                        padding-top: .55rem;
-                        padding-bottom: .55rem;
-                        margin-bottom: 0;
+                    #educationStudentInformationModal .education-student-info-fields,
+                    #educationStudentInformationModal .education-student-info-custom-grid {
+                        display: grid;
+                        grid-template-columns: repeat(2, minmax(0, 1fr));
+                        gap: .5rem .75rem;
+                        margin: 0;
+                    }
+                    #educationStudentInformationModal .education-student-info-field,
+                    #educationStudentInformationModal .education-student-info-custom-row {
+                        min-width: 0;
+                        padding: .45rem .55rem;
                         border-bottom: 1px solid #e9ecef;
+                        background: #fff;
+                    }
+                    #educationStudentInformationModal .education-student-info-field dt,
+                    #educationStudentInformationModal .education-student-info-field dd {
+                        padding: 0;
+                        margin: 0;
+                        border: 0;
+                    }
+                    #educationStudentInformationModal .education-student-info-field dt,
+                    #educationStudentInformationModal .education-student-info-custom-row strong {
+                        color: #596675;
+                        font-weight: 600;
+                        margin-bottom: .15rem;
+                    }
+                    #educationStudentInformationModal .education-student-info-field dd,
+                    #educationStudentInformationModal .education-student-info-custom-row > div {
+                        min-width: 0;
                     }
                     #educationStudentInformationModal .education-student-info-value {
                         white-space: pre-wrap;
@@ -11652,6 +11675,10 @@
                         #educationStudentInformationModal #educationStudentInfoResults,
                         #educationStudentInformationModal #educationStudentInfoProfile .card-body {
                             max-height: 42vh;
+                        }
+                        #educationStudentInformationModal .education-student-info-fields,
+                        #educationStudentInformationModal .education-student-info-custom-grid {
+                            grid-template-columns: minmax(0, 1fr);
                         }
                     }
                 </style>
@@ -11687,10 +11714,11 @@
                                                 </div>
                                                 <div class="col-md-4">
                                                     <label for="educationStudentInfoYear" class="form-label">शैक्षणिक वर्ष</label>
-                                                    <select id="educationStudentInfoYear" class="form-select">
-                                                        <option value="ALL" selected>सर्व शैक्षणिक वर्षे</option>
+                                                    <select id="educationStudentInfoYear" class="form-select"
+                                                            data-current-year="{{ current_report_year }}">
+                                                        <option value="ALL">सर्व शैक्षणिक वर्षे</option>
                                                         {% for year in report_years %}
-                                                        <option value="{{ year }}">{{ year }}</option>
+                                                        <option value="{{ year }}" {% if year == current_report_year %}selected{% endif %}>{{ year }}</option>
                                                         {% endfor %}
                                                     </select>
                                                 </div>
@@ -11720,7 +11748,7 @@
                                                         </div>
                                                         <div class="card-body">
                                                             <h6 class="bg-light p-2">Student details</h6>
-                                                            <dl id="educationStudentInfoProfileFields" class="row small mb-0"></dl>
+                                                            <dl id="educationStudentInfoProfileFields" class="education-student-info-fields small mb-0"></dl>
                                                             <div id="educationStudentInfoCustomFields"></div>
                                                             <div class="d-grid mt-4">
                                                                 <button type="button" id="educationStudentInfoContinueProgress" class="btn btn-outline-primary">
@@ -11733,6 +11761,9 @@
                                                                 </h6>
                                                                 <div id="educationStudentInfoProgressStatus" class="small text-muted mb-2" role="status">विद्यार्थ्याची माहिती निवडा.</div>
                                                                 <div id="educationStudentInfoProgressReports"></div>
+                                                                <h6 class="bg-light p-2 mt-3">विषयानुसार शिक्षक माहिती</h6>
+                                                                <div id="educationStudentInfoTeacherStatus" class="small text-muted mb-2" role="status"></div>
+                                                                <div id="educationStudentInfoTeacherAssignments"></div>
                                                             </section>
                                                         </div>
                                                     </section>
@@ -11765,6 +11796,8 @@
                             var progressSection = document.getElementById('educationStudentInfoProgress');
                             var progressStatus = document.getElementById('educationStudentInfoProgressStatus');
                             var progressReports = document.getElementById('educationStudentInfoProgressReports');
+                            var teacherStatus = document.getElementById('educationStudentInfoTeacherStatus');
+                            var teacherAssignmentsContainer = document.getElementById('educationStudentInfoTeacherAssignments');
                             var continueProgressButton = document.getElementById('educationStudentInfoContinueProgress');
                             var debounceTimer = null;
                             var searchRequestNumber = 0;
@@ -11797,6 +11830,8 @@
                                 document.getElementById('educationStudentInfoCustomFields').replaceChildren();
                                 progressStatus.textContent = 'विद्यार्थ्याची माहिती निवडा.';
                                 progressReports.replaceChildren();
+                                teacherStatus.textContent = '';
+                                teacherAssignmentsContainer.replaceChildren();
                                 progressSection.style.display = '';
                             }
                             function valueText(value) {
@@ -11853,7 +11888,9 @@
                                     ' h1{font-size:23pt;margin:0 0 4mm;color:#173f70}.meta{font-size:10pt;color:#536477;border-bottom:2px solid #d9e3ef;padding-bottom:5mm;margin-bottom:7mm;white-space:pre-wrap}' +
                                     ' h2{font-size:13pt;background:#edf3f9;padding:8px 10px;margin:6mm 0 2mm;color:#173f70;break-after:avoid}' +
                                     ' .field{display:grid;grid-template-columns:minmax(0,38fr) minmax(0,62fr);gap:4mm;padding:6px;font-size:10pt;border-bottom:1px solid #dce3eb;white-space:pre-wrap;overflow-wrap:anywhere;break-inside:avoid-page}' +
+                                     ' .field-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2mm 3mm}.field-grid .field{display:block;padding:5px}.field-grid .label,.field-grid .value{display:block}.field-grid .value{margin-top:1mm}' +
                                      ' .progress-page{break-before:page}.assessment{margin:5mm 0;break-inside:avoid}.assessment table{width:100%;border-collapse:collapse;font-size:9pt}.assessment th,.assessment td{border:1px solid #dce3eb;padding:5px;text-align:left}.assessment th{background:#edf3f9}.assessment-summary{font-size:9pt;color:#536477;margin:2mm 0}' +
+                                     ' .teacher-assignment{margin:4mm 0 6mm;break-inside:avoid}.teacher-assignment table{width:100%;border-collapse:collapse;font-size:9pt}.teacher-assignment th,.teacher-assignment td{border:1px solid #dce3eb;padding:5px;text-align:left}.teacher-assignment th{background:#edf3f9}' +
                                     ' .label{font-weight:600;color:#536477}.value{color:#202a35;min-width:0}.notice{color:#6a7480;font-style:italic}' +
                                     ' @media screen{.sheet{max-width:calc(100% - 24px)}}@media print{html{background:#fff}.toolbar{display:none}.sheet{width:auto;min-height:0;margin:0;padding:0;box-shadow:none}}' +
                                     '</style></head><body></body></html>');
@@ -11880,22 +11917,28 @@
                                 appendPrintText(sheet, 'h1', '', 'Student Information');
                                 appendPrintText(sheet, 'div', 'meta', selectedProfile.meta);
                                 appendPrintText(sheet, 'h2', '', 'Student details');
+                                var fieldsGrid = doc.createElement('div');
+                                fieldsGrid.className = 'field-grid';
                                 selectedProfile.fields.forEach(function(field) {
                                     var row = doc.createElement('div');
                                     row.className = 'field';
                                     appendPrintText(row, 'div', 'label', field.label);
                                     appendPrintText(row, 'div', field.value === missingValueText ? 'value notice' : 'value', field.value);
-                                    sheet.appendChild(row);
+                                    fieldsGrid.appendChild(row);
                                 });
+                                sheet.appendChild(fieldsGrid);
                                 if (selectedProfile.customFields.length) {
                                     appendPrintText(sheet, 'h2', '', 'अतिरिक्त माहिती');
+                                    var customFieldsGrid = doc.createElement('div');
+                                    customFieldsGrid.className = 'field-grid';
                                     selectedProfile.customFields.forEach(function(field) {
                                         var row = doc.createElement('div');
                                         row.className = 'field';
                                         appendPrintText(row, 'div', 'label', field.label);
                                         appendPrintText(row, 'div', field.value === missingValueText ? 'value notice' : 'value', field.value);
-                                        sheet.appendChild(row);
+                                        customFieldsGrid.appendChild(row);
                                     });
+                                    sheet.appendChild(customFieldsGrid);
                                 }
                                 var progressPage = doc.createElement('section');
                                 progressPage.className = 'progress-page';
@@ -11932,6 +11975,32 @@
                                     section.appendChild(table);
                                     progressPage.appendChild(section);
                                 });
+                                var teacherSection = doc.createElement('section');
+                                teacherSection.className = 'teacher-assignment';
+                                appendPrintText(teacherSection, 'h3', '', 'विषयानुसार शिक्षक माहिती');
+                                if (!selectedProfile.teacherAssignments.length) {
+                                    appendPrintText(teacherSection, 'div', 'notice', 'या वर्गासाठी शिक्षक-विषय नोंदी उपलब्ध नाहीत.');
+                                } else {
+                                    var teacherTable = doc.createElement('table');
+                                    var teacherHead = doc.createElement('thead');
+                                    var teacherHeadRow = doc.createElement('tr');
+                                    ['शिक्षकाचे नाव', 'विषय', 'मोबाइल नंबर'].forEach(function(label) {
+                                        appendPrintText(teacherHeadRow, 'th', '', label);
+                                    });
+                                    teacherHead.appendChild(teacherHeadRow);
+                                    teacherTable.appendChild(teacherHead);
+                                    var teacherBody = doc.createElement('tbody');
+                                    selectedProfile.teacherAssignments.forEach(function(assignment) {
+                                        var row = doc.createElement('tr');
+                                        appendPrintText(row, 'td', '', assignment.teacher_name);
+                                        appendPrintText(row, 'td', '', assignment.subject);
+                                        appendPrintText(row, 'td', '', assignment.mobile_number);
+                                        teacherBody.appendChild(row);
+                                    });
+                                    teacherTable.appendChild(teacherBody);
+                                    teacherSection.appendChild(teacherTable);
+                                }
+                                progressPage.appendChild(teacherSection);
                                 sheet.appendChild(progressPage);
                                 if (printNow) {
                                     // The new print document is assembled synchronously; defer until its layout settles.
@@ -11965,7 +12034,7 @@
                                 clearDetails();
                                 passwordInput.value = '';
                                 queryInput.value = '';
-                                yearSelect.value = 'ALL';
+                                yearSelect.value = yearSelect.dataset.currentYear || 'ALL';
                                 searchRequestNumber++;
                                 status.textContent = '';
                                 showMessage(gateMessage, '', false);
@@ -12105,6 +12174,41 @@
                                     progressReports.appendChild(card);
                                 });
                             }
+                            function renderTeacherAssignments(assignments) {
+                                teacherAssignmentsContainer.replaceChildren();
+                                if (!Array.isArray(assignments) || !assignments.length) {
+                                    teacherStatus.textContent = 'या वर्गासाठी शिक्षक-विषय नोंदी उपलब्ध नाहीत.';
+                                    return;
+                                }
+                                teacherStatus.textContent = assignments.length + ' शिक्षक-विषय नोंदी उपलब्ध आहेत.';
+                                var responsive = document.createElement('div');
+                                responsive.className = 'table-responsive';
+                                var table = document.createElement('table');
+                                table.className = 'table table-sm table-bordered align-middle mb-0';
+                                var thead = document.createElement('thead');
+                                var headRow = document.createElement('tr');
+                                ['शिक्षकाचे नाव', 'विषय', 'मोबाइल नंबर'].forEach(function(label) {
+                                    var th = document.createElement('th');
+                                    th.scope = 'col';
+                                    th.textContent = label;
+                                    headRow.appendChild(th);
+                                });
+                                thead.appendChild(headRow);
+                                table.appendChild(thead);
+                                var tbody = document.createElement('tbody');
+                                assignments.forEach(function(assignment) {
+                                    var row = document.createElement('tr');
+                                    [assignment.teacher_name, assignment.subject, assignment.mobile_number].forEach(function(value) {
+                                        var cell = document.createElement('td');
+                                        cell.textContent = value || '';
+                                        row.appendChild(cell);
+                                    });
+                                    tbody.appendChild(row);
+                                });
+                                table.appendChild(tbody);
+                                responsive.appendChild(table);
+                                teacherAssignmentsContainer.appendChild(responsive);
+                            }
                             function loadStudentDetail(student) {
                                 var requestNumber = ++detailRequestNumber;
                                 selectedProfile = null;
@@ -12135,21 +12239,24 @@
                                         meta: (item.name || 'नाव उपलब्ध नाही') + '\n' + metaText,
                                         fields: completeFields,
                                         customFields: customFields,
-                                        progressReports: Array.isArray(item.academic_progress) ? item.academic_progress : []
+                                        progressReports: Array.isArray(item.academic_progress) ? item.academic_progress : [],
+                                        teacherAssignments: Array.isArray(item.teacher_assignments) ? item.teacher_assignments : []
                                     };
                                     document.getElementById('educationStudentInfoProfileName').textContent = item.name || 'नाव उपलब्ध नाही';
                                     document.getElementById('educationStudentInfoProfileMeta').textContent = metaText;
                                     var fields = document.getElementById('educationStudentInfoProfileFields');
                                     fields.replaceChildren();
                                     completeFields.forEach(function(field) {
+                                        var row = document.createElement('div');
+                                        row.className = 'education-student-info-field';
                                         var label = document.createElement('dt');
-                                        label.className = 'col-sm-4 text-muted';
                                         label.textContent = field.label;
                                         var value = document.createElement('dd');
-                                        value.className = 'col-sm-8 education-student-info-value';
+                                        value.className = 'education-student-info-value';
                                         value.textContent = field.value;
-                                        fields.appendChild(label);
-                                        fields.appendChild(value);
+                                        row.appendChild(label);
+                                        row.appendChild(value);
+                                        fields.appendChild(row);
                                     });
                                     var custom = document.getElementById('educationStudentInfoCustomFields');
                                     custom.replaceChildren();
@@ -12158,21 +12265,24 @@
                                         heading.className = 'bg-light p-2 mt-3';
                                         heading.textContent = 'अतिरिक्त माहिती';
                                         custom.appendChild(heading);
+                                        var customGrid = document.createElement('div');
+                                        customGrid.className = 'education-student-info-custom-grid';
                                         customFields.forEach(function(field) {
                                             var row = document.createElement('div');
-                                            row.className = 'row small border-bottom py-2';
+                                            row.className = 'education-student-info-custom-row small';
                                             var label = document.createElement('strong');
-                                            label.className = 'col-sm-4 text-muted';
                                             label.textContent = field.label;
                                             var value = document.createElement('div');
-                                            value.className = 'col-sm-8 education-student-info-value';
+                                            value.className = 'education-student-info-value';
                                             value.textContent = field.value;
                                             row.appendChild(label);
                                             row.appendChild(value);
-                                            custom.appendChild(row);
+                                            customGrid.appendChild(row);
                                         });
+                                        custom.appendChild(customGrid);
                                     }
                                     renderAcademicProgress(selectedProfile.progressReports);
+                                    renderTeacherAssignments(selectedProfile.teacherAssignments);
                                     profile.style.display = '';
                                     previewButton.disabled = false;
                                     printButton.disabled = false;
@@ -28575,192 +28685,120 @@ Save करायचा का?`;
             alert('✅ नियोजन अहवाल डाऊनलोड सुरू झाले!\n\nExcel format मध्ये शिक्षक नियोजनाचा अहवाल तयार झाला.');
         }
         
-        // Excel Upload Modal for SCSHS Timetable
+        // Department-scoped teacher timetable upload
         function openExcelUploadModal() {
-            const modal = document.createElement('div');
-            modal.innerHTML = '<div class="modal fade" id="excelUploadModal" tabindex="-1">' +
-                '<div class="modal-dialog modal-lg">' +
-                '<div class="modal-content">' +
-                '<div class="modal-header" style="background: linear-gradient(135deg, #2196F3 0%, #4CAF50 100%); color: white;">' +
-                '<h5 class="modal-title">' +
-                '<i class="fas fa-file-excel me-2"></i>SCSHS वेळापत्रक Excel अपलोड' +
-                '</h5>' +
-                '<button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>' +
-                '</div>' +
+            const years = {{ report_years | tojson }};
+            const activeYear = {{ current_report_year | tojson }};
+            const modalHost = document.createElement('div');
+            modalHost.innerHTML = '<div class="modal fade" id="excelUploadModal" tabindex="-1" aria-labelledby="excelUploadModalTitle" aria-hidden="true">' +
+                '<div class="modal-dialog modal-lg modal-dialog-scrollable"><div class="modal-content">' +
+                '<div class="modal-header bg-primary text-white"><h5 class="modal-title" id="excelUploadModalTitle">शिक्षक वेळापत्रक Excel अपलोड</h5>' +
+                '<button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="बंद करा"></button></div>' +
                 '<div class="modal-body">' +
-                '<div class="alert alert-info py-2">' +
-                '<i class="fas fa-info-circle me-2"></i>' +
-                '<strong>वेळापत्रक अपलोड करण्यासाठी:</strong><br>' +
-                '• संपूर्ण शाळेचे वेळापत्रक Excel format मध्ये तयार करा<br>' +
-                '• रजेवर शिक्षकांचे नियोजन करण्यासाठी हे वेळापत्रक वापरले जाईल<br>' +
-                '• Excel मध्ये वर्ग, तास, विषय, शिक्षक नावे असावीत' +
-                '</div>' +
-                
-                // Upload Section
-                '<div class="card mb-4">' +
-                '<div class="card-header bg-primary text-white">' +
-                '<h6 class="mb-0"><i class="fas fa-upload me-2"></i>Excel File Upload</h6>' +
-                '</div>' +
-                '<div class="card-body">' +
-                '<div class="mb-3">' +
-                '<label class="form-label">वेळापत्रक Excel File निवडा:</label>' +
-                '<input type="file" class="form-control" id="timetableFile" accept=".xlsx,.xls" onchange="validateExcelFile()">' +
-                '<small class="text-muted">फक्त .xlsx किंवा .xls files मान्य आहेत</small>' +
-                '</div>' +
-                '<div class="mb-3">' +
-                '<label class="form-label">शैक्षणिक वर्ष:</label>' +
-                '<select class="form-select" id="academicYear">' +
-                '<option value="2024-25" selected>२०२४-२५</option>' +
-                '<option value="2025-26">२०२५-२६</option>' +
-                '</select>' +
-                '</div>' +
-                '<div class="d-grid">' +
-                '<button class="btn btn-success" id="uploadBtn" onclick="uploadTimetableExcel()" disabled>' +
-                '<i class="fas fa-cloud-upload-alt me-2"></i>वेळापत्रक अपलोड करा' +
-                '</button>' +
-                '</div>' +
-                '</div>' +
-                '</div>' +
-                
-                // Current Status Section
-                '<div class="card">' +
-                '<div class="card-header bg-success text-white">' +
-                '<h6 class="mb-0"><i class="fas fa-calendar-check me-2"></i>सध्याचे वेळापत्रक स्थिती</h6>' +
-                '</div>' +
-                '<div class="card-body">' +
-                '<div class="row text-center">' +
-                '<div class="col-md-3">' +
-                '<div class="p-2">' +
-                '<h4 class="text-primary">१०</h4>' +
-                '<small>एकूण वर्ग</small>' +
-                '</div>' +
-                '</div>' +
-                '<div class="col-md-3">' +
-                '<div class="p-2">' +
-                '<h4 class="text-success">१५</h4>' +
-                '<small>शिक्षक</small>' +
-                '</div>' +
-                '</div>' +
-                '<div class="col-md-3">' +
-                '<div class="p-2">' +
-                '<h4 class="text-warning">७</h4>' +
-                '<small>दैनिक तास</small>' +
-                '</div>' +
-                '</div>' +
-                '<div class="col-md-3">' +
-                '<div class="p-2">' +
-                '<h4 class="text-info">६</h4>' +
-                '<small>कार्यदिवस</small>' +
-                '</div>' +
-                '</div>' +
-                '</div>' +
-                '<hr>' +
-                '<div class="text-center">' +
-                '<small class="text-muted">शेवटचे अपडेट: आज ' + new Date().toLocaleDateString('hi-IN') + '</small>' +
-                '</div>' +
-                '</div>' +
-                '</div>' +
-                
-                '</div>' +
-                '<div class="modal-footer">' +
-                '<button type="button" class="btn btn-secondary" data-bs-dismiss="modal">बंद करा</button>' +
-                '<button type="button" class="btn btn-primary" onclick="downloadTimetableTemplate()">Template डाऊनलोड करा</button>' +
-                '</div>' +
-                '</div>' +
-                '</div>' +
-                '</div>';
-            
-            document.body.appendChild(modal);
-            const uploadModal = new bootstrap.Modal(document.getElementById('excelUploadModal'));
-            uploadModal.show();
-            
-            document.getElementById('excelUploadModal').addEventListener('hidden.bs.modal', function() {
-                document.body.removeChild(modal);
+                '<div class="alert alert-info py-2">Template मध्ये No., Teacher Name, Mobile Number, Total Classes, Class Name, Division, Subject, Other Activity आणि Extra Classes हे columns आहेत. नवीन upload स्वतंत्र आवृत्ती म्हणून जतन होईल; आधीची आवृत्ती सुरक्षित राहील.</div>' +
+                '<div class="mb-3"><label class="form-label" for="academicYear">शैक्षणिक वर्ष</label><select class="form-select" id="academicYear"></select></div>' +
+                '<div class="mb-3"><label class="form-label" for="timetableFile">वेळापत्रक Excel फाइल</label>' +
+                '<input type="file" class="form-control" id="timetableFile" accept=".xlsx">' +
+                '<div class="form-text">फक्त दिलेले .xlsx template वापरा. मोबाइल क्रमांक text म्हणून भरा.</div></div>' +
+                '<div class="d-flex flex-wrap gap-2 mb-3"><button type="button" class="btn btn-outline-primary" onclick="downloadTimetableTemplate()">Excel template डाउनलोड करा</button>' +
+                '<button type="button" class="btn btn-success" id="uploadBtn" onclick="uploadTimetableExcel()" disabled>वेळापत्रक अपलोड करा</button></div>' +
+                '<div id="timetableUploadStatus" class="small" role="status" aria-live="polite"></div>' +
+                '<div class="border rounded p-3 mt-3"><strong>सध्याची जतन केलेली आवृत्ती</strong><div id="timetableCurrentStatus" class="small text-muted mt-1">स्थिती तपासत आहे…</div></div>' +
+                '</div><div class="modal-footer"><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">बंद करा</button></div>' +
+                '</div></div></div>';
+
+            document.body.appendChild(modalHost);
+            const modalEl = modalHost.querySelector('#excelUploadModal');
+            const yearSelect = modalHost.querySelector('#academicYear');
+            years.forEach(function(year) {
+                const option = document.createElement('option');
+                option.value = year;
+                option.textContent = year;
+                option.selected = year === activeYear;
+                yearSelect.appendChild(option);
             });
+            const fileInput = modalHost.querySelector('#timetableFile');
+            fileInput.addEventListener('change', validateExcelFile);
+            yearSelect.addEventListener('change', loadTimetableUploadStatus);
+            modalEl.addEventListener('shown.bs.modal', loadTimetableUploadStatus);
+            modalEl.addEventListener('hidden.bs.modal', function() {
+                bootstrap.Modal.getInstance(modalEl).dispose();
+                modalHost.remove();
+            }, {once:true});
+            bootstrap.Modal.getOrCreateInstance(modalEl).show();
         }
         
         function validateExcelFile() {
             const fileInput = document.getElementById('timetableFile');
             const uploadBtn = document.getElementById('uploadBtn');
-            
-            if (fileInput.files.length > 0) {
-                const file = fileInput.files[0];
-                const validTypes = ['application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'application/vnd.ms-excel'];
-                
-                if (validTypes.includes(file.type)) {
-                    uploadBtn.disabled = false;
-                    uploadBtn.innerHTML = '<i class="fas fa-cloud-upload-alt me-2"></i>वेळापत्रक अपलोड करा (' + file.name + ')';
-                } else {
-                    alert('कृपया वैध Excel file निवडा (.xlsx किंवा .xls)');
-                    fileInput.value = '';
-                    uploadBtn.disabled = true;
-                }
-            } else {
-                uploadBtn.disabled = true;
-                uploadBtn.innerHTML = '<i class="fas fa-cloud-upload-alt me-2"></i>वेळापत्रक अपलोड करा';
+            const selected = fileInput && fileInput.files && fileInput.files[0];
+            const valid = selected && selected.name.toLowerCase().endsWith('.xlsx');
+            uploadBtn.disabled = !valid;
+            uploadBtn.textContent = valid ? 'वेळापत्रक अपलोड करा' : 'वेळापत्रक अपलोड करा';
+            if (selected && !valid) {
+                fileInput.value = '';
+                document.getElementById('timetableUploadStatus').textContent = 'फक्त .xlsx फाइल निवडा.';
             }
         }
-        
+
+        function loadTimetableUploadStatus() {
+            const yearSelect = document.getElementById('academicYear');
+            const status = document.getElementById('timetableCurrentStatus');
+            if (!yearSelect || !status) return;
+            status.textContent = 'स्थिती तपासत आहे…';
+            fetch('/api/education-teacher-schedule/current?academic_year=' + encodeURIComponent(yearSelect.value), {
+                credentials: 'same-origin'
+            }).then(async function(response) {
+                const data = await response.json();
+                if (!response.ok || !data.success) throw new Error(data.message || 'स्थिती मिळाली नाही.');
+                status.textContent = data.uploaded
+                    ? data.department + ' · ' + data.academic_year + ' · आवृत्ती ' + data.version
+                        + ' · ' + data.row_count + ' नोंदी · ' + data.filename
+                    : data.department + ' · ' + data.academic_year + ' साठी अद्याप upload नाही.';
+            }).catch(function(error) {
+                status.textContent = error.message;
+            });
+        }
+
         function uploadTimetableExcel() {
             const fileInput = document.getElementById('timetableFile');
             const academicYear = document.getElementById('academicYear').value;
             const uploadBtn = document.getElementById('uploadBtn');
-            
+            const status = document.getElementById('timetableUploadStatus');
             if (!fileInput.files.length) {
-                alert('कृपया Excel file निवडा!');
+                status.textContent = 'कृपया Excel फाइल निवडा.';
                 return;
             }
-            
             const file = fileInput.files[0];
             const formData = new FormData();
             formData.append('file', file);
             formData.append('academic_year', academicYear);
-            
-            // Show loading state
-            uploadBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>अपलोड करत आहे...';
+            uploadBtn.textContent = 'अपलोड करत आहे…';
             uploadBtn.disabled = true;
-            
-            // Upload file to your timetable API
-            fetch('/api/upload-timetable-excel', {
+            status.textContent = '';
+            fetch('/api/education-teacher-schedule/upload', {
                 method: 'POST',
-                body: formData
-            })
-            .then(response => response.json())
-            .then(data => {
-                if (data.success) {
-                    // Success with real data from your uploaded file
-                    let message = 'वेळापत्रक यशस्वीरीत्या अपलोड झाला!\n\n';
-                    if (data.summary) {
-                        message += '📄 File: ' + data.summary.filename + '\n';
-                        message += '🏫 Classes: ' + data.summary.total_classes + '\n';
-                        message += '👨‍🏫 Teachers: ' + data.summary.total_teachers + '\n';
-                        message += '📚 Subjects: ' + data.summary.total_subjects + '\n';
-                        message += '📋 Sheets: ' + data.summary.sheets_processed + '\n';
-                    }
-                    
-                    alert('✅ ' + message);
-                    
-                    // Close modal
-                    const modal = bootstrap.Modal.getInstance(document.getElementById('excelUploadModal'));
-                    modal.hide();
-                    
-                } else {
-                    alert('❌ Error: ' + data.message);
-                }
-            })
-            .catch(error => {
-                console.error('Upload error:', error);
-                alert('❌ Upload error. कृपया पुन्हा प्रयत्न करा.');
-            })
-            .finally(() => {
-                // Reset button
-                uploadBtn.innerHTML = '<i class="fas fa-cloud-upload-alt me-2"></i>वेळापत्रक अपलोड करा';
-                uploadBtn.disabled = false;
+                body: formData,
+                credentials: 'same-origin'
+            }).then(async function(response) {
+                const data = await response.json();
+                if (!response.ok || !data.success) throw new Error(data.message || 'अपलोड करता आले नाही.');
+                status.className = 'small text-success';
+                status.textContent = data.message + ' · आवृत्ती ' + data.version + ' · ' + data.row_count + ' नोंदी.';
+                fileInput.value = '';
+                validateExcelFile();
+                loadTimetableUploadStatus();
+            }).catch(function(error) {
+                status.className = 'small text-danger';
+                status.textContent = error.message;
+            }).finally(function() {
+                uploadBtn.disabled = !(fileInput.files && fileInput.files.length);
+                uploadBtn.textContent = 'वेळापत्रक अपलोड करा';
             });
         }
         
         function downloadTimetableTemplate() {
-            window.open('/api/download-timetable-template', '_blank');
+            window.location.assign('/api/education-teacher-schedule/template');
         }
         
         // Time Table Planner System
@@ -32541,10 +32579,6 @@ Check browser console for detailed logs.`);
 
         function openTimeTablePlanner() {
             alert('📅 Time Table Planner feature उपलब्ध लवकरच!');
-        }
-
-        function openExcelUploadModal() {
-            alert('📊 Excel Upload feature उपलब्ध लवकरच!');
         }
 
         function openMeetingPlannerModal() {

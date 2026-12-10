@@ -1,0 +1,219 @@
+import io
+from pathlib import Path
+import unittest
+from types import SimpleNamespace
+
+from flask import Flask
+from openpyxl import Workbook, load_workbook
+
+from education_teacher_schedule import (
+    SCHEDULE_COLUMNS,
+    build_teacher_schedule_template,
+    education_schedule_department_for_user,
+    parse_teacher_schedule_workbook,
+    register_education_teacher_schedule_routes,
+    teacher_assignments_for_class,
+)
+
+
+def workbook_bytes(rows=None, headers=None):
+    workbook = Workbook()
+    sheet = workbook.active
+    sheet.title = "Teacher Schedule"
+    sheet.append(headers or [label for _key, label in SCHEDULE_COLUMNS])
+    for row in rows or []:
+        sheet.append(row)
+    stream = io.BytesIO()
+    workbook.save(stream)
+    stream.seek(0)
+    return stream
+
+
+class ScheduleQuery:
+    def __init__(self, rows):
+        self.rows = list(rows)
+
+    def execution_options(self, **_kwargs):
+        return self
+
+    def filter_by(self, **filters):
+        return ScheduleQuery([
+            row for row in self.rows
+            if all(getattr(row, key, None) == value for key, value in filters.items())
+        ])
+
+    def with_for_update(self):
+        return self
+
+    def order_by(self, *_columns):
+        return self
+
+    def all(self):
+        return list(self.rows)
+
+    def first(self):
+        if not self.rows:
+            return None
+        return max(self.rows, key=lambda row: (row.version, row.id))
+
+
+class ScheduleUploadStore:
+    rows = []
+    version = SimpleNamespace(desc=lambda: None)
+    id = SimpleNamespace(desc=lambda: None)
+
+    def __init__(self, **values):
+        self.__dict__.update(values)
+        self.id = len(type(self).rows) + 1
+        self.created_at = None
+
+    @classmethod
+    @property
+    def query(cls):
+        return ScheduleQuery(cls.rows)
+
+
+class FakeSession:
+    def add(self, row):
+        ScheduleUploadStore.rows.append(row)
+
+    def commit(self):
+        return None
+
+    def rollback(self):
+        return None
+
+
+class EducationTeacherScheduleTests(unittest.TestCase):
+    def setUp(self):
+        ScheduleUploadStore.rows = []
+        self.scope = {"department": "SCSHS"}
+        self.app = Flask("education-teacher-schedule-test")
+        self.app.secret_key = "test-only-session-key"
+        self.app.config["TESTING"] = True
+        register_education_teacher_schedule_routes(
+            self.app,
+            SimpleNamespace(session=FakeSession()),
+            ScheduleUploadStore,
+            {
+                "caller_department": lambda: self.scope["department"],
+                "cur_report_year": lambda: "2026-27",
+                "report_years": ["2025-26", "2026-27"],
+                "uploader_name": lambda: "school-admin",
+            },
+        )
+        self.client = self.app.test_client()
+
+    def test_template_has_all_requested_columns_and_parser_keeps_rows(self):
+        template = load_workbook(build_teacher_schedule_template(), read_only=True)
+        self.assertEqual(
+            [cell.value for cell in next(template["Teacher Schedule"].iter_rows())],
+            [label for _key, label in SCHEDULE_COLUMNS],
+        )
+
+        upload = workbook_bytes([[
+            1, "शिक्षक अ", "09123456789", 5, "6th", "A", "गणित", "समिती", 1,
+        ]])
+        records = parse_teacher_schedule_workbook(upload)
+        self.assertEqual(len(records), 1)
+        self.assertEqual(records[0]["mobile_number"], "09123456789")
+        self.assertEqual(records[0]["other_activity"], "समिती")
+        template.close()
+
+    def test_parser_rejects_missing_columns_and_incomplete_rows(self):
+        missing = workbook_bytes(headers=["Teacher Name", "Class Name"])
+        with self.assertRaisesRegex(ValueError, "आवश्यक columns"):
+            parse_teacher_schedule_workbook(missing)
+
+        incomplete = workbook_bytes([[
+            1, "", "09123456789", 5, "6th", "A", "गणित", "", "",
+        ]])
+        with self.assertRaisesRegex(ValueError, "teacher name रिकामे"):
+            parse_teacher_schedule_workbook(incomplete)
+
+    def test_assignment_lookup_matches_only_the_same_class_and_division(self):
+        rows = [
+            {"teacher_name": "Math Teacher", "subject": "गणित",
+             "mobile_number": "091", "class_name": "6th", "division": "A"},
+            {"teacher_name": "Science Teacher", "subject": "विज्ञान",
+             "mobile_number": "092", "class_name": "6 वी", "division": "अ"},
+            {"teacher_name": "Wrong Division", "subject": "गणित",
+             "mobile_number": "093", "class_name": "6th", "division": "B"},
+            {"teacher_name": "Wrong Class", "subject": "गणित",
+             "mobile_number": "094", "class_name": "7th", "division": "A"},
+        ]
+        assignments = teacher_assignments_for_class(rows, "6th", "A")
+        self.assertEqual(
+            [(row["teacher_name"], row["subject"]) for row in assignments],
+            [("Math Teacher", "गणित"), ("Science Teacher", "विज्ञान")],
+        )
+
+    def test_uploads_create_versions_without_replacing_prior_rows(self):
+        for expected_version in (1, 2):
+            response = self.client.post(
+                "/api/education-teacher-schedule/upload",
+                data={
+                    "academic_year": "2026-27",
+                    "file": (workbook_bytes([[
+                        1, f"Teacher {expected_version}", "09123456789", 5,
+                        "6th", "A", "Maths", "", "",
+                    ]]), f"schedule-{expected_version}.xlsx"),
+                },
+                content_type="multipart/form-data",
+            )
+            self.assertEqual(response.status_code, 200, response.get_json())
+            self.assertEqual(response.get_json()["version"], expected_version)
+
+        self.assertEqual(len(ScheduleUploadStore.rows), 2)
+        status = self.client.get(
+            "/api/education-teacher-schedule/current?academic_year=2026-27"
+        ).get_json()
+        self.assertEqual(status["version"], 2)
+        self.assertEqual(status["row_count"], 1)
+
+    def test_upload_rejects_unauthorized_context_and_invalid_year(self):
+        self.scope["department"] = None
+        denied = self.client.post("/api/education-teacher-schedule/upload")
+        self.assertEqual(denied.status_code, 403)
+        self.scope["department"] = "SCSHS"
+        invalid_year = self.client.get(
+            "/api/education-teacher-schedule/current?academic_year=1900-01"
+        )
+        self.assertEqual(invalid_year.status_code, 400)
+
+    def test_department_resolution_requires_authenticated_admin_scope(self):
+        self.assertIsNone(education_schedule_department_for_user(
+            SimpleNamespace(is_authenticated=False, department="SCSHS", role="user")
+        ))
+        self.assertIsNone(education_schedule_department_for_user(
+            SimpleNamespace(is_authenticated=True, department="SCSHS", role="teacher")
+        ))
+        self.assertEqual(education_schedule_department_for_user(
+            SimpleNamespace(is_authenticated=True, department="SCSHS", role="user")
+        ), "SCSHS")
+        self.assertEqual(education_schedule_department_for_user(
+            SimpleNamespace(is_authenticated=True, department="ADMIN", role="admin"),
+            "BBA",
+        ), "BBA")
+        self.assertIsNone(education_schedule_department_for_user(
+            SimpleNamespace(is_authenticated=True, department="ADMIN", role="admin"),
+            "SANTHA",
+        ))
+
+    def test_administration_button_uses_the_new_upload_page_and_template(self):
+        template = (Path(__file__).resolve().parents[1]
+                    / "templates" / "simple_org_dashboard.html").read_text(
+                        encoding="utf-8"
+                    )
+        self.assertIn('id="excelUploadButton"', template)
+        self.assertIn("/api/education-teacher-schedule/template", template)
+        self.assertIn("/api/education-teacher-schedule/upload", template)
+        self.assertIn("Total Classes", template)
+        self.assertIn("Other Activity", template)
+        self.assertIn("Extra Classes", template)
+        self.assertEqual(template.count("function openExcelUploadModal()"), 1)
+        self.assertNotIn("Excel Upload feature उपलब्ध लवकरच", template)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -29,6 +29,22 @@ class MemoryQuery:
     def execution_options(self, **_options):
         return self
 
+    def order_by(self, *_columns):
+        return self
+
+    def first(self):
+        if not self.rows:
+            return None
+        return max(
+            self.rows,
+            key=lambda row: (getattr(row, "version", 0), getattr(row, "id", 0)),
+        )
+
+
+class DescendingColumn:
+    def desc(self):
+        return self
+
 
 class EducationStudentInformationTests(unittest.TestCase):
     def setUp(self):
@@ -187,6 +203,51 @@ class EducationStudentInformationTests(unittest.TestCase):
                 SimpleNamespace(code="MES", name="MES", marathi_name="MES विभाग", is_active=True),
             ])
         })
+        self.schedule_model = type("TeacherScheduleUploadFake", (), {
+            "id": DescendingColumn(),
+            "version": DescendingColumn(),
+            "query": MemoryQuery([
+                SimpleNamespace(
+                    id=1, version=1, department="SCSHS", academic_year="2026-27",
+                    rows_json=json.dumps([{
+                        "teacher_name": "जुने शिक्षक", "subject": "गणित",
+                        "mobile_number": "9000000000", "class_name": "6th",
+                        "division": "A",
+                    }]),
+                ),
+                SimpleNamespace(
+                    id=2, version=2, department="SCSHS", academic_year="2026-27",
+                    rows_json=json.dumps([
+                        {
+                            "teacher_name": "सध्याचे गणित शिक्षक", "subject": "गणित",
+                            "mobile_number": "09123456789", "class_name": "6th",
+                            "division": "A",
+                        },
+                        {
+                            "teacher_name": "सध्याचे विज्ञान शिक्षक", "subject": "विज्ञान",
+                            "mobile_number": "09111111111", "class_name": "6th",
+                            "division": "अ",
+                        },
+                    ], ensure_ascii=False),
+                ),
+                SimpleNamespace(
+                    id=3, version=1, department="MES", academic_year="2026-27",
+                    rows_json=json.dumps([{
+                        "teacher_name": "MES शिक्षक", "subject": "गणित",
+                        "mobile_number": "9000000001", "class_name": "6th",
+                        "division": "A",
+                    }]),
+                ),
+                SimpleNamespace(
+                    id=4, version=1, department="SCSHS", academic_year="2025-26",
+                    rows_json=json.dumps([{
+                        "teacher_name": "जुने वर्ष शिक्षक", "subject": "गणित",
+                        "mobile_number": "9000000002", "class_name": "6th",
+                        "division": "A",
+                    }]),
+                ),
+            ])
+        })
 
         def canonical_roster(students, _dept):
             result = []
@@ -215,6 +276,7 @@ class EducationStudentInformationTests(unittest.TestCase):
                 "SecondTermMarks": self.second_term_model,
                 "AkarikSankalitMarks": self.akarik_model,
                 "Subject": self.subject_model,
+                "TeacherScheduleUpload": self.schedule_model,
             },
             helpers={
                 "cur_report_year": lambda: session.get("report_year", "2026-27"),
@@ -262,6 +324,21 @@ class EducationStudentInformationTests(unittest.TestCase):
         self.assertEqual(fields["आधार क्रमांक"], "123456789012")
         self.assertEqual(fields["जन्मतारीख"], "2012-06-10")
         self.assertEqual(profile["custom_fields"][0]["value"], "शिक्षकांची नोंद")
+        self.assertEqual(
+            profile["teacher_assignments"],
+            [
+                {
+                    "teacher_name": "सध्याचे गणित शिक्षक",
+                    "subject": "गणित",
+                    "mobile_number": "09123456789",
+                },
+                {
+                    "teacher_name": "सध्याचे विज्ञान शिक्षक",
+                    "subject": "विज्ञान",
+                    "mobile_number": "09111111111",
+                },
+            ],
+        )
         self.assertNotIn("subjects", profile)
         self.assertEqual(profile["department_code"], "SCSHS")
         self.assertEqual(
@@ -291,6 +368,24 @@ class EducationStudentInformationTests(unittest.TestCase):
                 },
             ],
         )
+
+    def test_student_information_defaults_to_current_year_and_keeps_compact_fields(self):
+        template = Path("templates/simple_org_dashboard.html").read_text(encoding="utf-8")
+        self.assertIn('data-current-year="{{ current_report_year }}"', template)
+        self.assertIn(
+            '{% if year == current_report_year %}selected{% endif %}', template
+        )
+        self.assertIn(
+            "yearSelect.value = yearSelect.dataset.currentYear || 'ALL';", template
+        )
+        self.assertIn(
+            "grid-template-columns: repeat(2, minmax(0, 1fr));", template
+        )
+        self.assertIn(
+            "grid-template-columns: minmax(0, 1fr);", template
+        )
+        self.assertIn("शिक्षकाचे नाव", template)
+        self.assertIn("शैक्षणिक वर्ष", template)
 
     def test_progress_marks_are_not_attached_when_roster_name_is_ambiguous(self):
         self.current.student_json_data = json.dumps([
@@ -601,7 +696,8 @@ class EducationStudentInformationTests(unittest.TestCase):
         self.assertIn('id="educationStudentInfoProgress"', template)
         self.assertIn("शैक्षणिक प्रगती अहवाल", template)
         self.assertIn("selectedProfile.progressReports", template)
-        self.assertIn('value="ALL" selected', template)
+        self.assertIn('data-current-year="{{ current_report_year }}"', template)
+        self.assertIn('{% if year == current_report_year %}selected{% endif %}', template)
         self.assertIn("student.match_type === 'similar_name'", template)
         self.assertIn("नाव, वडिलांचे नाव, आडनाव", template)
         self.assertIn("आधार क्रमांक", template)
