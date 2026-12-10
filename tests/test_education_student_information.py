@@ -389,18 +389,22 @@ class EducationStudentInformationTests(unittest.TestCase):
             "yearSelect.value = yearSelect.dataset.currentYear || 'ALL';", template
         )
         self.assertIn(
-            "grid-template-columns: repeat(5, minmax(0, 1fr));", template
+            "grid-template-columns: repeat(13, minmax(0, 1fr));", template
         )
         self.assertIn(
             "grid-template-columns: minmax(0, 1fr);", template
         )
+        self.assertIn("grid-template-columns: repeat(6, minmax(0, 1fr));", template)
+        self.assertIn("gap: .1rem .12rem;", template)
         self.assertIn('class="modal-dialog modal-fullscreen education-student-info-dialog"', template)
         self.assertIn('id="educationStudentInfoResultsColumn"', template)
         self.assertIn("resultsColumn.classList.add('d-none');", template)
         self.assertIn("profileColumn.classList.add('col-lg-12');", template)
         self.assertIn("शिक्षकाचे नाव", template)
-        self.assertIn("दिवस / तासिका", template)
-        self.assertIn("assignment.weekly_schedule", template)
+        self.assertIn("मोबाइल नंबर", template)
+        self.assertNotIn("दिवस / तासिका", template)
+        self.assertNotIn("तासिकेच्या वेळा", template)
+        self.assertNotIn("assignment.weekly_schedule", template)
         self.assertIn("शैक्षणिक वर्ष", template)
 
     def test_progress_marks_are_not_attached_when_roster_name_is_ambiguous(self):

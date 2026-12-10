@@ -11641,16 +11641,18 @@
                     #educationStudentInformationModal .education-student-info-fields,
                     #educationStudentInformationModal .education-student-info-custom-grid {
                         display: grid;
-                        grid-template-columns: repeat(5, minmax(0, 1fr));
-                        gap: .3rem .45rem;
+                        grid-template-columns: repeat(13, minmax(0, 1fr));
+                        gap: .1rem .12rem;
                         margin: 0;
                     }
                     #educationStudentInformationModal .education-student-info-field,
                     #educationStudentInformationModal .education-student-info-custom-row {
                         min-width: 0;
-                        padding: .3rem .4rem;
+                        padding: .12rem .14rem;
                         border-bottom: 1px solid #e9ecef;
                         background: #fff;
+                        font-size: .7rem;
+                        line-height: 1.2;
                     }
                     #educationStudentInformationModal .education-student-info-field dt,
                     #educationStudentInformationModal .education-student-info-field dd {
@@ -11675,7 +11677,7 @@
                     @media (max-width: 991.98px) {
                         #educationStudentInformationModal .education-student-info-fields,
                         #educationStudentInformationModal .education-student-info-custom-grid {
-                            grid-template-columns: repeat(3, minmax(0, 1fr));
+                            grid-template-columns: repeat(6, minmax(0, 1fr));
                         }
                     }
                     @media (max-width: 767.98px) {
@@ -11687,6 +11689,10 @@
                         }
                         #educationStudentInformationModal #educationStudentInfoResults {
                             max-height: 42vh;
+                        }
+                        #educationStudentInformationModal .education-student-info-fields,
+                        #educationStudentInformationModal .education-student-info-custom-grid {
+                            grid-template-columns: repeat(2, minmax(0, 1fr));
                         }
                     }
                     @media (max-width: 575.98px) {
@@ -12207,7 +12213,7 @@
                                 table.className = 'table table-sm table-bordered align-middle mb-0';
                                 var thead = document.createElement('thead');
                                 var headRow = document.createElement('tr');
-                                ['विषय-शिक्षक', 'विषय', 'दिवस / तासिका', 'तासिकेच्या वेळा', 'मोबाइल नंबर'].forEach(function(label) {
+                                ['विषय-शिक्षक', 'विषय', 'मोबाइल नंबर'].forEach(function(label) {
                                     var th = document.createElement('th');
                                     th.scope = 'col';
                                     th.textContent = label;
@@ -12218,16 +12224,9 @@
                                 var tbody = document.createElement('tbody');
                                 assignments.forEach(function(assignment) {
                                     var row = document.createElement('tr');
-                                    var weeklySchedule = Array.isArray(assignment.weekly_schedule)
-                                        ? assignment.weekly_schedule.map(function(entry) {
-                                            return entry.day + ': ' + entry.periods;
-                                        }).join(' · ')
-                                        : '';
                                     [
                                         assignment.teacher_name,
                                         assignment.subject,
-                                        weeklySchedule,
-                                        assignment.class_timing,
                                         assignment.mobile_number
                                     ].forEach(function(value) {
                                         var cell = document.createElement('td');
