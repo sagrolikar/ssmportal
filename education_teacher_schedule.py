@@ -40,6 +40,15 @@ WEEKDAY_COLUMNS = (
     ("saturday", "Saturday"),
 )
 
+WEEKDAY_DISPLAY_NAMES = {
+    "monday": "सोमवार",
+    "tuesday": "मंगळवार",
+    "wednesday": "बुधवार",
+    "thursday": "गुरुवार",
+    "friday": "शुक्रवार",
+    "saturday": "शनिवार",
+}
+
 _COLUMN_ALIASES = {
     "no": {"no", "number", "क्रमांक", "क्र"},
     "teacher_name": {"teacher name", "teacher", "शिक्षकाचे नाव", "शिक्षक नाव"},
@@ -279,14 +288,44 @@ def teacher_assignments_for_class(rows, standard, division):
         mobile = _cell_text(row.get("mobile_number"))
         class_timing = _cell_text(row.get("class_timing"))
         identity = (_normalize(subject), _normalize(teacher), mobile, _normalize(class_timing))
-        assignments[identity] = {
-            "teacher_name": teacher,
-            "subject": subject,
-            "class_timing": class_timing,
-            "mobile_number": mobile,
-        }
+        if identity not in assignments:
+            assignments[identity] = {
+                "teacher_name": teacher,
+                "subject": subject,
+                "class_timing": class_timing,
+                "mobile_number": mobile,
+                "_periods_by_day": {key: set() for key, _label in WEEKDAY_COLUMNS},
+            }
+        assignment = assignments[identity]
+        for key, _label in WEEKDAY_COLUMNS:
+            raw_periods = _cell_text(row.get(key))
+            if not raw_periods:
+                continue
+            try:
+                normalized_periods = _normalize_period_list(
+                    raw_periods, "saved schedule", _label
+                )
+            except ValueError:
+                continue
+            assignment["_periods_by_day"][key].update(
+                normalized_periods.split(", ")
+            )
+    display_assignments = []
+    for assignment in assignments.values():
+        periods_by_day = assignment.pop("_periods_by_day")
+        assignment["weekly_schedule"] = [
+            {
+                "day": WEEKDAY_DISPLAY_NAMES[key],
+                "periods": ", ".join(
+                    sorted(periods_by_day[key], key=int)
+                ),
+            }
+            for key, _label in WEEKDAY_COLUMNS
+            if periods_by_day[key]
+        ]
+        display_assignments.append(assignment)
     return sorted(
-        assignments.values(),
+        display_assignments,
         key=lambda item: (
             _normalize(item["subject"]),
             _normalize(item["teacher_name"]),

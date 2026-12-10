@@ -222,12 +222,12 @@ class EducationStudentInformationTests(unittest.TestCase):
                             "teacher_name": "सध्याचे गणित शिक्षक", "subject": "गणित",
                             "class_timing": "10:30 AM - 11:15 AM",
                             "mobile_number": "09123456789", "class_name": "6th",
-                            "division": "A",
+                            "division": "A", "monday": "1, 4, 5", "thursday": "4",
                         },
                         {
                             "teacher_name": "सध्याचे विज्ञान शिक्षक", "subject": "विज्ञान",
                             "mobile_number": "09111111111", "class_name": "6th",
-                            "division": "अ",
+                            "division": "अ", "tuesday": "2",
                         },
                     ], ensure_ascii=False),
                 ),
@@ -333,12 +333,19 @@ class EducationStudentInformationTests(unittest.TestCase):
                     "subject": "गणित",
                     "class_timing": "10:30 AM - 11:15 AM",
                     "mobile_number": "09123456789",
+                    "weekly_schedule": [
+                        {"day": "सोमवार", "periods": "1, 4, 5"},
+                        {"day": "गुरुवार", "periods": "4"},
+                    ],
                 },
                 {
                     "teacher_name": "सध्याचे विज्ञान शिक्षक",
                     "subject": "विज्ञान",
                     "class_timing": "",
                     "mobile_number": "09111111111",
+                    "weekly_schedule": [
+                        {"day": "मंगळवार", "periods": "2"},
+                    ],
                 },
             ],
         )
@@ -392,6 +399,8 @@ class EducationStudentInformationTests(unittest.TestCase):
         self.assertIn("resultsColumn.classList.add('d-none');", template)
         self.assertIn("profileColumn.classList.add('col-lg-12');", template)
         self.assertIn("शिक्षकाचे नाव", template)
+        self.assertIn("दिवस / तासिका", template)
+        self.assertIn("assignment.weekly_schedule", template)
         self.assertIn("शैक्षणिक वर्ष", template)
 
     def test_progress_marks_are_not_attached_when_roster_name_is_ambiguous(self):

@@ -173,6 +173,10 @@ class EducationTeacherScheduleTests(unittest.TestCase):
             {"teacher_name": "Math Teacher", "subject": "गणित",
              "class_timing": "10:30 AM - 11:15 AM",
              "mobile_number": "091", "class_name": "6th", "division": "A"},
+            {"teacher_name": "Math Teacher", "subject": "गणित",
+             "class_timing": "10:30 AM - 11:15 AM",
+             "mobile_number": "091", "class_name": "6th", "division": "A",
+             "monday": "1, 4", "wednesday": "2"},
             {"teacher_name": "Science Teacher", "subject": "विज्ञान",
              "mobile_number": "092", "class_name": "6 वी", "division": "अ"},
             {"teacher_name": "Wrong Division", "subject": "गणित",
@@ -190,6 +194,14 @@ class EducationTeacherScheduleTests(unittest.TestCase):
                 ("Science Teacher", "विज्ञान", ""),
             ],
         )
+        self.assertEqual(
+            assignments[0]["weekly_schedule"],
+            [
+                {"day": "सोमवार", "periods": "1, 4"},
+                {"day": "बुधवार", "periods": "2"},
+            ],
+        )
+        self.assertEqual(assignments[1]["weekly_schedule"], [])
 
     def test_new_upload_replaces_active_schedule_and_keeps_old_version_archived(self):
         for expected_version in (1, 2):
