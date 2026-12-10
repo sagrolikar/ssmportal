@@ -382,11 +382,15 @@ class EducationStudentInformationTests(unittest.TestCase):
             "yearSelect.value = yearSelect.dataset.currentYear || 'ALL';", template
         )
         self.assertIn(
-            "grid-template-columns: repeat(2, minmax(0, 1fr));", template
+            "grid-template-columns: repeat(5, minmax(0, 1fr));", template
         )
         self.assertIn(
             "grid-template-columns: minmax(0, 1fr);", template
         )
+        self.assertIn('class="modal-dialog modal-fullscreen education-student-info-dialog"', template)
+        self.assertIn('id="educationStudentInfoResultsColumn"', template)
+        self.assertIn("resultsColumn.classList.add('d-none');", template)
+        self.assertIn("profileColumn.classList.add('col-lg-12');", template)
         self.assertIn("शिक्षकाचे नाव", template)
         self.assertIn("शैक्षणिक वर्ष", template)
 

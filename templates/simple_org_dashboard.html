@@ -11608,38 +11608,43 @@
                 <style>
                     /* Student Information only: keep this dialog independent of dashboard modules. */
                     #educationStudentInformationModal .education-student-info-dialog {
-                        width: min(96vw, 1480px);
+                        width: 100%;
                         max-width: none;
-                        margin: 1.5vh auto;
+                        height: 100%;
+                        margin: 0;
                     }
                     #educationStudentInformationModal .modal-content {
-                        min-height: min(88vh, 960px);
+                        height: 100dvh;
+                        min-height: 100dvh;
+                        border-radius: 0;
                     }
                     #educationStudentInformationModal .modal-body {
                         padding: clamp(1rem, 2vw, 1.75rem);
+                        min-height: 0;
+                        overflow-y: auto;
                     }
                     #educationStudentInformationModal #educationStudentInfoResults {
-                        max-height: 66vh;
+                        max-height: 55vh;
                         overflow-y: auto;
                     }
                     #educationStudentInformationModal #educationStudentInfoProfile {
-                        min-height: 48vh;
+                        min-height: 0;
                     }
                     #educationStudentInformationModal #educationStudentInfoProfile .card-body {
-                        max-height: 65vh;
-                        overflow-y: auto;
+                        max-height: none;
+                        overflow: visible;
                     }
                     #educationStudentInformationModal .education-student-info-fields,
                     #educationStudentInformationModal .education-student-info-custom-grid {
                         display: grid;
-                        grid-template-columns: repeat(2, minmax(0, 1fr));
-                        gap: .5rem .75rem;
+                        grid-template-columns: repeat(5, minmax(0, 1fr));
+                        gap: .3rem .45rem;
                         margin: 0;
                     }
                     #educationStudentInformationModal .education-student-info-field,
                     #educationStudentInformationModal .education-student-info-custom-row {
                         min-width: 0;
-                        padding: .45rem .55rem;
+                        padding: .3rem .4rem;
                         border-bottom: 1px solid #e9ecef;
                         background: #fff;
                     }
@@ -11663,19 +11668,24 @@
                         white-space: pre-wrap;
                         overflow-wrap: anywhere;
                     }
+                    @media (max-width: 991.98px) {
+                        #educationStudentInformationModal .education-student-info-fields,
+                        #educationStudentInformationModal .education-student-info-custom-grid {
+                            grid-template-columns: repeat(3, minmax(0, 1fr));
+                        }
+                    }
                     @media (max-width: 767.98px) {
                         #educationStudentInformationModal .education-student-info-dialog {
                             width: auto;
                             max-width: none;
-                            margin: .5rem;
+                            height: 100%;
+                            margin: 0;
                         }
-                        #educationStudentInformationModal .modal-content {
-                            min-height: calc(100dvh - 1rem);
-                        }
-                        #educationStudentInformationModal #educationStudentInfoResults,
-                        #educationStudentInformationModal #educationStudentInfoProfile .card-body {
+                        #educationStudentInformationModal #educationStudentInfoResults {
                             max-height: 42vh;
                         }
+                    }
+                    @media (max-width: 575.98px) {
                         #educationStudentInformationModal .education-student-info-fields,
                         #educationStudentInformationModal .education-student-info-custom-grid {
                             grid-template-columns: minmax(0, 1fr);
@@ -11683,7 +11693,7 @@
                     }
                 </style>
                 <div class="modal fade" id="educationStudentInformationModal" tabindex="-1" aria-labelledby="educationStudentInformationTitle" aria-hidden="true">
-                            <div class="modal-dialog modal-dialog-scrollable education-student-info-dialog">
+                            <div class="modal-dialog modal-fullscreen education-student-info-dialog">
                                 <div class="modal-content">
                                     <div class="modal-header bg-primary text-white">
                                         <div>
@@ -11728,10 +11738,10 @@
                                             </div>
                                             <div id="educationStudentInfoStatus" class="small text-muted mb-2" role="status"></div>
                                             <div class="row g-3">
-                                                <div class="col-lg-4">
+                                                <div id="educationStudentInfoResultsColumn" class="col-lg-4">
                                                     <div id="educationStudentInfoResults" class="list-group"></div>
                                                 </div>
-                                                <div class="col-lg-8">
+                                                <div id="educationStudentInfoProfileColumn" class="col-lg-8">
                                                     <section id="educationStudentInfoProfile" class="card" style="display:none;">
                                                         <div class="card-header bg-primary text-white">
                                                             <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
@@ -11789,6 +11799,8 @@
                             var queryInput = document.getElementById('educationStudentInfoQuery');
                             var yearSelect = document.getElementById('educationStudentInfoYear');
                             var results = document.getElementById('educationStudentInfoResults');
+                            var resultsColumn = document.getElementById('educationStudentInfoResultsColumn');
+                            var profileColumn = document.getElementById('educationStudentInfoProfileColumn');
                             var profile = document.getElementById('educationStudentInfoProfile');
                             var status = document.getElementById('educationStudentInfoStatus');
                             var previewButton = document.getElementById('educationStudentInfoPreview');
@@ -11823,6 +11835,9 @@
                                 previewButton.disabled = true;
                                 printButton.disabled = true;
                                 results.replaceChildren();
+                                resultsColumn.classList.remove('d-none');
+                                profileColumn.classList.remove('col-lg-12');
+                                profileColumn.classList.add('col-lg-8');
                                 profile.style.display = 'none';
                                 document.getElementById('educationStudentInfoProfileName').textContent = '';
                                 document.getElementById('educationStudentInfoProfileMeta').textContent = '';
@@ -12284,6 +12299,9 @@
                                     }
                                     renderAcademicProgress(selectedProfile.progressReports);
                                     renderTeacherAssignments(selectedProfile.teacherAssignments);
+                                    resultsColumn.classList.add('d-none');
+                                    profileColumn.classList.remove('col-lg-8');
+                                    profileColumn.classList.add('col-lg-12');
                                     profile.style.display = '';
                                     previewButton.disabled = false;
                                     printButton.disabled = false;
