@@ -1115,6 +1115,37 @@ def _mes_exam_type_english_labels():
     return labels
 
 
+def _mes_unit_test_subject_max_marks_map(standard, division):
+    """Return MES unit-test maximum marks keyed by canonical exam type/subject."""
+    if not standard or not division:
+        return {}
+    rows = Subject.query.filter(
+        Subject.standard == standard,
+        Subject.division == division,
+        Subject.department == 'MES',
+        Subject.is_active == True,
+        Subject.exam_type.like('घटक चाचणी%')
+    ).order_by(Subject.id).all()
+    result = {}
+    for row in rows:
+        max_marks = int(row.max_marks) if row.max_marks is not None else 20
+        if max_marks <= 0:
+            continue
+        result.setdefault(row.exam_type, {})[row.name] = max_marks
+    return result
+
+
+def _mes_unit_test_max_marks(standard, division, test_no, subject):
+    """Resolve a selected MES test/subject maximum, with legacy generic fallback."""
+    test_match = re.search(r'(\d+)', str(test_no or ''))
+    exam_type = f"घटक चाचणी {test_match.group(1)}" if test_match else 'घटक चाचणी'
+    max_marks_map = _mes_unit_test_subject_max_marks_map(standard, division)
+    exact = max_marks_map.get(exam_type, {}).get(subject)
+    if exact is not None:
+        return exact
+    return max_marks_map.get('घटक चाचणी', {}).get(subject)
+
+
 class DefaultSubjectConfig(db.Model):
     """Configuration for default subject names that can be customized"""
     __tablename__ = 'default_subject_config'
@@ -15008,6 +15039,7 @@ def result_entry():
     ghatak_subjects = []
     akarik_first_subjects = []  # अकारिक व संकलित - प्रथम सत्र
     akarik_second_subjects = []  # अकारिक व संकलित - द्वितीय सत्र
+    mes_unit_test_max_marks = {}
     student_standard = None
     student_division = None
     
@@ -15098,6 +15130,9 @@ def result_entry():
                 is_active=True
             ).all()
             ghatak_subjects = [s.name for s in ghatak_subjects_db] if ghatak_subjects_db else []
+            if teacher_dept == 'MES':
+                mes_unit_test_max_marks = _mes_unit_test_subject_max_marks_map(
+                    student_standard, student_division)
             
             # अकारिक व संकलित - प्रथम सत्र subjects (for 5th-8th grades)
             akarik_first_db = Subject.query.filter_by(
@@ -15221,6 +15256,7 @@ def result_entry():
         'first_term_subjects': first_term_subjects,
         'second_term_subjects': second_term_subjects,
         'ghatak_subjects': ghatak_subjects,
+        'mes_unit_test_max_marks': mes_unit_test_max_marks,
         'akarik_first_subjects': akarik_first_subjects,  # अकारिक व संकलित - प्रथम सत्र
         'akarik_second_subjects': akarik_second_subjects,  # अकारिक व संकलित - द्वितीय सत्र
         'teacher_class': teacher_class,
@@ -15820,6 +15856,28 @@ def save_ghatak_marks():
         
         # 🔥 CRITICAL: Get department from session for proper isolation
         current_dept = session.get('teacher_department', 'SCSHS')
+
+        if current_dept == 'MES':
+            subject_max_marks = _mes_unit_test_max_marks(
+                standard, division, test_no, subject)
+            if subject_max_marks is None:
+                return jsonify(
+                    success=False,
+                    error='Subject Management मध्ये या चाचणी आणि विषयासाठी कमाल गुण जतन करा.'
+                ), 400
+            for student in marks_data:
+                raw_marks = student.get('marks')
+                if raw_marks is None or str(raw_marks).strip() == '' or str(raw_marks).strip().upper() == 'A':
+                    continue
+                try:
+                    numeric_marks = int(raw_marks)
+                except (TypeError, ValueError):
+                    return jsonify(success=False, error='गुण पूर्णांकात भरा.'), 400
+                if numeric_marks < 0 or numeric_marks > subject_max_marks:
+                    return jsonify(
+                        success=False,
+                        error=f'{subject} साठी कमाल गुण {subject_max_marks} आहेत.'
+                    ), 400
         
         print(f"DEBUG: Saving Ghatak marks to DATABASE - {test_no}, {subject}, {standard} {division}, dept={current_dept}")
         print(f"DEBUG: {len(marks_data)} students' marks to save")

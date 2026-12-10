@@ -660,7 +660,7 @@
                     
                     <!-- Actual content - hidden initially -->
                     <div id="ghatakResultContent" style="display: none;">
-                        <h5 class="mb-3">
+                        <h5 class="mb-3" id="ghatakMarksEntryHeading" {% if teacher_department == 'MES' %}data-mes-language-switch="true"{% endif %}>
                             <i class="fas fa-clipboard-check text-warning"></i> घटक चाचणी - बॅच मार्क्स एंट्री (200 गुण)
                         </h5>
                     
@@ -758,7 +758,7 @@
                                     <th>अ.क्र.</th>
                                     <th>नाव</th>
                                     <th>वर्ग</th>
-                                    <th>गुण (20 पैकी)</th>
+                                    <th id="ghatakMarksColumnHeading" {% if teacher_department == 'MES' %}data-mes-language-switch="true"{% endif %}>गुण (20 पैकी)</th>
                                     <th>श्रेणी</th>
                                     <th>स्थिती</th>
                                 </tr>
@@ -782,6 +782,9 @@
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     <script>
+        const IS_MES_RESULT_ENTRY = {{ (teacher_department == 'MES')|tojson }};
+        const MES_UNIT_TEST_MAX_MARKS = {{ mes_unit_test_max_marks|default({})|tojson }};
+
         function parseMarksClass(classValue, fallbackStandard = '6th') {
             const parts = String(classValue || '').trim().split(/\s+/).filter(Boolean);
             const standard = parts.shift() || fallbackStandard;
@@ -795,6 +798,118 @@
                 division = 'COLLEGE';
             }
             return { standard, division };
+        }
+
+        function getSelectedMesUnitExamType(subject = '') {
+            const testNo = document.getElementById('ghatakTestNo')?.value || '';
+            const match = testNo.match(/(\d+)/);
+            const exactType = match ? `घटक चाचणी ${match[1]}` : 'घटक चाचणी';
+            if (MES_UNIT_TEST_MAX_MARKS[exactType] &&
+                (!subject || MES_UNIT_TEST_MAX_MARKS[exactType][subject] !== undefined)) {
+                return exactType;
+            }
+            if (MES_UNIT_TEST_MAX_MARKS['घटक चाचणी'] &&
+                (!subject || MES_UNIT_TEST_MAX_MARKS['घटक चाचणी'][subject] !== undefined)) {
+                return 'घटक चाचणी';
+            }
+            return exactType;
+        }
+
+        function getSelectedGhatakMaxMarks() {
+            if (!IS_MES_RESULT_ENTRY) return 200;
+            const subject = document.getElementById('ghatakSubject')?.value || '';
+            const examType = getSelectedMesUnitExamType(subject);
+            const configuredMax = Number(MES_UNIT_TEST_MAX_MARKS[examType]?.[subject]);
+            return Number.isInteger(configuredMax) && configuredMax > 0 ? configuredMax : null;
+        }
+
+        function refreshMesGhatakSubjectOptions() {
+            if (!IS_MES_RESULT_ENTRY) return;
+            const dropdown = document.getElementById('ghatakSubject');
+            if (!dropdown) return;
+            const previousSubject = dropdown.value;
+            const examType = getSelectedMesUnitExamType(previousSubject);
+            const subjects = Object.keys(MES_UNIT_TEST_MAX_MARKS[examType] || {});
+            dropdown.innerHTML = '';
+            if (!subjects.length) {
+                const option = document.createElement('option');
+                option.value = '';
+                option.textContent = 'Subject Management मध्ये विषय आणि कमाल गुण जतन करा';
+                option.disabled = true;
+                option.selected = true;
+                dropdown.appendChild(option);
+                return;
+            }
+            subjects.forEach(subject => {
+                const option = document.createElement('option');
+                option.value = subject;
+                option.textContent = subject;
+                dropdown.appendChild(option);
+            });
+            if (subjects.includes(previousSubject)) dropdown.value = previousSubject;
+        }
+
+        function applyMesGhatakMaxMarks() {
+            if (!IS_MES_RESULT_ENTRY) return 200;
+            const maxMarks = getSelectedGhatakMaxMarks();
+            let isEnglish = document.body?.dataset.mesLanguage === 'en';
+            try {
+                isEnglish = isEnglish || localStorage.getItem('mes-dashboard-language') === 'en';
+            } catch (_error) {
+                // Keep Marathi labels if browser storage is unavailable.
+            }
+            const heading = document.getElementById('ghatakMarksEntryHeading');
+            const columnHeading = document.getElementById('ghatakMarksColumnHeading');
+            const batchMarksInput = document.getElementById('batchMarks');
+            const passingCriteriaInput = document.getElementById('passingCriteria');
+            const loadButton = document.querySelector('#ghatakResultContent button[onclick="loadGhatakStudents()"]');
+
+            if (!maxMarks) {
+                if (heading) heading.textContent = isEnglish
+                    ? 'Unit test - maximum marks not set in Subject Management'
+                    : 'घटक चाचणी - Subject Management मध्ये कमाल गुण जतन केलेले नाहीत';
+                if (columnHeading) columnHeading.textContent = isEnglish ? 'Marks (not set)' : 'गुण (निश्चित नाहीत)';
+                if (batchMarksInput) {
+                    batchMarksInput.max = '';
+                    batchMarksInput.disabled = true;
+                }
+                if (passingCriteriaInput) {
+                    passingCriteriaInput.max = '';
+                    passingCriteriaInput.disabled = true;
+                }
+                if (loadButton) loadButton.disabled = true;
+                return null;
+            }
+
+            if (heading) heading.innerHTML = `<i class="fas fa-clipboard-check text-warning"></i> ${
+                isEnglish
+                    ? `Unit test - Batch marks entry (${maxMarks} marks)`
+                    : `घटक चाचणी - बॅच मार्क्स एंट्री (${maxMarks} गुण)`
+            }`;
+            if (columnHeading) columnHeading.textContent = isEnglish
+                ? `Marks (out of ${maxMarks})`
+                : `गुण (${maxMarks} पैकी)`;
+            if (batchMarksInput) {
+                batchMarksInput.max = String(maxMarks);
+                batchMarksInput.placeholder = String(maxMarks);
+                batchMarksInput.disabled = false;
+                if (batchMarksInput.value && Number(batchMarksInput.value) > maxMarks) {
+                    batchMarksInput.value = '';
+                }
+            }
+            if (passingCriteriaInput) {
+                passingCriteriaInput.max = String(maxMarks);
+                passingCriteriaInput.placeholder = String(Math.max(1, Math.round(maxMarks * 0.2)));
+                passingCriteriaInput.disabled = false;
+                if (passingCriteriaInput.value && Number(passingCriteriaInput.value) > maxMarks) {
+                    passingCriteriaInput.value = '';
+                }
+            }
+            if (loadButton) loadButton.disabled = false;
+            document.querySelectorAll('#ghatakStudents .marks-input-200').forEach(input => {
+                input.max = String(maxMarks);
+            });
+            return maxMarks;
         }
 
         function showSainikiGroup(tbody, students, colspan) {
@@ -927,6 +1042,14 @@
             const testNo = document.getElementById('ghatakTestNo').value;
             const subject = document.getElementById('ghatakSubject').value;
             const classValue = document.getElementById('ghatakClass').value;
+            const subjectMaxMarks = IS_MES_RESULT_ENTRY
+                ? applyMesGhatakMaxMarks()
+                : 200;
+
+            if (IS_MES_RESULT_ENTRY && !subjectMaxMarks) {
+                alert('Subject Management मध्ये या चाचणी आणि विषयासाठी कमाल गुण जतन करा.');
+                return;
+            }
             
             console.log(`🔍 Loading: Test=${testNo}, Subject=${subject}, Class=${classValue}`);
             
@@ -969,8 +1092,10 @@
                             const record = {
                                 roll_no: student.roll_no,
                                 marks: subjectMarks === 'A' ? 'A' : subjectMarks,
-                                grade: subjectMarks === 'A' ? 'A' : getGradeForMarks(subjectMarks, 200),
-                                status: subjectMarks === 'A' ? 'A' : (subjectMarks >= 140 ? 'उत्तीर्ण' : 'अनुत्तीर्ण')
+                                grade: subjectMarks === 'A' ? 'A' : getGradeForMarks(subjectMarks, subjectMaxMarks),
+                                status: subjectMarks === 'A' ? 'A' : (
+                                    subjectMarks >= Math.ceil(subjectMaxMarks * 0.7) ? 'उत्तीर्ण' : 'अनुत्तीर्ण'
+                                )
                             };
                             if (student.roster_key) marksMap[student.roster_key] = record;
                             const nameKey = `name:${unitStudentNameKey(student.name)}`;
@@ -997,14 +1122,18 @@
                     
                     // Check if saved marks exceed current batch marks limit
                     const batchMarksInput = document.getElementById('batchMarks');
-                    const currentBatchLimit = batchMarksInput && batchMarksInput.value && parseInt(batchMarksInput.value) > 0 ? parseInt(batchMarksInput.value) : 200;
+                    const currentBatchLimit = IS_MES_RESULT_ENTRY
+                        ? subjectMaxMarks
+                        : (batchMarksInput && batchMarksInput.value && parseInt(batchMarksInput.value) > 0
+                            ? parseInt(batchMarksInput.value)
+                            : 200);
                     
                     let displayMarks = isAlreadySaved ? savedData.marks : (savedData && savedData.marks === 'A' ? 'A' : '');
                     let displayGrade = isAlreadySaved ? savedData.grade : (savedData && savedData.marks === 'A' ? 'A' : '-');
                     let displayStatus = isAlreadySaved ? savedData.status : (savedData && savedData.marks === 'A' ? 'A' : 'प्रलंबित');
                     
                     // If saved marks exceed current batch limit, clear them and mark as editable
-                    if (isAlreadySaved && savedData.marks !== 'A' && parseInt(savedData.marks) > currentBatchLimit) {
+                    if (!IS_MES_RESULT_ENTRY && isAlreadySaved && savedData.marks !== 'A' && parseInt(savedData.marks) > currentBatchLimit) {
                         displayMarks = '';
                         displayGrade = '-';
                         displayStatus = 'प्रलंबित';
@@ -1028,7 +1157,7 @@
                             <td>${standard} ${division}</td>
                             <td>
                                 <input type="number" ${inputProps}
-                                       min="0" max="200" placeholder="0" value="${inputValue}"
+                                       min="0" max="${subjectMaxMarks}" placeholder="0" value="${inputValue}"
                                        onchange="validateGhatakMarks(this, ${index + 200})" 
                                        oninput="validateGhatakMarks(this, ${index + 200})">
                                 ${isAlreadySaved || (savedData && savedData.marks === 'A') ? '<small class="text-success d-block">✓ Saved</small>' : (student.unit_marks_identity && student.unit_marks_identity !== student.roll ? '<small class="text-warning d-block">समान रोल नंबर — या विद्यार्थ्याचे गुण स्वतंत्रपणे भरा</small>' : '')}
@@ -1063,14 +1192,18 @@
         
         function fillBatchMarks() {
             const batchMarks = document.getElementById('batchMarks').value;
+            const maxMarks = IS_MES_RESULT_ENTRY ? getSelectedGhatakMaxMarks() : 200;
+            if (!maxMarks) {
+                alert('Subject Management मध्ये या चाचणी आणि विषयासाठी कमाल गुण जतन करा.');
+                return;
+            }
             if (!batchMarks) {
                 alert('पहिले बॅच मार्क्स एंटर करा!');
                 return;
             }
             
-            // Validate batch marks for घटक चाचणी
-            if (parseInt(batchMarks) > 200) {
-                alert('⚠️ घटक चाचणीमध्ये 200 पेक्षा जास्त गुण देता येत नाहीत!\n\nकृपया 0 ते 200 दरम्यान गुण एंटर करा.');
+            if (parseInt(batchMarks) > maxMarks) {
+                alert(`⚠️ ${maxMarks} पेक्षा जास्त गुण देता येत नाहीत!`);
                 document.getElementById('batchMarks').value = '';
                 document.getElementById('batchMarks').focus();
                 return;
@@ -1079,7 +1212,7 @@
             const marksInputs = document.querySelectorAll('#ghatakStudents .marks-input-200');
             marksInputs.forEach((input, index) => {
                 input.value = batchMarks;
-                calculateGrade(input, index + 200, 200);
+                calculateGrade(input, index + 200, maxMarks);
             });
             
             alert(`सर्व विद्यार्थ्यांना ${batchMarks} गुण दिले!`);
@@ -1087,9 +1220,14 @@
         
         function validateBatchMarks(input) {
             const marks = parseInt(input.value);
+            const maxMarks = IS_MES_RESULT_ENTRY ? getSelectedGhatakMaxMarks() : 200;
+            if (!maxMarks) {
+                input.value = '';
+                return;
+            }
             
-            if (marks > 200) {
-                alert('⚠️ घटक चाचणीमध्ये 200 पेक्षा जास्त गुण देता येत नाहीत!\n\nकृपया 0 ते 200 दरम्यान गुण एंटर करा.');
+            if (marks > maxMarks) {
+                alert(`⚠️ ${maxMarks} पेक्षा जास्त गुण देता येत नाहीत!`);
                 input.value = '';
                 input.focus();
                 return;
@@ -2327,9 +2465,14 @@
             
             console.log(`🔍 VALIDATION: Marks ${marks}, Max allowed: ${maxMarks}`);
             
-            if (marks > maxMarks) {
-                input.value = maxMarks;
-                alert(`कमाल ${maxMarks} गुण देऊ शकता! (बॅच मार्क्स मर्यादा)`);
+            const configuredMaxMarks = IS_MES_RESULT_ENTRY ? getSelectedGhatakMaxMarks() : maxMarks;
+            if (!configuredMaxMarks) {
+                alert('Subject Management मध्ये या चाचणी आणि विषयासाठी कमाल गुण जतन करा.');
+                return;
+            }
+            if (marks > configuredMaxMarks) {
+                input.value = configuredMaxMarks;
+                alert(`कमाल ${configuredMaxMarks} गुण देऊ शकता!`);
                 return;
             }
             
@@ -2344,7 +2487,7 @@
             
             if (!gradeElement || !statusElement) return;
             
-            const percentage = (marks / maxMarks) * 100;
+            const percentage = (marks / configuredMaxMarks) * 100;
             let grade = '';
             let gradeClass = '';
             
@@ -2483,6 +2626,22 @@
             const { standard, division } = parseMarksClass(classValue, '5th');
             
             console.log(`💾 Saving: Test=${testNo}, Subject=${subject}, Standard=${standard}, Division=${division}`);
+
+            const subjectMaxMarks = IS_MES_RESULT_ENTRY ? getSelectedGhatakMaxMarks() : 200;
+            if (IS_MES_RESULT_ENTRY && !subjectMaxMarks) {
+                alert('Subject Management मध्ये या चाचणी आणि विषयासाठी कमाल गुण जतन करा.');
+                return;
+            }
+            if (IS_MES_RESULT_ENTRY) {
+                const outOfRange = Array.from(
+                    document.querySelectorAll('#ghatakStudents .marks-input-200')
+                ).find(input => input.value.trim() !== '' && Number(input.value) > subjectMaxMarks);
+                if (outOfRange) {
+                    alert(`या विषयासाठी कमाल गुण ${subjectMaxMarks} आहेत. जास्त गुण दुरुस्त करा.`);
+                    outOfRange.focus();
+                    return;
+                }
+            }
             
             // Collect all marks from the form
             const marksData = [];
@@ -2836,14 +2995,33 @@
             const ghatakTestDropdown = document.getElementById('ghatakTestNo');
             if (ghatakTestDropdown) {
                 ghatakTestDropdown.addEventListener('change', function() {
+                    if (IS_MES_RESULT_ENTRY) refreshMesGhatakSubjectOptions();
                     // Clear existing data when test number changes
                     const tbody = document.getElementById('ghatakStudents');
                     if (tbody) {
                         tbody.innerHTML = '';
                     }
+                    applyMesGhatakMaxMarks();
                     console.log('🔄 Test number changed - cleared existing data');
                 });
             }
+            const ghatakSubjectDropdown = document.getElementById('ghatakSubject');
+            if (ghatakSubjectDropdown) {
+                ghatakSubjectDropdown.addEventListener('change', function() {
+                    const tbody = document.getElementById('ghatakStudents');
+                    if (tbody) tbody.innerHTML = '';
+                    applyMesGhatakMaxMarks();
+                });
+            }
+            if (IS_MES_RESULT_ENTRY) {
+                refreshMesGhatakSubjectOptions();
+                applyMesGhatakMaxMarks();
+            }
+            document.addEventListener('change', function(event) {
+                if (event.target && event.target.id === 'mesLanguageSelect') {
+                    applyMesGhatakMaxMarks();
+                }
+            });
         });
 
         async function loadSubjectsFromDatabase() {
@@ -2880,6 +3058,10 @@
                                 option.text = subject;
                                 dropdown.appendChild(option);
                             });
+                            if (IS_MES_RESULT_ENTRY && examType === 'ghatak') {
+                                refreshMesGhatakSubjectOptions();
+                                applyMesGhatakMaxMarks();
+                            }
                             
                             console.log(`✅ Loaded ${result.subjects.length} subjects for ${examType}`);
                         }
