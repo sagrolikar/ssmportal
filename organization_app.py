@@ -13709,7 +13709,9 @@ def _education_schedule_caller_department():
     """Require a signed-in education department admin context for uploads."""
     try:
         return education_schedule_department_for_user(
-            current_user, session.get('admin_accessing_dept')
+            current_user,
+            session.get('admin_accessing_dept'),
+            session.get('logged_in_department'),
         )
     except Exception:
         return None

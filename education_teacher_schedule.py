@@ -44,23 +44,33 @@ _COLUMN_ALIASES = {
 }
 
 
-def education_schedule_department_for_user(user, admin_target=None):
-    """Resolve a department only from an authenticated, trusted user context."""
-    if not user or not getattr(user, "is_authenticated", False):
-        return None
-    role = str(getattr(user, "role", "") or "").lower()
-    username = str(getattr(user, "username", "") or "")
-    user_department = str(getattr(user, "department", "") or "").upper()
-    target = str(admin_target or "").upper()
-    if role in ("admin", "master_admin") or user_department in ("ADMIN", "MASTER_ADMIN"):
-        if target in EDUCATION_DEPARTMENTS:
-            return target
-        if user_department in EDUCATION_DEPARTMENTS:
-            return user_department
-        return None
-    if role == "teacher" and username != "2554":
-        return None
-    return user_department if user_department in EDUCATION_DEPARTMENTS else None
+def education_schedule_department_for_user(
+    user, admin_target=None, session_department=None
+):
+    """Resolve an authenticated user or signed department-session context."""
+    if user and getattr(user, "is_authenticated", False):
+        role = str(getattr(user, "role", "") or "").lower()
+        username = str(getattr(user, "username", "") or "")
+        user_department = str(getattr(user, "department", "") or "").upper()
+        target = str(admin_target or "").upper()
+        if role in ("admin", "master_admin") or user_department in ("ADMIN", "MASTER_ADMIN"):
+            if target in EDUCATION_DEPARTMENTS:
+                return target
+            if user_department in EDUCATION_DEPARTMENTS:
+                return user_department
+            return None
+        if role == "teacher" and username != "2554":
+            return None
+        return user_department if user_department in EDUCATION_DEPARTMENTS else None
+
+    # Department dashboards intentionally use a signed Flask session instead
+    # of Flask-Login. Honor only their explicit, allowlisted department scope.
+    direct_department = str(session_department or "").upper()
+    return (
+        direct_department
+        if direct_department in EDUCATION_DEPARTMENTS
+        else None
+    )
 
 
 def _normalize(value):
@@ -332,7 +342,7 @@ def register_education_teacher_schedule_routes(app, db, upload_model, helpers):
 
         return jsonify({
             "success": True,
-            "message": "नवीन वेळापत्रक आवृत्ती जतन झाली.",
+            "message": "नवीन वेळापत्रक सक्रिय झाले; आधीची आवृत्ती सुरक्षित संग्रहात आहे.",
             "department": department,
             "academic_year": year,
             "version": version,

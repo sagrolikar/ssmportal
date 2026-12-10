@@ -1,4 +1,5 @@
 import io
+import json
 from pathlib import Path
 import unittest
 from types import SimpleNamespace
@@ -10,6 +11,7 @@ from education_teacher_schedule import (
     SCHEDULE_COLUMNS,
     build_teacher_schedule_template,
     education_schedule_department_for_user,
+    latest_schedule_upload,
     parse_teacher_schedule_workbook,
     register_education_teacher_schedule_routes,
     teacher_assignments_for_class,
@@ -157,7 +159,7 @@ class EducationTeacherScheduleTests(unittest.TestCase):
             ],
         )
 
-    def test_uploads_create_versions_without_replacing_prior_rows(self):
+    def test_new_upload_replaces_active_schedule_and_keeps_old_version_archived(self):
         for expected_version in (1, 2):
             response = self.client.post(
                 "/api/education-teacher-schedule/upload",
@@ -174,6 +176,12 @@ class EducationTeacherScheduleTests(unittest.TestCase):
             self.assertEqual(response.get_json()["version"], expected_version)
 
         self.assertEqual(len(ScheduleUploadStore.rows), 2)
+        active = latest_schedule_upload(
+            ScheduleUploadStore, "SCSHS", "2026-27"
+        )
+        active_rows = json.loads(active.rows_json)
+        self.assertEqual(active_rows[0]["teacher_name"], "Teacher 2")
+        self.assertIn("सक्रिय झाले", response.get_json()["message"])
         status = self.client.get(
             "/api/education-teacher-schedule/current?academic_year=2026-27"
         ).get_json()
@@ -208,6 +216,24 @@ class EducationTeacherScheduleTests(unittest.TestCase):
             SimpleNamespace(is_authenticated=True, department="ADMIN", role="admin"),
             "SANTHA",
         ))
+        self.assertEqual(
+            education_schedule_department_for_user(
+                SimpleNamespace(is_authenticated=False),
+                session_department="SCSHS",
+            ),
+            "SCSHS",
+        )
+        self.assertIsNone(
+            education_schedule_department_for_user(
+                SimpleNamespace(
+                    is_authenticated=True,
+                    department="SCSHS",
+                    role="teacher",
+                    username="teacher-1",
+                ),
+                session_department="SCSHS",
+            )
+        )
 
     def test_administration_button_uses_the_new_upload_page_and_template(self):
         template = (Path(__file__).resolve().parents[1]
@@ -222,6 +248,7 @@ class EducationTeacherScheduleTests(unittest.TestCase):
         self.assertIn("वर्ग वेळ", template)
         self.assertIn("Other Activity", template)
         self.assertIn("Extra Classes", template)
+        self.assertIn("सक्रिय वेळापत्रकाची जागा घेईल", template)
         self.assertEqual(template.count("function openExcelUploadModal()"), 1)
         self.assertNotIn("Excel Upload feature उपलब्ध लवकरच", template)
 
