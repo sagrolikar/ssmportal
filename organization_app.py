@@ -32603,6 +32603,47 @@ def mes_dashboard():
                          logged_in_department='MES',
                          stock_items=stock_items)
 
+
+@app.after_request
+def inject_mes_language_support(response):
+    """Load the bilingual UI only for MES and MES-scoped report pages."""
+    path = request.path or ''
+    is_mes_dashboard = path == '/mes-dashboard'
+    is_school_report_page = (
+        path == '/school-reports' or path.startswith('/school-reports/')
+        or path in ('/teacher-login', '/teacher-logout')
+    )
+    active_department = str(
+        session.get('teacher_department')
+        or session.get('logged_in_department')
+        or session.get('user_department')
+        or ''
+    ).upper()
+    if not (
+        is_mes_dashboard
+        or (is_school_report_page and active_department == 'MES')
+    ):
+        return response
+    if response.mimetype != 'text/html':
+        return response
+
+    try:
+        response.direct_passthrough = False
+        html = response.get_data(as_text=True)
+        script = (
+            '<script defer src="'
+            + url_for('static', filename='js/mes-language.js')
+            + '"></script>'
+        )
+        closing_body = html.lower().rfind('</body')
+        if closing_body >= 0:
+            html = html[:closing_body] + script + html[closing_body:]
+            response.set_data(html)
+    except Exception:
+        app.logger.exception("Could not add MES language support to response")
+    return response
+
+
 # Change tracking utility functions
 def log_department_change(dept_code, dept_name, change_type, description, tab_section=None, changed_by='system', is_critical=False):
     """Log changes made to departments for notification system"""

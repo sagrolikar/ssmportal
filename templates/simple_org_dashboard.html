@@ -79,6 +79,10 @@
         // Selective clear - UDYAMITA data keys जपतो, बाकी cache साफ करतो
         (function(){
             var preserve = ['udyamita_batches_v1','udyamita_students_v1'];
+            var dashboardDepartment = {{ logged_in_department|default('')|tojson }};
+            if (dashboardDepartment === 'MES') {
+                preserve.push('mes-dashboard-language', 'mes-dashboard-translations-v1');
+            }
             var saved = {};
             preserve.forEach(function(k){ var v=localStorage.getItem(k); if(v) saved[k]=v; });
             localStorage.clear();
