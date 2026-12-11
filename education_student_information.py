@@ -8,8 +8,11 @@ import threading
 import time
 import unicodedata
 from collections import defaultdict
+from contextlib import contextmanager
 
 from flask import Blueprint, jsonify, request, session
+from sqlalchemy import create_engine
+from sqlalchemy.orm import Session
 
 from education_teacher_schedule import (
     latest_schedule_upload,
@@ -26,6 +29,91 @@ _login_failures = defaultdict(list)
 _login_lock = threading.Lock()
 _hello_chat_requests = defaultdict(list)
 _hello_chat_lock = threading.Lock()
+_hello_live_engine = None
+_hello_live_engine_url = None
+_hello_live_engine_lock = threading.Lock()
+
+
+class _ReadOnlyModelProxy:
+    """Bind a SQLAlchemy model's .query to an explicit read-only Session."""
+
+    def __init__(self, model, db_session):
+        self._model = model
+        self._session = db_session
+
+    @property
+    def query(self):
+        return self._session.query(self._model)
+
+    def __getattr__(self, name):
+        return getattr(self._model, name)
+
+
+def _normalize_pg_url(url):
+    cleaned = str(url or "").strip()
+    if cleaned.startswith("postgres://"):
+        cleaned = cleaned.replace("postgres://", "postgresql://", 1)
+    return cleaned
+
+
+def _hello_live_readonly_url():
+    """Return the read-only live DB URL for HELLO Preview when configured."""
+    if os.environ.get("REPLIT_DEPLOYMENT"):
+        return None
+    live_url = _normalize_pg_url(os.environ.get("NEON_DATABASE_URL"))
+    if not live_url:
+        return None
+    app_url = _normalize_pg_url(os.environ.get("DATABASE_URL"))
+    if app_url and live_url == app_url:
+        return None
+    return live_url
+
+
+def _get_hello_live_engine():
+    global _hello_live_engine, _hello_live_engine_url
+    live_url = _hello_live_readonly_url()
+    if not live_url:
+        return None
+    with _hello_live_engine_lock:
+        if _hello_live_engine is not None and _hello_live_engine_url == live_url:
+            return _hello_live_engine
+        if _hello_live_engine is not None:
+            try:
+                _hello_live_engine.dispose()
+            except Exception:
+                pass
+        connect_args = {}
+        if live_url.startswith("postgresql"):
+            connect_args["options"] = "-c default_transaction_read_only=on"
+        _hello_live_engine = create_engine(
+            live_url,
+            connect_args=connect_args,
+            pool_pre_ping=True,
+            pool_recycle=300,
+            pool_timeout=15,
+            pool_size=2,
+            max_overflow=2,
+        )
+        _hello_live_engine_url = live_url
+        return _hello_live_engine
+
+
+@contextmanager
+def _hello_read_models(models):
+    """Scope HELLO reads to the read-only live DB in Preview; never writes."""
+    student_model = models.get("StudentData")
+    if student_model is None or not hasattr(student_model, "__table__"):
+        yield models
+        return
+    engine = _get_hello_live_engine()
+    if engine is None:
+        yield models
+        return
+    with Session(engine, autoflush=False, expire_on_commit=False) as ro_session:
+        yield {
+            key: (_ReadOnlyModelProxy(model, ro_session) if model is not None else None)
+            for key, model in models.items()
+        }
 
 SEARCH_FIELDS = (
     "_english_display_name", "_marathi_display_name", "_report_name",
@@ -318,25 +406,29 @@ def register_education_student_information_routes(app, models, helpers):
             _hello_chat_requests[ip_address] = recent
             return False
 
-    def department_names():
-        if Department is None:
+    def department_names(active_models=None):
+        dept_model = (active_models or models).get("Department")
+        if dept_model is None:
             return {}
         return {
             str(item.code or "").upper(): str(item.marathi_name or item.name or item.code)
-            for item in Department.query.filter_by(is_active=True).all()
+            for item in dept_model.query.filter_by(is_active=True).all()
             if item.code
         }
 
-    def authorized_rosters(year):
+    def authorized_rosters(year, active_models=None):
+        scoped_models = active_models or models
+        student_model = scoped_models["StudentData"]
+        teacher_model = scoped_models["TeacherLogin"]
         filters = {"is_active": True}
         if year:
             filters["academic_year"] = year
         # The application normally injects its dashboard year into every ORM
         # read. This gated directory has its own explicit year selector.
-        rows = StudentData.query.execution_options(
+        rows = student_model.query.execution_options(
             include_all_years=True
         ).filter_by(**filters).all()
-        teachers = TeacherLogin.query.filter_by(is_active=True).all()
+        teachers = teacher_model.query.filter_by(is_active=True).all()
         assignments_by_department = defaultdict(set)
         teacher_names_by_department = defaultdict(dict)
         for teacher in teachers:
@@ -346,7 +438,7 @@ def register_education_student_information_routes(app, models, helpers):
             )
             teacher_names_by_department[dept_code][teacher.username] = teacher.name
 
-        names_by_department = department_names()
+        names_by_department = department_names(scoped_models)
         grouped = defaultdict(list)
         for row in rows:
             dept_code = str(row.department or "").upper()
@@ -434,9 +526,15 @@ def register_education_student_information_routes(app, models, helpers):
                 keys.add(normalized)
         return keys
 
-    def _student_assessment_report(record, students, student):
+    def _student_assessment_report(record, students, student, active_models=None):
         """Read saved exam marks for this one roster identity, year, and class."""
-        if not all((GhatakMarks, FirstTermMarks, SecondTermMarks)):
+        scoped_models = active_models or models
+        ghatak_model = scoped_models.get("GhatakMarks")
+        first_term_model = scoped_models.get("FirstTermMarks")
+        second_term_model = scoped_models.get("SecondTermMarks")
+        akarik_model = scoped_models.get("AkarikSankalitMarks")
+        subject_model = scoped_models.get("Subject")
+        if not all((ghatak_model, first_term_model, second_term_model)):
             return []
 
         grade_match = re.search(r"\d+", str(record.standard or ""))
@@ -534,13 +632,18 @@ def register_education_student_information_routes(app, models, helpers):
             if not by_subject:
                 return
             max_by_subject = {}
-            if Subject is not None:
-                subject_rows = Subject.query.filter_by(
-                    department=record.department,
-                    standard=record.standard,
-                    division=record.division,
-                    is_active=True,
-                ).all()
+            if subject_model is not None:
+                subject_filters = {
+                    "department": record.department,
+                    "standard": record.standard,
+                    "division": record.division,
+                    "is_active": True,
+                }
+                if hasattr(subject_model, "academic_year") and record.academic_year:
+                    subject_filters["academic_year"] = record.academic_year
+                subject_rows = subject_model.query.execution_options(
+                    include_all_years=True
+                ).filter_by(**subject_filters).all()
                 expected_exam = (
                     "घटक चाचणी" if exam_type == "ghatak"
                     else "प्रथम सत्र" if key == "first_term"
@@ -612,7 +715,7 @@ def register_education_student_information_routes(app, models, helpers):
                 "result": result_labels.get(result_state, "गुण नोंद नाही"),
             }
 
-        ghatak_rows = scoped_rows(GhatakMarks)
+        ghatak_rows = scoped_rows(ghatak_model)
         test_numbers = sorted(
             {str(row.test_no or "").strip() for row in ghatak_rows if row.test_no},
             key=lambda value: (
@@ -636,8 +739,8 @@ def register_education_student_information_routes(app, models, helpers):
                 lambda row: row.marks,
             )
 
-        if grade <= 8 and AkarikSankalitMarks is not None:
-            akarik_rows = scoped_rows(AkarikSankalitMarks)
+        if grade <= 8 and akarik_model is not None:
+            akarik_rows = scoped_rows(akarik_model)
             for term, title in (("first", "प्रथम सत्र"), ("second", "द्वितीय सत्र")):
                 add_exam(
                     f"{term}_term",
@@ -654,14 +757,14 @@ def register_education_student_information_routes(app, models, helpers):
                 "first_term",
                 "प्रथम सत्र",
                 "term",
-                scoped_rows(FirstTermMarks),
+                scoped_rows(first_term_model),
                 lambda row: row.marks,
             )
             add_exam(
                 "second_term",
                 "द्वितीय सत्र",
                 "term",
-                scoped_rows(SecondTermMarks),
+                scoped_rows(second_term_model),
                 lambda row: row.marks,
             )
 
@@ -682,11 +785,12 @@ def register_education_student_information_routes(app, models, helpers):
         )
         return ordered
 
-    def _student_teacher_assignments(record):
-        if TeacherScheduleUpload is None:
+    def _student_teacher_assignments(record, active_models=None):
+        schedule_model = (active_models or models).get("TeacherScheduleUpload")
+        if schedule_model is None:
             return []
         upload = latest_schedule_upload(
-            TeacherScheduleUpload,
+            schedule_model,
             str(record.department or "").upper(),
             str(record.academic_year or ""),
         )
@@ -929,9 +1033,10 @@ def register_education_student_information_routes(app, models, helpers):
         else:
             intent = "profile"
 
-        try:
+        def run_query(hello_models):
             rosters, _warnings = authorized_rosters(
-                None if selected_year == "ALL" else selected_year
+                None if selected_year == "ALL" else selected_year,
+                active_models=hello_models,
             )
             matches = []
             try:
@@ -975,6 +1080,15 @@ def register_education_student_information_routes(app, models, helpers):
                 ]
                 if explicitly_selected:
                     matches = explicitly_selected
+
+            if selected_year == "ALL" and not explicitly_selected and matches:
+                current_year = str(cur_report_year())
+                current_year_matches = [
+                    item for item in matches
+                    if str(item["record"].academic_year or "") == current_year
+                ]
+                if current_year_matches:
+                    matches = current_year_matches
 
             selected = None
             if matches:
@@ -1084,7 +1198,9 @@ def register_education_student_information_routes(app, models, helpers):
                         if str(key).strip() and value is not None
                         and not _hello_is_student_mobile_field(key)
                     ]
-                assignments = _student_teacher_assignments(record)
+                assignments = _student_teacher_assignments(
+                    record, active_models=hello_models
+                )
                 public_assignments = []
                 for assignment in assignments:
                     public_assignment = {
@@ -1116,7 +1232,8 @@ def register_education_student_information_routes(app, models, helpers):
                         "fields": fields if intent == "profile" else [],
                         "custom_fields": custom_fields if intent == "profile" else [],
                         "academic_progress": _student_assessment_report(
-                            record, selected["students"], student
+                            record, selected["students"], student,
+                            active_models=hello_models,
                         ),
                         "teacher_assignments": public_assignments,
                     },
@@ -1127,11 +1244,12 @@ def register_education_student_information_routes(app, models, helpers):
                     selected_year if selected_year != "ALL"
                     else str(cur_report_year())
                 )
+                hello_schedule_model = hello_models.get("TeacherScheduleUpload")
                 uploads = (
-                    TeacherScheduleUpload.query.execution_options(
+                    hello_schedule_model.query.execution_options(
                         include_all_years=True
                     ).filter_by(academic_year=schedule_year).all()
-                    if TeacherScheduleUpload is not None else []
+                    if hello_schedule_model is not None else []
                 )
                 latest_by_department = {}
                 for upload in uploads:
@@ -1141,7 +1259,7 @@ def register_education_student_information_routes(app, models, helpers):
                         int(upload.version or 0), int(upload.id or 0)
                     ) > (int(current.version or 0), int(current.id or 0)):
                         latest_by_department[department_code] = upload
-                department_labels = department_names()
+                department_labels = department_names(hello_models)
                 teacher_rows = []
                 question_tokens = set(normalized_question.split())
                 generic_teacher_terms = {
@@ -1222,6 +1340,10 @@ def register_education_student_information_routes(app, models, helpers):
                 "status": "not_found",
                 "academic_year": selected_year,
             }))
+
+        try:
+            with _hello_read_models(models) as hello_models:
+                return run_query(hello_models)
         except Exception:
             return no_store((jsonify({
                 "error": "माहिती तपासताना त्रुटी आली. कृपया पुन्हा प्रयत्न करा."

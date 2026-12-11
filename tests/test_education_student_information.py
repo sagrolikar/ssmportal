@@ -885,6 +885,153 @@ class EducationStudentInformationTests(unittest.TestCase):
         create_modal = template.index("bootstrap.Modal.getOrCreateInstance(modalEl)", move_modal)
         self.assertLess(move_modal, create_modal)
 
+    def test_hello_live_readonly_url_and_session_scoping(self):
+        with patch.dict(
+            os.environ,
+            {
+                "DATABASE_URL": "postgresql://dev-db.invalid/dev",
+                "NEON_DATABASE_URL": "postgres://prod-db.invalid/prod",
+                "REPLIT_DEPLOYMENT": "",
+            },
+            clear=False,
+        ):
+            self.assertEqual(
+                student_info._hello_live_readonly_url(),
+                "postgresql://prod-db.invalid/prod",
+            )
+
+        with patch.dict(
+            os.environ,
+            {
+                "DATABASE_URL": "postgresql://prod-db.invalid/prod",
+                "NEON_DATABASE_URL": "postgresql://prod-db.invalid/prod",
+                "REPLIT_DEPLOYMENT": "",
+            },
+            clear=False,
+        ):
+            self.assertIsNone(student_info._hello_live_readonly_url())
+
+        with patch.dict(
+            os.environ,
+            {
+                "DATABASE_URL": "postgresql://dev-db.invalid/dev",
+                "NEON_DATABASE_URL": "postgresql://prod-db.invalid/prod",
+                "REPLIT_DEPLOYMENT": "1",
+            },
+            clear=False,
+        ):
+            self.assertIsNone(student_info._hello_live_readonly_url())
+
+        fake_table_model = type("MappedStudentFake", (), {"__table__": object()})
+        created_engines = []
+        opened_sessions = []
+
+        class FakeSession:
+            def __init__(self, engine, **kwargs):
+                self.engine = engine
+                self.kwargs = kwargs
+                opened_sessions.append((engine, kwargs))
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *_args):
+                return False
+
+            def query(self, model):
+                return ("ro-query", model)
+
+        def fake_create_engine(url, **kwargs):
+            engine = SimpleNamespace(url=url, kwargs=kwargs, dispose=lambda: None)
+            created_engines.append(engine)
+            return engine
+
+        with patch.dict(
+            os.environ,
+            {
+                "DATABASE_URL": "postgresql://dev-db.invalid/dev",
+                "NEON_DATABASE_URL": "postgresql://prod-db.invalid/prod",
+                "REPLIT_DEPLOYMENT": "",
+            },
+            clear=False,
+        ), patch.object(student_info, "_hello_live_engine", None), patch.object(
+            student_info, "_hello_live_engine_url", None
+        ), patch.object(
+            student_info, "create_engine", side_effect=fake_create_engine
+        ), patch.object(
+            student_info, "Session", side_effect=FakeSession
+        ):
+            with student_info._hello_read_models({"StudentData": fake_table_model, "Department": None}) as scoped:
+                self.assertEqual(scoped["StudentData"].query, ("ro-query", fake_table_model))
+                self.assertIsNone(scoped["Department"])
+        self.assertEqual(len(created_engines), 1)
+        self.assertEqual(
+            created_engines[0].kwargs["connect_args"]["options"],
+            "-c default_transaction_read_only=on",
+        )
+        self.assertEqual(opened_sessions[0][1]["autoflush"], False)
+
+    def test_hello_chat_matches_near_spelling_surname_and_confirms_selection(self):
+        self.authenticate()
+        near = self.client.post(
+            "/api/hello/chat",
+            json={"question": "Pallavi Vichre"},
+        )
+        self.assertEqual(near.status_code, 200)
+        near_data = near.get_json()
+        self.assertEqual(near_data["status"], "similar_name")
+        self.assertEqual(len(near_data["matches"]), 1)
+        match = near_data["matches"][0]
+        confirmed = self.client.post(
+            "/api/hello/chat",
+            json={
+                "question": "Pallavi Vichre",
+                "record_id": match["record_id"],
+                "storage_index": match["storage_index"],
+            },
+        )
+        self.assertEqual(confirmed.status_code, 200)
+        confirmed_data = confirmed.get_json()
+        self.assertEqual(confirmed_data["status"], "student")
+        self.assertNotIn("9876543210", confirmed.get_data(as_text=True))
+
+    def test_hello_chat_prefers_clean_current_year_over_historical_roster_conflict(self):
+        old_copy_a = SimpleNamespace(
+            id=21, department="SCSHS", academic_year="2025-26",
+            is_active=True, teacher_username="legacy_teacher_1",
+            class_name="5th A", standard="5th", division="A",
+            file_name="students_legacy_1.json",
+            student_json_data=json.dumps([self.student], ensure_ascii=False),
+        )
+        old_copy_b = SimpleNamespace(
+            id=22, department="SCSHS", academic_year="2025-26",
+            is_active=True, teacher_username="legacy_teacher_2",
+            class_name="5th A", standard="5th", division="A",
+            file_name="students_legacy_2.json",
+            student_json_data=json.dumps([dict(self.student, roll_no="99")], ensure_ascii=False),
+        )
+        self.students_model.query = MemoryQuery([
+            self.current, self.stale, self.other_department_record,
+            self.old_year_record, old_copy_a, old_copy_b,
+        ])
+        self.authenticate()
+
+        response = self.client.post(
+            "/api/hello/chat",
+            json={"question": "Pallavi Vichare information"},
+        )
+        self.assertEqual(response.status_code, 200)
+        data = response.get_json()
+        self.assertEqual(data["status"], "student")
+        self.assertEqual(data["student"]["academic_year"], "2026-27")
+
+        explicit_old = self.client.post(
+            "/api/hello/chat",
+            json={"question": "Pallavi Vichare information 2025-26"},
+        )
+        self.assertEqual(explicit_old.status_code, 200)
+        self.assertEqual(explicit_old.get_json()["status"], "conflict")
+
 
 if __name__ == "__main__":
     unittest.main()
