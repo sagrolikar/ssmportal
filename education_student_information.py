@@ -1625,13 +1625,18 @@ def register_education_student_information_routes(app, models, helpers):
             intent = "profile"
 
         def run_query(hello_models):
-            rosters, _warnings = authorized_rosters(
-                None if selected_year == "ALL" else selected_year,
-                active_models=hello_models,
-            )
             department_hint, name_question = _hello_department_hint(
                 question, hello_models
             )
+            rosters_cache = {}
+
+            def get_rosters():
+                if "rows" not in rosters_cache:
+                    rosters_cache["rows"], _warnings = authorized_rosters(
+                        None if selected_year == "ALL" else selected_year,
+                        active_models=hello_models,
+                    )
+                return rosters_cache["rows"]
 
             def teacher_lookup(relaxed=False):
                 schedule_year = (
@@ -1770,15 +1775,36 @@ def register_education_student_information_routes(app, models, helpers):
                         }))
                 return None
 
+            question_words = set(normalized_question.split())
             honorific_tokens = {
-                "सर", "सरांचा", "सरांचे", "सरांची", "सरांना", "मॅडम",
-                "मॅडमचा", "मॅडमचे", "मॅडमची", "sir", "madam",
+                "सर", "सरांचा", "सरांचे", "सरांची", "सरांना", "सरांच्या",
+                "मॅडम", "मॅडमचा", "मॅडमचे", "मॅडमची", "मॅडमना", "मॅडमच्या",
+                "sir", "madam",
             }
-            if (payload.get("record_id") is None
-                    and honorific_tokens & set(normalized_question.split())):
-                early_teacher = teacher_lookup(relaxed=True)
-                if early_teacher is not None:
-                    return early_teacher
+            teacher_role_tokens = {
+                "शिक्षक", "शिक्षिका", "शिक्षकांचा", "शिक्षकांचे", "शिक्षकांची",
+                "शिक्षकांना", "शिक्षकांच्या", "अध्यापक", "teacher",
+            }
+            asks_student_teacher = any(phrase in normalized_question for phrase in (
+                "विषय शिक्षक", "वर्गशिक्षक", "वर्ग शिक्षक",
+                "subject teacher", "class teacher", "कक्षा शिक्षक",
+            ))
+            asks_meeting = any(term in normalized_question for term in (
+                "भेट", "मिल", "meet",
+            ))
+            if payload.get("record_id") is None:
+                if honorific_tokens & question_words:
+                    early_teacher = teacher_lookup(relaxed=True)
+                    if early_teacher is not None:
+                        return early_teacher
+                elif not asks_student_teacher and (
+                    (teacher_role_tokens & question_words) or asks_meeting
+                ):
+                    early_teacher = teacher_lookup(
+                        relaxed=bool(teacher_role_tokens & question_words)
+                    )
+                    if early_teacher is not None:
+                        return early_teacher
 
             matches = []
             try:
@@ -1790,6 +1816,7 @@ def register_education_student_information_routes(app, models, helpers):
                 requested_record_id is not None
                 and requested_storage_index is not None
             )
+            rosters = get_rosters()
             for record, students, teacher_name, roster_conflict, dept_label in (
                     [] if follow_up else rosters):
                 if (department_hint
@@ -2064,6 +2091,10 @@ def register_education_student_information_routes(app, models, helpers):
                 }))
 
             teacher_response = teacher_lookup()
+            if teacher_response is None and (
+                asks_meeting or (teacher_role_tokens & question_words)
+            ):
+                teacher_response = teacher_lookup(relaxed=True)
             if teacher_response is not None:
                 return teacher_response
 

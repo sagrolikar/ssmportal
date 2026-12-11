@@ -931,7 +931,7 @@ class EducationStudentInformationTests(unittest.TestCase):
         from pathlib import Path
         page = Path("templates/hello-ssm/live.html").read_text(encoding="utf-8")
         follow_up = page.split(
-            'if (pending && pending.type === "meet_time" && state.teacher) {',
+            'if (pending && pending.type === "meet_time" && state.teacher && !hasHonorific && !namesTeacherRole) {',
             1,
         )[1].split("\n        }", 1)[0]
         self.assertIn(
@@ -956,6 +956,43 @@ class EducationStudentInformationTests(unittest.TestCase):
             meeting_branch.index("const minutes = requested.minutes;"),
             meeting_branch.index("meetingDayFromNow(requestedDay, minutes, st.now)"),
         )
+
+    def test_hello_teacher_meeting_query_with_shikshak_and_spoken_surname_variant(self):
+        self.schedule_model.query.rows.append(
+            SimpleNamespace(
+                id=5, version=3, department="SCSHS", academic_year="2026-27",
+                rows_json=json.dumps([
+                    {
+                        "teacher_name": "श्री. साईनाथ जोरगेलवार",
+                        "subject": "विज्ञान",
+                        "mobile_number": "09999999999",
+                        "class_name": "9",
+                        "division": "ड",
+                        "class_timing": "P2-10.25AM To 11.05AM | Sat: P2-9.25AM To 10.00AM",
+                        "monday": "2",
+                        "saturday": "2",
+                    },
+                ], ensure_ascii=False),
+            )
+        )
+        res = self.client.post(
+            "/api/hello/chat",
+            json={
+                "question": "साईनाथ जोरगिरवार विज्ञान शिक्षक श्री छत्रपती शिवाजी हायस्कूल उद्या सकाळी दहा वाजता भेटायचे आहे"
+            },
+        )
+        self.assertEqual(res.status_code, 200)
+        body = res.get_json()
+        self.assertEqual(body["status"], "teacher")
+        self.assertEqual(body["assignments"][0]["teacher_name"], "श्री. साईनाथ जोरगेलवार")
+        self.assertIn("schedule_status", body)
+
+        student_teacher_res = self.client.post(
+            "/api/hello/chat",
+            json={"question": "Akash Vichare Pallavi विषय शिक्षक कोण"},
+        )
+        self.assertEqual(student_teacher_res.status_code, 200)
+        self.assertEqual(student_teacher_res.get_json()["status"], "student")
 
     def test_hello_voice_marathi_name_variants_match(self):
         student = {"marathi_name": "स्वराली खासबागे"}

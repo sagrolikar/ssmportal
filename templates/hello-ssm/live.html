@@ -382,7 +382,8 @@
         if (suffix === "pm") return {minutes: (hour % 12 + 12) * 60 + minute};
         if (RE.morning.test(low)) return {minutes: (hour % 12) * 60 + minute};
         if (RE.afternoon.test(low) || RE.evening.test(low)) {
-            return {minutes: (hour === 12 ? 12 : hour % 12 + 12) * 60 + minute};
+            const resolvedHour = (hour >= 1 && hour <= 6) ? hour + 12 : hour;
+            return {minutes: resolvedHour * 60 + minute};
         }
         const candidates = hour === 12
             ? [12 * 60 + minute]
@@ -510,20 +511,27 @@
     }
 
     async function postJson(payload) {
-        const response = await fetch("/api/hello/chat", {
-            method: "POST",
-            credentials: "same-origin",
-            cache: "no-store",
-            headers: {"Content-Type": "application/json"},
-            body: JSON.stringify(payload)
-        });
-        const data = await response.json().catch(() => ({}));
-        if (!response.ok) {
-            const error = new Error(data.error || TXT.failed());
-            error.status = response.status;
-            throw error;
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 15000);
+        try {
+            const response = await fetch("/api/hello/chat", {
+                method: "POST",
+                credentials: "same-origin",
+                cache: "no-store",
+                headers: {"Content-Type": "application/json"},
+                signal: controller.signal,
+                body: JSON.stringify(payload)
+            });
+            const data = await response.json().catch(() => ({}));
+            if (!response.ok) {
+                const error = new Error(data.error || TXT.failed());
+                error.status = response.status;
+                throw error;
+            }
+            return data;
+        } finally {
+            clearTimeout(timer);
         }
-        return data;
     }
 
     async function askServer(question, options = {}) {
@@ -542,47 +550,52 @@
             data = await postJson(payload);
         } catch (error) {
             state.busy = false;
-            reply(error.message || TXT.failed());
+            reply(error.name === "AbortError" ? TXT.failed() : (error.message || TXT.failed()));
             return;
         }
         state.busy = false;
         const topic = (options.topic || question).toLowerCase();
-        if (data.status === "student") {
-            state.student = {
-                record_id: data.student.record_id,
-                storage_index: data.student.storage_index,
-                name: data.student.name,
-                hostel_residence: data.student.hostel_residence || "",
-                data: data.student
-            };
-            state.focus = "student";
-            answerStudent(data.student, topic);
-        } else if (data.status === "similar_name") {
-            const m = data.matches[0];
-            reply(L(
-                `आपल्याला ${nm(m)}, ${m.department_name} मधील ${classLabel(m.standard, m.division)} ${G(m, "चा विद्यार्थी", "ची विद्यार्थिनी", "चे विद्यार्थी")} म्हणायचे आहे का?`,
-                `क्या आप ${nm(m)}, ${m.department_name}, ${classLabel(m.standard, m.division)} ${G(m, "के विद्यार्थी", "की विद्यार्थिनी", "के विद्यार्थी")} के बारे में पूछ रहे हैं?`,
-                `Do you mean ${m.name} of ${m.department_name}, ${classLabel(m.standard, m.division)}?`
-            ), {pending: {type: "confirm", match: m, question}});
-        } else if (data.status === "ambiguous") {
-            reply(TXT.multiple(), {pending: {type: "choose", matches: data.matches, question}});
-        } else if (data.status === "teacher") {
-            state.teacher = {name: data.assignments[0].teacher_name, data};
-            state.focus = "teacher";
-            answerTeacher(data, topic, options);
-        } else if (data.status === "teacher_ambiguous") {
-            reply(TXT.teacherMultiple());
-        } else if (data.status === "no_data_year") {
-            const y = data.academic_year || "";
-            reply(L(
-                `क्षमस्व! ${y} या शैक्षणिक वर्षाचा डेटा उपलब्ध नाही. मी चुकीची माहिती देऊ इच्छित नाही. ${TXT.more()}`,
-                `क्षमा करें! ${y} शैक्षणिक वर्ष का डेटा उपलब्ध नहीं है। ${TXT.more()}`,
-                `Sorry! Data for the academic year ${y} is not available. ${TXT.more()}`
-            ), {pending: {type: "offer", kind: "more"}});
-        } else if (data.status === "conflict") {
-            reply(TXT.conflict(), {pending: {type: "offer", kind: "more"}});
-        } else {
-            reply(TXT.notFound());
+        try {
+            if (data.status === "student") {
+                state.student = {
+                    record_id: data.student.record_id,
+                    storage_index: data.student.storage_index,
+                    name: data.student.name,
+                    hostel_residence: data.student.hostel_residence || "",
+                    data: data.student
+                };
+                state.focus = "student";
+                answerStudent(data.student, topic);
+            } else if (data.status === "similar_name") {
+                const m = data.matches[0];
+                reply(L(
+                    `आपल्याला ${nm(m)}, ${m.department_name} मधील ${classLabel(m.standard, m.division)} ${G(m, "चा विद्यार्थी", "ची विद्यार्थिनी", "चे विद्यार्थी")} म्हणायचे आहे का?`,
+                    `क्या आप ${nm(m)}, ${m.department_name}, ${classLabel(m.standard, m.division)} ${G(m, "के विद्यार्थी", "की विद्यार्थिनी", "के विद्यार्थी")} के बारे में पूछ रहे हैं?`,
+                    `Do you mean ${m.name} of ${m.department_name}, ${classLabel(m.standard, m.division)}?`
+                ), {pending: {type: "confirm", match: m, question}});
+            } else if (data.status === "ambiguous") {
+                reply(TXT.multiple(), {pending: {type: "choose", matches: data.matches, question}});
+            } else if (data.status === "teacher") {
+                state.teacher = {name: data.assignments[0].teacher_name, data};
+                state.focus = "teacher";
+                answerTeacher(data, topic, options);
+            } else if (data.status === "teacher_ambiguous") {
+                reply(TXT.teacherMultiple());
+            } else if (data.status === "no_data_year") {
+                const y = data.academic_year || "";
+                reply(L(
+                    `क्षमस्व! ${y} या शैक्षणिक वर्षाचा डेटा उपलब्ध नाही. मी चुकीची माहिती देऊ इच्छित नाही. ${TXT.more()}`,
+                    `क्षमा करें! ${y} शैक्षणिक वर्ष का डेटा उपलब्ध नहीं है। ${TXT.more()}`,
+                    `Sorry! Data for the academic year ${y} is not available. ${TXT.more()}`
+                ), {pending: {type: "offer", kind: "more"}});
+            } else if (data.status === "conflict") {
+                reply(TXT.conflict(), {pending: {type: "offer", kind: "more"}});
+            } else {
+                reply(TXT.notFound());
+            }
+        } catch (_error) {
+            speechStatus.textContent = TXT.ready();
+            reply(TXT.failed());
         }
     }
 
@@ -1200,7 +1213,8 @@
         }
 
         const hasHonorific = tokens.some((tok) => HONORIFIC.test(tok));
-        if (pending && pending.type === "meet_time" && state.teacher) {
+        const namesTeacherRole = tokens.some((tok) => /^(श्री|श्रीमती|शिक्षक|शिक्षिका|शिक्षकांना|अध्यापक|teacher)$/i.test(tok));
+        if (pending && pending.type === "meet_time" && state.teacher && !hasHonorific && !namesTeacherRole) {
             // The teacher lookup already returned today's and tomorrow's
             // schedule. Resolve this follow-up locally instead of repeating
             // the database/roster lookup for the same teacher.
@@ -1222,7 +1236,11 @@
 
         const teacherTopic = RE.teacherPronoun.test(low) || RE.phone.test(low) || RE.where.test(low)
             || RE.next.test(low) || RE.tomorrow.test(low) || RE.meet.test(low) || RE.timetable.test(low);
-        if (state.teacher && state.focus === "teacher" && !hasHonorific && teacherTopic && !RE.studentPronoun.test(low)) {
+        if (state.teacher && state.focus === "teacher" && !hasHonorific && !namesTeacherRole && teacherTopic && !RE.studentPronoun.test(low)) {
+            if (!RE.phone.test(low) && state.teacher.data?.schedule_status
+                    && (RE.meet.test(low) || RE.freeTime.test(low))) {
+                return answerTeacher(state.teacher.data, low, {meetingTime: RE.meet.test(low) && !RE.freeTime.test(low)});
+            }
             return askServer(`${state.teacher.name} सर ${q}`, {topic: low});
         }
 
