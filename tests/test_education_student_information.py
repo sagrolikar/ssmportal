@@ -737,6 +737,13 @@ class EducationStudentInformationTests(unittest.TestCase):
         self.assertNotIn("mobile_number", response.get_data(as_text=True))
         self.assertNotIn("9876543210", response.get_data(as_text=True))
 
+        mes_student = self.client.post(
+            "/api/hello/chat",
+            json={"question": "Millennium school Aniket Vijay Garbade marks"},
+        ).get_json()
+        self.assertEqual(mes_student["status"], "student")
+        self.assertEqual(mes_student["student"]["department_code"], "MES")
+
         partial_name = self.client.post(
             "/api/hello/chat",
             json={"question": "Pallavi marks"},
@@ -773,6 +780,31 @@ class EducationStudentInformationTests(unittest.TestCase):
         self.assertNotIn("9800000001", profile.get_data(as_text=True))
         self.assertNotIn("123456789012", profile.get_data(as_text=True))
         self.assertIn("no-store", profile.headers["Cache-Control"])
+
+    def test_hello_chat_uses_named_school_for_sainiki_and_jbs_students(self):
+        records = self.students_model.query.rows[:]
+        cases = (
+            ("SCSSV", "Sainiki", "SCSSV Demo Student", 31),
+            ("JBS", "Junior Basic School", "JBS Demo Student", 32),
+        )
+        for code, alias, name, record_id in cases:
+            student = {"english_name": name, "roll_no": "1"}
+            records.append(SimpleNamespace(
+                id=record_id, department=code, academic_year="2026-27",
+                is_active=True, teacher_username="", class_name="6th A",
+                standard="6th", division="A", file_name="hello-test.json",
+                student_json_data=json.dumps([student]),
+            ))
+        self.students_model.query = MemoryQuery(records)
+
+        for code, alias, name, _record_id in cases:
+            with self.subTest(department=code):
+                data = self.client.post(
+                    "/api/hello/chat",
+                    json={"question": f"{alias} {name} माहिती"},
+                ).get_json()
+                self.assertEqual(data["status"], "student")
+                self.assertEqual(data["student"]["department_code"], code)
 
     def test_hello_sir_question_prefers_teacher_over_student_name(self):
         teacher_name = self.client.post(
@@ -838,6 +870,22 @@ class EducationStudentInformationTests(unittest.TestCase):
         self.assertEqual(parse("2025-2026 result", "2026-27"), "2025-26")
         self.assertEqual(parse("मागील वर्षीचा निकाल", "2026-27"), "2025-26")
         self.assertIsNone(parse("प्रथम सत्राचा निकाल", "2026-27"))
+
+    def test_hello_department_hint_removes_school_name_from_student_search(self):
+        code, cleaned = student_info._hello_department_hint(
+            "Millennium school Aniket Vijay Garbade marks"
+        )
+        self.assertEqual(code, "MES")
+        self.assertIn("aniket", cleaned)
+        self.assertNotIn("millennium", cleaned)
+        self.assertEqual(
+            student_info._hello_department_hint("SCSSV student name")[0],
+            "SCSSV",
+        )
+        self.assertEqual(
+            student_info._hello_department_hint("JBS student name")[0],
+            "JBS",
+        )
 
     def test_hello_follow_up_for_missing_year_never_reuses_current_year(self):
         unknown_year = self.client.post(

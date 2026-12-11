@@ -70,3 +70,9 @@ When a caller asks HELLO to pass a message to a teacher, state that sending mess
 **Why:** The user explicitly requested this response after HELLO misread a message request as a timetable question.
 
 **How to apply:** Recognize Marathi/Hindi/English message and “निरोप” requests before teacher schedule intent routing; HELLO does not send messages.
+
+When a caller names a school, scope HELLO's student or timetable search to that department and remove the school label before matching the person's name. HELLO may search across SCSHS, SCSSV, JBS, and MES when no school is named.
+
+**Why:** Current-year student rosters exist in multiple school departments; treating a school name as a student's name token caused valid cross-school questions to appear missing.
+
+**How to apply:** Keep every query read-only and department/year scoped. Never use a school qualifier as evidence that a student name matched.

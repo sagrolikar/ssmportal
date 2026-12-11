@@ -158,7 +158,9 @@
         callActive: false,
         greeted: false,
         busy: false,
-        lastSpoken: ""
+        lastSpoken: "",
+        lastUserUtterance: "",
+        lastUserUtteranceAt: 0
     };
     let recognition = null;
 
@@ -327,7 +329,7 @@
         return L(`${part} ${hourWord} वाजून ${m} मिनिटांनी`, `${part} ${hourWord} बजकर ${m} मिनट`);
     }
 
-    function requestedMeetingTime(low) {
+    function requestedMeetingTime(low, scheduleStatus = {}) {
         const text = toAscii(low).toLowerCase();
         let hour = null;
         let minute = 0;
@@ -382,7 +384,26 @@
         if (RE.afternoon.test(low) || RE.evening.test(low)) {
             return {minutes: (hour === 12 ? 12 : hour % 12 + 12) * 60 + minute};
         }
+        const candidates = hour === 12
+            ? [12 * 60 + minute]
+            : [((hour % 12) * 60) + minute, (((hour % 12) + 12) * 60) + minute];
+        const schoolHours = candidates.filter((value) => value >= 6 * 60 && value < 19 * 60);
+        const timetable = [...(scheduleStatus.today || []), ...(scheduleStatus.tomorrow || [])];
+        const scheduled = schoolHours.filter((value) => timetable.some((item) =>
+            Number(item.start_minutes) <= value && value < Number(item.end_minutes)
+        ));
+        if (scheduled.length === 1) return {minutes: scheduled[0], inferred: true};
+        if (schoolHours.length === 1) return {minutes: schoolHours[0], inferred: true};
         return {ambiguous: true};
+    }
+
+    function meetingDayFromNow(requestedDay, requestedMinutes, currentTime) {
+        const nowParts = String(currentTime || "").split(":").map((value) => Number(value));
+        const nowMinutes = nowParts.length === 2
+            ? nowParts[0] * 60 + nowParts[1] : null;
+        const passed = requestedDay === "today" && nowMinutes !== null
+            && requestedMinutes < nowMinutes;
+        return {day: passed ? "tomorrow" : requestedDay, passed};
     }
 
     function teacherFreeWindows(sessions) {
@@ -608,6 +629,28 @@
         ? L("अनुपस्थित", "अनुपस्थित", "absent")
         : String(item.marks);
 
+    function spokenSubjectMark(item) {
+        const subject = String(item.subject || "").replace(
+            /(भाग|part)\s*[-–]?\s*([१२12])/gi,
+            (_match, part, number) => {
+                const value = (number === "१" || number === "1") ? 1 : 2;
+                const word = language.value === "en"
+                    ? (value === 1 ? "one" : "two")
+                    : language.value === "hi"
+                        ? (value === 1 ? "एक" : "दो")
+                        : (value === 1 ? "एक" : "दोन");
+                return `${part} ${word}`;
+            }
+        );
+        const value = markText(item);
+        if (typeof item.marks !== "number") return `${subject} ${value}`;
+        return language.value === "en"
+            ? `${subject} ${value} marks`
+            : language.value === "hi"
+                ? `${subject} ${value} अंक`
+                : `${subject} ${value} मार्क`;
+    }
+
     function examSummary(s, exam) {
         const name = nm(s);
         const parts = [];
@@ -638,6 +681,7 @@
             return;
         }
         const list = (exam.subjects || []).map((item) => `${item.subject} – ${markText(item)}`);
+        const spokenList = (exam.subjects || []).map(spokenSubjectMark);
         if (!list.length) {
             reply(L("गुणांचा डेटा उपलब्ध नाही.", "अंकों का डेटा उपलब्ध नहीं है।", "Marks data is not available."));
             return;
@@ -652,7 +696,7 @@
             "क्या आप कुल प्रतिशत या दूसरी परीक्षा का परिणाम जानना चाहेंगे?",
             "Would you like the overall percentage or another exam's result?"
         );
-        reply(`${intro} ${list.join(", ")}. ${offer}`, {
+        reply(`${intro} ${spokenList.join(", ")}. ${offer}`, {
             display: `${intro}\n${list.join("\n")}\n\n${offer}`,
             pending: {type: "offer", kind: "exam_summary", examKey: exam.key}
         });
@@ -848,7 +892,7 @@
             return;
         }
         if ((options.meetingTime || (RE.meet.test(low) && !RE.freeTime.test(low)))) {
-            const requested = requestedMeetingTime(low);
+            const requested = requestedMeetingTime(low, st);
             if (requested.missing) {
                 reply(L("कृपया भेटायची नेमकी वेळ सांगा, जसे दुपारी तीन वाजता.", "कृपया मिलने का सही समय बताएँ, जैसे दोपहर तीन बजे।", "Please tell me the time you want to meet, such as 3 PM."), {
                     pending: {type: "meet_time"}
@@ -861,10 +905,16 @@
                 });
                 return;
             }
-            const day = RE.tomorrow.test(low) ? "tomorrow" : "today";
+            const requestedDay = RE.tomorrow.test(low) ? "tomorrow" : "today";
+            const meetingDay = meetingDayFromNow(requestedDay, minutes, st.now);
+            const day = meetingDay.day;
+            const requestedPastToday = meetingDay.passed;
             const dayName = day === "tomorrow" ? L("उद्या", "कल", "tomorrow") : L("आज", "आज", "today");
+            const pastPrefix = requestedPastToday
+                ? L("आजची वेळ निघून गेली आहे. ", "आज का समय निकल चुका है। ", "That time has already passed today. ")
+                : "";
             if (day === "tomorrow" && st.tomorrow_name === "sunday") {
-                reply(L("उद्या रविवार आहे; त्या दिवशी शाळेचे तास नाहीत. दुसरा दिवस सांगाल का?", "कल रविवार है; उस दिन स्कूल की कक्षाएँ नहीं हैं। कोई दूसरा दिन बताएँ।", "Tomorrow is Sunday, so there are no school classes. Please choose another day."), {
+                reply(L(`${pastPrefix}उद्या रविवार आहे; त्या दिवशी शाळेचे तास नाहीत. दुसरा दिवस सांगाल का?`, `${pastPrefix}कल रविवार है; उस दिन स्कूल की कक्षाएँ नहीं हैं। कोई दूसरा दिन बताएँ।`, `${pastPrefix}Tomorrow is Sunday, so there are no school classes. Please choose another day.`), {
                     pending: {type: "meet_time"}
                 });
                 return;
@@ -877,12 +927,12 @@
             const atLabel = timeLabel(`${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, "0")}`);
             const follow = L("त्यांचा मोकळा वेळही सांगू का?", "क्या मैं उनका खाली समय भी बताऊँ?", "Would you like me to tell you their free time too?");
             reply(atTime
-                ? L(`${dayName} ${atLabel} ${name} ${classLabel(atTime.class_name, atTime.division)} वर्गात ${atTime.subject} शिकवत असतील. ${follow}`,
-                    `${dayName} ${atLabel} ${name}, ${classLabel(atTime.class_name, atTime.division)} में ${atTime.subject} पढ़ा रहे होंगे। ${follow}`,
-                    `${dayName} at ${atLabel}, ${name} is scheduled to teach ${atTime.subject} in ${classLabel(atTime.class_name, atTime.division)}. ${follow}`)
-                : L(`${dayName} ${atLabel} वेळापत्रकात ${name} यांचा तास नाही; ते मोकळे असू शकतात. ${follow}`,
-                    `${dayName} ${atLabel} समय-सारणी में ${name} की कक्षा नहीं है; वे खाली हो सकते हैं। ${follow}`,
-                    `${name} has no class listed at ${atLabel} ${dayName}; they may be free. ${follow}`),
+                ? L(`${pastPrefix}${dayName} ${atLabel} ${name} ${classLabel(atTime.class_name, atTime.division)} वर्गात ${atTime.subject} शिकवत असतील. ${follow}`,
+                    `${pastPrefix}${dayName} ${atLabel} ${name}, ${classLabel(atTime.class_name, atTime.division)} में ${atTime.subject} पढ़ा रहे होंगे। ${follow}`,
+                    `${pastPrefix}${dayName} at ${atLabel}, ${name} is scheduled to teach ${atTime.subject} in ${classLabel(atTime.class_name, atTime.division)}. ${follow}`)
+                : L(`${pastPrefix}${dayName} ${atLabel} वेळापत्रकात ${name} यांचा तास नाही; ते मोकळे असू शकतात. ${follow}`,
+                    `${pastPrefix}${dayName} ${atLabel} समय-सारणी में ${name} की कक्षा नहीं है; वे खाली हो सकते हैं। ${follow}`,
+                    `${pastPrefix}${name} has no class listed at ${atLabel} ${dayName}; they may be free. ${follow}`),
                 {pending: {
                     type: "offer", kind: "teacher_free_time",
                     day, afterMinutes: atTime ? Number(atTime.end_minutes) : minutes
@@ -1071,6 +1121,12 @@
     async function handleUtterance(raw) {
         const q = String(raw || "").trim();
         if (!q || state.busy) return;
+        const utteranceKey = q.toLocaleLowerCase().replace(/\s+/g, " ");
+        const now = Date.now();
+        if (utteranceKey === state.lastUserUtterance
+                && now - state.lastUserUtteranceAt < 5000) return;
+        state.lastUserUtterance = utteranceKey;
+        state.lastUserUtteranceAt = now;
         chatError.textContent = "";
         addMessage("user", q);
         // Keep dates and clock times exactly as spoken during a meeting-time
@@ -1370,7 +1426,11 @@
         bubble.append(meta, body);
         welcome.appendChild(bubble);
         conversation.appendChild(welcome);
-        Object.assign(state, {student: null, teacher: null, focus: null, pending: null, greeted: false, lastSpoken: ""});
+        Object.assign(state, {
+            student: null, teacher: null, focus: null, pending: null,
+            greeted: false, lastSpoken: "", lastUserUtterance: "",
+            lastUserUtteranceAt: 0
+        });
         chatError.textContent = "";
         speechStatus.textContent = TXT.ready();
         updateSpeechControls();

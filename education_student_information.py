@@ -280,6 +280,65 @@ _TIMING_RE = re.compile(
 )
 _WEEKDAY_KEYS = ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday")
 
+_HELLO_DEPARTMENT_ALIASES = {
+    "SCSHS": (
+        "scshs", "shri chhatrapati shivaji high school",
+        "chhatrapati shivaji high school", "ssm high school",
+        "श्री छत्रपती शिवाजी हायस्कूल", "छत्रपती शिवाजी हायस्कूल",
+    ),
+    "SCSSV": (
+        "scssv", "sainiki", "sainik school", "soldier school",
+        "राजर्षी श्री छत्रपती शाहू सैनिकी विद्यालय",
+        "शाहू सैनिकी विद्यालय", "शाहू सैनिक विद्यालय",
+    ),
+    "JBS": (
+        "jbs", "junior basic school", "junior school",
+        "ज्युनियर बेसिक स्कूल", "जुनियर बेसिक स्कूल",
+    ),
+    "MES": (
+        "mes", "millennium", "millenium", "millennium school",
+        "मिलेनियम स्कूल", "मिलिनियम स्कूल",
+    ),
+}
+
+
+def _hello_department_hint(question, active_models=None):
+    """Return (department code, name-matching question) for a named school."""
+    normalized = f" {_normalize(question)} "
+    aliases_by_code = {
+        code: {_normalize(alias) for alias in aliases if _normalize(alias)}
+        for code, aliases in _HELLO_DEPARTMENT_ALIASES.items()
+    }
+    department_model = (active_models or {}).get("Department")
+    if department_model is not None:
+        try:
+            for department in department_model.query.filter_by(is_active=True).all():
+                code = str(department.code or "").upper()
+                if not code:
+                    continue
+                aliases_by_code.setdefault(code, set()).update(
+                    _normalize(value) for value in (
+                        department.code, department.name, department.marathi_name
+                    ) if _normalize(value)
+                )
+        except Exception:
+            # Static school aliases remain available if an optional label lookup
+            # fails; HELLO must not fail the whole student lookup.
+            pass
+
+    matched_codes = {
+        code for code, aliases in aliases_by_code.items()
+        if any(f" {alias} " in normalized for alias in aliases)
+    }
+    if len(matched_codes) != 1:
+        return None, question
+
+    code = next(iter(matched_codes))
+    cleaned = normalized
+    for alias in sorted(aliases_by_code[code], key=len, reverse=True):
+        cleaned = cleaned.replace(f" {alias} ", " ")
+    return code, " ".join(cleaned.split())
+
 
 def _clock_minutes(hour, minute, meridiem):
     hour = int(hour) % 12
@@ -1570,18 +1629,27 @@ def register_education_student_information_routes(app, models, helpers):
                 None if selected_year == "ALL" else selected_year,
                 active_models=hello_models,
             )
+            department_hint, name_question = _hello_department_hint(
+                question, hello_models
+            )
+
             def teacher_lookup(relaxed=False):
                 schedule_year = (
                     selected_year if selected_year != "ALL"
                     else str(cur_report_year())
                 )
                 hello_schedule_model = hello_models.get("TeacherScheduleUpload")
-                uploads = (
+                schedule_query = (
                     hello_schedule_model.query.execution_options(
                         include_all_years=True
-                    ).filter_by(academic_year=schedule_year).all()
-                    if hello_schedule_model is not None else []
+                    ).filter_by(academic_year=schedule_year)
+                    if hello_schedule_model is not None else None
                 )
+                if schedule_query is not None and department_hint:
+                    schedule_query = schedule_query.filter_by(
+                        department=department_hint
+                    )
+                uploads = schedule_query.all() if schedule_query is not None else []
                 if uploads:
                     latest_by_department = {}
                     for upload in uploads:
@@ -1594,7 +1662,7 @@ def register_education_student_information_routes(app, models, helpers):
                     department_labels = department_names(hello_models)
                     teacher_rows = []
                     raw_rows_by_teacher = {}
-                    expanded_q_tokens = _expand_voice_tokens(question)
+                    expanded_q_tokens = _expand_voice_tokens(name_question)
                     phonetic_q_tokens = {_phonetic_token(tok) for tok in expanded_q_tokens}
                     generic_teacher_terms = {
                         "teacher", "शिक्षक", "शिक्षिका", "सर", "मॅडम",
@@ -1724,10 +1792,13 @@ def register_education_student_information_routes(app, models, helpers):
             )
             for record, students, teacher_name, roster_conflict, dept_label in (
                     [] if follow_up else rosters):
+                if (department_hint
+                        and str(record.department or "").upper() != department_hint):
+                    continue
                 for student in students:
                     if not isinstance(student, dict):
                         continue
-                    match_type = _hello_name_match(student, question)
+                    match_type = _hello_name_match(student, name_question)
                     if not match_type:
                         continue
                     display_name = (
@@ -2000,10 +2071,13 @@ def register_education_student_information_routes(app, models, helpers):
                 # Say "that year's data is not available" only when the name
                 # exists in some other year; otherwise the name was not found.
                 known_elsewhere = any(
-                    _hello_name_match(student, question)
+                    _hello_name_match(student, name_question)
                     for _record, students, *_rest in authorized_rosters(
                         None, active_models=hello_models)[0]
                     for student in students if isinstance(student, dict)
+                    if not department_hint or str(
+                        _record.department or ""
+                    ).upper() == department_hint
                 )
                 if not known_elsewhere:
                     return no_store(jsonify({
