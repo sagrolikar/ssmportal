@@ -52,3 +52,9 @@ HELLO must never call a school period “night.” The official schedule is a sc
 **Why:** The user explicitly said schools do not have night classes and reported HELLO describing teacher periods as night.
 
 **How to apply:** Keep this wording and after-hours validation in every HELLO timetable answer; never infer a night class from malformed uploaded timing data.
+
+For a teacher meeting, ask for the requested day and time instead of reading the full timetable. At that time, report only the class covering that time, then ask whether the user wants timetable gaps; share gaps only on request and label them as timetable gaps, not confirmed appointments. Speak Marathi/Hindi times in words (for example, “दुपारी दोन वाजता”) so a clock numeral is not misread as night.
+
+**Why:** The user said HELLO's full-day list takes too long and asked for a chosen-time lookup followed by an optional free-time answer. They also reported “दुपारी रात्री” in speech.
+
+**How to apply:** Preserve the selected day/time across follow-ups, filter free gaps to after the requested or class-end time, and never claim actual appointment availability unless the school confirms it.

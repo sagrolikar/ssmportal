@@ -256,6 +256,7 @@
         afternoon: /(दुपार|दोपहर|afternoon)/i,
         morning: /(सकाळ|सुबह|morning)/i,
         evening: /(संध्याकाळ|सायंकाळ|शाम|evening)/i,
+        freeTime: /(मोकळ(?:ा|े|ी|ं)?\s*(?:वेळ|वेळा|कधी|कुठे|सांगा)|रिकाम्या?\s*(?:वेळ|वेळा|कधी)|free time|available time|खाली समय|खाली वक्त)/i,
         timetable: /(वेळापत्रक|तासिका|टाइमटेबल|timetable|schedule|आजचे तास|आज)/i,
         meet: /(भेट|मिल|meet)/i,
         studentPronoun: /(त्याचे|त्याची|त्याचा|त्याच्या|त्याला|तिचे|तिची|तिचा|तिच्या|तिला|उसका|उसकी|उसके|\bhis\b|\bher\b)/i,
@@ -304,7 +305,96 @@
         const clock = `${h12}:${String(m).padStart(2, "0")}`;
         if (language.value === "en") return `${clock} ${h < 12 ? "AM" : "PM"}`;
         const part = h < 12 ? L("सकाळी", "सुबह") : h < 16 ? L("दुपारी", "दोपहर") : L("सायंकाळी", "शाम");
-        return L(`${part} ${clock} वाजता`, `${part} ${clock} बजे`);
+        const mrHours = ["बारा", "एक", "दोन", "तीन", "चार", "पाच", "सहा", "सात", "आठ", "नऊ", "दहा", "अकरा"];
+        const hiHours = ["बारह", "एक", "दो", "तीन", "चार", "पाँच", "छह", "सात", "आठ", "नौ", "दस", "ग्यारह"];
+        const mrMinutes = {5:"पाच",10:"दहा",15:"पंधरा",20:"वीस",25:"पंचवीस",30:"तीस",35:"पस्तीस",40:"चाळीस",45:"पंचेचाळीस",50:"पन्नास",55:"पंचावन्न"};
+        const hiMinutes = {5:"पाँच",10:"दस",15:"पंद्रह",20:"बीस",25:"पच्चीस",30:"तीस",35:"पैंतीस",40:"चालीस",45:"पैंतालीस",50:"पचास",55:"पचपन"};
+        const hourWord = language.value === "hi" ? hiHours[h12 % 12] : mrHours[h12 % 12];
+        if (!m) return L(`${part} ${hourWord} वाजता`, `${part} ${hourWord} बजे`);
+        const minuteWord = language.value === "hi" ? hiMinutes[m] : mrMinutes[m];
+        if (minuteWord) {
+            return L(`${part} ${hourWord} वाजून ${minuteWord} मिनिटांनी`, `${part} ${hourWord} बजकर ${minuteWord} मिनट`);
+        }
+        return L(`${part} ${hourWord} वाजून ${m} मिनिटांनी`, `${part} ${hourWord} बजकर ${m} मिनट`);
+    }
+
+    function requestedMeetingTime(low) {
+        const text = toAscii(low).toLowerCase();
+        let hour = null;
+        let minute = 0;
+        let suffix = "";
+        const numeric = text.match(/(?:^|\s)(\d{1,2})(?:[:.](\d{1,2}))?\s*(am|pm)?(?=$|\s)/i);
+        const hours = [
+            ["अकरा", 11], ["eleven", 11], ["बारा", 12], ["बारह", 12], ["twelve", 12],
+            ["दहा", 10], ["दस", 10], ["ten", 10], ["नऊ", 9], ["नौ", 9], ["nine", 9],
+            ["आठ", 8], ["eight", 8], ["सात", 7], ["seven", 7], ["सहा", 6],
+            ["छह", 6], ["six", 6], ["पाच", 5], ["पाँच", 5], ["five", 5],
+            ["चार", 4], ["four", 4], ["तीन", 3], ["three", 3], ["दोन", 2],
+            ["दो", 2], ["two", 2], ["एक", 1], ["one", 1],
+        ];
+        const minuteWords = [
+            ["पंचेचाळीस",45], ["पंचेचालीस",45], ["पंचावन्न",55], ["पच्चीस",25],
+            ["पंचवीस",25], ["पस्तीस",35], ["पैंतीस",35], ["पन्नास",50], ["पचास",50],
+            ["चाळीस",40], ["चालीस",40], ["पंधरा",15], ["पंद्रह",15], ["तीस",30],
+            ["वीस",20], ["बीस",20], ["दहा",10], ["दस",10], ["पाच",5], ["पाँच",5],
+        ];
+        const tokens = low.replace(/च्या\s*नंतर|च्या|नंतर|वाजता|बजे|बाद|साडे/gi, " ")
+            .toLowerCase().split(/[\s,.?!।]+/).filter(Boolean);
+        let hourTokenIndex = -1;
+        if (numeric) {
+            hour = Number(numeric[1]);
+            minute = Number(numeric[2] || 0);
+            suffix = String(numeric[3] || "").toLowerCase();
+            hourTokenIndex = tokens.indexOf(numeric[1]);
+        } else {
+            const found = tokens.map((token, index) => ({
+                index, value: hours.find(([word]) => token === word)?.[1]
+            })).find((entry) => entry.value !== undefined);
+            if (found) {
+                hour = found.value;
+                hourTokenIndex = found.index;
+            }
+            if (/अडीच|ढाई|half/i.test(low)) { hour = 2; minute = 30; }
+            if (/साडे/i.test(low)) minute = 30;
+        }
+        if (hour !== null && minute === 0) {
+            const minuteMatch = tokens.slice(Math.max(0, hourTokenIndex + 1))
+                .map((token) => minuteWords.find(([word]) => token === word))
+                .find(Boolean);
+            if (minuteMatch) minute = minuteMatch[1];
+        }
+        if (hour === null || hour < 0 || hour > 23 || minute < 0 || minute > 59) {
+            return {missing: true};
+        }
+        if (hour > 12) return {minutes: hour * 60 + minute};
+        if (suffix === "am") return {minutes: (hour % 12) * 60 + minute};
+        if (suffix === "pm") return {minutes: (hour % 12 + 12) * 60 + minute};
+        if (RE.morning.test(low)) return {minutes: (hour % 12) * 60 + minute};
+        if (RE.afternoon.test(low) || RE.evening.test(low)) {
+            return {minutes: (hour === 12 ? 12 : hour % 12 + 12) * 60 + minute};
+        }
+        return {ambiguous: true};
+    }
+
+    function teacherFreeWindows(sessions) {
+        const ordered = [...(sessions || [])]
+            .filter((s) => Number.isFinite(Number(s.start_minutes)) && Number.isFinite(Number(s.end_minutes)))
+            .sort((a, b) => Number(a.start_minutes) - Number(b.start_minutes));
+        const merged = [];
+        for (const session of ordered) {
+            const start = Number(session.start_minutes);
+            const end = Number(session.end_minutes);
+            const last = merged[merged.length - 1];
+            if (last && start <= last.end) last.end = Math.max(last.end, end);
+            else merged.push({start, end});
+        }
+        const gaps = [];
+        for (let i = 1; i < merged.length; i++) {
+            if (merged[i].start - merged[i - 1].end >= 15) {
+                gaps.push({start: merged[i - 1].end, end: merged[i].start});
+            }
+        }
+        return gaps;
     }
 
     function addMessage(who, text) {
@@ -449,7 +539,7 @@
         } else if (data.status === "teacher") {
             state.teacher = {name: data.assignments[0].teacher_name, data};
             state.focus = "teacher";
-            answerTeacher(data, topic);
+            answerTeacher(data, topic, options);
         } else if (data.status === "teacher_ambiguous") {
             reply(TXT.teacherMultiple());
         } else if (data.status === "no_data_year") {
@@ -696,7 +786,7 @@
         );
     }
 
-    function answerTeacher(data, low) {
+    function answerTeacher(data, low, options = {}) {
         const rows = data.assignments || [];
         const name = rows[0].teacher_name;
         const st = data.schedule_status || null;
@@ -716,6 +806,53 @@
         }
         if (!st) {
             reply(L("वेळापत्रकाचा डेटा उपलब्ध नाही.", "समय-सारणी का डेटा उपलब्ध नहीं है।", "Timetable data is not available."));
+            return;
+        }
+        if ((options.meetingTime || (RE.meet.test(low) && !RE.freeTime.test(low)))) {
+            const requested = requestedMeetingTime(low);
+            if (requested.missing) {
+                reply(L("कृपया भेटायची नेमकी वेळ सांगा, जसे दुपारी तीन वाजता.", "कृपया मिलने का सही समय बताएँ, जैसे दोपहर तीन बजे।", "Please tell me the time you want to meet, such as 3 PM."), {
+                    pending: {type: "meet_time"}
+                });
+                return;
+            }
+            if (requested.ambiguous) {
+                reply(L("तीन वाजता म्हणजे सकाळी की दुपारी? कृपया स्पष्ट सांगा.", "तीन बजे यानी सुबह या दोपहर? कृपया स्पष्ट बताएँ।", "Do you mean 3 in the morning or afternoon?"), {
+                    pending: {type: "meet_time"}
+                });
+                return;
+            }
+            const day = RE.tomorrow.test(low) ? "tomorrow" : "today";
+            const dayName = day === "tomorrow" ? L("उद्या", "कल", "tomorrow") : L("आज", "आज", "today");
+            if (day === "tomorrow" && st.tomorrow_name === "sunday") {
+                reply(L("उद्या रविवार आहे; त्या दिवशी शाळेचे तास नाहीत. दुसरा दिवस सांगाल का?", "कल रविवार है; उस दिन स्कूल की कक्षाएँ नहीं हैं। कोई दूसरा दिन बताएँ।", "Tomorrow is Sunday, so there are no school classes. Please choose another day."), {
+                    pending: {type: "meet_time"}
+                });
+                return;
+            }
+            const minutes = requested.minutes;
+            const sessions = day === "tomorrow" ? (st.tomorrow || []) : (st.today || []);
+            const atTime = sessions.find((item) =>
+                Number(item.start_minutes) <= minutes && minutes < Number(item.end_minutes)
+            );
+            const atLabel = timeLabel(`${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, "0")}`);
+            const follow = L("त्यांचा मोकळा वेळही सांगू का?", "क्या मैं उनका खाली समय भी बताऊँ?", "Would you like me to tell you their free time too?");
+            reply(atTime
+                ? L(`${dayName} ${atLabel} ${name} ${classLabel(atTime.class_name, atTime.division)} वर्गात ${atTime.subject} शिकवत असतील. ${follow}`,
+                    `${dayName} ${atLabel} ${name}, ${classLabel(atTime.class_name, atTime.division)} में ${atTime.subject} पढ़ा रहे होंगे। ${follow}`,
+                    `${dayName} at ${atLabel}, ${name} is scheduled to teach ${atTime.subject} in ${classLabel(atTime.class_name, atTime.division)}. ${follow}`)
+                : L(`${dayName} ${atLabel} वेळापत्रकात ${name} यांचा तास नाही; ते मोकळे असू शकतात. ${follow}`,
+                    `${dayName} ${atLabel} समय-सारणी में ${name} की कक्षा नहीं है; वे खाली हो सकते हैं। ${follow}`,
+                    `${name} has no class listed at ${atLabel} ${dayName}; they may be free. ${follow}`),
+                {pending: {
+                    type: "offer", kind: "teacher_free_time",
+                    day, afterMinutes: atTime ? Number(atTime.end_minutes) : minutes
+                }});
+            return;
+        }
+        if (RE.freeTime.test(low)) {
+            const day = RE.tomorrow.test(low) ? "tomorrow" : "today";
+            answerTeacherFreeTime(data, day);
             return;
         }
         if (RE.tomorrow.test(low)) {
@@ -791,6 +928,43 @@
         ), {pending: {type: "offer", kind: "teacher_contact"}});
     }
 
+    function answerTeacherFreeTime(data, day = "today", afterMinutes = null) {
+        const name = ((data.assignments || [])[0] || {}).teacher_name || "";
+        const status = data.schedule_status || {};
+        const sessions = day === "tomorrow" ? (status.tomorrow || []) : (status.today || []);
+        const dayName = day === "tomorrow" ? L("उद्याच्या", "कल के", "tomorrow's") : L("आजच्या", "आज के", "today's");
+        const hasCutoff = afterMinutes !== null && afterMinutes !== undefined
+            && Number.isFinite(Number(afterMinutes));
+        let gaps = teacherFreeWindows(sessions);
+        if (hasCutoff) {
+            const cutoff = Number(afterMinutes);
+            gaps = gaps.map((gap) => ({
+                start: Math.max(gap.start, cutoff), end: gap.end
+            })).filter((gap) => gap.end - gap.start >= 15);
+        }
+        if (!gaps.length) {
+            const hasLaterClass = hasCutoff
+                && sessions.some((item) => Number(item.start_minutes) >= Number(afterMinutes));
+            const noLaterClass = hasCutoff && !hasLaterClass;
+            reply(noLaterClass
+                ? L(`${dayName} त्या वेळेनंतर वेळापत्रकात ${name} यांचा पुढचा तास नोंदलेला नाही. प्रत्यक्ष भेटीची वेळ शाळेत निश्चित करा. ${TXT.more()}`,
+                    `${dayName} उस समय के बाद समय-सारणी में ${name} की अगली कक्षा दर्ज नहीं है। मिलने का समय स्कूल से तय करें। ${TXT.more()}`,
+                    `No further class is listed for ${name} after that time ${dayName}. Please confirm an appointment with the school. ${TXT.more()}`)
+                : L(`${dayName} वेळापत्रकात तासांमधील मोकळे अंतर नोंदलेले नाही. ${TXT.more()}`,
+                    `${dayName} समय-सारणी में कक्षाओं के बीच खाली समय दर्ज नहीं है। ${TXT.more()}`,
+                    `The timetable does not show a gap between ${dayName} classes. ${TXT.more()}`),
+                {pending: {type: "offer", kind: "more"}});
+            return;
+        }
+        const ranges = gaps.map((gap) =>
+            `${timeLabel(`${Math.floor(gap.start / 60)}:${String(gap.start % 60).padStart(2, "0")}`)} ते ${timeLabel(`${Math.floor(gap.end / 60)}:${String(gap.end % 60).padStart(2, "0")}`)}`
+        );
+        reply(L(`${name} यांचे ${dayName} तासांमधील मोकळे अंतर: ${ranges.join(", ")}. हे तासांच्या वेळापत्रकातील अंतर आहे. ${TXT.more()}`,
+            `${name} की ${dayName} कक्षाओं के बीच खाली समय: ${ranges.join(", ")}। ${TXT.more()}`,
+            `${name}'s gaps between ${dayName} classes are: ${ranges.join(", ")}. ${TXT.more()}`),
+            {pending: {type: "offer", kind: "more"}});
+    }
+
     function runOffer(pending) {
         const s = state.student && state.student.data;
         if (pending.kind === "marks" && s) return answerMarks(s, "गुण");
@@ -804,6 +978,11 @@
         }
         if (pending.kind === "teacher_contact" && state.teacher) {
             return askServer(`${state.teacher.name} सर मोबाइल नंबर`, {topic: "मोबाइल नंबर"});
+        }
+        if (pending.kind === "teacher_free_time" && state.teacher) {
+            return answerTeacherFreeTime(
+                state.teacher.data, pending.day || "today", pending.afterMinutes
+            );
         }
         if (pending.kind === "meet") return reply(TXT.askMeet(), {pending: {type: "meet_time"}});
         if (pending.kind === "choose_topic") return reply(TXT.askWhat());
@@ -855,6 +1034,11 @@
         if (!q || state.busy) return;
         chatError.textContent = "";
         addMessage("user", q);
+        // Keep dates and clock times exactly as spoken during a meeting-time
+        // follow-up; the paraphraser can otherwise discard the requested hour.
+        if (state.pending?.type === "meet_time" || RE.meet.test(q) || RE.freeTime.test(q)) {
+            return routeUtterance(q);
+        }
         if (QUICK_REPLY.test(q)) return routeUtterance(q);
         state.busy = true;
         speechStatus.textContent = TXT.thinking();
@@ -898,10 +1082,17 @@
             }
         }
         if (pending && pending.type === "offer" && RE.yes.test(low) && tokens.length <= 4) return runOffer(pending);
+        if (pending?.kind === "teacher_free_time" && state.teacher && RE.freeTime.test(low)) {
+            return answerTeacherFreeTime(
+                state.teacher.data, pending.day || "today", pending.afterMinutes
+            );
+        }
 
         const hasHonorific = tokens.some((tok) => HONORIFIC.test(tok));
-        if (pending && pending.type === "meet_time" && state.teacher && !hasHonorific) {
-            return askServer(`${state.teacher.name} सर ${q}`, {topic: low});
+        if (pending && pending.type === "meet_time" && state.teacher) {
+            return askServer(`${state.teacher.name} सर ${q}`, {
+                topic: low, meetingTime: true
+            });
         }
 
         if (RE.admission.test(low) || RE.holiday.test(low) || RE.schoolTime.test(low)) {
