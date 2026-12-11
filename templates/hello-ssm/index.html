@@ -1,0 +1,514 @@
+{% extends "base.html" %}
+
+{% block title %}SSM HELLO — डेमो सहाय्यक{% endblock %}
+
+{% block extra_css %}
+<style>
+    :root {
+        --hello-navy: #142b52;
+        --hello-saffron: #f29a38;
+        --hello-green: #24834d;
+        --hello-paper: #fffaf1;
+        --hello-ink: #26364b;
+        --hello-line: #e8e0d2;
+    }
+
+    body { background: #f5f2eb; color: var(--hello-ink); }
+    body > main.py-4 { padding-top: 0 !important; }
+    body > main.py-4 > .container { max-width: 1220px; }
+    body > footer { margin-top: 0 !important; }
+
+    .hello-shell { padding: 1.2rem 0 2.2rem; }
+    .hello-topline {
+        display: flex; align-items: center; justify-content: space-between;
+        gap: 1rem; margin-bottom: 1.1rem;
+    }
+    .hello-back {
+        color: var(--hello-navy); font-weight: 700; text-decoration: none;
+        display: inline-flex; align-items: center; gap: .55rem;
+        padding: .55rem .8rem; border-radius: 999px;
+        background: rgba(255,255,255,.75); border: 1px solid var(--hello-line);
+    }
+    .hello-back:hover { color: #0c1f3d; background: #fff; }
+    .demo-stamp {
+        display: inline-flex; align-items: center; gap: .5rem;
+        color: #733f0a; background: #fff0d9; border: 1px solid #f4cf9c;
+        padding: .48rem .78rem; border-radius: 999px; font-size: .78rem;
+        font-weight: 800; letter-spacing: .04em; text-transform: uppercase;
+    }
+    .demo-stamp::before { content: ""; width: .52rem; height: .52rem; border-radius: 50%; background: var(--hello-saffron); }
+
+    .hello-masthead {
+        position: relative; overflow: hidden; border-radius: 22px;
+        padding: clamp(1.4rem, 4vw, 2.65rem);
+        background: linear-gradient(115deg, #fff 0%, #fffdf7 58%, #f1f7ee 100%);
+        border: 1px solid #e9e2d6;
+        box-shadow: 0 12px 36px rgba(28, 43, 65, .08);
+    }
+    .hello-masthead::after {
+        content: ""; position: absolute; width: 250px; height: 250px;
+        border: 1px solid rgba(36,131,77,.16); border-radius: 50%;
+        right: -74px; top: -130px; box-shadow: 0 0 0 24px rgba(36,131,77,.035), 0 0 0 50px rgba(242,154,56,.035);
+        pointer-events: none;
+    }
+    .hello-kicker { color: var(--hello-green); font-size: .78rem; font-weight: 800; letter-spacing: .12em; }
+    .hello-masthead h1 {
+        color: var(--hello-navy); font-size: clamp(2rem, 4.5vw, 3.45rem);
+        font-weight: 800; letter-spacing: -.045em; margin: .35rem 0 .5rem;
+        line-height: 1.13;
+    }
+    .hello-masthead p { max-width: 660px; margin: 0; font-size: 1rem; line-height: 1.8; color: #526176; }
+    .hello-masthead .brand-mark {
+        display: inline-flex; align-items: center; justify-content: center;
+        width: 48px; height: 48px; border-radius: 15px; margin-right: .7rem;
+        color: var(--hello-navy); background: linear-gradient(145deg, #ffe0b9, #fff 53%, #d5ead9);
+        border: 1px solid #e8dfd0; vertical-align: middle; font-size: 1.15rem;
+    }
+    .hello-notice {
+        display: flex; align-items: flex-start; gap: .85rem;
+        padding: .9rem 1rem; margin: 1rem 0 1.25rem;
+        background: #fff8e9; border: 1px solid #f3d9ae; border-left: 4px solid var(--hello-saffron);
+        border-radius: 12px; color: #65491f; font-size: .88rem; line-height: 1.65;
+    }
+    .hello-notice i { color: #bd7219; margin-top: .15rem; }
+
+    .hello-layout { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(260px, .75fr); gap: 1.15rem; align-items: start; }
+    .hello-panel {
+        background: #fff; border: 1px solid var(--hello-line); border-radius: 18px;
+        box-shadow: 0 8px 26px rgba(28,43,65,.055); overflow: hidden;
+    }
+    .conversation-panel { min-height: 580px; display: flex; flex-direction: column; }
+    .panel-head {
+        display: flex; justify-content: space-between; align-items: center; gap: 1rem;
+        padding: 1rem 1.15rem; border-bottom: 1px solid #eee8dd; background: #fffdf8;
+    }
+    .assistant-identity { display: flex; align-items: center; gap: .72rem; }
+    .assistant-icon {
+        width: 42px; height: 42px; display: grid; place-items: center;
+        border-radius: 14px; color: white; background: var(--hello-green); font-size: 1rem;
+    }
+    .assistant-identity strong { display: block; color: var(--hello-navy); font-size: .98rem; }
+    .assistant-identity small { color: #748092; font-size: .76rem; }
+    .panel-actions { display: flex; align-items: center; gap: .5rem; }
+    .icon-button, .soft-button {
+        border: 1px solid #dfe5e5; background: #fff; color: var(--hello-navy);
+        border-radius: 9px; padding: .48rem .65rem; font-size: .8rem; font-weight: 700;
+        transition: background .18s ease, transform .18s ease;
+    }
+    .icon-button:hover, .soft-button:hover { background: #f3f7f3; transform: translateY(-1px); }
+    .icon-button:focus-visible, .soft-button:focus-visible, .hello-back:focus-visible, .prompt-chip:focus-visible,
+    .send-button:focus-visible, .language-select:focus-visible, .message-input:focus-visible {
+        outline: 3px solid rgba(242,154,56,.45); outline-offset: 2px;
+    }
+    .conversation-stream {
+        flex: 1; min-height: 330px; max-height: 510px; overflow-y: auto;
+        padding: 1.1rem 1.1rem .7rem; scroll-behavior: smooth; background:
+            radial-gradient(circle at 92% 3%, rgba(36,131,77,.035), transparent 20rem),
+            #fff;
+    }
+    .welcome-card {
+        margin: .3rem auto 1.1rem; max-width: 610px; padding: 1.05rem 1.1rem;
+        background: var(--hello-paper); border: 1px solid #f0e5d2; border-radius: 14px;
+        color: #4d5c6e; font-size: .9rem; line-height: 1.7;
+    }
+    .welcome-card strong { color: var(--hello-navy); }
+    .message-row { display: flex; margin: .8rem 0; animation: messageArrive .24s ease both; }
+    .message-row.user { justify-content: flex-end; }
+    .message-bubble {
+        max-width: min(84%, 600px); padding: .78rem .9rem; border-radius: 14px;
+        font-size: .9rem; line-height: 1.72; white-space: pre-wrap; overflow-wrap: anywhere;
+    }
+    .message-row.assistant .message-bubble { background: #f1f6f1; color: #263e31; border: 1px solid #dfebdf; border-top-left-radius: 4px; }
+    .message-row.user .message-bubble { background: var(--hello-navy); color: white; border-top-right-radius: 4px; }
+    .message-meta { display: block; font-size: .68rem; opacity: .72; margin-bottom: .18rem; font-weight: 700; }
+    .starter-area { padding: .1rem 1.1rem .95rem; border-bottom: 1px solid #eee8dd; }
+    .starter-title { font-size: .75rem; color: #718092; font-weight: 700; margin: 0 0 .55rem; }
+    .prompt-list { display: flex; flex-wrap: wrap; gap: .45rem; }
+    .prompt-chip {
+        border: 1px solid #ead9bd; border-radius: 999px; padding: .43rem .72rem;
+        background: #fffaf2; color: #654b2e; font-size: .76rem; font-weight: 600;
+        text-align: left; transition: background .16s ease, border-color .16s ease;
+    }
+    .prompt-chip:hover { background: #fff0d8; border-color: #efc98e; }
+    .composer { padding: .9rem 1rem 1rem; background: #fffdf9; }
+    .composer-top { display: flex; align-items: center; justify-content: space-between; gap: .8rem; margin-bottom: .55rem; }
+    .language-wrap { display: flex; align-items: center; gap: .5rem; color: #67758a; font-size: .78rem; font-weight: 700; }
+    .language-select {
+        color: var(--hello-navy); background: white; border: 1px solid #dfe5e5;
+        border-radius: 8px; padding: .4rem .55rem; font: inherit; font-size: .78rem;
+    }
+    .speech-status { font-size: .73rem; color: #728092; text-align: right; }
+    .composer-row { display: flex; gap: .55rem; align-items: stretch; }
+    .message-input {
+        flex: 1; min-width: 0; resize: vertical; min-height: 48px; max-height: 140px;
+        border: 1px solid #dbe1e3; border-radius: 11px; padding: .7rem .8rem;
+        color: #24364d; background: #fff; font: inherit; font-size: .9rem; line-height: 1.5;
+    }
+    .message-input::placeholder { color: #9aa3ad; }
+    .send-button {
+        border: 0; border-radius: 11px; padding: 0 1rem; min-width: 54px;
+        color: white; background: var(--hello-green); font-weight: 800;
+    }
+    .send-button:hover { background: #176c3c; }
+    .tool-row { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-top: .65rem; }
+    .tool-row .soft-button { font-size: .75rem; padding: .4rem .62rem; }
+    .tool-row .soft-button[disabled] { opacity: .46; cursor: not-allowed; transform: none; }
+
+    .side-column { display: grid; gap: 1rem; }
+    .side-card { padding: 1.1rem; }
+    .side-card h2 { font-size: .95rem; color: var(--hello-navy); font-weight: 800; margin: 0 0 .7rem; }
+    .audience-grid { display: grid; grid-template-columns: 1fr 1fr; gap: .48rem; }
+    .audience-item {
+        display: flex; align-items: center; gap: .5rem; min-height: 42px;
+        padding: .52rem .55rem; background: #f9f8f3; border: 1px solid #ece8dc;
+        border-radius: 9px; font-size: .75rem; color: #47566b; font-weight: 600;
+    }
+    .audience-item i { color: var(--hello-green); width: 15px; text-align: center; }
+    .boundary-list { list-style: none; padding: 0; margin: 0; }
+    .boundary-list li { display: flex; gap: .6rem; color: #526176; font-size: .79rem; line-height: 1.55; margin: .55rem 0; }
+    .boundary-list i { color: var(--hello-green); margin-top: .15rem; }
+    .fiction-note {
+        padding: .8rem; border-radius: 11px; background: #f0f5ef; border: 1px solid #dce9d9;
+        color: #33523c; font-size: .77rem; line-height: 1.6;
+    }
+    .hello-footer-line {
+        text-align: center; color: #778294; font-size: .72rem;
+        padding: 1rem .5rem 0;
+    }
+    .sr-only {
+        position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+        overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0;
+    }
+    @keyframes messageArrive { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+
+    @media (max-width: 767.98px) {
+        .hello-shell { padding-top: .75rem; }
+        .hello-topline { align-items: flex-start; }
+        .demo-stamp { font-size: .67rem; }
+        .hello-layout { grid-template-columns: 1fr; }
+        .conversation-panel { min-height: 0; }
+        .conversation-stream { min-height: 280px; max-height: 54vh; }
+        .message-bubble { max-width: 92%; }
+        .panel-head { padding: .8rem; }
+        .panel-actions .soft-button span { display: none; }
+        .panel-actions .soft-button { padding: .5rem .6rem; }
+        .side-column { grid-template-columns: 1fr; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="hello-shell">
+    <div class="hello-topline">
+        <a class="hello-back" href="{{ url_for('index') }}">
+            <i class="fas fa-arrow-left" aria-hidden="true"></i>
+            <span>SSM Portal वर परत</span>
+        </a>
+        <span class="demo-stamp">Fictional demo · Not connected</span>
+    </div>
+
+    <header class="hello-masthead">
+        <div class="hello-kicker">SSM PORTAL · FIRST-LOOK DEMO</div>
+        <h1><span class="brand-mark" aria-hidden="true"><i class="fas fa-comments"></i></span>SSM HELLO</h1>
+        <p>शाळेच्या रोजच्या प्रश्नांसाठी एक आपुलकीचा, मदतीला तत्पर संवाद-सहाय्यक. पालक, विद्यार्थी आणि शाळेच्या टीमसाठी — अगदी स्वागत कक्षातील ओळखीच्या आवाजासारखा.</p>
+    </header>
+
+    <div class="hello-notice" role="note">
+        <i class="fas fa-circle-info" aria-hidden="true"></i>
+        <div><strong>फक्त डेमो — कोणतीही खरी माहिती नाही.</strong> खालील सर्व नावे, गुण, वर्ग व वेळापत्रक काल्पनिक आहेत. संभाषण या ब्राउझरमध्येच तात्पुरते राहते. लॉगिन, OTP, डेटाबेस किंवा AI सेवा जोडलेली नाही; उत्तरं आधीपासून लिहिलेली नमुना उत्तरं आहेत.</div>
+    </div>
+
+    <div class="hello-layout">
+        <section class="hello-panel conversation-panel" aria-label="SSM HELLO संवाद डेमो">
+            <div class="panel-head">
+                <div class="assistant-identity">
+                    <div class="assistant-icon" aria-hidden="true"><i class="fas fa-headset"></i></div>
+                    <div>
+                        <strong>HELLO स्वागत कक्ष</strong>
+                        <small>नमुना संभाषण · कोणतीही शाळा-नोंद तपासली जात नाही</small>
+                    </div>
+                </div>
+                <div class="panel-actions">
+                    <button type="button" class="soft-button" id="resetConversation" title="संभाषण पुन्हा सुरू करा">
+                        <i class="fas fa-rotate-left" aria-hidden="true"></i> <span>नवीन संवाद</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="conversation-stream" id="conversation" role="log" aria-live="polite" aria-relevant="additions text" aria-label="संभाषणाचा इतिहास">
+                <div class="welcome-card" id="welcomeCard">
+                    <strong>नमस्कार, मी HELLO.</strong> शाळेच्या वेळा, पालक-शिक्षक भेट किंवा कार्यालयीन वेळ यांसारखे नमुना प्रश्न विचारा. मी फक्त या डेमोसाठी ठरवलेली उत्तरं देईन; प्रत्यक्ष शाळेची माहिती माझ्याकडे नाही.
+                </div>
+            </div>
+
+            <div class="starter-area">
+                <p class="starter-title">विचारून पाहा</p>
+                <div class="prompt-list" role="group" aria-label="नमुना प्रश्न">
+                    <button type="button" class="prompt-chip" data-prompt="शाळेची वेळ काय आहे?">शाळेची वेळ</button>
+                    <button type="button" class="prompt-chip" data-prompt="पालक-शिक्षक भेट कधी आहे?">पालक-शिक्षक भेट</button>
+                    <button type="button" class="prompt-chip" data-prompt="आजचा वर्गाचा तास कसा आहे?">नमुना वेळापत्रक</button>
+                    <button type="button" class="prompt-chip" data-prompt="गुणांची माहिती सांगा">काल्पनिक गुण</button>
+                    <button type="button" class="prompt-chip" data-prompt="कार्यालयात कधी संपर्क करावा?">कार्यालयीन वेळ</button>
+                </div>
+            </div>
+
+            <form class="composer" id="messageForm">
+                <div class="composer-top">
+                    <label class="language-wrap" for="responseLanguage">
+                        उत्तराची भाषा
+                        <select class="language-select" id="responseLanguage" aria-label="उत्तराची भाषा">
+                            <option value="mr">मराठी</option>
+                            <option value="hi">हिन्दी</option>
+                            <option value="en">English</option>
+                        </select>
+                    </label>
+                    <span class="speech-status" id="speechStatus" aria-live="polite">फक्त नमुना उत्तरं</span>
+                </div>
+                <div class="composer-row">
+                    <label class="sr-only" for="messageInput">तुमचा प्रश्न लिहा</label>
+                    <textarea class="message-input" id="messageInput" rows="1" maxlength="400" placeholder="तुमचा प्रश्न इथे लिहा..." required></textarea>
+                    <button class="send-button" type="submit" aria-label="प्रश्न पाठवा"><i class="fas fa-paper-plane" aria-hidden="true"></i></button>
+                </div>
+                <div class="tool-row" aria-label="आवाज नियंत्रणे">
+                    <button type="button" class="soft-button" id="speechInputButton">
+                        <i class="fas fa-microphone" aria-hidden="true"></i> आवाजाने लिहा
+                    </button>
+                    <button type="button" class="soft-button" id="speakButton" disabled>
+                        <i class="fas fa-volume-high" aria-hidden="true"></i> उत्तर ऐका
+                    </button>
+                    <button type="button" class="soft-button" id="repeatButton" disabled>
+                        <i class="fas fa-repeat" aria-hidden="true"></i> पुन्हा ऐका
+                    </button>
+                    <button type="button" class="soft-button" id="stopButton" disabled>
+                        <i class="fas fa-stop" aria-hidden="true"></i> थांबवा
+                    </button>
+                </div>
+            </form>
+        </section>
+
+        <aside class="side-column" aria-label="डेमो माहिती">
+            <section class="hello-panel side-card">
+                <h2>कोणासाठी आहे HELLO?</h2>
+                <div class="audience-grid">
+                    <div class="audience-item"><i class="fas fa-user-group" aria-hidden="true"></i> पालक</div>
+                    <div class="audience-item"><i class="fas fa-user-graduate" aria-hidden="true"></i> विद्यार्थी</div>
+                    <div class="audience-item"><i class="fas fa-chalkboard-user" aria-hidden="true"></i> शिक्षक</div>
+                    <div class="audience-item"><i class="fas fa-bell-concierge" aria-hidden="true"></i> स्वागत कक्ष</div>
+                    <div class="audience-item"><i class="fas fa-person-walking" aria-hidden="true"></i> शिपाई</div>
+                    <div class="audience-item"><i class="fas fa-user-tie" aria-hidden="true"></i> प्रशासक</div>
+                </div>
+            </section>
+
+            <section class="hello-panel side-card">
+                <h2>डेमोची मर्यादा</h2>
+                <ul class="boundary-list">
+                    <li><i class="fas fa-check" aria-hidden="true"></i><span>नमुने स्थानिक आणि काल्पनिक आहेत.</span></li>
+                    <li><i class="fas fa-check" aria-hidden="true"></i><span>कोणतेही उत्तर प्रत्यक्ष नोंदीतून येत नाही.</span></li>
+                    <li><i class="fas fa-check" aria-hidden="true"></i><span>आवाज सुविधा उपलब्ध असल्यास ब्राउझरमध्ये चालते.</span></li>
+                    <li><i class="fas fa-check" aria-hidden="true"></i><span>आवाज सुविधा नसल्यास मजकूर संवाद सुरू राहतो.</span></li>
+                </ul>
+            </section>
+
+            <div class="fiction-note">
+                <strong>काल्पनिक उदाहरण:</strong> “इयत्ता ७-अ”, “अनया देशमुख”, गुण आणि वेळा ही केवळ संवाद दाखवण्यासाठी तयार केलेली नमुना माहिती आहे.
+            </div>
+        </aside>
+    </div>
+    <div class="hello-footer-line">SSM HELLO चा पहिला look-and-feel डेमो · कोणताही संदेश सेव्ह केला जात नाही.</div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(() => {
+    "use strict";
+    const conversation = document.getElementById("conversation");
+    const form = document.getElementById("messageForm");
+    const input = document.getElementById("messageInput");
+    const language = document.getElementById("responseLanguage");
+    const status = document.getElementById("speechStatus");
+    const speechInputButton = document.getElementById("speechInputButton");
+    const speakButton = document.getElementById("speakButton");
+    const repeatButton = document.getElementById("repeatButton");
+    const stopButton = document.getElementById("stopButton");
+    const resetButton = document.getElementById("resetConversation");
+    const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    let recognition = null;
+    let latestAnswer = "";
+
+    const answers = {
+        mr: {
+            greeting: "नमस्कार! मी HELLO डेमो सहाय्यक. शाळेच्या नमुना वेळा, भेटी किंवा कार्यालयाबद्दल विचारा. ही उत्तरं पूर्णपणे काल्पनिक आहेत.",
+            hours: "या डेमोसाठी काल्पनिक वेळ: शाळा सकाळी ८:३० ते दुपारी २:३०. कृपया लक्षात ठेवा, ही कोणत्याही खऱ्या शाळेची वेळ नाही.",
+            meeting: "नमुना पालक-शिक्षक भेट शुक्रवार, दुपारी ३:३० अशी दाखवली आहे. ही तारीख व वेळ काल्पनिक आहे; प्रत्यक्ष भेटीसाठी शाळेच्या कार्यालयाशी संपर्क करा.",
+            timetable: "डेमो वेळापत्रकात इयत्ता ७-अ साठी पहिला तास मराठी, दुसरा गणित आणि तिसरा विज्ञान असा दाखवला आहे. वर्ग व विषय काल्पनिक आहेत.",
+            marks: "फक्त उदाहरण म्हणून: काल्पनिक विद्यार्थी “अनया देशमुख” हिला नमुना गणित चाचणीत १८/२५ गुण दाखवले आहेत. ही खरी विद्यार्थिनी किंवा खरी गुणनोंद नाही.",
+            office: "या नमुना डेमोमध्ये कार्यालयीन वेळ सकाळी ९:०० ते दुपारी ४:०० अशी आहे. ही वेळ काल्पनिक आहे आणि प्रत्यक्ष संपर्काची माहिती नाही.",
+            fallback: "हा प्रश्न या डेमोच्या नमुना उत्तरांमध्ये नाही. मी प्रत्यक्ष शाळेची माहिती तपासू शकत नाही. कृपया स्वागत कक्षाशी थेट संपर्क करा."
+        },
+        hi: {
+            greeting: "नमस्कार! मैं HELLO डेमो सहायक हूँ। स्कूल के नमूना समय, मुलाकात या कार्यालय के बारे में पूछें। ये जवाब पूरी तरह काल्पनिक हैं।",
+            hours: "इस डेमो का काल्पनिक समय: स्कूल सुबह ८:३० से दोपहर २:३० तक। यह किसी वास्तविक स्कूल का समय नहीं है।",
+            meeting: "नमूना अभिभावक-शिक्षक मुलाकात शुक्रवार दोपहर ३:३० बजे दिखाई गई है। तारीख और समय काल्पनिक हैं; वास्तविक जानकारी के लिए स्कूल कार्यालय से संपर्क करें।",
+            timetable: "डेमो समय-सारणी में कक्षा ७-अ के लिए पहला पीरियड मराठी, दूसरा गणित और तीसरा विज्ञान है। कक्षा और विषय काल्पनिक हैं।",
+            marks: "सिर्फ उदाहरण: काल्पनिक विद्यार्थी “अनया देशमुख” के नमूना गणित परीक्षण में १८/२५ अंक दिखाए गए हैं। यह वास्तविक विद्यार्थी या अंक रिकॉर्ड नहीं है।",
+            office: "इस नमूना डेमो में कार्यालय का समय सुबह ९:०० से दोपहर ४:०० तक है। यह समय काल्पनिक है और संपर्क विवरण वास्तविक नहीं हैं।",
+            fallback: "इस डेमो के नमूना जवाबों में इस प्रश्न का उत्तर नहीं है। मैं वास्तविक स्कूल जानकारी नहीं देख सकता। कृपया स्वागत कक्ष से सीधे संपर्क करें।"
+        },
+        en: {
+            greeting: "Hello. I’m the HELLO demo assistant. Ask about sample school hours, a meeting, or the office. Every answer here is fictional.",
+            hours: "Fictional demo hours: 8:30 am to 2:30 pm. These are not the hours of a real school.",
+            meeting: "The sample parent–teacher meeting is shown as Friday at 3:30 pm. The date and time are fictional; please contact the school office for real information.",
+            timetable: "The demo timetable shows Marathi, Mathematics, then Science for fictional Class 7-A. The class and subjects are illustrative only.",
+            marks: "Fictional example only: “Anaya Deshmukh” is shown with 18/25 on a sample Mathematics quiz. This is not a real student or marks record.",
+            office: "This demo shows fictional office hours of 9:00 am to 4:00 pm. These hours and contact details are not real.",
+            fallback: "That question is outside this demo’s sample answers. I cannot check real school information. Please contact the school reception directly."
+        }
+    };
+
+    const classify = (text) => {
+        const q = text.toLocaleLowerCase();
+        if (/नमस्कार|नमस्ते|hello|hi\b|नमस्कार/.test(q)) return "greeting";
+        if (/वेळ|समय|hours|timing|उघड|सुरू/.test(q)) return "hours";
+        if (/भेट|मुलाकात|meeting|पालक|parent.teacher/.test(q)) return "meeting";
+        if (/वेळापत्रक|तास|timetable|schedule|कक्षा|वर्ग/.test(q)) return "timetable";
+        if (/गुण|marks|score|निकाल|परीक्षा/.test(q)) return "marks";
+        if (/कार्यालय|ऑफिस|office|संपर्क|contact/.test(q)) return "office";
+        return "fallback";
+    };
+
+    const renderMessage = (who, text) => {
+        const row = document.createElement("div");
+        row.className = `message-row ${who}`;
+        const bubble = document.createElement("div");
+        bubble.className = "message-bubble";
+        const meta = document.createElement("span");
+        meta.className = "message-meta";
+        meta.textContent = who === "user" ? "तुम्ही" : "HELLO · नमुना उत्तर";
+        const body = document.createElement("span");
+        body.textContent = text;
+        bubble.append(meta, body);
+        row.appendChild(bubble);
+        conversation.appendChild(row);
+        conversation.scrollTop = conversation.scrollHeight;
+    };
+
+    const updateSpeechControls = () => {
+        const available = Boolean(window.speechSynthesis && window.SpeechSynthesisUtterance);
+        speakButton.disabled = !available || !latestAnswer;
+        repeatButton.disabled = !available || !latestAnswer;
+        stopButton.disabled = !available || !window.speechSynthesis.speaking;
+    };
+
+    const respond = (text) => {
+        const clean = text.trim();
+        if (!clean) return;
+        document.getElementById("welcomeCard")?.remove();
+        renderMessage("user", clean);
+        latestAnswer = answers[language.value][classify(clean)];
+        renderMessage("assistant", latestAnswer);
+        updateSpeechControls();
+        input.value = "";
+        input.focus();
+    };
+
+    form.addEventListener("submit", (event) => {
+        event.preventDefault();
+        respond(input.value);
+    });
+
+    document.querySelectorAll(".prompt-chip").forEach((button) => {
+        button.addEventListener("click", () => respond(button.dataset.prompt || ""));
+    });
+
+    const stopSpeech = () => {
+        if (window.speechSynthesis) window.speechSynthesis.cancel();
+        updateSpeechControls();
+    };
+    const speakAnswer = () => {
+        if (!latestAnswer || !window.speechSynthesis || !window.SpeechSynthesisUtterance) return;
+        stopSpeech();
+        const utterance = new SpeechSynthesisUtterance(latestAnswer);
+        utterance.lang = language.value === "mr" ? "mr-IN" : language.value === "hi" ? "hi-IN" : "en-IN";
+        utterance.onstart = updateSpeechControls;
+        utterance.onend = updateSpeechControls;
+        utterance.onerror = () => { status.textContent = "आवाज वाचता आला नाही; मजकूर उत्तर उपलब्ध आहे."; updateSpeechControls(); };
+        window.speechSynthesis.speak(utterance);
+        status.textContent = "डेमो उत्तर मोठ्याने वाचत आहे.";
+        updateSpeechControls();
+    };
+    speakButton.addEventListener("click", speakAnswer);
+    repeatButton.addEventListener("click", speakAnswer);
+    stopButton.addEventListener("click", () => {
+        stopSpeech();
+        status.textContent = "आवाज थांबवला.";
+    });
+
+    if (!Recognition) {
+        speechInputButton.disabled = true;
+        speechInputButton.title = "या ब्राउझरमध्ये आवाजातून मजकूर सुविधा उपलब्ध नाही";
+        status.textContent = "आवाज सुविधा उपलब्ध नाही — मजकूर वापरा";
+    } else {
+        speechInputButton.addEventListener("click", () => {
+            if (recognition) {
+                recognition.stop();
+                return;
+            }
+            recognition = new Recognition();
+            recognition.lang = language.value === "mr" ? "mr-IN" : language.value === "hi" ? "hi-IN" : "en-IN";
+            recognition.interimResults = false;
+            recognition.maxAlternatives = 1;
+            recognition.onstart = () => { status.textContent = "ऐकत आहे…"; speechInputButton.setAttribute("aria-pressed", "true"); };
+            recognition.onresult = (event) => {
+                input.value = event.results[0][0].transcript;
+                input.focus();
+                status.textContent = "मजकूर तयार आहे — पाठवण्यासाठी बटण दाबा.";
+            };
+            recognition.onerror = () => { status.textContent = "आवाज समजला नाही; मजकूर टाइप करून पाहा."; };
+            recognition.onend = () => {
+                speechInputButton.setAttribute("aria-pressed", "false");
+                recognition = null;
+                if (!status.textContent.startsWith("मजकूर तयार")) status.textContent = "फक्त नमुना उत्तरं";
+            };
+            try { recognition.start(); }
+            catch (error) { status.textContent = "आवाज सुरू झाला नाही; मजकूर टाइप करून पाहा."; recognition = null; }
+        });
+    }
+    if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) {
+        if (Recognition) status.textContent = "आवाज वाचन उपलब्ध नाही — मजकूर उत्तर उपलब्ध";
+    }
+
+    language.addEventListener("change", () => {
+        const labels = { mr: "फक्त नमुना उत्तरं", hi: "केवल नमूना जवाब", en: "Sample answers only" };
+        status.textContent = labels[language.value];
+        if (recognition) recognition.stop();
+    });
+
+    resetButton.addEventListener("click", () => {
+        stopSpeech();
+        conversation.replaceChildren();
+        const welcome = document.createElement("div");
+        welcome.className = "welcome-card";
+        welcome.id = "welcomeCard";
+        welcome.innerHTML = "<strong>नमस्कार, मी HELLO.</strong> शाळेच्या वेळा, पालक-शिक्षक भेट किंवा कार्यालयीन वेळ यांसारखे नमुना प्रश्न विचारा. मी फक्त या डेमोसाठी ठरवलेली उत्तरं देईन; प्रत्यक्ष शाळेची माहिती माझ्याकडे नाही.";
+        conversation.appendChild(welcome);
+        latestAnswer = "";
+        input.value = "";
+        updateSpeechControls();
+        status.textContent = language.value === "mr" ? "संभाषण पुन्हा सुरू झाले" : language.value === "hi" ? "बातचीत फिर से शुरू हुई" : "Conversation reset";
+        input.focus();
+    });
+
+    input.addEventListener("keydown", (event) => {
+        if (event.key === "Enter" && !event.shiftKey) {
+            event.preventDefault();
+            form.requestSubmit();
+        }
+    });
+    updateSpeechControls();
+})();
+</script>
+{% endblock %}

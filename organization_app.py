@@ -13727,6 +13727,9 @@ from education_teacher_schedule import (
     education_schedule_department_for_user,
     register_education_teacher_schedule_routes,
 )
+from hello_ssm_demo import register_hello_ssm_demo_routes
+
+register_hello_ssm_demo_routes(app)
 
 register_education_monitoring_routes(
     app,

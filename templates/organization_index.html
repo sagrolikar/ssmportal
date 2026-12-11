@@ -314,6 +314,17 @@
             </div>
         </div>
 
+        <!-- HELLO SSM demo entry point; added without changing existing homepage controls -->
+        <div class="text-center my-3">
+            <a href="{{ url_for('hello_ssm_demo.hello_ssm_demo') }}"
+               class="btn btn-lg shadow-sm"
+               style="background: linear-gradient(135deg, #FF9933, #138808); color: #fff; border: 0; border-radius: 28px; padding: 10px 26px; font-weight: 700;"
+               aria-label="HELLO SSM डेमो उघडा">
+                <i class="fas fa-comments me-2" aria-hidden="true"></i> HELLO SSM
+                <span class="badge text-bg-light ms-2">Demo</span>
+            </a>
+        </div>
+
         <!-- Scrolling Notification Marquee -->
         {% if scrolling_notices %}
         <div class="scrolling-notice-bar mb-3" style="background: linear-gradient(90deg,#fff8e1,#ffe0b2); border:2px solid #ff9800; border-radius:8px; padding:8px 12px; overflow:hidden; box-shadow:0 2px 6px rgba(0,0,0,0.08);">
