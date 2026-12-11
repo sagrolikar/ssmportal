@@ -22,7 +22,7 @@
         .planner-header {
             background: #ffffff;
             border-radius: 16px;
-            padding: 22px 26px;
+            padding: 20px 24px;
             box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
             border-top: 5px solid #176B55;
             margin-bottom: 20px;
@@ -33,7 +33,7 @@
             gap: 14px;
         }
         .planner-title {
-            font-size: 1.55rem;
+            font-size: 1.5rem;
             font-weight: 700;
             color: #173c66;
             margin: 0;
@@ -41,7 +41,7 @@
         .planner-subtitle {
             color: #475569;
             margin: 4px 0 0;
-            font-size: 0.95rem;
+            font-size: 0.93rem;
         }
         .planner-card {
             background: #ffffff;
@@ -51,13 +51,15 @@
             margin-bottom: 20px;
         }
         .section-heading {
-            font-size: 1.15rem;
+            font-size: 1.12rem;
             font-weight: 700;
             color: #173c66;
             margin-bottom: 14px;
             display: flex;
             align-items: center;
+            justify-content: space-between;
             gap: 8px;
+            flex-wrap: wrap;
         }
         .entry-row {
             background: #f8fafc;
@@ -65,7 +67,10 @@
             border-radius: 12px;
             padding: 16px;
             margin-bottom: 14px;
-            position: relative;
+        }
+        .entry-row.row-blocked {
+            border-color: #f87171;
+            background: #fef2f2;
         }
         .entry-row-header {
             display: flex;
@@ -128,6 +133,15 @@
             font-size: 0.9rem;
             margin-bottom: 16px;
         }
+        .limits-pill {
+            font-size: 0.82rem;
+            background: #f1f5f9;
+            border: 1px solid #cbd5e1;
+            color: #334155;
+            border-radius: 999px;
+            padding: 4px 12px;
+            font-weight: 500;
+        }
         .status-pill {
             display: inline-block;
             padding: 3px 10px;
@@ -138,10 +152,130 @@
         .status-active { background: #dcfce7; color: #166534; }
         .status-upcoming { background: #dbeafe; color: #1e40af; }
         .status-completed { background: #e2e8f0; color: #475569; }
+
+        /* A4 Print Preview Sheet */
+        .a4-preview-wrapper {
+            background: #e2e8f0;
+            padding: 18px;
+            border-radius: 12px;
+            overflow-x: auto;
+        }
+        .a4-sheet {
+            background: #ffffff;
+            width: 210mm;
+            min-height: 260mm;
+            margin: 0 auto;
+            padding: 14mm 14mm 16mm;
+            box-shadow: 0 6px 20px rgba(15, 23, 42, 0.14);
+            color: #111827;
+            font-size: 13px;
+        }
+        .a4-sheet-header {
+            text-align: center;
+            border-bottom: 2px solid #173c66;
+            padding-bottom: 10px;
+            margin-bottom: 14px;
+        }
+        .a4-sheet-header h2 {
+            font-size: 18px;
+            font-weight: 700;
+            margin: 0 0 4px;
+            color: #173c66;
+        }
+        .a4-sheet-header .sub {
+            font-size: 14px;
+            font-weight: 600;
+            margin: 0;
+        }
+        .a4-meta-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 12px;
+            font-size: 13px;
+            font-weight: 600;
+        }
+        .a4-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 22px;
+        }
+        .a4-table th, .a4-table td {
+            border: 1px solid #334155;
+            padding: 7px 8px;
+            vertical-align: middle;
+        }
+        .a4-table th {
+            background: #f1f5f9;
+            font-weight: 700;
+            text-align: center;
+        }
+        .a4-sig-col {
+            min-width: 115px;
+            height: 36px;
+        }
+        .a4-footer-sigs {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 42px;
+            padding-top: 12px;
+            font-weight: 600;
+        }
+        .a4-footer-sigs div {
+            text-align: center;
+            min-width: 160px;
+            border-top: 1px solid #475569;
+            padding-top: 6px;
+        }
+        .a4-summary-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin-bottom: 14px;
+        }
+        .a4-summary-box {
+            border: 1px solid #94a3b8;
+            border-radius: 6px;
+            padding: 8px 10px;
+            text-align: center;
+            background: #f8fafc;
+        }
+        .a4-summary-box .num {
+            font-size: 18px;
+            font-weight: 700;
+            color: #173c66;
+        }
+
+        #printOnlyContainer {
+            display: none;
+        }
+        @media print {
+            @page {
+                size: A4 portrait;
+                margin: 10mm;
+            }
+            body {
+                background: #ffffff !important;
+                padding: 0 !important;
+                margin: 0 !important;
+            }
+            .no-print, .modal, .modal-backdrop {
+                display: none !important;
+            }
+            #printOnlyContainer {
+                display: block !important;
+            }
+            #printOnlyContainer .a4-sheet {
+                width: 100% !important;
+                min-height: auto !important;
+                margin: 0 !important;
+                padding: 4mm !important;
+                box-shadow: none !important;
+            }
+        }
     </style>
 </head>
 <body>
-    <div class="planner-shell">
+    <div class="planner-shell no-print">
         <div class="planner-header">
             <div>
                 <h1 class="planner-title">
@@ -151,7 +285,13 @@
                     रजेवरील शिक्षकांच्या तासिकांसाठी त्या वेळेत मोकळे असलेल्या शिक्षकांची पर्यायी नेमणूक (शैक्षणिक वर्ष: <strong id="academicYearLabel">{{ academic_year }}</strong>)
                 </p>
             </div>
-            <div class="d-flex gap-2">
+            <div class="d-flex flex-wrap gap-2">
+                <button type="button" class="btn btn-primary" onclick="openReportModal()">
+                    <i class="fas fa-file-alt me-1"></i>अहवाल (Print)
+                </button>
+                <button type="button" class="btn btn-outline-dark" onclick="openSettingsModal()">
+                    <i class="fas fa-sliders-h me-1"></i>सेटिंग्ज
+                </button>
                 <button type="button" class="btn btn-outline-secondary" onclick="goBackToDashboard()">
                     <i class="fas fa-arrow-left me-1"></i>परत जा
                 </button>
@@ -162,8 +302,8 @@
 
         <div class="planner-card">
             <div class="section-heading">
-                <i class="fas fa-calendar-check text-success"></i>
-                <span>रजेवरील शिक्षकांसाठी पर्यायी नियोजन</span>
+                <span><i class="fas fa-calendar-check text-success me-2"></i>रजेवरील शिक्षकांसाठी पर्यायी नियोजन</span>
+                <span id="limitsSummaryBadge" class="limits-pill d-none"></span>
             </div>
 
             <div class="hello-note">
@@ -195,8 +335,7 @@
 
         <div class="planner-card">
             <div class="section-heading">
-                <i class="fas fa-list-check text-primary"></i>
-                <span>जतन केलेले पर्यायी नियोजन</span>
+                <span><i class="fas fa-list-check text-primary me-2"></i>जतन केलेले पर्यायी नियोजन</span>
             </div>
             <div class="table-responsive">
                 <table class="table table-hover align-middle mb-0">
@@ -220,14 +359,142 @@
         </div>
     </div>
 
+    <!-- Settings Modal (Weekly / Monthly / Yearly Leave Limits) -->
+    <div class="modal fade no-print" id="settingsModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header bg-light">
+                    <h5 class="modal-title fw-bold">
+                        <i class="fas fa-sliders-h text-success me-2"></i>शिक्षक रजा मर्यादा सेटिंग्ज
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="text-muted small mb-3">
+                        एका शिक्षकाला आठवड्यात, महिन्यात आणि शैक्षणिक वर्षात जास्तीत जास्त किती दिवस रजा देता येईल ते येथे सेट करा. रिकामे किंवा 0 ठेवल्यास मर्यादा लागू राहणार नाही.
+                    </p>
+                    <div id="settingsAlert" class="alert d-none py-2 small"></div>
+                    <div class="mb-3">
+                        <label class="form-label" for="limitWeek">एका आठवड्यात कमाल रजा (दिवस)</label>
+                        <input type="number" min="0" max="6" class="form-control" id="limitWeek" placeholder="उदा. 2 (मर्यादा नसल्यास रिकामे ठेवा)">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label" for="limitMonth">एका महिन्यात कमाल रजा (दिवस)</label>
+                        <input type="number" min="0" max="31" class="form-control" id="limitMonth" placeholder="उदा. 4">
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label" for="limitYear">एका शैक्षणिक वर्षात कमाल रजा (दिवस)</label>
+                        <input type="number" min="0" max="365" class="form-control" id="limitYear" placeholder="उदा. 15">
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">बंद करा</button>
+                    <button type="button" class="btn btn-success" id="saveSettingsBtn" onclick="saveLeaveSettings()">
+                        <i class="fas fa-save me-1"></i>सेटिंग्ज जतन करा
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Report Modal (Daily A4 Report + Teacher-wise Leave History A4 Report) -->
+    <div class="modal fade no-print" id="reportModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-xl modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header bg-light">
+                    <h5 class="modal-title fw-bold">
+                        <i class="fas fa-file-alt text-primary me-2"></i>पर्यायी नियोजन व रजा अहवाल (A4 Print Preview)
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <ul class="nav nav-pills mb-3" role="tablist">
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link active" id="tabDailyBtn" data-bs-toggle="pill" data-bs-target="#tabDailyPane" type="button" role="tab">
+                                <i class="fas fa-calendar-day me-1"></i>दैनिक पर्यायी नियोजन अहवाल
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="tabTeacherBtn" data-bs-toggle="pill" data-bs-target="#tabTeacherPane" type="button" role="tab">
+                                <i class="fas fa-user-clock me-1"></i>शिक्षकानिहाय रजा अहवाल
+                            </button>
+                        </li>
+                    </ul>
+
+                    <div class="tab-content">
+                        <!-- Daily Report Tab -->
+                        <div class="tab-pane fade show active" id="tabDailyPane" role="tabpanel">
+                            <div class="row g-2 align-items-end mb-3">
+                                <div class="col-md-4">
+                                    <label class="form-label" for="dailyReportDate">अहवालाचा दिनांक निवडा</label>
+                                    <input type="date" class="form-control" id="dailyReportDate" onchange="loadDailyReport()">
+                                </div>
+                                <div class="col-md-8 d-flex gap-2 justify-content-md-end">
+                                    <button type="button" class="btn btn-outline-primary" onclick="loadDailyReport()">
+                                        <i class="fas fa-sync-alt me-1"></i>प्रिव्ह्यू पहा
+                                    </button>
+                                    <button type="button" class="btn btn-success" onclick="printSheet('dailyA4Sheet')">
+                                        <i class="fas fa-print me-1"></i>A4 प्रिंट करा
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="a4-preview-wrapper">
+                                <div class="a4-sheet" id="dailyA4Sheet">
+                                    <div class="text-center text-muted py-5">दिनांक निवडून प्रिव्ह्यू पहा...</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Teacher-wise Leave History Tab -->
+                        <div class="tab-pane fade" id="tabTeacherPane" role="tabpanel">
+                            <div class="row g-2 align-items-end mb-3">
+                                <div class="col-md-5">
+                                    <label class="form-label" for="teacherReportSelect">शिक्षक निवडा</label>
+                                    <select class="form-select" id="teacherReportSelect" onchange="loadTeacherReport()">
+                                        <option value="">-- शिक्षक निवडा --</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-7 d-flex gap-2 justify-content-md-end">
+                                    <button type="button" class="btn btn-outline-primary" onclick="loadTeacherReport()">
+                                        <i class="fas fa-sync-alt me-1"></i>प्रिव्ह्यू पहा
+                                    </button>
+                                    <button type="button" class="btn btn-success" onclick="printSheet('teacherA4Sheet')">
+                                        <i class="fas fa-print me-1"></i>A4 प्रिंट करा
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="a4-preview-wrapper">
+                                <div class="a4-sheet" id="teacherA4Sheet">
+                                    <div class="text-center text-muted py-5">शिक्षक निवडून आजपर्यंतच्या रजांचा अहवाल पहा...</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">बंद करा</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Dedicated A4 Print Container -->
+    <div id="printOnlyContainer"></div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     <script>
         const state = {
             teachers: [],
             today: "",
+            departmentName: "{{ department_name }}",
             academicYear: "{{ academic_year }}",
+            leaveLimits: { max_per_week: null, max_per_month: null, max_per_year: null },
             rowSeq: 0,
             rows: new Map(),
         };
+
+        let settingsModalInst = null;
+        let reportModalInst = null;
 
         function escapeHtml(text) {
             return String(text || "")
@@ -268,6 +535,21 @@
             window.location.href = "/";
         }
 
+        function updateLimitsBadge() {
+            const badge = document.getElementById("limitsSummaryBadge");
+            const lim = state.leaveLimits || {};
+            const parts = [];
+            if (lim.max_per_week) parts.push(`आठवडा: ${lim.max_per_week}`);
+            if (lim.max_per_month) parts.push(`महिना: ${lim.max_per_month}`);
+            if (lim.max_per_year) parts.push(`वर्ष: ${lim.max_per_year}`);
+            if (parts.length) {
+                badge.textContent = `रजा मर्यादा — ${parts.join(" | ")} दिवस`;
+                badge.classList.remove("d-none");
+            } else {
+                badge.classList.add("d-none");
+            }
+        }
+
         function otherSelectedTeachers(excludeRowId) {
             const picked = new Set();
             for (const [id, row] of state.rows.entries()) {
@@ -281,6 +563,39 @@
             return Array.from(picked);
         }
 
+        function otherPendingEntries(excludeRowId) {
+            const list = [];
+            for (const [id, row] of state.rows.entries()) {
+                if (id === excludeRowId || !row.leaveTeacher || !row.startDate) continue;
+                if (row.perPeriodMode) {
+                    const subs = Object.values(row.perPeriodSubstitutes || {}).filter(Boolean);
+                    if (subs.length) {
+                        subs.forEach((s) => list.push({
+                            leave_teacher_name: row.leaveTeacher,
+                            substitute_teacher_name: s,
+                            start_date: row.startDate,
+                            end_date: row.endDate || row.startDate,
+                        }));
+                    } else {
+                        list.push({
+                            leave_teacher_name: row.leaveTeacher,
+                            substitute_teacher_name: "",
+                            start_date: row.startDate,
+                            end_date: row.endDate || row.startDate,
+                        });
+                    }
+                } else {
+                    list.push({
+                        leave_teacher_name: row.leaveTeacher,
+                        substitute_teacher_name: row.substituteTeacher || "",
+                        start_date: row.startDate,
+                        end_date: row.endDate || row.startDate,
+                    });
+                }
+            }
+            return list;
+        }
+
         function addEntryRow() {
             const id = ++state.rowSeq;
             state.rows.set(id, {
@@ -291,6 +606,8 @@
                 perPeriodMode: false,
                 perPeriodSubstitutes: {},
                 availability: null,
+                blocked: false,
+                blockedMessage: "",
             });
 
             const container = document.getElementById("rowsContainer");
@@ -404,6 +721,7 @@
             clearAlert();
             const row = state.rows.get(id);
             if (!row) return;
+            const rowEl = document.getElementById(`entry-row-${id}`);
             const leaveTeacher = document.getElementById(`leave-${id}`).value;
             const startDate = document.getElementById(`start-${id}`).value;
             const endDate = document.getElementById(`end-${id}`).value || startDate;
@@ -417,6 +735,9 @@
             row.perPeriodMode = false;
             row.perPeriodSubstitutes = {};
             row.availability = null;
+            row.blocked = false;
+            row.blockedMessage = "";
+            rowEl?.classList.remove("row-blocked");
 
             if (!leaveTeacher || !startDate) {
                 subSelect.disabled = true;
@@ -429,7 +750,7 @@
             subSelect.disabled = true;
             subSelect.innerHTML = `<option value="">मोकळे शिक्षक शोधत आहे...</option>`;
             periodsBox.classList.remove("d-none");
-            periodsBox.innerHTML = `<span class="text-muted"><i class="fas fa-spinner fa-spin me-1"></i>त्या वेळेतील मोकळे शिक्षक तपासत आहे...</span>`;
+            periodsBox.innerHTML = `<span class="text-muted"><i class="fas fa-spinner fa-spin me-1"></i>तपासणी व मोकळे शिक्षक शोध सुरू आहे...</span>`;
 
             try {
                 const res = await fetch("/api/teacher-substitutions/available", {
@@ -442,13 +763,18 @@
                         start_date: startDate,
                         end_date: endDate,
                         exclude_teachers: otherSelectedTeachers(id),
+                        pending_entries: otherPendingEntries(id),
                     }),
                 });
                 const data = await res.json();
                 if (!res.ok || !data.success) {
+                    row.blocked = true;
+                    row.blockedMessage = data.message || "ही नोंद करता येणार नाही.";
+                    rowEl?.classList.add("row-blocked");
                     subSelect.disabled = true;
-                    subSelect.innerHTML = `<option value="">-- उपलब्ध नाही --</option>`;
-                    periodsBox.innerHTML = `<span class="text-danger">${escapeHtml(data.message || "माहिती मिळाली नाही.")}</span>`;
+                    subSelect.innerHTML = `<option value="">-- परवानगी नाही --</option>`;
+                    periodsBox.innerHTML = `<div class="alert alert-danger mb-0 py-2"><i class="fas fa-exclamation-triangle me-2"></i><strong>सूचना:</strong> ${escapeHtml(row.blockedMessage)}</div>`;
+                    showAlert("danger", row.blockedMessage);
                     return;
                 }
                 row.availability = data;
@@ -494,7 +820,7 @@
             const chips = data.unique_periods.map((p) => {
                 const timeText = p.start && p.end ? ` (${p.start}–${p.end})` : "";
                 const clsText = [p.class_name, p.division].filter(Boolean).join(" ");
-                return `<span class="period-chip"><strong>तासिका ${p.period}</strong>${escapeHtml(timeText)} • ${escapeHtml(clsText)} ${escapeHtml(p.subject)}</span>`;
+                return `<span class="period-chip"><strong>P${p.period}</strong>${escapeHtml(timeText)} • ${escapeHtml(clsText)} ${escapeHtml(p.subject)}</span>`;
             }).join("");
 
             const freeAllCount = (data.free_teachers_all || []).length;
@@ -510,7 +836,7 @@
                     const freeList = (data.period_free_teachers || {})[String(p.period)] || [];
                     const currentVal = row.perPeriodSubstitutes[String(p.period)] || "";
                     const opts = freeList.length
-                        ? `<option value="">-- तासिका ${p.period} साठी मोकळा शिक्षक --</option>` +
+                        ? `<option value="">-- P${p.period} साठी मोकळा शिक्षक --</option>` +
                           freeList.map((name) =>
                               `<option value="${escapeHtml(name)}" ${name === currentVal ? "selected" : ""}>${escapeHtml(name)}</option>`
                           ).join("")
@@ -519,7 +845,7 @@
                     const clsText = [p.class_name, p.division, p.subject].filter(Boolean).join(" • ");
                     return `
                         <div class="per-period-item">
-                            <div class="small fw-semibold mb-1">तासिका ${p.period} ${escapeHtml(timeText)}</div>
+                            <div class="small fw-semibold mb-1">तासिका P${p.period} ${escapeHtml(timeText)}</div>
                             <div class="small text-muted mb-2">${escapeHtml(clsText)}</div>
                             <select class="form-select form-select-sm" ${freeList.length ? "" : "disabled"}
                                     onchange="onPerPeriodSubChange(${id}, ${p.period}, this.value)">
@@ -546,6 +872,10 @@
             const entries = [];
             for (const [id, row] of state.rows.entries()) {
                 if (!row.leaveTeacher) continue;
+                if (row.blocked) {
+                    showAlert("danger", `नोंद #${id}: ${row.blockedMessage}`);
+                    return;
+                }
                 if (!row.startDate) {
                     showAlert("warning", `नोंद #${id}: कृपया दिनांक निवडा.`);
                     return;
@@ -614,7 +944,6 @@
                 }
                 showAlert("success", data.message || "पर्यायी नियोजन यशस्वीरित्या जतन झाले.");
                 renderSavedTable(data.saved || []);
-                // Reset form to one fresh row
                 document.getElementById("rowsContainer").innerHTML = "";
                 state.rows.clear();
                 state.rowSeq = 0;
@@ -643,7 +972,7 @@
                     ? formatDisplayDate(item.start_date)
                     : `${formatDisplayDate(item.start_date)} ते ${formatDisplayDate(item.end_date)}`;
                 const periodText = item.period_number
-                    ? `तासिका ${item.period_number}${item.class_name ? ` (${item.class_name} ${item.division})` : ""}`
+                    ? `P${item.period_number}${item.class_name ? ` (${item.class_name} ${item.division})` : ""}`
                     : "सर्व तासिका";
                 return `
                     <tr>
@@ -681,6 +1010,220 @@
             }
         }
 
+        // ---- Settings Modal ----
+        function openSettingsModal() {
+            const alertEl = document.getElementById("settingsAlert");
+            alertEl.classList.add("d-none");
+            document.getElementById("limitWeek").value = state.leaveLimits.max_per_week || "";
+            document.getElementById("limitMonth").value = state.leaveLimits.max_per_month || "";
+            document.getElementById("limitYear").value = state.leaveLimits.max_per_year || "";
+            if (!settingsModalInst) {
+                settingsModalInst = new bootstrap.Modal(document.getElementById("settingsModal"));
+            }
+            settingsModalInst.show();
+        }
+
+        async function saveLeaveSettings() {
+            const alertEl = document.getElementById("settingsAlert");
+            const btn = document.getElementById("saveSettingsBtn");
+            btn.disabled = true;
+            try {
+                const res = await fetch("/api/teacher-substitutions/settings", {
+                    method: "POST",
+                    credentials: "same-origin",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        academic_year: state.academicYear,
+                        max_per_week: document.getElementById("limitWeek").value,
+                        max_per_month: document.getElementById("limitMonth").value,
+                        max_per_year: document.getElementById("limitYear").value,
+                    }),
+                });
+                const data = await res.json();
+                if (!res.ok || !data.success) {
+                    alertEl.className = "alert alert-danger py-2 small";
+                    alertEl.textContent = data.message || "सेटिंग्ज जतन करता आल्या नाहीत.";
+                    alertEl.classList.remove("d-none");
+                    return;
+                }
+                state.leaveLimits = data.leave_limits || state.leaveLimits;
+                updateLimitsBadge();
+                settingsModalInst?.hide();
+                showAlert("success", data.message || "रजा मर्यादा जतन झाल्या.");
+            } catch (err) {
+                alertEl.className = "alert alert-danger py-2 small";
+                alertEl.textContent = "सर्व्हरशी संपर्क होऊ शकला नाही.";
+                alertEl.classList.remove("d-none");
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
+        // ---- Reports Modal & A4 Print ----
+        function openReportModal() {
+            const dateInput = document.getElementById("dailyReportDate");
+            if (!dateInput.value) dateInput.value = state.today;
+            const teacherSel = document.getElementById("teacherReportSelect");
+            const currentVal = teacherSel.value;
+            teacherSel.innerHTML = `<option value="">-- शिक्षक निवडा --</option>` +
+                state.teachers.map((t) => `<option value="${escapeHtml(t)}" ${t === currentVal ? "selected" : ""}>${escapeHtml(t)}</option>`).join("");
+            if (!reportModalInst) {
+                reportModalInst = new bootstrap.Modal(document.getElementById("reportModal"));
+            }
+            reportModalInst.show();
+            loadDailyReport();
+        }
+
+        async function loadDailyReport() {
+            const sheet = document.getElementById("dailyA4Sheet");
+            const dateVal = document.getElementById("dailyReportDate").value || state.today;
+            sheet.innerHTML = `<div class="text-center text-muted py-5"><i class="fas fa-spinner fa-spin me-2"></i>अहवाल तयार होत आहे...</div>`;
+            try {
+                const res = await fetch(`/api/teacher-substitutions/report/daily?date=${encodeURIComponent(dateVal)}&academic_year=${encodeURIComponent(state.academicYear)}`, {
+                    credentials: "same-origin",
+                    cache: "no-store",
+                });
+                const data = await res.json();
+                if (!res.ok || !data.success) {
+                    sheet.innerHTML = `<div class="text-center text-danger py-5">${escapeHtml(data.message || "अहवाल लोड झाला नाही.")}</div>`;
+                    return;
+                }
+                const rowsHtml = (data.rows || []).length
+                    ? data.rows.map((r, idx) => {
+                        const clsDiv = [r.class_name, r.division].filter(Boolean).join(" - ") || "—";
+                        const periodTiming = r.timing ? `${r.period} (${r.timing})` : r.period;
+                        return `
+                            <tr>
+                                <td class="text-center">${idx + 1}</td>
+                                <td>${escapeHtml(r.leave_teacher_name)}</td>
+                                <td><strong>${escapeHtml(r.substitute_teacher_name)}</strong></td>
+                                <td class="text-center">${escapeHtml(clsDiv)}${r.subject ? `<br><small>${escapeHtml(r.subject)}</small>` : ""}</td>
+                                <td class="text-center">${escapeHtml(periodTiming)}</td>
+                                <td class="text-center">${escapeHtml(r.date)}</td>
+                                <td class="a4-sig-col"></td>
+                            </tr>
+                        `;
+                    }).join("")
+                    : `<tr><td colspan="7" class="text-center py-4 text-muted">या तारखेसाठी कोणतेही पर्यायी नियोजन नोंदलेले नाही.</td></tr>`;
+
+                sheet.innerHTML = `
+                    <div class="a4-sheet-header">
+                        <h2>${escapeHtml(data.department_name || state.departmentName)}</h2>
+                        <p class="sub">दैनिक पर्यायी शिक्षक नियोजन अहवाल (शैक्षणिक वर्ष: ${escapeHtml(data.academic_year)})</p>
+                    </div>
+                    <div class="a4-meta-row">
+                        <span>दिनांक: ${escapeHtml(data.display_date)} (${escapeHtml(data.day)})</span>
+                        <span>एकूण पर्यायी तासिका: ${(data.rows || []).length}</span>
+                    </div>
+                    <table class="a4-table">
+                        <thead>
+                            <tr>
+                                <th style="width:44px;">अ.क्र.</th>
+                                <th>रजेवरील शिक्षकाचे नाव</th>
+                                <th>पर्यायी (अतिरिक्त तास) शिक्षकाचे नाव</th>
+                                <th>वर्ग व तुकडी</th>
+                                <th>तासिका व वेळ</th>
+                                <th style="width:88px;">दिनांक</th>
+                                <th style="width:120px;">तास घेणाऱ्या शिक्षकाची सही</th>
+                            </tr>
+                        </thead>
+                        <tbody>${rowsHtml}</tbody>
+                    </table>
+                    <div class="a4-footer-sigs">
+                        <div>पर्यवेक्षक / विभाग प्रमुख सही</div>
+                        <div>मुख्याध्यापक सही</div>
+                    </div>
+                `;
+            } catch (err) {
+                sheet.innerHTML = `<div class="text-center text-danger py-5">अहवाल लोड करताना त्रुटी आली.</div>`;
+            }
+        }
+
+        async function loadTeacherReport() {
+            const sheet = document.getElementById("teacherA4Sheet");
+            const teacher = document.getElementById("teacherReportSelect").value;
+            if (!teacher) {
+                sheet.innerHTML = `<div class="text-center text-muted py-5">शिक्षक निवडून आजपर्यंतच्या रजांचा अहवाल पहा...</div>`;
+                return;
+            }
+            sheet.innerHTML = `<div class="text-center text-muted py-5"><i class="fas fa-spinner fa-spin me-2"></i>रजा अहवाल तयार होत आहे...</div>`;
+            try {
+                const res = await fetch(`/api/teacher-substitutions/report/teacher?teacher_name=${encodeURIComponent(teacher)}&academic_year=${encodeURIComponent(state.academicYear)}`, {
+                    credentials: "same-origin",
+                    cache: "no-store",
+                });
+                const data = await res.json();
+                if (!res.ok || !data.success) {
+                    sheet.innerHTML = `<div class="text-center text-danger py-5">${escapeHtml(data.message || "अहवाल लोड झाला नाही.")}</div>`;
+                    return;
+                }
+                const c = data.counts || {};
+                const l = data.limits || {};
+                const rowsHtml = (data.records || []).length
+                    ? data.records.map((r, idx) => `
+                        <tr>
+                            <td class="text-center">${idx + 1}</td>
+                            <td class="text-center">${escapeHtml(r.date)}</td>
+                            <td class="text-center">${escapeHtml(r.day)}</td>
+                            <td>${escapeHtml(r.details)}</td>
+                            <td class="text-center">${escapeHtml(r.status)}</td>
+                        </tr>
+                    `).join("")
+                    : `<tr><td colspan="5" class="text-center py-4 text-muted">या शैक्षणिक वर्षात या शिक्षकांची कोणतीही रजा नोंदलेली नाही.</td></tr>`;
+
+                sheet.innerHTML = `
+                    <div class="a4-sheet-header">
+                        <h2>${escapeHtml(data.department_name || state.departmentName)}</h2>
+                        <p class="sub">शिक्षकानिहाय रजा अहवाल (शैक्षणिक वर्ष: ${escapeHtml(data.academic_year)})</p>
+                    </div>
+                    <div class="a4-meta-row">
+                        <span>शिक्षकाचे नाव: ${escapeHtml(data.teacher_name)}</span>
+                        <span>अहवाल दिनांक: ${escapeHtml(data.generated_date)}</span>
+                    </div>
+                    <div class="a4-summary-grid">
+                        <div class="a4-summary-box">
+                            <div>या आठवड्यातील रजा</div>
+                            <div class="num">${c.this_week || 0}${l.max_per_week ? ` / ${l.max_per_week}` : ""}</div>
+                        </div>
+                        <div class="a4-summary-box">
+                            <div>या महिन्यातील रजा</div>
+                            <div class="num">${c.this_month || 0}${l.max_per_month ? ` / ${l.max_per_month}` : ""}</div>
+                        </div>
+                        <div class="a4-summary-box">
+                            <div>एकूण वार्षिक रजा</div>
+                            <div class="num">${c.this_year || 0}${l.max_per_year ? ` / ${l.max_per_year}` : ""}</div>
+                        </div>
+                    </div>
+                    <table class="a4-table">
+                        <thead>
+                            <tr>
+                                <th style="width:44px;">अ.क्र.</th>
+                                <th style="width:96px;">दिनांक</th>
+                                <th style="width:88px;">वार</th>
+                                <th>पर्यायी शिक्षक व तासिका तपशील</th>
+                                <th style="width:88px;">स्थिती</th>
+                            </tr>
+                        </thead>
+                        <tbody>${rowsHtml}</tbody>
+                    </table>
+                    <div class="a4-footer-sigs">
+                        <div>शिक्षकाची सही</div>
+                        <div>मुख्याध्यापक सही</div>
+                    </div>
+                `;
+            } catch (err) {
+                sheet.innerHTML = `<div class="text-center text-danger py-5">अहवाल लोड करताना त्रुटी आली.</div>`;
+            }
+        }
+
+        function printSheet(sheetId) {
+            const source = document.getElementById(sheetId);
+            const target = document.getElementById("printOnlyContainer");
+            if (!source || !target) return;
+            target.innerHTML = `<div class="a4-sheet">${source.innerHTML}</div>`;
+            window.print();
+        }
+
         async function loadBootstrap() {
             const loading = document.getElementById("loadingNotice");
             const noSchedule = document.getElementById("noScheduleNotice");
@@ -699,8 +1242,11 @@
                 }
                 state.teachers = data.teachers || [];
                 state.today = data.today || new Date().toISOString().slice(0, 10);
+                state.departmentName = data.department_name || state.departmentName;
                 state.academicYear = data.academic_year || state.academicYear;
+                state.leaveLimits = data.leave_limits || state.leaveLimits;
                 document.getElementById("academicYearLabel").textContent = state.academicYear;
+                updateLimitsBadge();
                 renderSavedTable(data.saved || []);
 
                 if (!data.uploaded || !state.teachers.length) {

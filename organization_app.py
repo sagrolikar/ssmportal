@@ -856,6 +856,27 @@ class TeacherSubstitution(db.Model):
     created_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
 
 
+class TeacherLeaveLimitSetting(db.Model):
+    """Per-department, per-year leave day limits (weekly, monthly, yearly)."""
+    __tablename__ = 'teacher_leave_limit_settings'
+
+    id = db.Column(db.Integer, primary_key=True)
+    department = db.Column(db.String(20), nullable=False, index=True)
+    academic_year = db.Column(db.String(20), nullable=False, index=True)
+    max_per_week = db.Column(db.Integer, nullable=True)
+    max_per_month = db.Column(db.Integer, nullable=True)
+    max_per_year = db.Column(db.Integer, nullable=True)
+    updated_by = db.Column(db.String(120), nullable=False, default='')
+    updated_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
+
+    __table_args__ = (
+        db.UniqueConstraint(
+            'department', 'academic_year',
+            name='uq_teacher_leave_limit_dept_year',
+        ),
+    )
+
+
 class Announcement(db.Model):
     """Announcements for different departments"""
     __tablename__ = 'announcements'
@@ -13831,6 +13852,7 @@ register_education_teacher_schedule_routes(
         'department_model': Department,
     },
     substitution_model=TeacherSubstitution,
+    leave_limit_model=TeacherLeaveLimitSetting,
 )
 
 

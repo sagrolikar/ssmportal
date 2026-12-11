@@ -627,8 +627,289 @@ def compute_available_substitutes(
     }
 
 
+def _format_ddmmyyyy(d):
+    return d.strftime("%d/%m/%Y")
+
+
+def _school_dates_between(start_date, end_date):
+    return [d for d in _iter_dates(start_date, end_date) if d.weekday() < 6]
+
+
+def validate_teacher_leave_conflicts(
+    leave_teacher_name,
+    start_date,
+    end_date,
+    existing_substitutions,
+    pending_entries=None,
+):
+    """Return a Marathi error message if teacher already has leave or is substituting on any date."""
+    leave_key = _normalize(leave_teacher_name)
+    requested_dates = set(_iter_dates(start_date, end_date))
+    active_subs = [
+        sub for sub in (existing_substitutions or ())
+        if getattr(sub, "is_active", True)
+        and sub.start_date <= end_date
+        and sub.end_date >= start_date
+    ]
+
+    # 1. Already on leave on overlapping date(s) in saved records
+    already_leave_dates = set()
+    for sub in active_subs:
+        if _normalize(sub.leave_teacher_name) == leave_key:
+            for d in _iter_dates(sub.start_date, sub.end_date):
+                if d in requested_dates:
+                    already_leave_dates.add(d)
+    if already_leave_dates:
+        date_list = ", ".join(_format_ddmmyyyy(d) for d in sorted(already_leave_dates))
+        return (
+            f"{leave_teacher_name} यांना {date_list} रोजी आधीच रजा दिली आहे. "
+            f"एकाच शिक्षकाला त्याच तारखेला पुन्हा रजा देता येणार नाही."
+        )
+
+    # 2. Already assigned as substitute for another teacher on overlapping date(s) in saved records
+    sub_conflicts = []
+    for sub in active_subs:
+        if _normalize(sub.substitute_teacher_name) == leave_key:
+            overlap = sorted(
+                d for d in _iter_dates(sub.start_date, sub.end_date)
+                if d in requested_dates
+            )
+            if overlap:
+                period_txt = f"तासिका {sub.period_number}" if sub.period_number else "सर्व तासिका"
+                sub_conflicts.append(
+                    f"{_format_ddmmyyyy(overlap[0])} रोजी {sub.leave_teacher_name} यांच्या जागी पर्यायी तास ({period_txt})"
+                )
+    if sub_conflicts:
+        return (
+            f"{leave_teacher_name} यांना {sub_conflicts[0]} दिला आहे. "
+            f"त्यांना रजा देण्यापूर्वी आधी तो पर्यायी तास रद्द करा."
+        )
+
+    # 3. Also check unsaved pending rows passed from UI
+    for entry in (pending_entries or ()):
+        if not isinstance(entry, dict):
+            continue
+        p_start = _parse_iso_date(entry.get("start_date"))
+        p_end = _parse_iso_date(entry.get("end_date") or entry.get("start_date"))
+        if p_start is None or p_end is None:
+            continue
+        overlap = sorted(
+            d for d in _iter_dates(p_start, p_end) if d in requested_dates
+        )
+        if not overlap:
+            continue
+        p_leave = _cell_text(entry.get("leave_teacher_name"))
+        p_sub = _cell_text(entry.get("substitute_teacher_name"))
+        if p_leave and _normalize(p_leave) == leave_key:
+            return (
+                f"{leave_teacher_name} यांची {_format_ddmmyyyy(overlap[0])} रोजीची रजा "
+                f"वरच्या ओळीत आधीच निवडलेली आहे. एकाच तारखेला पुन्हा रजा देता येणार नाही."
+            )
+        if p_sub and _normalize(p_sub) == leave_key:
+            for_whom = f" ({p_leave} यांच्या जागी)" if p_leave else ""
+            return (
+                f"{leave_teacher_name} यांना {_format_ddmmyyyy(overlap[0])} रोजी वरच्या ओळीत "
+                f"पर्यायी तास{for_whom} दिला आहे. त्यांना रजा देण्यापूर्वी आधी तो पर्यायी तास काढा किंवा बदला."
+            )
+    return None
+
+
+def _distinct_leave_dates_for_teacher(teacher_name, substitutions):
+    """Distinct school dates (Mon-Sat) on which teacher_name is on leave."""
+    key = _normalize(teacher_name)
+    dates = set()
+    for sub in (substitutions or ()):
+        if not getattr(sub, "is_active", True):
+            continue
+        if _normalize(sub.leave_teacher_name) != key:
+            continue
+        for d in _school_dates_between(sub.start_date, sub.end_date):
+            dates.add(d)
+    return dates
+
+
+def validate_teacher_leave_limits(
+    leave_teacher_name,
+    start_date,
+    end_date,
+    existing_substitutions,
+    limit_setting,
+):
+    """Enforce optional weekly, monthly, and yearly distinct leave-day caps."""
+    if limit_setting is None:
+        return None
+    max_week = getattr(limit_setting, "max_per_week", None) or 0
+    max_month = getattr(limit_setting, "max_per_month", None) or 0
+    max_year = getattr(limit_setting, "max_per_year", None) or 0
+    if not (max_week or max_month or max_year):
+        return None
+
+    existing_dates = _distinct_leave_dates_for_teacher(
+        leave_teacher_name, existing_substitutions
+    )
+    new_dates = set(_school_dates_between(start_date, end_date))
+    combined = existing_dates | new_dates
+
+    if max_week > 0:
+        for d in sorted(new_dates):
+            iso_key = d.isocalendar()[:2]
+            week_existing = sum(1 for x in existing_dates if x.isocalendar()[:2] == iso_key)
+            week_total = sum(1 for x in combined if x.isocalendar()[:2] == iso_key)
+            if week_total > max_week:
+                return (
+                    f"{leave_teacher_name} यांची आठवड्याची रजा मर्यादा ({max_week} दिवस) "
+                    f"ओलांडली जात आहे (या आठवड्यात आधीच्या रजा: {week_existing} दिवस)."
+                )
+
+    if max_month > 0:
+        for d in sorted(new_dates):
+            month_key = (d.year, d.month)
+            month_existing = sum(1 for x in existing_dates if (x.year, x.month) == month_key)
+            month_total = sum(1 for x in combined if (x.year, x.month) == month_key)
+            if month_total > max_month:
+                return (
+                    f"{leave_teacher_name} यांची महिन्याची रजा मर्यादा ({max_month} दिवस) "
+                    f"ओलांडली जात आहे (या महिन्यात आधीच्या रजा: {month_existing} दिवस)."
+                )
+
+    if max_year > 0 and len(combined) > max_year:
+        return (
+            f"{leave_teacher_name} यांची वार्षिक रजा मर्यादा ({max_year} दिवस) "
+            f"ओलांडली जात आहे (आतापर्यंतच्या रजा: {len(existing_dates)} दिवस)."
+        )
+    return None
+
+
+def build_daily_substitution_report(rows, target_date, substitutions):
+    """Build A4-ready daily substitution rows with P1/P2, timing, class & division."""
+    by_teacher, _display = _rows_by_teacher(rows)
+    weekday_idx = target_date.weekday()
+    report_rows = []
+    for sub in (substitutions or ()):
+        if not getattr(sub, "is_active", True):
+            continue
+        if not (sub.start_date <= target_date <= sub.end_date):
+            continue
+        leave_key = _normalize(sub.leave_teacher_name)
+        teacher_sessions = []
+        if weekday_idx < 6:
+            teacher_sessions = [
+                s for row in by_teacher.get(leave_key, [])
+                for s in teacher_day_sessions_from_row(row, weekday_idx)
+            ]
+            teacher_sessions.sort(key=lambda s: (s.get("start_minutes") or 0, s["period"]))
+
+        if sub.period_number is not None:
+            matched = [s for s in teacher_sessions if s["period"] == int(sub.period_number)]
+            if matched:
+                for s in matched:
+                    report_rows.append({
+                        "leave_teacher_name": sub.leave_teacher_name,
+                        "substitute_teacher_name": sub.substitute_teacher_name,
+                        "class_name": s["class_name"] or sub.class_name or "",
+                        "division": s["division"] or sub.division or "",
+                        "subject": s["subject"] or sub.subject or "",
+                        "period": f"P{s['period']}",
+                        "period_number": s["period"],
+                        "timing": f"{s['start']} - {s['end']}" if s["start"] and s["end"] else "",
+                        "date": _format_ddmmyyyy(target_date),
+                    })
+            else:
+                report_rows.append({
+                    "leave_teacher_name": sub.leave_teacher_name,
+                    "substitute_teacher_name": sub.substitute_teacher_name,
+                    "class_name": sub.class_name or "",
+                    "division": sub.division or "",
+                    "subject": sub.subject or "",
+                    "period": f"P{sub.period_number}",
+                    "period_number": int(sub.period_number),
+                    "timing": "",
+                    "date": _format_ddmmyyyy(target_date),
+                })
+        else:
+            if teacher_sessions:
+                for s in teacher_sessions:
+                    report_rows.append({
+                        "leave_teacher_name": sub.leave_teacher_name,
+                        "substitute_teacher_name": sub.substitute_teacher_name,
+                        "class_name": s["class_name"],
+                        "division": s["division"],
+                        "subject": s["subject"],
+                        "period": f"P{s['period']}",
+                        "period_number": s["period"],
+                        "timing": f"{s['start']} - {s['end']}" if s["start"] and s["end"] else "",
+                        "date": _format_ddmmyyyy(target_date),
+                    })
+            else:
+                report_rows.append({
+                    "leave_teacher_name": sub.leave_teacher_name,
+                    "substitute_teacher_name": sub.substitute_teacher_name,
+                    "class_name": sub.class_name or "",
+                    "division": sub.division or "",
+                    "subject": sub.subject or "",
+                    "period": "सर्व तासिका",
+                    "period_number": 0,
+                    "timing": "",
+                    "date": _format_ddmmyyyy(target_date),
+                })
+
+    report_rows.sort(key=lambda r: (r["leave_teacher_name"], r["period_number"]))
+    return report_rows
+
+
+def build_teacher_leave_report(teacher_name, substitutions, today, limit_setting=None):
+    """Build date-by-date leave history and week/month/year totals for one teacher."""
+    key = _normalize(teacher_name)
+    by_date = {}
+    for sub in (substitutions or ()):
+        if not getattr(sub, "is_active", True):
+            continue
+        if _normalize(sub.leave_teacher_name) != key:
+            continue
+        for d in _school_dates_between(sub.start_date, sub.end_date):
+            entry = by_date.setdefault(d, {"substitutes": [], "details": []})
+            if sub.substitute_teacher_name not in entry["substitutes"]:
+                entry["substitutes"].append(sub.substitute_teacher_name)
+            p_label = f"P{sub.period_number}" if sub.period_number else "सर्व तासिका"
+            cls = " ".join(x for x in (sub.class_name, sub.division) if x)
+            detail = f"{p_label} → {sub.substitute_teacher_name}" + (f" ({cls})" if cls else "")
+            if detail not in entry["details"]:
+                entry["details"].append(detail)
+
+    all_dates = sorted(by_date.keys(), reverse=True)
+    records = []
+    for d in all_dates:
+        day_label = WEEKDAY_DISPLAY_NAMES[_WEEKDAY_KEYS[d.weekday()]]
+        status = "पूर्ण झाले" if d < today else ("सक्रिय" if d == today else "आगामी")
+        records.append({
+            "date": _format_ddmmyyyy(d),
+            "iso_date": d.isoformat(),
+            "day": day_label,
+            "substitutes": ", ".join(by_date[d]["substitutes"]),
+            "details": "; ".join(by_date[d]["details"]),
+            "status": status,
+        })
+
+    iso_now = today.isocalendar()[:2]
+    month_now = (today.year, today.month)
+    return {
+        "teacher_name": teacher_name,
+        "records": records,
+        "counts": {
+            "this_week": sum(1 for d in by_date if d.isocalendar()[:2] == iso_now),
+            "this_month": sum(1 for d in by_date if (d.year, d.month) == month_now),
+            "this_year": len(by_date),
+        },
+        "limits": {
+            "max_per_week": getattr(limit_setting, "max_per_week", None) if limit_setting else None,
+            "max_per_month": getattr(limit_setting, "max_per_month", None) if limit_setting else None,
+            "max_per_year": getattr(limit_setting, "max_per_year", None) if limit_setting else None,
+        },
+    }
+
+
 def register_education_teacher_schedule_routes(
-    app, db, upload_model, helpers, substitution_model=None
+    app, db, upload_model, helpers, substitution_model=None, leave_limit_model=None
 ):
     """Register authenticated template/upload/status endpoints."""
     bp = Blueprint("education_teacher_schedule", __name__)
@@ -746,13 +1027,42 @@ def register_education_teacher_schedule_routes(
 
     if substitution_model is not None:
         def ensure_substitution_table():
-            try:
-                table = getattr(substitution_model, "__table__", None)
-                engine = getattr(db, "engine", None)
-                if table is not None and engine is not None:
-                    table.create(bind=engine, checkfirst=True)
-            except Exception:
-                pass
+            for model in (substitution_model, leave_limit_model):
+                if model is None:
+                    continue
+                try:
+                    table = getattr(model, "__table__", None)
+                    engine = getattr(db, "engine", None)
+                    if table is not None and engine is not None:
+                        table.create(bind=engine, checkfirst=True)
+                except Exception:
+                    pass
+
+        def get_leave_limit(department, year):
+            if leave_limit_model is None:
+                return None
+            return leave_limit_model.query.filter_by(
+                department=department, academic_year=year
+            ).first()
+
+        def serialize_limits(setting):
+            return {
+                "max_per_week": setting.max_per_week if setting else None,
+                "max_per_month": setting.max_per_month if setting else None,
+                "max_per_year": setting.max_per_year if setting else None,
+            }
+
+        def get_department_display_name(department):
+            dept_name = department
+            dept_model = helpers.get("department_model")
+            if dept_model is not None:
+                try:
+                    dept_obj = dept_model.query.filter_by(code=department).first()
+                    if dept_obj:
+                        dept_name = dept_obj.marathi_name or dept_obj.name or department
+                except Exception:
+                    pass
+            return dept_name
 
         def serialize_substitution(sub, today):
             if sub.end_date < today:
@@ -797,24 +1107,17 @@ def register_education_teacher_schedule_routes(
                 .order_by(substitution_model.start_date.desc(), substitution_model.id.desc())
                 .all()
             )
-            dept_name = department
-            dept_model = helpers.get("department_model")
-            if dept_model is not None:
-                try:
-                    dept_obj = dept_model.query.filter_by(code=department).first()
-                    if dept_obj:
-                        dept_name = dept_obj.marathi_name or dept_obj.name or department
-                except Exception:
-                    pass
+            limit_setting = get_leave_limit(department, year)
             return jsonify({
                 "success": True,
                 "department": department,
-                "department_name": dept_name,
+                "department_name": get_department_display_name(department),
                 "academic_year": year,
                 "today": today.isoformat(),
                 "uploaded": upload is not None,
                 "teachers": teachers,
                 "saved": [serialize_substitution(sub, today) for sub in saved_rows],
+                "leave_limits": serialize_limits(limit_setting),
             })
 
         @bp.post("/api/teacher-substitutions/available")
@@ -846,6 +1149,27 @@ def register_education_teacher_schedule_routes(
                 .filter_by(department=department, academic_year=year, is_active=True)
                 .all()
             )
+            pending_entries = payload.get("pending_entries") or []
+            conflict_msg = validate_teacher_leave_conflicts(
+                leave_teacher, start_dt, end_dt, existing, pending_entries=pending_entries
+            )
+            if conflict_msg:
+                return jsonify({
+                    "success": False,
+                    "blocked": True,
+                    "message": conflict_msg,
+                }), 409
+
+            limit_msg = validate_teacher_leave_limits(
+                leave_teacher, start_dt, end_dt, existing, get_leave_limit(department, year)
+            )
+            if limit_msg:
+                return jsonify({
+                    "success": False,
+                    "blocked": True,
+                    "message": limit_msg,
+                }), 409
+
             exclude_teachers = payload.get("exclude_teachers") or []
             result = compute_available_substitutes(
                 rows,
@@ -884,10 +1208,15 @@ def register_education_teacher_schedule_routes(
                 .filter_by(department=department, academic_year=year, is_active=True)
                 .all()
             )
+            limit_setting = get_leave_limit(department, year)
             working_subs = list(existing)
             created_records = []
             creator = str(helpers.get("uploader_name", lambda: "")() or "")[:120]
 
+            # Track per-batch leave groups so per-period splits for ONE teacher
+            # on the same date range are allowed, while duplicate teacher/date
+            # rows or substitute-on-leave conflicts are strictly rejected.
+            parsed_entries = []
             for index, item in enumerate(entries, start=1):
                 if not isinstance(item, dict):
                     return jsonify({"success": False, "message": f"नोंद {index} अवैध आहे."}), 400
@@ -919,38 +1248,107 @@ def register_education_teacher_schedule_routes(
                 if leave_key == sub_key:
                     return jsonify({"success": False, "message": f"नोंद {index}: रजेवरील आणि पर्यायी शिक्षक एकच असू शकत नाहीत."}), 400
 
+                parsed_entries.append({
+                    "index": index,
+                    "leave_key": leave_key,
+                    "leave_name": display_by_key[leave_key],
+                    "sub_key": sub_key,
+                    "sub_name": display_by_key[sub_key],
+                    "start_dt": start_dt,
+                    "end_dt": end_dt,
+                    "period_num": period_num,
+                    "class_name": _cell_text(item.get("class_name"))[:50],
+                    "division": _cell_text(item.get("division"))[:20],
+                    "subject": _cell_text(item.get("subject"))[:120],
+                })
+
+            # 1. Validate conflicts against saved records and across batch rows
+            seen_leave_period = {}
+            seen_leave_all = set()
+            leave_dates_by_teacher = {}
+            for pe in parsed_entries:
+                conflict_msg = validate_teacher_leave_conflicts(
+                    pe["leave_name"], pe["start_dt"], pe["end_dt"], existing
+                )
+                if conflict_msg:
+                    return jsonify({"success": False, "message": conflict_msg}), 409
+
+                for d in _iter_dates(pe["start_dt"], pe["end_dt"]):
+                    leave_dates_by_teacher.setdefault(pe["leave_key"], set()).add(d)
+                    if pe["period_num"] is None:
+                        if (pe["leave_key"], d) in seen_leave_all or any(
+                            k[0] == pe["leave_key"] and k[1] == d for k in seen_leave_period
+                        ):
+                            return jsonify({
+                                "success": False,
+                                "message": f"{pe['leave_name']} यांना {_format_ddmmyyyy(d)} रोजी आधीच रजा निवडलेली आहे. एकाच तारखेला पुन्हा रजा देता येणार नाही.",
+                            }), 409
+                        seen_leave_all.add((pe["leave_key"], d))
+                    else:
+                        if (pe["leave_key"], d) in seen_leave_all or (pe["leave_key"], d, pe["period_num"]) in seen_leave_period:
+                            return jsonify({
+                                "success": False,
+                                "message": f"{pe['leave_name']} यांची {_format_ddmmyyyy(d)} रोजीची तासिका {pe['period_num']} आधीच निवडलेली आहे.",
+                            }), 409
+                        seen_leave_period[(pe["leave_key"], d, pe["period_num"])] = True
+
+            # Check if anyone assigned as substitute in this batch is also taking leave on an overlapping date
+            for pe in parsed_entries:
+                sub_leave_dates = leave_dates_by_teacher.get(pe["sub_key"], set())
+                for d in _iter_dates(pe["start_dt"], pe["end_dt"]):
+                    if d in sub_leave_dates:
+                        return jsonify({
+                            "success": False,
+                            "message": f"{pe['sub_name']} यांना {_format_ddmmyyyy(d)} रोजी {pe['leave_name']} यांच्या जागी पर्यायी तास दिला आहे, त्यामुळे त्यांना त्याच तारखेला रजा देता येणार नाही.",
+                        }), 409
+
+            # 2. Enforce weekly / monthly / yearly leave limits per teacher
+            for leave_key, new_dates in leave_dates_by_teacher.items():
+                if not new_dates:
+                    continue
+                limit_msg = validate_teacher_leave_limits(
+                    display_by_key[leave_key],
+                    min(new_dates),
+                    max(new_dates),
+                    existing,
+                    limit_setting,
+                )
+                if limit_msg:
+                    return jsonify({"success": False, "message": limit_msg}), 409
+
+            # 3. Verify each substitute teacher is genuinely free and create records
+            for pe in parsed_entries:
                 availability = compute_available_substitutes(
                     rows,
-                    display_by_key[leave_key],
-                    start_dt,
-                    end_dt,
+                    pe["leave_name"],
+                    pe["start_dt"],
+                    pe["end_dt"],
                     existing_substitutions=working_subs,
                 )
-                canonical_sub = display_by_key[sub_key]
-                if period_num is None:
-                    if canonical_sub not in availability["free_teachers_all"]:
+                if pe["period_num"] is None:
+                    if pe["sub_name"] not in availability["free_teachers_all"]:
                         return jsonify({
                             "success": False,
-                            "message": f"नोंद {index}: {canonical_sub} या कालावधीत सर्व तासिकांसाठी मोकळे नाहीत.",
+                            "message": f"नोंद {pe['index']}: {pe['sub_name']} या कालावधीत सर्व तासिकांसाठी मोकळे नाहीत.",
                         }), 400
                 else:
-                    if canonical_sub not in availability["period_free_teachers"].get(str(period_num), []):
+                    if pe["sub_name"] not in availability["period_free_teachers"].get(str(pe["period_num"]), []):
                         return jsonify({
                             "success": False,
-                            "message": f"नोंद {index}: {canonical_sub} तासिका {period_num} साठी मोकळे नाहीत.",
+                            "message": f"नोंद {pe['index']}: {pe['sub_name']} तासिका {pe['period_num']} साठी मोकळे नाहीत.",
                         }), 400
 
                 record = substitution_model(
                     department=department,
                     academic_year=year,
-                    leave_teacher_name=display_by_key[leave_key],
-                    substitute_teacher_name=canonical_sub,
-                    start_date=start_dt,
-                    end_date=end_dt,
-                    period_number=period_num,
-                    class_name=_cell_text(item.get("class_name"))[:50],
-                    division=_cell_text(item.get("division"))[:20],
-                    subject=_cell_text(item.get("subject"))[:120],
+                    leave_teacher_name=pe["leave_name"],
+                    substitute_teacher_name=pe["sub_name"],
+                    start_date=pe["start_dt"],
+                    end_date=pe["end_dt"],
+                    period_number=pe["period_num"],
+                    class_name=pe["class_name"],
+                    division=pe["division"],
+                    subject=pe["subject"],
                     is_active=True,
                     created_by=creator,
                 )
@@ -997,5 +1395,151 @@ def register_education_teacher_schedule_routes(
                 db.session.rollback()
                 return jsonify({"success": False, "message": "नोंद रद्द करता आली नाही."}), 500
             return jsonify({"success": True, "message": "पर्यायी नियोजन रद्द केले."})
+
+        @bp.get("/api/teacher-substitutions/settings")
+        def teacher_substitutions_get_settings():
+            department, error = authorize()
+            if error:
+                return error
+            ensure_substitution_table()
+            year = str(request.args.get("academic_year") or cur_report_year())
+            if year not in report_years:
+                return jsonify({"success": False, "message": "योग्य शैक्षणिक वर्ष निवडा."}), 400
+            return jsonify({
+                "success": True,
+                "academic_year": year,
+                "leave_limits": serialize_limits(get_leave_limit(department, year)),
+            })
+
+        @bp.post("/api/teacher-substitutions/settings")
+        def teacher_substitutions_save_settings():
+            department, error = authorize()
+            if error:
+                return error
+            if leave_limit_model is None:
+                return jsonify({"success": False, "message": "सेटिंग्ज मॉडेल उपलब्ध नाही."}), 500
+            ensure_substitution_table()
+            payload = request.get_json(silent=True) or {}
+            year = str(payload.get("academic_year") or cur_report_year())
+            if year not in report_years:
+                return jsonify({"success": False, "message": "योग्य शैक्षणिक वर्ष निवडा."}), 400
+
+            def parse_limit(val, label, max_allowed):
+                if val in (None, "", 0, "0"):
+                    return None, None
+                try:
+                    n = int(val)
+                except (TypeError, ValueError):
+                    return None, f"{label} साठी योग्य संख्या टाका."
+                if n < 1 or n > max_allowed:
+                    return None, f"{label} 1 ते {max_allowed} दरम्यान असावी."
+                return n, None
+
+            max_week, err = parse_limit(payload.get("max_per_week"), "आठवड्याची मर्यादा", 6)
+            if err:
+                return jsonify({"success": False, "message": err}), 400
+            max_month, err = parse_limit(payload.get("max_per_month"), "महिन्याची मर्यादा", 31)
+            if err:
+                return jsonify({"success": False, "message": err}), 400
+            max_year, err = parse_limit(payload.get("max_per_year"), "वार्षिक मर्यादा", 365)
+            if err:
+                return jsonify({"success": False, "message": err}), 400
+
+            if max_week and max_month and max_week > max_month:
+                return jsonify({"success": False, "message": "आठवड्याची मर्यादा महिन्याच्या मर्यादेपेक्षा जास्त असू शकत नाही."}), 400
+            if max_month and max_year and max_month > max_year:
+                return jsonify({"success": False, "message": "महिन्याची मर्यादा वार्षिक मर्यादेपेक्षा जास्त असू शकत नाही."}), 400
+
+            try:
+                setting = get_leave_limit(department, year)
+                updater = str(helpers.get("uploader_name", lambda: "")() or "")[:120]
+                if setting is None:
+                    setting = leave_limit_model(
+                        department=department,
+                        academic_year=year,
+                        max_per_week=max_week,
+                        max_per_month=max_month,
+                        max_per_year=max_year,
+                        updated_by=updater,
+                    )
+                    db.session.add(setting)
+                else:
+                    setting.max_per_week = max_week
+                    setting.max_per_month = max_month
+                    setting.max_per_year = max_year
+                    setting.updated_by = updater
+                    setting.updated_at = datetime.utcnow()
+                db.session.commit()
+            except Exception:
+                db.session.rollback()
+                app.logger.exception("Leave limit settings save failed")
+                return jsonify({"success": False, "message": "रजा मर्यादा जतन करता आल्या नाहीत."}), 500
+
+            return jsonify({
+                "success": True,
+                "message": "रजा मर्यादा सेटिंग्ज यशस्वीरित्या जतन झाल्या.",
+                "leave_limits": serialize_limits(setting),
+            })
+
+        @bp.get("/api/teacher-substitutions/report/daily")
+        def teacher_substitutions_daily_report():
+            department, error = authorize()
+            if error:
+                return error
+            ensure_substitution_table()
+            year = str(request.args.get("academic_year") or cur_report_year())
+            if year not in report_years:
+                return jsonify({"success": False, "message": "योग्य शैक्षणिक वर्ष निवडा."}), 400
+            target_dt = _parse_iso_date(request.args.get("date")) or _school_today()
+            upload = latest_schedule_upload(upload_model, department, year)
+            rows = _load_upload_rows(upload)
+            subs = (
+                substitution_model.query
+                .filter_by(department=department, academic_year=year, is_active=True)
+                .all()
+            )
+            report_rows = build_daily_substitution_report(rows, target_dt, subs)
+            day_label = (
+                WEEKDAY_DISPLAY_NAMES[_WEEKDAY_KEYS[target_dt.weekday()]]
+                if target_dt.weekday() < 6 else "रविवार"
+            )
+            return jsonify({
+                "success": True,
+                "department_name": get_department_display_name(department),
+                "academic_year": year,
+                "date": target_dt.isoformat(),
+                "display_date": _format_ddmmyyyy(target_dt),
+                "day": day_label,
+                "rows": report_rows,
+            })
+
+        @bp.get("/api/teacher-substitutions/report/teacher")
+        def teacher_substitutions_teacher_report():
+            department, error = authorize()
+            if error:
+                return error
+            ensure_substitution_table()
+            year = str(request.args.get("academic_year") or cur_report_year())
+            if year not in report_years:
+                return jsonify({"success": False, "message": "योग्य शैक्षणिक वर्ष निवडा."}), 400
+            teacher_name = _cell_text(request.args.get("teacher_name"))
+            if not teacher_name:
+                return jsonify({"success": False, "message": "शिक्षकाचे नाव निवडा."}), 400
+            subs = (
+                substitution_model.query
+                .filter_by(department=department, academic_year=year, is_active=True)
+                .all()
+            )
+            today = _school_today()
+            report = build_teacher_leave_report(
+                teacher_name, subs, today, limit_setting=get_leave_limit(department, year)
+            )
+            return jsonify({
+                "success": True,
+                "department_name": get_department_display_name(department),
+                "academic_year": year,
+                "generated_date": _format_ddmmyyyy(today),
+                **report,
+            })
 
     app.register_blueprint(bp)

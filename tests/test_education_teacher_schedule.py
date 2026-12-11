@@ -435,6 +435,103 @@ class EducationTeacherScheduleTests(unittest.TestCase):
         )
         self.assertEqual(after["free_teachers_all"], [])
 
+    def test_leave_conflicts_limits_and_reports(self):
+        from datetime import date
+        from education_teacher_schedule import (
+            build_daily_substitution_report,
+            build_teacher_leave_report,
+            validate_teacher_leave_conflicts,
+            validate_teacher_leave_limits,
+        )
+
+        rows = [
+            {
+                "teacher_name": "श्री. गंगाधर दुबुकलोड",
+                "class_name": "9", "division": "फ", "subject": "गणित",
+                "class_timing": "P4-11.55AM To 12.35PM",
+                "monday": "4",
+            },
+            {
+                "teacher_name": "श्री. दीपक सोनकांबळे",
+                "class_name": "7", "division": "ड", "subject": "विज्ञान",
+                "class_timing": "P2-10.25AM To 11.05AM",
+                "monday": "2",
+            },
+        ]
+        existing = [
+            SimpleNamespace(
+                leave_teacher_name="श्री. गंगाधर दुबुकलोड",
+                substitute_teacher_name="श्री. दीपक सोनकांबळे",
+                start_date=date(2026, 12, 14),
+                end_date=date(2026, 12, 14),
+                period_number=4,
+                class_name="9",
+                division="फ",
+                subject="गणित",
+                is_active=True,
+            ),
+            SimpleNamespace(
+                leave_teacher_name="श्री. गंगाधर दुबुकलोड",
+                substitute_teacher_name="श्री. कैलास कोडळे",
+                start_date=date(2026, 12, 14),
+                end_date=date(2026, 12, 14),
+                period_number=2,
+                class_name="10",
+                division="ड",
+                subject="गणित",
+                is_active=True,
+            ),
+        ]
+
+        # 1. Duplicate leave on same date is blocked
+        dup_msg = validate_teacher_leave_conflicts(
+            "श्री. गंगाधर दुबुकलोड", date(2026, 12, 14), date(2026, 12, 14), existing
+        )
+        self.assertIsNotNone(dup_msg)
+        self.assertIn("14/12/2026", dup_msg)
+        self.assertIn("आधीच रजा", dup_msg)
+
+        # 2. Substitute teacher taking leave on same date is blocked with cancel notice
+        sub_conflict_msg = validate_teacher_leave_conflicts(
+            "श्री. दीपक सोनकांबळे", date(2026, 12, 14), date(2026, 12, 14), existing
+        )
+        self.assertIsNotNone(sub_conflict_msg)
+        self.assertIn("श्री. गंगाधर दुबुकलोड", sub_conflict_msg)
+        self.assertIn("रद्द करा", sub_conflict_msg)
+
+        # 3. Leave limits count distinct leave dates (2 period rows on 14/12 = 1 day)
+        limit = SimpleNamespace(max_per_week=1, max_per_month=3, max_per_year=10)
+        week_err = validate_teacher_leave_limits(
+            "श्री. गंगाधर दुबुकलोड", date(2026, 12, 15), date(2026, 12, 15), existing, limit
+        )
+        self.assertIsNotNone(week_err)
+        self.assertIn("आठवड्याची रजा मर्यादा", week_err)
+
+        # Different week within monthly/yearly cap is allowed
+        next_week_ok = validate_teacher_leave_limits(
+            "श्री. गंगाधर दुबुकलोड", date(2026, 12, 21), date(2026, 12, 21), existing, limit
+        )
+        self.assertIsNone(next_week_ok)
+
+        # 4. Daily A4 report includes P4 and timing from uploaded schedule
+        daily = build_daily_substitution_report(rows, date(2026, 12, 14), existing)
+        p4_rows = [r for r in daily if r["period"] == "P4"]
+        self.assertEqual(len(p4_rows), 1)
+        self.assertEqual(p4_rows[0]["substitute_teacher_name"], "श्री. दीपक सोनकांबळे")
+        self.assertEqual(p4_rows[0]["timing"], "11:55 - 12:35")
+        self.assertEqual(p4_rows[0]["class_name"], "9")
+        self.assertEqual(p4_rows[0]["division"], "फ")
+
+        # 5. Teacher-wise report counts 14/12/2026 as 1 distinct leave day
+        t_report = build_teacher_leave_report(
+            "श्री. गंगाधर दुबुकलोड", existing, date(2026, 12, 14), limit
+        )
+        self.assertEqual(t_report["counts"]["this_week"], 1)
+        self.assertEqual(t_report["counts"]["this_month"], 1)
+        self.assertEqual(t_report["counts"]["this_year"], 1)
+        self.assertEqual(len(t_report["records"]), 1)
+        self.assertEqual(t_report["records"][0]["date"], "14/12/2026")
+
 
 if __name__ == "__main__":
     unittest.main()
