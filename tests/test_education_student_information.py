@@ -994,6 +994,72 @@ class EducationStudentInformationTests(unittest.TestCase):
         self.assertEqual(student_teacher_res.status_code, 200)
         self.assertEqual(student_teacher_res.get_json()["status"], "student")
 
+    def test_hello_teacher_substitution_applies_only_on_leave_dates_and_reverts(self):
+        from datetime import date, datetime
+        ashok_row = {
+            "teacher_name": "श्री. अशोक फुलेवार",
+            "class_name": "10", "division": "क", "subject": "विज्ञान",
+            "class_timing": "P2-10.25AM To 11.05AM | Sat: P2-9.25AM To 10.00AM",
+            "monday": "2", "saturday": "2",
+        }
+        sainath_row = {
+            "teacher_name": "श्री. साईनाथ जोरगेलवार",
+            "class_name": "9", "division": "ब", "subject": "विज्ञान",
+            "class_timing": "P4-11.55AM To 12.35PM | Sat: P4-10.45AM To 11.20AM",
+            "monday": "4", "saturday": "4",
+        }
+        all_rows = [ashok_row, sainath_row]
+        sub = SimpleNamespace(
+            leave_teacher_name="श्री. अशोक फुलेवार",
+            substitute_teacher_name="श्री. साईनाथ जोरगेलवार",
+            start_date=date(2026, 12, 26),
+            end_date=date(2026, 12, 27),
+            period_number=None,
+            is_active=True,
+        )
+
+        # On 26/12/2026 (Saturday) at 9:30 AM: Ashok is on leave, Sainath takes Ashok's P2
+        ashok_during = student_info._teacher_schedule_status(
+            [ashok_row], datetime(2026, 12, 26, 9, 30),
+            teacher_name="श्री. अशोक फुलेवार",
+            substitutions=[sub],
+            all_department_rows=all_rows,
+        )
+        self.assertTrue(ashok_during["leave_today"]["on_leave"])
+        self.assertEqual(ashok_during["leave_today"]["substitutes"], ["श्री. साईनाथ जोरगेलवार"])
+        self.assertEqual(ashok_during["today"], [])
+        self.assertIsNone(ashok_during["current"])
+
+        sainath_during = student_info._teacher_schedule_status(
+            [sainath_row], datetime(2026, 12, 26, 9, 30),
+            teacher_name="श्री. साईनाथ जोरगेलवार",
+            substitutions=[sub],
+            all_department_rows=all_rows,
+        )
+        self.assertIsNotNone(sainath_during["current"])
+        self.assertEqual(sainath_during["current"]["class_name"], "10")
+        self.assertEqual(sainath_during["current"]["substituted_for"], "श्री. अशोक फुलेवार")
+
+        # On 28/12/2026 (Monday) at 10:30 AM: leave ended -> regular timetable automatically restored
+        ashok_after = student_info._teacher_schedule_status(
+            [ashok_row], datetime(2026, 12, 28, 10, 30),
+            teacher_name="श्री. अशोक फुलेवार",
+            substitutions=[sub],
+            all_department_rows=all_rows,
+        )
+        self.assertIsNone(ashok_after["leave_today"])
+        self.assertIsNotNone(ashok_after["current"])
+        self.assertEqual(ashok_after["current"]["class_name"], "10")
+
+        sainath_after = student_info._teacher_schedule_status(
+            [sainath_row], datetime(2026, 12, 28, 10, 30),
+            teacher_name="श्री. साईनाथ जोरगेलवार",
+            substitutions=[sub],
+            all_department_rows=all_rows,
+        )
+        self.assertIsNone(sainath_after["current"])
+        self.assertTrue(all("substituted_for" not in item for item in sainath_after["today"]))
+
     def test_hello_voice_marathi_name_variants_match(self):
         student = {"marathi_name": "स्वराली खासबागे"}
         for question in ("स्वराली खासबागे ची माहिती सांगा",

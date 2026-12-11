@@ -455,16 +455,104 @@ def hello_now():
     return datetime.now(ZoneInfo("Asia/Kolkata"))
 
 
-def _teacher_schedule_status(rows, now):
+def _teacher_schedule_status(
+    rows, now, teacher_name=None, substitutions=None, all_department_rows=None
+):
     """Current/next/today/tomorrow sessions for one teacher at local time now."""
-    def day_sessions(day):
-        items = [s for row in rows for s in _teacher_day_sessions(row, day)]
+    from datetime import timedelta
+
+    def day_sessions_for(target_rows, day_index):
+        items = [s for row in target_rows for s in _teacher_day_sessions(row, day_index)]
         return sorted(items, key=lambda item: item["start_minutes"])
+
+    teacher_key = _normalize(teacher_name) if teacher_name else ""
+    today_date = now.date()
+    tomorrow_date = today_date + timedelta(days=1)
+
+    def apply_substitutions(base_sessions, target_date):
+        if not teacher_key or not substitutions:
+            return base_sessions, None
+        weekday_idx = target_date.weekday()
+        active_for_day = [
+            sub for sub in substitutions
+            if getattr(sub, "is_active", True)
+            and sub.start_date <= target_date <= sub.end_date
+        ]
+        if not active_for_day:
+            return base_sessions, None
+
+        # 1. Check if this teacher is ON LEAVE on target_date
+        leave_subs = [
+            sub for sub in active_for_day
+            if _normalize(sub.leave_teacher_name) == teacher_key
+        ]
+        leave_info = None
+        sessions = list(base_sessions)
+        if leave_subs:
+            all_day_leave = any(sub.period_number is None for sub in leave_subs)
+            covered_periods = {
+                int(sub.period_number) for sub in leave_subs
+                if sub.period_number is not None
+            }
+            substitutes = []
+            for sub in leave_subs:
+                name = str(sub.substitute_teacher_name or "").strip()
+                if name and name not in substitutes:
+                    substitutes.append(name)
+            if all_day_leave:
+                sessions = []
+            else:
+                sessions = [
+                    item for item in sessions
+                    if int(item.get("period") or 0) not in covered_periods
+                ]
+            leave_info = {
+                "on_leave": True,
+                "all_day": all_day_leave,
+                "periods": sorted(covered_periods),
+                "substitutes": substitutes,
+            }
+
+        # 2. Check if this teacher is SUBSTITUTING for another teacher on target_date
+        if all_department_rows:
+            taking_subs = [
+                sub for sub in active_for_day
+                if _normalize(sub.substitute_teacher_name) == teacher_key
+            ]
+            if taking_subs:
+                existing_keys = {
+                    (item.get("period"), item.get("start_minutes"), item.get("class_name"), item.get("division"))
+                    for item in sessions
+                }
+                for sub in taking_subs:
+                    leave_key = _normalize(sub.leave_teacher_name)
+                    leave_rows = [
+                        row for row in all_department_rows
+                        if _normalize(row.get("teacher_name")) == leave_key
+                    ]
+                    for item in day_sessions_for(leave_rows, weekday_idx):
+                        if sub.period_number is not None and int(item.get("period") or 0) != int(sub.period_number):
+                            continue
+                        key = (item.get("period"), item.get("start_minutes"), item.get("class_name"), item.get("division"))
+                        if key in existing_keys:
+                            continue
+                        existing_keys.add(key)
+                        added = dict(item)
+                        added["substituted_for"] = str(sub.leave_teacher_name or "").strip()
+                        sessions.append(added)
+                sessions.sort(key=lambda item: item["start_minutes"])
+
+        return sessions, leave_info
 
     today_index = now.weekday()
     minutes = now.hour * 60 + now.minute
-    today = day_sessions(today_index)
+    today, leave_today = apply_substitutions(
+        day_sessions_for(rows, today_index), today_date
+    )
     tomorrow_index = (today_index + 1) % 7
+    tomorrow, leave_tomorrow = apply_substitutions(
+        day_sessions_for(rows, tomorrow_index), tomorrow_date
+    )
     current = next((
         item for item in today
         if item["start_minutes"] <= minutes < item["end_minutes"]
@@ -479,8 +567,10 @@ def _teacher_schedule_status(rows, now):
         "tomorrow_name": (
             _WEEKDAY_KEYS[tomorrow_index] if tomorrow_index < 6 else "sunday"
         ),
-        "tomorrow": day_sessions(tomorrow_index),
+        "tomorrow": tomorrow,
         "after_school": bool(today) and minutes >= today[-1]["end_minutes"],
+        "leave_today": leave_today,
+        "leave_tomorrow": leave_tomorrow,
     }
 
 
@@ -1667,6 +1757,8 @@ def register_education_student_information_routes(app, models, helpers):
                     department_labels = department_names(hello_models)
                     teacher_rows = []
                     raw_rows_by_teacher = {}
+                    dept_code_by_teacher = {}
+                    all_rows_by_dept = {}
                     expanded_q_tokens = _expand_voice_tokens(name_question)
                     phonetic_q_tokens = {_phonetic_token(tok) for tok in expanded_q_tokens}
                     generic_teacher_terms = {
@@ -1683,6 +1775,9 @@ def register_education_student_information_routes(app, models, helpers):
                             continue
                         if not isinstance(rows, list):
                             continue
+                        all_rows_by_dept[department_code] = [
+                            r for r in rows if isinstance(r, dict)
+                        ]
                         for row in rows:
                             if not isinstance(row, dict):
                                 continue
@@ -1732,11 +1827,15 @@ def register_education_student_information_routes(app, models, helpers):
                                 )
                             teacher_row["_score"] = matched_count
                             teacher_rows.append(teacher_row)
+                            teacher_key_pair = (
+                                _normalize(teacher_name),
+                                _normalize(teacher_row["department_name"]),
+                            )
                             raw_rows_by_teacher.setdefault(
-                                (_normalize(teacher_name),
-                                 _normalize(teacher_row["department_name"])),
+                                teacher_key_pair,
                                 [],
                             ).append(row)
+                            dept_code_by_teacher[teacher_key_pair] = department_code
                     if teacher_rows:
                         best_score = max(row["_score"] for row in teacher_rows)
                         teacher_rows = [
@@ -1753,13 +1852,35 @@ def register_education_student_information_routes(app, models, helpers):
                     }
                     if len(teachers) == 1:
                         only_teacher = next(iter(teachers))
+                        dept_code = dept_code_by_teacher.get(only_teacher, "")
+                        now_ist = hello_now()
+                        active_subs = []
+                        sub_model = hello_models.get("TeacherSubstitution")
+                        if sub_model is not None and dept_code:
+                            try:
+                                from datetime import timedelta
+                                today_dt = now_ist.date()
+                                tomorrow_dt = today_dt + timedelta(days=1)
+                                active_subs = [
+                                    sub for sub in sub_model.query.filter_by(
+                                        department=dept_code,
+                                        academic_year=schedule_year,
+                                        is_active=True,
+                                    ).all()
+                                    if sub.start_date <= tomorrow_dt and sub.end_date >= today_dt
+                                ]
+                            except Exception:
+                                active_subs = []
                         return no_store(jsonify({
                             "status": "teacher",
                             "academic_year": schedule_year,
                             "assignments": teacher_rows[:30],
                             "schedule_status": _teacher_schedule_status(
                                 raw_rows_by_teacher.get(only_teacher, []),
-                                hello_now(),
+                                now_ist,
+                                teacher_name=teacher_rows[0]["teacher_name"],
+                                substitutions=active_subs,
+                                all_department_rows=all_rows_by_dept.get(dept_code, []),
                             ),
                         }))
                     if len(teachers) > 1:

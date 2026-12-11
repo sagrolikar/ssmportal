@@ -875,10 +875,30 @@
     }
 
     function sessionText(item) {
+        const subNote = item && item.substituted_for
+            ? L(` (${item.substituted_for} यांच्या जागी पर्यायी तास)`, ` (${item.substituted_for} के स्थान पर वैकल्पिक कक्षा)`, ` (substitute for ${item.substituted_for})`)
+            : "";
         return L(
-            `${timeLabel(item.start)} ${classLabel(item.class_name, item.division)} मध्ये ${item.subject} चा तास`,
-            `${timeLabel(item.start)} ${classLabel(item.class_name, item.division)} में ${item.subject} की कक्षा`,
-            `${item.subject} for ${classLabel(item.class_name, item.division)} at ${timeLabel(item.start)}`
+            `${timeLabel(item.start)} ${classLabel(item.class_name, item.division)} मध्ये ${item.subject} चा तास${subNote}`,
+            `${timeLabel(item.start)} ${classLabel(item.class_name, item.division)} में ${item.subject} की कक्षा${subNote}`,
+            `${item.subject} for ${classLabel(item.class_name, item.division)} at ${timeLabel(item.start)}${subNote}`
+        );
+    }
+
+    function leaveSummary(name, dayName, leaveInfo) {
+        if (!leaveInfo || !leaveInfo.on_leave) return "";
+        const subs = (leaveInfo.substitutes || []).join(", ");
+        if (subs) {
+            return L(
+                `${name} ${dayName} रजेवर आहेत. त्यांचे तास ${subs} यांना दिले आहेत.`,
+                `${name} ${dayName} अवकाश पर हैं। उनकी कक्षाएँ ${subs} को दी गई हैं।`,
+                `${name} is on leave ${dayName}. Their classes are assigned to ${subs}.`
+            );
+        }
+        return L(
+            `${name} ${dayName} रजेवर आहेत.`,
+            `${name} ${dayName} अवकाश पर हैं।`,
+            `${name} is on leave ${dayName}.`
         );
     }
 
@@ -933,16 +953,26 @@
                 });
                 return;
             }
+            const leaveInfo = day === "tomorrow" ? st.leave_tomorrow : st.leave_today;
+            if (leaveInfo && leaveInfo.on_leave && leaveInfo.all_day) {
+                reply(`${pastPrefix}${leaveSummary(name, dayName, leaveInfo)} ${TXT.more()}`, {
+                    pending: {type: "offer", kind: "more"}
+                });
+                return;
+            }
             const sessions = day === "tomorrow" ? (st.tomorrow || []) : (st.today || []);
             const atTime = sessions.find((item) =>
                 Number(item.start_minutes) <= minutes && minutes < Number(item.end_minutes)
             );
             const atLabel = timeLabel(`${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, "0")}`);
             const follow = L("त्यांचा मोकळा वेळही सांगू का?", "क्या मैं उनका खाली समय भी बताऊँ?", "Would you like me to tell you their free time too?");
+            const subSuffix = atTime && atTime.substituted_for
+                ? L(` (${atTime.substituted_for} यांच्या जागी पर्यायी तास)`, ` (${atTime.substituted_for} के स्थान पर वैकल्पिक कक्षा)`, ` (substituting for ${atTime.substituted_for})`)
+                : "";
             reply(atTime
-                ? L(`${pastPrefix}${dayName} ${atLabel} ${name} ${classLabel(atTime.class_name, atTime.division)} वर्गात ${atTime.subject} शिकवत असतील. ${follow}`,
-                    `${pastPrefix}${dayName} ${atLabel} ${name}, ${classLabel(atTime.class_name, atTime.division)} में ${atTime.subject} पढ़ा रहे होंगे। ${follow}`,
-                    `${pastPrefix}${dayName} at ${atLabel}, ${name} is scheduled to teach ${atTime.subject} in ${classLabel(atTime.class_name, atTime.division)}. ${follow}`)
+                ? L(`${pastPrefix}${dayName} ${atLabel} ${name} ${classLabel(atTime.class_name, atTime.division)} वर्गात ${atTime.subject} शिकवत असतील${subSuffix}. ${follow}`,
+                    `${pastPrefix}${dayName} ${atLabel} ${name}, ${classLabel(atTime.class_name, atTime.division)} में ${atTime.subject} पढ़ा रहे होंगे${subSuffix}। ${follow}`,
+                    `${pastPrefix}${dayName} at ${atLabel}, ${name} is scheduled to teach ${atTime.subject} in ${classLabel(atTime.class_name, atTime.division)}${subSuffix}. ${follow}`)
                 : L(`${pastPrefix}${dayName} ${atLabel} वेळापत्रकात ${name} यांचा तास नाही; ते मोकळे असू शकतात. ${follow}`,
                     `${pastPrefix}${dayName} ${atLabel} समय-सारणी में ${name} की कक्षा नहीं है; वे खाली हो सकते हैं। ${follow}`,
                     `${pastPrefix}${name} has no class listed at ${atLabel} ${dayName}; they may be free. ${follow}`),
@@ -1004,12 +1034,21 @@
             return;
         }
         if (RE.where.test(low)) {
+            if (st.leave_today && st.leave_today.on_leave && st.leave_today.all_day) {
+                reply(`${leaveSummary(name, L("आज", "आज", "today"), st.leave_today)} ${TXT.more()}`, {
+                    pending: {type: "offer", kind: "more"}
+                });
+                return;
+            }
             if (st.current) {
                 const c = st.current;
+                const subNote = c.substituted_for
+                    ? L(` (${c.substituted_for} यांच्या जागी पर्यायी तास)`, ` (${c.substituted_for} के स्थान पर वैकल्पिक कक्षा)`, ` (substituting for ${c.substituted_for})`)
+                    : "";
                 reply(L(
-                    `${name} सध्या ${classLabel(c.class_name, c.division)} वर्गात ${c.subject} चा तास घेत आहेत. त्यांचा तास ${timeLabel(c.end)} संपेल. त्यानंतर आपण त्यांना भेटू शकता.`,
-                    `${name} अभी ${classLabel(c.class_name, c.division)} में ${c.subject} पढ़ा रहे हैं। उनकी कक्षा ${timeLabel(c.end)} खत्म होगी।`,
-                    `${name} is now teaching ${c.subject} in ${classLabel(c.class_name, c.division)}. The class ends at ${timeLabel(c.end)}.`
+                    `${name} सध्या ${classLabel(c.class_name, c.division)} वर्गात ${c.subject} चा तास घेत आहेत${subNote}. त्यांचा तास ${timeLabel(c.end)} संपेल. त्यानंतर आपण त्यांना भेटू शकता.`,
+                    `${name} अभी ${classLabel(c.class_name, c.division)} में ${c.subject} पढ़ा रहे हैं${subNote}। उनकी कक्षा ${timeLabel(c.end)} खत्म होगी।`,
+                    `${name} is now teaching ${c.subject} in ${classLabel(c.class_name, c.division)}${subNote}. The class ends at ${timeLabel(c.end)}.`
                 ), {pending: {type: "offer", kind: "more"}});
             } else {
                 const nextPart = st.next

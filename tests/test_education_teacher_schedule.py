@@ -388,6 +388,53 @@ class EducationTeacherScheduleTests(unittest.TestCase):
         self.assertEqual(template.count("function openExcelUploadModal()"), 1)
         self.assertNotIn("Excel Upload feature उपलब्ध लवकरच", template)
 
+    def test_compute_available_substitutes_filters_only_free_teachers(self):
+        from datetime import date
+        from education_teacher_schedule import compute_available_substitutes
+
+        rows = [
+            {
+                "teacher_name": "श्री. अशोक फुलेवार",
+                "class_name": "10", "division": "क", "subject": "विज्ञान",
+                "class_timing": "P2-10.25AM To 11.05AM | Sat: P2-9.25AM To 10.00AM",
+                "monday": "2", "saturday": "2",
+            },
+            {
+                "teacher_name": "श्री. साईनाथ जोरगेलवार",
+                "class_name": "9", "division": "ब", "subject": "विज्ञान",
+                "class_timing": "P4-11.55AM To 12.35PM | Sat: P4-10.45AM To 11.20AM",
+                "monday": "4", "saturday": "4",
+            },
+            {
+                "teacher_name": "श्री. व्यस्त शिक्षक",
+                "class_name": "8", "division": "अ", "subject": "गणित",
+                "class_timing": "P2-10.25AM To 11.05AM | Sat: P2-9.25AM To 10.00AM",
+                "monday": "2", "saturday": "2",
+            },
+        ]
+        result = compute_available_substitutes(
+            rows, "श्री. अशोक फुलेवार", date(2026, 12, 26), date(2026, 12, 27)
+        )
+        self.assertTrue(result["found"])
+        self.assertEqual(result["free_teachers_all"], ["श्री. साईनाथ जोरगेलवार"])
+        self.assertNotIn("श्री. व्यस्त शिक्षक", result["free_teachers_all"])
+        self.assertNotIn("श्री. अशोक फुलेवार", result["free_teachers_all"])
+
+        # Once Sainath is already assigned for 26-27 Dec, he is no longer free for another teacher on P2
+        existing = SimpleNamespace(
+            leave_teacher_name="श्री. अशोक फुलेवार",
+            substitute_teacher_name="श्री. साईनाथ जोरगेलवार",
+            start_date=date(2026, 12, 26),
+            end_date=date(2026, 12, 27),
+            period_number=None,
+            is_active=True,
+        )
+        after = compute_available_substitutes(
+            rows, "श्री. व्यस्त शिक्षक", date(2026, 12, 26), date(2026, 12, 27),
+            existing_substitutions=[existing],
+        )
+        self.assertEqual(after["free_teachers_all"], [])
+
 
 if __name__ == "__main__":
     unittest.main()

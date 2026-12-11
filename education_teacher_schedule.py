@@ -3,7 +3,9 @@
 import json
 import re
 import unicodedata
+from datetime import date, datetime, timedelta
 from io import BytesIO
+from zoneinfo import ZoneInfo
 
 from flask import Blueprint, jsonify, request, send_file
 from openpyxl import Workbook, load_workbook
@@ -364,7 +366,270 @@ def latest_schedule_upload(model, department, academic_year):
     )
 
 
-def register_education_teacher_schedule_routes(app, db, upload_model, helpers):
+_TIMING_SLOT_RE = re.compile(
+    r"P\s*(\d+)\s*[-:]\s*(\d{1,2})[.:](\d{2})\s*(AM|PM)\s*(?:To|-|–)\s*(\d{1,2})[.:](\d{2})\s*(AM|PM)",
+    re.IGNORECASE,
+)
+_WEEKDAY_KEYS = ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday")
+
+
+def _slot_clock_minutes(hour, minute, meridiem):
+    hour = int(hour) % 12
+    if str(meridiem).upper() == "PM":
+        hour += 12
+    return hour * 60 + int(minute)
+
+
+def parse_class_timing_slots(text):
+    """Return ({period: (start_min, end_min)} for Mon-Fri, same for Saturday)."""
+    weekday, saturday = {}, {}
+    for part in str(text or "").split("|"):
+        target = saturday if part.strip().lower().startswith("sat") else weekday
+        for match in _TIMING_SLOT_RE.finditer(part):
+            target[int(match.group(1))] = (
+                _slot_clock_minutes(match.group(2), match.group(3), match.group(4)),
+                _slot_clock_minutes(match.group(5), match.group(6), match.group(7)),
+            )
+    return weekday, saturday
+
+
+def teacher_day_sessions_from_row(row, weekday_index):
+    """Return timetable sessions of one upload row for weekday_index (0=Mon..5=Sat)."""
+    if not 0 <= weekday_index < len(_WEEKDAY_KEYS):
+        return []
+    weekday_times, saturday_times = parse_class_timing_slots(row.get("class_timing"))
+    times = saturday_times if weekday_index == 5 else weekday_times
+    sessions = []
+    for period_str in re.findall(r"\d+", str(row.get(_WEEKDAY_KEYS[weekday_index]) or "")):
+        period = int(period_str)
+        slot = times.get(period)
+        if slot and (slot[0] >= 19 * 60 or slot[1] > 19 * 60):
+            continue
+        sessions.append({
+            "period": period,
+            "start": "%d:%02d" % divmod(slot[0], 60) if slot else "",
+            "end": "%d:%02d" % divmod(slot[1], 60) if slot else "",
+            "start_minutes": slot[0] if slot else None,
+            "end_minutes": slot[1] if slot else None,
+            "class_name": str(row.get("class_name") or "").strip(),
+            "division": str(row.get("division") or "").strip(),
+            "subject": str(row.get("subject") or "").strip(),
+        })
+    return sessions
+
+
+def _sessions_conflict(session_a, session_b):
+    """Return True if two sessions overlap in time or share the same period number."""
+    sa, ea = session_a.get("start_minutes"), session_a.get("end_minutes")
+    sb, eb = session_b.get("start_minutes"), session_b.get("end_minutes")
+    if sa is not None and ea is not None and sb is not None and eb is not None:
+        return sa < eb and sb < ea
+    return session_a.get("period") == session_b.get("period")
+
+
+def _school_today():
+    return datetime.now(ZoneInfo("Asia/Kolkata")).date()
+
+
+def _parse_iso_date(value):
+    text = str(value or "").strip()
+    if not text:
+        return None
+    try:
+        return date.fromisoformat(text)
+    except ValueError:
+        return None
+
+
+def _iter_dates(start_date, end_date):
+    days = []
+    current = start_date
+    while current <= end_date:
+        days.append(current)
+        current += timedelta(days=1)
+    return days
+
+
+def _load_upload_rows(upload):
+    if upload is None:
+        return []
+    try:
+        rows = json.loads(upload.rows_json or "[]")
+    except (TypeError, ValueError, json.JSONDecodeError):
+        return []
+    return [row for row in rows if isinstance(row, dict)]
+
+
+def _rows_by_teacher(rows):
+    by_teacher = {}
+    display_by_key = {}
+    for row in rows:
+        name = _cell_text(row.get("teacher_name"))
+        key = _normalize(name)
+        if not name or not key:
+            continue
+        display_by_key.setdefault(key, name)
+        by_teacher.setdefault(key, []).append(row)
+    return by_teacher, display_by_key
+
+
+def compute_available_substitutes(
+    rows,
+    leave_teacher_name,
+    start_date,
+    end_date,
+    existing_substitutions=None,
+    exclude_teachers=None,
+):
+    """Find teachers free during the leave teacher's scheduled periods across start..end."""
+    by_teacher, display_by_key = _rows_by_teacher(rows)
+    leave_key = _normalize(leave_teacher_name)
+    if leave_key not in by_teacher:
+        return {
+            "found": False,
+            "leave_periods": [],
+            "unique_periods": [],
+            "free_teachers_all": [],
+            "period_free_teachers": {},
+            "sunday_only": False,
+        }
+
+    excluded_keys = {leave_key}
+    for name in exclude_teachers or ():
+        k = _normalize(name)
+        if k:
+            excluded_keys.add(k)
+
+    active_subs = [
+        sub for sub in (existing_substitutions or ())
+        if getattr(sub, "is_active", True)
+        and sub.start_date <= end_date
+        and sub.end_date >= start_date
+    ]
+    for sub in active_subs:
+        excluded_keys.add(_normalize(sub.leave_teacher_name))
+
+    all_dates = _iter_dates(start_date, end_date)
+    school_dates = [d for d in all_dates if d.weekday() < 6]
+    if not school_dates:
+        return {
+            "found": True,
+            "leave_periods": [],
+            "unique_periods": [],
+            "free_teachers_all": [],
+            "period_free_teachers": {},
+            "sunday_only": True,
+        }
+
+    # Build leave teacher's scheduled sessions per date.
+    leave_sessions_by_date = {}
+    leave_periods = []
+    unique_periods_map = {}
+    for target_date in school_dates:
+        weekday_idx = target_date.weekday()
+        day_sessions = [
+            session
+            for row in by_teacher[leave_key]
+            for session in teacher_day_sessions_from_row(row, weekday_idx)
+        ]
+        day_sessions.sort(key=lambda s: (s.get("start_minutes") or 0, s["period"]))
+        leave_sessions_by_date[target_date] = day_sessions
+        day_label = WEEKDAY_DISPLAY_NAMES[_WEEKDAY_KEYS[weekday_idx]]
+        for s in day_sessions:
+            leave_periods.append({
+                "date": target_date.isoformat(),
+                "day": day_label,
+                "period": s["period"],
+                "start": s["start"],
+                "end": s["end"],
+                "class_name": s["class_name"],
+                "division": s["division"],
+                "subject": s["subject"],
+            })
+            if s["period"] not in unique_periods_map:
+                unique_periods_map[s["period"]] = {
+                    "period": s["period"],
+                    "start": s["start"],
+                    "end": s["end"],
+                    "class_name": s["class_name"],
+                    "division": s["division"],
+                    "subject": s["subject"],
+                }
+
+    # Helper to compute all busy sessions for a candidate teacher on a given date,
+    # including their own timetable AND any active substitution they already took.
+    def candidate_busy_sessions(candidate_key, target_date):
+        weekday_idx = target_date.weekday()
+        busy = [
+            session
+            for row in by_teacher.get(candidate_key, [])
+            for session in teacher_day_sessions_from_row(row, weekday_idx)
+        ]
+        for sub in active_subs:
+            if not (sub.start_date <= target_date <= sub.end_date):
+                continue
+            if _normalize(sub.substitute_teacher_name) != candidate_key:
+                continue
+            other_leave_key = _normalize(sub.leave_teacher_name)
+            for row in by_teacher.get(other_leave_key, []):
+                for session in teacher_day_sessions_from_row(row, weekday_idx):
+                    if sub.period_number is None or session["period"] == int(sub.period_number):
+                        busy.append(session)
+        return busy
+
+    candidate_keys = sorted(
+        (key for key in by_teacher if key not in excluded_keys),
+        key=lambda k: display_by_key[k],
+    )
+
+    free_teachers_all = []
+    period_free_teachers = {str(p): [] for p in sorted(unique_periods_map)}
+
+    for candidate_key in candidate_keys:
+        candidate_name = display_by_key[candidate_key]
+        busy_by_date = {
+            d: candidate_busy_sessions(candidate_key, d)
+            for d in school_dates
+            if leave_sessions_by_date[d]
+        }
+
+        free_for_all = True
+        for d, l_sessions in leave_sessions_by_date.items():
+            if not l_sessions:
+                continue
+            c_busy = busy_by_date[d]
+            if any(_sessions_conflict(ls, cs) for ls in l_sessions for cs in c_busy):
+                free_for_all = False
+                break
+        if free_for_all:
+            free_teachers_all.append(candidate_name)
+
+        for p_num in unique_periods_map:
+            free_for_period = True
+            for d, l_sessions in leave_sessions_by_date.items():
+                p_sessions = [ls for ls in l_sessions if ls["period"] == p_num]
+                if not p_sessions:
+                    continue
+                c_busy = busy_by_date[d]
+                if any(_sessions_conflict(ls, cs) for ls in p_sessions for cs in c_busy):
+                    free_for_period = False
+                    break
+            if free_for_period:
+                period_free_teachers[str(p_num)].append(candidate_name)
+
+    return {
+        "found": True,
+        "leave_periods": leave_periods,
+        "unique_periods": [unique_periods_map[p] for p in sorted(unique_periods_map)],
+        "free_teachers_all": free_teachers_all,
+        "period_free_teachers": period_free_teachers,
+        "sunday_only": False,
+    }
+
+
+def register_education_teacher_schedule_routes(
+    app, db, upload_model, helpers, substitution_model=None
+):
     """Register authenticated template/upload/status endpoints."""
     bp = Blueprint("education_teacher_schedule", __name__)
     caller_department = helpers["caller_department"]
@@ -478,5 +743,259 @@ def register_education_teacher_schedule_routes(app, db, upload_model, helpers):
                 if not row.get("class_name") or not row.get("division")
             ),
         })
+
+    if substitution_model is not None:
+        def ensure_substitution_table():
+            try:
+                table = getattr(substitution_model, "__table__", None)
+                engine = getattr(db, "engine", None)
+                if table is not None and engine is not None:
+                    table.create(bind=engine, checkfirst=True)
+            except Exception:
+                pass
+
+        def serialize_substitution(sub, today):
+            if sub.end_date < today:
+                status = "completed"
+            elif sub.start_date > today:
+                status = "upcoming"
+            else:
+                status = "active"
+            return {
+                "id": sub.id,
+                "department": sub.department,
+                "academic_year": sub.academic_year,
+                "leave_teacher_name": sub.leave_teacher_name,
+                "substitute_teacher_name": sub.substitute_teacher_name,
+                "start_date": sub.start_date.isoformat(),
+                "end_date": sub.end_date.isoformat(),
+                "period_number": sub.period_number,
+                "class_name": sub.class_name or "",
+                "division": sub.division or "",
+                "subject": sub.subject or "",
+                "status": status,
+                "created_at": sub.created_at.isoformat() if sub.created_at else "",
+            }
+
+        @bp.get("/api/teacher-substitutions/bootstrap")
+        def teacher_substitutions_bootstrap():
+            department, error = authorize()
+            if error:
+                return error
+            ensure_substitution_table()
+            year = str(request.args.get("academic_year") or cur_report_year())
+            if year not in report_years:
+                return jsonify({"success": False, "message": "योग्य शैक्षणिक वर्ष निवडा."}), 400
+            upload = latest_schedule_upload(upload_model, department, year)
+            rows = _load_upload_rows(upload)
+            _by_teacher, display_by_key = _rows_by_teacher(rows)
+            teachers = sorted(display_by_key.values())
+            today = _school_today()
+            saved_rows = (
+                substitution_model.query
+                .filter_by(department=department, academic_year=year, is_active=True)
+                .order_by(substitution_model.start_date.desc(), substitution_model.id.desc())
+                .all()
+            )
+            dept_name = department
+            dept_model = helpers.get("department_model")
+            if dept_model is not None:
+                try:
+                    dept_obj = dept_model.query.filter_by(code=department).first()
+                    if dept_obj:
+                        dept_name = dept_obj.marathi_name or dept_obj.name or department
+                except Exception:
+                    pass
+            return jsonify({
+                "success": True,
+                "department": department,
+                "department_name": dept_name,
+                "academic_year": year,
+                "today": today.isoformat(),
+                "uploaded": upload is not None,
+                "teachers": teachers,
+                "saved": [serialize_substitution(sub, today) for sub in saved_rows],
+            })
+
+        @bp.post("/api/teacher-substitutions/available")
+        def teacher_substitutions_available():
+            department, error = authorize()
+            if error:
+                return error
+            ensure_substitution_table()
+            payload = request.get_json(silent=True) or {}
+            year = str(payload.get("academic_year") or cur_report_year())
+            if year not in report_years:
+                return jsonify({"success": False, "message": "योग्य शैक्षणिक वर्ष निवडा."}), 400
+            leave_teacher = _cell_text(payload.get("leave_teacher_name"))
+            start_dt = _parse_iso_date(payload.get("start_date"))
+            end_dt = _parse_iso_date(payload.get("end_date") or payload.get("start_date"))
+            if not leave_teacher or start_dt is None or end_dt is None:
+                return jsonify({"success": False, "message": "रजेवरील शिक्षक व दिनांक निवडा."}), 400
+            if end_dt < start_dt:
+                return jsonify({"success": False, "message": "शेवटची तारीख सुरुवातीच्या तारखेपेक्षा आधी असू शकत नाही."}), 400
+            if (end_dt - start_dt).days > 31:
+                return jsonify({"success": False, "message": "एकावेळी जास्तीत जास्त 31 दिवसांचा कालावधी निवडता येतो."}), 400
+
+            upload = latest_schedule_upload(upload_model, department, year)
+            if upload is None:
+                return jsonify({"success": False, "message": "या विभागाचे वेळापत्रक अपलोड केलेले नाही."}), 400
+            rows = _load_upload_rows(upload)
+            existing = (
+                substitution_model.query
+                .filter_by(department=department, academic_year=year, is_active=True)
+                .all()
+            )
+            exclude_teachers = payload.get("exclude_teachers") or []
+            result = compute_available_substitutes(
+                rows,
+                leave_teacher,
+                start_dt,
+                end_dt,
+                existing_substitutions=existing,
+                exclude_teachers=exclude_teachers,
+            )
+            if not result["found"]:
+                return jsonify({"success": False, "message": "निवडलेला शिक्षक अपलोड केलेल्या वेळापत्रकात सापडला नाही."}), 404
+            return jsonify({"success": True, **result})
+
+        @bp.post("/api/teacher-substitutions/save")
+        def teacher_substitutions_save():
+            department, error = authorize()
+            if error:
+                return error
+            ensure_substitution_table()
+            payload = request.get_json(silent=True) or {}
+            year = str(payload.get("academic_year") or cur_report_year())
+            if year not in report_years:
+                return jsonify({"success": False, "message": "योग्य शैक्षणिक वर्ष निवडा."}), 400
+            entries = payload.get("entries")
+            if not isinstance(entries, list) or not entries:
+                return jsonify({"success": False, "message": "जतन करण्यासाठी किमान एक नोंद निवडा."}), 400
+
+            upload = latest_schedule_upload(upload_model, department, year)
+            if upload is None:
+                return jsonify({"success": False, "message": "या विभागाचे वेळापत्रक अपलोड केलेले नाही."}), 400
+            rows = _load_upload_rows(upload)
+            _by_teacher, display_by_key = _rows_by_teacher(rows)
+
+            existing = (
+                substitution_model.query
+                .filter_by(department=department, academic_year=year, is_active=True)
+                .all()
+            )
+            working_subs = list(existing)
+            created_records = []
+            creator = str(helpers.get("uploader_name", lambda: "")() or "")[:120]
+
+            for index, item in enumerate(entries, start=1):
+                if not isinstance(item, dict):
+                    return jsonify({"success": False, "message": f"नोंद {index} अवैध आहे."}), 400
+                leave_name = _cell_text(item.get("leave_teacher_name"))
+                sub_name = _cell_text(item.get("substitute_teacher_name"))
+                start_dt = _parse_iso_date(item.get("start_date"))
+                end_dt = _parse_iso_date(item.get("end_date") or item.get("start_date"))
+                raw_period = item.get("period_number")
+                period_num = None
+                if raw_period not in (None, "", "all"):
+                    try:
+                        period_num = int(raw_period)
+                    except (TypeError, ValueError):
+                        return jsonify({"success": False, "message": f"नोंद {index}: तासिका क्रमांक अवैध आहे."}), 400
+                    if not (1 <= period_num <= 8):
+                        return jsonify({"success": False, "message": f"नोंद {index}: तासिका क्रमांक 1 ते 8 दरम्यान असावा."}), 400
+
+                if not leave_name or not sub_name or start_dt is None or end_dt is None:
+                    return jsonify({"success": False, "message": f"नोंद {index}: रजेवरील शिक्षक, तारीख आणि पर्यायी शिक्षक सर्व निवडा."}), 400
+                if end_dt < start_dt:
+                    return jsonify({"success": False, "message": f"नोंद {index}: शेवटची तारीख सुरुवातीच्या तारखेपेक्षा आधी असू शकत नाही."}), 400
+                if (end_dt - start_dt).days > 31:
+                    return jsonify({"success": False, "message": f"नोंद {index}: जास्तीत जास्त 31 दिवसांचा कालावधी निवडा."}), 400
+
+                leave_key = _normalize(leave_name)
+                sub_key = _normalize(sub_name)
+                if leave_key not in display_by_key or sub_key not in display_by_key:
+                    return jsonify({"success": False, "message": f"नोंद {index}: शिक्षक अपलोड केलेल्या वेळापत्रकात सापडले नाहीत."}), 400
+                if leave_key == sub_key:
+                    return jsonify({"success": False, "message": f"नोंद {index}: रजेवरील आणि पर्यायी शिक्षक एकच असू शकत नाहीत."}), 400
+
+                availability = compute_available_substitutes(
+                    rows,
+                    display_by_key[leave_key],
+                    start_dt,
+                    end_dt,
+                    existing_substitutions=working_subs,
+                )
+                canonical_sub = display_by_key[sub_key]
+                if period_num is None:
+                    if canonical_sub not in availability["free_teachers_all"]:
+                        return jsonify({
+                            "success": False,
+                            "message": f"नोंद {index}: {canonical_sub} या कालावधीत सर्व तासिकांसाठी मोकळे नाहीत.",
+                        }), 400
+                else:
+                    if canonical_sub not in availability["period_free_teachers"].get(str(period_num), []):
+                        return jsonify({
+                            "success": False,
+                            "message": f"नोंद {index}: {canonical_sub} तासिका {period_num} साठी मोकळे नाहीत.",
+                        }), 400
+
+                record = substitution_model(
+                    department=department,
+                    academic_year=year,
+                    leave_teacher_name=display_by_key[leave_key],
+                    substitute_teacher_name=canonical_sub,
+                    start_date=start_dt,
+                    end_date=end_dt,
+                    period_number=period_num,
+                    class_name=_cell_text(item.get("class_name"))[:50],
+                    division=_cell_text(item.get("division"))[:20],
+                    subject=_cell_text(item.get("subject"))[:120],
+                    is_active=True,
+                    created_by=creator,
+                )
+                created_records.append(record)
+                working_subs.append(record)
+
+            try:
+                for record in created_records:
+                    db.session.add(record)
+                db.session.commit()
+            except Exception:
+                db.session.rollback()
+                app.logger.exception("Teacher substitution save failed")
+                return jsonify({"success": False, "message": "पर्यायी नियोजन जतन करता आले नाही."}), 500
+
+            today = _school_today()
+            saved_rows = (
+                substitution_model.query
+                .filter_by(department=department, academic_year=year, is_active=True)
+                .order_by(substitution_model.start_date.desc(), substitution_model.id.desc())
+                .all()
+            )
+            return jsonify({
+                "success": True,
+                "message": f"{len(created_records)} पर्यायी नियोजन नोंद(ी) जतन झाल्या. निवडलेल्या तारखांपुरतेच SSM HELLO मध्ये आपोआप अद्यतन होईल.",
+                "saved": [serialize_substitution(sub, today) for sub in saved_rows],
+            })
+
+        @bp.delete("/api/teacher-substitutions/<int:sub_id>")
+        def teacher_substitutions_delete(sub_id):
+            department, error = authorize()
+            if error:
+                return error
+            ensure_substitution_table()
+            record = substitution_model.query.filter_by(
+                id=sub_id, department=department, is_active=True
+            ).first()
+            if record is None:
+                return jsonify({"success": False, "message": "नोंद सापडली नाही."}), 404
+            try:
+                record.is_active = False
+                db.session.commit()
+            except Exception:
+                db.session.rollback()
+                return jsonify({"success": False, "message": "नोंद रद्द करता आली नाही."}), 500
+            return jsonify({"success": True, "message": "पर्यायी नियोजन रद्द केले."})
 
     app.register_blueprint(bp)

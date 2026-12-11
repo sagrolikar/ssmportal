@@ -836,6 +836,26 @@ class TeacherScheduleUpload(db.Model):
     )
 
 
+class TeacherSubstitution(db.Model):
+    """Date-bounded substitute teacher assignments for one department and year."""
+    __tablename__ = 'teacher_substitutions'
+
+    id = db.Column(db.Integer, primary_key=True)
+    department = db.Column(db.String(20), nullable=False, index=True)
+    academic_year = db.Column(db.String(20), nullable=False, index=True)
+    leave_teacher_name = db.Column(db.String(200), nullable=False)
+    substitute_teacher_name = db.Column(db.String(200), nullable=False)
+    start_date = db.Column(db.Date, nullable=False, index=True)
+    end_date = db.Column(db.Date, nullable=False, index=True)
+    period_number = db.Column(db.Integer, nullable=True)
+    class_name = db.Column(db.String(50), nullable=False, default='')
+    division = db.Column(db.String(20), nullable=False, default='')
+    subject = db.Column(db.String(120), nullable=False, default='')
+    is_active = db.Column(db.Boolean, nullable=False, default=True, index=True)
+    created_by = db.Column(db.String(120), nullable=False, default='')
+    created_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
+
+
 class Announcement(db.Model):
     """Announcements for different departments"""
     __tablename__ = 'announcements'
@@ -13774,6 +13794,7 @@ register_education_student_information_routes(
         'AkarikSankalitMarks': AkarikSankalitMarks,
         'Subject': Subject,
         'TeacherScheduleUpload': TeacherScheduleUpload,
+        'TeacherSubstitution': TeacherSubstitution,
         'HostelStudent': HostelStudent,
         'SkillStudent': SkillStudent,
     },
@@ -13807,7 +13828,9 @@ register_education_teacher_schedule_routes(
         'cur_report_year': cur_report_year,
         'report_years': REPORT_YEARS,
         'uploader_name': lambda: getattr(current_user, 'username', ''),
+        'department_model': Department,
     },
+    substitution_model=TeacherSubstitution,
 )
 
 
@@ -20582,8 +20605,21 @@ def descriptive_note_demo_pdf():
 
 @app.route('/teacher-schedule-planner')
 def teacher_schedule_planner():
-    """Teacher Schedule Planner for SCSHS"""
-    return render_template('teacher_schedule_planner.html')
+    """Teacher Leave Substitution Planner for education departments."""
+    department = _education_schedule_caller_department()
+    department_name = ''
+    if department:
+        dept_obj = Department.query.filter_by(code=department).first()
+        if dept_obj:
+            department_name = dept_obj.marathi_name or dept_obj.name or department
+        else:
+            department_name = department
+    return render_template(
+        'teacher_schedule_planner.html',
+        department_code=department or '',
+        department_name=department_name or 'शिक्षण विभाग',
+        academic_year=str(cur_report_year()),
+    )
 
 @app.route('/school-reports/report-cards')
 def report_cards():
