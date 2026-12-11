@@ -430,8 +430,51 @@ def _sessions_conflict(session_a, session_b):
     return session_a.get("period") == session_b.get("period")
 
 
+PLANNING_CUTOFF_HOUR_IST = 16  # 4:00 PM IST (school closes at 5:00 PM)
+
+
+def _school_now():
+    return datetime.now(ZoneInfo("Asia/Kolkata"))
+
+
 def _school_today():
-    return datetime.now(ZoneInfo("Asia/Kolkata")).date()
+    return _school_now().date()
+
+
+def planning_date_window(now_ist=None):
+    """Return today, cutoff status (>= 4:00 PM IST), min_date, and default_date."""
+    current = now_ist or _school_now()
+    today = current.date()
+    after_cutoff = current.hour >= PLANNING_CUTOFF_HOUR_IST
+    min_date = today + timedelta(days=1) if after_cutoff else today
+    default_date = min_date
+    if default_date.weekday() == 6:  # Sunday -> advance default to Monday
+        default_date = default_date + timedelta(days=1)
+    return {
+        "today": today,
+        "after_cutoff": after_cutoff,
+        "min_date": min_date,
+        "default_date": default_date,
+        "cutoff_hour": PLANNING_CUTOFF_HOUR_IST,
+        "current_time_ist": current.strftime("%I:%M %p"),
+    }
+
+
+def validate_planning_date(start_dt, now_ist=None):
+    """Block past dates always, and block today's date at or after 4:00 PM IST."""
+    window = planning_date_window(now_ist=now_ist)
+    today = window["today"]
+    if start_dt < today:
+        return (
+            f"मागील तारखेचे ({_format_ddmmyyyy(start_dt)}) रजेचे नियोजन करता येत नाही. "
+            f"कृपया {_format_ddmmyyyy(window['min_date'])} किंवा पुढील तारीख निवडा."
+        )
+    if window["after_cutoff"] and start_dt == today:
+        return (
+            f"दुपारी 4:00 नंतर आजच्या ({_format_ddmmyyyy(today)}) तारखेचे रजेचे नियोजन करता येत नाही "
+            f"(शाळा 5:00 वाजता बंद होते). कृपया उद्याची ({_format_ddmmyyyy(window['min_date'])}) किंवा पुढील तारीख निवडा."
+        )
+    return None
 
 
 def _parse_iso_date(value):
@@ -1105,6 +1148,7 @@ def register_education_teacher_schedule_routes(
             _by_teacher, display_by_key = _rows_by_teacher(rows)
             teachers = sorted(display_by_key.values())
             today = _school_today()
+            date_window = planning_date_window()
             saved_rows = (
                 substitution_model.query
                 .filter_by(department=department, academic_year=year, is_active=True)
@@ -1118,6 +1162,11 @@ def register_education_teacher_schedule_routes(
                 "department_name": get_department_display_name(department),
                 "academic_year": year,
                 "today": today.isoformat(),
+                "min_date": date_window["min_date"].isoformat(),
+                "default_date": date_window["default_date"].isoformat(),
+                "after_cutoff": date_window["after_cutoff"],
+                "cutoff_hour": date_window["cutoff_hour"],
+                "current_time_ist": date_window["current_time_ist"],
                 "uploaded": upload is not None,
                 "teachers": teachers,
                 "saved": [serialize_substitution(sub, today) for sub in saved_rows],
@@ -1143,6 +1192,9 @@ def register_education_teacher_schedule_routes(
                 return jsonify({"success": False, "message": "शेवटची तारीख सुरुवातीच्या तारखेपेक्षा आधी असू शकत नाही."}), 400
             if (end_dt - start_dt).days > 31:
                 return jsonify({"success": False, "message": "एकावेळी जास्तीत जास्त 31 दिवसांचा कालावधी निवडता येतो."}), 400
+            date_err = validate_planning_date(start_dt)
+            if date_err:
+                return jsonify({"success": False, "blocked": True, "message": date_err}), 409
 
             upload = latest_schedule_upload(upload_model, department, year)
             if upload is None:
@@ -1244,6 +1296,9 @@ def register_education_teacher_schedule_routes(
                     return jsonify({"success": False, "message": f"नोंद {index}: शेवटची तारीख सुरुवातीच्या तारखेपेक्षा आधी असू शकत नाही."}), 400
                 if (end_dt - start_dt).days > 31:
                     return jsonify({"success": False, "message": f"नोंद {index}: जास्तीत जास्त 31 दिवसांचा कालावधी निवडा."}), 400
+                date_err = validate_planning_date(start_dt)
+                if date_err:
+                    return jsonify({"success": False, "blocked": True, "message": f"नोंद {index}: {date_err}"}), 409
 
                 leave_key = _normalize(leave_name)
                 sub_key = _normalize(sub_name)

@@ -532,6 +532,39 @@ class EducationTeacherScheduleTests(unittest.TestCase):
         self.assertEqual(len(t_report["records"]), 1)
         self.assertEqual(t_report["records"][0]["date"], "14/12/2026")
 
+    def test_planning_date_cutoff_after_4pm_ist(self):
+        from datetime import date, datetime
+        from zoneinfo import ZoneInfo
+        from education_teacher_schedule import planning_date_window, validate_planning_date
+
+        ist = ZoneInfo("Asia/Kolkata")
+
+        # Before 4:00 PM (11:30 AM): today is allowed, past date is blocked
+        morning = datetime(2026, 12, 11, 11, 30, tzinfo=ist)
+        w_morning = planning_date_window(morning)
+        self.assertFalse(w_morning["after_cutoff"])
+        self.assertEqual(w_morning["min_date"], date(2026, 12, 11))
+        self.assertIsNone(validate_planning_date(date(2026, 12, 11), morning))
+        self.assertIsNotNone(validate_planning_date(date(2026, 12, 10), morning))
+
+        # After 4:00 PM (10:20 PM on 11/12/2026): today is blocked, tomorrow 12/12/2026 is default & allowed
+        night = datetime(2026, 12, 11, 22, 20, tzinfo=ist)
+        w_night = planning_date_window(night)
+        self.assertTrue(w_night["after_cutoff"])
+        self.assertEqual(w_night["min_date"], date(2026, 12, 12))
+        self.assertEqual(w_night["default_date"], date(2026, 12, 12))
+        err_today = validate_planning_date(date(2026, 12, 11), night)
+        self.assertIsNotNone(err_today)
+        self.assertIn("4:00", err_today)
+        self.assertIn("12/12/2026", err_today)
+        self.assertIsNone(validate_planning_date(date(2026, 12, 12), night))
+
+        # Saturday after 4:00 PM: default_date skips Sunday to Monday
+        sat_eve = datetime(2026, 12, 12, 16, 5, tzinfo=ist)
+        w_sat = planning_date_window(sat_eve)
+        self.assertEqual(w_sat["min_date"], date(2026, 12, 13))
+        self.assertEqual(w_sat["default_date"], date(2026, 12, 14))
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -311,13 +311,18 @@
         <div class="planner-card">
             <div class="section-heading">
                 <span><i class="fas fa-calendar-check text-success me-2"></i>रजेवरील शिक्षकांसाठी पर्यायी नियोजन</span>
-                <span id="limitsSummaryBadge" class="limits-pill d-none"></span>
+                <div class="d-flex flex-wrap align-items-center gap-2">
+                    <span id="liveClockBadge" class="limits-pill"><i class="far fa-clock me-1 text-primary"></i><span id="liveClockText">--</span></span>
+                    <span id="limitsSummaryBadge" class="limits-pill d-none"></span>
+                </div>
             </div>
 
             <div class="hello-note">
                 <i class="fas fa-microphone-alt me-1"></i>
                 जतन केलेले पर्यायी नियोजन फक्त निवडलेल्या तारखांपुरतेच <strong>SSM HELLO</strong> मध्ये आपोआप लागू होईल. त्या तारखा संपल्यानंतर नियमित शिक्षकांचे वेळापत्रक आपोआप पूर्ववत होईल.
             </div>
+
+            <div id="cutoffNotice" class="alert alert-info py-2 small d-none mb-3"></div>
 
             <div id="loadingNotice" class="text-muted py-3">
                 <i class="fas fa-spinner fa-spin me-2"></i>अपलोड केलेल्या वेळापत्रकातून शिक्षकांची यादी लोड होत आहे...
@@ -494,12 +499,68 @@
         const state = {
             teachers: [],
             today: "",
+            minDate: "",
+            defaultDate: "",
+            afterCutoff: false,
             departmentName: "{{ department_name }}",
             academicYear: "{{ academic_year }}",
             leaveLimits: { max_per_week: null, max_per_month: null, max_per_year: null },
             rowSeq: 0,
             rows: new Map(),
         };
+
+        function getLocalIsoDate(dateObj) {
+            const y = dateObj.getFullYear();
+            const m = String(dateObj.getMonth() + 1).padStart(2, "0");
+            const d = String(dateObj.getDate()).padStart(2, "0");
+            return `${y}-${m}-${d}`;
+        }
+
+        function computeClientPlanningWindow() {
+            const now = new Date();
+            const localToday = getLocalIsoDate(now);
+            const localAfterCutoff = now.getHours() >= 16;
+            const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+            const localMin = localAfterCutoff ? getLocalIsoDate(tomorrow) : localToday;
+            let defDateObj = localAfterCutoff ? tomorrow : new Date(now.getFullYear(), now.getMonth(), now.getDate());
+            if (defDateObj.getDay() === 0) {
+                defDateObj = new Date(defDateObj.getFullYear(), defDateObj.getMonth(), defDateObj.getDate() + 1);
+            }
+            const localDefault = getLocalIsoDate(defDateObj);
+            return { localToday, localAfterCutoff, localMin, localDefault };
+        }
+
+        function updateLiveClock() {
+            const el = document.getElementById("liveClockText");
+            if (!el) return;
+            const now = new Date();
+            const dd = String(now.getDate()).padStart(2, "0");
+            const mm = String(now.getMonth() + 1).padStart(2, "0");
+            const yyyy = now.getFullYear();
+            const timeStr = now.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: true });
+            el.textContent = `${dd}/${mm}/${yyyy} • ${timeStr}`;
+
+            const { localAfterCutoff, localMin } = computeClientPlanningWindow();
+            if (localAfterCutoff && state.minDate && localMin > state.minDate) {
+                state.minDate = localMin;
+                state.afterCutoff = true;
+                updateCutoffBanner();
+                document.querySelectorAll('input[type="date"][id^="start-"], input[type="date"][id^="end-"]').forEach((inp) => {
+                    inp.min = state.minDate;
+                });
+            }
+        }
+
+        function updateCutoffBanner() {
+            const box = document.getElementById("cutoffNotice");
+            if (!box) return;
+            if (state.afterCutoff && state.today && state.minDate) {
+                box.innerHTML = `<i class="fas fa-clock me-1"></i><strong>वेळ सूचना:</strong> दुपारी 4:00 नंतर आजच्या (<strong>${escapeHtml(formatDisplayDate(state.today))}</strong>) तारखेचे रजेचे नियोजन बंद असते (शाळा 5:00 वाजता बंद होते). कृपया उद्याच्या (<strong>${escapeHtml(formatDisplayDate(state.minDate))}</strong>) किंवा पुढील तारखेचे नियोजन करा.`;
+                box.classList.remove("d-none");
+            } else {
+                box.classList.add("d-none");
+            }
+        }
 
         let settingsModalInst = null;
         let reportModalInst = null;
@@ -606,10 +667,12 @@
 
         function addEntryRow() {
             const id = ++state.rowSeq;
+            const initialDate = state.defaultDate || state.minDate || state.today;
+            const minDateAttr = state.minDate ? `min="${escapeHtml(state.minDate)}"` : "";
             state.rows.set(id, {
                 leaveTeacher: "",
-                startDate: state.today,
-                endDate: state.today,
+                startDate: initialDate,
+                endDate: initialDate,
                 substituteTeacher: "",
                 perPeriodMode: false,
                 perPeriodSubstitutes: {},
@@ -644,11 +707,11 @@
                     </div>
                     <div class="col-md-2">
                         <label class="form-label" for="start-${id}">दिनांक पासून</label>
-                        <input type="date" class="form-control" id="start-${id}" value="${escapeHtml(state.today)}" onchange="onStartDateChange(${id})">
+                        <input type="date" class="form-control" id="start-${id}" ${minDateAttr} value="${escapeHtml(initialDate)}" onchange="onStartDateChange(${id})">
                     </div>
                     <div class="col-md-2">
                         <label class="form-label" for="end-${id}">दिनांक पर्यंत</label>
-                        <input type="date" class="form-control" id="end-${id}" value="${escapeHtml(state.today)}" onchange="onRowInputChange(${id})">
+                        <input type="date" class="form-control" id="end-${id}" ${minDateAttr} value="${escapeHtml(initialDate)}" onchange="onRowInputChange(${id})">
                     </div>
                     <div class="col-md-4">
                         <label class="form-label" for="sub-${id}">मोकळे पर्यायी शिक्षक निवडा</label>
@@ -1262,13 +1325,20 @@
                     renderSavedTable([]);
                     return;
                 }
+                const clientWin = computeClientPlanningWindow();
                 state.teachers = data.teachers || [];
-                state.today = data.today || new Date().toISOString().slice(0, 10);
+                state.today = data.today || clientWin.localToday;
+                state.afterCutoff = Boolean(data.after_cutoff) || clientWin.localAfterCutoff;
+                const serverMin = data.min_date || state.today;
+                state.minDate = clientWin.localMin > serverMin ? clientWin.localMin : serverMin;
+                const serverDef = data.default_date || state.minDate;
+                state.defaultDate = clientWin.localDefault > serverDef ? clientWin.localDefault : serverDef;
                 state.departmentName = data.department_name || state.departmentName;
                 state.academicYear = data.academic_year || state.academicYear;
                 state.leaveLimits = data.leave_limits || state.leaveLimits;
                 document.getElementById("academicYearLabel").textContent = state.academicYear;
                 updateLimitsBadge();
+                updateCutoffBanner();
                 renderSavedTable(data.saved || []);
 
                 if (!data.uploaded || !state.teachers.length) {
@@ -1287,7 +1357,11 @@
             }
         }
 
-        document.addEventListener("DOMContentLoaded", loadBootstrap);
+        document.addEventListener("DOMContentLoaded", () => {
+            updateLiveClock();
+            setInterval(updateLiveClock, 1000);
+            loadBootstrap();
+        });
     </script>
 </body>
 </html>
