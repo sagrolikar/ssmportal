@@ -34,3 +34,9 @@ The mic listens continuously and finishes only after about 1.8 seconds of silenc
 The user approved AI understanding on 2026-12-11. Replit AI Integrations (OpenAI) only rewrites the caller's utterance into HELLO's Marathi keyword question, or classifies it as yes/no/close/chitchat. Only the utterance and the context names are sent. Records, marks and phones are never sent, and every answer still comes from portal data. If the AI fails, HELLO falls back to the rule-based path.
 
 **Why:** The user said HELLO was not smart and could not think.
+
+General student-information questions must start with a concise profile (school, class, roll number, hostel if recorded, and class teacher) before inviting a specific question. Do not infer that a broad request asks for marks or academic progress.
+
+**Why:** The user requested this after HELLO answered a broad Vedant Vibhute information request with marks.
+
+**How to apply:** Treat phrases like “X ची माहिती सांगा” as a profile request; only answer marks/progress when explicitly asked. Keep sensitive fields excluded.
