@@ -18,3 +18,7 @@ Voice transcription varies (ी/ि, ळ/ल, joined postpositions like "खा�
 **Why:** The user complained that answers appeared sometimes and not other times for the same spoken name.
 
 Data sources: Student Information records only, read-only. Preview reads the live database read-only; production uses its own database. Do not modify records or other department tabs.
+
+HELLO must talk like a call-centre conversation, following the user's demo script: answer only what was asked, in one or two sentences, then ask one follow-up question. Remember the student or teacher for later questions ("त्याचे", "त्यांचा"). For a close name, ask by voice "आपल्याला X ... म्हणायचे आहे का?" and accept हो/नाही. Never show buttons to select a student. The mic stays open after each answer and closes on "धन्यवाद", "नाही", or silence.
+
+**Why:** The user said reading out all the information was wrong, and asked HELLO to ask "is this the student?" instead of making them select one.

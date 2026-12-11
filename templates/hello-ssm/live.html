@@ -88,7 +88,7 @@
 
         <div class="hello-stream" id="conversation" role="log" aria-live="polite" aria-relevant="additions text">
             <div class="hello-message assistant" id="welcomeMessage">
-                <div class="hello-bubble"><span class="hello-meta">HELLO</span>नमस्कार! मी SSM HELLO आहे. खालील माइक दाबून विद्यार्थ्याचे किंवा शिक्षकाचे नाव आणि तुमचा प्रश्न बोला — जसे की "स्वराली खासबागे ची माहिती सांगा" किंवा "लक्ष्मीकांत कांजाळकर सरांचा नंबर सांगा".</div>
+                <div class="hello-bubble"><span class="hello-meta">HELLO</span>नमस्कार! SSM HELLO मध्ये आपले मनःपूर्वक स्वागत आहे. खालील माइक एकदा दाबा — मग फोनवर बोलल्यासारखे प्रश्न विचारा, जसे की "स्वराली खासबागे कुठल्या वर्गात शिकते?" उत्तरानंतर मी पुन्हा ऐकतो.</div>
             </div>
         </div>
 
@@ -133,352 +133,192 @@
 <script>
 (() => {
     "use strict";
-    const conversation = document.getElementById("conversation");
-    const messageForm = document.getElementById("messageForm");
-    const input = document.getElementById("messageInput");
-    const language = document.getElementById("responseLanguage");
-    const speechStatus = document.getElementById("speechStatus");
-    const micHint = document.getElementById("micHint");
-    const chatError = document.getElementById("chatError");
-    const speechInputButton = document.getElementById("speechInputButton");
-    const micIcon = document.getElementById("micIcon");
-    const speakButton = document.getElementById("speakButton");
-    const stopButton = document.getElementById("stopButton");
-    const toggleKeyboardButton = document.getElementById("toggleKeyboardButton");
+    const $ = (id) => document.getElementById(id);
+    const conversation = $("conversation");
+    const messageForm = $("messageForm");
+    const input = $("messageInput");
+    const language = $("responseLanguage");
+    const speechStatus = $("speechStatus");
+    const micHint = $("micHint");
+    const chatError = $("chatError");
+    const micButton = $("speechInputButton");
+    const micIcon = $("micIcon");
+    const speakButton = $("speakButton");
+    const stopButton = $("stopButton");
+    const toggleKeyboardButton = $("toggleKeyboardButton");
     const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
 
-    let recognition = null;
-    let latestSpokenAnswer = "";
-    let selectedStudent = null;
-    let previousQuestion = "";
-    let requestBusy = false;
-
-    const words = {
-        mr: {
-            hello: "HELLO",
-            you: "तुम्ही",
-            welcome: "नमस्कार! मी SSM HELLO आहे. खालील माइक दाबून विद्यार्थ्याचे किंवा शिक्षकाचे नाव आणि तुमचा प्रश्न बोला.",
-            noData: "डेटा उपलब्ध नाही.",
-            noMarks: "गुणांचा डेटा उपलब्ध नाही.",
-            noTeachers: "शिक्षकांचा डेटा उपलब्ध नाही.",
-            conflict: "या वर्गाच्या नोंदींमध्ये विसंगती आहे. कृपया शाळा कार्यालयाशी खात्री करा.",
-            choose: "एकापेक्षा जास्त विद्यार्थी जुळले. कृपया योग्य नाव निवडा:",
-            chooseSpoken: "एकापेक्षा जास्त विद्यार्थी जुळले आहेत. कृपया स्क्रीनवर योग्य नाव निवडा.",
-            similar: "जवळचे नाव सापडले. योग्य विद्यार्थी असल्यास हे नाव निवडा:",
-            similarSpoken: "जवळचे नाव सापडले आहे. कृपया स्क्रीनवर योग्य नाव निवडा.",
-            teacherChoose: "एकापेक्षा जास्त शिक्षक जुळले. कृपया शाळा किंवा वर्ग सांगा:",
-            school: "शाळा",
-            class: "वर्ग",
-            year: "वर्ष",
-            head: "वर्गशिक्षक",
-            progress: "शैक्षणिक प्रगती",
-            teachers: "विषय शिक्षक",
-            phone: "मोबाइल",
-            total: "एकूण",
-            result: "निकाल",
-            ready: "बोलण्यासाठी माइक दाबा",
-            hint: "विद्यार्थ्याची माहिती, गुण, प्रगती किंवा शिक्षकांचा संपर्क आवाजाने विचारा",
-            listening: "ऐकत आहे… कृपया बोला",
-            thinking: "डेटा तपासत आहे…",
-            speaking: "बोलून सांगत आहे…",
-            speechUnavailable: "या ब्राउझरमध्ये आवाज सुविधा उपलब्ध नाही — कीबोर्ड वापरा",
-            micPermission: "माइकची परवानगी द्या आणि पुन्हा बोला.",
-            reset: "नवीन संवाद सुरू झाला",
-            askMarks: "गुण विचारा",
-            askTeachers: "वर्गातील शिक्षक",
-            askTeacherPhone: "शिक्षक नंबर",
-            failed: "डेटा वाचताना अडचण आली. कृपया पुन्हा प्रयत्न करा."
-        },
-        hi: {
-            hello: "HELLO",
-            you: "आप",
-            welcome: "नमस्ते! मैं SSM HELLO हूँ। नीचे माइक दबाकर विद्यार्थी या शिक्षक का नाम और अपना सवाल बोलें।",
-            noData: "डेटा उपलब्ध नहीं है।",
-            noMarks: "अंकों का डेटा उपलब्ध नहीं है।",
-            noTeachers: "शिक्षकों का डेटा उपलब्ध नहीं है।",
-            conflict: "इस कक्षा के रिकॉर्ड में अंतर है। कृपया कार्यालय से जाँच करें।",
-            choose: "एक से अधिक विद्यार्थी मिले। कृपया सही नाम चुनें:",
-            chooseSpoken: "एक से अधिक विद्यार्थी मिले हैं। कृपया स्क्रीन पर सही नाम चुनें।",
-            similar: "मिलता-जुलता नाम मिला। सही विद्यार्थी होने पर इसे चुनें:",
-            similarSpoken: "मिलता-जुलता नाम मिला है। कृपया स्क्रीन पर सही नाम चुनें।",
-            teacherChoose: "एक से अधिक शिक्षक मिले। कृपया स्कूल या कक्षा बताएँ:",
-            school: "स्कूल",
-            class: "कक्षा",
-            year: "वर्ष",
-            head: "कक्षा शिक्षक",
-            progress: "शैक्षणिक प्रगति",
-            teachers: "विषय शिक्षक",
-            phone: "मोबाइल",
-            total: "कुल",
-            result: "परिणाम",
-            ready: "बोलने के लिए माइक दबाएँ",
-            hint: "विद्यार्थी की जानकारी, अंक, प्रगति या शिक्षक संपर्क आवाज़ से पूछें",
-            listening: "सुन रहा हूँ… कृपया बोलें",
-            thinking: "डेटा जाँच रहा हूँ…",
-            speaking: "बोलकर बता रहा हूँ…",
-            speechUnavailable: "इस ब्राउज़र में आवाज़ उपलब्ध नहीं — कीबोर्ड उपयोग करें",
-            micPermission: "माइक की अनुमति दें और फिर बोलें।",
-            reset: "नई बातचीत शुरू हुई",
-            askMarks: "अंक पूछें",
-            askTeachers: "कक्षा के शिक्षक",
-            askTeacherPhone: "शिक्षक नंबर",
-            failed: "डेटा पढ़ने में दिक्कत आई। कृपया फिर कोशिश करें।"
-        },
-        en: {
-            hello: "HELLO",
-            you: "You",
-            welcome: "Hello! I am SSM HELLO. Tap the microphone below and ask about any student, marks, or teacher.",
-            noData: "Data is not available.",
-            noMarks: "Marks data is not available.",
-            noTeachers: "Teacher data is not available.",
-            conflict: "This class has conflicting records. Please verify with the school office.",
-            choose: "Multiple students matched. Please pick the right name:",
-            chooseSpoken: "Multiple students matched. Please choose the right name on screen.",
-            similar: "A similar name was found. Tap if this is the right student:",
-            similarSpoken: "A similar name was found. Please confirm on screen.",
-            teacherChoose: "Multiple teachers matched. Please mention the school or class:",
-            school: "School",
-            class: "Class",
-            year: "Year",
-            head: "Class teacher",
-            progress: "Academic progress",
-            teachers: "Subject teachers",
-            phone: "Mobile",
-            total: "Total",
-            result: "Result",
-            ready: "Tap the mic to speak",
-            hint: "Ask about student details, marks, progress, or teachers by voice",
-            listening: "Listening… please speak",
-            thinking: "Checking records…",
-            speaking: "Speaking softly…",
-            speechUnavailable: "Voice input is unavailable here — use the keyboard",
-            micPermission: "Please allow microphone permission and try again.",
-            reset: "Started a new conversation",
-            askMarks: "Ask marks",
-            askTeachers: "Class teachers",
-            askTeacherPhone: "Teacher phone",
-            failed: "Could not read the data. Please try again."
-        }
+    // Conversation memory: once a student or teacher is understood, follow-up
+    // questions ("त्याचे गुण", "त्यांचा नंबर") use it without asking the name again.
+    const state = {
+        student: null,
+        teacher: null,
+        focus: null,
+        pending: null,
+        callActive: false,
+        greeted: false,
+        busy: false,
+        lastSpoken: ""
     };
-    const t = (key) => (words[language.value] && words[language.value][key]) || words.mr[key] || key;
+    let recognition = null;
 
-    function isShortFollowUp(text) {
-        const clean = String(text || "").trim();
-        const tokenCount = clean.split(/\s+/).filter(Boolean).length;
-        if (tokenCount > 5) return false;
-        return /(गुण|अंक|प्रगती|निकाल|मार्क्स|marks|result|progress|शिक्षक|वेळापत्रक|तासिका|teacher|timetable|नंबर|मोबाइल|phone|mobile|त्याचे|तिचे|त्याची|तिची|यांचे)/i.test(clean);
-    }
+    const L = (mr, hi, en) => language.value === "en" ? (en ?? mr) : language.value === "hi" ? (hi ?? mr) : mr;
 
-    async function postJson(url, payload) {
-        const response = await fetch(url, {
-            method: "POST",
-            credentials: "same-origin",
-            cache: "no-store",
-            headers: {"Content-Type": "application/json"},
-            body: JSON.stringify(payload)
-        });
-        const data = await response.json().catch(() => ({}));
-        if (!response.ok) {
-            const error = new Error(data.error || t("failed"));
-            error.status = response.status;
-            throw error;
+    const TXT = {
+        welcome: () => L(
+            "नमस्कार! SSM HELLO मध्ये आपले मनःपूर्वक स्वागत आहे. मी संस्कृती संवर्धन मंडळाचा स्मार्ट शालेय सहाय्यक आहे. विद्यार्थी, गुण, शैक्षणिक प्रगती किंवा शिक्षकांबद्दल आपला प्रश्न बोलून विचारा.",
+            "नमस्ते! SSM HELLO में आपका हार्दिक स्वागत है। मैं संस्कृति संवर्धन मंडल का स्मार्ट स्कूल सहायक हूँ। विद्यार्थी, अंक, प्रगति या शिक्षकों के बारे में अपना सवाल बोलकर पूछें।",
+            "Hello! Welcome to SSM HELLO, the smart school assistant of Sanskruti Samvardhan Mandal. Please ask your question about a student, marks, progress or teachers."
+        ),
+        noData: () => L(
+            "क्षमस्व! डेटा उपलब्ध नाही. मी चुकीची माहिती देऊ इच्छित नाही. कृपया शाळेच्या कार्यालयाशी संपर्क साधावा.",
+            "क्षमा करें! डेटा उपलब्ध नहीं है। मैं गलत जानकारी नहीं देना चाहता। कृपया स्कूल कार्यालय से संपर्क करें।",
+            "Sorry! Data is not available. I do not want to give wrong information. Please contact the school office."
+        ),
+        notFound: () => L(
+            "क्षमस्व! या नावाचा डेटा उपलब्ध नाही. कृपया विद्यार्थ्याचे किंवा शिक्षकांचे संपूर्ण नाव पुन्हा सांगाल का?",
+            "क्षमा करें! इस नाम का डेटा उपलब्ध नहीं है। कृपया विद्यार्थी या शिक्षक का पूरा नाम फिर से बताएँगे?",
+            "Sorry! Data is not available for this name. Could you say the full name of the student or teacher again?"
+        ),
+        notUnderstood: () => L(
+            "क्षमस्व! आपण सांगितलेले नाव मला स्पष्टपणे समजले नाही. कृपया विद्यार्थ्याचे संपूर्ण नाव पुन्हा सांगाल का?",
+            "क्षमा करें! नाम स्पष्ट समझ नहीं आया। कृपया विद्यार्थी का पूरा नाम फिर से बताएँगे?",
+            "Sorry, I did not catch the name clearly. Could you say the student's full name again?"
+        ),
+        multiple: () => L(
+            "या नावाचे एकापेक्षा अधिक विद्यार्थी नोंदीमध्ये आहेत. कृपया विद्यार्थ्याचा वर्ग किंवा शाळेचे नाव सांगाल का? म्हणजे मी योग्य माहिती देऊ शकेन.",
+            "इस नाम के एक से अधिक विद्यार्थी रिकॉर्ड में हैं। कृपया कक्षा या स्कूल का नाम बताएँगे?",
+            "There is more than one student with this name. Could you tell me the class or school name?"
+        ),
+        teacherMultiple: () => L(
+            "या नावाचे एकापेक्षा अधिक शिक्षक नोंदीमध्ये आहेत. कृपया शिक्षकांचे संपूर्ण नाव सांगाल का?",
+            "इस नाम के एक से अधिक शिक्षक हैं। कृपया शिक्षक का पूरा नाम बताएँगे?",
+            "More than one teacher has this name. Could you say the teacher's full name?"
+        ),
+        conflict: () => L(
+            "या वर्गाच्या नोंदींमध्ये विसंगती आहे. मी चुकीची माहिती देऊ इच्छित नाही. कृपया शाळेच्या कार्यालयाशी खात्री करावी.",
+            "इस कक्षा के रिकॉर्ड में अंतर है। कृपया स्कूल कार्यालय से पुष्टि करें।",
+            "This class has conflicting records. Please confirm with the school office."
+        ),
+        more: () => L("आपल्याला आणखी काही माहिती हवी आहे का?", "क्या आपको और कोई जानकारी चाहिए?", "Would you like any other information?"),
+        askWhat: () => L(
+            "नक्कीच! आपल्याला गुण, शैक्षणिक प्रगती की विषय शिक्षकांची माहिती हवी आहे?",
+            "ज़रूर! आपको अंक, प्रगति या विषय शिक्षकों की जानकारी चाहिए?",
+            "Sure! Would you like marks, progress, or subject teachers?"
+        ),
+        askQuestion: () => L("नक्कीच! कृपया आपला प्रश्न सांगा.", "ज़रूर! कृपया अपना सवाल बताएँ।", "Sure! Please tell me your question."),
+        askMeet: () => L(
+            "कृपया भेटीचा दिवस आणि वेळ सांगा, जसे की उद्या दुपारी.",
+            "कृपया मिलने का दिन और समय बताएँ, जैसे कल दोपहर।",
+            "Please tell me the day and time, for example tomorrow afternoon."
+        ),
+        closing: () => L(
+            "आपले मनःपूर्वक आभार! SSM HELLO चा वापर केल्याबद्दल धन्यवाद. संस्कृती संवर्धन मंडळ आपल्या पाल्याच्या उज्ज्वल भविष्यासाठी सदैव प्रयत्नशील आहे. आपला दिवस शुभ जावो! पुन्हा भेटूया.",
+            "आपका हार्दिक धन्यवाद! SSM HELLO का उपयोग करने के लिए धन्यवाद। आपका दिन शुभ हो!",
+            "Thank you for using SSM HELLO. Have a wonderful day!"
+        ),
+        institution: () => L(
+            "संस्कृती संवर्धन मंडळ ही शिक्षण आणि समाजविकासाच्या क्षेत्रात कार्यरत असलेली संस्था आहे. संस्थेच्या विविध शैक्षणिक विभागांच्या माध्यमातून विद्यार्थ्यांच्या सर्वांगीण विकासासाठी विविध उपक्रम राबविले जातात.",
+            "संस्कृति संवर्धन मंडल शिक्षा और समाज विकास के क्षेत्र में कार्यरत संस्था है।",
+            "Sanskruti Samvardhan Mandal is an institution working in education and social development."
+        ),
+        ready: () => L("बोलण्यासाठी माइक दाबा", "बोलने के लिए माइक दबाएँ", "Tap the mic to talk"),
+        hint: () => L(
+            "माइक दाबल्यावर संवाद सुरू होतो — उत्तरानंतर मी पुन्हा ऐकतो",
+            "माइक दबाते ही बातचीत शुरू — जवाब के बाद मैं फिर सुनूँगा",
+            "Tap once to start — I listen again after each answer"
+        ),
+        listening: () => L("ऐकत आहे… कृपया बोला", "सुन रहा हूँ… कृपया बोलें", "Listening… please speak"),
+        thinking: () => L("डेटा तपासत आहे… कृपया थोडा वेळ द्या", "डेटा जाँच रहा हूँ…", "Checking records…"),
+        speaking: () => L("बोलत आहे…", "बोल रहा हूँ…", "Speaking…"),
+        paused: () => L("संवाद थांबला — पुन्हा बोलण्यासाठी माइक दाबा", "बातचीत रुकी — फिर से माइक दबाएँ", "Paused — tap the mic to talk again"),
+        speechUnavailable: () => L("या ब्राउझरमध्ये आवाज सुविधा उपलब्ध नाही — कीबोर्ड वापरा", "इस ब्राउज़र में आवाज़ उपलब्ध नहीं — कीबोर्ड उपयोग करें", "Voice is unavailable here — use the keyboard"),
+        micPermission: () => L("माइकची परवानगी द्या आणि पुन्हा बोला.", "माइक की अनुमति दें और फिर बोलें।", "Please allow the microphone and try again."),
+        failed: () => L("डेटा वाचताना अडचण आली. कृपया पुन्हा प्रयत्न करा.", "डेटा पढ़ने में दिक्कत आई। कृपया फिर कोशिश करें।", "Could not read the data. Please try again."),
+        you: () => L("आपण", "आप", "You")
+    };
+
+    const RE = {
+        yes: /^(हो|होय|हां|हाँ|हा|जी|बरोबर|हाच|हीच|ठीक|चालेल|नक्की|हवी|हवे|हवा|सांगा|yes|yeah|yup|ok|okay|sure|ho\b|hoy|haan|han\b)/i,
+        no: /^(नाही|नको|नहीं|नही|ना(\s|$)|no\b|nope|nahi)/i,
+        thanks: /(धन्यवाद|थँक्यू|थँक यू|थॅंक्यू|शुक्रिया|thank|बस झाले|पुरे झाले|बाय|bye)/i,
+        marks: /(गुण|मार्क|अंक|marks?|score|निकाल|रिझल्ट|result|परीक्षा|टक्केवारी|टक्के|percentage|प्रतिशत)/i,
+        percent: /(टक्केवारी|टक्के|एकूण|percentage|प्रतिशत|कुल|total)/i,
+        progress: /(प्रगती|प्रगति|progress|कामगिरी|performance)/i,
+        cls: /(वर्ग|इयत्ता|कक्षा|class|standard|शिकतो|शिकते|शिकत|शाळ|school|स्कूल)/i,
+        classTeacher: /(वर्गशिक्षक|वर्ग शिक्षक|class teacher|कक्षा शिक्षक)/i,
+        teacherWord: /(शिक्षक|शिक्षिका|teacher|अध्यापक|सरांचा|सरांचे|मॅडम|sir|madam)/i,
+        phone: /(नंबर|नम्बर|मोबाइल|मोबाईल|फोन|संपर्क|number|mobile|phone|contact)/i,
+        where: /(कुठे|कहाँ|where|सध्या|आता|अभी|now|मोकळे|मोकळ|फ्री|free|उपलब्ध आहेत)/i,
+        next: /(पुढचा|पुढील|पुढचे|अगला|अगली|next)/i,
+        tomorrow: /(उद्या|कल|tomorrow)/i,
+        afternoon: /(दुपार|दोपहर|afternoon)/i,
+        morning: /(सकाळ|सुबह|morning)/i,
+        evening: /(संध्याकाळ|सायंकाळ|शाम|evening)/i,
+        timetable: /(वेळापत्रक|तासिका|टाइमटेबल|timetable|schedule|आजचे तास|आज)/i,
+        meet: /(भेट|मिल|meet)/i,
+        studentPronoun: /(त्याचे|त्याची|त्याचा|त्याच्या|त्याला|तिचे|तिची|तिचा|तिच्या|तिला|उसका|उसकी|उसके|\bhis\b|\bher\b)/i,
+        teacherPronoun: /(त्यांचा|त्यांचे|त्यांची|त्यांच्या|त्यांना|त्यांचं|उनका|उनकी|उनके|उनसे|\bthem\b|\btheir\b)/i,
+        attendance: /(उपस्थिती|हजेरी|attendance|हाजिरी|उपस्थिति)/i,
+        admission: /(प्रवेश|ॲडमिशन|अॅडमिशन|admission|कागदपत्र|दस्तावेज|documents)/i,
+        holiday: /(सुट्टी|छुट्टी|holiday)/i,
+        schoolTime: /(शाळा किती वाजता|शाळेची वेळ|शाळा सुट|शाळा सुरू|स्कूल का समय|school time|school timing)/i,
+        institution: /(संस्कृती संवर्धन|संस्थेबद्दल|संस्थेची|मंडळाबद्दल|मंडळाची|institution|संस्था के बारे)/i,
+        firstTerm: /(प्रथम|पहिल्या सत्र|पहिले सत्र|पहला सत्र|first term|first)/i,
+        secondTerm: /(द्वितीय|दुसऱ्या सत्र|दुसरे सत्र|दूसरा सत्र|second term|second)/i,
+        unit: /(घटक|unit)/i
+    };
+    const HONORIFIC = /^(सर|सरांचा|सरांचे|सरांची|सरांना|सरांच्या|मॅडम|मॅडमचा|मॅडमचे|मॅडमची|मॅडमना|sir|madam)$/i;
+
+    const MR_ORD = {1:"पहिली",2:"दुसरी",3:"तिसरी",4:"चौथी",5:"पाचवी",6:"सहावी",7:"सातवी",8:"आठवी",9:"नववी",10:"दहावी",11:"अकरावी",12:"बारावी"};
+    const ORD_STEMS = [[1,"पहिल"],[2,"दुसर"],[3,"तिसर"],[4,"चौथ"],[5,"पाचव"],[6,"सहाव"],[7,"सातव"],[8,"आठव"],[9,"नवव"],[10,"दहाव"],[11,"अकराव"],[12,"बाराव"]];
+    const DEV_DIGITS = "०१२३४५६७८९";
+    const toAscii = (text) => String(text || "").replace(/[०-९]/g, (d) => String(DEV_DIGITS.indexOf(d)));
+
+    function classLabel(standard, division) {
+        const match = toAscii(standard).match(/\d+/);
+        const n = match ? parseInt(match[0], 10) : null;
+        const div = String(division || "").trim();
+        if (n && MR_ORD[n]) {
+            const base = L(`इयत्ता ${MR_ORD[n]}`, `कक्षा ${n}`, `class ${n}`);
+            return div ? `${base} ${div}` : base;
         }
-        return data;
+        return `${standard || ""} ${div}`.trim();
     }
 
-    function addMessage(who, text, options = {}) {
-        document.getElementById("welcomeMessage")?.remove();
+    function timeLabel(hm) {
+        const [h, m] = String(hm || "0:00").split(":").map((v) => parseInt(v, 10));
+        const h12 = (h % 12) || 12;
+        const clock = `${h12}:${String(m).padStart(2, "0")}`;
+        if (language.value === "en") return `${clock} ${h < 12 ? "AM" : "PM"}`;
+        const part = h < 12 ? L("सकाळी", "सुबह") : h < 16 ? L("दुपारी", "दोपहर") : h < 19 ? L("सायंकाळी", "शाम") : L("रात्री", "रात");
+        return L(`${part} ${clock} वाजता`, `${part} ${clock} बजे`);
+    }
+
+    function addMessage(who, text) {
+        $("welcomeMessage")?.remove();
         const row = document.createElement("div");
         row.className = `hello-message ${who}`;
         const bubble = document.createElement("div");
         bubble.className = "hello-bubble";
         const meta = document.createElement("span");
         meta.className = "hello-meta";
-        meta.textContent = who === "user" ? t("you") : t("hello");
+        meta.textContent = who === "user" ? TXT.you() : "HELLO";
         const body = document.createElement("span");
         body.textContent = text;
         bubble.append(meta, body);
-
-        if (options.matches && options.matches.length) {
-            const choices = document.createElement("div");
-            choices.className = "hello-candidates";
-            options.matches.forEach((match) => {
-                const button = document.createElement("button");
-                button.type = "button";
-                button.className = "btn btn-outline-success btn-sm hello-candidate";
-                button.textContent = `${match.name} — ${match.department_name}, ${match.standard} ${match.division} (${match.academic_year})`;
-                button.addEventListener("click", () => {
-                    selectedStudent = {
-                        record_id: match.record_id,
-                        storage_index: match.storage_index
-                    };
-                    sendToServer(previousQuestion, {showUser: false, forceSelected: true, autoSpeak: true});
-                });
-                choices.appendChild(button);
-            });
-            bubble.appendChild(choices);
-        }
-
-        if (options.showStudentFollowUps && selectedStudent) {
-            const followUps = document.createElement("div");
-            followUps.className = "hello-followups";
-            const items = [
-                {label: t("askMarks"), q: language.value === "en" ? "marks" : language.value === "hi" ? "अंक" : "गुण"},
-                {label: t("askTeachers"), q: language.value === "en" ? "subject teachers" : language.value === "hi" ? "विषय शिक्षक" : "विषय शिक्षक"},
-                {label: t("askTeacherPhone"), q: language.value === "en" ? "teacher mobile" : language.value === "hi" ? "शिक्षक मोबाइल" : "शिक्षक मोबाइल नंबर"}
-            ];
-            items.forEach((item) => {
-                const btn = document.createElement("button");
-                btn.type = "button";
-                btn.className = "btn btn-outline-success btn-sm";
-                btn.textContent = item.label;
-                btn.addEventListener("click", () => {
-                    sendToServer(item.q, {showUser: true, forceSelected: true, autoSpeak: true});
-                });
-                followUps.appendChild(btn);
-            });
-            bubble.appendChild(followUps);
-        }
-
         row.appendChild(bubble);
         conversation.appendChild(row);
         conversation.scrollTop = conversation.scrollHeight;
     }
 
-    function formatMarksDisplay(student) {
-        const exams = student.academic_progress || [];
-        if (!exams.length) return t("noMarks");
-        return exams.map((exam) => {
-            const subjects = (exam.subjects || []).map((item) => {
-                const val = (typeof item.marks === "number" && item.marks < 0) ? item.status : item.marks;
-                return `${item.subject}: ${val}`;
-            }).join(", ");
-            const summary = [];
-            if (exam.total_marks !== null && exam.total_marks !== undefined) {
-                summary.push(`${t("total")}: ${exam.total_marks}${exam.maximum_marks ? `/${exam.maximum_marks}` : ""}`);
-            }
-            if (exam.percentage !== null && exam.percentage !== undefined) summary.push(`${exam.percentage}%`);
-            if (exam.result) summary.push(exam.result);
-            return `${exam.title} (${summary.join(" · ")})\n${subjects}`;
-        }).join("\n\n");
-    }
-
-    function formatMarksSpoken(student) {
-        const exams = student.academic_progress || [];
-        if (!exams.length) return t("noMarks");
-        return exams.map((exam) => {
-            const totalPart = (exam.total_marks !== null && exam.total_marks !== undefined)
-                ? (language.value === "en"
-                    ? `total ${exam.total_marks}${exam.maximum_marks ? ` out of ${exam.maximum_marks}` : ""}`
-                    : language.value === "hi"
-                        ? `कुल ${exam.total_marks}${exam.maximum_marks ? ` में से ${exam.maximum_marks}` : ""} अंक`
-                        : `एकूण ${exam.total_marks}${exam.maximum_marks ? ` पैकी ${exam.maximum_marks}` : ""} गुण`)
-                : "";
-            const pctPart = (exam.percentage !== null && exam.percentage !== undefined) ? `, ${exam.percentage}%` : "";
-            const resPart = exam.result ? `, ${exam.result}` : "";
-            return `${exam.title}: ${totalPart}${pctPart}${resPart}.`;
-        }).join(" ");
-    }
-
-    function formatTeachersDisplay(assignments, includePhone = false) {
-        if (!assignments || !assignments.length) return t("noTeachers");
-        return assignments.map((item) => {
-            const base = `${item.subject || "—"} — ${item.teacher_name || "—"}`;
-            const phone = includePhone && (item.teacher_mobile || item.mobile_number)
-                ? ` (${t("phone")}: ${item.teacher_mobile || item.mobile_number})`
-                : "";
-            return base + phone;
-        }).join("\n");
-    }
-
-    function formatStudentReply(data) {
-        const s = data.student;
-        const header = `${s.name}\n${t("school")}: ${s.department_name} · ${t("class")}: ${s.standard} ${s.division} (${s.academic_year})`;
-        const lines = [header];
-        if (s.head_teacher) lines.push(`${t("head")}: ${s.head_teacher}`);
-
-        let spoken;
-        if (language.value === "en") {
-            spoken = `${s.name} is in ${s.department_name}, class ${s.standard} ${s.division} for ${s.academic_year}.`;
-            if (s.head_teacher) spoken += ` Class teacher is ${s.head_teacher}.`;
-        } else if (language.value === "hi") {
-            spoken = `${s.name}, ${s.department_name} में कक्षा ${s.standard} ${s.division} में है।`;
-            if (s.head_teacher) spoken += ` कक्षा शिक्षक ${s.head_teacher} हैं।`;
-        } else {
-            spoken = `${s.name} हे ${s.department_name} मध्ये इयत्ता ${s.standard} ${s.division} मध्ये आहेत.`;
-            if (s.head_teacher) spoken += ` वर्गशिक्षक ${s.head_teacher} आहेत.`;
-        }
-
-        if (data.intent === "marks") {
-            lines.push("", `${t("progress")}:`, formatMarksDisplay(s));
-            spoken += " " + formatMarksSpoken(s);
-        } else if (data.intent === "timetable" || data.intent === "teacher_contact") {
-            const includePhone = data.intent === "teacher_contact";
-            lines.push("", `${t("teachers")}:`, formatTeachersDisplay(s.teacher_assignments, includePhone));
-            const list = s.teacher_assignments || [];
-            if (!list.length) {
-                spoken += " " + t("noTeachers");
-            } else {
-                const spokenList = list.slice(0, 6).map((item) => {
-                    const ph = includePhone && item.teacher_mobile ? `, ${t("phone")} ${item.teacher_mobile}` : "";
-                    return `${item.subject} साठी ${item.teacher_name}${ph}`;
-                }).join(". ");
-                spoken += " " + (language.value === "mr"
-                    ? `वर्गातील विषय शिक्षक: ${spokenList}.`
-                    : `${t("teachers")}: ${list.slice(0, 6).map((item) => `${item.subject} ${item.teacher_name}`).join(", ")}.`);
-            }
-        } else {
-            const exams = s.academic_progress || [];
-            if (exams.length) {
-                lines.push("", `${t("progress")}:`, formatMarksDisplay(s));
-                spoken += " " + formatMarksSpoken(s);
-            }
-            const teachers = s.teacher_assignments || [];
-            if (teachers.length) {
-                lines.push("", `${t("teachers")}:`, formatTeachersDisplay(teachers, false));
-            }
-        }
-        return {display: lines.join("\n"), spoken};
-    }
-
-    function formatTeacherReply(data) {
-        if (data.status === "teacher_ambiguous") {
-            const list = (data.teachers || []).map((item) => `${item.teacher_name} — ${item.department_name}`).join("\n");
-            return {display: `${t("teacherChoose")}\n${list}`, spoken: t("teacherChoose")};
-        }
-        const rows = data.assignments || [];
-        if (!rows.length) return {display: t("noData"), spoken: t("noData")};
-        const first = rows[0];
-        const phone = first.mobile_number || "";
-        const classList = rows.map((r) => `${r.class_name} ${r.division} (${r.subject})`.trim());
-        const uniqueClasses = [...new Set(classList)];
-        const lines = [
-            `${first.teacher_name} — ${first.department_name}`,
-            `${t("class")}: ${uniqueClasses.join(", ")}`
-        ];
-        if (phone) lines.push(`${t("phone")}: ${phone}`);
-
-        let spoken = `${first.teacher_name}, ${first.department_name}. `;
-        if (phone) {
-            spoken += language.value === "en"
-                ? `Mobile number is ${phone}. `
-                : language.value === "hi"
-                    ? `मोबाइल नंबर ${phone} है। `
-                    : `मोबाइल नंबर ${phone} आहे. `;
-        }
-        spoken += language.value === "en"
-            ? `Classes: ${uniqueClasses.slice(0, 5).join(", ")}.`
-            : `${t("class")}: ${uniqueClasses.slice(0, 5).join(", ")}.`;
-        return {display: lines.join("\n"), spoken};
-    }
-
     function updateSpeechControls() {
         const available = Boolean(window.speechSynthesis && window.SpeechSynthesisUtterance);
-        speakButton.disabled = !available || !latestSpokenAnswer;
-        stopButton.disabled = !available || !window.speechSynthesis.speaking;
+        speakButton.disabled = !available || !state.lastSpoken;
+        stopButton.disabled = !state.callActive && !(available && window.speechSynthesis.speaking);
     }
 
-    function pickSoftVoice(langCode) {
+    function pickVoice(langCode) {
         if (!window.speechSynthesis) return null;
         const voices = window.speechSynthesis.getVoices() || [];
         const prefix = langCode.split("-")[0].toLowerCase();
@@ -487,153 +327,577 @@
             || null;
     }
 
-    function speakText(text) {
-        if (!text || !window.speechSynthesis || !window.SpeechSynthesisUtterance) return;
+    function speak(text, onDone) {
+        if (!text || !window.speechSynthesis || !window.SpeechSynthesisUtterance) {
+            if (onDone) setTimeout(onDone, 400);
+            return;
+        }
         window.speechSynthesis.cancel();
         const langCode = language.value === "mr" ? "mr-IN" : language.value === "hi" ? "hi-IN" : "en-IN";
         const utterance = new SpeechSynthesisUtterance(text);
         utterance.lang = langCode;
-        utterance.rate = 0.94;
+        utterance.rate = 0.92;
         utterance.pitch = 1.0;
-        const voice = pickSoftVoice(langCode);
+        const voice = pickVoice(langCode);
         if (voice) utterance.voice = voice;
-        utterance.onstart = () => {
-            speechStatus.textContent = t("speaking");
+        let finished = false;
+        const finish = () => {
+            if (finished) return;
+            finished = true;
+            speechStatus.textContent = TXT.ready();
             updateSpeechControls();
+            if (onDone) onDone();
         };
-        utterance.onend = () => {
-            speechStatus.textContent = t("ready");
-            updateSpeechControls();
-        };
-        utterance.onerror = () => {
-            speechStatus.textContent = t("ready");
-            updateSpeechControls();
-        };
+        utterance.onstart = () => { speechStatus.textContent = TXT.speaking(); updateSpeechControls(); };
+        utterance.onend = finish;
+        utterance.onerror = finish;
         window.speechSynthesis.speak(utterance);
         updateSpeechControls();
     }
 
-    async function sendToServer(question, options = {}) {
-        const {showUser = true, forceSelected = false, autoSpeak = true} = options;
-        const clean = String(question || "").trim();
-        if (!clean || requestBusy) return;
-        chatError.textContent = "";
-        if (showUser) {
-            previousQuestion = clean;
-            addMessage("user", clean);
+    // One HELLO turn: show it, say it, then keep the call open by listening again.
+    function reply(spoken, options = {}) {
+        addMessage("assistant", options.display || spoken);
+        state.lastSpoken = spoken;
+        state.pending = options.pending || null;
+        if (options.end) state.callActive = false;
+        updateSpeechControls();
+        speak(spoken, () => {
+            if (state.callActive && !options.end) startListening();
+            else if (!state.callActive) speechStatus.textContent = TXT.ready();
+        });
+    }
+
+    async function postJson(payload) {
+        const response = await fetch("/api/hello/chat", {
+            method: "POST",
+            credentials: "same-origin",
+            cache: "no-store",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify(payload)
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) {
+            const error = new Error(data.error || TXT.failed());
+            error.status = response.status;
+            throw error;
         }
-        requestBusy = true;
-        speechStatus.textContent = t("thinking");
+        return data;
+    }
+
+    async function askServer(question, options = {}) {
+        const payload = {question};
+        if (options.followUp && state.student) {
+            payload.record_id = state.student.record_id;
+            payload.storage_index = state.student.storage_index;
+            payload.follow_up = true;
+        }
+        state.busy = true;
+        speechStatus.textContent = TXT.thinking();
+        let data;
         try {
-            const payload = {question: clean};
-            if (selectedStudent && (forceSelected || isShortFollowUp(clean))) {
-                Object.assign(payload, selectedStudent);
-            }
-            const data = await postJson("/api/hello/chat", payload);
-            if (data.status === "ambiguous" || data.status === "similar_name") {
-                const msg = data.status === "similar_name" ? t("similar") : t("choose");
-                const spokenMsg = data.status === "similar_name" ? t("similarSpoken") : t("chooseSpoken");
-                addMessage("assistant", msg, {matches: data.matches});
-                latestSpokenAnswer = spokenMsg;
-                updateSpeechControls();
-                if (autoSpeak) speakText(spokenMsg);
-                else speechStatus.textContent = t("ready");
-                return;
-            }
-            let reply;
-            let showStudentFollowUps = false;
-            if (data.status === "student") {
-                selectedStudent = {
-                    record_id: data.student.record_id,
-                    storage_index: data.student.storage_index
-                };
-                reply = formatStudentReply(data);
-                showStudentFollowUps = true;
-            } else if (data.status === "teacher" || data.status === "teacher_ambiguous") {
-                selectedStudent = null;
-                reply = formatTeacherReply(data);
-            } else if (data.status === "conflict") {
-                reply = {display: t("conflict"), spoken: t("conflict")};
-            } else {
-                reply = {display: t("noData"), spoken: t("noData")};
-            }
-            addMessage("assistant", reply.display, {showStudentFollowUps});
-            latestSpokenAnswer = reply.spoken;
-            updateSpeechControls();
-            if (autoSpeak) speakText(reply.spoken);
-            else speechStatus.textContent = t("ready");
+            data = await postJson(payload);
         } catch (error) {
-            chatError.textContent = error.message || t("failed");
-            speechStatus.textContent = t("ready");
-        } finally {
-            requestBusy = false;
+            state.busy = false;
+            reply(error.message || TXT.failed());
+            return;
+        }
+        state.busy = false;
+        const topic = (options.topic || question).toLowerCase();
+        if (data.status === "student") {
+            state.student = {
+                record_id: data.student.record_id,
+                storage_index: data.student.storage_index,
+                name: data.student.name,
+                data: data.student
+            };
+            state.focus = "student";
+            answerStudent(data.student, topic);
+        } else if (data.status === "similar_name") {
+            const m = data.matches[0];
+            reply(L(
+                `आपल्याला ${m.name}, ${m.department_name} मधील ${classLabel(m.standard, m.division)} चा विद्यार्थी म्हणायचे आहे का?`,
+                `क्या आप ${m.name}, ${m.department_name}, ${classLabel(m.standard, m.division)} के बारे में पूछ रहे हैं?`,
+                `Do you mean ${m.name} of ${m.department_name}, ${classLabel(m.standard, m.division)}?`
+            ), {pending: {type: "confirm", match: m, question}});
+        } else if (data.status === "ambiguous") {
+            reply(TXT.multiple(), {pending: {type: "choose", matches: data.matches, question}});
+        } else if (data.status === "teacher") {
+            state.teacher = {name: data.assignments[0].teacher_name, data};
+            state.focus = "teacher";
+            answerTeacher(data, topic);
+        } else if (data.status === "teacher_ambiguous") {
+            reply(TXT.teacherMultiple());
+        } else if (data.status === "conflict") {
+            reply(TXT.conflict());
+        } else {
+            reply(TXT.notFound());
         }
     }
 
+    function filterMatches(matches, low) {
+        const text = toAscii(low);
+        let standard = null;
+        const digit = text.match(/\b(\d{1,2})(?:st|nd|rd|th)?\b/);
+        if (digit) standard = parseInt(digit[1], 10);
+        if (!standard) {
+            const hit = ORD_STEMS.find(([, stem]) => low.includes(stem));
+            if (hit) standard = hit[0];
+        }
+        const tokens = low.split(/[\s,.?!।]+/).filter(Boolean);
+        const division = tokens.find((tok) => /^(अ|ब|क|ड|इ|फ|[a-f])$/i.test(tok));
+        const year = (low.match(/20\d{2}-\d{2}/) || [])[0];
+        return matches.filter((m) => {
+            const std = parseInt((toAscii(m.standard).match(/\d+/) || [])[0], 10);
+            if (standard && std !== standard) return false;
+            if (division && String(m.division || "").trim().toLowerCase() !== division.toLowerCase()) return false;
+            if (year && m.academic_year !== year) return false;
+            if (!standard && !division && !year) {
+                const deptTokens = String(m.department_name || "").toLowerCase().split(/\s+/).filter((t) => t.length >= 3);
+                return deptTokens.some((t) => low.includes(t));
+            }
+            return true;
+        });
+    }
+
+    function pickExam(exams, low) {
+        if (!exams.length) return {exam: null, requested: false};
+        const byKey = (key) => exams.find((e) => e.key === key);
+        if (RE.unit.test(low)) {
+            const n = (toAscii(low).match(/\d/) || [])[0];
+            const unitExams = exams.filter((e) => String(e.key).startsWith("ghatak_"));
+            const exam = n ? unitExams.find((e) => e.key === `ghatak_${n}`) : unitExams[unitExams.length - 1];
+            return {exam: exam || null, requested: true};
+        }
+        if (RE.secondTerm.test(low)) return {exam: byKey("second_term") || null, requested: true};
+        if (RE.firstTerm.test(low)) return {exam: byKey("first_term") || null, requested: true};
+        return {exam: byKey("second_term") || byKey("first_term") || exams[exams.length - 1], requested: false};
+    }
+
+    const markText = (item) => (typeof item.marks === "number" && item.marks < 0) || String(item.marks).toUpperCase() === "A"
+        ? L("अनुपस्थित", "अनुपस्थित", "absent")
+        : String(item.marks);
+
+    function examSummary(name, exam) {
+        const parts = [];
+        if (exam.total_marks !== null && exam.total_marks !== undefined) {
+            parts.push(exam.maximum_marks
+                ? L(`एकूण ${exam.maximum_marks} पैकी ${exam.total_marks} गुण`, `कुल ${exam.maximum_marks} में से ${exam.total_marks} अंक`, `${exam.total_marks} out of ${exam.maximum_marks}`)
+                : L(`एकूण ${exam.total_marks} गुण`, `कुल ${exam.total_marks} अंक`, `total ${exam.total_marks}`));
+        }
+        if (exam.percentage !== null && exam.percentage !== undefined) parts.push(L(`${exam.percentage} टक्के`, `${exam.percentage} प्रतिशत`, `${exam.percentage} percent`));
+        if (exam.result) parts.push(L(`निकाल ${exam.result}`, `परिणाम ${exam.result}`, `result ${exam.result}`));
+        if (!parts.length) return L(`${name} यांच्या ${exam.title} चा एकूण निकालाचा डेटा उपलब्ध नाही.`, `${exam.title} का कुल परिणाम डेटा उपलब्ध नहीं है।`, `Overall result for ${exam.title} is not available.`);
+        return L(`${name} यांच्या ${exam.title} मध्ये ${parts.join(", ")}.`, `${name} — ${exam.title}: ${parts.join(", ")}।`, `${name} — ${exam.title}: ${parts.join(", ")}.`);
+    }
+
+    function answerMarks(s, low) {
+        const exams = s.academic_progress || [];
+        const {exam, requested} = pickExam(exams, low);
+        if (!exam) {
+            const available = exams.map((e) => e.title).join(", ");
+            const msg = requested && available
+                ? L(`या परीक्षेचा डेटा उपलब्ध नाही. उपलब्ध परीक्षा: ${available}. कोणत्या परीक्षेचे गुण सांगू?`, `इस परीक्षा का डेटा उपलब्ध नहीं है। उपलब्ध: ${available}।`, `Data for that exam is not available. Available: ${available}.`)
+                : L("गुणांचा डेटा उपलब्ध नाही.", "अंकों का डेटा उपलब्ध नहीं है।", "Marks data is not available.");
+            reply(msg);
+            return;
+        }
+        if (RE.percent.test(low)) {
+            reply(`${examSummary(s.name, exam)} ${TXT.more()}`, {pending: {type: "offer", kind: "more"}});
+            return;
+        }
+        const list = (exam.subjects || []).map((item) => `${item.subject} – ${markText(item)}`);
+        if (!list.length) {
+            reply(L("गुणांचा डेटा उपलब्ध नाही.", "अंकों का डेटा उपलब्ध नहीं है।", "Marks data is not available."));
+            return;
+        }
+        const intro = L(
+            `${s.name} यांचे ${exam.title} चे विषयवार गुण पुढीलप्रमाणे आहेत.`,
+            `${s.name} के ${exam.title} के विषयवार अंक इस प्रकार हैं।`,
+            `${s.name}'s subject-wise marks for ${exam.title} are:`
+        );
+        const offer = L(
+            "आपल्याला एकूण टक्केवारी किंवा दुसऱ्या परीक्षेचा निकाल जाणून घ्यायचा आहे का?",
+            "क्या आप कुल प्रतिशत या दूसरी परीक्षा का परिणाम जानना चाहेंगे?",
+            "Would you like the overall percentage or another exam's result?"
+        );
+        reply(`${intro} ${list.join(", ")}. ${offer}`, {
+            display: `${intro}\n${list.join("\n")}\n\n${offer}`,
+            pending: {type: "offer", kind: "exam_summary", examKey: exam.key}
+        });
+    }
+
+    function answerProgress(s) {
+        const exams = (s.academic_progress || []).filter((e) => (e.subjects || []).some((i) => typeof i.marks === "number" && i.marks > 0));
+        if (!exams.length) {
+            reply(L("शैक्षणिक प्रगतीचा डेटा उपलब्ध नाही.", "प्रगति का डेटा उपलब्ध नहीं है।", "Progress data is not available."));
+            return;
+        }
+        const latest = exams.find((e) => e.key === "second_term") || exams.find((e) => e.key === "first_term") || exams[exams.length - 1];
+        const numeric = latest.subjects.filter((i) => typeof i.marks === "number" && i.marks > 0);
+        const average = numeric.reduce((sum, i) => sum + i.marks, 0) / numeric.length;
+        const weak = numeric.slice().sort((a, b) => a.marks - b.marks)[0];
+        const parts = [];
+        parts.push(latest.percentage !== null && latest.percentage !== undefined
+            ? L(`${s.name} यांच्या ${latest.title} च्या निकालानुसार एकूण ${latest.percentage} टक्के गुण आहेत.`, `${latest.title} के अनुसार कुल ${latest.percentage} प्रतिशत अंक हैं।`, `As per ${latest.title}, the overall score is ${latest.percentage} percent.`)
+            : L(`${s.name} यांच्या ${latest.title} चा निकाल उपलब्ध आहे.`, `${latest.title} का परिणाम उपलब्ध है।`, `${latest.title} results are available.`));
+        const termPcts = exams.filter((e) => e.percentage !== null && e.percentage !== undefined && e !== latest && ["first_term", "second_term"].includes(e.key));
+        if (termPcts.length && latest.percentage !== null && latest.percentage !== undefined) {
+            const prev = termPcts[0].percentage;
+            parts.push(latest.percentage >= prev
+                ? L(`मागील ${termPcts[0].title} पेक्षा प्रगती चांगली आहे.`, "पिछली परीक्षा से प्रगति अच्छी है।", "This is better than the previous term.")
+                : L(`मागील ${termPcts[0].title} पेक्षा गुण थोडे कमी झाले आहेत.`, "पिछली परीक्षा से अंक कुछ कम हुए हैं।", "Marks are a little lower than the previous term."));
+        }
+        if (numeric.length >= 3 && weak.marks < average * 0.8) {
+            parts.push(L(
+                `${weak.subject} विषयामध्ये आणखी सरावाची आवश्यकता आहे. इतर विषयांमधील कामगिरी समाधानकारक आहे.`,
+                `${weak.subject} विषय में और अभ्यास की ज़रूरत है। बाकी विषयों में प्रदर्शन संतोषजनक है।`,
+                `${weak.subject} needs more practice. Other subjects are satisfactory.`
+            ));
+        } else {
+            parts.push(L("सर्व विषयांमधील कामगिरी जवळपास सारखी आहे.", "सभी विषयों में प्रदर्शन लगभग समान है।", "Performance is fairly even across subjects."));
+        }
+        parts.push(L("आपल्याला विषयवार गुण जाणून घ्यायचे आहेत का?", "क्या आप विषयवार अंक जानना चाहेंगे?", "Would you like subject-wise marks?"));
+        reply(parts.join(" "), {pending: {type: "offer", kind: "marks"}});
+    }
+
+    function subjectStem(subject) {
+        const clean = String(subject || "").toLowerCase().replace(/[()]/g, " ").trim();
+        return clean.length > 4 ? clean.slice(0, clean.length - 1) : clean;
+    }
+
+    function answerSubjectTeacher(s, low) {
+        const list = s.teacher_assignments || [];
+        if (!list.length) {
+            reply(L("विषय शिक्षकांचा डेटा उपलब्ध नाही.", "विषय शिक्षकों का डेटा उपलब्ध नहीं है।", "Subject teacher data is not available."));
+            return;
+        }
+        const found = list.find((a) => {
+            const stem = subjectStem(a.subject);
+            return stem.length >= 3 && low.includes(stem);
+        });
+        if (found) {
+            state.teacher = {name: found.teacher_name};
+            state.focus = "teacher";
+            if (RE.phone.test(low)) {
+                askServer(`${found.teacher_name} सर मोबाइल नंबर`, {topic: "मोबाइल नंबर"});
+                return;
+            }
+            reply(L(
+                `${s.name} यांचे ${found.subject} विषयाचे शिक्षक ${found.teacher_name} आहेत. आपल्याला त्यांच्याशी संपर्क साधायचा आहे की त्यांची भेट घ्यायची आहे?`,
+                `${s.name} के ${found.subject} के शिक्षक ${found.teacher_name} हैं। क्या आप उनसे संपर्क करना या मिलना चाहेंगे?`,
+                `${s.name}'s ${found.subject} teacher is ${found.teacher_name}. Would you like to contact or meet them?`
+            ), {pending: {type: "offer", kind: "teacher_contact"}});
+            return;
+        }
+        const names = list.slice(0, 6).map((a) => `${a.subject} – ${a.teacher_name}`);
+        reply(L(
+            `${s.name} यांच्या वर्गाचे विषय शिक्षक: ${names.join(", ")}. कोणत्या विषयाच्या शिक्षकांची माहिती हवी आहे?`,
+            `${s.name} की कक्षा के विषय शिक्षक: ${names.join(", ")}। किस विषय के शिक्षक की जानकारी चाहिए?`,
+            `Subject teachers: ${names.join(", ")}. Which subject's teacher would you like?`
+        ), {display: `${L("विषय शिक्षक", "विषय शिक्षक", "Subject teachers")}:\n${names.join("\n")}`});
+    }
+
+    function answerStudent(s, low) {
+        if (RE.classTeacher.test(low)) {
+            reply(s.head_teacher
+                ? L(`${s.name} यांचे वर्गशिक्षक ${s.head_teacher} आहेत. ${TXT.more()}`, `${s.name} के कक्षा शिक्षक ${s.head_teacher} हैं। ${TXT.more()}`, `${s.name}'s class teacher is ${s.head_teacher}. ${TXT.more()}`)
+                : L("वर्गशिक्षकांचा डेटा उपलब्ध नाही.", "कक्षा शिक्षक का डेटा उपलब्ध नहीं है।", "Class teacher data is not available."),
+                {pending: s.head_teacher ? {type: "offer", kind: "more"} : null});
+            return;
+        }
+        if (RE.teacherWord.test(low) || (RE.phone.test(low) && /शिक्षक|teacher/i.test(low))) {
+            answerSubjectTeacher(s, low);
+            return;
+        }
+        if (RE.progress.test(low)) { answerProgress(s); return; }
+        if (RE.marks.test(low)) { answerMarks(s, low); return; }
+        if (RE.attendance.test(low)) {
+            reply(L("क्षमस्व! उपस्थितीचा डेटा उपलब्ध नाही. कृपया वर्गशिक्षकांशी संपर्क साधावा.", "क्षमा करें! उपस्थिति का डेटा उपलब्ध नहीं है।", "Sorry! Attendance data is not available."));
+            return;
+        }
+        const year = s.academic_year ? L(` (${s.academic_year})`, ` (${s.academic_year})`, ` (${s.academic_year})`) : "";
+        reply(L(
+            `${s.name} हे ${s.department_name} मध्ये ${classLabel(s.standard, s.division)} मध्ये शिकत आहेत${year}. आपल्याला त्यांच्या शैक्षणिक प्रगतीबद्दल, परीक्षेच्या निकालाबद्दल किंवा विषय शिक्षकांबद्दल आणखी माहिती हवी आहे का?`,
+            `${s.name}, ${s.department_name} में ${classLabel(s.standard, s.division)} में पढ़ रहे हैं${year}। क्या आप उनकी प्रगति, परीक्षा परिणाम या विषय शिक्षकों के बारे में जानना चाहेंगे?`,
+            `${s.name} studies in ${classLabel(s.standard, s.division)} at ${s.department_name}${year}. Would you like their progress, exam results or subject teachers?`
+        ), {pending: {type: "offer", kind: "choose_topic"}});
+    }
+
+    function sessionText(item) {
+        return L(
+            `${timeLabel(item.start)} ${classLabel(item.class_name, item.division)} मध्ये ${item.subject} चा तास`,
+            `${timeLabel(item.start)} ${classLabel(item.class_name, item.division)} में ${item.subject} की कक्षा`,
+            `${item.subject} for ${classLabel(item.class_name, item.division)} at ${timeLabel(item.start)}`
+        );
+    }
+
+    function answerTeacher(data, low) {
+        const rows = data.assignments || [];
+        const name = rows[0].teacher_name;
+        const st = data.schedule_status || null;
+        if (RE.phone.test(low)) {
+            const phone = (rows.find((r) => r.mobile_number) || {}).mobile_number || "";
+            if (!phone) {
+                reply(L(`${name} यांच्या संपर्क क्रमांकाचा डेटा उपलब्ध नाही.`, `${name} के संपर्क नंबर का डेटा उपलब्ध नहीं है।`, `Contact number for ${name} is not available.`));
+                return;
+            }
+            const spaced = phone.replace(/\D/g, "").split("").join(" ");
+            const ask = L("आपल्याला त्यांना कधी भेटायचे आहे?", "आप उनसे कब मिलना चाहेंगे?", "When would you like to meet them?");
+            reply(L(`${name} यांचा संपर्क क्रमांक ${spaced} आहे. ${ask}`, `${name} का संपर्क नंबर ${spaced} है। ${ask}`, `${name}'s contact number is ${spaced}. ${ask}`), {
+                display: `${name}\n${L("मोबाइल", "मोबाइल", "Mobile")}: ${phone}\n\n${ask}`,
+                pending: {type: "offer", kind: "meet"}
+            });
+            return;
+        }
+        if (!st) {
+            reply(L("वेळापत्रकाचा डेटा उपलब्ध नाही.", "समय-सारणी का डेटा उपलब्ध नहीं है।", "Timetable data is not available."));
+            return;
+        }
+        if (RE.tomorrow.test(low)) {
+            if (st.tomorrow_name === "sunday") {
+                reply(L("उद्या रविवार आहे, त्यामुळे वेळापत्रकात तास नाहीत. सोमवारी भेटायचे असल्यास कृपया पुन्हा विचारा.", "कल रविवार है, समय-सारणी में कक्षा नहीं है।", "Tomorrow is Sunday; there are no classes in the timetable."));
+                return;
+            }
+            let list = st.tomorrow || [];
+            let part = "";
+            if (RE.afternoon.test(low)) { list = list.filter((i) => i.start_minutes >= 12 * 60 && i.start_minutes < 16 * 60); part = L("दुपारी", "दोपहर", "afternoon"); }
+            else if (RE.morning.test(low)) { list = list.filter((i) => i.start_minutes < 12 * 60); part = L("सकाळी", "सुबह", "morning"); }
+            else if (RE.evening.test(low)) { list = list.filter((i) => i.start_minutes >= 16 * 60); part = L("सायंकाळी", "शाम", "evening"); }
+            if (list.length) {
+                reply(L(
+                    `मी वेळापत्रक तपासले. उद्या ${part} ${list.map(sessionText).join(", ")} नियोजित आहे. त्या वेळी ते वर्गात असतील. त्याव्यतिरिक्त वेळेत आपण त्यांना भेटू शकता. ${TXT.more()}`,
+                    `कल ${part} ${list.map(sessionText).join(", ")} है। उस समय वे कक्षा में होंगे। अन्य समय पर आप उनसे मिल सकते हैं। ${TXT.more()}`,
+                    `Tomorrow ${part}: ${list.map(sessionText).join(", ")}. They will be in class then; you can meet them at other times. ${TXT.more()}`
+                ), {pending: {type: "offer", kind: "more"}});
+            } else {
+                reply(L(
+                    `वेळापत्रकानुसार उद्या ${part} ${name} यांचा कोणताही तास नियोजित नाही, त्यामुळे आपण त्यांना भेटू शकता. ${TXT.more()}`,
+                    `समय-सारणी के अनुसार कल ${part} उनकी कोई कक्षा नहीं है, आप मिल सकते हैं। ${TXT.more()}`,
+                    `As per the timetable, ${name} has no class tomorrow ${part}, so you can meet them. ${TXT.more()}`
+                ), {pending: {type: "offer", kind: "more"}});
+            }
+            return;
+        }
+        if (st.today_name === "sunday" && (RE.where.test(low) || RE.next.test(low) || RE.timetable.test(low))) {
+            reply(L("आज रविवार आहे, त्यामुळे वेळापत्रकात तास नाहीत.", "आज रविवार है, समय-सारणी में कक्षा नहीं है।", "Today is Sunday; there are no classes."));
+            return;
+        }
+        if (RE.next.test(low)) {
+            reply(st.next
+                ? L(`${name} यांचा पुढील तास ${sessionText(st.next)} आहे. ${TXT.more()}`, `${name} की अगली कक्षा: ${sessionText(st.next)}। ${TXT.more()}`, `${name}'s next class: ${sessionText(st.next)}. ${TXT.more()}`)
+                : L(`वेळापत्रकानुसार आज ${name} यांचा पुढील तास नाही. ${TXT.more()}`, `आज उनकी आगे कोई कक्षा नहीं है। ${TXT.more()}`, `No more classes for ${name} today. ${TXT.more()}`),
+                {pending: {type: "offer", kind: "more"}});
+            return;
+        }
+        if (RE.where.test(low)) {
+            if (st.current) {
+                const c = st.current;
+                reply(L(
+                    `${name} सध्या ${classLabel(c.class_name, c.division)} वर्गात ${c.subject} चा तास घेत आहेत. त्यांचा तास ${timeLabel(c.end)} संपेल. त्यानंतर आपण त्यांना भेटू शकता.`,
+                    `${name} अभी ${classLabel(c.class_name, c.division)} में ${c.subject} पढ़ा रहे हैं। उनकी कक्षा ${timeLabel(c.end)} खत्म होगी।`,
+                    `${name} is now teaching ${c.subject} in ${classLabel(c.class_name, c.division)}. The class ends at ${timeLabel(c.end)}.`
+                ), {pending: {type: "offer", kind: "more"}});
+            } else {
+                const nextPart = st.next
+                    ? L(` त्यांचा पुढील तास ${sessionText(st.next)} आहे.`, ` अगली कक्षा: ${sessionText(st.next)}।`, ` Next class: ${sessionText(st.next)}.`)
+                    : "";
+                reply(L(
+                    `वेळापत्रकानुसार सध्या ${name} यांचा कोणताही तास नाही, त्यामुळे ते मोकळे असू शकतात.${nextPart} ${TXT.more()}`,
+                    `समय-सारणी के अनुसार अभी ${name} की कोई कक्षा नहीं है, वे खाली हो सकते हैं।${nextPart} ${TXT.more()}`,
+                    `As per the timetable, ${name} has no class right now and may be free.${nextPart} ${TXT.more()}`
+                ), {pending: {type: "offer", kind: "more"}});
+            }
+            return;
+        }
+        if (RE.timetable.test(low)) {
+            const today = st.today || [];
+            reply(today.length
+                ? L(`आज ${name} यांचे तास: ${today.map(sessionText).join(", ")}. ${TXT.more()}`, `आज ${name} की कक्षाएँ: ${today.map(sessionText).join(", ")}। ${TXT.more()}`, `Today ${name} has: ${today.map(sessionText).join(", ")}. ${TXT.more()}`)
+                : L(`आज वेळापत्रकात ${name} यांचा कोणताही तास नाही. ${TXT.more()}`, `आज उनकी कोई कक्षा नहीं है। ${TXT.more()}`, `${name} has no classes today. ${TXT.more()}`),
+                {pending: {type: "offer", kind: "more"}});
+            return;
+        }
+        const subjects = [...new Set(rows.map((r) => r.subject).filter(Boolean))];
+        const classes = [...new Set(rows.map((r) => classLabel(r.class_name, r.division)))].slice(0, 5);
+        reply(L(
+            `${name} हे ${rows[0].department_name} मध्ये ${subjects.join(", ")} विषय शिकवतात. त्यांचे वर्ग: ${classes.join(", ")}. आपल्याला त्यांचा संपर्क क्रमांक किंवा ते सध्या कुठे आहेत हे जाणून घ्यायचे आहे का?`,
+            `${name}, ${rows[0].department_name} में ${subjects.join(", ")} पढ़ाते हैं। कक्षाएँ: ${classes.join(", ")}। क्या आप उनका नंबर या वे अभी कहाँ हैं जानना चाहेंगे?`,
+            `${name} teaches ${subjects.join(", ")} at ${rows[0].department_name}. Classes: ${classes.join(", ")}. Would you like their number or where they are now?`
+        ), {pending: {type: "offer", kind: "teacher_contact"}});
+    }
+
+    function runOffer(pending) {
+        const s = state.student && state.student.data;
+        if (pending.kind === "marks" && s) return answerMarks(s, "गुण");
+        if (pending.kind === "exam_summary" && s) {
+            const exam = (s.academic_progress || []).find((e) => e.key === pending.examKey);
+            const others = (s.academic_progress || []).filter((e) => e.key !== pending.examKey).map((e) => e.title);
+            const otherText = others.length
+                ? L(` इतर उपलब्ध परीक्षा: ${others.join(", ")}.`, ` अन्य परीक्षाएँ: ${others.join(", ")}।`, ` Other exams: ${others.join(", ")}.`)
+                : "";
+            return reply(`${exam ? examSummary(s.name, exam) : TXT.noData()}${otherText} ${TXT.more()}`, {pending: {type: "offer", kind: "more"}});
+        }
+        if (pending.kind === "teacher_contact" && state.teacher) {
+            return askServer(`${state.teacher.name} सर मोबाइल नंबर`, {topic: "मोबाइल नंबर"});
+        }
+        if (pending.kind === "meet") return reply(TXT.askMeet(), {pending: {type: "meet_time"}});
+        if (pending.kind === "choose_topic") return reply(TXT.askWhat());
+        return reply(TXT.askQuestion());
+    }
+
+    function closeCall() {
+        state.pending = null;
+        reply(TXT.closing(), {end: true});
+    }
+
+    function handleUtterance(raw) {
+        const q = String(raw || "").trim();
+        if (!q || state.busy) return;
+        chatError.textContent = "";
+        addMessage("user", q);
+        const low = q.toLowerCase();
+        const tokens = low.split(/[\s,.?!।]+/).filter(Boolean);
+        const pending = state.pending;
+        state.pending = null;
+
+        if (RE.thanks.test(low)) return closeCall();
+        if (pending && pending.type === "offer" && RE.no.test(low) && tokens.length <= 3) return closeCall();
+
+        if (pending && pending.type === "confirm") {
+            if (RE.yes.test(low)) {
+                state.student = {record_id: pending.match.record_id, storage_index: pending.match.storage_index, name: pending.match.name};
+                return askServer(pending.question, {followUp: true});
+            }
+            if (RE.no.test(low)) return reply(TXT.notUnderstood());
+        }
+        if (pending && pending.type === "choose") {
+            const picked = filterMatches(pending.matches, low);
+            if (picked.length === 1) {
+                state.student = {record_id: picked[0].record_id, storage_index: picked[0].storage_index, name: picked[0].name};
+                return askServer(pending.question, {followUp: true});
+            }
+            if (picked.length > 1 || tokens.length <= 3) {
+                return reply(TXT.multiple(), {pending: {...pending, matches: picked.length ? picked : pending.matches}});
+            }
+        }
+        if (pending && pending.type === "offer" && RE.yes.test(low) && tokens.length <= 4) return runOffer(pending);
+
+        const hasHonorific = tokens.some((tok) => HONORIFIC.test(tok));
+        if (pending && pending.type === "meet_time" && state.teacher && !hasHonorific) {
+            return askServer(`${state.teacher.name} सर ${q}`, {topic: low});
+        }
+
+        if (RE.admission.test(low) || RE.holiday.test(low) || RE.schoolTime.test(low)) {
+            return reply(`${TXT.noData()} ${TXT.more()}`, {pending: {type: "offer", kind: "more"}});
+        }
+        if (RE.institution.test(low) && !hasHonorific) {
+            return reply(`${TXT.institution()} ${TXT.more()}`, {pending: {type: "offer", kind: "more"}});
+        }
+
+        const teacherTopic = RE.teacherPronoun.test(low) || RE.phone.test(low) || RE.where.test(low)
+            || RE.next.test(low) || RE.tomorrow.test(low) || RE.meet.test(low) || RE.timetable.test(low);
+        if (state.teacher && state.focus === "teacher" && !hasHonorific && teacherTopic && !RE.studentPronoun.test(low)) {
+            return askServer(`${state.teacher.name} सर ${q}`, {topic: low});
+        }
+
+        const studentTopic = RE.marks.test(low) || RE.progress.test(low) || RE.teacherWord.test(low)
+            || RE.cls.test(low) || RE.attendance.test(low) || RE.classTeacher.test(low);
+        if (state.student && !hasHonorific && (RE.studentPronoun.test(low)
+                || (state.focus === "student" && tokens.length <= 5 && studentTopic))) {
+            if (RE.attendance.test(low)) {
+                return reply(L("क्षमस्व! उपस्थितीचा डेटा उपलब्ध नाही. कृपया वर्गशिक्षकांशी संपर्क साधावा.", "क्षमा करें! उपस्थिति का डेटा उपलब्ध नहीं है।", "Sorry! Attendance data is not available."));
+            }
+            return askServer(q, {followUp: true});
+        }
+        if (RE.attendance.test(low)) {
+            return reply(L("क्षमस्व! उपस्थितीचा डेटा उपलब्ध नाही. कृपया वर्गशिक्षकांशी संपर्क साधावा.", "क्षमा करें! उपस्थिति का डेटा उपलब्ध नहीं है।", "Sorry! Attendance data is not available."));
+        }
+        return askServer(q);
+    }
+
     function setListeningUI(active) {
-        speechInputButton.classList.toggle("listening", active);
-        micIcon.className = active ? "fas fa-waveform-lines" : "fas fa-microphone";
-        if (active) {
-            micIcon.className = "fas fa-stop";
-            speechStatus.textContent = t("listening");
-        } else if (!requestBusy) {
-            speechStatus.textContent = t("ready");
+        micButton.classList.toggle("listening", active);
+        micIcon.className = active ? "fas fa-stop" : "fas fa-microphone";
+        if (active) speechStatus.textContent = TXT.listening();
+        updateSpeechControls();
+    }
+
+    function stopCall() {
+        state.callActive = false;
+        if (window.speechSynthesis) window.speechSynthesis.cancel();
+        if (recognition) recognition.abort();
+        recognition = null;
+        setListeningUI(false);
+        speechStatus.textContent = TXT.paused();
+        updateSpeechControls();
+    }
+
+    function startListening() {
+        if (!Recognition || recognition || state.busy || !state.callActive) return;
+        let heard = false;
+        recognition = new Recognition();
+        recognition.lang = language.value === "mr" ? "mr-IN" : language.value === "hi" ? "hi-IN" : "en-IN";
+        recognition.interimResults = false;
+        recognition.maxAlternatives = 1;
+        recognition.onstart = () => setListeningUI(true);
+        recognition.onresult = (event) => {
+            const transcript = (event.results[0] && event.results[0][0] && event.results[0][0].transcript) || "";
+            if (transcript.trim()) {
+                heard = true;
+                recognition = null;
+                setListeningUI(false);
+                handleUtterance(transcript);
+            }
+        };
+        recognition.onerror = (event) => {
+            if (event && (event.error === "not-allowed" || event.error === "service-not-allowed")) {
+                chatError.textContent = TXT.micPermission();
+            }
+        };
+        recognition.onend = () => {
+            recognition = null;
+            setListeningUI(false);
+            if (!heard && state.callActive) {
+                // Silence: pause the call instead of listening forever.
+                state.callActive = false;
+                speechStatus.textContent = TXT.paused();
+                updateSpeechControls();
+            }
+        };
+        try {
+            recognition.start();
+        } catch (_error) {
+            recognition = null;
+            setListeningUI(false);
+            chatError.textContent = TXT.micPermission();
         }
     }
 
     if (!Recognition) {
-        speechInputButton.disabled = true;
-        speechStatus.textContent = t("speechUnavailable");
+        micButton.disabled = true;
+        speechStatus.textContent = TXT.speechUnavailable();
         messageForm.hidden = false;
     } else {
-        speechInputButton.addEventListener("click", () => {
-            if (window.speechSynthesis) window.speechSynthesis.cancel();
-            if (recognition) {
-                recognition.stop();
+        micButton.addEventListener("click", () => {
+            if (recognition || state.callActive) {
+                stopCall();
                 return;
             }
             chatError.textContent = "";
-            recognition = new Recognition();
-            recognition.lang = language.value === "mr" ? "mr-IN" : language.value === "hi" ? "hi-IN" : "en-IN";
-            recognition.interimResults = false;
-            recognition.maxAlternatives = 1;
-            recognition.onstart = () => setListeningUI(true);
-            recognition.onresult = (event) => {
-                const transcript = (event.results[0] && event.results[0][0] && event.results[0][0].transcript) || "";
-                setListeningUI(false);
-                if (transcript.trim()) {
-                    sendToServer(transcript.trim(), {showUser: true, autoSpeak: true});
-                }
-            };
-            recognition.onerror = (event) => {
-                setListeningUI(false);
-                recognition = null;
-                if (event && event.error === "not-allowed") {
-                    chatError.textContent = t("micPermission");
-                } else {
-                    speechStatus.textContent = t("ready");
-                }
-            };
-            recognition.onend = () => {
-                recognition = null;
-                setListeningUI(false);
-            };
-            try {
-                recognition.start();
-            } catch (_error) {
-                recognition = null;
-                setListeningUI(false);
-                chatError.textContent = t("micPermission");
+            state.callActive = true;
+            if (!state.greeted) {
+                state.greeted = true;
+                reply(TXT.welcome());
+            } else {
+                if (window.speechSynthesis) window.speechSynthesis.cancel();
+                startListening();
             }
         });
     }
 
-    speakButton.addEventListener("click", () => speakText(latestSpokenAnswer));
-    stopButton.addEventListener("click", () => {
-        if (window.speechSynthesis) window.speechSynthesis.cancel();
-        speechStatus.textContent = t("ready");
-        updateSpeechControls();
-    });
+    speakButton.addEventListener("click", () => speak(state.lastSpoken));
+    stopButton.addEventListener("click", stopCall);
 
     toggleKeyboardButton.addEventListener("click", () => {
         messageForm.hidden = !messageForm.hidden;
@@ -644,12 +908,12 @@
         event.preventDefault();
         const question = input.value.trim();
         input.value = "";
-        sendToServer(question, {showUser: true, autoSpeak: true});
+        state.greeted = true;
+        handleUtterance(question);
     });
 
-    document.getElementById("resetConversation").addEventListener("click", () => {
-        if (window.speechSynthesis) window.speechSynthesis.cancel();
-        if (recognition) recognition.stop();
+    $("resetConversation").addEventListener("click", () => {
+        stopCall();
         conversation.replaceChildren();
         const welcome = document.createElement("div");
         welcome.className = "hello-message assistant";
@@ -658,29 +922,28 @@
         bubble.className = "hello-bubble";
         const meta = document.createElement("span");
         meta.className = "hello-meta";
-        meta.textContent = t("hello");
+        meta.textContent = "HELLO";
         const body = document.createElement("span");
-        body.textContent = t("welcome");
+        body.textContent = TXT.welcome();
         bubble.append(meta, body);
         welcome.appendChild(bubble);
         conversation.appendChild(welcome);
-        latestSpokenAnswer = "";
-        selectedStudent = null;
-        previousQuestion = "";
+        Object.assign(state, {student: null, teacher: null, focus: null, pending: null, greeted: false, lastSpoken: ""});
         chatError.textContent = "";
-        speechStatus.textContent = t("reset");
+        speechStatus.textContent = TXT.ready();
         updateSpeechControls();
     });
 
     language.addEventListener("change", () => {
-        if (recognition) recognition.stop();
-        speechStatus.textContent = t("ready");
-        micHint.textContent = t("hint");
+        stopCall();
+        speechStatus.textContent = TXT.ready();
+        micHint.textContent = TXT.hint();
     });
 
     if (window.speechSynthesis && window.speechSynthesis.onvoiceschanged !== undefined) {
         window.speechSynthesis.onvoiceschanged = () => {};
     }
+    micHint.textContent = TXT.hint();
     updateSpeechControls();
 })();
 </script>

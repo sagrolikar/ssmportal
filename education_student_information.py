@@ -273,6 +273,94 @@ def _expand_voice_tokens(text):
     return expanded
 
 
+_TIMING_RE = re.compile(
+    r"P\s*(\d+)\s*-\s*(\d{1,2})[.:](\d{2})\s*(AM|PM)\s*To\s*"
+    r"(\d{1,2})[.:](\d{2})\s*(AM|PM)",
+    re.IGNORECASE,
+)
+_WEEKDAY_KEYS = ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday")
+
+
+def _clock_minutes(hour, minute, meridiem):
+    hour = int(hour) % 12
+    if str(meridiem).upper() == "PM":
+        hour += 12
+    return hour * 60 + int(minute)
+
+
+def _parse_class_timing(text):
+    """Return ({period: (start, end)} for Mon-Fri, same for Saturday)."""
+    weekday, saturday = {}, {}
+    for part in str(text or "").split("|"):
+        target = saturday if part.strip().lower().startswith("sat") else weekday
+        for match in _TIMING_RE.finditer(part):
+            target[int(match.group(1))] = (
+                _clock_minutes(match.group(2), match.group(3), match.group(4)),
+                _clock_minutes(match.group(5), match.group(6), match.group(7)),
+            )
+    return weekday, saturday
+
+
+def _teacher_day_sessions(row, weekday_index):
+    """Timetable sessions of one upload row for a weekday (0=Monday)."""
+    if not 0 <= weekday_index < len(_WEEKDAY_KEYS):
+        return []
+    weekday_times, saturday_times = _parse_class_timing(row.get("class_timing"))
+    times = saturday_times if weekday_index == 5 else weekday_times
+    sessions = []
+    for period in re.findall(r"\d+", str(row.get(_WEEKDAY_KEYS[weekday_index]) or "")):
+        slot = times.get(int(period))
+        if not slot:
+            continue
+        sessions.append({
+            "period": int(period),
+            "start": "%d:%02d" % divmod(slot[0], 60),
+            "end": "%d:%02d" % divmod(slot[1], 60),
+            "start_minutes": slot[0],
+            "end_minutes": slot[1],
+            "class_name": str(row.get("class_name") or ""),
+            "division": str(row.get("division") or ""),
+            "subject": str(row.get("subject") or ""),
+        })
+    return sessions
+
+
+def hello_now():
+    """School-local time (IST) used for teacher availability answers."""
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+    return datetime.now(ZoneInfo("Asia/Kolkata"))
+
+
+def _teacher_schedule_status(rows, now):
+    """Current/next/today/tomorrow sessions for one teacher at local time now."""
+    def day_sessions(day):
+        items = [s for row in rows for s in _teacher_day_sessions(row, day)]
+        return sorted(items, key=lambda item: item["start_minutes"])
+
+    today_index = now.weekday()
+    minutes = now.hour * 60 + now.minute
+    today = day_sessions(today_index)
+    tomorrow_index = (today_index + 1) % 7
+    current = next((
+        item for item in today
+        if item["start_minutes"] <= minutes < item["end_minutes"]
+    ), None)
+    upcoming = next((item for item in today if item["start_minutes"] > minutes), None)
+    return {
+        "today_name": _WEEKDAY_KEYS[today_index] if today_index < 6 else "sunday",
+        "now": "%d:%02d" % (now.hour, now.minute),
+        "current": current,
+        "next": upcoming,
+        "today": today,
+        "tomorrow_name": (
+            _WEEKDAY_KEYS[tomorrow_index] if tomorrow_index < 6 else "sunday"
+        ),
+        "tomorrow": day_sessions(tomorrow_index),
+        "after_school": bool(today) and minutes >= today[-1]["end_minutes"],
+    }
+
+
 def _hello_name_match(student, question):
     """Match a full/near-full name embedded in a spoken or typed question."""
     filler_words = {
@@ -303,7 +391,10 @@ def _hello_name_match(student, question):
         "आहेत", "होते", "होती", "शिकतो", "शिकते", "शिकवतात", "चा", "ची",
         "चे", "च्या", "ला", "मध्ये", "साठी", "बद्दल", "यांची", "यांचा",
         "यांचे", "तिची", "तिचे", "तिच्या", "त्याची", "त्याचे", "त्याच्या",
-        "ही", "हा", "हे", "का", "पूर्ण", "नाव",
+        "ही", "हा", "हे", "का", "पूर्ण", "नाव", "मार्क", "कुठल्या", "कुठल्यात",
+        "शिकतो", "शिकत", "प्रथम", "द्वितीय", "पहिल्या", "दुसऱ्या", "सत्राचे",
+        "सत्राचा", "सत्राची", "उपस्थिती", "हजेरी", "त्याचे", "तिचा", "त्याचा",
+        "आहेत", "कुठे", "सध्या",
         "बताओ", "बताइए", "जानकारी", "अंक", "प्रगति", "कक्षा", "स्कूल",
         "शिक्षक", "में", "का", "की", "के", "क्या", "कौन", "कितने", "है",
         "हैं", "से", "दिखाएं", "दीजिए", "मुझे", "उसका", "उसकी",
@@ -1106,7 +1197,7 @@ def register_education_student_information_routes(app, models, helpers):
         ))
         if any(term in normalized_question for term in (
                 "गुण", "marks", "mark", "score", "प्रगती", "निकाल", "रिझल्ट",
-                "परीक्षा", "अंक", "अंकतालिका", "परिणाम", "प्रगति", "मार्क्स",
+                "परीक्षा", "अंक", "अंकतालिका", "परिणाम", "प्रगति", "मार्क्स", "मार्क",
                 "academic", "progress", "result", "gun")):
             intent = "marks"
         elif asked_for_phone and any(term in normalized_question for term in (
@@ -1134,7 +1225,7 @@ def register_education_student_information_routes(app, models, helpers):
                 None if selected_year == "ALL" else selected_year,
                 active_models=hello_models,
             )
-            def teacher_lookup():
+            def teacher_lookup(relaxed=False):
                 schedule_year = (
                     selected_year if selected_year != "ALL"
                     else str(cur_report_year())
@@ -1157,6 +1248,7 @@ def register_education_student_information_routes(app, models, helpers):
                             latest_by_department[department_code] = upload
                     department_labels = department_names(hello_models)
                     teacher_rows = []
+                    raw_rows_by_teacher = {}
                     expanded_q_tokens = _expand_voice_tokens(question)
                     phonetic_q_tokens = {_phonetic_token(tok) for tok in expanded_q_tokens}
                     generic_teacher_terms = {
@@ -1192,6 +1284,9 @@ def register_education_student_information_routes(app, models, helpers):
                                 ):
                                     matched_count += 1
                             required_matches = min(2, len(name_tokens))
+                            if (relaxed and matched_count == 1
+                                    and any(len(tok) >= 4 for tok in name_tokens)):
+                                required_matches = 1
                             if matched_count < required_matches:
                                 continue
                             teacher_row = {
@@ -1217,7 +1312,20 @@ def register_education_student_information_routes(app, models, helpers):
                                 teacher_row["mobile_number"] = str(
                                     row.get("mobile_number") or ""
                                 )
+                            teacher_row["_score"] = matched_count
                             teacher_rows.append(teacher_row)
+                            raw_rows_by_teacher.setdefault(
+                                (_normalize(teacher_name),
+                                 _normalize(teacher_row["department_name"])),
+                                [],
+                            ).append(row)
+                    if teacher_rows:
+                        best_score = max(row["_score"] for row in teacher_rows)
+                        teacher_rows = [
+                            row for row in teacher_rows if row["_score"] == best_score
+                        ]
+                        for row in teacher_rows:
+                            row.pop("_score", None)
                     teachers = {
                         (
                             _normalize(row["teacher_name"]),
@@ -1226,10 +1334,15 @@ def register_education_student_information_routes(app, models, helpers):
                         for row in teacher_rows
                     }
                     if len(teachers) == 1:
+                        only_teacher = next(iter(teachers))
                         return no_store(jsonify({
                             "status": "teacher",
                             "academic_year": schedule_year,
                             "assignments": teacher_rows[:30],
+                            "schedule_status": _teacher_schedule_status(
+                                raw_rows_by_teacher.get(only_teacher, []),
+                                hello_now(),
+                            ),
                         }))
                     if len(teachers) > 1:
                         return no_store(jsonify({
@@ -1250,7 +1363,7 @@ def register_education_student_information_routes(app, models, helpers):
             }
             if (payload.get("record_id") is None
                     and honorific_tokens & set(normalized_question.split())):
-                early_teacher = teacher_lookup()
+                early_teacher = teacher_lookup(relaxed=True)
                 if early_teacher is not None:
                     return early_teacher
 
@@ -1260,7 +1373,12 @@ def register_education_student_information_routes(app, models, helpers):
                 requested_storage_index = int(payload.get("storage_index"))
             except (TypeError, ValueError):
                 requested_record_id = requested_storage_index = None
-            for record, students, teacher_name, roster_conflict, dept_label in rosters:
+            follow_up = bool(payload.get("follow_up")) and (
+                requested_record_id is not None
+                and requested_storage_index is not None
+            )
+            for record, students, teacher_name, roster_conflict, dept_label in (
+                    [] if follow_up else rosters):
                 for student in students:
                     if not isinstance(student, dict):
                         continue

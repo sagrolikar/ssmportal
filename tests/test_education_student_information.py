@@ -716,6 +716,41 @@ class EducationStudentInformationTests(unittest.TestCase):
         )
         self.assertEqual(response.get_json()["status"], "teacher")
 
+    def test_hello_follow_up_uses_selected_student_without_name_matching(self):
+        response = self.client.post(
+            "/api/hello/chat",
+            json={
+                "question": "त्याचे प्रथम सत्राचे मार्क सांगा",
+                "record_id": 8,
+                "storage_index": 0,
+                "follow_up": True,
+            },
+        )
+        data = response.get_json()
+        self.assertEqual(data["status"], "student")
+        self.assertEqual(data["intent"], "marks")
+        self.assertEqual(data["student"]["record_id"], 8)
+        self.assertNotIn("9876543210", response.get_data(as_text=True))
+
+    def test_teacher_schedule_status_reports_current_next_and_tomorrow(self):
+        from datetime import datetime
+        row = {
+            "class_name": "9", "division": "ड", "subject": "गणित",
+            "class_timing": "P2-10.25AM To 11.05AM, P6-2.40PM To 3.20PM | Sat: P2-9.25AM To 10.00AM",
+            "monday": "2, 6", "tuesday": "6", "saturday": "2",
+        }
+        monday_class = student_info._teacher_schedule_status([row], datetime(2026, 12, 14, 10, 40))
+        self.assertEqual(monday_class["current"]["period"], 2)
+        self.assertEqual(monday_class["current"]["end"], "11:05")
+        self.assertEqual(monday_class["next"]["start"], "14:40")
+        self.assertEqual([s["start"] for s in monday_class["tomorrow"]], ["14:40"])
+        saturday = student_info._teacher_schedule_status([row], datetime(2026, 12, 19, 9, 30))
+        self.assertEqual(saturday["current"]["end"], "10:00")
+        self.assertEqual(saturday["tomorrow_name"], "sunday")
+        self.assertEqual(saturday["tomorrow"], [])
+        free = student_info._teacher_schedule_status([row], datetime(2026, 12, 14, 12, 0))
+        self.assertIsNone(free["current"])
+
     def test_hello_voice_marathi_name_variants_match(self):
         student = {"marathi_name": "स्वराली खासबागे"}
         for question in ("स्वराली खासबागे ची माहिती सांगा",
