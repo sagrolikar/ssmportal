@@ -285,7 +285,15 @@
                     रजेवरील शिक्षकांच्या तासिकांसाठी त्या वेळेत मोकळे असलेल्या शिक्षकांची पर्यायी नेमणूक (शैक्षणिक वर्ष: <strong id="academicYearLabel">{{ academic_year }}</strong>)
                 </p>
             </div>
-            <div class="d-flex flex-wrap gap-2">
+            <div class="d-flex flex-wrap align-items-center gap-2">
+                <div class="d-flex align-items-center gap-1">
+                    <label for="academicYearSelect" class="small fw-semibold text-secondary mb-0 text-nowrap">शैक्षणिक वर्ष:</label>
+                    <select id="academicYearSelect" class="form-select form-select-sm" style="width: auto; min-width: 112px;" onchange="onAcademicYearChange(this.value)">
+                        {% for yr in ['2026-27','2027-28','2028-29','2029-30','2030-31','2031-32','2032-33','2033-34','2034-35','2035-36','2036-37','2037-38','2038-39','2039-40','2040-41','2041-42'] %}
+                        <option value="{{ yr }}" {% if yr == (academic_year or '2026-27') %}selected{% endif %}>{{ yr }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
                 <button type="button" class="btn btn-primary" onclick="openReportModal()">
                     <i class="fas fa-file-alt me-1"></i>अहवाल (Print)
                 </button>
@@ -1222,6 +1230,20 @@
             if (!source || !target) return;
             target.innerHTML = `<div class="a4-sheet">${source.innerHTML}</div>`;
             window.print();
+        }
+
+        function onAcademicYearChange(newYear) {
+            if (!newYear) return;
+            clearAlert();
+            state.academicYear = newYear;
+            document.getElementById("academicYearLabel").textContent = newYear;
+            document.getElementById("rowsContainer").innerHTML = "";
+            state.rows.clear();
+            state.rowSeq = 0;
+            document.getElementById("loadingNotice").classList.remove("d-none");
+            document.getElementById("plannerFormArea").classList.add("d-none");
+            document.getElementById("noScheduleNotice").classList.add("d-none");
+            loadBootstrap();
         }
 
         async function loadBootstrap() {

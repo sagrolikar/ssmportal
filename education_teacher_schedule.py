@@ -17,6 +17,9 @@ from werkzeug.utils import secure_filename
 EDUCATION_DEPARTMENTS = frozenset({
     "SCSHS", "IZEST", "SCSSV", "JBS", "MES", "TCS", "BBA",
 })
+PLANNER_ACADEMIC_YEARS = tuple(
+    f"{year}-{(year + 1) % 100:02d}" for year in range(2026, 2042)
+)
 MAX_UPLOAD_BYTES = 5 * 1024 * 1024
 MAX_SCHEDULE_ROWS = 5000
 
@@ -916,6 +919,7 @@ def register_education_teacher_schedule_routes(
     caller_department = helpers["caller_department"]
     cur_report_year = helpers["cur_report_year"]
     report_years = tuple(helpers["report_years"])
+    planner_years = tuple(dict.fromkeys(PLANNER_ACADEMIC_YEARS + report_years))
 
     def authorize():
         department = caller_department()
@@ -1094,7 +1098,7 @@ def register_education_teacher_schedule_routes(
                 return error
             ensure_substitution_table()
             year = str(request.args.get("academic_year") or cur_report_year())
-            if year not in report_years:
+            if year not in planner_years:
                 return jsonify({"success": False, "message": "योग्य शैक्षणिक वर्ष निवडा."}), 400
             upload = latest_schedule_upload(upload_model, department, year)
             rows = _load_upload_rows(upload)
@@ -1128,7 +1132,7 @@ def register_education_teacher_schedule_routes(
             ensure_substitution_table()
             payload = request.get_json(silent=True) or {}
             year = str(payload.get("academic_year") or cur_report_year())
-            if year not in report_years:
+            if year not in planner_years:
                 return jsonify({"success": False, "message": "योग्य शैक्षणिक वर्ष निवडा."}), 400
             leave_teacher = _cell_text(payload.get("leave_teacher_name"))
             start_dt = _parse_iso_date(payload.get("start_date"))
@@ -1191,7 +1195,7 @@ def register_education_teacher_schedule_routes(
             ensure_substitution_table()
             payload = request.get_json(silent=True) or {}
             year = str(payload.get("academic_year") or cur_report_year())
-            if year not in report_years:
+            if year not in planner_years:
                 return jsonify({"success": False, "message": "योग्य शैक्षणिक वर्ष निवडा."}), 400
             entries = payload.get("entries")
             if not isinstance(entries, list) or not entries:
@@ -1403,7 +1407,7 @@ def register_education_teacher_schedule_routes(
                 return error
             ensure_substitution_table()
             year = str(request.args.get("academic_year") or cur_report_year())
-            if year not in report_years:
+            if year not in planner_years:
                 return jsonify({"success": False, "message": "योग्य शैक्षणिक वर्ष निवडा."}), 400
             return jsonify({
                 "success": True,
@@ -1421,7 +1425,7 @@ def register_education_teacher_schedule_routes(
             ensure_substitution_table()
             payload = request.get_json(silent=True) or {}
             year = str(payload.get("academic_year") or cur_report_year())
-            if year not in report_years:
+            if year not in planner_years:
                 return jsonify({"success": False, "message": "योग्य शैक्षणिक वर्ष निवडा."}), 400
 
             def parse_limit(val, label, max_allowed):
@@ -1488,7 +1492,7 @@ def register_education_teacher_schedule_routes(
                 return error
             ensure_substitution_table()
             year = str(request.args.get("academic_year") or cur_report_year())
-            if year not in report_years:
+            if year not in planner_years:
                 return jsonify({"success": False, "message": "योग्य शैक्षणिक वर्ष निवडा."}), 400
             target_dt = _parse_iso_date(request.args.get("date")) or _school_today()
             upload = latest_schedule_upload(upload_model, department, year)
@@ -1520,7 +1524,7 @@ def register_education_teacher_schedule_routes(
                 return error
             ensure_substitution_table()
             year = str(request.args.get("academic_year") or cur_report_year())
-            if year not in report_years:
+            if year not in planner_years:
                 return jsonify({"success": False, "message": "योग्य शैक्षणिक वर्ष निवडा."}), 400
             teacher_name = _cell_text(request.args.get("teacher_name"))
             if not teacher_name:
