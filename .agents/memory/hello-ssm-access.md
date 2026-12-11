@@ -22,3 +22,13 @@ Data sources: Student Information records only, read-only. Preview reads the liv
 HELLO must talk like a call-centre conversation, following the user's demo script: answer only what was asked, in one or two sentences, then ask one follow-up question. Remember the student or teacher for later questions ("त्याचे", "त्यांचा"). For a close name, ask by voice "आपल्याला X ... म्हणायचे आहे का?" and accept हो/नाही. Never show buttons to select a student. The mic stays open after each answer and closes on "धन्यवाद", "नाही", or silence.
 
 **Why:** The user said reading out all the information was wrong, and asked HELLO to ask "is this the student?" instead of making them select one.
+
+Wording follows the student's gender (शिकतो/शिकते, याचे/हिचे, विद्यार्थी/विद्यार्थिनी). If the current-year row has no gender, use the same student's other-year rows. Unknown gender keeps the respectful plural. Names are spoken from the Devanagari Marathi name with an Indian voice (mr → hi → en-IN), never a US voice.
+
+When a question names an academic year, answer only from that year. If the year or that year's row is missing, say "… या शैक्षणिक वर्षाचा डेटा उपलब्ध नाही". Never fall back to the current year's data.
+
+**Why:** The user asked for 2025 results and got parts of 2026 data. They also complained that male and female students were described the same way.
+
+The mic listens continuously and finishes only after about 1.8 seconds of silence, because short pauses were cutting the caller off mid-sentence.
+
+Adding an LLM (smart AI understanding) is a separate decision that is waiting on the user. It would send spoken questions to an external AI.

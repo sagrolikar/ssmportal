@@ -196,9 +196,9 @@
             "More than one teacher has this name. Could you say the teacher's full name?"
         ),
         conflict: () => L(
-            "या वर्गाच्या नोंदींमध्ये विसंगती आहे. मी चुकीची माहिती देऊ इच्छित नाही. कृपया शाळेच्या कार्यालयाशी खात्री करावी.",
-            "इस कक्षा के रिकॉर्ड में अंतर है। कृपया स्कूल कार्यालय से पुष्टि करें।",
-            "This class has conflicting records. Please confirm with the school office."
+            "क्षमस्व! या वर्गाच्या नोंदींमध्ये दोन वेगवेगळ्या याद्या आहेत, त्यामुळे खात्रीशीर डेटा उपलब्ध नाही. मी चुकीची माहिती देऊ इच्छित नाही. आपल्याला आणखी काही माहिती हवी आहे का?",
+            "क्षमा करें! इस कक्षा के रिकॉर्ड में दो अलग सूचियाँ हैं, इसलिए पक्का डेटा उपलब्ध नहीं है। क्या आपको और कोई जानकारी चाहिए?",
+            "Sorry! This class has two different lists, so reliable data is not available. Would you like any other information?"
         ),
         more: () => L("आपल्याला आणखी काही माहिती हवी आहे का?", "क्या आपको और कोई जानकारी चाहिए?", "Would you like any other information?"),
         askWhat: () => L(
@@ -286,6 +286,16 @@
         return `${standard || ""} ${div}`.trim();
     }
 
+    // Names are spoken from the Marathi (Devanagari) record so the voice sounds
+    // Indian; English keeps the English name.
+    const nm = (s) => (language.value === "en" ? s.name : (s.spoken_name || s.name)) || "";
+    // Gender-aware Marathi/Hindi wording from the uploaded gender column;
+    // unknown gender keeps the respectful plural form.
+    const G = (s, male, female, neutral) => (s && s.gender === "male") ? male : (s && s.gender === "female") ? female : neutral;
+    // Marathi possessive: याचे / हिचे / यांचे (suffix "े", "्या", "ा", "ी").
+    const poss = (s, suffix) => `${nm(s)} ${G(s, "याच", "हिच", "यांच")}${suffix}`;
+    const yearOf = (s) => s && s.academic_year ? ` (${s.academic_year})` : "";
+
     function timeLabel(hm) {
         const [h, m] = String(hm || "0:00").split(":").map((v) => parseInt(v, 10));
         const h12 = (h % 12) || 12;
@@ -318,13 +328,21 @@
         stopButton.disabled = !state.callActive && !(available && window.speechSynthesis.speaking);
     }
 
+    // Always an Indian voice: Marathi falls back to Hindi (same Devanagari
+    // script, Indian accent), then Indian English — never a US/UK voice.
     function pickVoice(langCode) {
         if (!window.speechSynthesis) return null;
         const voices = window.speechSynthesis.getVoices() || [];
-        const prefix = langCode.split("-")[0].toLowerCase();
-        return voices.find((v) => v.lang && v.lang.toLowerCase() === langCode.toLowerCase())
-            || voices.find((v) => v.lang && v.lang.toLowerCase().startsWith(prefix))
-            || null;
+        const order = langCode === "mr-IN" ? ["mr-IN", "hi-IN", "en-IN"]
+            : langCode === "hi-IN" ? ["hi-IN", "mr-IN", "en-IN"] : ["en-IN", "hi-IN"];
+        const norm = (v) => String(v.lang || "").replace("_", "-").toLowerCase();
+        for (const code of order) {
+            const matches = voices.filter((v) => norm(v) === code.toLowerCase());
+            if (matches.length) {
+                return matches.find((v) => /google|natural|online/i.test(v.name)) || matches[0];
+            }
+        }
+        return null;
     }
 
     function speak(text, onDone) {
@@ -335,10 +353,10 @@
         window.speechSynthesis.cancel();
         const langCode = language.value === "mr" ? "mr-IN" : language.value === "hi" ? "hi-IN" : "en-IN";
         const utterance = new SpeechSynthesisUtterance(text);
-        utterance.lang = langCode;
-        utterance.rate = 0.92;
-        utterance.pitch = 1.0;
         const voice = pickVoice(langCode);
+        utterance.lang = voice ? voice.lang : langCode;
+        utterance.rate = 0.9;
+        utterance.pitch = 1.0;
         if (voice) utterance.voice = voice;
         let finished = false;
         const finish = () => {
@@ -387,10 +405,12 @@
 
     async function askServer(question, options = {}) {
         const payload = {question};
-        if (options.followUp && state.student) {
+        if ((options.followUp || options.context) && state.student) {
+            // follow_up: the question is about this student (skip name search).
+            // context: a new name in the question wins, else this student is used.
             payload.record_id = state.student.record_id;
             payload.storage_index = state.student.storage_index;
-            payload.follow_up = true;
+            if (options.followUp) payload.follow_up = true;
         }
         state.busy = true;
         speechStatus.textContent = TXT.thinking();
@@ -416,8 +436,8 @@
         } else if (data.status === "similar_name") {
             const m = data.matches[0];
             reply(L(
-                `आपल्याला ${m.name}, ${m.department_name} मधील ${classLabel(m.standard, m.division)} चा विद्यार्थी म्हणायचे आहे का?`,
-                `क्या आप ${m.name}, ${m.department_name}, ${classLabel(m.standard, m.division)} के बारे में पूछ रहे हैं?`,
+                `आपल्याला ${nm(m)}, ${m.department_name} मधील ${classLabel(m.standard, m.division)} ${G(m, "चा विद्यार्थी", "ची विद्यार्थिनी", "चे विद्यार्थी")} म्हणायचे आहे का?`,
+                `क्या आप ${nm(m)}, ${m.department_name}, ${classLabel(m.standard, m.division)} ${G(m, "के विद्यार्थी", "की विद्यार्थिनी", "के विद्यार्थी")} के बारे में पूछ रहे हैं?`,
                 `Do you mean ${m.name} of ${m.department_name}, ${classLabel(m.standard, m.division)}?`
             ), {pending: {type: "confirm", match: m, question}});
         } else if (data.status === "ambiguous") {
@@ -428,8 +448,15 @@
             answerTeacher(data, topic);
         } else if (data.status === "teacher_ambiguous") {
             reply(TXT.teacherMultiple());
+        } else if (data.status === "no_data_year") {
+            const y = data.academic_year || "";
+            reply(L(
+                `क्षमस्व! ${y} या शैक्षणिक वर्षाचा डेटा उपलब्ध नाही. मी चुकीची माहिती देऊ इच्छित नाही. ${TXT.more()}`,
+                `क्षमा करें! ${y} शैक्षणिक वर्ष का डेटा उपलब्ध नहीं है। ${TXT.more()}`,
+                `Sorry! Data for the academic year ${y} is not available. ${TXT.more()}`
+            ), {pending: {type: "offer", kind: "more"}});
         } else if (data.status === "conflict") {
-            reply(TXT.conflict());
+            reply(TXT.conflict(), {pending: {type: "offer", kind: "more"}});
         } else {
             reply(TXT.notFound());
         }
@@ -464,7 +491,7 @@
         if (!exams.length) return {exam: null, requested: false};
         const byKey = (key) => exams.find((e) => e.key === key);
         if (RE.unit.test(low)) {
-            const n = (toAscii(low).match(/\d/) || [])[0];
+            const n = (toAscii(low).replace(/20\d{2}(\s*[-–/]\s*\d{2,4})?/g, " ").match(/\d/) || [])[0];
             const unitExams = exams.filter((e) => String(e.key).startsWith("ghatak_"));
             const exam = n ? unitExams.find((e) => e.key === `ghatak_${n}`) : unitExams[unitExams.length - 1];
             return {exam: exam || null, requested: true};
@@ -478,7 +505,8 @@
         ? L("अनुपस्थित", "अनुपस्थित", "absent")
         : String(item.marks);
 
-    function examSummary(name, exam) {
+    function examSummary(s, exam) {
+        const name = nm(s);
         const parts = [];
         if (exam.total_marks !== null && exam.total_marks !== undefined) {
             parts.push(exam.maximum_marks
@@ -487,8 +515,8 @@
         }
         if (exam.percentage !== null && exam.percentage !== undefined) parts.push(L(`${exam.percentage} टक्के`, `${exam.percentage} प्रतिशत`, `${exam.percentage} percent`));
         if (exam.result) parts.push(L(`निकाल ${exam.result}`, `परिणाम ${exam.result}`, `result ${exam.result}`));
-        if (!parts.length) return L(`${name} यांच्या ${exam.title} चा एकूण निकालाचा डेटा उपलब्ध नाही.`, `${exam.title} का कुल परिणाम डेटा उपलब्ध नहीं है।`, `Overall result for ${exam.title} is not available.`);
-        return L(`${name} यांच्या ${exam.title} मध्ये ${parts.join(", ")}.`, `${name} — ${exam.title}: ${parts.join(", ")}।`, `${name} — ${exam.title}: ${parts.join(", ")}.`);
+        if (!parts.length) return L(`${poss(s, "्या")} ${exam.title} चा एकूण निकालाचा डेटा उपलब्ध नाही.`, `${exam.title} का कुल परिणाम डेटा उपलब्ध नहीं है।`, `Overall result for ${exam.title} is not available.`);
+        return L(`${poss(s, "्या")} ${exam.title}${yearOf(s)} मध्ये ${parts.join(", ")}.`, `${name} — ${exam.title}: ${parts.join(", ")}।`, `${name} — ${exam.title}: ${parts.join(", ")}.`);
     }
 
     function answerMarks(s, low) {
@@ -503,7 +531,7 @@
             return;
         }
         if (RE.percent.test(low)) {
-            reply(`${examSummary(s.name, exam)} ${TXT.more()}`, {pending: {type: "offer", kind: "more"}});
+            reply(`${examSummary(s, exam)} ${TXT.more()}`, {pending: {type: "offer", kind: "more"}});
             return;
         }
         const list = (exam.subjects || []).map((item) => `${item.subject} – ${markText(item)}`);
@@ -512,9 +540,9 @@
             return;
         }
         const intro = L(
-            `${s.name} यांचे ${exam.title} चे विषयवार गुण पुढीलप्रमाणे आहेत.`,
-            `${s.name} के ${exam.title} के विषयवार अंक इस प्रकार हैं।`,
-            `${s.name}'s subject-wise marks for ${exam.title} are:`
+            `${poss(s, "े")} ${exam.title}${yearOf(s)} चे विषयवार गुण पुढीलप्रमाणे आहेत.`,
+            `${nm(s)} के ${exam.title}${yearOf(s)} के विषयवार अंक इस प्रकार हैं।`,
+            `${nm(s)}'s subject-wise marks for ${exam.title}${yearOf(s)} are:`
         );
         const offer = L(
             "आपल्याला एकूण टक्केवारी किंवा दुसऱ्या परीक्षेचा निकाल जाणून घ्यायचा आहे का?",
@@ -539,8 +567,8 @@
         const weak = numeric.slice().sort((a, b) => a.marks - b.marks)[0];
         const parts = [];
         parts.push(latest.percentage !== null && latest.percentage !== undefined
-            ? L(`${s.name} यांच्या ${latest.title} च्या निकालानुसार एकूण ${latest.percentage} टक्के गुण आहेत.`, `${latest.title} के अनुसार कुल ${latest.percentage} प्रतिशत अंक हैं।`, `As per ${latest.title}, the overall score is ${latest.percentage} percent.`)
-            : L(`${s.name} यांच्या ${latest.title} चा निकाल उपलब्ध आहे.`, `${latest.title} का परिणाम उपलब्ध है।`, `${latest.title} results are available.`));
+            ? L(`${poss(s, "्या")} ${latest.title}${yearOf(s)} च्या निकालानुसार एकूण ${latest.percentage} टक्के गुण आहेत.`, `${latest.title} के अनुसार कुल ${latest.percentage} प्रतिशत अंक हैं।`, `As per ${latest.title}, the overall score is ${latest.percentage} percent.`)
+            : L(`${poss(s, "्या")} ${latest.title} चा निकाल उपलब्ध आहे.`, `${latest.title} का परिणाम उपलब्ध है।`, `${latest.title} results are available.`));
         const termPcts = exams.filter((e) => e.percentage !== null && e.percentage !== undefined && e !== latest && ["first_term", "second_term"].includes(e.key));
         if (termPcts.length && latest.percentage !== null && latest.percentage !== undefined) {
             const prev = termPcts[0].percentage;
@@ -584,16 +612,16 @@
                 return;
             }
             reply(L(
-                `${s.name} यांचे ${found.subject} विषयाचे शिक्षक ${found.teacher_name} आहेत. आपल्याला त्यांच्याशी संपर्क साधायचा आहे की त्यांची भेट घ्यायची आहे?`,
-                `${s.name} के ${found.subject} के शिक्षक ${found.teacher_name} हैं। क्या आप उनसे संपर्क करना या मिलना चाहेंगे?`,
-                `${s.name}'s ${found.subject} teacher is ${found.teacher_name}. Would you like to contact or meet them?`
+                `${poss(s, "े")} ${found.subject} विषयाचे शिक्षक ${found.teacher_name} आहेत. आपल्याला त्यांच्याशी संपर्क साधायचा आहे की त्यांची भेट घ्यायची आहे?`,
+                `${nm(s)} के ${found.subject} के शिक्षक ${found.teacher_name} हैं। क्या आप उनसे संपर्क करना या मिलना चाहेंगे?`,
+                `${nm(s)}'s ${found.subject} teacher is ${found.teacher_name}. Would you like to contact or meet them?`
             ), {pending: {type: "offer", kind: "teacher_contact"}});
             return;
         }
         const names = list.slice(0, 6).map((a) => `${a.subject} – ${a.teacher_name}`);
         reply(L(
-            `${s.name} यांच्या वर्गाचे विषय शिक्षक: ${names.join(", ")}. कोणत्या विषयाच्या शिक्षकांची माहिती हवी आहे?`,
-            `${s.name} की कक्षा के विषय शिक्षक: ${names.join(", ")}। किस विषय के शिक्षक की जानकारी चाहिए?`,
+            `${poss(s, "्या")} वर्गाचे विषय शिक्षक: ${names.join(", ")}. कोणत्या विषयाच्या शिक्षकांची माहिती हवी आहे?`,
+            `${nm(s)} की कक्षा के विषय शिक्षक: ${names.join(", ")}। किस विषय के शिक्षक की जानकारी चाहिए?`,
             `Subject teachers: ${names.join(", ")}. Which subject's teacher would you like?`
         ), {display: `${L("विषय शिक्षक", "विषय शिक्षक", "Subject teachers")}:\n${names.join("\n")}`});
     }
@@ -601,7 +629,7 @@
     function answerStudent(s, low) {
         if (RE.classTeacher.test(low)) {
             reply(s.head_teacher
-                ? L(`${s.name} यांचे वर्गशिक्षक ${s.head_teacher} आहेत. ${TXT.more()}`, `${s.name} के कक्षा शिक्षक ${s.head_teacher} हैं। ${TXT.more()}`, `${s.name}'s class teacher is ${s.head_teacher}. ${TXT.more()}`)
+                ? L(`${poss(s, "े")} वर्गशिक्षक ${s.head_teacher} आहेत. ${TXT.more()}`, `${nm(s)} के कक्षा शिक्षक ${s.head_teacher} हैं। ${TXT.more()}`, `${nm(s)}'s class teacher is ${s.head_teacher}. ${TXT.more()}`)
                 : L("वर्गशिक्षकांचा डेटा उपलब्ध नाही.", "कक्षा शिक्षक का डेटा उपलब्ध नहीं है।", "Class teacher data is not available."),
                 {pending: s.head_teacher ? {type: "offer", kind: "more"} : null});
             return;
@@ -616,11 +644,19 @@
             reply(L("क्षमस्व! उपस्थितीचा डेटा उपलब्ध नाही. कृपया वर्गशिक्षकांशी संपर्क साधावा.", "क्षमा करें! उपस्थिति का डेटा उपलब्ध नहीं है।", "Sorry! Attendance data is not available."));
             return;
         }
-        const year = s.academic_year ? L(` (${s.academic_year})`, ` (${s.academic_year})`, ` (${s.academic_year})`) : "";
+        const year = yearOf(s);
+        const n = nm(s);
+        const cls = classLabel(s.standard, s.division);
         reply(L(
-            `${s.name} हे ${s.department_name} मध्ये ${classLabel(s.standard, s.division)} मध्ये शिकत आहेत${year}. आपल्याला त्यांच्या शैक्षणिक प्रगतीबद्दल, परीक्षेच्या निकालाबद्दल किंवा विषय शिक्षकांबद्दल आणखी माहिती हवी आहे का?`,
-            `${s.name}, ${s.department_name} में ${classLabel(s.standard, s.division)} में पढ़ रहे हैं${year}। क्या आप उनकी प्रगति, परीक्षा परिणाम या विषय शिक्षकों के बारे में जानना चाहेंगे?`,
-            `${s.name} studies in ${classLabel(s.standard, s.division)} at ${s.department_name}${year}. Would you like their progress, exam results or subject teachers?`
+            G(s,
+                `${n} हा ${s.department_name} मध्ये ${cls} मध्ये शिकतो${year}. आपल्याला त्याच्या शैक्षणिक प्रगतीबद्दल, परीक्षेच्या निकालाबद्दल किंवा विषय शिक्षकांबद्दल आणखी माहिती हवी आहे का?`,
+                `${n} ही ${s.department_name} मध्ये ${cls} मध्ये शिकते${year}. आपल्याला तिच्या शैक्षणिक प्रगतीबद्दल, परीक्षेच्या निकालाबद्दल किंवा विषय शिक्षकांबद्दल आणखी माहिती हवी आहे का?`,
+                `${n} हे ${s.department_name} मध्ये ${cls} मध्ये शिकत आहेत${year}. आपल्याला त्यांच्या शैक्षणिक प्रगतीबद्दल, परीक्षेच्या निकालाबद्दल किंवा विषय शिक्षकांबद्दल आणखी माहिती हवी आहे का?`),
+            G(s,
+                `${n}, ${s.department_name} में ${cls} में पढ़ता है${year}। क्या आप उसकी प्रगति, परीक्षा परिणाम या विषय शिक्षकों के बारे में जानना चाहेंगे?`,
+                `${n}, ${s.department_name} में ${cls} में पढ़ती है${year}। क्या आप उसकी प्रगति, परीक्षा परिणाम या विषय शिक्षकों के बारे में जानना चाहेंगे?`,
+                `${n}, ${s.department_name} में ${cls} में पढ़ रहे हैं${year}। क्या आप उनकी प्रगति, परीक्षा परिणाम या विषय शिक्षकों के बारे में जानना चाहेंगे?`),
+            `${n} studies in ${cls} at ${s.department_name}${year}. Would you like ${G(s, "his", "her", "their")} progress, exam results or subject teachers?`
         ), {pending: {type: "offer", kind: "choose_topic"}});
     }
 
@@ -736,7 +772,7 @@
             const otherText = others.length
                 ? L(` इतर उपलब्ध परीक्षा: ${others.join(", ")}.`, ` अन्य परीक्षाएँ: ${others.join(", ")}।`, ` Other exams: ${others.join(", ")}.`)
                 : "";
-            return reply(`${exam ? examSummary(s.name, exam) : TXT.noData()}${otherText} ${TXT.more()}`, {pending: {type: "offer", kind: "more"}});
+            return reply(`${exam ? examSummary(s, exam) : TXT.noData()}${otherText} ${TXT.more()}`, {pending: {type: "offer", kind: "more"}});
         }
         if (pending.kind === "teacher_contact" && state.teacher) {
             return askServer(`${state.teacher.name} सर मोबाइल नंबर`, {topic: "मोबाइल नंबर"});
@@ -804,11 +840,11 @@
         const studentTopic = RE.marks.test(low) || RE.progress.test(low) || RE.teacherWord.test(low)
             || RE.cls.test(low) || RE.attendance.test(low) || RE.classTeacher.test(low);
         if (state.student && !hasHonorific && (RE.studentPronoun.test(low)
-                || (state.focus === "student" && tokens.length <= 5 && studentTopic))) {
+                || (state.focus === "student" && studentTopic))) {
             if (RE.attendance.test(low)) {
                 return reply(L("क्षमस्व! उपस्थितीचा डेटा उपलब्ध नाही. कृपया वर्गशिक्षकांशी संपर्क साधावा.", "क्षमा करें! उपस्थिति का डेटा उपलब्ध नहीं है।", "Sorry! Attendance data is not available."));
             }
-            return askServer(q, {followUp: true});
+            return askServer(q, RE.studentPronoun.test(low) ? {followUp: true} : {context: true});
         }
         if (RE.attendance.test(low)) {
             return reply(L("क्षमस्व! उपस्थितीचा डेटा उपलब्ध नाही. कृपया वर्गशिक्षकांशी संपर्क साधावा.", "क्षमा करें! उपस्थिति का डेटा उपलब्ध नहीं है।", "Sorry! Attendance data is not available."));
@@ -826,6 +862,7 @@
     function stopCall() {
         state.callActive = false;
         if (window.speechSynthesis) window.speechSynthesis.cancel();
+        if (listenSession) { listenSession.aborted = true; listenSession.finish(); }
         if (recognition) recognition.abort();
         recognition = null;
         setListeningUI(false);
@@ -833,43 +870,104 @@
         updateSpeechControls();
     }
 
+    // Listen in continuous mode and only finish after the caller has been
+    // quiet for a moment, so short pauses mid-sentence do not cut them off.
+    const SILENCE_AFTER_SPEECH_MS = 1800;
+    const WAIT_FOR_SPEECH_MS = 15000;
+    let listenSession = null;
+
     function startListening() {
         if (!Recognition || recognition || state.busy || !state.callActive) return;
-        let heard = false;
-        recognition = new Recognition();
-        recognition.lang = language.value === "mr" ? "mr-IN" : language.value === "hi" ? "hi-IN" : "en-IN";
-        recognition.interimResults = false;
-        recognition.maxAlternatives = 1;
-        recognition.onstart = () => setListeningUI(true);
-        recognition.onresult = (event) => {
-            const transcript = (event.results[0] && event.results[0][0] && event.results[0][0].transcript) || "";
-            if (transcript.trim()) {
-                heard = true;
-                recognition = null;
-                setListeningUI(false);
-                handleUtterance(transcript);
-            }
-        };
-        recognition.onerror = (event) => {
-            if (event && (event.error === "not-allowed" || event.error === "service-not-allowed")) {
-                chatError.textContent = TXT.micPermission();
-            }
-        };
-        recognition.onend = () => {
+        const session = {finals: [], interim: "", done: false, aborted: false, startedAt: Date.now(), silenceTimer: null, waitTimer: null};
+        listenSession = session;
+        const heardText = () => `${session.finals.join(" ")} ${session.interim}`.replace(/\s+/g, " ").trim();
+
+        const finish = () => {
+            if (session.done) return;
+            session.done = true;
+            clearTimeout(session.silenceTimer);
+            clearTimeout(session.waitTimer);
+            const rec = recognition;
             recognition = null;
+            listenSession = null;
+            try { if (rec) rec.abort(); } catch (_error) { /* already stopped */ }
             setListeningUI(false);
-            if (!heard && state.callActive) {
-                // Silence: pause the call instead of listening forever.
+            if (session.aborted) return;
+            const text = heardText();
+            if (text) {
+                handleUtterance(text);
+            } else if (state.callActive) {
                 state.callActive = false;
                 speechStatus.textContent = TXT.paused();
                 updateSpeechControls();
             }
         };
+        session.finish = finish;
+
+        const begin = () => {
+            const rec = new Recognition();
+            recognition = rec;
+            rec.lang = language.value === "mr" ? "mr-IN" : language.value === "hi" ? "hi-IN" : "en-IN";
+            rec.continuous = true;
+            rec.interimResults = true;
+            rec.maxAlternatives = 1;
+            rec.onstart = () => setListeningUI(true);
+            rec.onresult = (event) => {
+                const finals = [];
+                let interim = "";
+                for (let i = 0; i < event.results.length; i += 1) {
+                    const text = String((event.results[i][0] || {}).transcript || "").trim();
+                    if (!text) continue;
+                    if (event.results[i].isFinal) {
+                        // Some Android browsers repeat earlier words in each final result.
+                        const last = finals[finals.length - 1];
+                        if (last && text.startsWith(last)) finals[finals.length - 1] = text;
+                        else if (!last || !last.startsWith(text)) finals.push(text);
+                    } else {
+                        interim = `${interim} ${text}`.trim();
+                    }
+                }
+                // Keep words from earlier restarts of the recogniser.
+                session.finals = (session.base || []).concat(finals);
+                session.interim = interim;
+                const shown = heardText();
+                if (shown) speechStatus.textContent = shown;
+                clearTimeout(session.waitTimer);
+                clearTimeout(session.silenceTimer);
+                session.silenceTimer = setTimeout(finish, SILENCE_AFTER_SPEECH_MS + (interim ? 600 : 0));
+            };
+            rec.onerror = (event) => {
+                if (event && (event.error === "not-allowed" || event.error === "service-not-allowed")) {
+                    chatError.textContent = TXT.micPermission();
+                    session.aborted = true;
+                    state.callActive = false;
+                    finish();
+                }
+            };
+            rec.onend = () => {
+                if (session.done) return;
+                // The browser stopped on its own (pause or time limit): keep
+                // what was heard and listen again until the caller goes quiet.
+                if (session.interim) {
+                    session.finals = session.finals.concat(session.interim);
+                    session.interim = "";
+                }
+                session.base = session.finals.slice();
+                recognition = null;
+                if (!state.callActive) { session.aborted = true; finish(); return; }
+                if (heardText() && !session.silenceTimer) { finish(); return; }
+                if (!heardText() && Date.now() - session.startedAt > WAIT_FOR_SPEECH_MS) { finish(); return; }
+                try { begin(); } catch (_error) { finish(); }
+            };
+            rec.start();
+        };
+
+        session.waitTimer = setTimeout(finish, WAIT_FOR_SPEECH_MS);
         try {
-            recognition.start();
+            begin();
         } catch (_error) {
-            recognition = null;
-            setListeningUI(false);
+            session.aborted = true;
+            finish();
             chatError.textContent = TXT.micPermission();
         }
     }

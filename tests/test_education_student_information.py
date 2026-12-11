@@ -732,6 +732,33 @@ class EducationStudentInformationTests(unittest.TestCase):
         self.assertEqual(data["student"]["record_id"], 8)
         self.assertNotIn("9876543210", response.get_data(as_text=True))
 
+    def test_hello_payload_has_gender_and_devanagari_spoken_name(self):
+        data = self.client.post(
+            "/api/hello/chat", json={"question": "Akash Vichare marks 2026-27"},
+        ).get_json()
+        self.assertEqual(data["student"]["gender"], "female")
+        self.assertEqual(data["student"]["spoken_name"], "पल्लवी आकाश विचारे")
+        self.assertEqual(student_info._hello_gender({"gender": "मुलगा"}), "male")
+        self.assertEqual(student_info._hello_gender({"gender": "F"}), "female")
+        self.assertEqual(student_info._hello_gender({}), "")
+
+    def test_hello_requested_year_parsing(self):
+        parse = student_info._hello_requested_year
+        self.assertEqual(parse("2025 चा निकाल", "2026-27"), "2025-26")
+        self.assertEqual(parse("२०२५ चा निकाल", "2026-27"), "2025-26")
+        self.assertEqual(parse("2025-2026 result", "2026-27"), "2025-26")
+        self.assertEqual(parse("मागील वर्षीचा निकाल", "2026-27"), "2025-26")
+        self.assertIsNone(parse("प्रथम सत्राचा निकाल", "2026-27"))
+
+    def test_hello_follow_up_for_missing_year_never_reuses_current_year(self):
+        unknown_year = self.client.post(
+            "/api/hello/chat",
+            json={"question": "2019 चा निकाल", "record_id": 8,
+                  "storage_index": 0, "follow_up": True},
+        ).get_json()
+        self.assertEqual(unknown_year["status"], "no_data_year")
+        self.assertNotIn("student", unknown_year)
+
     def test_teacher_schedule_status_reports_current_next_and_tomorrow(self):
         from datetime import datetime
         row = {
@@ -821,7 +848,8 @@ class EducationStudentInformationTests(unittest.TestCase):
             "/api/hello/chat",
             json={"question": "HistoricalOnly information 2026-27"},
         )
-        self.assertEqual(current_only.get_json()["status"], "not_found")
+        self.assertEqual(current_only.get_json()["status"], "no_data_year")
+        self.assertEqual(current_only.get_json()["academic_year"], "2026-27")
 
     def test_hello_teacher_contact_comes_from_current_timetable_only(self):
         self.authenticate()

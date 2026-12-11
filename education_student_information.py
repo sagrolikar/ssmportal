@@ -325,6 +325,65 @@ def _teacher_day_sessions(row, weekday_index):
     return sessions
 
 
+_HELLO_MALE = {"male", "m", "boy", "मुलगा", "पुरुष", "पु", "मुलगे", "लडका", "पुल्लिंग"}
+_HELLO_FEMALE = {"female", "f", "girl", "मुलगी", "स्त्री", "स्री", "मुली", "लडकी", "स्त्रीलिंग"}
+
+
+def _hello_gender(student):
+    """Normalized 'male' / 'female' / '' from the uploaded gender column."""
+    value = ""
+    if isinstance(student, dict):
+        for key in ("gender", "sex", "लिंग"):
+            if student.get(key):
+                value = str(student.get(key)).strip().strip(".").lower()
+                break
+    if value in _HELLO_MALE:
+        return "male"
+    if value in _HELLO_FEMALE:
+        return "female"
+    return ""
+
+
+def _hello_spoken_name(student, fallback=""):
+    """Devanagari name for Indian-accent speech; English name only if none."""
+    if isinstance(student, dict):
+        for key in ("_marathi_display_name", "marathi_name"):
+            value = " ".join(str(student.get(key) or "").split())
+            if any("\u0900" <= ch <= "\u097f" for ch in value):
+                return value
+    return str(fallback or "")
+
+
+_DEVANAGARI_DIGITS = str.maketrans("०१२३४५६७८९", "0123456789")
+
+
+def _hello_requested_year(question, current_year):
+    """Academic year explicitly asked for in a spoken question, else None.
+
+    "2025-26", "2025-2026", "२०२५" or "2025" (→ 2025-26), and "last year"
+    phrases (→ the year before the current report year).
+    """
+    text = str(question or "").translate(_DEVANAGARI_DIGITS)
+    match = re.search(r"(?<!\d)(20\d{2})\s*[-–/]\s*(\d{2}|20\d{2})(?!\d)", text)
+    if match:
+        start = int(match.group(1))
+        return f"{start}-{(start + 1) % 100:02d}"
+    match = re.search(r"(?<!\d)(20\d{2})(?!\d)", text)
+    if match:
+        start = int(match.group(1))
+        return f"{start}-{(start + 1) % 100:02d}"
+    lowered = text.lower()
+    if any(term in lowered for term in (
+            "मागील वर्ष", "मागच्या वर्ष", "गेल्या वर्ष", "मागील वर्षी",
+            "पिछले साल", "पिछले वर्ष", "last year", "previous year")):
+        try:
+            start = int(str(current_year)[:4]) - 1
+        except ValueError:
+            return None
+        return f"{start}-{(start + 1) % 100:02d}"
+    return None
+
+
 def hello_now():
     """School-local time (IST) used for teacher availability answers."""
     from datetime import datetime
@@ -1168,6 +1227,69 @@ def register_education_student_information_routes(app, models, helpers):
         except Exception:
             return no_store((jsonify({"error": "विद्यार्थ्याची माहिती वाचता आली नाही."}), 500))
 
+    def _hello_name_tokens(student):
+        names = " ".join(str(student.get(key) or "") for key in (
+            "_english_display_name", "english_name",
+            "_marathi_display_name", "marathi_name",
+        ))
+        return {_phonetic_token(t) for t in _normalize(names).split() if len(t) >= 3}
+
+    def _hello_ids(student):
+        return {
+            str(student.get(key)).strip() for key in ("gr_no", "student_id")
+            if str(student.get(key) or "").strip() not in ("", "0", "None")
+        }
+
+    def _hello_same_student(original_record, original, candidate_rosters):
+        """Rows of the same student (same department, id + name or full name)."""
+        original_ids = _hello_ids(original)
+        original_names = _hello_name_tokens(original)
+        found = []
+        for record, students, *_rest in candidate_rosters:
+            if str(record.department or "") != str(original_record.department or ""):
+                continue
+            for student in students:
+                if not isinstance(student, dict) or student is original:
+                    continue
+                shared_names = len(original_names & _hello_name_tokens(student))
+                same_id = bool(original_ids & _hello_ids(student))
+                if (same_id and shared_names >= 1) or (
+                        shared_names >= 2 and shared_names >= len(original_names) - 1):
+                    found.append((record, student))
+        return found
+
+    def _hello_same_student_in_year(record_id, storage_index, year_rosters, hello_models):
+        """(record_id, storage_index) of this student in another year's rosters."""
+        for record, students, *_rest in authorized_rosters(None, active_models=hello_models)[0]:
+            if record.id != record_id:
+                continue
+            original = next((
+                s for s in students
+                if isinstance(s, dict) and s.get("_storage_index") == storage_index
+            ), None)
+            if original is None:
+                return None
+            found = {
+                (row.id, student.get("_storage_index"))
+                for row, student in _hello_same_student(record, original, year_rosters)
+            }
+            return found.pop() if len(found) == 1 else None
+        return None
+
+    def _hello_student_gender(record, student, hello_models):
+        """Gender from this row, else from the same student's other-year rows."""
+        gender = _hello_gender(student)
+        if gender:
+            return gender
+        try:
+            others = _hello_same_student(
+                record, student, authorized_rosters(None, active_models=hello_models)[0]
+            )
+        except Exception:
+            return ""
+        genders = {_hello_gender(other) for _row, other in others} - {""}
+        return genders.pop() if len(genders) == 1 else ""
+
     @bp.post("/api/hello/chat")
     def hello_chat():
         ip_address = request.remote_addr or "unknown"
@@ -1183,12 +1305,13 @@ def register_education_student_information_routes(app, models, helpers):
                 "error": "कृपया 2 ते 400 अक्षरांतील प्रश्न विचारा."
             }), 400))
 
-        year_match = re.search(r"\b20\d{2}-\d{2}\b", question)
-        selected_year = year_match.group(0) if year_match else "ALL"
-        if selected_year != "ALL" and selected_year not in report_years:
-            return no_store((jsonify({
-                "error": "डेटा उपलब्ध नाही."
-            }), 400))
+        requested_year = _hello_requested_year(question, cur_report_year())
+        selected_year = requested_year or "ALL"
+        if requested_year and requested_year not in report_years:
+            return no_store(jsonify({
+                "status": "no_data_year",
+                "academic_year": requested_year,
+            }))
 
         normalized_question = _normalize(question)
         asked_for_phone = any(term in normalized_question for term in (
@@ -1405,6 +1528,25 @@ def register_education_student_information_routes(app, models, helpers):
                         "match_type": match_type,
                     })
 
+            if (not matches and requested_year
+                    and requested_record_id is not None
+                    and requested_storage_index is not None) and not any(
+                    record.id == requested_record_id for record, *_rest in rosters):
+                # The conversation's student was asked about another academic
+                # year: find the same student in that year's rosters and never
+                # reuse this year's data.
+                same_student = _hello_same_student_in_year(
+                    requested_record_id, requested_storage_index,
+                    rosters, hello_models,
+                )
+                if same_student is None:
+                    return no_store(jsonify({
+                        "status": "no_data_year",
+                        "academic_year": requested_year,
+                    }))
+                requested_record_id, requested_storage_index = same_student
+                payload["record_id"] = requested_record_id
+                payload["storage_index"] = requested_storage_index
             explicitly_selected = []
             if requested_record_id is not None and requested_storage_index is not None:
                 explicitly_selected = [
@@ -1439,6 +1581,8 @@ def register_education_student_information_routes(app, models, helpers):
                             "record_id": record.id,
                             "storage_index": item["student"].get("_storage_index"),
                             "name": item["name"],
+                            "spoken_name": _hello_spoken_name(item["student"], item["name"]),
+                            "gender": _hello_student_gender(item["record"], item["student"], hello_models),
                             "department_name": item["department_name"],
                             "standard": str(record.standard or ""),
                             "division": str(record.division or ""),
@@ -1458,6 +1602,8 @@ def register_education_student_information_routes(app, models, helpers):
                             "record_id": record.id,
                             "storage_index": item["student"].get("_storage_index"),
                             "name": item["name"],
+                            "spoken_name": _hello_spoken_name(item["student"], item["name"]),
+                            "gender": _hello_student_gender(item["record"], item["student"], hello_models),
                             "department_name": item["department_name"],
                             "standard": str(record.standard or ""),
                             "division": str(record.division or ""),
@@ -1553,6 +1699,8 @@ def register_education_student_information_routes(app, models, helpers):
                         "record_id": record.id,
                         "storage_index": student.get("_storage_index"),
                         "name": str(selected["name"]),
+                        "spoken_name": _hello_spoken_name(student, selected["name"]),
+                        "gender": _hello_student_gender(record, student, hello_models),
                         "student_id": first_value(student, (
                             "student_id", "gr_no", "admission_number",
                             "roll_no", "roll_number",
@@ -1577,8 +1725,22 @@ def register_education_student_information_routes(app, models, helpers):
             if teacher_response is not None:
                 return teacher_response
 
+            if requested_year and not follow_up:
+                # Say "that year's data is not available" only when the name
+                # exists in some other year; otherwise the name was not found.
+                known_elsewhere = any(
+                    _hello_name_match(student, question)
+                    for _record, students, *_rest in authorized_rosters(
+                        None, active_models=hello_models)[0]
+                    for student in students if isinstance(student, dict)
+                )
+                if not known_elsewhere:
+                    return no_store(jsonify({
+                        "status": "not_found",
+                        "academic_year": selected_year,
+                    }))
             return no_store(jsonify({
-                "status": "not_found",
+                "status": "no_data_year" if requested_year else "not_found",
                 "academic_year": selected_year,
             }))
 
