@@ -742,6 +742,22 @@ class EducationStudentInformationTests(unittest.TestCase):
         self.assertEqual(student_info._hello_gender({"gender": "F"}), "female")
         self.assertEqual(student_info._hello_gender({}), "")
 
+    def test_hello_understand_uses_ai_rewrite_and_reports_unavailable(self):
+        from unittest import mock
+        with mock.patch("hello_ai.understand_utterance", return_value={
+                "reply_type": "query", "rewritten": "त्याचे गुण", "chitchat_reply": ""}) as ai:
+            data = self.client.post("/api/hello/understand", json={
+                "utterance": "तिला किती मार्क पडले", "context": {"student_name": "पल्लवी"},
+            }).get_json()
+        self.assertTrue(data["available"])
+        self.assertEqual(data["rewritten"], "त्याचे गुण")
+        sent_context = ai.call_args[0][1]
+        self.assertEqual(sent_context["student_name"], "पल्लवी")
+        self.assertNotIn("9876543210", json.dumps(sent_context, ensure_ascii=False))
+        with mock.patch("hello_ai.understand_utterance", return_value=None):
+            fallback = self.client.post("/api/hello/understand", json={"utterance": "काहीतरी"}).get_json()
+        self.assertFalse(fallback["available"])
+
     def test_hello_requested_year_parsing(self):
         parse = student_info._hello_requested_year
         self.assertEqual(parse("2025 चा निकाल", "2026-27"), "2025-26")

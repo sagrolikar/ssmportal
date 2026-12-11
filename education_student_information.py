@@ -1290,6 +1290,24 @@ def register_education_student_information_routes(app, models, helpers):
         genders = {_hello_gender(other) for _row, other in others} - {""}
         return genders.pop() if len(genders) == 1 else ""
 
+    @bp.post("/api/hello/understand")
+    def hello_understand():
+        """AI interpretation of one spoken utterance (no student data is sent)."""
+        from hello_ai import understand_utterance
+        ip_address = request.remote_addr or "unknown"
+        if hello_chat_limited(f"ai:{ip_address}"):
+            return no_store((jsonify({"error": "rate_limited"}), 429))
+        payload = request.get_json(silent=True) or {}
+        utterance = str(payload.get("utterance") or "").strip()
+        if len(utterance) < 1 or len(utterance) > 400:
+            return no_store((jsonify({"error": "invalid"}), 400))
+        context = payload.get("context") if isinstance(payload.get("context"), dict) else {}
+        context = dict(context, current_year=str(cur_report_year()))
+        result = understand_utterance(utterance, context)
+        if result is None:
+            return no_store(jsonify({"available": False}))
+        return no_store(jsonify(dict(result, available=True)))
+
     @bp.post("/api/hello/chat")
     def hello_chat():
         ip_address = request.remote_addr or "unknown"

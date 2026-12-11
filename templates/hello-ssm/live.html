@@ -206,6 +206,7 @@
             "ज़रूर! आपको अंक, प्रगति या विषय शिक्षकों की जानकारी चाहिए?",
             "Sure! Would you like marks, progress, or subject teachers?"
         ),
+        askHelp: () => L("आपण विद्यार्थी किंवा शिक्षकांबद्दल काय जाणून घेऊ इच्छिता?", "आप विद्यार्थी या शिक्षकों के बारे में क्या जानना चाहेंगे?", "What would you like to know about a student or teacher?"),
         askQuestion: () => L("नक्कीच! कृपया आपला प्रश्न सांगा.", "ज़रूर! कृपया अपना सवाल बताएँ।", "Sure! Please tell me your question."),
         askMeet: () => L(
             "कृपया भेटीचा दिवस आणि वेळ सांगा, जसे की उद्या दुपारी.",
@@ -787,11 +788,63 @@
         reply(TXT.closing(), {end: true});
     }
 
-    function handleUtterance(raw) {
+    // Short, unambiguous replies are handled instantly; everything else is
+    // first interpreted by the AI layer, which only rewrites the question —
+    // every answer still comes from portal data.
+    const QUICK_REPLY = /^(हो|होय|हां|हाँ|हा|जी|बरोबर|yes|ok|okay|नाही|नको|no|धन्यवाद|नाही धन्यवाद|thank you|thanks)[\s.!।,]*$/i;
+
+    async function understand(q) {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 7000);
+        try {
+            const response = await fetch("/api/hello/understand", {
+                method: "POST",
+                credentials: "same-origin",
+                cache: "no-store",
+                headers: {"Content-Type": "application/json"},
+                signal: controller.signal,
+                body: JSON.stringify({
+                    utterance: q,
+                    context: {
+                        student_name: state.student ? (state.student.data ? nm(state.student.data) : state.student.name) : "",
+                        teacher_name: state.teacher ? state.teacher.name : "",
+                        focus: state.focus || "",
+                        last_assistant: state.lastSpoken || "",
+                        language: language.value
+                    }
+                })
+            });
+            const data = await response.json().catch(() => ({}));
+            return response.ok && data.available ? data : null;
+        } catch (_error) {
+            return null;
+        } finally {
+            clearTimeout(timer);
+        }
+    }
+
+    async function handleUtterance(raw) {
         const q = String(raw || "").trim();
         if (!q || state.busy) return;
         chatError.textContent = "";
         addMessage("user", q);
+        if (QUICK_REPLY.test(q)) return routeUtterance(q);
+        state.busy = true;
+        speechStatus.textContent = TXT.thinking();
+        const ai = await understand(q);
+        state.busy = false;
+        if (!ai) return routeUtterance(q);
+        if (ai.reply_type === "close") { state.pending = null; return closeCall(); }
+        if (ai.reply_type === "repeat" && state.lastSpoken) return reply(state.lastSpoken, {pending: state.pending});
+        if (ai.reply_type === "yes") return routeUtterance("हो");
+        if (ai.reply_type === "no") return routeUtterance("नाही");
+        if (ai.reply_type === "chitchat" && ai.chitchat_reply) {
+            return reply(`${ai.chitchat_reply} ${TXT.askHelp()}`);
+        }
+        return routeUtterance(ai.rewritten || q);
+    }
+
+    function routeUtterance(q) {
         const low = q.toLowerCase();
         const tokens = low.split(/[\s,.?!।]+/).filter(Boolean);
         const pending = state.pending;

@@ -31,4 +31,6 @@ When a question names an academic year, answer only from that year. If the year 
 
 The mic listens continuously and finishes only after about 1.8 seconds of silence, because short pauses were cutting the caller off mid-sentence.
 
-Adding an LLM (smart AI understanding) is a separate decision that is waiting on the user. It would send spoken questions to an external AI.
+The user approved AI understanding on 2026-12-11. Replit AI Integrations (OpenAI) only rewrites the caller's utterance into HELLO's Marathi keyword question, or classifies it as yes/no/close/chitchat. Only the utterance and the context names are sent. Records, marks and phones are never sent, and every answer still comes from portal data. If the AI fails, HELLO falls back to the rule-based path.
+
+**Why:** The user said HELLO was not smart and could not think.
