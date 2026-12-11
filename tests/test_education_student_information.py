@@ -1414,6 +1414,52 @@ class EducationStudentInformationTests(unittest.TestCase):
         )
         self.assertEqual(still_conflict.get_json()["status"], "student")
 
+    def test_hello_teacher_schedule_marks_per_period_covered_tomorrow_as_on_leave(self):
+        from datetime import date, datetime
+        from zoneinfo import ZoneInfo
+        from education_student_information import _teacher_schedule_status
+
+        rows = [
+            {
+                "teacher_name": "श्री. कैलास कोडळे",
+                "class_name": "9", "division": "क", "subject": "विज्ञान",
+                "class_timing": "Sat: P1-8.50AM To 9.25AM | Sat: P3-10.00AM To 10.35AM",
+                "saturday": "1, 3",
+            },
+        ]
+        subs = [
+            SimpleNamespace(
+                leave_teacher_name="श्री. कैलास कोडळे",
+                substitute_teacher_name="श्री. विनोद वाघमारे",
+                start_date=date(2026, 12, 12),
+                end_date=date(2026, 12, 12),
+                period_number=1,
+                is_active=True,
+            ),
+            SimpleNamespace(
+                leave_teacher_name="श्री. कैलास कोडळे",
+                substitute_teacher_name="श्री. रमेश शिंदे",
+                start_date=date(2026, 12, 12),
+                end_date=date(2026, 12, 12),
+                period_number=3,
+                is_active=True,
+            ),
+        ]
+        now_ist = datetime(2026, 12, 11, 22, 30, tzinfo=ZoneInfo("Asia/Kolkata"))
+        st = _teacher_schedule_status(
+            rows, now_ist,
+            teacher_name="श्री. कैलास कोडळे",
+            substitutions=subs,
+            all_department_rows=rows,
+        )
+        self.assertTrue(st["leave_tomorrow"]["on_leave"])
+        self.assertTrue(st["leave_tomorrow"]["all_day"])
+        self.assertEqual(
+            st["leave_tomorrow"]["substitutes"],
+            ["श्री. विनोद वाघमारे", "श्री. रमेश शिंदे"],
+        )
+        self.assertEqual(st["tomorrow"], [])
+
 
 if __name__ == "__main__":
     unittest.main()

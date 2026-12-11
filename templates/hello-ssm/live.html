@@ -925,6 +925,15 @@
             return;
         }
         if ((options.meetingTime || (RE.meet.test(low) && !RE.freeTime.test(low)))) {
+            const earlyDay = RE.tomorrow.test(low) ? "tomorrow" : "today";
+            const earlyLeave = earlyDay === "tomorrow" ? st.leave_tomorrow : st.leave_today;
+            if (earlyLeave && earlyLeave.on_leave) {
+                const earlyDayName = earlyDay === "tomorrow" ? L("उद्या", "कल", "tomorrow") : L("आज", "आज", "today");
+                reply(`${leaveSummary(name, earlyDayName, earlyLeave)} ${TXT.more()}`, {
+                    pending: {type: "offer", kind: "more"}
+                });
+                return;
+            }
             const requested = requestedMeetingTime(low, st);
             if (requested.missing) {
                 reply(L("कृपया भेटायची नेमकी वेळ सांगा, जसे दुपारी तीन वाजता.", "कृपया मिलने का सही समय बताएँ, जैसे दोपहर तीन बजे।", "Please tell me the time you want to meet, such as 3 PM."), {
@@ -954,7 +963,7 @@
                 return;
             }
             const leaveInfo = day === "tomorrow" ? st.leave_tomorrow : st.leave_today;
-            if (leaveInfo && leaveInfo.on_leave && leaveInfo.all_day) {
+            if (leaveInfo && leaveInfo.on_leave) {
                 reply(`${pastPrefix}${leaveSummary(name, dayName, leaveInfo)} ${TXT.more()}`, {
                     pending: {type: "offer", kind: "more"}
                 });
@@ -988,6 +997,12 @@
             return;
         }
         if (RE.tomorrow.test(low)) {
+            if (st.leave_tomorrow && st.leave_tomorrow.on_leave) {
+                reply(`${leaveSummary(name, L("उद्या", "कल", "tomorrow"), st.leave_tomorrow)} ${TXT.more()}`, {
+                    pending: {type: "offer", kind: "more"}
+                });
+                return;
+            }
             const asksForWholeSchedule = RE.timetable.test(low)
                 || /(पूर्ण|संपूर्ण|सर्व|सगळे|सगळेच|all|full).{0,24}(तास|तासिका|वेळापत्रक|schedule|period)|(तास|तासिका|वेळापत्रक|schedule|period).{0,24}(पूर्ण|संपूर्ण|सर्व|सगळे|all|full)/i.test(low);
             if (!asksForWholeSchedule) {
@@ -1027,6 +1042,12 @@
             return;
         }
         if (RE.next.test(low)) {
+            if (st.leave_today && st.leave_today.on_leave) {
+                reply(`${leaveSummary(name, L("आज", "आज", "today"), st.leave_today)} ${TXT.more()}`, {
+                    pending: {type: "offer", kind: "more"}
+                });
+                return;
+            }
             reply(st.next
                 ? L(`${name} यांचा पुढील तास ${sessionText(st.next)} आहे. ${TXT.more()}`, `${name} की अगली कक्षा: ${sessionText(st.next)}। ${TXT.more()}`, `${name}'s next class: ${sessionText(st.next)}. ${TXT.more()}`)
                 : L(`वेळापत्रकानुसार आज ${name} यांचा पुढील तास नाही. ${TXT.more()}`, `आज उनकी आगे कोई कक्षा नहीं है। ${TXT.more()}`, `No more classes for ${name} today. ${TXT.more()}`),
@@ -1034,7 +1055,7 @@
             return;
         }
         if (RE.where.test(low)) {
-            if (st.leave_today && st.leave_today.on_leave && st.leave_today.all_day) {
+            if (st.leave_today && st.leave_today.on_leave) {
                 reply(`${leaveSummary(name, L("आज", "आज", "today"), st.leave_today)} ${TXT.more()}`, {
                     pending: {type: "offer", kind: "more"}
                 });
@@ -1063,6 +1084,12 @@
             return;
         }
         if (RE.timetable.test(low)) {
+            if (st.leave_today && st.leave_today.on_leave) {
+                reply(`${leaveSummary(name, L("आज", "आज", "today"), st.leave_today)} ${TXT.more()}`, {
+                    pending: {type: "offer", kind: "more"}
+                });
+                return;
+            }
             const today = st.today || [];
             reply(today.length
                 ? L(`आज ${name} यांचे तास: ${today.map(sessionText).join(", ")}. ${TXT.more()}`, `आज ${name} की कक्षाएँ: ${today.map(sessionText).join(", ")}। ${TXT.more()}`, `Today ${name} has: ${today.map(sessionText).join(", ")}. ${TXT.more()}`)
@@ -1082,6 +1109,14 @@
     function answerTeacherFreeTime(data, day = "today", afterMinutes = null) {
         const name = ((data.assignments || [])[0] || {}).teacher_name || "";
         const status = data.schedule_status || {};
+        const leaveInfo = day === "tomorrow" ? status.leave_tomorrow : status.leave_today;
+        if (leaveInfo && leaveInfo.on_leave) {
+            const leaveDayLabel = day === "tomorrow" ? L("उद्या", "कल", "tomorrow") : L("आज", "आज", "today");
+            reply(`${leaveSummary(name, leaveDayLabel, leaveInfo)} ${TXT.more()}`, {
+                pending: {type: "offer", kind: "more"}
+            });
+            return;
+        }
         const sessions = day === "tomorrow" ? (status.tomorrow || []) : (status.today || []);
         const dayName = day === "tomorrow" ? L("उद्याच्या", "कल के", "tomorrow's") : L("आजच्या", "आज के", "today's");
         const hasCutoff = afterMinutes !== null && afterMinutes !== undefined

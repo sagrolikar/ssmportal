@@ -506,6 +506,8 @@ def _teacher_schedule_status(
                     item for item in sessions
                     if int(item.get("period") or 0) not in covered_periods
                 ]
+                if not sessions:
+                    all_day_leave = True
             leave_info = {
                 "on_leave": True,
                 "all_day": all_day_leave,
@@ -1862,7 +1864,9 @@ def register_education_student_information_routes(app, models, helpers):
                                 today_dt = now_ist.date()
                                 tomorrow_dt = today_dt + timedelta(days=1)
                                 active_subs = [
-                                    sub for sub in sub_model.query.filter_by(
+                                    sub for sub in sub_model.query.execution_options(
+                                        include_all_years=True
+                                    ).filter_by(
                                         department=dept_code,
                                         academic_year=schedule_year,
                                         is_active=True,
