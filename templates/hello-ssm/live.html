@@ -906,6 +906,7 @@
                 return;
             }
             const requestedDay = RE.tomorrow.test(low) ? "tomorrow" : "today";
+            const minutes = requested.minutes;
             const meetingDay = meetingDayFromNow(requestedDay, minutes, st.now);
             const day = meetingDay.day;
             const requestedPastToday = meetingDay.passed;
@@ -919,7 +920,6 @@
                 });
                 return;
             }
-            const minutes = requested.minutes;
             const sessions = day === "tomorrow" ? (st.tomorrow || []) : (st.today || []);
             const atTime = sessions.find((item) =>
                 Number(item.start_minutes) <= minutes && minutes < Number(item.end_minutes)
@@ -945,6 +945,16 @@
             return;
         }
         if (RE.tomorrow.test(low)) {
+            const asksForWholeSchedule = RE.timetable.test(low)
+                || /(पूर्ण|संपूर्ण|सर्व|सगळे|सगळेच|all|full).{0,24}(तास|तासिका|वेळापत्रक|schedule|period)|(तास|तासिका|वेळापत्रक|schedule|period).{0,24}(पूर्ण|संपूर्ण|सर्व|सगळे|all|full)/i.test(low);
+            if (!asksForWholeSchedule) {
+                reply(L(
+                    "उद्या त्यांना कोणत्या वेळी भेटायचे आहे? ती वेळ सांगा; त्या वेळी ते कुठल्या वर्गात असतील ते सांगतो.",
+                    "कल आप उनसे किस समय मिलना चाहेंगे? समय बताएँ, मैं बताऊँगा कि वे उस समय किस कक्षा में होंगे।",
+                    "What time would you like to meet them tomorrow? I can check which class they will be teaching then."
+                ), {pending: {type: "meet_time"}});
+                return;
+            }
             if (st.tomorrow_name === "sunday") {
                 reply(L("उद्या रविवार आहे, त्यामुळे वेळापत्रकात तास नाहीत. सोमवारी भेटायचे असल्यास कृपया पुन्हा विचारा.", "कल रविवार है, समय-सारणी में कक्षा नहीं है।", "Tomorrow is Sunday; there are no classes in the timetable."));
                 return;
@@ -1191,9 +1201,10 @@
 
         const hasHonorific = tokens.some((tok) => HONORIFIC.test(tok));
         if (pending && pending.type === "meet_time" && state.teacher) {
-            return askServer(`${state.teacher.name} सर ${q}`, {
-                topic: low, meetingTime: true
-            });
+            // The teacher lookup already returned today's and tomorrow's
+            // schedule. Resolve this follow-up locally instead of repeating
+            // the database/roster lookup for the same teacher.
+            return answerTeacher(state.teacher.data, q, {meetingTime: true});
         }
 
         if (state.student && (

@@ -927,6 +927,36 @@ class EducationStudentInformationTests(unittest.TestCase):
         page = Path("templates/hello-ssm/live.html").read_text(encoding="utf-8")
         self.assertNotIn('L("रात्री", "रात")', page)
 
+    def test_teacher_meeting_time_followup_uses_cached_schedule_only(self):
+        from pathlib import Path
+        page = Path("templates/hello-ssm/live.html").read_text(encoding="utf-8")
+        follow_up = page.split(
+            'if (pending && pending.type === "meet_time" && state.teacher) {',
+            1,
+        )[1].split("\n        }", 1)[0]
+        self.assertIn(
+            "answerTeacher(state.teacher.data, q, {meetingTime: true})",
+            follow_up,
+        )
+        self.assertNotIn("askServer(", follow_up)
+
+        tomorrow_branch = page.split(
+            "if (RE.tomorrow.test(low)) {", 1
+        )[1].split(
+            "if (st.today_name === \"sunday\"", 1
+        )[0]
+        self.assertIn("if (!asksForWholeSchedule)", tomorrow_branch)
+        self.assertIn('pending: {type: "meet_time"}', tomorrow_branch)
+
+        meeting_branch = page.split(
+            "if ((options.meetingTime || (RE.meet.test(low) && !RE.freeTime.test(low)))) {",
+            1,
+        )[1].split("\n        if (RE.freeTime.test(low))", 1)[0]
+        self.assertLess(
+            meeting_branch.index("const minutes = requested.minutes;"),
+            meeting_branch.index("meetingDayFromNow(requestedDay, minutes, st.now)"),
+        )
+
     def test_hello_voice_marathi_name_variants_match(self):
         student = {"marathi_name": "स्वराली खासबागे"}
         for question in ("स्वराली खासबागे ची माहिती सांगा",
