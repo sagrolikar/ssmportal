@@ -262,6 +262,7 @@
         teacherPronoun: /(त्यांचा|त्यांचे|त्यांची|त्यांच्या|त्यांना|त्यांचं|उनका|उनकी|उनके|उनसे|\bthem\b|\btheir\b)/i,
         attendance: /(उपस्थिती|हजेरी|attendance|हाजिरी|उपस्थिति)/i,
         admission: /(प्रवेश|ॲडमिशन|अॅडमिशन|admission|कागदपत्र|दस्तावेज|documents)/i,
+        hostel: /(वसतिगृह|वसतीगृह|होस्टेल|hostel|boarding)/i,
         holiday: /(सुट्टी|छुट्टी|holiday)/i,
         schoolTime: /(शाळा किती वाजता|शाळेची वेळ|शाळा सुट|शाळा सुरू|स्कूल का समय|school time|school timing)/i,
         institution: /(संस्कृती संवर्धन|संस्थेबद्दल|संस्थेची|मंडळाबद्दल|मंडळाची|institution|संस्था के बारे)/i,
@@ -431,6 +432,7 @@
                 record_id: data.student.record_id,
                 storage_index: data.student.storage_index,
                 name: data.student.name,
+                hostel_residence: data.student.hostel_residence || "",
                 data: data.student
             };
             state.focus = "student";
@@ -629,6 +631,20 @@
     }
 
     function answerStudent(s, low) {
+        if (RE.hostel.test(low)) {
+            const hostel = s.hostel_residence
+                || ((s.fields || []).find((f) => f.label === "वसतिगृह") || {}).value
+                || "";
+            reply(hostel
+                ? L(`${nm(s)} ${G(s, "या", "हिच्या", "यांच्या")} ${hostel} मध्ये राह${G(s, "तो", "ते", "तात")} (${s.academic_year}). ${TXT.more()}`,
+                    `${nm(s)} ${hostel} में रहते हैं (${s.academic_year})। ${TXT.more()}`,
+                    `${nm(s)} stays at ${hostel} (${s.academic_year}). ${TXT.more()}`)
+                : L(`${nm(s)} यांचे वसतिगृहाचे नाव डेटा मध्ये उपलब्ध नाही. ${TXT.more()}`,
+                    `${nm(s)} का छात्रावास डेटा उपलब्ध नहीं है। ${TXT.more()}`,
+                    `Hostel information for ${nm(s)} is not available. ${TXT.more()}`),
+                {pending: {type: "offer", kind: "more"}});
+            return;
+        }
         if (RE.classTeacher.test(low)) {
             reply(s.head_teacher
                 ? L(`${poss(s, "े")} वर्गशिक्षक ${s.head_teacher} आहेत. ${TXT.more()}`, `${nm(s)} के कक्षा शिक्षक ${s.head_teacher} हैं। ${TXT.more()}`, `${nm(s)}'s class teacher is ${s.head_teacher}. ${TXT.more()}`)

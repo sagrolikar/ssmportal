@@ -13774,6 +13774,7 @@ register_education_student_information_routes(
         'AkarikSankalitMarks': AkarikSankalitMarks,
         'Subject': Subject,
         'TeacherScheduleUpload': TeacherScheduleUpload,
+        'HostelStudent': HostelStudent,
     },
     helpers={
         'cur_report_year': cur_report_year,

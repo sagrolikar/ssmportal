@@ -588,6 +588,7 @@ def register_education_student_information_routes(app, models, helpers):
     AkarikSankalitMarks = models.get("AkarikSankalitMarks")
     Subject = models.get("Subject")
     TeacherScheduleUpload = models.get("TeacherScheduleUpload")
+    HostelStudent = models.get("HostelStudent")
     cur_report_year = helpers["cur_report_year"]
     canonical_roster = helpers["_canonical_report_roster"]
     choose_roster = helpers["choose_roster"]
@@ -1071,6 +1072,37 @@ def register_education_student_information_routes(app, models, helpers):
             }
         )
         return ordered
+
+    def _hello_hostel_match(record, student, active_models=None):
+        """Read only a matched hostel name, not the sensitive hostel row."""
+        scoped_models = active_models or models
+        hostel_model = scoped_models.get("HostelStudent")
+        if hostel_model is None:
+            return None
+        target_token_sets = {
+            frozenset(_phonetic_token(token) for token in name.split())
+            for name in _student_name_keys(student) if len(name.split()) >= 2
+        }
+        if not target_token_sets:
+            return None
+        rows = hostel_model.query.execution_options(
+            include_all_years=True
+        ).filter_by(
+            department=record.department,
+            academic_year=record.academic_year,
+            student_class=record.standard,
+            division=record.division,
+        ).all()
+        matches = set()
+        for row in rows:
+            row_tokens = frozenset(
+                _phonetic_token(token) for token in _normalize(row.name).split()
+            )
+            if row_tokens in target_token_sets:
+                hostel_name = str(row.hostel_name or "").strip()
+                if hostel_name:
+                    matches.add(hostel_name)
+        return next(iter(matches)) if len(matches) == 1 else None
 
     def _student_teacher_assignments(record, active_models=None):
         schedule_model = (active_models or models).get("TeacherScheduleUpload")
@@ -1813,6 +1845,18 @@ def register_education_student_information_routes(app, models, helpers):
                     )
                     if value:
                         fields.append({"label": label, "value": value})
+                hostel_residence = _hello_hostel_match(
+                    record, student, active_models=hello_models
+                ) or first_value(student, (
+                    "hostel", "hostel_name", "वसतिगृह", "वसतीगृह",
+                ))
+                if hostel_residence and not any(
+                        _normalize(field["label"]) == _normalize("वसतिगृह")
+                        for field in fields):
+                    fields.append({
+                        "label": "वसतिगृह",
+                        "value": str(hostel_residence),
+                    })
                 custom_fields = []
                 if isinstance(custom, dict):
                     custom_fields = [
@@ -1859,6 +1903,7 @@ def register_education_student_information_routes(app, models, helpers):
                         "academic_year": str(record.academic_year or ""),
                         "standard": str(record.standard or ""),
                         "division": str(record.division or ""),
+                        "hostel_residence": str(hostel_residence or ""),
                         "head_teacher": selected["teacher_name"],
                         "fields": fields if intent == "profile" else [],
                         "custom_fields": custom_fields if intent == "profile" else [],

@@ -136,6 +136,9 @@ class EducationStudentInformationTests(unittest.TestCase):
         self.teachers_model = type("TeacherLoginFake", (), {
             "query": MemoryQuery([self.teacher, self.other_department_teacher])
         })
+        self.hostel_model = type("HostelStudentFake", (), {
+            "query": MemoryQuery([])
+        })
         self.ghatak_marks = [
             SimpleNamespace(
                 roll_no="7", name="Akash Vichare Pallavi",
@@ -280,6 +283,7 @@ class EducationStudentInformationTests(unittest.TestCase):
                 "AkarikSankalitMarks": self.akarik_model,
                 "Subject": self.subject_model,
                 "TeacherScheduleUpload": self.schedule_model,
+                "HostelStudent": self.hostel_model,
             },
             helpers={
                 "cur_report_year": lambda: session.get("report_year", "2026-27"),
@@ -316,6 +320,41 @@ class EducationStudentInformationTests(unittest.TestCase):
         self.assertNotIn("aadhar", data["students"][0])
         self.assertIn("no-store", response.headers["Cache-Control"])
 
+    def test_hello_reads_only_matched_hostel_name_from_hostel_roster(self):
+        self.current.student_json_data = json.dumps(
+            [dict(self.student, hostel="")], ensure_ascii=False
+        )
+        self.hostel_model.query = MemoryQuery([
+            SimpleNamespace(
+                department="SCSHS", academic_year="2026-27",
+                student_class="6th", division="A",
+                name="Vichare Pallavi Akash", hostel_name="सरदार वसतिगृह",
+                mobile="9999999999", address="संपूर्ण खाजगी पत्ता",
+                fee_paid="50000", fee_remaining="1000",
+            ),
+            # Same name in another academic year must not be used.
+            SimpleNamespace(
+                department="SCSHS", academic_year="2025-26",
+                student_class="6th", division="A",
+                name="Vichare Pallavi Akash", hostel_name="चुकीचे वर्ष",
+                mobile="8888888888", address="दुसरा खाजगी पत्ता",
+                fee_paid="1", fee_remaining="2",
+            ),
+        ])
+        response = self.client.post(
+            "/api/hello/chat", json={"question": "Akash Vichare Pallavi information"}
+        )
+        self.assertEqual(response.status_code, 200)
+        payload = response.get_json()["student"]
+        self.assertEqual(payload["hostel_residence"], "सरदार वसतिगृह")
+        public_fields = {field["label"]: field["value"] for field in payload["fields"]}
+        self.assertEqual(public_fields["वसतिगृह"], "सरदार वसतिगृह")
+        body = response.get_data(as_text=True)
+        self.assertNotIn("9999999999", body)
+        self.assertNotIn("50000", body)
+        self.assertNotIn("संपूर्ण खाजगी पत्ता", body)
+
+        self.assertEqual(self.authenticate().status_code, 200)
         detail = self.client.post(
             "/api/education-student-info/detail",
             json={"record_id": 8, "storage_index": 0},

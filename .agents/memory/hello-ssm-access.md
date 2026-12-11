@@ -40,3 +40,9 @@ General student-information questions must start with a concise profile (school,
 **Why:** The user requested this after HELLO answered a broad Vedant Vibhute information request with marks.
 
 **How to apply:** Treat phrases like “X ची माहिती सांगा” as a profile request; only answer marks/progress when explicitly asked. Keep sensitive fields excluded.
+
+For HELLO hostel answers, the separate HostelStudent roster is a secondary read-only source. Use it only after a unique name-token, department, academic-year, class, and division match; expose only the hostel name. Never return hostel fees, mobile, address, admission number, or other roster fields.
+
+**Why:** The user asked HELLO to use the institution hostel roster, which also stores private and financial fields.
+
+**How to apply:** Keep HELLO password-free but minimize this source to the exact hostel fact requested; do not expose a roster endpoint or reuse the tab password.
