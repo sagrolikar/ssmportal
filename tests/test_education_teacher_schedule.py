@@ -586,6 +586,41 @@ class EducationTeacherScheduleTests(unittest.TestCase):
         # Next day (13/12): locked
         self.assertFalse(can_cancel_substitution(sub, datetime(2026, 12, 13, 8, 0, tzinfo=ist)))
 
+    def test_daily_max_teachers_leave_cap(self):
+        from datetime import date
+        from education_teacher_schedule import validate_daily_teacher_leave_cap
+
+        existing = [
+            SimpleNamespace(
+                leave_teacher_name="श्री. शिक्षक 1",
+                start_date=date(2026, 12, 12),
+                end_date=date(2026, 12, 12),
+                is_active=True,
+            ),
+            SimpleNamespace(
+                leave_teacher_name="श्री. शिक्षक 2",
+                start_date=date(2026, 12, 12),
+                end_date=date(2026, 12, 12),
+                is_active=True,
+            ),
+        ]
+        limit = SimpleNamespace(max_teachers_per_day=2)
+
+        # 3rd distinct teacher on 12/12/2026 is blocked
+        err = validate_daily_teacher_leave_cap(
+            "श्री. शिक्षक 3", date(2026, 12, 12), date(2026, 12, 12), existing, limit
+        )
+        self.assertIsNotNone(err)
+        self.assertIn("12/12/2026", err)
+        self.assertIn("2", err)
+
+        # Same teacher on another date (14/12/2026) is allowed
+        self.assertIsNone(
+            validate_daily_teacher_leave_cap(
+                "श्री. शिक्षक 3", date(2026, 12, 14), date(2026, 12, 14), existing, limit
+            )
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

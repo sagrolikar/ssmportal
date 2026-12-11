@@ -794,6 +794,49 @@ def _distinct_leave_dates_for_teacher(teacher_name, substitutions):
     return dates
 
 
+def validate_daily_teacher_leave_cap(
+    leave_teacher_name,
+    start_date,
+    end_date,
+    existing_substitutions,
+    limit_setting,
+    pending_entries=None,
+):
+    """Enforce optional cap on total distinct teachers on leave on any single date."""
+    if limit_setting is None:
+        return None
+    max_per_day = getattr(limit_setting, "max_teachers_per_day", None) or 0
+    if max_per_day <= 0:
+        return None
+
+    leave_key = _normalize(leave_teacher_name)
+    for d in _school_dates_between(start_date, end_date):
+        teachers_on_day = set()
+        for sub in (existing_substitutions or ()):
+            if not getattr(sub, "is_active", True):
+                continue
+            if sub.start_date <= d <= sub.end_date:
+                k = _normalize(sub.leave_teacher_name)
+                if k:
+                    teachers_on_day.add(k)
+        for entry in (pending_entries or ()):
+            if not isinstance(entry, dict):
+                continue
+            p_start = _parse_iso_date(entry.get("start_date"))
+            p_end = _parse_iso_date(entry.get("end_date") or entry.get("start_date"))
+            if p_start is None or p_end is None or not (p_start <= d <= p_end):
+                continue
+            k = _normalize(entry.get("leave_teacher_name"))
+            if k:
+                teachers_on_day.add(k)
+        if leave_key not in teachers_on_day and len(teachers_on_day) >= max_per_day:
+            return (
+                f"दिनांक {_format_ddmmyyyy(d)} रोजी एका दिवशी कमाल {max_per_day} शिक्षकांनाच रजा देण्याची मर्यादा आहे "
+                f"(आधीच {len(teachers_on_day)} शिक्षक रजेवर आहेत). त्यापेक्षा जास्त शिक्षकांना त्या दिवशी रजा देता येणार नाही."
+            )
+    return None
+
+
 def validate_teacher_leave_limits(
     leave_teacher_name,
     start_date,
@@ -1094,6 +1137,8 @@ def register_education_teacher_schedule_routes(
 
     if substitution_model is not None:
         def ensure_substitution_table():
+            from sqlalchemy import inspect as sa_inspect, text as sa_text
+
             for model in (substitution_model, leave_limit_model):
                 if model is None:
                     continue
@@ -1102,6 +1147,21 @@ def register_education_teacher_schedule_routes(
                     engine = getattr(db, "engine", None)
                     if table is not None and engine is not None:
                         table.create(bind=engine, checkfirst=True)
+                except Exception:
+                    pass
+            if leave_limit_model is not None:
+                try:
+                    engine = getattr(db, "engine", None)
+                    if engine is not None:
+                        cols = {
+                            c["name"]
+                            for c in sa_inspect(engine).get_columns("teacher_leave_limit_settings")
+                        }
+                        if "max_teachers_per_day" not in cols:
+                            with engine.begin() as conn:
+                                conn.execute(sa_text(
+                                    "ALTER TABLE teacher_leave_limit_settings ADD COLUMN max_teachers_per_day INTEGER"
+                                ))
                 except Exception:
                     pass
 
@@ -1117,6 +1177,7 @@ def register_education_teacher_schedule_routes(
                 "max_per_week": setting.max_per_week if setting else None,
                 "max_per_month": setting.max_per_month if setting else None,
                 "max_per_year": setting.max_per_year if setting else None,
+                "max_teachers_per_day": getattr(setting, "max_teachers_per_day", None) if setting else None,
             }
 
         def get_department_display_name(department):
@@ -1239,14 +1300,26 @@ def register_education_teacher_schedule_routes(
                     "message": conflict_msg,
                 }), 409
 
+            limit_setting = get_leave_limit(department, year)
             limit_msg = validate_teacher_leave_limits(
-                leave_teacher, start_dt, end_dt, existing, get_leave_limit(department, year)
+                leave_teacher, start_dt, end_dt, existing, limit_setting
             )
             if limit_msg:
                 return jsonify({
                     "success": False,
                     "blocked": True,
                     "message": limit_msg,
+                }), 409
+
+            daily_cap_msg = validate_daily_teacher_leave_cap(
+                leave_teacher, start_dt, end_dt, existing, limit_setting,
+                pending_entries=pending_entries,
+            )
+            if daily_cap_msg:
+                return jsonify({
+                    "success": False,
+                    "blocked": True,
+                    "message": daily_cap_msg,
                 }), 409
 
             exclude_teachers = payload.get("exclude_teachers") or []
@@ -1384,12 +1457,14 @@ def register_education_teacher_schedule_routes(
                             "message": f"{pe['sub_name']} यांना {_format_ddmmyyyy(d)} रोजी {pe['leave_name']} यांच्या जागी पर्यायी तास दिला आहे, त्यामुळे त्यांना त्याच तारखेला रजा देता येणार नाही.",
                         }), 409
 
-            # 2. Enforce weekly / monthly / yearly leave limits per teacher
+            # 2. Enforce weekly / monthly / yearly leave limits per teacher + daily max teachers cap
+            batch_pending = []
             for leave_key, new_dates in leave_dates_by_teacher.items():
                 if not new_dates:
                     continue
+                teacher_display = display_by_key[leave_key]
                 limit_msg = validate_teacher_leave_limits(
-                    display_by_key[leave_key],
+                    teacher_display,
                     min(new_dates),
                     max(new_dates),
                     existing,
@@ -1397,6 +1472,18 @@ def register_education_teacher_schedule_routes(
                 )
                 if limit_msg:
                     return jsonify({"success": False, "message": limit_msg}), 409
+                for d in sorted(new_dates):
+                    cap_msg = validate_daily_teacher_leave_cap(
+                        teacher_display, d, d, existing, limit_setting,
+                        pending_entries=batch_pending,
+                    )
+                    if cap_msg:
+                        return jsonify({"success": False, "message": cap_msg}), 409
+                    batch_pending.append({
+                        "leave_teacher_name": teacher_display,
+                        "start_date": d.isoformat(),
+                        "end_date": d.isoformat(),
+                    })
 
             # 3. Verify each substitute teacher is genuinely free and create records
             for pe in parsed_entries:
@@ -1531,6 +1618,11 @@ def register_education_teacher_schedule_routes(
             max_year, err = parse_limit(payload.get("max_per_year"), "वार्षिक मर्यादा", 365)
             if err:
                 return jsonify({"success": False, "message": err}), 400
+            max_teachers_day, err = parse_limit(
+                payload.get("max_teachers_per_day"), "एका दिवशी कमाल रजेवरील शिक्षक", 200
+            )
+            if err:
+                return jsonify({"success": False, "message": err}), 400
 
             if max_week and max_month and max_week > max_month:
                 return jsonify({"success": False, "message": "आठवड्याची मर्यादा महिन्याच्या मर्यादेपेक्षा जास्त असू शकत नाही."}), 400
@@ -1547,6 +1639,7 @@ def register_education_teacher_schedule_routes(
                         max_per_week=max_week,
                         max_per_month=max_month,
                         max_per_year=max_year,
+                        max_teachers_per_day=max_teachers_day,
                         updated_by=updater,
                     )
                     db.session.add(setting)
@@ -1554,6 +1647,7 @@ def register_education_teacher_schedule_routes(
                     setting.max_per_week = max_week
                     setting.max_per_month = max_month
                     setting.max_per_year = max_year
+                    setting.max_teachers_per_day = max_teachers_day
                     setting.updated_by = updater
                     setting.updated_at = datetime.utcnow()
                 db.session.commit()

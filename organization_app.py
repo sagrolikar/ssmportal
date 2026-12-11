@@ -866,6 +866,7 @@ class TeacherLeaveLimitSetting(db.Model):
     max_per_week = db.Column(db.Integer, nullable=True)
     max_per_month = db.Column(db.Integer, nullable=True)
     max_per_year = db.Column(db.Integer, nullable=True)
+    max_teachers_per_day = db.Column(db.Integer, nullable=True)
     updated_by = db.Column(db.String(120), nullable=False, default='')
     updated_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
 

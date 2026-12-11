@@ -396,9 +396,14 @@
                         <label class="form-label" for="limitMonth">एका महिन्यात कमाल रजा (दिवस)</label>
                         <input type="number" min="0" max="31" class="form-control" id="limitMonth" placeholder="उदा. 4">
                     </div>
-                    <div class="mb-2">
+                    <div class="mb-3">
                         <label class="form-label" for="limitYear">एका शैक्षणिक वर्षात कमाल रजा (दिवस)</label>
                         <input type="number" min="0" max="365" class="form-control" id="limitYear" placeholder="उदा. 15">
+                    </div>
+                    <div class="mb-2 pt-2 border-top">
+                        <label class="form-label" for="limitTeachersPerDay">एका दिवशी कमाल रजेवरील शिक्षक संख्या</label>
+                        <input type="number" min="0" max="200" class="form-control" id="limitTeachersPerDay" placeholder="उदा. 10 (मर्यादा नसल्यास रिकामे ठेवा)">
+                        <div class="form-text">एकाच तारखेला यापेक्षा जास्त शिक्षकांना रजा देता येणार नाही.</div>
                     </div>
                 </div>
                 <div class="modal-footer">
@@ -505,7 +510,7 @@
             afterCutoff: false,
             departmentName: "{{ department_name }}",
             academicYear: "{{ academic_year }}",
-            leaveLimits: { max_per_week: null, max_per_month: null, max_per_year: null },
+            leaveLimits: { max_per_week: null, max_per_month: null, max_per_year: null, max_teachers_per_day: null },
             rowSeq: 0,
             rows: new Map(),
         };
@@ -609,11 +614,12 @@
             const badge = document.getElementById("limitsSummaryBadge");
             const lim = state.leaveLimits || {};
             const parts = [];
+            if (lim.max_teachers_per_day) parts.push(`दररोज कमाल: ${lim.max_teachers_per_day} शिक्षक`);
             if (lim.max_per_week) parts.push(`आठवडा: ${lim.max_per_week}`);
             if (lim.max_per_month) parts.push(`महिना: ${lim.max_per_month}`);
             if (lim.max_per_year) parts.push(`वर्ष: ${lim.max_per_year}`);
             if (parts.length) {
-                badge.textContent = `रजा मर्यादा — ${parts.join(" | ")} दिवस`;
+                badge.textContent = `रजा मर्यादा — ${parts.join(" | ")}`;
                 badge.classList.remove("d-none");
             } else {
                 badge.classList.add("d-none");
@@ -1101,6 +1107,7 @@
             document.getElementById("limitWeek").value = state.leaveLimits.max_per_week || "";
             document.getElementById("limitMonth").value = state.leaveLimits.max_per_month || "";
             document.getElementById("limitYear").value = state.leaveLimits.max_per_year || "";
+            document.getElementById("limitTeachersPerDay").value = state.leaveLimits.max_teachers_per_day || "";
             if (!settingsModalInst) {
                 settingsModalInst = new bootstrap.Modal(document.getElementById("settingsModal"));
             }
@@ -1121,6 +1128,7 @@
                         max_per_week: document.getElementById("limitWeek").value,
                         max_per_month: document.getElementById("limitMonth").value,
                         max_per_year: document.getElementById("limitYear").value,
+                        max_teachers_per_day: document.getElementById("limitTeachersPerDay").value,
                     }),
                 });
                 const data = await res.json();
