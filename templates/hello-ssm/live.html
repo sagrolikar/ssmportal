@@ -149,7 +149,7 @@
                     <li>विद्यार्थ्यांचा मोबाइल नंबर उत्तरातून वगळला जातो.</li>
                     <li>नोंदी बदलल्या किंवा नवीन विद्यार्थी डेटा तयार केला जात नाही.</li>
                     <li>एकापेक्षा जास्त जुळणाऱ्या नोंदी असल्यास HELLO आधी स्पष्टता मागतो.</li>
-                    <li>उत्तर फक्त सध्याच्या किंवा प्रश्नात नमूद केलेल्या शैक्षणिक वर्षातील नोंदींवर आधारित असते.</li>
+                    <li>विद्यार्थी शोध सर्व उपलब्ध वर्षांत होतो; वेळापत्रकासाठी प्रश्नात वर्ष नसेल तर चालू वर्ष वापरले जाते.</li>
                 </ul>
             </section>
         </aside>
@@ -189,9 +189,10 @@
     const words = {
         mr: {
             hello: "HELLO", you: "तुम्ही", loginError: "प्रवेश करता आला नाही.",
-            noMatch: "या नावाची नोंद या शैक्षणिक वर्षात सापडली नाही. पूर्ण नाव आणि वर्ष तपासा.",
+            noMatch: "या नावाची नोंद उपलब्ध शैक्षणिक वर्षांत सापडली नाही. पूर्ण नाव किंवा शाळेचे नाव तपासा.",
             conflict: "या वर्गाच्या नोंदींमध्ये विसंगती आहे. खात्री होईपर्यंत माहिती दाखवत नाही.",
             choose: "एकापेक्षा जास्त विद्यार्थी जुळले. योग्य नोंद निवडा:",
+            similar: "नाव जवळचे जुळले. योग्य विद्यार्थी असल्यास ही नोंद निवडा:",
             teacherChoose: "एकापेक्षा जास्त शिक्षक जुळले. कृपया शाळा किंवा वर्ग नमूद करा:",
             profile: "विद्यार्थ्याची माहिती", class: "वर्ग", school: "शाळा/विभाग",
             year: "शैक्षणिक वर्ष", id: "विद्यार्थी क्रमांक", head: "वर्गशिक्षक",
@@ -207,9 +208,10 @@
         },
         hi: {
             hello: "HELLO", you: "आप", loginError: "प्रवेश नहीं हो सका।",
-            noMatch: "इस शैक्षणिक वर्ष में इस नाम की जानकारी नहीं मिली। पूरा नाम और वर्ष जाँचें।",
+            noMatch: "उपलब्ध शैक्षणिक वर्षों में इस नाम की जानकारी नहीं मिली। पूरा नाम या स्कूल जाँचें।",
             conflict: "इस कक्षा के रिकॉर्ड में अंतर है। पुष्टि होने तक जानकारी नहीं दिखाऊँगा।",
             choose: "एक से अधिक विद्यार्थी मिले। सही रिकॉर्ड चुनें:",
+            similar: "नाम मिलता-जुलता है। सही विद्यार्थी होने पर इस रिकॉर्ड को चुनें:",
             teacherChoose: "एक से अधिक शिक्षक मिले। कृपया स्कूल या कक्षा बताएँ:",
             profile: "विद्यार्थी की जानकारी", class: "कक्षा", school: "स्कूल/विभाग",
             year: "शैक्षणिक वर्ष", id: "विद्यार्थी क्रमांक", head: "कक्षा शिक्षक",
@@ -225,9 +227,10 @@
         },
         en: {
             hello: "HELLO", you: "You", loginError: "Could not sign in.",
-            noMatch: "No record with that name was found for this academic year. Check the full name and year.",
+            noMatch: "No record with that name was found in the available academic years. Check the full name or school.",
             conflict: "The class has conflicting roster records. I will not show details until they are resolved.",
             choose: "More than one student matched. Select the correct record:",
+            similar: "A similar name was found. Select this record only if it is the right student:",
             teacherChoose: "More than one teacher matched. Specify the school or class:",
             profile: "Student information", class: "Class", school: "School/department",
             year: "Academic year", id: "Student number", head: "Class teacher",
@@ -422,8 +425,8 @@
             let answer;
             if (data.status === "student") answer = formatStudent(data);
             else if (data.status === "teacher" || data.status === "teacher_ambiguous") answer = formatTeacher(data);
-            else if (data.status === "ambiguous") {
-                addMessage("assistant", t("choose"), {matches: data.matches});
+            else if (data.status === "ambiguous" || data.status === "similar_name") {
+                addMessage("assistant", data.status === "similar_name" ? t("similar") : t("choose"), {matches: data.matches});
                 return;
             } else if (data.status === "conflict") answer = t("conflict");
             else answer = t("noMatch");

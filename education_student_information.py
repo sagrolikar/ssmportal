@@ -155,22 +155,71 @@ def student_query_match(student, query, search_text):
 
 def _hello_name_match(student, question):
     """Match a full/near-full name embedded in a natural-language question."""
-    question_tokens = set(_normalize(question).split())
-    names = []
-    for field in (
+    filler_words = {
+        "student", "students", "information", "details", "detail", "about",
+        "please", "tell", "show", "give", "find", "what", "who", "is", "are",
+        "the", "of", "for", "in", "my", "his", "her", "marks", "score",
+        "progress", "result", "academic", "class", "teacher", "subject",
+        "timetable", "schedule", "mobile", "phone", "number", "contact",
+        "full", "name", "current", "tellme", "check", "get", "sanga",
+        "saanga", "mahiti", "gun", "varg", "shikshak", "kiti", "kon",
+        "kontya", "cha", "chi", "che", "aahe", "aahet", "mala",
+        "विद्यार्थी", "विद्यार्थ्याची", "विद्यार्थ्याच्या", "विद्यार्थ्याचे",
+        "माहिती", "सांगा", "सांग", "द्या", "कृपया", "गुण", "अंक",
+        "प्रगती", "निकाल", "परीक्षा", "शैक्षणिक", "वर्ग", "कक्षा",
+        "शिक्षक", "शिक्षिका", "अध्यापक", "विषय", "वेळापत्रक",
+        "तासिका", "तास", "नंबर", "मोबाइल", "मोबाईल", "फोन",
+        "कोण", "कोणता", "कोणती", "कोणते", "किती", "काय", "आहे",
+        "आहेत", "चा", "ची", "चे", "ला", "मध्ये", "साठी", "बद्दल",
+        "पूर्ण", "नाव",
+        "बताओ", "बताइए", "जानकारी", "अंक", "प्रगति", "कक्षा",
+        "शिक्षक", "में", "का", "की", "के", "क्या", "है", "हैं",
+        "से", "कृपया", "दिखाएं", "बताइए",
+    }
+    question_tokens = {
+        token for token in _normalize(question).split()
+        if token not in filler_words
+        and not re.fullmatch(r"(?:20\d{2}-\d{2}|\d+(?:st|nd|rd|th)?)", token)
+    }
+    if not question_tokens:
+        return None
+    candidate_query = " ".join(sorted(question_tokens))
+    searchable_values = [student.get(field) for field in SEARCH_FIELDS]
+    custom = student.get("custom_fields")
+    if isinstance(custom, dict):
+        searchable_values.extend(custom.values())
+    search_text = " ".join(
+        _normalize(value) for value in searchable_values if value is not None
+    )
+    if all(token in search_text for token in question_tokens):
+        return "exact"
+    if student_query_match(student, candidate_query, search_text):
+        return "similar_name"
+    name_fields = (
         "_english_display_name", "_marathi_display_name", "_report_name",
         "english_name", "marathi_name", "name", "student_name",
-        "display_name",
-    ):
+        "display_name", "first_name", "first_name_english",
+        "first_name_marathi", "middle_name", "middle_name_english",
+        "middle_name_marathi", "surname", "surname_english",
+        "surname_marathi", "last_name",
+    )
+    names = []
+    for field in name_fields:
         normalized = _normalize(student.get(field))
         if normalized and normalized not in names:
             names.append(normalized)
+    name_tokens = {
+        token for name in names for token in name.split()
+        if token not in filler_words
+    }
     for name in names:
         if len(name) >= 3 and name in _normalize(question):
             return "exact"
-        name_tokens = set(name.split())
-        if len(name_tokens) >= 2 and len(name_tokens & question_tokens) >= 2:
-            return "exact"
+    matching_tokens = name_tokens & question_tokens
+    if len(matching_tokens) >= 2:
+        return "exact"
+    if len(matching_tokens) == 1 and len(question_tokens) == 1:
+        return "partial_name"
     return None
 
 
@@ -846,8 +895,8 @@ def register_education_student_information_routes(app, models, helpers):
             }), 400))
 
         year_match = re.search(r"\b20\d{2}-\d{2}\b", question)
-        selected_year = year_match.group(0) if year_match else str(cur_report_year())
-        if selected_year not in report_years:
+        selected_year = year_match.group(0) if year_match else "ALL"
+        if selected_year != "ALL" and selected_year not in report_years:
             return no_store((jsonify({
                 "error": "या शैक्षणिक वर्षाची नोंद उपलब्ध नाही."
             }), 400))
@@ -881,7 +930,9 @@ def register_education_student_information_routes(app, models, helpers):
             intent = "profile"
 
         try:
-            rosters, _warnings = authorized_rosters(selected_year)
+            rosters, _warnings = authorized_rosters(
+                None if selected_year == "ALL" else selected_year
+            )
             matches = []
             try:
                 requested_record_id = int(payload.get("record_id"))
@@ -915,6 +966,7 @@ def register_education_student_information_routes(app, models, helpers):
                         "match_type": match_type,
                     })
 
+            explicitly_selected = []
             if requested_record_id is not None and requested_storage_index is not None:
                 explicitly_selected = [
                     item for item in matches
@@ -947,6 +999,22 @@ def register_education_student_information_routes(app, models, helpers):
                     return no_store(jsonify({
                         "status": "ambiguous",
                         "matches": candidates,
+                    }))
+                if (not explicitly_selected and any(
+                        item["match_type"] == "similar_name" for item in matches)):
+                    item = matches[0]
+                    record = item["record"]
+                    return no_store(jsonify({
+                        "status": "similar_name",
+                        "matches": [{
+                            "record_id": record.id,
+                            "storage_index": item["student"].get("_storage_index"),
+                            "name": item["name"],
+                            "department_name": item["department_name"],
+                            "standard": str(record.standard or ""),
+                            "division": str(record.division or ""),
+                            "academic_year": str(record.academic_year or ""),
+                        }],
                     }))
                 selected = matches[0]
             else:
@@ -1055,10 +1123,14 @@ def register_education_student_information_routes(app, models, helpers):
                 }))
 
             if intent in ("teacher_contact", "teacher_schedule", "timetable"):
+                schedule_year = (
+                    selected_year if selected_year != "ALL"
+                    else str(cur_report_year())
+                )
                 uploads = (
                     TeacherScheduleUpload.query.execution_options(
                         include_all_years=True
-                    ).filter_by(academic_year=selected_year).all()
+                    ).filter_by(academic_year=schedule_year).all()
                     if TeacherScheduleUpload is not None else []
                 )
                 latest_by_department = {}
@@ -1131,7 +1203,7 @@ def register_education_student_information_routes(app, models, helpers):
                 if len(teachers) == 1:
                     return no_store(jsonify({
                         "status": "teacher",
-                        "academic_year": selected_year,
+                        "academic_year": schedule_year,
                         "assignments": teacher_rows[:30],
                     }))
                 if len(teachers) > 1:

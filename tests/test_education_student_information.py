@@ -667,6 +667,27 @@ class EducationStudentInformationTests(unittest.TestCase):
         self.assertNotIn("mobile_number", response.get_data(as_text=True))
         self.assertNotIn("9876543210", response.get_data(as_text=True))
 
+        partial_name = self.client.post(
+            "/api/hello/chat",
+            json={"question": "Pallavi marks"},
+        )
+        self.assertEqual(partial_name.get_json()["status"], "student")
+
+        similar_name = self.client.post(
+            "/api/hello/chat",
+            json={"question": "Akash Vichare Pallavii marks"},
+        )
+        self.assertEqual(similar_name.get_json()["status"], "similar_name")
+        confirmed_name = self.client.post(
+            "/api/hello/chat",
+            json={
+                "question": "Akash Vichare Pallvii marks",
+                "record_id": 8,
+                "storage_index": 0,
+            },
+        )
+        self.assertEqual(confirmed_name.get_json()["status"], "student")
+
         self.current.student_json_data = json.dumps(
             [dict(self.student, guardian_mobile="9800000001")],
             ensure_ascii=False,
@@ -724,6 +745,14 @@ class EducationStudentInformationTests(unittest.TestCase):
         self.teachers_model.query = MemoryQuery([
             self.teacher, self.other_department_teacher,
         ])
+        all_years = self.client.post(
+            "/api/hello/chat",
+            json={"question": "HistoricalOnly information"},
+        )
+        self.assertEqual(all_years.get_json()["status"], "student")
+        self.assertEqual(
+            all_years.get_json()["student"]["academic_year"], "2025-26"
+        )
         historical = self.client.post(
             "/api/hello/chat",
             json={"question": "HistoricalOnly information 2025-26"},
