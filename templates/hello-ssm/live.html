@@ -303,7 +303,7 @@
         const h12 = (h % 12) || 12;
         const clock = `${h12}:${String(m).padStart(2, "0")}`;
         if (language.value === "en") return `${clock} ${h < 12 ? "AM" : "PM"}`;
-        const part = h < 12 ? L("सकाळी", "सुबह") : h < 16 ? L("दुपारी", "दोपहर") : h < 19 ? L("सायंकाळी", "शाम") : L("रात्री", "रात");
+        const part = h < 12 ? L("सकाळी", "सुबह") : h < 16 ? L("दुपारी", "दोपहर") : L("सायंकाळी", "शाम");
         return L(`${part} ${clock} वाजता`, `${part} ${clock} बजे`);
     }
 

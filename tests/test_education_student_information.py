@@ -833,6 +833,18 @@ class EducationStudentInformationTests(unittest.TestCase):
         free = student_info._teacher_schedule_status([row], datetime(2026, 12, 14, 12, 0))
         self.assertIsNone(free["current"])
 
+    def test_hello_does_not_report_night_as_a_teacher_class(self):
+        row = {
+            "class_name": "9", "division": "A", "subject": "गणित",
+            "class_timing": "P4-7.05PM To 7.45PM",
+            "monday": "4",
+        }
+        sessions = student_info._teacher_day_sessions(row, 0)
+        self.assertEqual(sessions, [])
+        from pathlib import Path
+        page = Path("templates/hello-ssm/live.html").read_text(encoding="utf-8")
+        self.assertNotIn('L("रात्री", "रात")', page)
+
     def test_hello_voice_marathi_name_variants_match(self):
         student = {"marathi_name": "स्वराली खासबागे"}
         for question in ("स्वराली खासबागे ची माहिती सांगा",

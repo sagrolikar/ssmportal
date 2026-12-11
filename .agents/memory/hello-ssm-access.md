@@ -46,3 +46,9 @@ For HELLO hostel answers, the separate HostelStudent roster is a secondary read-
 **Why:** The user asked HELLO to use the institution hostel roster, which also stores private and financial fields.
 
 **How to apply:** Keep HELLO password-free but minimize this source to the exact hostel fact requested; do not expose a roster endpoint or reuse the tab password.
+
+HELLO must never call a school period “night.” The official schedule is a school-day timetable; show times from 4 PM onward as evening, and ignore class periods that start at or after 7 PM or end later than 7 PM.
+
+**Why:** The user explicitly said schools do not have night classes and reported HELLO describing teacher periods as night.
+
+**How to apply:** Keep this wording and after-hours validation in every HELLO timetable answer; never infer a night class from malformed uploaded timing data.

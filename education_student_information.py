@@ -312,6 +312,11 @@ def _teacher_day_sessions(row, weekday_index):
         slot = times.get(int(period))
         if not slot:
             continue
+        # HELLO must not present a late-night entry as a school lesson. The
+        # current official schedules end by early evening; ignore rows at or
+        # after 7 PM rather than claiming a teacher is teaching at night.
+        if slot[0] >= 19 * 60 or slot[1] > 19 * 60:
+            continue
         sessions.append({
             "period": int(period),
             "start": "%d:%02d" % divmod(slot[0], 60),
