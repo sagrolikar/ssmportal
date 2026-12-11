@@ -56,6 +56,8 @@ class EducationStudentInformationTests(unittest.TestCase):
         self.addCleanup(env_patch.stop)
         with student_info._login_lock:
             student_info._login_failures.clear()
+        with student_info._hello_chat_lock:
+            student_info._hello_chat_requests.clear()
         self.student = {
             "english_name": "Akash Vichare Pallavi",
             "marathi_name": "पल्लवी आकाश विचारे",
@@ -641,6 +643,135 @@ class EducationStudentInformationTests(unittest.TestCase):
             json={"query": "HistoricalOnly", "academic_year": "invalid"},
         )
         self.assertEqual(bad_year.status_code, 400)
+
+    def test_hello_chat_requires_existing_gate_and_never_returns_student_mobile(self):
+        locked = self.client.post(
+            "/api/hello/chat",
+            json={"question": "Akash Vichare marks 2026-27"},
+        )
+        self.assertEqual(locked.status_code, 401)
+        self.assertIn("no-store", locked.headers["Cache-Control"])
+
+        self.authenticate()
+        response = self.client.post(
+            "/api/hello/chat",
+            json={"question": "Akash Vichare marks 2026-27"},
+        )
+        self.assertEqual(response.status_code, 200)
+        data = response.get_json()
+        self.assertEqual(data["status"], "student")
+        self.assertEqual(data["intent"], "marks")
+        self.assertEqual(data["student"]["department_code"], "SCSHS")
+        self.assertEqual(data["student"]["academic_year"], "2026-27")
+        self.assertTrue(data["student"]["academic_progress"])
+        self.assertNotIn("mobile_number", response.get_data(as_text=True))
+        self.assertNotIn("9876543210", response.get_data(as_text=True))
+
+        self.current.student_json_data = json.dumps(
+            [dict(self.student, guardian_mobile="9800000001")],
+            ensure_ascii=False,
+        )
+        profile = self.client.post(
+            "/api/hello/chat",
+            json={"question": "Akash Vichare full information 2026-27"},
+        )
+        profile_data = profile.get_json()
+        labels = {item["label"] for item in profile_data["student"]["fields"]}
+        self.assertNotIn("मोबाइल नंबर", labels)
+        self.assertNotIn("9876543210", profile.get_data(as_text=True))
+        self.assertIn("9800000001", profile.get_data(as_text=True))
+        self.assertIn("123456789012", profile.get_data(as_text=True))
+
+    def test_hello_chat_asks_for_clarification_and_validates_selected_student(self):
+        self.other_department_record.student_json_data = json.dumps(
+            [self.student], ensure_ascii=False
+        )
+        self.students_model.query = MemoryQuery([
+            self.current, self.stale, self.other_department_record,
+            self.old_year_record,
+        ])
+        self.authenticate()
+
+        ambiguous = self.client.post(
+            "/api/hello/chat",
+            json={"question": "Akash Vichare marks 2026-27"},
+        )
+        self.assertEqual(ambiguous.get_json()["status"], "ambiguous")
+        self.assertEqual(len(ambiguous.get_json()["matches"]), 2)
+        self.assertNotIn("9876543210", ambiguous.get_data(as_text=True))
+
+        selected = self.client.post(
+            "/api/hello/chat",
+            json={
+                "question": "Akash Vichare marks 2026-27",
+                "record_id": 8,
+                "storage_index": 0,
+            },
+        )
+        self.assertEqual(selected.get_json()["status"], "student")
+        self.assertEqual(selected.get_json()["student"]["department_code"], "SCSHS")
+
+    def test_hello_chat_rejects_conflicting_rosters_and_scopes_explicit_year(self):
+        self.authenticate()
+        self.teachers_model.query = MemoryQuery([self.other_department_teacher])
+        conflict = self.client.post(
+            "/api/hello/chat",
+            json={"question": "Akash Vichare information 2026-27"},
+        )
+        self.assertEqual(conflict.get_json()["status"], "conflict")
+        self.assertNotIn("9876543210", conflict.get_data(as_text=True))
+
+        self.teachers_model.query = MemoryQuery([
+            self.teacher, self.other_department_teacher,
+        ])
+        historical = self.client.post(
+            "/api/hello/chat",
+            json={"question": "HistoricalOnly information 2025-26"},
+        )
+        self.assertEqual(historical.get_json()["status"], "student")
+        self.assertEqual(
+            historical.get_json()["student"]["academic_year"], "2025-26"
+        )
+        current_only = self.client.post(
+            "/api/hello/chat",
+            json={"question": "HistoricalOnly information 2026-27"},
+        )
+        self.assertEqual(current_only.get_json()["status"], "not_found")
+
+    def test_hello_teacher_contact_comes_from_current_timetable_only(self):
+        self.authenticate()
+        classes = self.client.post(
+            "/api/hello/chat",
+            json={"question": "सध्याचे गणित शिक्षक कोणत्या वर्गाला शिकवतात 2026-27"},
+        )
+        self.assertEqual(classes.get_json()["status"], "teacher")
+        self.assertIn("class_name", classes.get_data(as_text=True))
+        self.assertNotIn("09123456789", classes.get_data(as_text=True))
+
+        response = self.client.post(
+            "/api/hello/chat",
+            json={"question": "सध्याचे गणित शिक्षक मोबाइल नंबर 2026-27"},
+        )
+        self.assertEqual(response.get_json()["status"], "teacher")
+        text = response.get_data(as_text=True)
+        self.assertIn("09123456789", text)
+        self.assertNotIn("9000000000", text)
+        self.assertNotIn("9000000002", text)
+
+    def test_hello_chat_rate_limits_repeated_queries(self):
+        self.authenticate()
+        for _ in range(student_info.HELLO_CHAT_LIMIT):
+            response = self.client.post(
+                "/api/hello/chat",
+                json={"question": "Unknown Student information 2026-27"},
+            )
+            self.assertEqual(response.status_code, 200)
+        limited = self.client.post(
+            "/api/hello/chat",
+            json={"question": "Unknown Student information 2026-27"},
+        )
+        self.assertEqual(limited.status_code, 429)
+        self.assertIn("no-store", limited.headers["Cache-Control"])
 
     def test_name_words_match_in_any_order_with_missing_middle_name(self):
         self.authenticate()

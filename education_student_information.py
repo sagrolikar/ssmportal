@@ -20,8 +20,12 @@ from education_teacher_schedule import (
 LOGIN_LIMIT = 5
 LOGIN_WINDOW_SECONDS = 15 * 60
 AUTH_TTL_SECONDS = 15 * 60
+HELLO_CHAT_LIMIT = 30
+HELLO_CHAT_WINDOW_SECONDS = 60
 _login_failures = defaultdict(list)
 _login_lock = threading.Lock()
+_hello_chat_requests = defaultdict(list)
+_hello_chat_lock = threading.Lock()
 
 SEARCH_FIELDS = (
     "_english_display_name", "_marathi_display_name", "_report_name",
@@ -149,6 +153,43 @@ def student_query_match(student, query, search_text):
     return None
 
 
+def _hello_name_match(student, question):
+    """Match a full/near-full name embedded in a natural-language question."""
+    question_tokens = set(_normalize(question).split())
+    names = []
+    for field in (
+        "_english_display_name", "_marathi_display_name", "_report_name",
+        "english_name", "marathi_name", "name", "student_name",
+        "display_name",
+    ):
+        normalized = _normalize(student.get(field))
+        if normalized and normalized not in names:
+            names.append(normalized)
+    for name in names:
+        if len(name) >= 3 and name in _normalize(question):
+            return "exact"
+        name_tokens = set(name.split())
+        if len(name_tokens) >= 2 and len(name_tokens & question_tokens) >= 2:
+            return "exact"
+    return None
+
+
+def _hello_is_student_mobile_field(label):
+    normalized = _normalize(label)
+    if any(term in normalized for term in (
+            "parent", "guardian", "father", "mother", "पालक", "वडील", "आई")):
+        return False
+    return normalized in {
+        "mobile", "mobile number", "mobile no", "mobile phone", "phone",
+        "contact", "contact number", "student mobile", "student phone",
+        "student mobile number",
+        "मोबाइल", "मोबाईल", "मोबाइल नंबर", "मोबाईल नंबर", "फोन",
+        "मोबाइल क्रमांक", "मोबाईल क्रमांक", "संपर्क", "संपर्क क्रमांक",
+        "विद्यार्थी मोबाइल", "विद्यार्थ्याचा मोबाइल",
+        "विद्यार्थ्यांचा मोबाइल", "विद्यार्थी फोन",
+    } or "student mobile" in normalized or "विद्यार्थी मोबाइल" in normalized
+
+
 def register_education_student_information_routes(app, models, helpers):
     """Register password-gated reads, with an explicit academic-year filter."""
     bp = Blueprint("education_student_information", __name__)
@@ -213,6 +254,20 @@ def register_education_student_information_routes(app, models, helpers):
                       if now - stamp < LOGIN_WINDOW_SECONDS]
             recent.append(now)
             _login_failures[ip_address] = recent
+
+    def hello_chat_limited(ip_address):
+        now = time.time()
+        with _hello_chat_lock:
+            recent = [
+                stamp for stamp in _hello_chat_requests[ip_address]
+                if now - stamp < HELLO_CHAT_WINDOW_SECONDS
+            ]
+            if len(recent) >= HELLO_CHAT_LIMIT:
+                _hello_chat_requests[ip_address] = recent
+                return True
+            recent.append(now)
+            _hello_chat_requests[ip_address] = recent
+            return False
 
     def department_names():
         if Department is None:
@@ -769,5 +824,335 @@ def register_education_student_information_routes(app, models, helpers):
             return no_store(jsonify({"student": profile}))
         except Exception:
             return no_store((jsonify({"error": "विद्यार्थ्याची माहिती वाचता आली नाही."}), 500))
+
+    @bp.post("/api/hello/chat")
+    def hello_chat():
+        _year, is_authorized = authorized()
+        if not is_authorized:
+            return no_store((jsonify({
+                "error": "विद्यार्थी माहिती पाहण्यासाठी Student Information पासवर्ड टाका."
+            }), 401))
+        ip_address = request.remote_addr or "unknown"
+        if hello_chat_limited(ip_address):
+            return no_store((jsonify({
+                "error": "खूप प्रश्न आले. थोड्या वेळाने पुन्हा प्रयत्न करा."
+            }), 429))
+
+        payload = request.get_json(silent=True) or {}
+        question = str(payload.get("question") or "").strip()
+        if len(question) < 2 or len(question) > 400:
+            return no_store((jsonify({
+                "error": "कृपया 2 ते 400 अक्षरांतील प्रश्न लिहा."
+            }), 400))
+
+        year_match = re.search(r"\b20\d{2}-\d{2}\b", question)
+        selected_year = year_match.group(0) if year_match else str(cur_report_year())
+        if selected_year not in report_years:
+            return no_store((jsonify({
+                "error": "या शैक्षणिक वर्षाची नोंद उपलब्ध नाही."
+            }), 400))
+
+        normalized_question = _normalize(question)
+        if any(term in normalized_question for term in (
+                "गुण", "marks", "score", "प्रगती", "निकाल",
+                "परीक्षा", "अंक", "अंकतालिका", "परिणाम", "प्रगति",
+                "academic", "progress", "result", "gun")):
+            intent = "marks"
+        elif any(term in normalized_question for term in (
+                "मोबाइल", "मोबाईल", "फोन", "phone", "mobile", "number",
+                "नंबर", "contact", "संपर्क")) and any(term in normalized_question for term in (
+                    "शिक्षक", "शिक्षिका", "अध्यापक", "teacher",
+                    "सर", "मॅडम", "sir", "madam",
+                )):
+            intent = "teacher_contact"
+        elif any(term in normalized_question for term in (
+                "वेळापत्रक", "तासिका", "तास", "period", "पीरियड",
+                "timetable", "schedule", "समय सारणी", "कालखंड",
+                "subject teacher", "विषय शिक्षक")):
+            intent = "timetable"
+        elif any(term in normalized_question for term in (
+                "शिक्षक", "शिक्षिका", "अध्यापक", "teacher",
+                "सर", "मॅडम", "sir", "madam",
+        )) and any(term in normalized_question for term in (
+                "वर्ग", "कक्षा", "class", "शिकव", "असाइन", "assigned",
+        )):
+            intent = "teacher_schedule"
+        else:
+            intent = "profile"
+
+        try:
+            rosters, _warnings = authorized_rosters(selected_year)
+            matches = []
+            try:
+                requested_record_id = int(payload.get("record_id"))
+                requested_storage_index = int(payload.get("storage_index"))
+            except (TypeError, ValueError):
+                requested_record_id = requested_storage_index = None
+            for record, students, teacher_name, roster_conflict, dept_label in rosters:
+                for student in students:
+                    if not isinstance(student, dict):
+                        continue
+                    match_type = _hello_name_match(student, question)
+                    if not match_type:
+                        continue
+                    display_name = (
+                        student.get("_english_display_name")
+                        or student.get("_marathi_display_name")
+                        or student.get("_report_name")
+                        or first_value(student, (
+                            "english_name", "marathi_name", "name", "student_name"
+                        ))
+                        or "नाव उपलब्ध नाही"
+                    )
+                    matches.append({
+                        "record": record,
+                        "students": students,
+                        "student": student,
+                        "teacher_name": teacher_name,
+                        "roster_conflict": roster_conflict,
+                        "department_name": dept_label,
+                        "name": str(display_name),
+                        "match_type": match_type,
+                    })
+
+            if requested_record_id is not None and requested_storage_index is not None:
+                explicitly_selected = [
+                    item for item in matches
+                    if item["record"].id == requested_record_id
+                    and item["student"].get("_storage_index") == requested_storage_index
+                ]
+                if explicitly_selected:
+                    matches = explicitly_selected
+
+            selected = None
+            if matches:
+                if any(item["roster_conflict"] for item in matches):
+                    return no_store(jsonify({
+                        "status": "conflict",
+                        "message": "या वर्गाच्या नोंदींमध्ये विसंगती आहे. खात्री होईपर्यंत माहिती दाखवत नाही.",
+                    }))
+                if len(matches) > 1:
+                    candidates = []
+                    for item in matches[:8]:
+                        record = item["record"]
+                        candidates.append({
+                            "record_id": record.id,
+                            "storage_index": item["student"].get("_storage_index"),
+                            "name": item["name"],
+                            "department_name": item["department_name"],
+                            "standard": str(record.standard or ""),
+                            "division": str(record.division or ""),
+                            "academic_year": str(record.academic_year or ""),
+                        })
+                    return no_store(jsonify({
+                        "status": "ambiguous",
+                        "matches": candidates,
+                    }))
+                selected = matches[0]
+            else:
+                try:
+                    record_id = int(payload.get("record_id"))
+                    storage_index = int(payload.get("storage_index"))
+                except (TypeError, ValueError):
+                    record_id = storage_index = None
+                if record_id is not None and storage_index is not None:
+                    selected = next((
+                        {
+                            "record": record,
+                            "students": students,
+                            "student": student,
+                            "teacher_name": teacher_name,
+                            "roster_conflict": roster_conflict,
+                            "department_name": dept_label,
+                            "name": (
+                                student.get("_english_display_name")
+                                or student.get("_marathi_display_name")
+                                or student.get("_report_name")
+                                or first_value(student, (
+                                    "english_name", "marathi_name", "name",
+                                    "student_name",
+                                ))
+                                or "नाव उपलब्ध नाही"
+                            ),
+                        }
+                        for record, students, teacher_name, roster_conflict, dept_label
+                        in rosters
+                        if record.id == record_id
+                        for student in students
+                        if isinstance(student, dict)
+                        and student.get("_storage_index") == storage_index
+                    ), None)
+                    if selected and selected["roster_conflict"]:
+                        return no_store(jsonify({
+                            "status": "conflict",
+                            "message": "या वर्गाच्या नोंदींमध्ये विसंगती आहे. खात्री होईपर्यंत माहिती दाखवत नाही.",
+                        }))
+
+            if selected:
+                record = selected["record"]
+                student = selected["student"]
+                custom = student.get("custom_fields")
+                custom_values = custom if isinstance(custom, dict) else {}
+                fields = []
+                for label, keys in PROFILE_FIELDS:
+                    if _hello_is_student_mobile_field(label):
+                        continue
+                    value = first_value(student, keys) or first_value(
+                        custom_values, (label, *keys)
+                    )
+                    if value:
+                        fields.append({"label": label, "value": value})
+                custom_fields = []
+                if isinstance(custom, dict):
+                    custom_fields = [
+                        {
+                            "label": str(key),
+                            "value": (
+                                json.dumps(value, ensure_ascii=False)
+                                if isinstance(value, (dict, list)) else str(value)
+                            ),
+                        }
+                        for key, value in custom.items()
+                        if str(key).strip() and value is not None
+                        and not _hello_is_student_mobile_field(key)
+                    ]
+                assignments = _student_teacher_assignments(record)
+                public_assignments = []
+                for assignment in assignments:
+                    public_assignment = {
+                        key: value for key, value in assignment.items()
+                        if key != "mobile_number"
+                    }
+                    if intent == "teacher_contact":
+                        public_assignment["teacher_mobile"] = assignment.get(
+                            "mobile_number", ""
+                        )
+                    public_assignments.append(public_assignment)
+                return no_store(jsonify({
+                    "status": "student",
+                    "intent": intent,
+                    "student": {
+                        "record_id": record.id,
+                        "storage_index": student.get("_storage_index"),
+                        "name": str(selected["name"]),
+                        "student_id": first_value(student, (
+                            "student_id", "gr_no", "admission_number",
+                            "roll_no", "roll_number",
+                        )),
+                        "department_code": str(record.department or ""),
+                        "department_name": selected["department_name"],
+                        "academic_year": str(record.academic_year or ""),
+                        "standard": str(record.standard or ""),
+                        "division": str(record.division or ""),
+                        "head_teacher": selected["teacher_name"],
+                        "fields": fields if intent == "profile" else [],
+                        "custom_fields": custom_fields if intent == "profile" else [],
+                        "academic_progress": _student_assessment_report(
+                            record, selected["students"], student
+                        ),
+                        "teacher_assignments": public_assignments,
+                    },
+                }))
+
+            if intent in ("teacher_contact", "teacher_schedule", "timetable"):
+                uploads = (
+                    TeacherScheduleUpload.query.execution_options(
+                        include_all_years=True
+                    ).filter_by(academic_year=selected_year).all()
+                    if TeacherScheduleUpload is not None else []
+                )
+                latest_by_department = {}
+                for upload in uploads:
+                    department_code = str(upload.department or "").upper()
+                    current = latest_by_department.get(department_code)
+                    if current is None or (
+                        int(upload.version or 0), int(upload.id or 0)
+                    ) > (int(current.version or 0), int(current.id or 0)):
+                        latest_by_department[department_code] = upload
+                department_labels = department_names()
+                teacher_rows = []
+                question_tokens = set(normalized_question.split())
+                generic_teacher_terms = {
+                    "teacher", "शिक्षक", "शिक्षिका", "सर", "मॅडम",
+                    "श्री", "श्रीमती", "mr", "mrs", "ms", "sir", "madam",
+                }
+                for department_code, upload in latest_by_department.items():
+                    try:
+                        rows = json.loads(upload.rows_json or "[]")
+                    except (TypeError, ValueError, json.JSONDecodeError):
+                        continue
+                    if not isinstance(rows, list):
+                        continue
+                    for row in rows:
+                        if not isinstance(row, dict):
+                            continue
+                        teacher_name = str(row.get("teacher_name") or "").strip()
+                        name_tokens = (
+                            set(_normalize(teacher_name).split())
+                            - generic_teacher_terms
+                        )
+                        matching_tokens = name_tokens & question_tokens
+                        required_matches = min(2, len(name_tokens))
+                        if not teacher_name or not name_tokens or (
+                            len(matching_tokens) < required_matches
+                        ):
+                            continue
+                        teacher_row = {
+                            "teacher_name": teacher_name,
+                            "department_name": department_labels.get(
+                                department_code, department_code
+                            ),
+                            "class_name": str(row.get("class_name") or ""),
+                            "division": str(row.get("division") or ""),
+                            "subject": str(row.get("subject") or ""),
+                            "class_timing": str(row.get("class_timing") or ""),
+                            "weekly_schedule": [
+                                {"day": day, "periods": str(row.get(key) or "")}
+                                for key, day in (
+                                    ("monday", "सोमवार"), ("tuesday", "मंगळवार"),
+                                    ("wednesday", "बुधवार"), ("thursday", "गुरुवार"),
+                                    ("friday", "शुक्रवार"), ("saturday", "शनिवार"),
+                                )
+                                if str(row.get(key) or "").strip()
+                            ],
+                        }
+                        if intent == "teacher_contact":
+                            teacher_row["mobile_number"] = str(
+                                row.get("mobile_number") or ""
+                            )
+                        teacher_rows.append(teacher_row)
+                teachers = {
+                    (
+                        _normalize(row["teacher_name"]),
+                        _normalize(row["department_name"]),
+                    )
+                    for row in teacher_rows
+                }
+                if len(teachers) == 1:
+                    return no_store(jsonify({
+                        "status": "teacher",
+                        "academic_year": selected_year,
+                        "assignments": teacher_rows[:30],
+                    }))
+                if len(teachers) > 1:
+                    return no_store(jsonify({
+                        "status": "teacher_ambiguous",
+                        "teachers": [
+                            {
+                                "teacher_name": name,
+                                "department_name": department,
+                            }
+                            for name, department in sorted(teachers)
+                        ],
+                    }))
+
+            return no_store(jsonify({
+                "status": "not_found",
+                "academic_year": selected_year,
+            }))
+        except Exception:
+            return no_store((jsonify({
+                "error": "माहिती तपासताना त्रुटी आली. कृपया पुन्हा प्रयत्न करा."
+            }), 500))
 
     app.register_blueprint(bp)

@@ -24,14 +24,16 @@ class HelloSSMDemoTests(unittest.TestCase):
         register_hello_ssm_demo_routes(self.app)
         self.client = self.app.test_client()
 
-    def test_demo_page_renders_without_database_or_login(self):
+    def test_page_shows_shared_student_information_gate_before_chat(self):
         response = self.client.get("/hello")
         self.assertEqual(response.status_code, 200)
         body = response.get_data(as_text=True)
         self.assertIn("SSM HELLO", body)
-        self.assertIn("Fictional demo", body)
-        self.assertIn("AI सेवा जोडलेली नाही", body)
-        self.assertIn("संभाषणाचा इतिहास", body)
+        self.assertIn("Student Information प्रवेश", body)
+        self.assertIn("accessGate", body)
+        self.assertIn("विद्यार्थ्यांचा मोबाइल नंबर उत्तरात दाखवला जात नाही", body)
+        self.assertNotIn("अनया देशमुख", body)
+        self.assertNotIn("Fictional demo", body)
 
     def test_demo_route_does_not_expose_chat_data_api(self):
         response = self.client.post("/api/hello/chat", json={"message": "student marks"})
@@ -46,15 +48,15 @@ class HelloSSMDemoTests(unittest.TestCase):
         self.assertIn("id=\"notificationBtn\"", homepage)
         self.assertIn("scrolling-notice-bar", homepage)
 
-    def test_demo_answers_are_scripted_fictional_content(self):
-        page = (ROOT / "templates" / "hello-ssm" / "index.html").read_text(
+    def test_live_page_uses_portal_api_and_no_scripted_demo_answers(self):
+        page = (ROOT / "templates" / "hello-ssm" / "live.html").read_text(
             encoding="utf-8"
         )
-        self.assertIn("काल्पनिक", page)
-        self.assertIn("const answers =", page)
+        self.assertIn("/api/hello/chat", page)
+        self.assertIn("/api/education-student-info/auth", page)
         self.assertIn("window.SpeechRecognition || window.webkitSpeechRecognition", page)
-        self.assertNotIn("fetch(", page)
-        self.assertNotIn("/api/", page)
+        self.assertNotIn("const answers =", page)
+        self.assertNotIn("Anaya", page)
 
 
 if __name__ == "__main__":
