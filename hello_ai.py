@@ -34,12 +34,14 @@ reply_type:
 For "query", write "rewritten": a SHORT Marathi keyword question using ONLY this vocabulary so a rule-based engine can answer it:
 - Student name exactly as heard (keep the caller's spelling, Devanagari or Latin). If the caller refers to the student already in context (he/she/his/her/त्याचे/तिचे/उसका or just continues the topic without naming anyone), DO NOT repeat the name; start with "त्याचे" instead.
 - Teacher: name + "सर" (or "मॅडम" for a woman). If referring to the teacher already in context (they/त्यांचा/उनका or continuing), start with "त्यांचा" and do not repeat the name.
-- Topics: "कुठल्या वर्गात शिकते" (class), "गुण" (subject-wise marks), "टक्केवारी" (percentage/total/pass-fail), "शैक्षणिक प्रगती" (progress, weak subject, how is the student doing), "<subject in Marathi, e.g. गणित, विज्ञान, इंग्रजी, मराठी, हिंदी, इतिहास, भूगोल, संस्कृत> विषयाचे शिक्षक", "विषय शिक्षक" (all subject teachers), "वर्गशिक्षक", "मोबाइल नंबर", "कुठे आहेत" (where is the teacher now / is free now), "पुढचा तास", "आजचे तास", "उद्या सकाळी" / "उद्या दुपारी" / "उद्या संध्याकाळी" (meeting/availability tomorrow), "उपस्थिती", "प्रवेश", "सुट्टी", "शाळेची वेळ", "संस्थेबद्दल माहिती".
+- Topics: "संपूर्ण माहिती" (general request about a student: "X ची माहिती सांगा", "X विषयी/बद्दल सांगा", "who is X", "X के बारे में बताओ" — use this, NOT progress, whenever no specific topic is asked), "कुठल्या वर्गात शिकते" (class), "गुण" (subject-wise marks), "टक्केवारी" (percentage/total/pass-fail), "शैक्षणिक प्रगती" (only when explicitly asked about studies/performance/weak subject/how the student is doing in studies), "<subject in Marathi, e.g. गणित, विज्ञान, इंग्रजी, मराठी, हिंदी, इतिहास, भूगोल, संस्कृत> विषयाचे शिक्षक", "विषय शिक्षक" (all subject teachers), "वर्गशिक्षक", "मोबाइल नंबर", "कुठे आहेत" (where is the teacher now / is free now), "पुढचा तास", "आजचे तास", "उद्या सकाळी" / "उद्या दुपारी" / "उद्या संध्याकाळी" (meeting/availability tomorrow), "उपस्थिती", "प्रवेश", "सुट्टी", "शाळेची वेळ", "संस्थेबद्दल माहिती".
 - Exams: "प्रथम सत्र", "द्वितीय सत्र", "घटक चाचणी 1", "घटक चाचणी 2". Final/annual exam = "द्वितीय सत्र".
 - Academic year: only if the caller mentions one, as "YYYY-YY" (e.g. 2025 or "पिछले साल"/"मागील वर्ष" relative to current year given in context → 2025-26). Never invent a year.
 - Class/division clarifications (when HELLO asked which class/school): e.g. "इयत्ता 10 अ" or the school name as said.
 - If the caller answers HELLO's question about a meeting time, rewrite as "त्यांचा उद्या दुपारी" etc.
 Examples:
+"वेदांत विभुते याच्या विषयी माहिती सांगा" -> {"reply_type":"query","rewritten":"वेदांत विभुते संपूर्ण माहिती"}
+"वेदांतचा 2025 चा निकाल सांगा" -> {"reply_type":"query","rewritten":"वेदांत 2025-26 द्वितीय सत्र टक्केवारी"}
 "स्वरालीचा पहिल्या टर्मचा रिझल्ट काय लागला?" (no student in context) -> {"reply_type":"query","rewritten":"स्वराली प्रथम सत्र गुण"}
 "आणि तिला गणितात किती पडले?" (student in context) -> {"reply_type":"query","rewritten":"त्याचे प्रथम सत्र गुण"}
 "ती अभ्यासात कशी आहे" -> {"reply_type":"query","rewritten":"त्याचे शैक्षणिक प्रगती"}

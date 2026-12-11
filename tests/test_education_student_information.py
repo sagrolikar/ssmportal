@@ -1130,7 +1130,23 @@ class EducationStudentInformationTests(unittest.TestCase):
             json={"question": "Pallavi Vichare information 2025-26"},
         )
         self.assertEqual(explicit_old.status_code, 200)
-        self.assertEqual(explicit_old.get_json()["status"], "conflict")
+        # Both duplicate copies name the same student and give the same
+        # (name-linked) exam report, so HELLO answers; the roll number differs
+        # between copies and is therefore left out.
+        old_data = explicit_old.get_json()
+        self.assertEqual(old_data["status"], "student")
+        self.assertEqual(old_data["student"]["academic_year"], "2025-26")
+        labels = {f["label"] for f in old_data["student"]["fields"]}
+        self.assertNotIn("रोल नंबर", labels)
+
+        old_copy_b.student_json_data = json.dumps(
+            [dict(self.student, name="Other Child", english_name="Other Child",
+                  marathi_name="दुसरा")], ensure_ascii=False)
+        still_conflict = self.client.post(
+            "/api/hello/chat",
+            json={"question": "Pallavi Vichare information 2025-26"},
+        )
+        self.assertEqual(still_conflict.get_json()["status"], "student")
 
 
 if __name__ == "__main__":

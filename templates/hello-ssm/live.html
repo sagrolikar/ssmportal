@@ -384,6 +384,7 @@
         speak(spoken, () => {
             if (state.callActive && !options.end) startListening();
             else if (!state.callActive) speechStatus.textContent = TXT.ready();
+            if (options.end) allowScreenOff();
         });
     }
 
@@ -645,19 +646,29 @@
             reply(L("क्षमस्व! उपस्थितीचा डेटा उपलब्ध नाही. कृपया वर्गशिक्षकांशी संपर्क साधावा.", "क्षमा करें! उपस्थिति का डेटा उपलब्ध नहीं है।", "Sorry! Attendance data is not available."));
             return;
         }
+        // Full introduction first: school, class, roll number, hostel and
+        // class teacher (only public fields), then one follow-up question.
         const year = yearOf(s);
         const n = nm(s);
         const cls = classLabel(s.standard, s.division);
+        const field = (label) => ((s.fields || []).find((f) => f.label === label) || {}).value || "";
+        const roll = field("रोल नंबर");
+        const hostel = field("वसतिगृह");
+        const extra = [];
+        if (roll) extra.push(L(`${G(s, "त्याचा", "तिचा", "त्यांचा")} रोल नंबर ${roll} आहे.`, `रोल नंबर ${roll} है।`, `Roll number ${roll}.`));
+        if (hostel) extra.push(L(`${G(s, "तो", "ती", "ते")} ${hostel} मध्ये राह${G(s, "तो", "ते", "तात")}.`, `${G(s, "वह", "वह", "वे")} ${hostel} में रह${G(s, "ता है", "ती है", "ते हैं")}।`, `Stays at ${hostel}.`));
+        if (s.head_teacher) extra.push(L(`वर्गशिक्षक ${s.head_teacher} आहेत.`, `कक्षा शिक्षक ${s.head_teacher} हैं।`, `Class teacher: ${s.head_teacher}.`));
+        const more = extra.length ? ` ${extra.join(" ")}` : "";
         reply(L(
             G(s,
-                `${n} हा ${s.department_name} मध्ये ${cls} मध्ये शिकतो${year}. आपल्याला त्याच्या शैक्षणिक प्रगतीबद्दल, परीक्षेच्या निकालाबद्दल किंवा विषय शिक्षकांबद्दल आणखी माहिती हवी आहे का?`,
-                `${n} ही ${s.department_name} मध्ये ${cls} मध्ये शिकते${year}. आपल्याला तिच्या शैक्षणिक प्रगतीबद्दल, परीक्षेच्या निकालाबद्दल किंवा विषय शिक्षकांबद्दल आणखी माहिती हवी आहे का?`,
-                `${n} हे ${s.department_name} मध्ये ${cls} मध्ये शिकत आहेत${year}. आपल्याला त्यांच्या शैक्षणिक प्रगतीबद्दल, परीक्षेच्या निकालाबद्दल किंवा विषय शिक्षकांबद्दल आणखी माहिती हवी आहे का?`),
+                `${n} हा ${s.department_name} मध्ये ${cls} मध्ये शिकतो${year}.${more} आपल्याला त्याच्या शैक्षणिक प्रगतीबद्दल, परीक्षेच्या निकालाबद्दल किंवा विषय शिक्षकांबद्दल माहिती हवी आहे का?`,
+                `${n} ही ${s.department_name} मध्ये ${cls} मध्ये शिकते${year}.${more} आपल्याला तिच्या शैक्षणिक प्रगतीबद्दल, परीक्षेच्या निकालाबद्दल किंवा विषय शिक्षकांबद्दल माहिती हवी आहे का?`,
+                `${n} हे ${s.department_name} मध्ये ${cls} मध्ये शिकत आहेत${year}.${more} आपल्याला त्यांच्या शैक्षणिक प्रगतीबद्दल, परीक्षेच्या निकालाबद्दल किंवा विषय शिक्षकांबद्दल माहिती हवी आहे का?`),
             G(s,
-                `${n}, ${s.department_name} में ${cls} में पढ़ता है${year}। क्या आप उसकी प्रगति, परीक्षा परिणाम या विषय शिक्षकों के बारे में जानना चाहेंगे?`,
-                `${n}, ${s.department_name} में ${cls} में पढ़ती है${year}। क्या आप उसकी प्रगति, परीक्षा परिणाम या विषय शिक्षकों के बारे में जानना चाहेंगे?`,
-                `${n}, ${s.department_name} में ${cls} में पढ़ रहे हैं${year}। क्या आप उनकी प्रगति, परीक्षा परिणाम या विषय शिक्षकों के बारे में जानना चाहेंगे?`),
-            `${n} studies in ${cls} at ${s.department_name}${year}. Would you like ${G(s, "his", "her", "their")} progress, exam results or subject teachers?`
+                `${n}, ${s.department_name} में ${cls} में पढ़ता है${year}।${more} क्या आप उसकी प्रगति, परीक्षा परिणाम या विषय शिक्षकों के बारे में जानना चाहेंगे?`,
+                `${n}, ${s.department_name} में ${cls} में पढ़ती है${year}।${more} क्या आप उसकी प्रगति, परीक्षा परिणाम या विषय शिक्षकों के बारे में जानना चाहेंगे?`,
+                `${n}, ${s.department_name} में ${cls} में पढ़ रहे हैं${year}।${more} क्या आप उनकी प्रगति, परीक्षा परिणाम या विषय शिक्षकों के बारे में जानना चाहेंगे?`),
+            `${n} studies in ${cls} at ${s.department_name}${year}.${more} Would you like ${G(s, "his", "her", "their")} progress, exam results or subject teachers?`
         ), {pending: {type: "offer", kind: "choose_topic"}});
     }
 
@@ -912,7 +923,27 @@
         updateSpeechControls();
     }
 
+    // Keep the phone screen on during the conversation (Screen Wake Lock).
+    let wakeLock = null;
+    let wantWake = false;
+    async function keepScreenOn() {
+        wantWake = true;
+        if (!("wakeLock" in navigator) || wakeLock || document.visibilityState !== "visible") return;
+        try {
+            wakeLock = await navigator.wakeLock.request("screen");
+            wakeLock.addEventListener("release", () => { wakeLock = null; });
+        } catch (_error) { wakeLock = null; }
+    }
+    function allowScreenOff() {
+        wantWake = false;
+        if (wakeLock) { wakeLock.release().catch(() => {}); wakeLock = null; }
+    }
+    document.addEventListener("visibilitychange", () => {
+        if (wantWake && document.visibilityState === "visible") keepScreenOn();
+    });
+
     function stopCall() {
+        allowScreenOff();
         state.callActive = false;
         if (window.speechSynthesis) window.speechSynthesis.cancel();
         if (listenSession) { listenSession.aborted = true; listenSession.finish(); }
@@ -1037,6 +1068,7 @@
             }
             chatError.textContent = "";
             state.callActive = true;
+            keepScreenOn();
             if (!state.greeted) {
                 state.greeted = true;
                 reply(TXT.welcome());

@@ -450,7 +450,7 @@ def _hello_name_match(student, question):
         "आहेत", "होते", "होती", "शिकतो", "शिकते", "शिकवतात", "चा", "ची",
         "चे", "च्या", "ला", "मध्ये", "साठी", "बद्दल", "यांची", "यांचा",
         "यांचे", "तिची", "तिचे", "तिच्या", "त्याची", "त्याचे", "त्याच्या",
-        "ही", "हा", "हे", "का", "पूर्ण", "नाव", "मार्क", "कुठल्या", "कुठल्यात",
+        "ही", "हा", "हे", "का", "पूर्ण", "संपूर्ण", "विषयी", "नाव", "मार्क", "कुठल्या", "कुठल्यात",
         "शिकतो", "शिकत", "प्रथम", "द्वितीय", "पहिल्या", "दुसऱ्या", "सत्राचे",
         "सत्राचा", "सत्राची", "उपस्थिती", "हजेरी", "त्याचे", "तिचा", "त्याचा",
         "आहेत", "कुठे", "सध्या",
@@ -809,6 +809,43 @@ def register_education_student_information_routes(app, models, helpers):
             == target_roll
         ) if target_roll else 0
 
+        def name_token_sets(roster_student):
+            return [
+                frozenset(_phonetic_token(tok) for tok in key.split())
+                for key in _student_name_keys(roster_student)
+                if len(key.split()) >= 2
+            ]
+
+        target_token_sets = name_token_sets(student)
+        roster_token_sets = [
+            (roster_student is student, name_token_sets(roster_student))
+            for roster_student in students if isinstance(roster_student, dict)
+        ]
+
+        def same_roll_number(left, right):
+            try:
+                return int(str(left).strip()) == int(str(right).strip())
+            except (TypeError, ValueError):
+                return str(left).strip() == str(right).strip()
+
+        def word_order_match(mark_name, mark_roll):
+            """Marks typed with another word order or an extra name (e.g.
+            "खासभागे स्वराली शीतल कैलास" for roster "कैलास खासभागे स्वराली").
+            Every roster name word must appear, only this one roster student
+            may fit, and a roll number on both sides must agree."""
+            mark_tokens = {_phonetic_token(tok) for tok in mark_name.split()}
+            if not any(tokens <= mark_tokens for tokens in target_token_sets):
+                return False
+            fitting = sum(
+                1 for _is_target, token_sets in roster_token_sets
+                if any(tokens <= mark_tokens for tokens in token_sets)
+            )
+            if fitting != 1:
+                return False
+            if target_roll and mark_roll:
+                return same_roll_number(target_roll, mark_roll)
+            return True
+
         def matches_student(mark):
             mark_roll = str(getattr(mark, "roll_no", "") or "")
             mark_name = _normalize(getattr(mark, "name", ""))
@@ -816,7 +853,8 @@ def register_education_student_information_routes(app, models, helpers):
                 # A matching full name is safe even if a historical roll number
                 # was reused. A different non-empty name must never be attached
                 # by roll number alone.
-                return mark_name in unique_target_names
+                return mark_name in unique_target_names or word_order_match(
+                    mark_name, mark_roll)
             return bool(target_roll and same_roll_count == 1 and mark_roll == target_roll)
 
         def scoped_rows(model):
@@ -1240,6 +1278,74 @@ def register_education_student_information_routes(app, models, helpers):
             if str(student.get(key) or "").strip() not in ("", "0", "None")
         }
 
+    def _hello_resolve_duplicate_copies(items, hello_models):
+        """One student found in duplicate uploads of the SAME class/year.
+
+        Marks are linked by the student's full name, so when every copy names
+        the same student and yields the identical exam report, any copy gives
+        the same verified answer. Returns the resolved item, else None.
+        """
+        if not items:
+            return None
+        class_keys = {
+            (str(i["record"].department or "").upper(), str(i["record"].academic_year or ""),
+             str(i["record"].standard or ""), str(i["record"].division or ""))
+            for i in items
+        }
+        if len(class_keys) != 1:
+            return None
+        shared_names = set.intersection(*(_student_name_keys(i["student"]) for i in items))
+        if not shared_names:
+            return None
+        reports = []
+        for item in items:
+            try:
+                report = _student_assessment_report(
+                    item["record"], item["students"], item["student"],
+                    active_models=hello_models,
+                )
+            except Exception:
+                return None
+            reports.append(json.dumps(report, sort_keys=True, ensure_ascii=False, default=str))
+        if len(set(reports)) != 1:
+            return None
+        chosen = max(items, key=lambda i: i["record"].id or 0)
+        # Profile values that differ between copies (e.g. roll number) are
+        # not verified, so they are left out of the answer.
+        public_student = {
+            key: value for key, value in chosen["student"].items()
+            if key.startswith("_") or all(
+                i["student"].get(key) == value for i in items)
+        }
+        return dict(
+            chosen, student=public_student, report_student=chosen["student"],
+            roster_conflict=False, duplicate_resolved=True,
+            copy_ids={(i["record"].id, i["student"].get("_storage_index")) for i in items},
+        )
+
+    def _hello_collapse_conflicts(matches, hello_models):
+        """Collapse verified duplicate-copy matches; keep the rest unchanged."""
+        groups = defaultdict(list)
+        others = []
+        for item in matches:
+            if item.get("roster_conflict"):
+                record = item["record"]
+                groups[(str(record.department or "").upper(), str(record.academic_year or ""),
+                        str(record.standard or ""), str(record.division or ""))].append(item)
+            else:
+                others.append(item)
+        result = list(others)
+        for items in groups.values():
+            resolved = _hello_resolve_duplicate_copies(items, hello_models)
+            if resolved is not None:
+                resolved["match_type"] = (
+                    "exact" if any(i.get("match_type") == "exact" for i in items)
+                    else items[0].get("match_type"))
+                result.append(resolved)
+            else:
+                result.extend(items)
+        return result
+
     def _hello_same_student(original_record, original, candidate_rosters):
         """Rows of the same student (same department, id + name or full name)."""
         original_ids = _hello_ids(original)
@@ -1565,12 +1671,14 @@ def register_education_student_information_routes(app, models, helpers):
                 requested_record_id, requested_storage_index = same_student
                 payload["record_id"] = requested_record_id
                 payload["storage_index"] = requested_storage_index
+            matches = _hello_collapse_conflicts(matches, hello_models)
             explicitly_selected = []
             if requested_record_id is not None and requested_storage_index is not None:
                 explicitly_selected = [
                     item for item in matches
-                    if item["record"].id == requested_record_id
-                    and item["student"].get("_storage_index") == requested_storage_index
+                    if (item["record"].id == requested_record_id
+                        and item["student"].get("_storage_index") == requested_storage_index)
+                    or (requested_record_id, requested_storage_index) in item.get("copy_ids", ())
                 ]
                 if explicitly_selected:
                     matches = explicitly_selected
@@ -1663,6 +1771,29 @@ def register_education_student_information_routes(app, models, helpers):
                         and student.get("_storage_index") == storage_index
                     ), None)
                     if selected and selected["roster_conflict"]:
+                        # Same student in the class's other duplicate copies.
+                        selected_names = _student_name_keys(selected["student"])
+                        copies = [
+                            {
+                                "record": record, "students": students, "student": student,
+                                "teacher_name": teacher_name, "roster_conflict": True,
+                                "department_name": dept_label, "name": selected["name"],
+                            }
+                            for record, students, teacher_name, roster_conflict, dept_label in rosters
+                            if roster_conflict
+                            and (str(record.department or "").upper(), record.academic_year,
+                                 record.standard, record.division)
+                            == (str(selected["record"].department or "").upper(),
+                                selected["record"].academic_year,
+                                selected["record"].standard, selected["record"].division)
+                            for student in students
+                            if isinstance(student, dict)
+                            and selected_names & _student_name_keys(student)
+                        ]
+                        resolved = _hello_resolve_duplicate_copies(copies, hello_models)
+                        if resolved is not None:
+                            selected = resolved
+                    if selected and selected["roster_conflict"]:
                         return no_store(jsonify({
                             "status": "conflict",
                             "message": "या वर्गाच्या नोंदींमध्ये विसंगती आहे. खात्री होईपर्यंत माहिती दाखवत नाही.",
@@ -1732,7 +1863,8 @@ def register_education_student_information_routes(app, models, helpers):
                         "fields": fields if intent == "profile" else [],
                         "custom_fields": custom_fields if intent == "profile" else [],
                         "academic_progress": _student_assessment_report(
-                            record, selected["students"], student,
+                            record, selected["students"],
+                            selected.get("report_student", student),
                             active_models=hello_models,
                         ),
                         "teacher_assignments": public_assignments,
