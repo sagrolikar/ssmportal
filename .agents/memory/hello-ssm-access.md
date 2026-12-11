@@ -17,7 +17,7 @@ Voice transcription varies (ी/ि, ळ/ल, joined postpositions like "खा�
 
 **Why:** The user complained that answers appeared sometimes and not other times for the same spoken name.
 
-Data sources: Student Information records only, read-only. Preview reads the live database read-only; production uses its own database. Do not modify records or other department tabs.
+Data sources are read-only: Student Information; the hostel roster only for a verified student's hostel name; and SCSHS skill registration labels only for a verified current-year student. Preview reads the live database read-only; production uses its own database. Do not modify records or other department tabs.
 
 HELLO must talk like a call-centre conversation, following the user's demo script: answer only what was asked, in one or two sentences, then ask one follow-up question. Remember the student or teacher for later questions ("त्याचे", "त्यांचा"). For a close name, ask by voice "आपल्याला X ... म्हणायचे आहे का?" and accept हो/नाही. Never show buttons to select a student. The mic stays open after each answer and closes on "धन्यवाद", "नाही", or silence.
 
@@ -47,6 +47,12 @@ For HELLO hostel answers, the separate HostelStudent roster is a secondary read-
 
 **How to apply:** Keep HELLO password-free but minimize this source to the exact hostel fact requested; do not expose a roster endpoint or reuse the tab password.
 
+For HELLO skill answers, the SCSHS SkillStudent roster is only a source for static skill-registration labels. It has no academic-year field, so require the selected Student Information row to be SCSHS and current-year, then require a unique exact name-token/class/division match. Never use skill attendance or answer a student's time-specific class/location.
+
+**Why:** The user approved adding only skill-registration information to HELLO; the skill tab also contains private fields and the bot remains password-free.
+
+**How to apply:** Return only skill labels for the matched student. If matching or year scope is uncertain, say data is unavailable; never use the tab password.
+
 HELLO must never call a school period “night.” The official schedule is a school-day timetable; show times from 4 PM onward as evening, and ignore class periods that start at or after 7 PM or end later than 7 PM.
 
 **Why:** The user explicitly said schools do not have night classes and reported HELLO describing teacher periods as night.
@@ -58,3 +64,9 @@ For a teacher meeting, ask for the requested day and time instead of reading the
 **Why:** The user said HELLO's full-day list takes too long and asked for a chosen-time lookup followed by an optional free-time answer. They also reported “दुपारी रात्री” in speech.
 
 **How to apply:** Preserve the selected day/time across follow-ups, filter free gaps to after the requested or class-end time, and never claim actual appointment availability unless the school confirms it.
+
+When a caller asks HELLO to pass a message to a teacher, state that sending messages is not currently available and that the feature will be available soon. Do not resume the teacher timetable or contact-number answer for this request.
+
+**Why:** The user explicitly requested this response after HELLO misread a message request as a timetable question.
+
+**How to apply:** Recognize Marathi/Hindi/English message and “निरोप” requests before teacher schedule intent routing; HELLO does not send messages.

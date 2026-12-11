@@ -13775,6 +13775,7 @@ register_education_student_information_routes(
         'Subject': Subject,
         'TeacherScheduleUpload': TeacherScheduleUpload,
         'HostelStudent': HostelStudent,
+        'SkillStudent': SkillStudent,
     },
     helpers={
         'cur_report_year': cur_report_year,

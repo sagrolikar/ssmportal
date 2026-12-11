@@ -139,6 +139,9 @@ class EducationStudentInformationTests(unittest.TestCase):
         self.hostel_model = type("HostelStudentFake", (), {
             "query": MemoryQuery([])
         })
+        self.skill_student_model = type("SkillStudentFake", (), {
+            "query": MemoryQuery([])
+        })
         self.ghatak_marks = [
             SimpleNamespace(
                 roll_no="7", name="Akash Vichare Pallavi",
@@ -284,6 +287,7 @@ class EducationStudentInformationTests(unittest.TestCase):
                 "Subject": self.subject_model,
                 "TeacherScheduleUpload": self.schedule_model,
                 "HostelStudent": self.hostel_model,
+                "SkillStudent": self.skill_student_model,
             },
             helpers={
                 "cur_report_year": lambda: session.get("report_year", "2026-27"),
@@ -419,6 +423,36 @@ class EducationStudentInformationTests(unittest.TestCase):
                 },
             ],
         )
+
+    def test_hello_returns_only_unique_current_skill_registration(self):
+        self.skill_student_model.query = MemoryQuery([
+            SimpleNamespace(
+                department="SCSHS", student_class="6th", division="A",
+                name="Vichare Pallavi Akash", skill="रोबोटिक्स",
+                aadhaar="123456789012", mobile="9999999999",
+                address="खाजगी पत्ता", fee_paid="50000",
+            ),
+            # Same identity in another department must never leak in.
+            SimpleNamespace(
+                department="IZEST", student_class="6th", division="A",
+                name="Vichare Pallavi Akash", skill="दुसरे कौशल्य",
+                aadhaar="", mobile="", address="", fee_paid="",
+            ),
+        ])
+        response = self.client.post(
+            "/api/hello/chat",
+            json={"question": "Akash Vichare Pallavi skill"},
+        )
+        self.assertEqual(response.status_code, 200)
+        student = response.get_json()["student"]
+        self.assertEqual(student["skill_names"], ["रोबोटिक्स"])
+        fields = {field["label"]: field["value"] for field in student["fields"]}
+        self.assertEqual(fields["नोंदणीकृत कौशल्य"], "रोबोटिक्स")
+        body = response.get_data(as_text=True)
+        self.assertNotIn("123456789012", body)
+        self.assertNotIn("9999999999", body)
+        self.assertNotIn("खाजगी पत्ता", body)
+        self.assertNotIn("50000", body)
 
     def test_student_information_defaults_to_current_year_and_keeps_compact_fields(self):
         template = Path("templates/simple_org_dashboard.html").read_text(encoding="utf-8")

@@ -594,6 +594,7 @@ def register_education_student_information_routes(app, models, helpers):
     Subject = models.get("Subject")
     TeacherScheduleUpload = models.get("TeacherScheduleUpload")
     HostelStudent = models.get("HostelStudent")
+    SkillStudent = models.get("SkillStudent")
     cur_report_year = helpers["cur_report_year"]
     canonical_roster = helpers["_canonical_report_roster"]
     choose_roster = helpers["choose_roster"]
@@ -1108,6 +1109,66 @@ def register_education_student_information_routes(app, models, helpers):
                 if hostel_name:
                     matches.add(hostel_name)
         return next(iter(matches)) if len(matches) == 1 else None
+
+    def _hello_skill_names(record, roster_students, student, active_models=None):
+        """Return verified current-year SCSHS skill labels only."""
+        skill_model = (active_models or models).get("SkillStudent")
+        if skill_model is None:
+            return []
+        if (str(record.department or "").upper() != "SCSHS"
+                or str(record.academic_year or "") != str(cur_report_year())):
+            return []
+
+        def name_token_sets(source):
+            return {
+                frozenset(_phonetic_token(token) for token in name.split())
+                for name in _student_name_keys(source) if len(name.split()) >= 2
+            }
+
+        target_tokens = name_token_sets(student)
+        if not target_tokens:
+            return []
+        roster_matches = [
+            index for index, roster_student in enumerate(roster_students or [])
+            if isinstance(roster_student, dict)
+            and (name_token_sets(roster_student) & target_tokens)
+        ]
+        if len(roster_matches) != 1:
+            return []
+        target_storage_index = student.get("_storage_index") if isinstance(student, dict) else None
+        target_index = roster_matches[0]
+        target_row = roster_students[target_index]
+        if not (
+            target_row is student
+            or (target_storage_index is not None
+                and target_row.get("_storage_index") == target_storage_index)
+        ):
+            return []
+
+        rows = skill_model.query.execution_options(
+            include_all_years=True
+        ).filter_by(
+            department="SCSHS",
+            student_class=record.standard,
+            division=record.division,
+        ).all()
+        skills = set()
+        for row in rows:
+            row_tokens = frozenset(
+                _phonetic_token(token) for token in _normalize(row.name or "").split()
+            )
+            if not row_tokens:
+                continue
+            matching_roster_indices = [
+                index for index, roster_student in enumerate(roster_students or [])
+                if isinstance(roster_student, dict)
+                and row_tokens in name_token_sets(roster_student)
+            ]
+            if matching_roster_indices == [target_index]:
+                skill = " ".join(str(row.skill or "").split())
+                if skill:
+                    skills.add(skill)
+        return sorted(skills, key=str.casefold)
 
     def _student_teacher_assignments(record, active_models=None):
         schedule_model = (active_models or models).get("TeacherScheduleUpload")
@@ -1862,6 +1923,15 @@ def register_education_student_information_routes(app, models, helpers):
                         "label": "वसतिगृह",
                         "value": str(hostel_residence),
                     })
+                skill_names = _hello_skill_names(
+                    record, selected["students"], student,
+                    active_models=hello_models,
+                )
+                if skill_names:
+                    fields.append({
+                        "label": "नोंदणीकृत कौशल्य",
+                        "value": ", ".join(skill_names),
+                    })
                 custom_fields = []
                 if isinstance(custom, dict):
                     custom_fields = [
@@ -1909,6 +1979,7 @@ def register_education_student_information_routes(app, models, helpers):
                         "standard": str(record.standard or ""),
                         "division": str(record.division or ""),
                         "hostel_residence": str(hostel_residence or ""),
+                        "skill_names": skill_names,
                         "head_teacher": selected["teacher_name"],
                         "fields": fields if intent == "profile" else [],
                         "custom_fields": custom_fields if intent == "profile" else [],

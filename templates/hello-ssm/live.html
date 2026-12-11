@@ -213,6 +213,11 @@
             "कृपया मिलने का दिन और समय बताएँ, जैसे कल दोपहर।",
             "Please tell me the day and time, for example tomorrow afternoon."
         ),
+        messageUnavailable: () => L(
+            "सध्या निरोप पाठवण्याची सुविधा उपलब्ध नाही. ही सुविधा लवकरच उपलब्ध होईल. आपल्याला आणखी काही माहिती हवी आहे का?",
+            "अभी संदेश भेजने की सुविधा उपलब्ध नहीं है। यह सुविधा जल्द उपलब्ध होगी। क्या आपको और जानकारी चाहिए?",
+            "Sending messages is not available yet. This feature will be available soon. Would you like anything else?"
+        ),
         closing: () => L(
             "आपले मनःपूर्वक आभार! SSM HELLO चा वापर केल्याबद्दल धन्यवाद. संस्कृती संवर्धन मंडळ आपल्या पाल्याच्या उज्ज्वल भविष्यासाठी सदैव प्रयत्नशील आहे. आपला दिवस शुभ जावो! पुन्हा भेटूया.",
             "आपका हार्दिक धन्यवाद! SSM HELLO का उपयोग करने के लिए धन्यवाद। आपका दिन शुभ हो!",
@@ -264,6 +269,10 @@
         attendance: /(उपस्थिती|हजेरी|attendance|हाजिरी|उपस्थिति)/i,
         admission: /(प्रवेश|ॲडमिशन|अॅडमिशन|admission|कागदपत्र|दस्तावेज|documents)/i,
         hostel: /(वसतिगृह|वसतीगृह|होस्टेल|hostel|boarding)/i,
+        skill: /(कौशल्य|स्किल|skill|course|कोर्स)/i,
+        timeSpecific: /(?:[०-९\d]{1,2}(?:[:.][०-९\d]{2})?\s*(?:वाजता|ला|am|pm)|(?:सकाळी|दुपारी|सायंकाळी|संध्याकाळी)\s*(?:[०-९\d]{1,2}|एक|दोन|तीन|चार|पाच|सहा|सात|आठ|नऊ|दहा)?|(?:एक|दोन|तीन|चार|पाच|सहा|सात|आठ|नऊ|दहा)(?:च्या|ला|वाजता|नंतर))/i,
+        studentWhere: /(कुठे आहे|कुठे असतो|कुठे असते|कुठे आहेत|कहाँ है|कहाँ रहता|where is|where are|where.*class)/i,
+        messageSend: /(निरोप|संदेश|मेसेज|message|msg)/i,
         holiday: /(सुट्टी|छुट्टी|holiday)/i,
         schoolTime: /(शाळा किती वाजता|शाळेची वेळ|शाळा सुट|शाळा सुरू|स्कूल का समय|school time|school timing)/i,
         institution: /(संस्कृती संवर्धन|संस्थेबद्दल|संस्थेची|मंडळाबद्दल|मंडळाची|institution|संस्था के बारे)/i,
@@ -735,6 +744,31 @@
                 {pending: {type: "offer", kind: "more"}});
             return;
         }
+        if (RE.studentWhere.test(low) || (RE.skill.test(low) && RE.timeSpecific.test(low))) {
+            const skills = s.skill_names || [];
+            const enrolled = RE.skill.test(low) && skills.length
+                ? L(`नोंदीनुसार कौशल्य: ${skills.join(", ")}. यावरून त्या वेळचा वर्ग किंवा ठिकाण निश्चित होत नाही.`,
+                    `नोंद के अनुसार कौशल: ${skills.join(", ")}। इससे उस समय की कक्षा या जगह तय नहीं होती।`,
+                    `Recorded skill enrollment: ${skills.join(", ")}. This does not confirm a class or location at that time.`)
+                : "";
+            reply(L(`${nm(s)} कुठे आहेत किंवा त्या वेळचा वर्ग कोणता आहे याचा डेटा उपलब्ध नाही. ${enrolled} ${TXT.more()}`,
+                `${nm(s)} कहाँ हैं या उस समय उनकी कक्षा कहाँ है, इसका डेटा उपलब्ध नहीं है। ${enrolled} ${TXT.more()}`,
+                `Time-specific class or location data for ${nm(s)} is not available. ${enrolled} ${TXT.more()}`),
+                {pending: {type: "offer", kind: "more"}});
+            return;
+        }
+        if (RE.skill.test(low)) {
+            const skills = s.skill_names || [];
+            reply(skills.length
+                ? L(`${nm(s)} यांची नोंदणीकृत कौशल्ये: ${skills.join(", ")}. ही नोंद वेळ किंवा ठिकाण सांगत नाही. ${TXT.more()}`,
+                    `${nm(s)} के पंजीकृत कौशल: ${skills.join(", ")}। यह समय या जगह नहीं बताता। ${TXT.more()}`,
+                    `${nm(s)} is registered for: ${skills.join(", ")}. This record does not give a class time or location. ${TXT.more()}`)
+                : L(`${nm(s)} यांच्या कौशल्य नोंदीचा डेटा उपलब्ध नाही. ${TXT.more()}`,
+                    `${nm(s)} के कौशल पंजीकरण का डेटा उपलब्ध नहीं है। ${TXT.more()}`,
+                    `Skill registration data for ${nm(s)} is not available. ${TXT.more()}`),
+                {pending: {type: "offer", kind: "more"}});
+            return;
+        }
         if (RE.classTeacher.test(low)) {
             reply(s.head_teacher
                 ? L(`${poss(s, "े")} वर्गशिक्षक ${s.head_teacher} आहेत. ${TXT.more()}`, `${nm(s)} के कक्षा शिक्षक ${s.head_teacher} हैं। ${TXT.more()}`, `${nm(s)}'s class teacher is ${s.head_teacher}. ${TXT.more()}`)
@@ -764,6 +798,11 @@
         if (roll) extra.push(L(`${G(s, "त्याचा", "तिचा", "त्यांचा")} रोल नंबर ${roll} आहे.`, `रोल नंबर ${roll} है।`, `Roll number ${roll}.`));
         if (hostel) extra.push(L(`${G(s, "तो", "ती", "ते")} ${hostel} मध्ये राह${G(s, "तो", "ते", "तात")}.`, `${G(s, "वह", "वह", "वे")} ${hostel} में रह${G(s, "ता है", "ती है", "ते हैं")}।`, `Stays at ${hostel}.`));
         if (s.head_teacher) extra.push(L(`वर्गशिक्षक ${s.head_teacher} आहेत.`, `कक्षा शिक्षक ${s.head_teacher} हैं।`, `Class teacher: ${s.head_teacher}.`));
+        if (s.skill_names?.length) extra.push(L(
+            `नोंदणीकृत कौशल्य ${s.skill_names.join(", ")}.`,
+            `पंजीकृत कौशल: ${s.skill_names.join(", ")}।`,
+            `Registered skill: ${s.skill_names.join(", ")}.`
+        ));
         const more = extra.length ? ` ${extra.join(" ")}` : "";
         reply(L(
             G(s,
@@ -1036,7 +1075,9 @@
         addMessage("user", q);
         // Keep dates and clock times exactly as spoken during a meeting-time
         // follow-up; the paraphraser can otherwise discard the requested hour.
-        if (state.pending?.type === "meet_time" || RE.meet.test(q) || RE.freeTime.test(q)) {
+        if (state.pending?.type === "meet_time" || RE.meet.test(q) || RE.freeTime.test(q)
+                || RE.messageSend.test(q)
+                || RE.skill.test(q) || RE.studentWhere.test(q)) {
             return routeUtterance(q);
         }
         if (QUICK_REPLY.test(q)) return routeUtterance(q);
@@ -1062,6 +1103,10 @@
         state.pending = null;
 
         if (RE.thanks.test(low)) return closeCall();
+        if (RE.messageSend.test(low)) {
+            reply(TXT.messageUnavailable(), {pending: {type: "offer", kind: "more"}});
+            return;
+        }
         if (pending && pending.type === "offer" && RE.no.test(low) && tokens.length <= 3) return closeCall();
 
         if (pending && pending.type === "confirm") {
@@ -1095,6 +1140,12 @@
             });
         }
 
+        if (state.student && (
+                RE.studentWhere.test(low)
+                || (RE.skill.test(low) && RE.timeSpecific.test(low)))) {
+            return answerStudent(state.student.data, low);
+        }
+
         if (RE.admission.test(low) || RE.holiday.test(low) || RE.schoolTime.test(low)) {
             return reply(`${TXT.noData()} ${TXT.more()}`, {pending: {type: "offer", kind: "more"}});
         }
@@ -1109,7 +1160,8 @@
         }
 
         const studentTopic = RE.marks.test(low) || RE.progress.test(low) || RE.teacherWord.test(low)
-            || RE.cls.test(low) || RE.attendance.test(low) || RE.classTeacher.test(low);
+            || RE.cls.test(low) || RE.attendance.test(low) || RE.classTeacher.test(low)
+            || RE.skill.test(low);
         if (state.student && !hasHonorific && (RE.studentPronoun.test(low)
                 || (state.focus === "student" && studentTopic))) {
             if (RE.attendance.test(low)) {
