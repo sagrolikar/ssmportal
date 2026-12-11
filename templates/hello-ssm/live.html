@@ -1,161 +1,131 @@
 {% extends "base.html" %}
 
-{% block title %}SSM HELLO — विद्यार्थी माहिती सहाय्यक{% endblock %}
+{% block title %}SSM HELLO — आवाज सहाय्यक{% endblock %}
 
 {% block extra_css %}
 <style>
-    .hello-page { max-width: 1180px; margin: 0 auto; color: #26364b; }
-    .hello-card { background: #fff; border: 1px solid #e6e0d5; border-radius: 16px; box-shadow: 0 8px 26px rgba(28,43,65,.06); }
-    .hello-header { padding: clamp(1.2rem, 3vw, 2rem); background: linear-gradient(120deg,#fffaf1,#f1f7ee); }
-    .hello-header h1 { color: #142b52; font-size: clamp(1.8rem,4vw,2.7rem); font-weight: 800; margin: .35rem 0; }
-    .hello-kicker { color: #24834d; font-size: .78rem; font-weight: 800; letter-spacing: .1em; }
-    .hello-header p { color: #526176; margin: 0; line-height: 1.7; }
-    .hello-back { color: #142b52; font-weight: 700; text-decoration: none; }
-    .hello-notice { background: #fff8e9; border: 1px solid #f3d9ae; border-left: 4px solid #f29a38; border-radius: 10px; padding: .8rem 1rem; color: #65491f; font-size: .86rem; line-height: 1.6; }
-    .hello-gate { max-width: 650px; margin: 0 auto; padding: 1.1rem; }
-    .hello-gate h2, .hello-side h2 { color: #142b52; font-size: 1rem; font-weight: 800; }
-    .hello-gate p, .hello-side p { color: #526176; font-size: .84rem; line-height: 1.6; }
-    .hello-grid { display: grid; grid-template-columns: minmax(0,1.6fr) minmax(245px,.7fr); gap: 1rem; align-items: start; }
-    .hello-chat { min-height: 530px; display: flex; flex-direction: column; overflow: hidden; }
-    .hello-chat-head { display:flex; justify-content:space-between; align-items:center; gap:.75rem; padding:.9rem 1rem; border-bottom:1px solid #eee8dd; background:#fffdf8; }
-    .hello-stream { min-height: 300px; max-height: 55vh; overflow-y: auto; padding: 1rem; }
+    .hello-page { max-width: 820px; margin: 0 auto; color: #26364b; }
+    .hello-card { background: #fff; border: 1px solid #e6e0d5; border-radius: 20px; box-shadow: 0 10px 30px rgba(28,43,65,.07); }
+    .hello-header { padding: 1.15rem 1.4rem; background: linear-gradient(125deg,#fffaf1,#eef7f0); display:flex; justify-content:space-between; align-items:center; gap:1rem; flex-wrap:wrap; }
+    .hello-header h1 { color: #142b52; font-size: clamp(1.35rem,3vw,1.9rem); font-weight: 800; margin: .15rem 0 0; }
+    .hello-kicker { color: #24834d; font-size: .74rem; font-weight: 800; letter-spacing: .08em; }
+    .hello-back { color: #142b52; font-weight: 700; text-decoration: none; font-size: .9rem; }
+    .hello-chat { display: flex; flex-direction: column; overflow: hidden; }
+    .hello-stream { min-height: 290px; max-height: 50vh; overflow-y: auto; padding: 1.1rem 1.25rem; background: #fcfbf8; }
     .hello-message { display:flex; margin:.65rem 0; }
     .hello-message.user { justify-content:flex-end; }
-    .hello-bubble { max-width: min(90%,680px); border-radius:13px; padding:.75rem .85rem; white-space:pre-wrap; overflow-wrap:anywhere; line-height:1.65; font-size:.9rem; }
-    .hello-message.assistant .hello-bubble { background:#f1f6f1; color:#263e31; border:1px solid #dfebdf; }
-    .hello-message.user .hello-bubble { background:#142b52; color:#fff; }
-    .hello-meta { display:block; font-size:.68rem; font-weight:700; opacity:.72; margin-bottom:.2rem; }
-    .hello-candidates { display:grid; gap:.4rem; margin-top:.55rem; }
-    .hello-candidate { text-align:left; white-space:normal; }
-    .hello-starters { padding:.75rem 1rem; border-top:1px solid #eee8dd; }
-    .hello-starters p { color:#718092; font-size:.75rem; font-weight:700; margin-bottom:.45rem; }
-    .hello-composer { padding:.9rem 1rem 1rem; background:#fffdf9; border-top:1px solid #eee8dd; }
-    .hello-composer-row { display:flex; gap:.55rem; }
-    .hello-composer textarea { min-width:0; flex:1; resize:vertical; min-height:48px; max-height:140px; }
-    .hello-send { background:#24834d; color:white; border:0; border-radius:9px; padding:.55rem 1rem; font-weight:800; }
-    .hello-tools { display:flex; flex-wrap:wrap; align-items:center; gap:.45rem; margin-top:.6rem; }
-    .hello-side { padding:1rem; }
-    .hello-side ul { padding-left:1.2rem; margin:0; color:#526176; font-size:.82rem; line-height:1.8; }
-    .hello-foot { color:#778294; text-align:center; font-size:.72rem; padding:1rem 0; }
-    .hello-error { color:#a12727; min-height:1.25em; font-size:.82rem; }
+    .hello-bubble { max-width: min(92%, 620px); border-radius: 16px; padding: .8rem 1rem; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.7; font-size: .93rem; }
+    .hello-message.assistant .hello-bubble { background:#f1f7f2; color:#1f382b; border:1px solid #d9eadc; border-bottom-left-radius: 6px; }
+    .hello-message.user .hello-bubble { background:#173563; color:#fff; border-bottom-right-radius: 6px; }
+    .hello-meta { display:block; font-size:.68rem; font-weight:700; opacity:.7; margin-bottom:.2rem; }
+    .hello-candidates { display:grid; gap:.45rem; margin-top:.6rem; }
+    .hello-candidate { text-align:left; white-space:normal; border-radius: 10px; }
+    .hello-followups { display:flex; flex-wrap:wrap; gap:.45rem; margin-top:.65rem; }
+    .hello-voice-dock { padding: 1.25rem 1.25rem 1.15rem; background: #fff; border-top: 1px solid #eee8dd; text-align: center; }
+    .hello-mic-wrap { display:flex; flex-direction:column; align-items:center; gap:.55rem; }
+    .hello-mic-btn {
+        width: 82px; height: 82px; border-radius: 50%; border: 0;
+        background: linear-gradient(145deg, #279458, #1c6e41);
+        color: #fff; font-size: 1.9rem;
+        display: inline-flex; align-items: center; justify-content: center;
+        box-shadow: 0 10px 24px rgba(36, 131, 77, .32);
+        transition: transform .18s ease, box-shadow .18s ease, background .18s ease;
+        cursor: pointer;
+    }
+    .hello-mic-btn:hover { transform: scale(1.04); }
+    .hello-mic-btn:disabled { opacity: .5; cursor: not-allowed; box-shadow: none; }
+    .hello-mic-btn.listening {
+        background: linear-gradient(145deg, #d9534f, #b52b27);
+        box-shadow: 0 0 0 10px rgba(217, 83, 79, .18), 0 10px 24px rgba(181, 43, 39, .35);
+        animation: helloPulse 1.3s ease-in-out infinite;
+    }
+    @keyframes helloPulse {
+        0%, 100% { transform: scale(1); }
+        50% { transform: scale(1.06); }
+    }
+    .hello-mic-status { font-size: .9rem; font-weight: 700; color: #1c4a31; min-height: 1.4em; }
+    .hello-mic-hint { font-size: .78rem; color: #6c7a8d; }
+    .hello-controls { display:flex; flex-wrap:wrap; justify-content:center; align-items:center; gap:.5rem; margin-top:.85rem; }
+    .hello-keyboard-box { margin-top: .85rem; max-width: 560px; margin-left: auto; margin-right: auto; }
+    .hello-keyboard-row { display:flex; gap:.5rem; }
+    .hello-keyboard-row input { flex:1; border-radius: 10px; }
+    .hello-send { background:#24834d; color:#fff; border:0; border-radius:10px; padding:.45rem 1rem; font-weight:700; }
+    .hello-error { color:#a12727; font-size:.82rem; min-height:1.2em; margin-top:.4rem; }
+    .hello-foot { color:#778294; text-align:center; font-size:.73rem; padding:.9rem 0; }
     [hidden] { display:none !important; }
-    @media (max-width:760px) {
-        .hello-grid { grid-template-columns:1fr; }
-        .hello-chat { min-height:0; }
-        .hello-stream { min-height:260px; max-height:55vh; }
-        .hello-chat-head { align-items:flex-start; }
-        .hello-chat-head .btn span { display:none; }
+    @media (max-width:640px) {
+        .hello-stream { min-height: 250px; max-height: 48vh; padding: .85rem; }
+        .hello-mic-btn { width: 74px; height: 74px; font-size: 1.65rem; }
     }
 </style>
 {% endblock %}
 
 {% block content %}
 <main class="hello-page container py-3">
-    <div class="d-flex justify-content-between align-items-center mb-3">
+    <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
         <a class="hello-back" href="{{ url_for('index') }}"><i class="fas fa-arrow-left me-1" aria-hidden="true"></i> SSM Portal वर परत</a>
-        <span class="badge text-bg-success">पासवर्ड संरक्षित</span>
+        <div class="d-flex align-items-center gap-2">
+            <label for="responseLanguage" class="visually-hidden">भाषा</label>
+            <select class="form-select form-select-sm" id="responseLanguage" style="width:auto" aria-label="संवाद भाषा">
+                <option value="mr">मराठी</option>
+                <option value="hi">हिन्दी</option>
+                <option value="en">English</option>
+            </select>
+            <button type="button" class="btn btn-outline-secondary btn-sm" id="resetConversation" title="नवीन संवाद">
+                <i class="fas fa-rotate-left" aria-hidden="true"></i> नवीन संवाद
+            </button>
+        </div>
     </div>
 
-    <header class="hello-card hello-header mb-3">
-        <div class="hello-kicker">SSM PORTAL · सुरक्षित विद्यार्थी सहाय्य</div>
-        <h1><i class="fas fa-comments me-2" aria-hidden="true"></i>SSM HELLO</h1>
-        <p>विद्यार्थ्यांची माहिती, गुण, शैक्षणिक प्रगती आणि वर्गातील शिक्षकांविषयी विचारा. विद्यार्थी माहितीचा स्रोत Student Information पेज आहे.</p>
-    </header>
-
-    <div class="hello-notice mb-3" role="note">
-        <strong>विद्यमान Student Information पासवर्ड वापरला जातो.</strong>
-        नोंदी फक्त वाचल्या जातात. विद्यार्थ्यांचा मोबाइल नंबर उत्तरात दाखवला जात नाही.
-    </div>
-
-    <section class="hello-card hello-gate" id="accessGate" aria-labelledby="accessTitle">
-        <h2 id="accessTitle">Student Information प्रवेश</h2>
-        <p>विद्यार्थ्यांची नोंद पाहण्यासाठी विद्यमान Student Information पासवर्ड टाका. प्रवेश सत्र मर्यादित वेळेसाठी वैध राहील.</p>
-        <form id="accessForm">
-            <label class="visually-hidden" for="accessPassword">Student Information पासवर्ड</label>
-            <div class="d-flex gap-2 flex-column flex-sm-row">
-                <input class="form-control" id="accessPassword" type="password" autocomplete="current-password" maxlength="200" required placeholder="पासवर्ड">
-                <button class="btn btn-success flex-shrink-0" id="accessSubmit" type="submit">प्रवेश करा</button>
+    <section class="hello-card hello-chat" aria-label="SSM HELLO आवाज संवाद">
+        <header class="hello-header">
+            <div>
+                <div class="hello-kicker">SSM PORTAL · आवाज सहाय्यक</div>
+                <h1><i class="fas fa-microphone-lines me-2 text-success" aria-hidden="true"></i>SSM HELLO</h1>
             </div>
-        </form>
-        <div class="hello-error mt-2" id="accessError" role="status" aria-live="polite"></div>
-    </section>
+            <span class="badge rounded-pill text-bg-success px-3 py-2">आवाज संवाद · पासवर्ड-मुक्त</span>
+        </header>
 
-    <div class="hello-grid" id="chatApp" hidden>
-        <section class="hello-card hello-chat" aria-label="HELLO संवाद">
-            <div class="hello-chat-head">
-                <div>
-                    <strong class="d-block text-primary-emphasis">HELLO विद्यार्थी सहाय्यक</strong>
-                    <small class="text-secondary">पोर्टलमधील नोंदी · फक्त वाचन</small>
-                </div>
-                <div class="d-flex gap-2">
-                    <button type="button" class="btn btn-outline-secondary btn-sm" id="resetConversation" title="नवीन संवाद"><i class="fas fa-rotate-left" aria-hidden="true"></i> <span>नवीन संवाद</span></button>
-                    <button type="button" class="btn btn-outline-secondary btn-sm" id="logoutButton" title="प्रवेश बंद करा"><i class="fas fa-lock" aria-hidden="true"></i> <span>बाहेर पडा</span></button>
-                </div>
+        <div class="hello-stream" id="conversation" role="log" aria-live="polite" aria-relevant="additions text">
+            <div class="hello-message assistant" id="welcomeMessage">
+                <div class="hello-bubble"><span class="hello-meta">HELLO</span>नमस्कार! मी SSM HELLO आहे. खालील माइक दाबून विद्यार्थ्याचे किंवा शिक्षकाचे नाव आणि तुमचा प्रश्न बोला — जसे की "स्वराली खासबागे ची माहिती सांगा" किंवा "लक्ष्मीकांत कांजाळकर सरांचा नंबर सांगा".</div>
+            </div>
+        </div>
+
+        <div class="hello-voice-dock">
+            <div class="hello-mic-wrap">
+                <button type="button" class="hello-mic-btn" id="speechInputButton" aria-label="बोलून प्रश्न विचारा">
+                    <i class="fas fa-microphone" id="micIcon" aria-hidden="true"></i>
+                </button>
+                <div class="hello-mic-status" id="speechStatus" aria-live="polite">बोलण्यासाठी माइक दाबा</div>
+                <div class="hello-mic-hint" id="micHint">विद्यार्थ्याची माहिती, गुण, प्रगती किंवा शिक्षकांचा संपर्क आवाजाने विचारा</div>
             </div>
 
-            <div class="hello-stream" id="conversation" role="log" aria-live="polite" aria-relevant="additions text">
-                <div class="hello-message assistant" id="welcomeMessage">
-                    <div class="hello-bubble"><span class="hello-meta">HELLO</span>नमस्कार. विद्यार्थ्याचे नाव लिहून त्याची माहिती, गुण, प्रगती किंवा वर्गातील शिक्षकांविषयी विचारा. नाव स्पष्ट नसेल तर मी आधी खात्री करून घेईन.</div>
-                </div>
+            <div class="hello-controls" aria-label="आवाज नियंत्रणे">
+                <button type="button" class="btn btn-outline-success btn-sm" id="speakButton" disabled>
+                    <i class="fas fa-volume-high" aria-hidden="true"></i> पुन्हा ऐका
+                </button>
+                <button type="button" class="btn btn-outline-secondary btn-sm" id="stopButton" disabled>
+                    <i class="fas fa-stop" aria-hidden="true"></i> थांबवा
+                </button>
+                <button type="button" class="btn btn-outline-secondary btn-sm" id="toggleKeyboardButton">
+                    <i class="fas fa-keyboard" aria-hidden="true"></i> कीबोर्ड
+                </button>
             </div>
 
-            <div class="hello-starters">
-                <p>प्रश्न लिहा; नाव आणि हवी असलेली माहिती नमूद करा.</p>
-                <div class="d-flex flex-wrap gap-2">
-                    <button class="btn btn-outline-success btn-sm prompt-chip" type="button" data-prompt="विद्यार्थ्याचे पूर्ण नाव लिहून त्याची माहिती विचारा">विद्यार्थी माहिती</button>
-                    <button class="btn btn-outline-success btn-sm prompt-chip" type="button" data-prompt="विद्यार्थ्याचे पूर्ण नाव लिहून त्याचे गुण विचारा">गुण आणि प्रगती</button>
-                    <button class="btn btn-outline-success btn-sm prompt-chip" type="button" data-prompt="विद्यार्थ्याचे पूर्ण नाव लिहून वर्गातील शिक्षक विचारा">वर्गातील शिक्षक</button>
-                    <button class="btn btn-outline-success btn-sm prompt-chip" type="button" data-prompt="शिक्षकाचे पूर्ण नाव लिहून त्यांचा मोबाइल नंबर विचारा">शिक्षक संपर्क</button>
-                </div>
-            </div>
-
-            <form class="hello-composer" id="messageForm">
-                <div class="d-flex justify-content-between align-items-center gap-2 mb-2">
-                    <label for="responseLanguage" class="small fw-semibold text-secondary">उत्तराची भाषा</label>
-                    <select class="form-select form-select-sm" id="responseLanguage" style="width:auto" aria-label="उत्तराची भाषा">
-                        <option value="mr">मराठी</option>
-                        <option value="hi">हिन्दी</option>
-                        <option value="en">English</option>
-                    </select>
-                    <span class="small text-secondary ms-auto" id="speechStatus" aria-live="polite">उत्तरं पोर्टल नोंदींवरून</span>
-                </div>
-                <div class="hello-composer-row">
-                    <label class="visually-hidden" for="messageInput">तुमचा प्रश्न लिहा</label>
-                    <textarea class="form-control" id="messageInput" rows="1" maxlength="400" placeholder="उदा. विद्यार्थ्याचे नाव आणि प्रश्न..." required></textarea>
-                    <button class="hello-send" type="submit" aria-label="प्रश्न पाठवा"><i class="fas fa-paper-plane" aria-hidden="true"></i></button>
-                </div>
-                <div class="hello-tools" aria-label="आवाज नियंत्रणे">
-                    <button type="button" class="btn btn-outline-secondary btn-sm" id="speechInputButton"><i class="fas fa-microphone" aria-hidden="true"></i> आवाजाने लिहा</button>
-                    <button type="button" class="btn btn-outline-secondary btn-sm" id="speakButton" disabled><i class="fas fa-volume-high" aria-hidden="true"></i> उत्तर ऐका</button>
-                    <button type="button" class="btn btn-outline-secondary btn-sm" id="repeatButton" disabled><i class="fas fa-repeat" aria-hidden="true"></i> पुन्हा ऐका</button>
-                    <button type="button" class="btn btn-outline-secondary btn-sm" id="stopButton" disabled><i class="fas fa-stop" aria-hidden="true"></i> थांबवा</button>
-                    <span class="hello-error" id="chatError" role="status" aria-live="polite"></span>
+            <form class="hello-keyboard-box" id="messageForm" hidden>
+                <div class="hello-keyboard-row">
+                    <label class="visually-hidden" for="messageInput">तुमचा प्रश्न</label>
+                    <input type="text" class="form-control form-control-sm" id="messageInput" maxlength="400" placeholder="उदा. स्वराली खासबागे चे गुण सांगा..." autocomplete="off">
+                    <button class="hello-send btn-sm" type="submit" aria-label="विचारा"><i class="fas fa-paper-plane" aria-hidden="true"></i></button>
                 </div>
             </form>
-        </section>
 
-        <aside class="d-grid gap-3">
-            <section class="hello-card hello-side">
-                <h2>माहितीचे स्रोत</h2>
-                <ul>
-                    <li>विद्यार्थ्यांची नोंद: Student Information</li>
-                    <li>गुण व प्रगती: जतन केलेले शैक्षणिक अहवाल</li>
-                    <li>शिक्षक व वेळापत्रक: सध्याचे अपलोड</li>
-                </ul>
-            </section>
-            <section class="hello-card hello-side">
-                <h2>सुरक्षित वापर</h2>
-                <ul>
-                    <li>विद्यार्थ्यांचा मोबाइल नंबर उत्तरातून वगळला जातो.</li>
-                    <li>नोंदी बदलल्या किंवा नवीन विद्यार्थी डेटा तयार केला जात नाही.</li>
-                    <li>एकापेक्षा जास्त जुळणाऱ्या नोंदी असल्यास HELLO आधी स्पष्टता मागतो.</li>
-                    <li>विद्यार्थी शोध सर्व उपलब्ध वर्षांत होतो; वेळापत्रकासाठी प्रश्नात वर्ष नसेल तर चालू वर्ष वापरले जाते.</li>
-                </ul>
-            </section>
-        </aside>
-    </div>
+            <div class="hello-error" id="chatError" role="status" aria-live="polite"></div>
+        </div>
+    </section>
 
-    <div class="hello-foot">HELLO सत्र हे Student Information पासवर्ड गेट वापरते. संभाषणातील मजकूर नोंदींमध्ये जतन होत नाही.</div>
+    <div class="hello-foot">विद्यार्थी माहितीचा स्रोत Student Information आहे. सुरक्षेसाठी विद्यार्थ्यांचा मोबाइल नंबर, आधार, बँक व पत्ता उत्तरात दाखवला जात नाही.</div>
 </main>
 {% endblock %}
 
@@ -163,94 +133,140 @@
 <script>
 (() => {
     "use strict";
-    const accessGate = document.getElementById("accessGate");
-    const chatApp = document.getElementById("chatApp");
-    const accessForm = document.getElementById("accessForm");
-    const accessPassword = document.getElementById("accessPassword");
-    const accessError = document.getElementById("accessError");
-    const accessSubmit = document.getElementById("accessSubmit");
     const conversation = document.getElementById("conversation");
     const messageForm = document.getElementById("messageForm");
     const input = document.getElementById("messageInput");
     const language = document.getElementById("responseLanguage");
     const speechStatus = document.getElementById("speechStatus");
+    const micHint = document.getElementById("micHint");
     const chatError = document.getElementById("chatError");
     const speechInputButton = document.getElementById("speechInputButton");
+    const micIcon = document.getElementById("micIcon");
     const speakButton = document.getElementById("speakButton");
-    const repeatButton = document.getElementById("repeatButton");
     const stopButton = document.getElementById("stopButton");
+    const toggleKeyboardButton = document.getElementById("toggleKeyboardButton");
     const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+
     let recognition = null;
-    let latestAnswer = "";
+    let latestSpokenAnswer = "";
     let selectedStudent = null;
     let previousQuestion = "";
     let requestBusy = false;
 
     const words = {
         mr: {
-            hello: "HELLO", you: "तुम्ही", loginError: "प्रवेश करता आला नाही.",
-            noMatch: "या नावाची नोंद उपलब्ध शैक्षणिक वर्षांत सापडली नाही. पूर्ण नाव किंवा शाळेचे नाव तपासा.",
-            conflict: "या वर्गाच्या नोंदींमध्ये विसंगती आहे. खात्री होईपर्यंत माहिती दाखवत नाही.",
-            choose: "एकापेक्षा जास्त विद्यार्थी जुळले. योग्य नोंद निवडा:",
-            similar: "नाव जवळचे जुळले. योग्य विद्यार्थी असल्यास ही नोंद निवडा:",
-            teacherChoose: "एकापेक्षा जास्त शिक्षक जुळले. कृपया शाळा किंवा वर्ग नमूद करा:",
-            profile: "विद्यार्थ्याची माहिती", class: "वर्ग", school: "शाळा/विभाग",
-            year: "शैक्षणिक वर्ष", id: "विद्यार्थी क्रमांक", head: "वर्गशिक्षक",
-            progress: "गुण आणि शैक्षणिक प्रगती", timetable: "विषय शिक्षक व वेळापत्रक",
-            noMarks: "या नोंदीत गुण उपलब्ध नाहीत.", noTeachers: "वेळापत्रकातील शिक्षक माहिती उपलब्ध नाही.",
-            total: "एकूण", percent: "टक्केवारी", result: "निकाल",
-            teacher: "शिक्षक", subject: "विषय", time: "वेळ", phone: "शिक्षक मोबाइल",
-            profileFailed: "नोंद वाचता आली नाही. कृपया पुन्हा प्रयत्न करा.",
-            listening: "ऐकत आहे…", dictated: "मजकूर तयार आहे — पाठवण्यासाठी बटण दाबा.",
-            speechUnavailable: "आवाज सुविधा उपलब्ध नाही — मजकूर वापरा",
-            speechRead: "उत्तर मोठ्याने वाचत आहे.", reset: "संभाषण पुन्हा सुरू झाले",
-            studentMobile: "विद्यार्थ्यांचा मोबाइल नंबर HELLO मध्ये दाखवला जात नाही."
+            hello: "HELLO",
+            you: "तुम्ही",
+            welcome: "नमस्कार! मी SSM HELLO आहे. खालील माइक दाबून विद्यार्थ्याचे किंवा शिक्षकाचे नाव आणि तुमचा प्रश्न बोला.",
+            noData: "डेटा उपलब्ध नाही.",
+            noMarks: "गुणांचा डेटा उपलब्ध नाही.",
+            noTeachers: "शिक्षकांचा डेटा उपलब्ध नाही.",
+            conflict: "या वर्गाच्या नोंदींमध्ये विसंगती आहे. कृपया शाळा कार्यालयाशी खात्री करा.",
+            choose: "एकापेक्षा जास्त विद्यार्थी जुळले. कृपया योग्य नाव निवडा:",
+            chooseSpoken: "एकापेक्षा जास्त विद्यार्थी जुळले आहेत. कृपया स्क्रीनवर योग्य नाव निवडा.",
+            similar: "जवळचे नाव सापडले. योग्य विद्यार्थी असल्यास हे नाव निवडा:",
+            similarSpoken: "जवळचे नाव सापडले आहे. कृपया स्क्रीनवर योग्य नाव निवडा.",
+            teacherChoose: "एकापेक्षा जास्त शिक्षक जुळले. कृपया शाळा किंवा वर्ग सांगा:",
+            school: "शाळा",
+            class: "वर्ग",
+            year: "वर्ष",
+            head: "वर्गशिक्षक",
+            progress: "शैक्षणिक प्रगती",
+            teachers: "विषय शिक्षक",
+            phone: "मोबाइल",
+            total: "एकूण",
+            result: "निकाल",
+            ready: "बोलण्यासाठी माइक दाबा",
+            hint: "विद्यार्थ्याची माहिती, गुण, प्रगती किंवा शिक्षकांचा संपर्क आवाजाने विचारा",
+            listening: "ऐकत आहे… कृपया बोला",
+            thinking: "डेटा तपासत आहे…",
+            speaking: "बोलून सांगत आहे…",
+            speechUnavailable: "या ब्राउझरमध्ये आवाज सुविधा उपलब्ध नाही — कीबोर्ड वापरा",
+            micPermission: "माइकची परवानगी द्या आणि पुन्हा बोला.",
+            reset: "नवीन संवाद सुरू झाला",
+            askMarks: "गुण विचारा",
+            askTeachers: "वर्गातील शिक्षक",
+            askTeacherPhone: "शिक्षक नंबर",
+            failed: "डेटा वाचताना अडचण आली. कृपया पुन्हा प्रयत्न करा."
         },
         hi: {
-            hello: "HELLO", you: "आप", loginError: "प्रवेश नहीं हो सका।",
-            noMatch: "उपलब्ध शैक्षणिक वर्षों में इस नाम की जानकारी नहीं मिली। पूरा नाम या स्कूल जाँचें।",
-            conflict: "इस कक्षा के रिकॉर्ड में अंतर है। पुष्टि होने तक जानकारी नहीं दिखाऊँगा।",
-            choose: "एक से अधिक विद्यार्थी मिले। सही रिकॉर्ड चुनें:",
-            similar: "नाम मिलता-जुलता है। सही विद्यार्थी होने पर इस रिकॉर्ड को चुनें:",
+            hello: "HELLO",
+            you: "आप",
+            welcome: "नमस्ते! मैं SSM HELLO हूँ। नीचे माइक दबाकर विद्यार्थी या शिक्षक का नाम और अपना सवाल बोलें।",
+            noData: "डेटा उपलब्ध नहीं है।",
+            noMarks: "अंकों का डेटा उपलब्ध नहीं है।",
+            noTeachers: "शिक्षकों का डेटा उपलब्ध नहीं है।",
+            conflict: "इस कक्षा के रिकॉर्ड में अंतर है। कृपया कार्यालय से जाँच करें।",
+            choose: "एक से अधिक विद्यार्थी मिले। कृपया सही नाम चुनें:",
+            chooseSpoken: "एक से अधिक विद्यार्थी मिले हैं। कृपया स्क्रीन पर सही नाम चुनें।",
+            similar: "मिलता-जुलता नाम मिला। सही विद्यार्थी होने पर इसे चुनें:",
+            similarSpoken: "मिलता-जुलता नाम मिला है। कृपया स्क्रीन पर सही नाम चुनें।",
             teacherChoose: "एक से अधिक शिक्षक मिले। कृपया स्कूल या कक्षा बताएँ:",
-            profile: "विद्यार्थी की जानकारी", class: "कक्षा", school: "स्कूल/विभाग",
-            year: "शैक्षणिक वर्ष", id: "विद्यार्थी क्रमांक", head: "कक्षा शिक्षक",
-            progress: "अंक और शैक्षणिक प्रगति", timetable: "विषय शिक्षक और समय-सारणी",
-            noMarks: "इस रिकॉर्ड में अंक उपलब्ध नहीं हैं।", noTeachers: "समय-सारणी में शिक्षक की जानकारी नहीं है।",
-            total: "कुल", percent: "प्रतिशत", result: "परिणाम",
-            teacher: "शिक्षक", subject: "विषय", time: "समय", phone: "शिक्षक मोबाइल",
-            profileFailed: "रिकॉर्ड पढ़ा नहीं जा सका। फिर से कोशिश करें।",
-            listening: "सुन रहा है…", dictated: "लिखावट तैयार है — भेजने के लिए बटन दबाएँ।",
-            speechUnavailable: "आवाज़ सुविधा उपलब्ध नहीं — लिखकर पूछें",
-            speechRead: "जवाब ज़ोर से पढ़ा जा रहा है।", reset: "बातचीत फिर शुरू हुई",
-            studentMobile: "HELLO विद्यार्थी का मोबाइल नंबर नहीं दिखाता।"
+            school: "स्कूल",
+            class: "कक्षा",
+            year: "वर्ष",
+            head: "कक्षा शिक्षक",
+            progress: "शैक्षणिक प्रगति",
+            teachers: "विषय शिक्षक",
+            phone: "मोबाइल",
+            total: "कुल",
+            result: "परिणाम",
+            ready: "बोलने के लिए माइक दबाएँ",
+            hint: "विद्यार्थी की जानकारी, अंक, प्रगति या शिक्षक संपर्क आवाज़ से पूछें",
+            listening: "सुन रहा हूँ… कृपया बोलें",
+            thinking: "डेटा जाँच रहा हूँ…",
+            speaking: "बोलकर बता रहा हूँ…",
+            speechUnavailable: "इस ब्राउज़र में आवाज़ उपलब्ध नहीं — कीबोर्ड उपयोग करें",
+            micPermission: "माइक की अनुमति दें और फिर बोलें।",
+            reset: "नई बातचीत शुरू हुई",
+            askMarks: "अंक पूछें",
+            askTeachers: "कक्षा के शिक्षक",
+            askTeacherPhone: "शिक्षक नंबर",
+            failed: "डेटा पढ़ने में दिक्कत आई। कृपया फिर कोशिश करें।"
         },
         en: {
-            hello: "HELLO", you: "You", loginError: "Could not sign in.",
-            noMatch: "No record with that name was found in the available academic years. Check the full name or school.",
-            conflict: "The class has conflicting roster records. I will not show details until they are resolved.",
-            choose: "More than one student matched. Select the correct record:",
-            similar: "A similar name was found. Select this record only if it is the right student:",
-            teacherChoose: "More than one teacher matched. Specify the school or class:",
-            profile: "Student information", class: "Class", school: "School/department",
-            year: "Academic year", id: "Student number", head: "Class teacher",
-            progress: "Marks and academic progress", timetable: "Subject teachers and timetable",
-            noMarks: "No marks are available in this record.", noTeachers: "No teacher assignments are available in the timetable.",
-            total: "Total", percent: "Percentage", result: "Result",
-            teacher: "Teacher", subject: "Subject", time: "Time", phone: "Teacher mobile",
-            profileFailed: "Could not read the record. Please try again.",
-            listening: "Listening…", dictated: "Text is ready — press send.",
-            speechUnavailable: "Voice input is unavailable — use text",
-            speechRead: "Reading the answer aloud.", reset: "Conversation reset",
-            studentMobile: "HELLO does not show student mobile numbers."
+            hello: "HELLO",
+            you: "You",
+            welcome: "Hello! I am SSM HELLO. Tap the microphone below and ask about any student, marks, or teacher.",
+            noData: "Data is not available.",
+            noMarks: "Marks data is not available.",
+            noTeachers: "Teacher data is not available.",
+            conflict: "This class has conflicting records. Please verify with the school office.",
+            choose: "Multiple students matched. Please pick the right name:",
+            chooseSpoken: "Multiple students matched. Please choose the right name on screen.",
+            similar: "A similar name was found. Tap if this is the right student:",
+            similarSpoken: "A similar name was found. Please confirm on screen.",
+            teacherChoose: "Multiple teachers matched. Please mention the school or class:",
+            school: "School",
+            class: "Class",
+            year: "Year",
+            head: "Class teacher",
+            progress: "Academic progress",
+            teachers: "Subject teachers",
+            phone: "Mobile",
+            total: "Total",
+            result: "Result",
+            ready: "Tap the mic to speak",
+            hint: "Ask about student details, marks, progress, or teachers by voice",
+            listening: "Listening… please speak",
+            thinking: "Checking records…",
+            speaking: "Speaking softly…",
+            speechUnavailable: "Voice input is unavailable here — use the keyboard",
+            micPermission: "Please allow microphone permission and try again.",
+            reset: "Started a new conversation",
+            askMarks: "Ask marks",
+            askTeachers: "Class teachers",
+            askTeacherPhone: "Teacher phone",
+            failed: "Could not read the data. Please try again."
         }
     };
-    const t = (key) => words[language.value][key] || words.mr[key] || key;
+    const t = (key) => (words[language.value] && words[language.value][key]) || words.mr[key] || key;
 
-    function showAuthenticated(isAuthenticated) {
-        accessGate.hidden = isAuthenticated;
-        chatApp.hidden = !isAuthenticated;
-        if (isAuthenticated) input.focus();
+    function isShortFollowUp(text) {
+        const clean = String(text || "").trim();
+        const tokenCount = clean.split(/\s+/).filter(Boolean).length;
+        if (tokenCount > 5) return false;
+        return /(गुण|अंक|प्रगती|निकाल|मार्क्स|marks|result|progress|शिक्षक|वेळापत्रक|तासिका|teacher|timetable|नंबर|मोबाइल|phone|mobile|त्याचे|तिचे|त्याची|तिची|यांचे)/i.test(clean);
     }
 
     async function postJson(url, payload) {
@@ -263,40 +279,12 @@
         });
         const data = await response.json().catch(() => ({}));
         if (!response.ok) {
-            const error = new Error(data.error || t("profileFailed"));
+            const error = new Error(data.error || t("failed"));
             error.status = response.status;
             throw error;
         }
         return data;
     }
-
-    async function refreshAuth() {
-        try {
-            const response = await fetch("/api/education-student-info/auth", {
-                credentials: "same-origin", cache: "no-store"
-            });
-            const data = await response.json();
-            showAuthenticated(Boolean(data.authenticated));
-        } catch (_error) {
-            showAuthenticated(false);
-            accessError.textContent = t("loginError");
-        }
-    }
-
-    accessForm.addEventListener("submit", async (event) => {
-        event.preventDefault();
-        accessError.textContent = "";
-        accessSubmit.disabled = true;
-        try {
-            await postJson("/api/education-student-info/auth", {password: accessPassword.value});
-            accessPassword.value = "";
-            showAuthenticated(true);
-        } catch (error) {
-            accessError.textContent = error.message || t("loginError");
-        } finally {
-            accessSubmit.disabled = false;
-        }
-    });
 
     function addMessage(who, text, options = {}) {
         document.getElementById("welcomeMessage")?.remove();
@@ -310,6 +298,7 @@
         const body = document.createElement("span");
         body.textContent = text;
         bubble.append(meta, body);
+
         if (options.matches && options.matches.length) {
             const choices = document.createElement("div");
             choices.className = "hello-candidates";
@@ -323,93 +312,209 @@
                         record_id: match.record_id,
                         storage_index: match.storage_index
                     };
-                    sendToServer(previousQuestion, false);
+                    sendToServer(previousQuestion, {showUser: false, forceSelected: true, autoSpeak: true});
                 });
                 choices.appendChild(button);
             });
             bubble.appendChild(choices);
         }
+
+        if (options.showStudentFollowUps && selectedStudent) {
+            const followUps = document.createElement("div");
+            followUps.className = "hello-followups";
+            const items = [
+                {label: t("askMarks"), q: language.value === "en" ? "marks" : language.value === "hi" ? "अंक" : "गुण"},
+                {label: t("askTeachers"), q: language.value === "en" ? "subject teachers" : language.value === "hi" ? "विषय शिक्षक" : "विषय शिक्षक"},
+                {label: t("askTeacherPhone"), q: language.value === "en" ? "teacher mobile" : language.value === "hi" ? "शिक्षक मोबाइल" : "शिक्षक मोबाइल नंबर"}
+            ];
+            items.forEach((item) => {
+                const btn = document.createElement("button");
+                btn.type = "button";
+                btn.className = "btn btn-outline-success btn-sm";
+                btn.textContent = item.label;
+                btn.addEventListener("click", () => {
+                    sendToServer(item.q, {showUser: true, forceSelected: true, autoSpeak: true});
+                });
+                followUps.appendChild(btn);
+            });
+            bubble.appendChild(followUps);
+        }
+
         row.appendChild(bubble);
         conversation.appendChild(row);
         conversation.scrollTop = conversation.scrollHeight;
-        return body;
     }
 
-    function formatMarks(student) {
+    function formatMarksDisplay(student) {
         const exams = student.academic_progress || [];
         if (!exams.length) return t("noMarks");
         return exams.map((exam) => {
-            const subjects = (exam.subjects || []).map((item) =>
-                `${item.subject}: ${item.marks} (${item.status})`
-            ).join("; ");
-            const totals = [];
+            const subjects = (exam.subjects || []).map((item) => {
+                const val = (typeof item.marks === "number" && item.marks < 0) ? item.status : item.marks;
+                return `${item.subject}: ${val}`;
+            }).join(", ");
+            const summary = [];
             if (exam.total_marks !== null && exam.total_marks !== undefined) {
-                totals.push(`${t("total")}: ${exam.total_marks}${exam.maximum_marks ? `/${exam.maximum_marks}` : ""}`);
+                summary.push(`${t("total")}: ${exam.total_marks}${exam.maximum_marks ? `/${exam.maximum_marks}` : ""}`);
             }
-            if (exam.percentage !== null && exam.percentage !== undefined) totals.push(`${t("percent")}: ${exam.percentage}%`);
-            if (exam.result) totals.push(`${t("result")}: ${exam.result}`);
-            return `${exam.title}\n${subjects || t("noMarks")}${totals.length ? `\n${totals.join(" · ")}` : ""}`;
+            if (exam.percentage !== null && exam.percentage !== undefined) summary.push(`${exam.percentage}%`);
+            if (exam.result) summary.push(exam.result);
+            return `${exam.title} (${summary.join(" · ")})\n${subjects}`;
         }).join("\n\n");
     }
 
-    function formatAssignments(assignments, includePhones = false) {
+    function formatMarksSpoken(student) {
+        const exams = student.academic_progress || [];
+        if (!exams.length) return t("noMarks");
+        return exams.map((exam) => {
+            const totalPart = (exam.total_marks !== null && exam.total_marks !== undefined)
+                ? (language.value === "en"
+                    ? `total ${exam.total_marks}${exam.maximum_marks ? ` out of ${exam.maximum_marks}` : ""}`
+                    : language.value === "hi"
+                        ? `कुल ${exam.total_marks}${exam.maximum_marks ? ` में से ${exam.maximum_marks}` : ""} अंक`
+                        : `एकूण ${exam.total_marks}${exam.maximum_marks ? ` पैकी ${exam.maximum_marks}` : ""} गुण`)
+                : "";
+            const pctPart = (exam.percentage !== null && exam.percentage !== undefined) ? `, ${exam.percentage}%` : "";
+            const resPart = exam.result ? `, ${exam.result}` : "";
+            return `${exam.title}: ${totalPart}${pctPart}${resPart}.`;
+        }).join(" ");
+    }
+
+    function formatTeachersDisplay(assignments, includePhone = false) {
         if (!assignments || !assignments.length) return t("noTeachers");
         return assignments.map((item) => {
-            const days = (item.weekly_schedule || []).map((entry) =>
-                `${entry.day}: ${entry.periods}`
-            ).join(", ");
-            const parts = [
-                `${t("subject")}: ${item.subject || "—"}`,
-                `${t("teacher")}: ${item.teacher_name || "—"}`,
-                days,
-                item.class_timing ? `${t("time")}: ${item.class_timing}` : "",
-                includePhones && item.teacher_mobile ? `${t("phone")}: ${item.teacher_mobile}` : ""
-            ].filter(Boolean);
-            return parts.join("\n");
-        }).join("\n\n");
+            const base = `${item.subject || "—"} — ${item.teacher_name || "—"}`;
+            const phone = includePhone && (item.teacher_mobile || item.mobile_number)
+                ? ` (${t("phone")}: ${item.teacher_mobile || item.mobile_number})`
+                : "";
+            return base + phone;
+        }).join("\n");
     }
 
-    function formatStudent(data) {
-        const student = data.student;
-        const lines = [
-            `${t("profile")}: ${student.name}`,
-            `${t("school")}: ${student.department_name}`,
-            `${t("class")}: ${student.standard} ${student.division}`,
-            `${t("year")}: ${student.academic_year}`
-        ];
-        if (student.student_id) lines.push(`${t("id")}: ${student.student_id}`);
-        if (student.head_teacher) lines.push(`${t("head")}: ${student.head_teacher}`);
-        if (data.intent === "profile" && student.fields && student.fields.length) {
-            lines.push("", "—", ...student.fields.map((field) => `${field.label}: ${field.value}`));
-            if (student.custom_fields && student.custom_fields.length) {
-                lines.push("", ...student.custom_fields.map((field) => `${field.label}: ${field.value}`));
+    function formatStudentReply(data) {
+        const s = data.student;
+        const header = `${s.name}\n${t("school")}: ${s.department_name} · ${t("class")}: ${s.standard} ${s.division} (${s.academic_year})`;
+        const lines = [header];
+        if (s.head_teacher) lines.push(`${t("head")}: ${s.head_teacher}`);
+
+        let spoken;
+        if (language.value === "en") {
+            spoken = `${s.name} is in ${s.department_name}, class ${s.standard} ${s.division} for ${s.academic_year}.`;
+            if (s.head_teacher) spoken += ` Class teacher is ${s.head_teacher}.`;
+        } else if (language.value === "hi") {
+            spoken = `${s.name}, ${s.department_name} में कक्षा ${s.standard} ${s.division} में है।`;
+            if (s.head_teacher) spoken += ` कक्षा शिक्षक ${s.head_teacher} हैं।`;
+        } else {
+            spoken = `${s.name} हे ${s.department_name} मध्ये इयत्ता ${s.standard} ${s.division} मध्ये आहेत.`;
+            if (s.head_teacher) spoken += ` वर्गशिक्षक ${s.head_teacher} आहेत.`;
+        }
+
+        if (data.intent === "marks") {
+            lines.push("", `${t("progress")}:`, formatMarksDisplay(s));
+            spoken += " " + formatMarksSpoken(s);
+        } else if (data.intent === "timetable" || data.intent === "teacher_contact") {
+            const includePhone = data.intent === "teacher_contact";
+            lines.push("", `${t("teachers")}:`, formatTeachersDisplay(s.teacher_assignments, includePhone));
+            const list = s.teacher_assignments || [];
+            if (!list.length) {
+                spoken += " " + t("noTeachers");
+            } else {
+                const spokenList = list.slice(0, 6).map((item) => {
+                    const ph = includePhone && item.teacher_mobile ? `, ${t("phone")} ${item.teacher_mobile}` : "";
+                    return `${item.subject} साठी ${item.teacher_name}${ph}`;
+                }).join(". ");
+                spoken += " " + (language.value === "mr"
+                    ? `वर्गातील विषय शिक्षक: ${spokenList}.`
+                    : `${t("teachers")}: ${list.slice(0, 6).map((item) => `${item.subject} ${item.teacher_name}`).join(", ")}.`);
+            }
+        } else {
+            const exams = s.academic_progress || [];
+            if (exams.length) {
+                lines.push("", `${t("progress")}:`, formatMarksDisplay(s));
+                spoken += " " + formatMarksSpoken(s);
+            }
+            const teachers = s.teacher_assignments || [];
+            if (teachers.length) {
+                lines.push("", `${t("teachers")}:`, formatTeachersDisplay(teachers, false));
             }
         }
-        if (data.intent === "marks" || data.intent === "profile") {
-            lines.push("", `${t("progress")}:`, formatMarks(student));
-        }
-        if (data.intent === "timetable" || data.intent === "profile" || data.intent === "teacher_contact") {
-            lines.push("", `${t("timetable")}:`, formatAssignments(
-                student.teacher_assignments,
-                data.intent === "teacher_contact"
-            ));
-        }
-        if (data.intent !== "teacher_contact") lines.push("", t("studentMobile"));
-        return lines.join("\n");
+        return {display: lines.join("\n"), spoken};
     }
 
-    function formatTeacher(data) {
+    function formatTeacherReply(data) {
         if (data.status === "teacher_ambiguous") {
-            return `${t("teacherChoose")}\n${(data.teachers || []).map((teacher) =>
-                `${teacher.teacher_name} — ${teacher.department_name}`
-            ).join("\n")}`;
+            const list = (data.teachers || []).map((item) => `${item.teacher_name} — ${item.department_name}`).join("\n");
+            return {display: `${t("teacherChoose")}\n${list}`, spoken: t("teacherChoose")};
         }
-        return formatAssignments((data.assignments || []).map((item) => ({
-            ...item, teacher_mobile: item.mobile_number
-        })), true);
+        const rows = data.assignments || [];
+        if (!rows.length) return {display: t("noData"), spoken: t("noData")};
+        const first = rows[0];
+        const phone = first.mobile_number || "";
+        const classList = rows.map((r) => `${r.class_name} ${r.division} (${r.subject})`.trim());
+        const uniqueClasses = [...new Set(classList)];
+        const lines = [
+            `${first.teacher_name} — ${first.department_name}`,
+            `${t("class")}: ${uniqueClasses.join(", ")}`
+        ];
+        if (phone) lines.push(`${t("phone")}: ${phone}`);
+
+        let spoken = `${first.teacher_name}, ${first.department_name}. `;
+        if (phone) {
+            spoken += language.value === "en"
+                ? `Mobile number is ${phone}. `
+                : language.value === "hi"
+                    ? `मोबाइल नंबर ${phone} है। `
+                    : `मोबाइल नंबर ${phone} आहे. `;
+        }
+        spoken += language.value === "en"
+            ? `Classes: ${uniqueClasses.slice(0, 5).join(", ")}.`
+            : `${t("class")}: ${uniqueClasses.slice(0, 5).join(", ")}.`;
+        return {display: lines.join("\n"), spoken};
     }
 
-    async function sendToServer(question, showUser = true) {
+    function updateSpeechControls() {
+        const available = Boolean(window.speechSynthesis && window.SpeechSynthesisUtterance);
+        speakButton.disabled = !available || !latestSpokenAnswer;
+        stopButton.disabled = !available || !window.speechSynthesis.speaking;
+    }
+
+    function pickSoftVoice(langCode) {
+        if (!window.speechSynthesis) return null;
+        const voices = window.speechSynthesis.getVoices() || [];
+        const prefix = langCode.split("-")[0].toLowerCase();
+        return voices.find((v) => v.lang && v.lang.toLowerCase() === langCode.toLowerCase())
+            || voices.find((v) => v.lang && v.lang.toLowerCase().startsWith(prefix))
+            || null;
+    }
+
+    function speakText(text) {
+        if (!text || !window.speechSynthesis || !window.SpeechSynthesisUtterance) return;
+        window.speechSynthesis.cancel();
+        const langCode = language.value === "mr" ? "mr-IN" : language.value === "hi" ? "hi-IN" : "en-IN";
+        const utterance = new SpeechSynthesisUtterance(text);
+        utterance.lang = langCode;
+        utterance.rate = 0.94;
+        utterance.pitch = 1.0;
+        const voice = pickSoftVoice(langCode);
+        if (voice) utterance.voice = voice;
+        utterance.onstart = () => {
+            speechStatus.textContent = t("speaking");
+            updateSpeechControls();
+        };
+        utterance.onend = () => {
+            speechStatus.textContent = t("ready");
+            updateSpeechControls();
+        };
+        utterance.onerror = () => {
+            speechStatus.textContent = t("ready");
+            updateSpeechControls();
+        };
+        window.speechSynthesis.speak(utterance);
+        updateSpeechControls();
+    }
+
+    async function sendToServer(question, options = {}) {
+        const {showUser = true, forceSelected = false, autoSpeak = true} = options;
         const clean = String(question || "").trim();
         if (!clean || requestBusy) return;
         chatError.textContent = "";
@@ -418,143 +523,164 @@
             addMessage("user", clean);
         }
         requestBusy = true;
+        speechStatus.textContent = t("thinking");
         try {
             const payload = {question: clean};
-            if (selectedStudent) Object.assign(payload, selectedStudent);
+            if (selectedStudent && (forceSelected || isShortFollowUp(clean))) {
+                Object.assign(payload, selectedStudent);
+            }
             const data = await postJson("/api/hello/chat", payload);
-            let answer;
-            if (data.status === "student") answer = formatStudent(data);
-            else if (data.status === "teacher" || data.status === "teacher_ambiguous") answer = formatTeacher(data);
-            else if (data.status === "ambiguous" || data.status === "similar_name") {
-                addMessage("assistant", data.status === "similar_name" ? t("similar") : t("choose"), {matches: data.matches});
+            if (data.status === "ambiguous" || data.status === "similar_name") {
+                const msg = data.status === "similar_name" ? t("similar") : t("choose");
+                const spokenMsg = data.status === "similar_name" ? t("similarSpoken") : t("chooseSpoken");
+                addMessage("assistant", msg, {matches: data.matches});
+                latestSpokenAnswer = spokenMsg;
+                updateSpeechControls();
+                if (autoSpeak) speakText(spokenMsg);
+                else speechStatus.textContent = t("ready");
                 return;
-            } else if (data.status === "conflict") answer = t("conflict");
-            else answer = t("noMatch");
-            if (data.status === "student" && data.student.record_id !== undefined) {
+            }
+            let reply;
+            let showStudentFollowUps = false;
+            if (data.status === "student") {
                 selectedStudent = {
                     record_id: data.student.record_id,
                     storage_index: data.student.storage_index
                 };
-            }
-            const body = addMessage("assistant", answer);
-            latestAnswer = answer;
-            updateSpeechControls();
-        } catch (error) {
-            if (error.status === 401) {
-                showAuthenticated(false);
-                accessError.textContent = error.message;
+                reply = formatStudentReply(data);
+                showStudentFollowUps = true;
+            } else if (data.status === "teacher" || data.status === "teacher_ambiguous") {
+                selectedStudent = null;
+                reply = formatTeacherReply(data);
+            } else if (data.status === "conflict") {
+                reply = {display: t("conflict"), spoken: t("conflict")};
             } else {
-                chatError.textContent = error.message || t("profileFailed");
+                reply = {display: t("noData"), spoken: t("noData")};
             }
+            addMessage("assistant", reply.display, {showStudentFollowUps});
+            latestSpokenAnswer = reply.spoken;
+            updateSpeechControls();
+            if (autoSpeak) speakText(reply.spoken);
+            else speechStatus.textContent = t("ready");
+        } catch (error) {
+            chatError.textContent = error.message || t("failed");
+            speechStatus.textContent = t("ready");
         } finally {
             requestBusy = false;
         }
     }
 
+    function setListeningUI(active) {
+        speechInputButton.classList.toggle("listening", active);
+        micIcon.className = active ? "fas fa-waveform-lines" : "fas fa-microphone";
+        if (active) {
+            micIcon.className = "fas fa-stop";
+            speechStatus.textContent = t("listening");
+        } else if (!requestBusy) {
+            speechStatus.textContent = t("ready");
+        }
+    }
+
+    if (!Recognition) {
+        speechInputButton.disabled = true;
+        speechStatus.textContent = t("speechUnavailable");
+        messageForm.hidden = false;
+    } else {
+        speechInputButton.addEventListener("click", () => {
+            if (window.speechSynthesis) window.speechSynthesis.cancel();
+            if (recognition) {
+                recognition.stop();
+                return;
+            }
+            chatError.textContent = "";
+            recognition = new Recognition();
+            recognition.lang = language.value === "mr" ? "mr-IN" : language.value === "hi" ? "hi-IN" : "en-IN";
+            recognition.interimResults = false;
+            recognition.maxAlternatives = 1;
+            recognition.onstart = () => setListeningUI(true);
+            recognition.onresult = (event) => {
+                const transcript = (event.results[0] && event.results[0][0] && event.results[0][0].transcript) || "";
+                setListeningUI(false);
+                if (transcript.trim()) {
+                    sendToServer(transcript.trim(), {showUser: true, autoSpeak: true});
+                }
+            };
+            recognition.onerror = (event) => {
+                setListeningUI(false);
+                recognition = null;
+                if (event && event.error === "not-allowed") {
+                    chatError.textContent = t("micPermission");
+                } else {
+                    speechStatus.textContent = t("ready");
+                }
+            };
+            recognition.onend = () => {
+                recognition = null;
+                setListeningUI(false);
+            };
+            try {
+                recognition.start();
+            } catch (_error) {
+                recognition = null;
+                setListeningUI(false);
+                chatError.textContent = t("micPermission");
+            }
+        });
+    }
+
+    speakButton.addEventListener("click", () => speakText(latestSpokenAnswer));
+    stopButton.addEventListener("click", () => {
+        if (window.speechSynthesis) window.speechSynthesis.cancel();
+        speechStatus.textContent = t("ready");
+        updateSpeechControls();
+    });
+
+    toggleKeyboardButton.addEventListener("click", () => {
+        messageForm.hidden = !messageForm.hidden;
+        if (!messageForm.hidden) input.focus();
+    });
+
     messageForm.addEventListener("submit", (event) => {
         event.preventDefault();
         const question = input.value.trim();
         input.value = "";
-        sendToServer(question);
-    });
-
-    document.querySelectorAll(".prompt-chip").forEach((button) => {
-        button.addEventListener("click", () => {
-            input.value = button.dataset.prompt || "";
-            input.focus();
-        });
+        sendToServer(question, {showUser: true, autoSpeak: true});
     });
 
     document.getElementById("resetConversation").addEventListener("click", () => {
         if (window.speechSynthesis) window.speechSynthesis.cancel();
+        if (recognition) recognition.stop();
         conversation.replaceChildren();
         const welcome = document.createElement("div");
         welcome.className = "hello-message assistant";
         welcome.id = "welcomeMessage";
         const bubble = document.createElement("div");
         bubble.className = "hello-bubble";
-        bubble.textContent = "नमस्कार. विद्यार्थ्याचे नाव लिहून त्याची माहिती, गुण, प्रगती किंवा वर्गातील शिक्षकांविषयी विचारा.";
+        const meta = document.createElement("span");
+        meta.className = "hello-meta";
+        meta.textContent = t("hello");
+        const body = document.createElement("span");
+        body.textContent = t("welcome");
+        bubble.append(meta, body);
         welcome.appendChild(bubble);
         conversation.appendChild(welcome);
-        latestAnswer = "";
+        latestSpokenAnswer = "";
         selectedStudent = null;
         previousQuestion = "";
-        updateSpeechControls();
+        chatError.textContent = "";
         speechStatus.textContent = t("reset");
-    });
-
-    document.getElementById("logoutButton").addEventListener("click", async () => {
-        try {
-            await postJson("/api/education-student-info/logout", {});
-        } finally {
-            selectedStudent = null;
-            showAuthenticated(false);
-            accessPassword.focus();
-        }
-    });
-
-    function updateSpeechControls() {
-        const available = Boolean(window.speechSynthesis && window.SpeechSynthesisUtterance);
-        speakButton.disabled = !available || !latestAnswer;
-        repeatButton.disabled = !available || !latestAnswer;
-        stopButton.disabled = !available || !window.speechSynthesis.speaking;
-    }
-    function speakAnswer() {
-        if (!latestAnswer || !window.speechSynthesis || !window.SpeechSynthesisUtterance) return;
-        window.speechSynthesis.cancel();
-        const utterance = new SpeechSynthesisUtterance(latestAnswer);
-        utterance.lang = language.value === "mr" ? "mr-IN" : language.value === "hi" ? "hi-IN" : "en-IN";
-        utterance.onstart = updateSpeechControls;
-        utterance.onend = updateSpeechControls;
-        utterance.onerror = updateSpeechControls;
-        window.speechSynthesis.speak(utterance);
-        speechStatus.textContent = t("speechRead");
-        updateSpeechControls();
-    }
-    speakButton.addEventListener("click", speakAnswer);
-    repeatButton.addEventListener("click", speakAnswer);
-    stopButton.addEventListener("click", () => {
-        if (window.speechSynthesis) window.speechSynthesis.cancel();
         updateSpeechControls();
     });
 
-    if (!Recognition) {
-        speechInputButton.disabled = true;
-        speechStatus.textContent = t("speechUnavailable");
-    } else {
-        speechInputButton.addEventListener("click", () => {
-            if (recognition) {
-                recognition.stop();
-                return;
-            }
-            recognition = new Recognition();
-            recognition.lang = language.value === "mr" ? "mr-IN" : language.value === "hi" ? "hi-IN" : "en-IN";
-            recognition.interimResults = false;
-            recognition.maxAlternatives = 1;
-            recognition.onstart = () => { speechStatus.textContent = t("listening"); };
-            recognition.onresult = (event) => {
-                input.value = event.results[0][0].transcript;
-                input.focus();
-                speechStatus.textContent = t("dictated");
-            };
-            recognition.onerror = () => { speechStatus.textContent = t("speechUnavailable"); };
-            recognition.onend = () => { recognition = null; };
-            try { recognition.start(); }
-            catch (_error) { recognition = null; speechStatus.textContent = t("speechUnavailable"); }
-        });
-    }
     language.addEventListener("change", () => {
         if (recognition) recognition.stop();
-        speechStatus.textContent = language.value === "mr" ? "उत्तरं पोर्टल नोंदींवरून" : language.value === "hi" ? "जवाब पोर्टल रिकॉर्ड से" : "Answers use portal records";
-    });
-    input.addEventListener("keydown", (event) => {
-        if (event.key === "Enter" && !event.shiftKey) {
-            event.preventDefault();
-            messageForm.requestSubmit();
-        }
+        speechStatus.textContent = t("ready");
+        micHint.textContent = t("hint");
     });
 
-    refreshAuth();
+    if (window.speechSynthesis && window.speechSynthesis.onvoiceschanged !== undefined) {
+        window.speechSynthesis.onvoiceschanged = () => {};
+    }
     updateSpeechControls();
 })();
 </script>

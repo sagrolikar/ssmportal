@@ -644,15 +644,12 @@ class EducationStudentInformationTests(unittest.TestCase):
         )
         self.assertEqual(bad_year.status_code, 400)
 
-    def test_hello_chat_requires_existing_gate_and_never_returns_student_mobile(self):
-        locked = self.client.post(
-            "/api/hello/chat",
-            json={"question": "Akash Vichare marks 2026-27"},
+    def test_hello_chat_is_password_free_and_never_returns_private_fields(self):
+        locked_search = self.client.post(
+            "/api/education-student-info/search", json={"query": "Akash"}
         )
-        self.assertEqual(locked.status_code, 401)
-        self.assertIn("no-store", locked.headers["Cache-Control"])
+        self.assertEqual(locked_search.status_code, 401)
 
-        self.authenticate()
         response = self.client.post(
             "/api/hello/chat",
             json={"question": "Akash Vichare marks 2026-27"},
@@ -700,8 +697,32 @@ class EducationStudentInformationTests(unittest.TestCase):
         labels = {item["label"] for item in profile_data["student"]["fields"]}
         self.assertNotIn("मोबाइल नंबर", labels)
         self.assertNotIn("9876543210", profile.get_data(as_text=True))
-        self.assertIn("9800000001", profile.get_data(as_text=True))
-        self.assertIn("123456789012", profile.get_data(as_text=True))
+        self.assertNotIn("9800000001", profile.get_data(as_text=True))
+        self.assertNotIn("123456789012", profile.get_data(as_text=True))
+        self.assertIn("no-store", profile.headers["Cache-Control"])
+
+    def test_hello_sir_question_prefers_teacher_over_student_name(self):
+        teacher_name = self.client.post(
+            "/api/hello/chat",
+            json={"question": "सध्याचे गणित शिक्षक मोबाइल नंबर 2026-27"},
+        ).get_json()["assignments"][0]["teacher_name"]
+        self.current.student_json_data = json.dumps(
+            [dict(self.student, english_name=teacher_name + " Kid")],
+            ensure_ascii=False,
+        )
+        response = self.client.post(
+            "/api/hello/chat",
+            json={"question": teacher_name + " सरांचा नंबर सांगा 2026-27"},
+        )
+        self.assertEqual(response.get_json()["status"], "teacher")
+
+    def test_hello_voice_marathi_name_variants_match(self):
+        student = {"marathi_name": "स्वराली खासबागे"}
+        for question in ("स्वराली खासबागे ची माहिती सांगा",
+                         "स्वरालि खासबागेचे गुण सांगा"):
+            with self.subTest(question=question):
+                self.assertIsNotNone(student_info._hello_name_match(student, question))
+        self.assertIsNone(student_info._hello_name_match(student, "रमेश पाटील ची माहिती"))
 
     def test_hello_chat_asks_for_clarification_and_validates_selected_student(self):
         self.other_department_record.student_json_data = json.dumps(

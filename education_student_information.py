@@ -241,32 +241,78 @@ def student_query_match(student, query, search_text):
     return None
 
 
+_DEVANAGARI_TRANSLATION = str.maketrans({
+    "ी": "ि",
+    "ू": "ु",
+    "ळ": "ल",
+    "ष": "श",
+    "ँ": "ं",
+    "़": "",
+})
+
+_MARATHI_NAME_SUFFIXES = (
+    "बद्दल", "साठी", "कडून", "मध्ये", "च्या", "ची", "चा", "चे", "ला",
+)
+
+
+def _phonetic_token(token):
+    return str(token or "").translate(_DEVANAGARI_TRANSLATION)
+
+
+def _expand_voice_tokens(text):
+    """Extract normalized tokens plus Marathi postposition-stripped variants."""
+    raw_tokens = _normalize(text).split()
+    expanded = set()
+    for token in raw_tokens:
+        expanded.add(token)
+        if any("\u0900" <= ch <= "\u097f" for ch in token):
+            for suffix in _MARATHI_NAME_SUFFIXES:
+                if token.endswith(suffix) and len(token) - len(suffix) >= 3:
+                    expanded.add(token[:-len(suffix)])
+                    break
+    return expanded
+
+
 def _hello_name_match(student, question):
-    """Match a full/near-full name embedded in a natural-language question."""
+    """Match a full/near-full name embedded in a spoken or typed question."""
     filler_words = {
-        "student", "students", "information", "details", "detail", "about",
-        "please", "tell", "show", "give", "find", "what", "who", "is", "are",
-        "the", "of", "for", "in", "my", "his", "her", "marks", "score",
-        "progress", "result", "academic", "class", "teacher", "subject",
-        "timetable", "schedule", "mobile", "phone", "number", "contact",
-        "full", "name", "current", "tellme", "check", "get", "sanga",
-        "saanga", "mahiti", "gun", "varg", "shikshak", "kiti", "kon",
-        "kontya", "cha", "chi", "che", "aahe", "aahet", "mala",
-        "विद्यार्थी", "विद्यार्थ्याची", "विद्यार्थ्याच्या", "विद्यार्थ्याचे",
-        "माहिती", "सांगा", "सांग", "द्या", "कृपया", "गुण", "अंक",
-        "प्रगती", "निकाल", "परीक्षा", "शैक्षणिक", "वर्ग", "कक्षा",
-        "शिक्षक", "शिक्षिका", "अध्यापक", "विषय", "वेळापत्रक",
-        "तासिका", "तास", "नंबर", "मोबाइल", "मोबाईल", "फोन",
-        "कोण", "कोणता", "कोणती", "कोणते", "किती", "काय", "आहे",
-        "आहेत", "चा", "ची", "चे", "ला", "मध्ये", "साठी", "बद्दल",
-        "पूर्ण", "नाव",
-        "बताओ", "बताइए", "जानकारी", "अंक", "प्रगति", "कक्षा",
-        "शिक्षक", "में", "का", "की", "के", "क्या", "है", "हैं",
-        "से", "कृपया", "दिखाएं", "बताइए",
+        "hello", "hi", "hey", "ssm", "student", "students", "information",
+        "details", "detail", "about", "please", "tell", "show", "give",
+        "find", "what", "who", "which", "where", "how", "is", "are", "was",
+        "the", "of", "for", "in", "on", "to", "my", "his", "her", "their",
+        "marks", "mark", "score", "scores", "progress", "result", "results",
+        "academic", "report", "exam", "unit", "test", "class", "division",
+        "standard", "school", "teacher", "teachers", "subject", "subjects",
+        "timetable", "schedule", "period", "mobile", "phone", "number",
+        "contact", "full", "name", "current", "tellme", "check", "get",
+        "sanga", "saanga", "mahiti", "gun", "varg", "vargat", "vargatil",
+        "shikshak", "kiti", "kon", "konta", "konti", "kontya", "kashi",
+        "kasa", "cha", "chi", "che", "chya", "aahe", "aahet", "ahe", "ahet",
+        "mala", "tyachi", "tyache", "tichi", "tiche", "yanchi", "baddal",
+        "हॅलो", "हेलो", "नमस्कार", "कृपया", "मला", "तुम्ही",
+        "विद्यार्थी", "विद्यार्थिनी", "विद्यार्थ्याची", "विद्यार्थ्याच्या",
+        "विद्यार्थ्याचे", "विद्यार्थिनीची", "विद्यार्थिनीचे", "विद्यार्थिनीच्या",
+        "माहिती", "सांगा", "सांग", "सांगशील", "सांगाल", "द्या", "दाखवा",
+        "गुण", "अंक", "मार्क्स", "प्रगती", "निकाल", "रिझल्ट", "परीक्षा",
+        "चाचणी", "घटक", "सत्र", "शैक्षणिक", "अहवाल", "वर्ग", "वर्गात",
+        "वर्गातील", "वर्गावर", "इयत्ता", "तुकडी", "शाळा", "शाळेचे", "शाळेत",
+        "कक्षा", "शिक्षक", "शिक्षिका", "अध्यापक", "सर", "मॅडम", "सरांचा",
+        "सरांचे", "विषय", "वेळापत्रक", "तासिका", "तास", "नंबर", "मोबाइल",
+        "मोबाईल", "फोन", "संपर्क", "कोण", "कोणता", "कोणती", "कोणते",
+        "कोणत्या", "किती", "काय", "कशी", "कसा", "कसे", "कुठे", "आहे",
+        "आहेत", "होते", "होती", "शिकतो", "शिकते", "शिकवतात", "चा", "ची",
+        "चे", "च्या", "ला", "मध्ये", "साठी", "बद्दल", "यांची", "यांचा",
+        "यांचे", "तिची", "तिचे", "तिच्या", "त्याची", "त्याचे", "त्याच्या",
+        "ही", "हा", "हे", "का", "पूर्ण", "नाव",
+        "बताओ", "बताइए", "जानकारी", "अंक", "प्रगति", "कक्षा", "स्कूल",
+        "शिक्षक", "में", "का", "की", "के", "क्या", "कौन", "कितने", "है",
+        "हैं", "से", "दिखाएं", "दीजिए", "मुझे", "उसका", "उसकी",
     }
+    generic_titles = {"mr", "mrs", "ms", "shri", "smt", "ku", "श्री", "श्रीमती", "कु", "कुमार", "कुमारी"}
     question_tokens = {
-        token for token in _normalize(question).split()
+        token for token in _expand_voice_tokens(question)
         if token not in filler_words
+        and token not in generic_titles
         and not re.fullmatch(r"(?:20\d{2}-\d{2}|\d+(?:st|nd|rd|th)?)", token)
     }
     if not question_tokens:
@@ -283,6 +329,7 @@ def _hello_name_match(student, question):
         return "exact"
     if student_query_match(student, candidate_query, search_text):
         return "similar_name"
+
     name_fields = (
         "_english_display_name", "_marathi_display_name", "_report_name",
         "english_name", "marathi_name", "name", "student_name",
@@ -296,17 +343,54 @@ def _hello_name_match(student, question):
         normalized = _normalize(student.get(field))
         if normalized and normalized not in names:
             names.append(normalized)
+    phonetic_question = _phonetic_token(_normalize(question))
+    for name in names:
+        if len(name) >= 3 and (
+            name in _normalize(question)
+            or _phonetic_token(name) in phonetic_question
+        ):
+            return "exact"
+
     name_tokens = {
         token for name in names for token in name.split()
-        if token not in filler_words
+        if token not in filler_words and token not in generic_titles
     }
-    for name in names:
-        if len(name) >= 3 and name in _normalize(question):
-            return "exact"
-    matching_tokens = name_tokens & question_tokens
-    if len(matching_tokens) >= 2:
+    phonetic_name_map = {}
+    for token in name_tokens:
+        phonetic_name_map.setdefault(_phonetic_token(token), set()).add(token)
+
+    exact_matched_name_tokens = set()
+    unmatched_question_tokens = set()
+    for q_token in question_tokens:
+        pq = _phonetic_token(q_token)
+        if pq in phonetic_name_map:
+            exact_matched_name_tokens.update(phonetic_name_map[pq])
+        else:
+            unmatched_question_tokens.add(q_token)
+
+    if len(exact_matched_name_tokens) >= 2:
         return "exact"
-    if len(matching_tokens) == 1 and len(question_tokens) == 1:
+
+    fuzzy_matched_name_tokens = set()
+    if exact_matched_name_tokens:
+        for q_token in unmatched_question_tokens:
+            pq = _phonetic_token(q_token)
+            if len(pq) < 3 or any(ch.isdigit() for ch in pq):
+                continue
+            for n_token in name_tokens:
+                if n_token in exact_matched_name_tokens:
+                    continue
+                pn = _phonetic_token(n_token)
+                if len(pn) >= 3 and not any(ch.isdigit() for ch in pn) and _one_edit_apart(pq, pn):
+                    fuzzy_matched_name_tokens.add(n_token)
+                    break
+
+    if exact_matched_name_tokens and (
+        len(exact_matched_name_tokens) + len(fuzzy_matched_name_tokens) >= 2
+    ):
+        return "similar_name"
+
+    if len(exact_matched_name_tokens) == 1 and len(question_tokens) == 1:
         return "partial_name"
     return None
 
@@ -325,6 +409,21 @@ def _hello_is_student_mobile_field(label):
         "विद्यार्थी मोबाइल", "विद्यार्थ्याचा मोबाइल",
         "विद्यार्थ्यांचा मोबाइल", "विद्यार्थी फोन",
     } or "student mobile" in normalized or "विद्यार्थी मोबाइल" in normalized
+
+
+def _hello_is_private_field(label):
+    """Exclude sensitive personal/financial PII from password-free HELLO."""
+    if _hello_is_student_mobile_field(label):
+        return True
+    normalized = _normalize(label)
+    private_keywords = (
+        "mobile", "phone", "contact", "मोबाइल", "मोबाईल", "फोन", "संपर्क",
+        "aadhar", "aadhaar", "आधार",
+        "bank", "account", "ifsc", "बँक", "खाते", "आयएफएससी",
+        "address", "पत्ता",
+        "email", "ईमेल",
+    )
+    return any(keyword in normalized for keyword in private_keywords)
 
 
 def register_education_student_information_routes(app, models, helpers):
@@ -980,11 +1079,6 @@ def register_education_student_information_routes(app, models, helpers):
 
     @bp.post("/api/hello/chat")
     def hello_chat():
-        _year, is_authorized = authorized()
-        if not is_authorized:
-            return no_store((jsonify({
-                "error": "विद्यार्थी माहिती पाहण्यासाठी Student Information पासवर्ड टाका."
-            }), 401))
         ip_address = request.remote_addr or "unknown"
         if hello_chat_limited(ip_address):
             return no_store((jsonify({
@@ -995,39 +1089,41 @@ def register_education_student_information_routes(app, models, helpers):
         question = str(payload.get("question") or "").strip()
         if len(question) < 2 or len(question) > 400:
             return no_store((jsonify({
-                "error": "कृपया 2 ते 400 अक्षरांतील प्रश्न लिहा."
+                "error": "कृपया 2 ते 400 अक्षरांतील प्रश्न विचारा."
             }), 400))
 
         year_match = re.search(r"\b20\d{2}-\d{2}\b", question)
         selected_year = year_match.group(0) if year_match else "ALL"
         if selected_year != "ALL" and selected_year not in report_years:
             return no_store((jsonify({
-                "error": "या शैक्षणिक वर्षाची नोंद उपलब्ध नाही."
+                "error": "डेटा उपलब्ध नाही."
             }), 400))
 
         normalized_question = _normalize(question)
+        asked_for_phone = any(term in normalized_question for term in (
+            "मोबाइल", "मोबाईल", "फोन", "phone", "mobile", "number",
+            "नंबर", "contact", "संपर्क",
+        ))
         if any(term in normalized_question for term in (
-                "गुण", "marks", "score", "प्रगती", "निकाल",
-                "परीक्षा", "अंक", "अंकतालिका", "परिणाम", "प्रगति",
+                "गुण", "marks", "mark", "score", "प्रगती", "निकाल", "रिझल्ट",
+                "परीक्षा", "अंक", "अंकतालिका", "परिणाम", "प्रगति", "मार्क्स",
                 "academic", "progress", "result", "gun")):
             intent = "marks"
-        elif any(term in normalized_question for term in (
-                "मोबाइल", "मोबाईल", "फोन", "phone", "mobile", "number",
-                "नंबर", "contact", "संपर्क")) and any(term in normalized_question for term in (
-                    "शिक्षक", "शिक्षिका", "अध्यापक", "teacher",
-                    "सर", "मॅडम", "sir", "madam",
-                )):
+        elif asked_for_phone and any(term in normalized_question for term in (
+                "शिक्षक", "शिक्षिका", "अध्यापक", "teacher",
+                "सर", "मॅडम", "सरांचा", "सरांचे", "sir", "madam",
+        )):
             intent = "teacher_contact"
         elif any(term in normalized_question for term in (
                 "वेळापत्रक", "तासिका", "तास", "period", "पीरियड",
                 "timetable", "schedule", "समय सारणी", "कालखंड",
-                "subject teacher", "विषय शिक्षक")):
+                "subject teacher", "विषय शिक्षक", "वर्गातील शिक्षक")):
             intent = "timetable"
         elif any(term in normalized_question for term in (
                 "शिक्षक", "शिक्षिका", "अध्यापक", "teacher",
-                "सर", "मॅडम", "sir", "madam",
+                "सर", "मॅडम", "सरांचा", "सरांचे", "sir", "madam",
         )) and any(term in normalized_question for term in (
-                "वर्ग", "कक्षा", "class", "शिकव", "असाइन", "assigned",
+                "वर्ग", "वर्गावर", "वर्गात", "कक्षा", "class", "शिकव", "असाइन", "assigned",
         )):
             intent = "teacher_schedule"
         else:
@@ -1038,6 +1134,126 @@ def register_education_student_information_routes(app, models, helpers):
                 None if selected_year == "ALL" else selected_year,
                 active_models=hello_models,
             )
+            def teacher_lookup():
+                schedule_year = (
+                    selected_year if selected_year != "ALL"
+                    else str(cur_report_year())
+                )
+                hello_schedule_model = hello_models.get("TeacherScheduleUpload")
+                uploads = (
+                    hello_schedule_model.query.execution_options(
+                        include_all_years=True
+                    ).filter_by(academic_year=schedule_year).all()
+                    if hello_schedule_model is not None else []
+                )
+                if uploads:
+                    latest_by_department = {}
+                    for upload in uploads:
+                        department_code = str(upload.department or "").upper()
+                        current = latest_by_department.get(department_code)
+                        if current is None or (
+                            int(upload.version or 0), int(upload.id or 0)
+                        ) > (int(current.version or 0), int(current.id or 0)):
+                            latest_by_department[department_code] = upload
+                    department_labels = department_names(hello_models)
+                    teacher_rows = []
+                    expanded_q_tokens = _expand_voice_tokens(question)
+                    phonetic_q_tokens = {_phonetic_token(tok) for tok in expanded_q_tokens}
+                    generic_teacher_terms = {
+                        "teacher", "शिक्षक", "शिक्षिका", "सर", "मॅडम",
+                        "श्री", "श्रीमती", "mr", "mrs", "ms", "sir", "madam",
+                    }
+                    include_teacher_mobile = (
+                        intent == "teacher_contact" or asked_for_phone
+                    )
+                    for department_code, upload in latest_by_department.items():
+                        try:
+                            rows = json.loads(upload.rows_json or "[]")
+                        except (TypeError, ValueError, json.JSONDecodeError):
+                            continue
+                        if not isinstance(rows, list):
+                            continue
+                        for row in rows:
+                            if not isinstance(row, dict):
+                                continue
+                            teacher_name = str(row.get("teacher_name") or "").strip()
+                            name_tokens = (
+                                set(_normalize(teacher_name).split())
+                                - generic_teacher_terms
+                            )
+                            if not teacher_name or not name_tokens:
+                                continue
+                            matched_count = 0
+                            for n_tok in name_tokens:
+                                pn = _phonetic_token(n_tok)
+                                if pn in phonetic_q_tokens or any(
+                                    len(pn) >= 3 and len(pq) >= 3 and _one_edit_apart(pn, pq)
+                                    for pq in phonetic_q_tokens
+                                ):
+                                    matched_count += 1
+                            required_matches = min(2, len(name_tokens))
+                            if matched_count < required_matches:
+                                continue
+                            teacher_row = {
+                                "teacher_name": teacher_name,
+                                "department_name": department_labels.get(
+                                    department_code, department_code
+                                ),
+                                "class_name": str(row.get("class_name") or ""),
+                                "division": str(row.get("division") or ""),
+                                "subject": str(row.get("subject") or ""),
+                                "class_timing": str(row.get("class_timing") or ""),
+                                "weekly_schedule": [
+                                    {"day": day, "periods": str(row.get(key) or "")}
+                                    for key, day in (
+                                        ("monday", "सोमवार"), ("tuesday", "मंगळवार"),
+                                        ("wednesday", "बुधवार"), ("thursday", "गुरुवार"),
+                                        ("friday", "शुक्रवार"), ("saturday", "शनिवार"),
+                                    )
+                                    if str(row.get(key) or "").strip()
+                                ],
+                            }
+                            if include_teacher_mobile:
+                                teacher_row["mobile_number"] = str(
+                                    row.get("mobile_number") or ""
+                                )
+                            teacher_rows.append(teacher_row)
+                    teachers = {
+                        (
+                            _normalize(row["teacher_name"]),
+                            _normalize(row["department_name"]),
+                        )
+                        for row in teacher_rows
+                    }
+                    if len(teachers) == 1:
+                        return no_store(jsonify({
+                            "status": "teacher",
+                            "academic_year": schedule_year,
+                            "assignments": teacher_rows[:30],
+                        }))
+                    if len(teachers) > 1:
+                        return no_store(jsonify({
+                            "status": "teacher_ambiguous",
+                            "teachers": [
+                                {
+                                    "teacher_name": name,
+                                    "department_name": department,
+                                }
+                                for name, department in sorted(teachers)
+                            ],
+                        }))
+                return None
+
+            honorific_tokens = {
+                "सर", "सरांचा", "सरांचे", "सरांची", "सरांना", "मॅडम",
+                "मॅडमचा", "मॅडमचे", "मॅडमची", "sir", "madam",
+            }
+            if (payload.get("record_id") is None
+                    and honorific_tokens & set(normalized_question.split())):
+                early_teacher = teacher_lookup()
+                if early_teacher is not None:
+                    return early_teacher
+
             matches = []
             try:
                 requested_record_id = int(payload.get("record_id"))
@@ -1177,7 +1393,7 @@ def register_education_student_information_routes(app, models, helpers):
                 custom_values = custom if isinstance(custom, dict) else {}
                 fields = []
                 for label, keys in PROFILE_FIELDS:
-                    if _hello_is_student_mobile_field(label):
+                    if _hello_is_private_field(label):
                         continue
                     value = first_value(student, keys) or first_value(
                         custom_values, (label, *keys)
@@ -1196,7 +1412,7 @@ def register_education_student_information_routes(app, models, helpers):
                         }
                         for key, value in custom.items()
                         if str(key).strip() and value is not None
-                        and not _hello_is_student_mobile_field(key)
+                        and not _hello_is_private_field(key)
                     ]
                 assignments = _student_teacher_assignments(
                     record, active_models=hello_models
@@ -1239,102 +1455,9 @@ def register_education_student_information_routes(app, models, helpers):
                     },
                 }))
 
-            if intent in ("teacher_contact", "teacher_schedule", "timetable"):
-                schedule_year = (
-                    selected_year if selected_year != "ALL"
-                    else str(cur_report_year())
-                )
-                hello_schedule_model = hello_models.get("TeacherScheduleUpload")
-                uploads = (
-                    hello_schedule_model.query.execution_options(
-                        include_all_years=True
-                    ).filter_by(academic_year=schedule_year).all()
-                    if hello_schedule_model is not None else []
-                )
-                latest_by_department = {}
-                for upload in uploads:
-                    department_code = str(upload.department or "").upper()
-                    current = latest_by_department.get(department_code)
-                    if current is None or (
-                        int(upload.version or 0), int(upload.id or 0)
-                    ) > (int(current.version or 0), int(current.id or 0)):
-                        latest_by_department[department_code] = upload
-                department_labels = department_names(hello_models)
-                teacher_rows = []
-                question_tokens = set(normalized_question.split())
-                generic_teacher_terms = {
-                    "teacher", "शिक्षक", "शिक्षिका", "सर", "मॅडम",
-                    "श्री", "श्रीमती", "mr", "mrs", "ms", "sir", "madam",
-                }
-                for department_code, upload in latest_by_department.items():
-                    try:
-                        rows = json.loads(upload.rows_json or "[]")
-                    except (TypeError, ValueError, json.JSONDecodeError):
-                        continue
-                    if not isinstance(rows, list):
-                        continue
-                    for row in rows:
-                        if not isinstance(row, dict):
-                            continue
-                        teacher_name = str(row.get("teacher_name") or "").strip()
-                        name_tokens = (
-                            set(_normalize(teacher_name).split())
-                            - generic_teacher_terms
-                        )
-                        matching_tokens = name_tokens & question_tokens
-                        required_matches = min(2, len(name_tokens))
-                        if not teacher_name or not name_tokens or (
-                            len(matching_tokens) < required_matches
-                        ):
-                            continue
-                        teacher_row = {
-                            "teacher_name": teacher_name,
-                            "department_name": department_labels.get(
-                                department_code, department_code
-                            ),
-                            "class_name": str(row.get("class_name") or ""),
-                            "division": str(row.get("division") or ""),
-                            "subject": str(row.get("subject") or ""),
-                            "class_timing": str(row.get("class_timing") or ""),
-                            "weekly_schedule": [
-                                {"day": day, "periods": str(row.get(key) or "")}
-                                for key, day in (
-                                    ("monday", "सोमवार"), ("tuesday", "मंगळवार"),
-                                    ("wednesday", "बुधवार"), ("thursday", "गुरुवार"),
-                                    ("friday", "शुक्रवार"), ("saturday", "शनिवार"),
-                                )
-                                if str(row.get(key) or "").strip()
-                            ],
-                        }
-                        if intent == "teacher_contact":
-                            teacher_row["mobile_number"] = str(
-                                row.get("mobile_number") or ""
-                            )
-                        teacher_rows.append(teacher_row)
-                teachers = {
-                    (
-                        _normalize(row["teacher_name"]),
-                        _normalize(row["department_name"]),
-                    )
-                    for row in teacher_rows
-                }
-                if len(teachers) == 1:
-                    return no_store(jsonify({
-                        "status": "teacher",
-                        "academic_year": schedule_year,
-                        "assignments": teacher_rows[:30],
-                    }))
-                if len(teachers) > 1:
-                    return no_store(jsonify({
-                        "status": "teacher_ambiguous",
-                        "teachers": [
-                            {
-                                "teacher_name": name,
-                                "department_name": department,
-                            }
-                            for name, department in sorted(teachers)
-                        ],
-                    }))
+            teacher_response = teacher_lookup()
+            if teacher_response is not None:
+                return teacher_response
 
             return no_store(jsonify({
                 "status": "not_found",

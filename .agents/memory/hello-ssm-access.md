@@ -1,22 +1,20 @@
 ---
 name: Hello SSM access scope
-description: User-confirmed access boundary for the future cross-school Hello SSM assistant.
+description: User-confirmed access, privacy, and voice-first rules for the HELLO SSM assistant.
 ---
 
-The initial HELLO SSM audience includes every role listed in the master requirement: parents, students, teachers, reception/office staff, peons, and administrators. Do not expose private student data to anonymous callers. For live HELLO student data, the user chose the existing Student Information password gate instead of OTP.
+HELLO SSM (/hello and /api/hello/chat) is a password-free, voice-first chatbot. The Student Information page (text search) keeps its own password gate unchanged.
 
-**Why:** The user chose all roles listed in the master requirement, then explicitly said OTP is not needed and HELLO should use only data already present in the SSM Portal.
+**Why:** The user reversed the earlier shared-password choice: "hello ssm fakta vice chat bot ahe he lakshat theva ani passd mukta ahe". Voice should be the main, soft, conversational way to talk.
 
-**How to apply:** Reuse the existing Student Information password session for live student/marks/progress reads; do not add OTP or a new password. Treat the gate as shared access, keep records read-only, and never infer teacher location without reliable timetable data. Do not make student data available to anonymous callers.
+**How to apply:** Never add a password/OTP to HELLO. Because it is open, always strip private fields from HELLO replies: student mobile, parent/guardian mobile, Aadhaar, bank details, address, email. Teacher mobile is shown only when a teacher's number is asked for, from the current timetable.
 
-The Student Information page is HELLO's source of truth for student records. The user wants HELLO to answer from all information available on that page, with the previously stated exception that HELLO must not disclose a student's mobile number.
+When data is missing, HELLO says exactly "डेटा उपलब्ध नाही." — never "माहिती नाही".
 
-**Why:** The user explicitly said student information should come from the Student Information page and asked to make this a standing project rule.
+**Why:** The user asked for this wording.
 
-**How to apply:** Read existing records only; do not create a duplicate dataset or modify Student Information records. Reuse the page's password gate and year/department scoping. Never include student mobile values in chat answers, even when present in the source page. If a requested value is absent or ambiguous, say so rather than inventing it.
+Voice transcription varies (ी/ि, ळ/ल, joined postpositions like "खासबागेचे"), so name matching must be phonetic and suffix-tolerant. When the question says सर/मॅडम, look for the teacher before students — teachers' children carry the same names.
 
-The first release was a clearly labeled synthetic demo. The user has reviewed it and asked to proceed with the existing-record integration.
+**Why:** The user complained that answers appeared sometimes and not other times for the same spoken name.
 
-**Why:** The user asked to test a demo first, then explicitly asked to do Task #73 after reviewing its behavior.
-
-**How to apply:** Keep HELLO isolated from existing department tabs and data-writing flows. Connect only the read-only sources required for the user's current request; do not add OTP or an external AI service.
+Data sources: Student Information records only, read-only. Preview reads the live database read-only; production uses its own database. Do not modify records or other department tabs.

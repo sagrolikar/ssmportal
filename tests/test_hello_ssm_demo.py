@@ -24,14 +24,17 @@ class HelloSSMDemoTests(unittest.TestCase):
         register_hello_ssm_demo_routes(self.app)
         self.client = self.app.test_client()
 
-    def test_page_shows_shared_student_information_gate_before_chat(self):
+    def test_page_is_password_free_voice_first(self):
         response = self.client.get("/hello")
         self.assertEqual(response.status_code, 200)
         body = response.get_data(as_text=True)
         self.assertIn("SSM HELLO", body)
-        self.assertIn("Student Information प्रवेश", body)
-        self.assertIn("accessGate", body)
-        self.assertIn("विद्यार्थ्यांचा मोबाइल नंबर उत्तरात दाखवला जात नाही", body)
+        self.assertIn("speechInputButton", body)
+        self.assertIn("पासवर्ड-मुक्त", body)
+        self.assertNotIn("accessGate", body)
+        self.assertIn("मोबाइल नंबर, आधार, बँक व पत्ता उत्तरात दाखवला जात नाही", body)
+        self.assertIn("डेटा उपलब्ध नाही.", body)
+        self.assertNotIn("माहिती नाही", body)
         self.assertNotIn("अनया देशमुख", body)
         self.assertNotIn("Fictional demo", body)
 
@@ -53,7 +56,7 @@ class HelloSSMDemoTests(unittest.TestCase):
             encoding="utf-8"
         )
         self.assertIn("/api/hello/chat", page)
-        self.assertIn("/api/education-student-info/auth", page)
+        self.assertNotIn("/api/education-student-info/auth", page)
         self.assertIn("window.SpeechRecognition || window.webkitSpeechRecognition", page)
         self.assertNotIn("const answers =", page)
         self.assertNotIn("Anaya", page)
