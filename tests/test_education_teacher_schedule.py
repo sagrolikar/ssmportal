@@ -565,6 +565,27 @@ class EducationTeacherScheduleTests(unittest.TestCase):
         self.assertEqual(w_sat["min_date"], date(2026, 12, 13))
         self.assertEqual(w_sat["default_date"], date(2026, 12, 14))
 
+    def test_cancel_cutoff_after_10am_ist_on_leave_date(self):
+        from datetime import date, datetime
+        from zoneinfo import ZoneInfo
+        from education_teacher_schedule import can_cancel_substitution, cancel_block_message
+
+        ist = ZoneInfo("Asia/Kolkata")
+        sub = SimpleNamespace(start_date=date(2026, 12, 12), end_date=date(2026, 12, 12))
+
+        # Night before (11/12 11:00 PM): cancellable
+        self.assertTrue(can_cancel_substitution(sub, datetime(2026, 12, 11, 23, 0, tzinfo=ist)))
+        # Same morning before 10:00 AM (12/12 9:59 AM): cancellable
+        self.assertTrue(can_cancel_substitution(sub, datetime(2026, 12, 12, 9, 59, tzinfo=ist)))
+        # Same day at 10:00 AM or later (12/12 10:00 AM): locked
+        self.assertFalse(can_cancel_substitution(sub, datetime(2026, 12, 12, 10, 0, tzinfo=ist)))
+        msg = cancel_block_message(sub, datetime(2026, 12, 12, 10, 5, tzinfo=ist))
+        self.assertIsNotNone(msg)
+        self.assertIn("12/12/2026", msg)
+        self.assertIn("10:00", msg)
+        # Next day (13/12): locked
+        self.assertFalse(can_cancel_substitution(sub, datetime(2026, 12, 13, 8, 0, tzinfo=ist)))
+
 
 if __name__ == "__main__":
     unittest.main()

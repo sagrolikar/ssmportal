@@ -431,10 +431,30 @@ def _sessions_conflict(session_a, session_b):
 
 
 PLANNING_CUTOFF_HOUR_IST = 16  # 4:00 PM IST (school closes at 5:00 PM)
+CANCEL_CUTOFF_HOUR_IST = 10  # 10:00 AM IST on the leave date
 
 
 def _school_now():
     return datetime.now(ZoneInfo("Asia/Kolkata"))
+
+
+def can_cancel_substitution(sub, now_ist=None):
+    """Allow cancellation only before 10:00 AM IST on the leave start_date."""
+    current = now_ist or _school_now()
+    today = current.date()
+    if sub.start_date < today:
+        return False
+    if sub.start_date == today and current.hour >= CANCEL_CUTOFF_HOUR_IST:
+        return False
+    return True
+
+
+def cancel_block_message(sub, now_ist=None):
+    if can_cancel_substitution(sub, now_ist=now_ist):
+        return None
+    return (
+        f"दिनांक {_format_ddmmyyyy(sub.start_date)} च्या रजेची नोंद त्या दिवशी सकाळी 10:00 नंतर रद्द करता येत नाही."
+    )
 
 
 def _school_today():
@@ -1111,7 +1131,7 @@ def register_education_teacher_schedule_routes(
                     pass
             return dept_name
 
-        def serialize_substitution(sub, today):
+        def serialize_substitution(sub, today, now_ist=None):
             if sub.end_date < today:
                 status = "completed"
             elif sub.start_date > today:
@@ -1131,6 +1151,7 @@ def register_education_teacher_schedule_routes(
                 "division": sub.division or "",
                 "subject": sub.subject or "",
                 "status": status,
+                "can_cancel": can_cancel_substitution(sub, now_ist=now_ist),
                 "created_at": sub.created_at.isoformat() if sub.created_at else "",
             }
 
@@ -1147,14 +1168,16 @@ def register_education_teacher_schedule_routes(
             rows = _load_upload_rows(upload)
             _by_teacher, display_by_key = _rows_by_teacher(rows)
             teachers = sorted(display_by_key.values())
-            today = _school_today()
-            date_window = planning_date_window()
+            now_ist = _school_now()
+            today = now_ist.date()
+            date_window = planning_date_window(now_ist=now_ist)
             saved_rows = (
                 substitution_model.query
                 .filter_by(department=department, academic_year=year, is_active=True)
                 .order_by(substitution_model.start_date.desc(), substitution_model.id.desc())
                 .all()
             )
+            front_page_rows = [sub for sub in saved_rows if sub.end_date >= today]
             limit_setting = get_leave_limit(department, year)
             return jsonify({
                 "success": True,
@@ -1169,7 +1192,7 @@ def register_education_teacher_schedule_routes(
                 "current_time_ist": date_window["current_time_ist"],
                 "uploaded": upload is not None,
                 "teachers": teachers,
-                "saved": [serialize_substitution(sub, today) for sub in saved_rows],
+                "saved": [serialize_substitution(sub, today, now_ist=now_ist) for sub in front_page_rows],
                 "leave_limits": serialize_limits(limit_setting),
             })
 
@@ -1423,17 +1446,19 @@ def register_education_teacher_schedule_routes(
                 app.logger.exception("Teacher substitution save failed")
                 return jsonify({"success": False, "message": "पर्यायी नियोजन जतन करता आले नाही."}), 500
 
-            today = _school_today()
+            now_ist = _school_now()
+            today = now_ist.date()
             saved_rows = (
                 substitution_model.query
                 .filter_by(department=department, academic_year=year, is_active=True)
                 .order_by(substitution_model.start_date.desc(), substitution_model.id.desc())
                 .all()
             )
+            front_page_rows = [sub for sub in saved_rows if sub.end_date >= today]
             return jsonify({
                 "success": True,
                 "message": f"{len(created_records)} पर्यायी नियोजन नोंद(ी) जतन झाल्या. निवडलेल्या तारखांपुरतेच SSM HELLO मध्ये आपोआप अद्यतन होईल.",
-                "saved": [serialize_substitution(sub, today) for sub in saved_rows],
+                "saved": [serialize_substitution(sub, today, now_ist=now_ist) for sub in front_page_rows],
             })
 
         @bp.delete("/api/teacher-substitutions/<int:sub_id>")
@@ -1447,6 +1472,9 @@ def register_education_teacher_schedule_routes(
             ).first()
             if record is None:
                 return jsonify({"success": False, "message": "नोंद सापडली नाही."}), 404
+            block_msg = cancel_block_message(record)
+            if block_msg:
+                return jsonify({"success": False, "message": block_msg}), 409
             try:
                 record.is_active = False
                 db.session.commit()

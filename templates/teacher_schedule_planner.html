@@ -349,6 +349,7 @@
         <div class="planner-card">
             <div class="section-heading">
                 <span><i class="fas fa-list-check text-primary me-2"></i>जतन केलेले पर्यायी नियोजन</span>
+                <span class="small text-muted fw-normal">फक्त आजच्या व आगामी नोंदी (तारीख संपल्यावर सर्व नोंदी <strong>अहवाल (Print)</strong> मध्ये सुरक्षित जतन राहतात)</span>
             </div>
             <div class="table-responsive">
                 <table class="table table-hover align-middle mb-0">
@@ -1027,10 +1028,19 @@
             }
         }
 
+        function isItemCancellableNow(item) {
+            if (item.can_cancel === false) return false;
+            const now = new Date();
+            const localToday = getLocalIsoDate(now);
+            if (item.start_date < localToday) return false;
+            if (item.start_date === localToday && now.getHours() >= 10) return false;
+            return true;
+        }
+
         function renderSavedTable(items) {
             const tbody = document.getElementById("savedTableBody");
             if (!items.length) {
-                tbody.innerHTML = `<tr><td colspan="6" class="text-center text-muted py-3">अद्याप कोणतेही पर्यायी नियोजन जतन केलेले नाही.</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="6" class="text-center text-muted py-3">आज किंवा आगामी तारखेचे कोणतेही पर्यायी नियोजन नाही. मागील नोंदी <strong>अहवाल (Print)</strong> मध्ये पाहता येतील.</td></tr>`;
                 return;
             }
             const statusLabels = {
@@ -1045,6 +1055,13 @@
                 const periodText = item.period_number
                     ? `P${item.period_number}${item.class_name ? ` (${item.class_name} ${item.division})` : ""}`
                     : "सर्व तासिका";
+                const actionHtml = isItemCancellableNow(item)
+                    ? `<button type="button" class="btn btn-sm btn-outline-danger" onclick="cancelSubstitution(${item.id})">
+                           <i class="fas fa-times me-1"></i>रद्द करा
+                       </button>`
+                    : `<span class="badge bg-secondary-subtle text-secondary border" title="रजेच्या दिवशी सकाळी 10:00 नंतर रद्द करता येत नाही">
+                           <i class="fas fa-lock me-1"></i>10:00 नंतर लॉक
+                       </span>`;
                 return `
                     <tr>
                         <td class="fw-semibold">${escapeHtml(item.leave_teacher_name)}</td>
@@ -1052,11 +1069,7 @@
                         <td>${escapeHtml(dateText)}</td>
                         <td>${escapeHtml(periodText)}</td>
                         <td>${statusLabels[item.status] || ""}</td>
-                        <td class="text-end">
-                            <button type="button" class="btn btn-sm btn-outline-danger" onclick="cancelSubstitution(${item.id})">
-                                <i class="fas fa-times me-1"></i>रद्द करा
-                            </button>
-                        </td>
+                        <td class="text-end">${actionHtml}</td>
                     </tr>
                 `;
             }).join("");
