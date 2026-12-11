@@ -22019,6 +22019,27 @@ def export_teacher_logins_excel():
                 'success': False,
                 'message': f'{current_department} विभागासाठी कोणतेही शिक्षक database मध्ये सापडले नाही!'
             }), 404
+
+        # Use a same-department, uniquely matched active HR contact only when
+        # the teacher-login record itself has no mobile number.
+        from teacher_login_export_helpers import (
+            build_hr_mobile_index,
+            resolve_teacher_export_mobile,
+        )
+        hr_mobile_candidates = {}
+        try:
+            hr_rows = db.session.query(
+                Employee.employee_name,
+                Employee.contact_number,
+                Employee.is_active,
+                Employee.employment_status,
+                Employee.approval_status,
+            ).filter(Employee.department == current_department).all()
+            hr_mobile_candidates = build_hr_mobile_index(hr_rows)
+        except Exception as hr_error:
+            # Keep the existing export working if HR contact lookup is unavailable.
+            print(f"⚠️ HR mobile lookup skipped for {current_department}: {hr_error}")
+            hr_mobile_candidates = {}
         
         # Prepare data for Excel with better encoding handling
         teacher_data = []
@@ -22030,7 +22051,9 @@ def export_teacher_logins_excel():
                 username = str(teacher.username or 'username_नाही').strip()
                 password = str(teacher.password or '123').strip()
                 subject = str(teacher.subject or 'सर्वसाधारण').strip()
-                mobile = str(teacher.mobile or 'N/A').strip()
+                mobile = resolve_teacher_export_mobile(
+                    teacher.mobile, teacher.name, hr_mobile_candidates
+                )
                 status = str(teacher.status or 'सक्रिय').strip()
                 
                 teacher_data.append({
