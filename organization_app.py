@@ -22024,6 +22024,7 @@ def export_teacher_logins_excel():
         # the teacher-login record itself has no mobile number.
         from teacher_login_export_helpers import (
             build_hr_mobile_index,
+            build_schedule_mobile_index,
             resolve_teacher_export_mobile,
         )
         hr_mobile_candidates = {}
@@ -22040,6 +22041,33 @@ def export_teacher_logins_excel():
             # Keep the existing export working if HR contact lookup is unavailable.
             print(f"⚠️ HR mobile lookup skipped for {current_department}: {hr_error}")
             hr_mobile_candidates = {}
+
+        schedule_mobile_candidates = {}
+        try:
+            latest_schedule = (
+                TeacherScheduleUpload.query
+                .execution_options(include_all_years=True)
+                .filter_by(
+                    department=current_department,
+                    academic_year=cur_report_year(),
+                )
+                .order_by(
+                    TeacherScheduleUpload.version.desc(),
+                    TeacherScheduleUpload.id.desc(),
+                )
+                .first()
+            )
+            if latest_schedule:
+                schedule_rows = json.loads(latest_schedule.rows_json or "[]")
+                schedule_mobile_candidates = build_schedule_mobile_index(
+                    schedule_rows if isinstance(schedule_rows, list) else []
+                )
+        except Exception as schedule_error:
+            print(
+                f"⚠️ Timetable mobile lookup skipped for {current_department}: "
+                f"{schedule_error}"
+            )
+            schedule_mobile_candidates = {}
         
         # Prepare data for Excel with better encoding handling
         teacher_data = []
@@ -22052,7 +22080,10 @@ def export_teacher_logins_excel():
                 password = str(teacher.password or '123').strip()
                 subject = str(teacher.subject or 'सर्वसाधारण').strip()
                 mobile = resolve_teacher_export_mobile(
-                    teacher.mobile, teacher.name, hr_mobile_candidates
+                    teacher.mobile,
+                    teacher.name,
+                    hr_mobile_candidates,
+                    schedule_mobile_candidates,
                 )
                 status = str(teacher.status or 'सक्रिय').strip()
                 

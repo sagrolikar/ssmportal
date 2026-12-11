@@ -48,11 +48,33 @@ def build_hr_mobile_index(employee_rows):
     return contacts_by_name
 
 
-def resolve_teacher_export_mobile(login_mobile, teacher_name, hr_mobile_index):
-    """Prefer the teacher-login number; fall back only to a unique HR match."""
+def build_schedule_mobile_index(schedule_rows):
+    """Index numbers in the selected department's latest uploaded timetable."""
+    mobiles_by_name = {}
+    for row in schedule_rows or []:
+        if not isinstance(row, dict):
+            continue
+        key = teacher_export_name_key(row.get("teacher_name"))
+        mobile = str(row.get("mobile_number") or "").strip()
+        if not key or not mobile or mobile.casefold() in _EMPTY_MOBILE_VALUES:
+            continue
+        mobiles_by_name.setdefault(key, set()).add(mobile)
+    return {key: sorted(mobiles) for key, mobiles in mobiles_by_name.items()}
+
+
+def resolve_teacher_export_mobile(
+    login_mobile, teacher_name, hr_mobile_index, schedule_mobile_index=None
+):
+    """Prefer login, then a unique schedule number, then a unique HR match."""
     mobile = str(login_mobile or "").strip()
     if mobile.casefold() not in _EMPTY_MOBILE_VALUES and mobile:
         return mobile
+
+    schedule_candidates = (schedule_mobile_index or {}).get(
+        teacher_export_name_key(teacher_name), []
+    )
+    if len(schedule_candidates) == 1:
+        return schedule_candidates[0]
 
     candidates = hr_mobile_index.get(teacher_export_name_key(teacher_name), [])
     if len(candidates) == 1 and candidates[0]:
