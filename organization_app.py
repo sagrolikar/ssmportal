@@ -2985,21 +2985,13 @@ def _report_disp_name(st, pos, dept=None):
                       _scssv_display_name(st) or '').strip()
     elif dept == 'IZEST':
         raw_name = eng or mar or generic
-        name_parts = raw_name.split()
-        class_hint = ' '.join(str(st.get(key) or '') for key in (
-            'class_name', 'raw_standard', 'standard')).upper()
         if st.get('_izest_recovered_name'):
             # The legacy 12th A upload already stores surname/given/father
             # inside `standard`; recovery only removes its trailing division.
             display = raw_name
-        elif 'SCIENCE' in class_hint and len(name_parts) >= 3:
-            # Science roster: given/surname/father -> surname/father/given.
-            display = ' '.join(name_parts[1:] + name_parts[:1])
-        elif 'ART' in class_hint and len(name_parts) >= 3:
-            # Arts rosters: given/father/surname -> surname/given/father.
-            display = ' '.join(name_parts[-1:] + name_parts[:-1])
         else:
-            # For other IZEST sources, use parent-name evidence when available.
+            # FeeDesk-synced IZEST classes (11th SCIENCE, 11th ART, 12th ART)
+            # store given/father/surname -> surname/given/father.
             display = surname_first_student_name(st)
     else:
         display = surname_first_student_name(st)
@@ -3121,16 +3113,14 @@ def _canonical_report_roster(students, dept):
                 s, 'marathi_name') if s.get('marathi_name') else ''
         elif dept == 'IZEST':
             s['_report_name'] = base
-            english_source = dict(s)
-            english_source['marathi_name'] = ''
-            marathi_source = dict(s)
-            marathi_source['english_name'] = ''
-            s['_english_display_name'] = _report_disp_name(
-                english_source, pos, dept
-            ) if s.get('english_name') else ''
-            s['_marathi_display_name'] = _report_disp_name(
-                marathi_source, pos, dept
-            ) if s.get('marathi_name') else ''
+            if s.get('_izest_recovered_name'):
+                s['_english_display_name'] = str(s.get('english_name') or '').strip()
+                s['_marathi_display_name'] = str(s.get('marathi_name') or '').strip()
+            else:
+                s['_english_display_name'] = surname_first_student_name(
+                    s, 'english_name') if s.get('english_name') else ''
+                s['_marathi_display_name'] = surname_first_student_name(
+                    s, 'marathi_name') if s.get('marathi_name') else ''
         else:
             s['_report_name'] = _surname_first(base)
             display_source = s

@@ -120,17 +120,11 @@ unchanged.
 all roster-backed tabs share it. Never save this reordered value into source
 records or apply it to other departments.
 
-IZEST rosters do not share one stored order. In the active 2026-27 classes,
-11th SCIENCE is given/surname/father; 11th ART and 12th ART are
-given/father/surname; 12th A's recovered names are already surname/given/father.
-Display every class as surname/father/given.
+IZEST rosters in 2026-27 have two stored orders: FeeDesk-synced classes (11th SCIENCE, 11th ART, 12th ART) store given/father/surname, while legacy shifted-Excel 12th A recovers names already in surname/given/father order. Display every IZEST class uniformly as surname/given/father.
 
-**Why:** Applying one rotation to every IZEST class fixes one roster but
-misorders the others, including names already in the requested order.
+**Why:** Applying a given/surname/father rotation to 11th SCIENCE put father names first (e.g. `Anil Yadlod Anushka` instead of `Yadlod Anushka Anil`), while rotating recovered 12th A names put father names first (e.g. `Abhijit Mahajan Shaurya` instead of `Mahajan Shaurya Abhijit`).
 
-**How to apply:** Determine IZEST display order from class/source metadata and
-preserve recovered 12th A names. Keep this presentation-only; never rewrite
-stored student names.
+**How to apply:** Keep recovered shifted-Excel IZEST names unchanged (`_izest_recovered_name`) and apply `surname_first_student_name` to FeeDesk/standard IZEST rows. Keep this presentation-only; never rewrite stored student names.
 
 Rank columns represent the top three distinct score levels: ties share a
 rank, and the next score receives the next consecutive rank (1, 2, 2, 3).
