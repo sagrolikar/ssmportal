@@ -52,7 +52,10 @@ class StudentNameTests(unittest.TestCase):
         }
         functions = [node for node in ast.parse(source).body
                      if isinstance(node, ast.FunctionDef) and node.name in names]
-        namespace = {'_KU_RE': re.compile(r'(?:(?<=\s)|^)कु\.?(?=\s|$)')}
+        namespace = {
+            '_KU_RE': re.compile(r'(?:(?<=\s)|^)कु\.?(?=\s|$)'),
+            '_recover_shifted_excel_student_name': lambda _student: '',
+        }
         exec(compile(ast.Module(body=functions, type_ignores=[]),
                      'organization_app.py', 'exec'), namespace)
         for name in ('Deshmukh Amit Ramesh', 'Amit Ramesh Deshmukh',
@@ -99,6 +102,17 @@ class StudentNameTests(unittest.TestCase):
         self.assertEqual(jbs_row['_marathi_display_name'], 'जाधव आर्या मोहन')
         self.assertEqual(jbs_row['marathi_name'], 'कु. जाधव आर्या मोहन')
 
+        izest_row = namespace['_canonical_report_roster']([dict(
+            roll_no='12', english_name='Abhijit Mahajan Shaurya',
+            marathi_name='अभिजित महाजन शौर्य')], 'IZEST')[0]
+        self.assertEqual(izest_row['_report_name'], 'Mahajan Shaurya Abhijit')
+        self.assertEqual(izest_row['_english_display_name'],
+                         'Mahajan Shaurya Abhijit')
+        self.assertEqual(izest_row['_marathi_display_name'],
+                         'महाजन शौर्य अभिजित')
+        self.assertEqual(izest_row['english_name'],
+                         'Abhijit Mahajan Shaurya')
+
     def test_scssv_uses_requested_name_order_without_changing_any_records(self):
         source = Path('organization_app.py').read_text()
         names = {
@@ -111,6 +125,7 @@ class StudentNameTests(unittest.TestCase):
         namespace = {
             '_KU_RE': re.compile(r'(?:(?<=\s)|^)कु\.?(?=\s|$)'),
             '_student_name_identity_key': lambda value: str(value or '').casefold(),
+            '_recover_shifted_excel_student_name': lambda _student: '',
         }
         exec(compile(ast.Module(body=functions, type_ignores=[]),
                      'organization_app.py', 'exec'), namespace)
@@ -149,7 +164,10 @@ class StudentNameTests(unittest.TestCase):
         }
         functions = [node for node in ast.parse(source).body
                      if isinstance(node, ast.FunctionDef) and node.name in names]
-        namespace = {'_KU_RE': re.compile(r'(?:(?<=\s)|^)कु\.?(?=\s|$)')}
+        namespace = {
+            '_KU_RE': re.compile(r'(?:(?<=\s)|^)कु\.?(?=\s|$)'),
+            '_recover_shifted_excel_student_name': lambda _student: '',
+        }
         exec(compile(ast.Module(body=functions, type_ignores=[]),
                      'organization_app.py', 'exec'), namespace)
 
@@ -177,7 +195,10 @@ class StudentNameTests(unittest.TestCase):
         }
         functions = [node for node in ast.parse(source).body
                      if isinstance(node, ast.FunctionDef) and node.name in names]
-        namespace = {'_KU_RE': re.compile(r'(?:(?<=\s)|^)कु\.?(?=\s|$)')}
+        namespace = {
+            '_KU_RE': re.compile(r'(?:(?<=\s)|^)कु\.?(?=\s|$)'),
+            '_recover_shifted_excel_student_name': lambda _student: '',
+        }
         exec(compile(ast.Module(body=functions, type_ignores=[]),
                      'organization_app.py', 'exec'), namespace)
 

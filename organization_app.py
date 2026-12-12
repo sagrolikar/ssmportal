@@ -2965,7 +2965,8 @@ def _report_disp_name(st, pos, dept=None):
     _display_index_to_storage_index. JBS: मराठी नाव आधी (इंग्रजी नाव भरले तरी
     यादीत मराठीच दिसते) + 'कु.' काढलेले; इतर विभाग: english -> marathi."""
     from student_name_utils import surname_first_student_name
-    recovered = _recover_shifted_excel_student_name(st)
+    recover_name = globals().get('_recover_shifted_excel_student_name')
+    recovered = recover_name(st) if callable(recover_name) else ''
     if recovered:
         st = dict(st)
         st['english_name'] = recovered
@@ -2981,9 +2982,18 @@ def _report_disp_name(st, pos, dept=None):
     elif dept == 'SCSSV':
         display = str(st.get('_report_name') or
                       _scssv_display_name(st) or '').strip()
+    elif dept == 'IZEST':
+        raw_name = eng or mar or generic
+        name_parts = raw_name.split()
+        # IZEST roster names are stored as given name, surname, father's name.
+        # Display them as surname, father's name, given name without changing storage.
+        display = (
+            ' '.join(name_parts[1:] + name_parts[:1])
+            if len(name_parts) >= 3 else raw_name
+        )
     else:
         display = surname_first_student_name(st)
-    if dept == 'SCSSV':
+    if dept in ('SCSSV', 'IZEST'):
         return display or f'विद्यार्थी {pos}'
     # Callers historically convert this base to surname-first. Supply a
     # normalized base so that conversion happens exactly once.
@@ -3047,7 +3057,7 @@ def _student_report_sort_key(name, st=None, dept=None):
     """Sort key for the students report page. ALL education departments use the
     same format (user asked for SCSHS-style everywhere): case-insensitive
     surname-first A→Z; ONLY SCSHS सैनिकी students are grouped at the end."""
-    key = (str(name or '').strip() if dept == 'SCSSV'
+    key = (str(name or '').strip() if dept in ('SCSSV', 'IZEST')
            else _surname_first(name).strip())
     hostel_last = bool(dept == 'SCSHS' and st and _student_is_hostel(st))
     return (1 if hostel_last else 0, key.casefold(), key)
@@ -3098,6 +3108,14 @@ def _canonical_report_roster(students, dept):
                 if s.get('english_name') else _scssv_display_name(s))
             s['_marathi_display_name'] = _scssv_display_name(
                 s, 'marathi_name') if s.get('marathi_name') else ''
+        elif dept == 'IZEST':
+            s['_report_name'] = base
+            s['_english_display_name'] = _report_disp_name(
+                {'english_name': s.get('english_name', '')}, pos, dept
+            ) if s.get('english_name') else ''
+            s['_marathi_display_name'] = _report_disp_name(
+                {'marathi_name': s.get('marathi_name', '')}, pos, dept
+            ) if s.get('marathi_name') else ''
         else:
             s['_report_name'] = _surname_first(base)
             display_source = s
@@ -7033,8 +7051,12 @@ def school_reports_ahwal():
         result = []
         for i, student in enumerate(uploaded_data, 1):
             roll = student.get('roll_no', str(i))
-            name = (student.get('_report_name') or
-                    _surname_first(_report_disp_name(student, i, teacher_dept)))
+            name = (student.get('_report_name') or (
+                _report_disp_name(student, i, teacher_dept)
+                if teacher_dept == 'IZEST'
+                else _surname_first(_report_disp_name(
+                    student, i, teacher_dept))
+            ))
             saved = term_cache.get(str(roll), {})
             sd = {'roll_no': roll, 'name': name, 'standard': std_for_calc,
                   'display_name': name,
