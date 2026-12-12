@@ -2928,11 +2928,47 @@ def _scssv_display_name(student, field=None):
     return ' '.join(parts[1:] + parts[:1])
 
 
+_PLACEHOLDER_STUDENT_NAME_RE = re.compile(r'^(?:विद्यार्थी\s*\d+|\d+\s*विद्यार्थी)$')
+_NON_NAME_STANDARD_KEYWORDS = frozenset({
+    'hsc', 'vocational', 'bba', 'college', 'collage', 'science', 'sci',
+    'arts', 'art', 'commerce', 'com', 'concept', 'nursery', 'lkg', 'ukg',
+    'kg', 'jr', 'sr', 'class', 'std', 'standard', 'वर्ग', 'इयत्ता',
+})
+
+
+def _recover_shifted_excel_student_name(st):
+    """Recover a student's real name if a simple Excel upload shifted it into `standard`."""
+    if not isinstance(st, dict):
+        return ''
+    eng = str(st.get('english_name') or '').strip()
+    mar = str(st.get('marathi_name') or '').strip()
+    if eng and not _PLACEHOLDER_STUDENT_NAME_RE.match(eng):
+        return ''
+    if mar and not _PLACEHOLDER_STUDENT_NAME_RE.match(mar):
+        return ''
+    raw_std = str(st.get('standard') or '').strip()
+    if not raw_std or re.search(r'\d', raw_std):
+        return ''
+    # Strip trailing single-letter division appended by legacy Excel upload (e.g. "... A")
+    cleaned = re.sub(r'\s+[A-Za-zअ-ड]$', '', raw_std).strip()
+    words = [w for w in cleaned.split() if w]
+    if len(words) < 2:
+        return ''
+    if any(w.lower().strip('.,()-') in _NON_NAME_STANDARD_KEYWORDS for w in words):
+        return ''
+    return cleaned
+
+
 def _report_disp_name(st, pos, dept=None):
     """Students page display name — MUST be identical on the page and in
     _display_index_to_storage_index. JBS: मराठी नाव आधी (इंग्रजी नाव भरले तरी
     यादीत मराठीच दिसते) + 'कु.' काढलेले; इतर विभाग: english -> marathi."""
     from student_name_utils import surname_first_student_name
+    recovered = _recover_shifted_excel_student_name(st)
+    if recovered:
+        st = dict(st)
+        st['english_name'] = recovered
+        st['marathi_name'] = recovered
     eng = str(st.get('english_name') or '').strip()
     mar = str(st.get('marathi_name') or '').strip()
     generic = str(st.get('name') or st.get('student_name') or '').strip()
@@ -3027,6 +3063,10 @@ def _canonical_report_roster(students, dept):
     for storage_index, s in enumerate(students or []):
         if isinstance(s, dict):
             row = dict(s)
+            recovered = _recover_shifted_excel_student_name(row)
+            if recovered:
+                row['english_name'] = recovered
+                row['marathi_name'] = recovered
             row['_storage_index'] = storage_index
             rows.append(row)
     if dept == 'SCSHS' and rows:
@@ -6401,10 +6441,11 @@ def school_report_students():
                 if student.get('division'):
                     division = str(student.get('division')).strip()
                 
+                recovered_name = _recover_shifted_excel_student_name(student)
                 student_dict = {
                     'id': i,
                     'name': _report_disp_name(student, i, current_dept),
-                    'english_name': student.get('english_name', ''),
+                    'english_name': student.get('english_name', '') or recovered_name,
                     'standard': normalized_standard,
                     'division': division,
                     'roll_number': str(student.get('roll_no', f'{i:03d}')),
@@ -6425,7 +6466,7 @@ def school_report_students():
                     'fee_paid': student.get('fee_paid', ''),
                     'fee_category': student.get('fee_category', ''),
                     'student_code': str(student.get('student_id', '')),
-                    'marathi_name': student.get('marathi_name', ''),
+                    'marathi_name': recovered_name or student.get('marathi_name', ''),
                     'raw_standard': original_standard,
                     'gender': student.get('gender', ''),
                     'aadhar': student.get('aadhar', ''),
@@ -20981,56 +21022,69 @@ def process_student_excel_data(df):
             print(f"DEBUG: COMPREHENSIVE FORMAT detected - Headers at row {header_row}, data starts at row {data_start_row}")
             break
     
-    # If comprehensive format not detected, use simple format  
-    if header_row == -1:
-        header_row = 0
-        data_start_row = 1
-        print("DEBUG: SIMPLE FORMAT detected - assuming standard headers")
-    
-    # GET COLUMN MAPPING for comprehensive format
+    # If comprehensive format not detected, check df.columns first (simple Excel
+    # files where pandas already used Excel row 1 as DataFrame column headers).
+    headers = []
     if header_row >= 0:
         headers = [str(col).strip() for col in df.iloc[header_row].values]
-        print(f"DEBUG: Headers found: {headers[:10]}")  # Show first 10 headers
-        
-        # Create comprehensive column mapping
-        col_map = {}
-        for i, header in enumerate(headers):
-            header_lower = header.lower()
-            if 'roll no' in header_lower or 'रोल नंबर' in header_lower:
-                col_map['roll_no'] = i
-            elif 'class' in header_lower and '/' in header_lower or 'वर्ग' in header_lower:
-                col_map['class'] = i
-            elif 'div' in header_lower or 'division' in header_lower or 'गट' in header_lower:
-                col_map['division'] = i
-            elif 'gr no' in header_lower or 'जी.आर' in header_lower:
-                col_map['gr_no'] = i
-            elif 'student id' in header_lower or 'विद्यार्थी आयडी' in header_lower:
-                col_map['student_id'] = i
-            elif 'marathi name' in header_lower or 'मराठी नाव' in header_lower:
-                col_map['marathi_name'] = i
-            elif 'english name' in header_lower or 'इंग्रजी नाव' in header_lower:
-                col_map['english_name'] = i
-            elif 'father name (marathi)' in header_lower or 'वडील नाव (मराठी)' in header_lower:
-                col_map['father_name_marathi'] = i
-            elif 'father name (english)' in header_lower or 'वडील नाव (इंग्रजी)' in header_lower:
-                col_map['father_name_english'] = i
-            elif 'mother name (marathi)' in header_lower or 'आई नाव (मराठी)' in header_lower:
-                col_map['mother_name_marathi'] = i
-            elif 'mother name (english)' in header_lower or 'आई नाव (इंग्रजी)' in header_lower:
-                col_map['mother_name_english'] = i
-            elif 'date of birth' in header_lower or 'जन्मतारीख' in header_lower:
-                col_map['date_of_birth'] = i
-            elif 'gender' in header_lower or 'लिंग' in header_lower:
-                col_map['gender'] = i
-            elif 'mobile no' in header_lower or 'मोबाइल नंबर' in header_lower:
-                col_map['mobile'] = i
-            elif 'address' in header_lower or 'पत्ता' in header_lower:
-                col_map['address'] = i
-            elif 'caste' in header_lower and 'sub' not in header_lower or 'जात' in header_lower:
-                col_map['caste'] = i
-        
-        print(f"DEBUG: Column mapping: {col_map}")
-    
+    else:
+        col_names = [str(col).strip() for col in df.columns]
+        col_names_text = ' '.join(col_names).lower()
+        if any(tok in col_names_text for tok in (
+            'roll', 'sr', 'name', 'student', 'रोल', 'नाव', 'विद्यार्थी', 'gr no', 'class', 'वर्ग'
+        )):
+            headers = col_names
+            data_start_row = 0
+            print(f"DEBUG: SIMPLE FORMAT detected from DataFrame columns: {headers[:10]}")
+        else:
+            header_row = 0
+            data_start_row = 1
+            headers = [str(col).strip() for col in df.iloc[0].values]
+            print("DEBUG: SIMPLE FORMAT detected - assuming standard headers in row 0")
+
+    # Create comprehensive column mapping
+    col_map = {}
+    for i, header in enumerate(headers):
+        header_lower = header.lower().strip()
+        if 'roll no' in header_lower or 'रोल नंबर' in header_lower or header_lower in ('roll', 'sr', 'sr no', 'sr. no', 'sr.no', 's.no', 'क्र', 'क्र.', 'अ.क्र', 'अ.क्र.'):
+            col_map.setdefault('roll_no', i)
+        elif ('class' in header_lower and '/' in header_lower) or 'वर्ग' in header_lower or header_lower in ('class', 'std', 'standard'):
+            col_map['class'] = i
+        elif 'div' in header_lower or 'division' in header_lower or 'गट' in header_lower or 'तुकडी' in header_lower:
+            col_map['division'] = i
+        elif 'gr no' in header_lower or 'जी.आर' in header_lower or 'प्रवेश' in header_lower:
+            col_map['gr_no'] = i
+        elif 'student id' in header_lower or 'विद्यार्थी आयडी' in header_lower:
+            col_map['student_id'] = i
+        elif 'marathi name' in header_lower or 'मराठी नाव' in header_lower:
+            col_map['marathi_name'] = i
+        elif 'english name' in header_lower or 'इंग्रजी नाव' in header_lower:
+            col_map['english_name'] = i
+        elif 'father name (marathi)' in header_lower or 'वडील नाव (मराठी)' in header_lower:
+            col_map['father_name_marathi'] = i
+        elif 'father name (english)' in header_lower or 'वडील नाव (इंग्रजी)' in header_lower:
+            col_map['father_name_english'] = i
+        elif 'mother name (marathi)' in header_lower or 'आई नाव (मराठी)' in header_lower:
+            col_map['mother_name_marathi'] = i
+        elif 'mother name (english)' in header_lower or 'आई नाव (इंग्रजी)' in header_lower:
+            col_map['mother_name_english'] = i
+        elif (
+            ('student' in header_lower and 'name' in header_lower)
+            or header_lower in ('name', 'full name', 'नाव', 'विद्यार्थ्याचे नाव', 'विद्यार्थी नाव')
+        ) and not any(x in header_lower for x in ('father', 'mother', 'वडील', 'आई', 'school', 'class')):
+            col_map.setdefault('student_name', i)
+        elif 'date of birth' in header_lower or 'जन्मतारीख' in header_lower or header_lower == 'dob':
+            col_map['date_of_birth'] = i
+        elif 'gender' in header_lower or 'लिंग' in header_lower:
+            col_map['gender'] = i
+        elif 'mobile' in header_lower or 'मोबाइल' in header_lower or 'मोबाईल' in header_lower or 'phone' in header_lower:
+            col_map['mobile'] = i
+        elif 'address' in header_lower or 'पत्ता' in header_lower:
+            col_map['address'] = i
+        elif ('caste' in header_lower and 'sub' not in header_lower) or 'जात' in header_lower:
+            col_map['caste'] = i
+    print(f"DEBUG: Column mapping: {col_map}")
+
     # PROCESS DATA ROWS
     for index, row in df.iloc[data_start_row:].iterrows():
         try:
@@ -21044,16 +21098,31 @@ def process_student_excel_data(df):
             # Skip empty rows or invalid data
             if not roll_no or roll_no.lower() in ['nan', 'none', ''] or 'roll' in roll_no.lower():
                 continue
-                
+            if roll_no.endswith('.0') and roll_no[:-2].isdigit():
+                roll_no = roll_no[:-2]
+
+            generic_name = (
+                str(row.iloc[col_map['student_name']]).strip()
+                if 'student_name' in col_map and pd.notna(row.iloc[col_map['student_name']])
+                else ''
+            )
             # Extract all available data using comprehensive mapping
             student_data = {
                 'roll_no': roll_no,
-                'standard': str(row.iloc[col_map.get('class', 1)]) if pd.notna(row.iloc[col_map.get('class', 1)]) else '',
+                'standard': str(row.iloc[col_map['class']]) if 'class' in col_map and pd.notna(row.iloc[col_map['class']]) else '',
                 'division': str(row.iloc[col_map['division']]) if 'division' in col_map and pd.notna(row.iloc[col_map['division']]) else '',  # NO FALLBACK!
-                'gr_no': str(row.iloc[col_map.get('gr_no', 2)]) if pd.notna(row.iloc[col_map.get('gr_no', 2)]) else '',  # Shifted fallback
-                'student_id': str(row.iloc[col_map.get('student_id', 4)]) if 'student_id' in col_map and pd.notna(row.iloc[col_map['student_id']]) else '',
-                'marathi_name': str(row.iloc[col_map.get('marathi_name', 5)]) if 'marathi_name' in col_map and pd.notna(row.iloc[col_map['marathi_name']]) else '',
-                'english_name': str(row.iloc[col_map.get('english_name', 6)]) if 'english_name' in col_map and pd.notna(row.iloc[col_map['english_name']]) else '',
+                'gr_no': str(row.iloc[col_map['gr_no']]) if 'gr_no' in col_map and pd.notna(row.iloc[col_map['gr_no']]) else '',
+                'student_id': str(row.iloc[col_map['student_id']]) if 'student_id' in col_map and pd.notna(row.iloc[col_map['student_id']]) else '',
+                'marathi_name': (
+                    str(row.iloc[col_map['marathi_name']]).strip()
+                    if 'marathi_name' in col_map and pd.notna(row.iloc[col_map['marathi_name']])
+                    else generic_name
+                ),
+                'english_name': (
+                    str(row.iloc[col_map['english_name']]).strip()
+                    if 'english_name' in col_map and pd.notna(row.iloc[col_map['english_name']])
+                    else (generic_name if generic_name and generic_name.isascii() else '')
+                ),
                 'father_name_marathi': str(row.iloc[col_map.get('father_name_marathi', 7)]) if 'father_name_marathi' in col_map and pd.notna(row.iloc[col_map['father_name_marathi']]) else '',
                 'father_name_english': str(row.iloc[col_map.get('father_name_english', 8)]) if 'father_name_english' in col_map and pd.notna(row.iloc[col_map['father_name_english']]) else '',
                 'mother_name_marathi': str(row.iloc[col_map.get('mother_name_marathi', 9)]) if 'mother_name_marathi' in col_map and pd.notna(row.iloc[col_map['mother_name_marathi']]) else '',
