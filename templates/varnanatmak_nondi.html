@@ -316,8 +316,29 @@ function isFemaleStudent(row) {
 }
 
 function sentenceForStudent(row, sentence) {
-    if (!isFemaleStudent(row)) return sentence;
-    return String(sentence).replace(/तो(?=$|[\s.,!?;:।॥])/gu, 'ते');
+    let text = String(sentence || '');
+    if (!isFemaleStudent(row)) return text;
+    // Marathi masculine verb endings (e.g. करतो -> करते, ओळखतो -> ओळखते)
+    text = text.replace(/तो(?=$|[\s.,!?;:।॥])/gu, 'ते');
+    // Hindi masculine verb endings (paired with है/था so Marathi करता येणे stays untouched)
+    text = text.replace(/([\u0900-\u097f])ता(\s*(?:और|व|तथा|[-–,])\s*[\u0900-\u097f]+ता\s+है(?=$|[\s.,!?;:।॥]))/gu, '$1ती$2');
+    text = text.replace(/ता(?=\s+है(?=$|[\s.,!?;:।॥]))/gu, 'ती');
+    text = text.replace(/ता\s+था(?=$|[\s.,!?;:।॥])/gu, 'ती थी');
+    text = text.replace(/रहा(?=\s+है(?=$|[\s.,!?;:।॥]))/gu, 'रही');
+    text = text.replace(/रहा\s+था(?=$|[\s.,!?;:।॥])/gu, 'रही थी');
+    text = text.replace(/गया(?=\s+है(?=$|[\s.,!?;:।॥]))/gu, 'गई');
+    text = text.replace(/गया\s+था(?=$|[\s.,!?;:।॥])/gu, 'गई थी');
+    // English pronouns (He/She, His/Her, Him/Her, Himself/Herself)
+    text = text
+        .replace(/\bHe\b/g, 'She')
+        .replace(/\bhe\b/g, 'she')
+        .replace(/\bHis\b/g, 'Her')
+        .replace(/\bhis\b/g, 'her')
+        .replace(/\bHim\b/g, 'Her')
+        .replace(/\bhim\b/g, 'her')
+        .replace(/\bHimself\b/g, 'Herself')
+        .replace(/\bhimself\b/g, 'herself');
+    return text;
 }
 
 function canonicalSentenceForStudent(row, sentence) {

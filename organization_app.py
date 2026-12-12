@@ -20,6 +20,7 @@ from unit_test_identity import (
 from descriptive_notes_utils import (
     DESCRIPTIVE_NOTE_GROUPS,
     DESCRIPTIVE_NOTE_SUBJECTS,
+    adapt_descriptive_sentence_for_gender,
     build_descriptive_note_template,
     build_descriptive_note_students,
     ensure_descriptive_student_note_schema,
@@ -20570,12 +20571,29 @@ def descriptive_note_print_pdf():
         student_reports = []
         for student in students:
             raw = raw_by_key.get(student['student_key'], {})
+            student_gender = (
+                raw.get('gender') or raw.get('sex') or raw.get('लिंग')
+                or student.get('gender') or ''
+            )
+
+            def _gendered_term_notes(term_items):
+                return [
+                    {
+                        'subject': item['subject'],
+                        'sentences': [
+                            adapt_descriptive_sentence_for_gender(s, student_gender)
+                            for s in (item.get('sentences') or [])
+                        ],
+                    }
+                    for item in (term_items or [])
+                ]
+
             student_reports.append({
                 **student,
                 'standard': standard,
                 'division': division,
                 'display_roll': raw.get('display_roll') or student['roll_no'],
-                'gender': raw.get('gender') or raw.get('sex') or raw.get('लिंग') or '',
+                'gender': student_gender,
                 'dob': raw.get('dob') or raw.get('date_of_birth') or '',
                 'father_name': (
                     raw.get('father_name_marathi')
@@ -20591,12 +20609,12 @@ def descriptive_note_print_pdf():
                     raw.get('child_id') or raw.get('gr_number')
                     or raw.get('gr_no') or ''
                 ),
-                'first_notes': notes_by_term['first'].get(
+                'first_notes': _gendered_term_notes(notes_by_term['first'].get(
                     student['student_key'], []
-                ),
-                'second_notes': notes_by_term['second'].get(
+                )),
+                'second_notes': _gendered_term_notes(notes_by_term['second'].get(
                     student['student_key'], []
-                ),
+                )),
             })
         if not student_reports:
             flash('या वर्गाची विद्यार्थी यादी उपलब्ध नाही.', 'warning')

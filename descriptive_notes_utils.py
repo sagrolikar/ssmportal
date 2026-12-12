@@ -1,7 +1,62 @@
 """Validation helpers for school descriptive-note settings and selections."""
 
 import hashlib
+import re
 import unicodedata
+
+_FEMALE_GENDER_VALUES = frozenset({
+    'female', 'f', 'girl', 'girls', 'स्त्री', 'स्त्रीलिंग',
+    'स्त्रीलिंगी', 'मुलगी', 'मुली', 'महिला',
+})
+
+_ENGLISH_GENDER_SUBS = (
+    (re.compile(r'\bHe\b'), 'She'),
+    (re.compile(r'\bhe\b'), 'she'),
+    (re.compile(r'\bHis\b'), 'Her'),
+    (re.compile(r'\bhis\b'), 'her'),
+    (re.compile(r'\bHim\b'), 'Her'),
+    (re.compile(r'\bhim\b'), 'her'),
+    (re.compile(r'\bHimself\b'), 'Herself'),
+    (re.compile(r'\bhimself\b'), 'herself'),
+)
+
+_HINDI_COMPOUND_TA_RE = re.compile(
+    r'([\u0900-\u097f])ता(\s*(?:और|व|तथा|[-–,])\s*[\u0900-\u097f]+ता\s+है(?=$|[\s.,!?;:।॥]))'
+)
+_HINDI_TA_HAI_RE = re.compile(r'ता(?=\s+है(?=$|[\s.,!?;:।॥]))')
+_HINDI_TA_THA_RE = re.compile(r'ता\s+था(?=$|[\s.,!?;:।॥])')
+_HINDI_RAHA_HAI_RE = re.compile(r'रहा(?=\s+है(?=$|[\s.,!?;:।॥]))')
+_HINDI_RAHA_THA_RE = re.compile(r'रहा\s+था(?=$|[\s.,!?;:।॥])')
+_HINDI_GAYA_HAI_RE = re.compile(r'गया(?=\s+है(?=$|[\s.,!?;:।॥]))')
+_HINDI_GAYA_THA_RE = re.compile(r'गया\s+था(?=$|[\s.,!?;:।॥])')
+_MARATHI_TO_RE = re.compile(r'तो(?=$|[\s.,!?;:।॥])')
+
+
+def is_female_gender(gender):
+    """Return True if the stored student gender value denotes a female student."""
+    normalized = unicodedata.normalize('NFKC', str(gender or '')).strip().casefold()
+    return normalized in _FEMALE_GENDER_VALUES or normalized.startswith('female ')
+
+
+def adapt_descriptive_sentence_for_gender(sentence, gender):
+    """Adapt Marathi, Hindi, and English descriptive sentences for female students."""
+    text = str(sentence or '')
+    if not text or not is_female_gender(gender):
+        return text
+    # Marathi masculine verb endings (e.g. करतो -> करते, ओळखतो -> ओळखते)
+    text = _MARATHI_TO_RE.sub('ते', text)
+    # Hindi masculine verb endings (only when paired with है/था so Marathi करता येणे stays untouched)
+    text = _HINDI_COMPOUND_TA_RE.sub(r'\1ती\2', text)
+    text = _HINDI_TA_HAI_RE.sub('ती', text)
+    text = _HINDI_TA_THA_RE.sub('ती थी', text)
+    text = _HINDI_RAHA_HAI_RE.sub('रही', text)
+    text = _HINDI_RAHA_THA_RE.sub('रही थी', text)
+    text = _HINDI_GAYA_HAI_RE.sub('गई', text)
+    text = _HINDI_GAYA_THA_RE.sub('गई थी', text)
+    # English pronouns (He/he, His/his, Him/him, Himself/himself)
+    for pattern, replacement in _ENGLISH_GENDER_SUBS:
+        text = pattern.sub(replacement, text)
+    return text
 
 DESCRIPTIVE_NOTE_GROUPS = ('अ', 'ब', 'क', 'ड')
 DESCRIPTIVE_NOTE_SUBJECTS = (
