@@ -2971,6 +2971,7 @@ def _report_disp_name(st, pos, dept=None):
         st = dict(st)
         st['english_name'] = recovered
         st['marathi_name'] = recovered
+        st['_izest_recovered_name'] = True
     eng = str(st.get('english_name') or '').strip()
     mar = str(st.get('marathi_name') or '').strip()
     generic = str(st.get('name') or st.get('student_name') or '').strip()
@@ -2985,12 +2986,21 @@ def _report_disp_name(st, pos, dept=None):
     elif dept == 'IZEST':
         raw_name = eng or mar or generic
         name_parts = raw_name.split()
-        # IZEST roster names are stored as given name, surname, father's name.
-        # Display them as surname, father's name, given name without changing storage.
-        display = (
-            ' '.join(name_parts[1:] + name_parts[:1])
-            if len(name_parts) >= 3 else raw_name
-        )
+        class_hint = ' '.join(str(st.get(key) or '') for key in (
+            'class_name', 'raw_standard', 'standard')).upper()
+        if st.get('_izest_recovered_name'):
+            # The legacy 12th A upload already stores surname/given/father
+            # inside `standard`; recovery only removes its trailing division.
+            display = raw_name
+        elif 'SCIENCE' in class_hint and len(name_parts) >= 3:
+            # Science roster: given/surname/father -> surname/father/given.
+            display = ' '.join(name_parts[1:] + name_parts[:1])
+        elif 'ART' in class_hint and len(name_parts) >= 3:
+            # Arts rosters: given/father/surname -> surname/given/father.
+            display = ' '.join(name_parts[-1:] + name_parts[:-1])
+        else:
+            # For other IZEST sources, use parent-name evidence when available.
+            display = surname_first_student_name(st)
     else:
         display = surname_first_student_name(st)
     if dept in ('SCSSV', 'IZEST'):
@@ -3078,6 +3088,7 @@ def _canonical_report_roster(students, dept):
             if recovered:
                 row['english_name'] = recovered
                 row['marathi_name'] = recovered
+                row['_izest_recovered_name'] = True
             row['_storage_index'] = storage_index
             rows.append(row)
     if dept == 'SCSHS' and rows:
@@ -3110,11 +3121,15 @@ def _canonical_report_roster(students, dept):
                 s, 'marathi_name') if s.get('marathi_name') else ''
         elif dept == 'IZEST':
             s['_report_name'] = base
+            english_source = dict(s)
+            english_source['marathi_name'] = ''
+            marathi_source = dict(s)
+            marathi_source['english_name'] = ''
             s['_english_display_name'] = _report_disp_name(
-                {'english_name': s.get('english_name', '')}, pos, dept
+                english_source, pos, dept
             ) if s.get('english_name') else ''
             s['_marathi_display_name'] = _report_disp_name(
-                {'marathi_name': s.get('marathi_name', '')}, pos, dept
+                marathi_source, pos, dept
             ) if s.get('marathi_name') else ''
         else:
             s['_report_name'] = _surname_first(base)
@@ -6486,6 +6501,7 @@ def school_report_students():
                     'fee_category': student.get('fee_category', ''),
                     'student_code': str(student.get('student_id', '')),
                     'marathi_name': recovered_name or student.get('marathi_name', ''),
+                    '_izest_recovered_name': bool(recovered_name),
                     'raw_standard': original_standard,
                     'gender': student.get('gender', ''),
                     'aadhar': student.get('aadhar', ''),

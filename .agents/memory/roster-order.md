@@ -120,6 +120,18 @@ unchanged.
 all roster-backed tabs share it. Never save this reordered value into source
 records or apply it to other departments.
 
+IZEST rosters do not share one stored order. In the active 2026-27 classes,
+11th SCIENCE is given/surname/father; 11th ART and 12th ART are
+given/father/surname; 12th A's recovered names are already surname/given/father.
+Display every class as surname/father/given.
+
+**Why:** Applying one rotation to every IZEST class fixes one roster but
+misorders the others, including names already in the requested order.
+
+**How to apply:** Determine IZEST display order from class/source metadata and
+preserve recovered 12th A names. Keep this presentation-only; never rewrite
+stored student names.
+
 Rank columns represent the top three distinct score levels: ties share a
 rank, and the next score receives the next consecutive rank (1, 2, 2, 3).
 

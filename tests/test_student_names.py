@@ -104,7 +104,8 @@ class StudentNameTests(unittest.TestCase):
 
         izest_row = namespace['_canonical_report_roster']([dict(
             roll_no='12', english_name='Abhijit Mahajan Shaurya',
-            marathi_name='अभिजित महाजन शौर्य')], 'IZEST')[0]
+            marathi_name='अभिजित महाजन शौर्य',
+            standard='11th SCIENCE')], 'IZEST')[0]
         self.assertEqual(izest_row['_report_name'], 'Mahajan Shaurya Abhijit')
         self.assertEqual(izest_row['_english_display_name'],
                          'Mahajan Shaurya Abhijit')
@@ -112,6 +113,21 @@ class StudentNameTests(unittest.TestCase):
                          'महाजन शौर्य अभिजित')
         self.assertEqual(izest_row['english_name'],
                          'Abhijit Mahajan Shaurya')
+        izest_art = namespace['_canonical_report_roster']([dict(
+            roll_no='13', english_name='Yogesh Vitthal Ingale',
+            standard='11th ART')], 'IZEST')[0]
+        self.assertEqual(izest_art['_report_name'], 'Ingale Yogesh Vitthal')
+        izest_12th_art = namespace['_canonical_report_roster']([dict(
+            roll_no='14', english_name='Samrudhi Maroti Ambatwad',
+            standard='12th ART')], 'IZEST')[0]
+        self.assertEqual(izest_12th_art['_report_name'],
+                         'Ambatwad Samrudhi Maroti')
+        izest_recovered = namespace['_canonical_report_roster']([dict(
+            roll_no='15', english_name='Mahajan Shaurya Abhijit',
+            standard='Mahajan Shaurya Abhijit A',
+            _izest_recovered_name=True)], 'IZEST')[0]
+        self.assertEqual(izest_recovered['_report_name'],
+                         'Mahajan Shaurya Abhijit')
 
     def test_scssv_uses_requested_name_order_without_changing_any_records(self):
         source = Path('organization_app.py').read_text()
