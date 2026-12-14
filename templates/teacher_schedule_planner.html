@@ -331,6 +331,12 @@
                             <input id="freeTeacherName" class="form-control mb-3" maxlength="120" required>
                             <label class="form-label" for="freeTeacherMobile">मोबाइल क्रमांक</label>
                             <input id="freeTeacherMobile" class="form-control" type="tel" inputmode="numeric" autocomplete="tel" maxlength="14" placeholder="10 अंकी भारतीय मोबाइल क्रमांक" required>
+                            <div class="border-top mt-3 pt-3">
+                                <div class="fw-semibold small mb-2">जोडलेले पूर्ण मोकळे शिक्षक</div>
+                                <div id="freeTeacherList" class="list-group small">
+                                    <div class="list-group-item text-muted">यादी लोड होत आहे...</div>
+                                </div>
+                            </div>
                         </div>
                         <div class="modal-footer">
                             <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">रद्द करा</button>
@@ -580,6 +586,7 @@
             academicYear: "{{ academic_year }}",
             leaveLimits: { max_per_week: null, max_per_month: null, max_per_year: null, max_teachers_per_day: null },
             excludedTeachers: [],
+            freeTeachers: [],
             rowSeq: 0,
             rows: new Map(),
         };
@@ -673,8 +680,56 @@
             const modalElement = document.getElementById("freeTeacherModal");
             if (!modalElement) return;
             clearAlert();
+            renderFreeTeacherList();
             freeTeacherModalInst = bootstrap.Modal.getOrCreateInstance(modalElement);
             freeTeacherModalInst.show();
+        }
+
+        function renderFreeTeacherList() {
+            const list = document.getElementById("freeTeacherList");
+            if (!list) return;
+            if (!state.freeTeachers || !state.freeTeachers.length) {
+                list.innerHTML = `<div class="list-group-item text-muted">अद्याप पूर्ण मोकळा शिक्षक जोडलेला नाही.</div>`;
+                return;
+            }
+            list.innerHTML = state.freeTeachers.map((name, index) => `
+                <div class="list-group-item d-flex justify-content-between align-items-center gap-2">
+                    <span>${escapeHtml(name)}</span>
+                    <button type="button" class="btn btn-sm btn-outline-danger" onclick="removeFreeTeacher(${index})">
+                        <i class="fas fa-times me-1"></i>काढा
+                    </button>
+                </div>
+            `).join("");
+        }
+
+        async function removeFreeTeacher(index) {
+            const teacherName = state.freeTeachers[index];
+            if (!teacherName || !window.confirm(
+                `${teacherName} यांना चालू वेळापत्रकातून काढायचे आहे का? आधीची वेळापत्रक आवृत्ती सुरक्षित संग्रहात राहील.`
+            )) return;
+            try {
+                const response = await fetch("/api/education-teacher-schedule/free-teacher", {
+                    method: "DELETE",
+                    credentials: "same-origin",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        academic_year: state.academicYear,
+                        teacher_name: teacherName,
+                    }),
+                });
+                const data = await response.json();
+                if (!response.ok || !data.success) {
+                    showAlert("danger", data.message || "शिक्षक काढता आला नाही.");
+                    return;
+                }
+                state.freeTeachers = data.free_teachers || [];
+                renderFreeTeacherList();
+                freeTeacherModalInst?.hide();
+                showAlert("success", data.message || "पूर्ण मोकळा शिक्षक काढला.");
+                window.setTimeout(() => window.location.reload(), 700);
+            } catch (_error) {
+                showAlert("danger", "शिक्षक काढताना सर्व्हरशी संपर्क तुटला.");
+            }
         }
 
         function renderExcludedTeachers() {
@@ -900,6 +955,7 @@
                 perPeriodMode: false,
                 perPeriodSubstitutes: {},
                 availability: null,
+                leaveOnly: false,
                 blocked: false,
                 blockedMessage: "",
             });
@@ -1029,6 +1085,7 @@
             row.perPeriodMode = false;
             row.perPeriodSubstitutes = {};
             row.availability = null;
+            row.leaveOnly = false;
             row.blocked = false;
             row.blockedMessage = "";
             rowEl?.classList.remove("row-blocked");
@@ -1072,6 +1129,14 @@
                     return;
                 }
                 row.availability = data;
+
+                if (data.leave_only_allowed) {
+                    row.leaveOnly = true;
+                    subSelect.disabled = true;
+                    subSelect.innerHTML = `<option value="">फक्त रजेची नोंद — पर्यायी तासाची गरज नाही</option>`;
+                    periodsBox.innerHTML = `<div class="alert alert-info mb-0 py-2"><i class="fas fa-info-circle me-2"></i>हा पूर्ण मोकळा शिक्षक आहे. रजेची नोंद जतन होईल; पर्यायी तास नेमला जाणार नाही आणि SMS पाठवला जाणार नाही.</div>`;
+                    return;
+                }
 
                 if (data.sunday_only) {
                     subSelect.disabled = true;
@@ -1174,6 +1239,17 @@
                     showAlert("warning", `नोंद #${id}: कृपया दिनांक निवडा.`);
                     return;
                 }
+                if (row.leaveOnly) {
+                    entries.push({
+                        leave_teacher_name: row.leaveTeacher,
+                        substitute_teacher_name: "",
+                        start_date: row.startDate,
+                        end_date: row.endDate || row.startDate,
+                        period_number: null,
+                        leave_only: true,
+                    });
+                    continue;
+                }
                 if (row.perPeriodMode) {
                     const periods = (row.availability && row.availability.unique_periods) || [];
                     let addedForRow = 0;
@@ -1213,7 +1289,7 @@
             }
 
             if (!entries.length) {
-                showAlert("warning", "जतन करण्यासाठी किमान एका रजेवरील शिक्षकाची व पर्यायी शिक्षकाची निवड करा.");
+                showAlert("warning", "जतन करण्यासाठी किमान एका रजेवरील शिक्षकाची निवड करा.");
                 return;
             }
 
@@ -1277,7 +1353,7 @@
                     : `${formatDisplayDate(item.start_date)} ते ${formatDisplayDate(item.end_date)}`;
                 const periodText = item.period_number
                     ? `P${item.period_number}${item.class_name ? ` (${item.class_name} ${item.division})` : ""}`
-                    : "सर्व तासिका";
+                    : (item.leave_only ? "फक्त रजेची नोंद" : "सर्व तासिका");
                 const actionHtml = isItemCancellableNow(item)
                     ? `<button type="button" class="btn btn-sm btn-outline-danger" onclick="cancelSubstitution(${item.id})">
                            <i class="fas fa-times me-1"></i>रद्द करा
@@ -1288,7 +1364,7 @@
                 return `
                     <tr>
                         <td class="fw-semibold">${escapeHtml(item.leave_teacher_name)}</td>
-                        <td class="text-success fw-semibold">${escapeHtml(item.substitute_teacher_name)}</td>
+                        <td class="${item.substitute_teacher_name ? "text-success fw-semibold" : "text-muted"}">${escapeHtml(item.substitute_teacher_name || "पर्यायी तास नाही")}</td>
                         <td>${escapeHtml(dateText)}</td>
                         <td>${escapeHtml(periodText)}</td>
                         <td>${statusLabels[item.status] || ""}</td>
@@ -1575,6 +1651,8 @@
                 state.academicYear = data.academic_year || state.academicYear;
                 state.leaveLimits = data.leave_limits || state.leaveLimits;
                 state.excludedTeachers = data.exclusions || [];
+                state.freeTeachers = data.free_teachers || [];
+                renderFreeTeacherList();
                 document.getElementById("academicYearLabel").textContent = state.academicYear;
                 renderExcludedTeachers();
                 updateLimitsBadge();

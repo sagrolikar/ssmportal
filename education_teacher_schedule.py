@@ -543,6 +543,32 @@ def _rows_by_teacher(rows):
     return by_teacher, display_by_key
 
 
+def _is_full_free_teacher(rows, teacher_name):
+    teacher_key = _normalize(teacher_name)
+    if not teacher_key:
+        return False
+    for row in rows:
+        if _normalize(row.get("teacher_name")) != teacher_key:
+            continue
+        if row.get("is_full_free_teacher") or _normalize(
+            row.get("other_activity")
+        ) == _normalize("पूर्णपणे मोकळा शिक्षक (Demo)"):
+            return True
+    return False
+
+
+def _full_free_teacher_names(rows):
+    names = []
+    seen = set()
+    for row in rows:
+        name = _cell_text(row.get("teacher_name"))
+        key = _normalize(name)
+        if key and key not in seen and _is_full_free_teacher(rows, name):
+            seen.add(key)
+            names.append(name)
+    return names
+
+
 def compute_available_substitutes(
     rows,
     leave_teacher_name,
@@ -1069,6 +1095,20 @@ def build_daily_substitution_report(rows, target_date, substitutions):
             ]
             teacher_sessions.sort(key=lambda s: (s.get("start_minutes") or 0, s["period"]))
 
+        if not _cell_text(sub.substitute_teacher_name):
+            report_rows.append({
+                "leave_teacher_name": sub.leave_teacher_name,
+                "substitute_teacher_name": "",
+                "class_name": "",
+                "division": "",
+                "subject": "",
+                "period": "फक्त रजेची नोंद",
+                "period_number": 0,
+                "timing": "",
+                "date": _format_ddmmyyyy(target_date),
+            })
+            continue
+
         if sub.period_number is not None:
             matched = [s for s in teacher_sessions if s["period"] == int(sub.period_number)]
             if matched:
@@ -1138,8 +1178,13 @@ def build_teacher_leave_report(teacher_name, substitutions, today, limit_setting
             continue
         for d in _school_dates_between(sub.start_date, sub.end_date):
             entry = by_date.setdefault(d, {"substitutes": [], "details": []})
-            if sub.substitute_teacher_name not in entry["substitutes"]:
+            if sub.substitute_teacher_name and sub.substitute_teacher_name not in entry["substitutes"]:
                 entry["substitutes"].append(sub.substitute_teacher_name)
+            if not sub.substitute_teacher_name:
+                detail = "फक्त रजेची नोंद (पर्यायी तास नाही)"
+                if detail not in entry["details"]:
+                    entry["details"].append(detail)
+                continue
             p_label = f"P{sub.period_number}" if sub.period_number else "सर्व तासिका"
             cls = " ".join(x for x in (sub.class_name, sub.division) if x)
             detail = f"{p_label} → {sub.substitute_teacher_name}" + (f" ({cls})" if cls else "")
@@ -1393,6 +1438,7 @@ def register_education_teacher_schedule_routes(
             "subject": "",
             "class_timing": "",
             "other_activity": "पूर्णपणे मोकळा शिक्षक (Demo)",
+            "is_full_free_teacher": True,
             "extra_classes": "",
             **{key: "" for key, _label in WEEKDAY_COLUMNS},
         })
@@ -1424,6 +1470,107 @@ def register_education_teacher_schedule_routes(
             "message": "मोकळा शिक्षक जोडला. आधीची वेळापत्रक आवृत्ती सुरक्षित संग्रहात ठेवली आहे.",
             "row_count": len(rows),
             "version": version,
+            "free_teachers": _full_free_teacher_names(rows),
+        })
+
+    @bp.delete("/api/education-teacher-schedule/free-teacher")
+    def remove_free_teacher_from_schedule():
+        department, error = authorize()
+        if error:
+            return error
+        if department != "SCSHS":
+            return jsonify({
+                "success": False,
+                "message": "पूर्ण मोकळा शिक्षक काढण्याची सुविधा सध्या SCSHS साठीच आहे.",
+            }), 403
+        payload = request.get_json(silent=True) or {}
+        year = str(payload.get("academic_year") or cur_report_year())
+        if year not in report_years:
+            return jsonify({"success": False, "message": "योग्य शैक्षणिक वर्ष निवडा."}), 400
+        teacher_name = _cell_text(payload.get("teacher_name"))
+        teacher_key = _normalize(teacher_name)
+        if not teacher_key:
+            return jsonify({"success": False, "message": "शिक्षक निवडा."}), 400
+
+        try:
+            versions = (
+                upload_model.query.execution_options(include_all_years=True)
+                .filter_by(department=department, academic_year=year)
+                .with_for_update()
+                .all()
+            )
+        except Exception:
+            return jsonify({
+                "success": False,
+                "message": "वेळापत्रक आवृत्ती तपासता आली नाही; कोणताही बदल केला नाही.",
+            }), 500
+        upload = max(versions, key=lambda item: (item.version, item.id), default=None)
+        if upload is None:
+            return jsonify({"success": False, "message": "या शैक्षणिक वर्षाचे वेळापत्रक अपलोड केलेले नाही."}), 400
+        try:
+            rows = json.loads(upload.rows_json or "[]")
+        except (TypeError, ValueError, json.JSONDecodeError):
+            return jsonify({
+                "success": False,
+                "message": "सध्याच्या वेळापत्रकातील माहिती वाचता आली नाही; कोणताही बदल केला नाही.",
+            }), 409
+        if not isinstance(rows, list) or any(not isinstance(row, dict) for row in rows):
+            return jsonify({
+                "success": False,
+                "message": "सध्याच्या वेळापत्रकातील माहिती तपासणे आवश्यक आहे; कोणताही बदल केला नाही.",
+            }), 409
+
+        matches = [
+            row for row in rows
+            if _normalize(row.get("teacher_name")) == teacher_key
+            and (
+                row.get("is_full_free_teacher")
+                or _normalize(row.get("other_activity"))
+                == _normalize("पूर्णपणे मोकळा शिक्षक (Demo)")
+            )
+        ]
+        if not matches:
+            return jsonify({
+                "success": False,
+                "message": "हा पूर्ण मोकळा शिक्षक वेळापत्रकात सापडला नाही.",
+            }), 404
+        new_rows = [
+            row for row in rows
+            if not (
+                _normalize(row.get("teacher_name")) == teacher_key
+                and (
+                    row.get("is_full_free_teacher")
+                    or _normalize(row.get("other_activity"))
+                    == _normalize("पूर्णपणे मोकळा शिक्षक (Demo)")
+                )
+            )
+        ]
+        try:
+            version = max((item.version for item in versions), default=0) + 1
+            new_upload = upload_model(
+                department=department,
+                academic_year=year,
+                version=version,
+                filename="Free_Teacher_Removal",
+                rows_json=json.dumps(new_rows, ensure_ascii=False),
+                row_count=len(new_rows),
+                uploaded_by=str(helpers.get("uploader_name", lambda: "")() or "")[:120],
+            )
+            db.session.add(new_upload)
+            db.session.commit()
+        except Exception:
+            db.session.rollback()
+            app.logger.exception("Free teacher schedule removal failed")
+            return jsonify({
+                "success": False,
+                "message": "नवीन आवृत्ती जतन करता आली नाही; आधीचे वेळापत्रक सुरक्षित आहे.",
+            }), 500
+        return jsonify({
+            "success": True,
+            "message": "पूर्ण मोकळा शिक्षक चालू वेळापत्रकातून काढला. आधीची आवृत्ती सुरक्षित संग्रहात आहे.",
+            "row_count": len(new_rows),
+            "version": version,
+            "free_teachers": _full_free_teacher_names(new_rows),
         })
 
     if substitution_model is not None:
@@ -1509,6 +1656,10 @@ def register_education_teacher_schedule_routes(
                 "academic_year": sub.academic_year,
                 "leave_teacher_name": sub.leave_teacher_name,
                 "substitute_teacher_name": sub.substitute_teacher_name,
+                "leave_only": (
+                    not _cell_text(sub.substitute_teacher_name)
+                    and sub.period_number is None
+                ),
                 "start_date": sub.start_date.isoformat(),
                 "end_date": sub.end_date.isoformat(),
                 "period_number": sub.period_number,
@@ -1558,6 +1709,7 @@ def register_education_teacher_schedule_routes(
                 "current_time_ist": date_window["current_time_ist"],
                 "uploaded": upload is not None,
                 "teachers": teachers,
+                "free_teachers": _full_free_teacher_names(rows),
                 "saved": [serialize_substitution(sub, today, now_ist=now_ist) for sub in front_page_rows],
                 "leave_limits": serialize_limits(limit_setting),
                 "exclusions": serialize_exclusions(exclusions),
@@ -1730,6 +1882,11 @@ def register_education_teacher_schedule_routes(
             )
             if not result["found"]:
                 return jsonify({"success": False, "message": "निवडलेला शिक्षक अपलोड केलेल्या वेळापत्रकात सापडला नाही."}), 404
+            result["leave_only_allowed"] = (
+                not result["unique_periods"]
+                and not result["sunday_only"]
+                and _is_full_free_teacher(rows, leave_teacher)
+            )
             return jsonify({"success": True, **result})
 
         @bp.post("/api/teacher-substitutions/save")
@@ -1775,6 +1932,7 @@ def register_education_teacher_schedule_routes(
                     return jsonify({"success": False, "message": f"नोंद {index} अवैध आहे."}), 400
                 leave_name = _cell_text(item.get("leave_teacher_name"))
                 sub_name = _cell_text(item.get("substitute_teacher_name"))
+                leave_only = item.get("leave_only") is True
                 start_dt = _parse_iso_date(item.get("start_date"))
                 end_dt = _parse_iso_date(item.get("end_date") or item.get("start_date"))
                 raw_period = item.get("period_number")
@@ -1787,8 +1945,15 @@ def register_education_teacher_schedule_routes(
                     if not (1 <= period_num <= 8):
                         return jsonify({"success": False, "message": f"नोंद {index}: तासिका क्रमांक 1 ते 8 दरम्यान असावा."}), 400
 
-                if not leave_name or not sub_name or start_dt is None or end_dt is None:
+                if (
+                    not leave_name
+                    or (not sub_name and not leave_only)
+                    or start_dt is None
+                    or end_dt is None
+                ):
                     return jsonify({"success": False, "message": f"नोंद {index}: रजेवरील शिक्षक, तारीख आणि पर्यायी शिक्षक सर्व निवडा."}), 400
+                if leave_only and (sub_name or period_num is not None):
+                    return jsonify({"success": False, "message": f"नोंद {index}: फक्त मोकळ्या शिक्षकाची तासिकाविरहित रजा नोंद करता येते."}), 400
                 if end_dt < start_dt:
                     return jsonify({"success": False, "message": f"नोंद {index}: शेवटची तारीख सुरुवातीच्या तारखेपेक्षा आधी असू शकत नाही."}), 400
                 if (end_dt - start_dt).days > 31:
@@ -1799,11 +1964,23 @@ def register_education_teacher_schedule_routes(
 
                 leave_key = _normalize(leave_name)
                 sub_key = _normalize(sub_name)
-                if leave_key not in display_by_key or sub_key not in display_by_key:
+                if leave_key not in display_by_key or (
+                    not leave_only and sub_key not in display_by_key
+                ):
                     return jsonify({"success": False, "message": f"नोंद {index}: शिक्षक अपलोड केलेल्या वेळापत्रकात सापडले नाहीत."}), 400
-                if leave_key == sub_key:
+                if leave_only and not _is_full_free_teacher(rows, leave_name):
+                    return jsonify({
+                        "success": False,
+                        "message": f"नोंद {index}: फक्त पूर्ण मोकळ्या शिक्षकाची तासिकाविरहित रजा नोंद करता येते.",
+                    }), 400
+                if leave_only and not _school_dates_between(start_dt, end_dt):
+                    return jsonify({
+                        "success": False,
+                        "message": f"नोंद {index}: रविवारसाठी रजेची नोंद करता येत नाही.",
+                    }), 400
+                if not leave_only and leave_key == sub_key:
                     return jsonify({"success": False, "message": f"नोंद {index}: रजेवरील आणि पर्यायी शिक्षक एकच असू शकत नाहीत."}), 400
-                if sub_key in excluded_teacher_keys:
+                if not leave_only and sub_key in excluded_teacher_keys:
                     return jsonify({
                         "success": False,
                         "message": f"नोंद {index}: {display_by_key[sub_key]} यांना अतिरिक्त तास देण्यास मनाई आहे.",
@@ -1814,7 +1991,8 @@ def register_education_teacher_schedule_routes(
                     "leave_key": leave_key,
                     "leave_name": display_by_key[leave_key],
                     "sub_key": sub_key,
-                    "sub_name": display_by_key[sub_key],
+                    "sub_name": display_by_key.get(sub_key, ""),
+                    "leave_only": leave_only,
                     "start_dt": start_dt,
                     "end_dt": end_dt,
                     "period_num": period_num,
@@ -1855,6 +2033,8 @@ def register_education_teacher_schedule_routes(
 
             # Check if anyone assigned as substitute in this batch is also taking leave on an overlapping date
             for pe in parsed_entries:
+                if pe["leave_only"]:
+                    continue
                 sub_leave_dates = leave_dates_by_teacher.get(pe["sub_key"], set())
                 for d in _iter_dates(pe["start_dt"], pe["end_dt"]):
                     if d in sub_leave_dates:
@@ -1893,6 +2073,36 @@ def register_education_teacher_schedule_routes(
 
             # 3. Verify each substitute teacher is genuinely free and create records
             for pe in parsed_entries:
+                if pe["leave_only"]:
+                    availability = compute_available_substitutes(
+                        rows,
+                        pe["leave_name"],
+                        pe["start_dt"],
+                        pe["end_dt"],
+                        existing_substitutions=working_subs,
+                    )
+                    if availability["unique_periods"] or not _is_full_free_teacher(rows, pe["leave_name"]):
+                        return jsonify({
+                            "success": False,
+                            "message": f"नोंद {pe['index']}: पूर्ण मोकळ्या शिक्षकासाठीच पर्यायी तासाशिवाय रजा नोंद करता येते.",
+                        }), 400
+                    record = substitution_model(
+                        department=department,
+                        academic_year=year,
+                        leave_teacher_name=pe["leave_name"],
+                        substitute_teacher_name="",
+                        start_date=pe["start_dt"],
+                        end_date=pe["end_dt"],
+                        period_number=None,
+                        class_name="",
+                        division="",
+                        subject="",
+                        is_active=True,
+                        created_by=creator,
+                    )
+                    created_records.append(record)
+                    working_subs.append(record)
+                    continue
                 availability = compute_available_substitutes(
                     rows,
                     pe["leave_name"],
@@ -1946,7 +2156,9 @@ def register_education_teacher_schedule_routes(
             now_ist = _school_now()
             today = now_ist.date()
             sms_notifications, sms_skipped = build_substitution_sms_notifications(
-                parsed_entries, rows, today
+                [entry for entry in parsed_entries if not entry["leave_only"]],
+                rows,
+                today,
             )
             sms_summary = {
                 "status": "not_needed",
@@ -2001,10 +2213,19 @@ def register_education_teacher_schedule_routes(
                 .all()
             )
             front_page_rows = [sub for sub in saved_rows if sub.end_date >= today]
-            message = (
-                f"{len(created_records)} पर्यायी नियोजन नोंद(ी) जतन झाल्या. "
-                "निवडलेल्या तारखांपुरतेच SSM HELLO मध्ये आपोआप अद्यतन होईल."
-            )
+            leave_only_count = sum(1 for entry in parsed_entries if entry["leave_only"])
+            if leave_only_count == len(parsed_entries):
+                message = (
+                    f"{leave_only_count} पूर्ण मोकळ्या शिक्षकांची फक्त रजेची नोंद जतन झाली. "
+                    "पर्यायी तास किंवा SMS दिला नाही."
+                )
+            else:
+                message = (
+                    f"{len(created_records)} पर्यायी नियोजन नोंद(ी) जतन झाल्या. "
+                    "निवडलेल्या तारखांपुरतेच SSM HELLO मध्ये आपोआप अद्यतन होईल."
+                )
+                if leave_only_count:
+                    message += f" {leave_only_count} मोकळ्या शिक्षकांची रजा नोंदली; त्यांना पर्यायी तास/SMS दिला नाही."
             if sms_summary["sent"]:
                 message += f" {sms_summary['sent']} SMS पाठवले."
             if sms_summary["pending"]:

@@ -601,6 +601,35 @@ class EducationTeacherScheduleTests(unittest.TestCase):
         self.assertTrue(duplicate.get_json()["already_exists"])
         self.assertEqual(len(ScheduleUploadStore.rows), 2)
 
+    def test_free_teacher_can_be_removed_as_a_new_schedule_version(self):
+        self._install_sms_schedule()
+        add_response = self.client.post(
+            "/api/education-teacher-schedule/free-teacher",
+            json={
+                "academic_year": "2026-27",
+                "teacher_name": "Fully Free Demo",
+                "mobile_number": "9876543210",
+            },
+        )
+        self.assertEqual(add_response.status_code, 200, add_response.get_json())
+        self.assertEqual(len(ScheduleUploadStore.rows), 2)
+
+        remove_response = self.client.delete(
+            "/api/education-teacher-schedule/free-teacher",
+            json={
+                "academic_year": "2026-27",
+                "teacher_name": "Fully Free Demo",
+            },
+        )
+        self.assertEqual(remove_response.status_code, 200, remove_response.get_json())
+        self.assertEqual(remove_response.get_json()["version"], 3)
+        self.assertEqual(len(ScheduleUploadStore.rows), 3)
+        active_rows = json.loads(ScheduleUploadStore.rows[-1].rows_json)
+        self.assertNotIn("Fully Free Demo", [row["teacher_name"] for row in active_rows])
+        self.assertIn("Govind Bodhankar", [row["teacher_name"] for row in active_rows])
+        archived_rows = json.loads(ScheduleUploadStore.rows[1].rows_json)
+        self.assertIn("Fully Free Demo", [row["teacher_name"] for row in archived_rows])
+
     def test_upload_rejects_unauthorized_context_and_invalid_year(self):
         self.scope["department"] = None
         denied = self.client.post("/api/education-teacher-schedule/upload")
@@ -772,6 +801,79 @@ class EducationTeacherScheduleTests(unittest.TestCase):
         self.assertEqual(response.status_code, 400, response.get_json())
         self.assertIn("अतिरिक्त तास देण्यास मनाई", response.get_json()["message"])
         self.assertEqual(FakeTeacherSubstitution.rows, [])
+
+    def test_full_free_teacher_can_be_saved_as_leave_only_without_sms(self):
+        self._install_sms_schedule()
+        added = self.client.post(
+            "/api/education-teacher-schedule/free-teacher",
+            json={
+                "academic_year": "2026-27",
+                "teacher_name": "Fully Free Demo",
+                "mobile_number": "9876543210",
+            },
+        )
+        self.assertEqual(added.status_code, 200, added.get_json())
+
+        availability = self.client.post(
+            "/api/teacher-substitutions/available",
+            json={
+                "academic_year": "2026-27",
+                "leave_teacher_name": "Fully Free Demo",
+                "start_date": "2027-01-04",
+                "end_date": "2027-01-04",
+            },
+        )
+        self.assertEqual(availability.status_code, 200, availability.get_json())
+        self.assertTrue(availability.get_json()["leave_only_allowed"])
+        self.assertEqual(availability.get_json()["unique_periods"], [])
+
+        saved = self.client.post(
+            "/api/teacher-substitutions/save",
+            json={
+                "academic_year": "2026-27",
+                "entries": [{
+                    "leave_teacher_name": "Fully Free Demo",
+                    "substitute_teacher_name": "",
+                    "start_date": "2027-01-04",
+                    "end_date": "2027-01-04",
+                    "period_number": None,
+                    "leave_only": True,
+                }],
+            },
+        )
+        self.assertEqual(saved.status_code, 200, saved.get_json())
+        self.assertTrue(saved.get_json()["saved"][0]["leave_only"])
+        self.assertEqual(saved.get_json()["sms"]["sent"], 0)
+        self.assertEqual(self.sms_calls, [])
+
+    def test_leave_only_record_reports_as_leave_without_period_or_substitute(self):
+        from datetime import date
+        from education_teacher_schedule import (
+            build_daily_substitution_report,
+            build_teacher_leave_report,
+        )
+
+        leave_record = SimpleNamespace(
+            is_active=True,
+            start_date=date(2027, 1, 4),
+            end_date=date(2027, 1, 4),
+            leave_teacher_name="Fully Free Demo",
+            substitute_teacher_name="",
+            period_number=None,
+            class_name="",
+            division="",
+            subject="",
+        )
+        daily = build_daily_substitution_report(
+            [], date(2027, 1, 4), [leave_record]
+        )
+        self.assertEqual(daily[0]["period"], "फक्त रजेची नोंद")
+        self.assertEqual(daily[0]["substitute_teacher_name"], "")
+        leave_report = build_teacher_leave_report(
+            "Fully Free Demo", [leave_record], date(2026, 12, 14)
+        )
+        self.assertEqual(leave_report["records"][0]["substitutes"], "")
+        self.assertIn("पर्यायी तास नाही", leave_report["records"][0]["details"])
 
     def test_exclusion_can_be_removed_only_in_its_department_and_year(self):
         self._install_sms_schedule()
