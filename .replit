@@ -42,3 +42,8 @@ externalPort = 3000
 exposeLocalhost = true
 
 [agent]
+
+[userenv]
+
+[userenv.shared]
+BULKSMSPLANS_SENDER_ID = "SCSHSS"
