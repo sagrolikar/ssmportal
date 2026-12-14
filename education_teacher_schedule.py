@@ -1179,7 +1179,8 @@ def build_teacher_leave_report(teacher_name, substitutions, today, limit_setting
 
 
 def register_education_teacher_schedule_routes(
-    app, db, upload_model, helpers, substitution_model=None, leave_limit_model=None
+    app, db, upload_model, helpers, substitution_model=None, leave_limit_model=None,
+    exclusion_model=None,
 ):
     """Register authenticated template/upload/status endpoints."""
     bp = Blueprint("education_teacher_schedule", __name__)
@@ -1429,7 +1430,7 @@ def register_education_teacher_schedule_routes(
         def ensure_substitution_table():
             from sqlalchemy import inspect as sa_inspect, text as sa_text
 
-            for model in (substitution_model, leave_limit_model):
+            for model in (substitution_model, leave_limit_model, exclusion_model):
                 if model is None:
                     continue
                 try:
@@ -1469,6 +1470,19 @@ def register_education_teacher_schedule_routes(
                 "max_per_year": setting.max_per_year if setting else None,
                 "max_teachers_per_day": getattr(setting, "max_teachers_per_day", None) if setting else None,
             }
+
+        def get_excluded_teacher_records(department, year):
+            if exclusion_model is None:
+                return []
+            return exclusion_model.query.filter_by(
+                department=department, academic_year=year
+            ).all()
+
+        def serialize_exclusions(records):
+            return [
+                {"id": record.id, "teacher_name": record.teacher_name}
+                for record in records
+            ]
 
         def get_department_display_name(department):
             dept_name = department
@@ -1530,6 +1544,7 @@ def register_education_teacher_schedule_routes(
             )
             front_page_rows = [sub for sub in saved_rows if sub.end_date >= today]
             limit_setting = get_leave_limit(department, year)
+            exclusions = get_excluded_teacher_records(department, year)
             return jsonify({
                 "success": True,
                 "department": department,
@@ -1545,6 +1560,94 @@ def register_education_teacher_schedule_routes(
                 "teachers": teachers,
                 "saved": [serialize_substitution(sub, today, now_ist=now_ist) for sub in front_page_rows],
                 "leave_limits": serialize_limits(limit_setting),
+                "exclusions": serialize_exclusions(exclusions),
+            })
+
+        @bp.post("/api/teacher-substitutions/exclusions")
+        def teacher_substitutions_add_exclusion():
+            department, error = authorize()
+            if error:
+                return error
+            ensure_substitution_table()
+            if exclusion_model is None:
+                return jsonify({"success": False, "message": "ही सुविधा उपलब्ध नाही."}), 503
+            payload = request.get_json(silent=True) or {}
+            year = str(payload.get("academic_year") or cur_report_year())
+            if year not in planner_years:
+                return jsonify({"success": False, "message": "योग्य शैक्षणिक वर्ष निवडा."}), 400
+            requested_name = _cell_text(payload.get("teacher_name"))
+            if not requested_name:
+                return jsonify({"success": False, "message": "शिक्षक निवडा."}), 400
+            upload = latest_schedule_upload(upload_model, department, year)
+            if upload is None:
+                return jsonify({"success": False, "message": "या विभागाचे वेळापत्रक अपलोड केलेले नाही."}), 400
+            _by_teacher, display_by_key = _rows_by_teacher(_load_upload_rows(upload))
+            teacher_key = _normalize(requested_name)
+            canonical_name = display_by_key.get(teacher_key)
+            if not canonical_name:
+                return jsonify({"success": False, "message": "शिक्षक अपलोड केलेल्या वेळापत्रकात सापडला नाही."}), 404
+
+            records = get_excluded_teacher_records(department, year)
+            if any(_normalize(record.teacher_name) == teacher_key for record in records):
+                return jsonify({
+                    "success": True,
+                    "already_exists": True,
+                    "message": "हा शिक्षक आधीपासून अतिरिक्त तासांच्या यादीतून वगळला आहे.",
+                    "exclusions": serialize_exclusions(records),
+                })
+
+            record = exclusion_model(
+                department=department,
+                academic_year=year,
+                teacher_name=canonical_name,
+                created_by=str(helpers.get("uploader_name", lambda: "")() or "")[:120],
+            )
+            try:
+                db.session.add(record)
+                db.session.commit()
+            except Exception:
+                db.session.rollback()
+                app.logger.exception("Teacher substitution exclusion save failed")
+                return jsonify({
+                    "success": False,
+                    "message": "शिक्षकाची नोंद जतन करता आली नाही.",
+                }), 500
+            records = get_excluded_teacher_records(department, year)
+            return jsonify({
+                "success": True,
+                "already_exists": False,
+                "message": "शिक्षक अतिरिक्त तासांच्या पर्यायांतून वगळला.",
+                "exclusions": serialize_exclusions(records),
+            })
+
+        @bp.delete("/api/teacher-substitutions/exclusions/<int:exclusion_id>")
+        def teacher_substitutions_remove_exclusion(exclusion_id):
+            department, error = authorize()
+            if error:
+                return error
+            ensure_substitution_table()
+            if exclusion_model is None:
+                return jsonify({"success": False, "message": "ही सुविधा उपलब्ध नाही."}), 503
+            year = str(request.args.get("academic_year") or cur_report_year())
+            if year not in planner_years:
+                return jsonify({"success": False, "message": "योग्य शैक्षणिक वर्ष निवडा."}), 400
+            record = exclusion_model.query.filter_by(
+                id=exclusion_id, department=department, academic_year=year
+            ).first()
+            if record is None:
+                return jsonify({"success": False, "message": "ही नोंद सापडली नाही."}), 404
+            try:
+                db.session.delete(record)
+                db.session.commit()
+            except Exception:
+                db.session.rollback()
+                app.logger.exception("Teacher substitution exclusion removal failed")
+                return jsonify({"success": False, "message": "शिक्षकाची नोंद काढता आली नाही."}), 500
+            records = get_excluded_teacher_records(department, year)
+            return jsonify({
+                "success": True,
+                "message": "शिक्षक पुन्हा मोकळ्या पर्यायांच्या यादीत दिसेल.",
+                "exclusions": serialize_exclusions(records),
             })
 
         @bp.post("/api/teacher-substitutions/available")
@@ -1613,6 +1716,10 @@ def register_education_teacher_schedule_routes(
                 }), 409
 
             exclude_teachers = payload.get("exclude_teachers") or []
+            exclude_teachers.extend(
+                record.teacher_name
+                for record in get_excluded_teacher_records(department, year)
+            )
             result = compute_available_substitutes(
                 rows,
                 leave_teacher,
@@ -1652,6 +1759,10 @@ def register_education_teacher_schedule_routes(
             )
             limit_setting = get_leave_limit(department, year)
             working_subs = list(existing)
+            excluded_teacher_keys = {
+                _normalize(record.teacher_name)
+                for record in get_excluded_teacher_records(department, year)
+            }
             created_records = []
             creator = str(helpers.get("uploader_name", lambda: "")() or "")[:120]
 
@@ -1692,6 +1803,11 @@ def register_education_teacher_schedule_routes(
                     return jsonify({"success": False, "message": f"नोंद {index}: शिक्षक अपलोड केलेल्या वेळापत्रकात सापडले नाहीत."}), 400
                 if leave_key == sub_key:
                     return jsonify({"success": False, "message": f"नोंद {index}: रजेवरील आणि पर्यायी शिक्षक एकच असू शकत नाहीत."}), 400
+                if sub_key in excluded_teacher_keys:
+                    return jsonify({
+                        "success": False,
+                        "message": f"नोंद {index}: {display_by_key[sub_key]} यांना अतिरिक्त तास देण्यास मनाई आहे.",
+                    }), 400
 
                 parsed_entries.append({
                     "index": index,
@@ -1783,6 +1899,10 @@ def register_education_teacher_schedule_routes(
                     pe["start_dt"],
                     pe["end_dt"],
                     existing_substitutions=working_subs,
+                    exclude_teachers=[
+                        record.teacher_name
+                        for record in get_excluded_teacher_records(department, year)
+                    ],
                 )
                 if pe["period_num"] is None:
                     if pe["sub_name"] not in availability["free_teachers_all"]:

@@ -879,6 +879,25 @@ class TeacherLeaveLimitSetting(db.Model):
     )
 
 
+class TeacherSubstitutionExclusion(db.Model):
+    """Teachers who must not be offered extra/substitute periods for a school year."""
+    __tablename__ = 'teacher_substitution_exclusions'
+
+    id = db.Column(db.Integer, primary_key=True)
+    department = db.Column(db.String(20), nullable=False, index=True)
+    academic_year = db.Column(db.String(20), nullable=False, index=True)
+    teacher_name = db.Column(db.String(200), nullable=False)
+    created_by = db.Column(db.String(120), nullable=False, default='')
+    created_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
+
+    __table_args__ = (
+        db.UniqueConstraint(
+            'department', 'academic_year', 'teacher_name',
+            name='uq_teacher_substitution_exclusion_dept_year_teacher',
+        ),
+    )
+
+
 class Announcement(db.Model):
     """Announcements for different departments"""
     __tablename__ = 'announcements'
@@ -13926,6 +13945,7 @@ register_education_teacher_schedule_routes(
     },
     substitution_model=TeacherSubstitution,
     leave_limit_model=TeacherLeaveLimitSetting,
+    exclusion_model=TeacherSubstitutionExclusion,
 )
 
 

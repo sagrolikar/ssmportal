@@ -63,6 +63,8 @@ class ScheduleQuery:
     def first(self):
         if not self.rows:
             return None
+        if not hasattr(self.rows[0], "version"):
+            return self.rows[0]
         return max(self.rows, key=lambda row: (row.version, row.id))
 
 
@@ -99,6 +101,20 @@ class FakeTeacherSubstitution:
         return ScheduleQuery(cls.rows)
 
 
+class FakeTeacherSubstitutionExclusion:
+    rows = []
+    _fake_kind = "exclusion"
+
+    def __init__(self, **values):
+        self.__dict__.update(values)
+        self.id = len(type(self).rows) + 1
+
+    @classmethod
+    @property
+    def query(cls):
+        return ScheduleQuery(cls.rows)
+
+
 class FakeSession:
     def __init__(self):
         self.commit_count = 0
@@ -107,6 +123,8 @@ class FakeSession:
     def add(self, row):
         if getattr(row, "_fake_kind", "") == "substitution":
             FakeTeacherSubstitution.rows.append(row)
+        elif getattr(row, "_fake_kind", "") == "exclusion":
+            FakeTeacherSubstitutionExclusion.rows.append(row)
         else:
             ScheduleUploadStore.rows.append(row)
 
@@ -119,11 +137,16 @@ class FakeSession:
     def rollback(self):
         return None
 
+    def delete(self, row):
+        if getattr(row, "_fake_kind", "") == "exclusion":
+            FakeTeacherSubstitutionExclusion.rows.remove(row)
+
 
 class EducationTeacherScheduleTests(unittest.TestCase):
     def setUp(self):
         ScheduleUploadStore.rows = []
         FakeTeacherSubstitution.rows = []
+        FakeTeacherSubstitutionExclusion.rows = []
         self.sms_calls = []
         self.scope = {"department": "SCSHS"}
         self.app = Flask("education-teacher-schedule-test")
@@ -142,6 +165,7 @@ class EducationTeacherScheduleTests(unittest.TestCase):
                 "sms_sender": self._fake_sms_sender,
             },
             substitution_model=FakeTeacherSubstitution,
+            exclusion_model=FakeTeacherSubstitutionExclusion,
         )
         self.client = self.app.test_client()
 
@@ -690,6 +714,81 @@ class EducationTeacherScheduleTests(unittest.TestCase):
             existing_substitutions=[existing],
         )
         self.assertEqual(after["free_teachers_all"], [])
+
+    def test_exclusion_is_saved_and_removed_from_all_free_teacher_lists(self):
+        self._install_sms_schedule()
+        add_response = self.client.post(
+            "/api/teacher-substitutions/exclusions",
+            json={
+                "academic_year": "2026-27",
+                "teacher_name": "Ram Shirgire",
+            },
+        )
+        self.assertEqual(add_response.status_code, 200, add_response.get_json())
+        self.assertEqual(
+            add_response.get_json()["exclusions"][0]["teacher_name"],
+            "Ram Shirgire",
+        )
+
+        availability_response = self.client.post(
+            "/api/teacher-substitutions/available",
+            json={
+                "academic_year": "2026-27",
+                "leave_teacher_name": "Govind Bodhankar",
+                "start_date": "2027-01-04",
+                "end_date": "2027-01-04",
+            },
+        )
+        self.assertEqual(availability_response.status_code, 200, availability_response.get_json())
+        availability = availability_response.get_json()
+        self.assertNotIn("Ram Shirgire", availability["free_teachers_all"])
+        self.assertNotIn("Ram Shirgire", availability["period_free_teachers"]["3"])
+
+    def test_save_rejects_excluded_teacher_even_if_client_submits_directly(self):
+        self._install_sms_schedule()
+        self.client.post(
+            "/api/teacher-substitutions/exclusions",
+            json={
+                "academic_year": "2026-27",
+                "teacher_name": "Ram Shirgire",
+            },
+        )
+        response = self.client.post(
+            "/api/teacher-substitutions/save",
+            json={
+                "academic_year": "2026-27",
+                "entries": [{
+                    "leave_teacher_name": "Govind Bodhankar",
+                    "substitute_teacher_name": "Ram Shirgire",
+                    "start_date": "2027-01-04",
+                    "end_date": "2027-01-04",
+                    "period_number": 3,
+                    "class_name": "8th",
+                    "division": "F",
+                    "subject": "Bulletin",
+                }],
+            },
+        )
+        self.assertEqual(response.status_code, 400, response.get_json())
+        self.assertIn("अतिरिक्त तास देण्यास मनाई", response.get_json()["message"])
+        self.assertEqual(FakeTeacherSubstitution.rows, [])
+
+    def test_exclusion_can_be_removed_only_in_its_department_and_year(self):
+        self._install_sms_schedule()
+        add_response = self.client.post(
+            "/api/teacher-substitutions/exclusions",
+            json={
+                "academic_year": "2026-27",
+                "teacher_name": "Ram Shirgire",
+            },
+        )
+        exclusion_id = add_response.get_json()["exclusions"][0]["id"]
+        self.scope["department"] = "SCSSV"
+        blocked_remove = self.client.delete(
+            f"/api/teacher-substitutions/exclusions/{exclusion_id}?academic_year=2026-27"
+        )
+        self.assertEqual(blocked_remove.status_code, 404)
+        self.assertEqual(len(FakeTeacherSubstitutionExclusion.rows), 1)
 
     def test_leave_conflicts_limits_and_reports(self):
         from datetime import date

@@ -299,6 +299,9 @@
                     <i class="fas fa-user-plus me-1"></i>पूर्ण मोकळा शिक्षक जोडा
                 </button>
                 {% endif %}
+                <button type="button" class="btn btn-outline-warning" onclick="openExcludedTeacherModal()">
+                    <i class="fas fa-user-minus me-1"></i>अतिरिक्त तास न देण्याचे शिक्षक
+                </button>
                 <button type="button" class="btn btn-primary" onclick="openReportModal()">
                     <i class="fas fa-file-alt me-1"></i>अहवाल (Print)
                 </button>
@@ -340,6 +343,36 @@
             </div>
         </div>
         {% endif %}
+
+        <div class="modal fade" id="excludedTeacherModal" tabindex="-1" aria-labelledby="excludedTeacherModalTitle" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h2 class="modal-title fs-5" id="excludedTeacherModalTitle">अतिरिक्त तास न देण्याचे शिक्षक</h2>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="बंद करा"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="alert alert-info small">
+                            या शैक्षणिक वर्षात जतन केलेले शिक्षक मोकळे पर्यायी शिक्षक आणि तासिकेनुसार शिक्षकांच्या यादीत दिसणार नाहीत. पुन्हा उपलब्ध करायचे असल्यास खालील यादीतून काढा.
+                        </div>
+                        <label class="form-label" for="excludedTeacherSelect">शिक्षक निवडा</label>
+                        <div class="input-group mb-3">
+                            <select id="excludedTeacherSelect" class="form-select">
+                                <option value="">शिक्षकांची यादी लोड होत आहे...</option>
+                            </select>
+                            <button id="saveExcludedTeacherBtn" type="button" class="btn btn-warning" onclick="saveExcludedTeacher()">
+                                <i class="fas fa-save me-1"></i>जतन करा
+                            </button>
+                        </div>
+                        <div id="excludedTeacherMessage" class="small mb-2" role="status"></div>
+                        <div class="fw-semibold small mb-2">जतन केलेले शिक्षक</div>
+                        <div id="excludedTeacherList" class="list-group small">
+                            <div class="list-group-item text-muted">अद्याप कोणी जतन केलेले नाही.</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
 
         <div id="alertBox" class="alert d-none" role="alert"></div>
 
@@ -546,6 +579,7 @@
             departmentName: "{{ department_name }}",
             academicYear: "{{ academic_year }}",
             leaveLimits: { max_per_week: null, max_per_month: null, max_per_year: null, max_teachers_per_day: null },
+            excludedTeachers: [],
             rowSeq: 0,
             rows: new Map(),
         };
@@ -606,6 +640,7 @@
         let settingsModalInst = null;
         let reportModalInst = null;
         let freeTeacherModalInst = null;
+        let excludedTeacherModalInst = null;
 
         function escapeHtml(text) {
             return String(text || "")
@@ -640,6 +675,110 @@
             clearAlert();
             freeTeacherModalInst = bootstrap.Modal.getOrCreateInstance(modalElement);
             freeTeacherModalInst.show();
+        }
+
+        function renderExcludedTeachers() {
+            const select = document.getElementById("excludedTeacherSelect");
+            const list = document.getElementById("excludedTeacherList");
+            if (!select || !list) return;
+            const excludedKeys = new Set(
+                (state.excludedTeachers || []).map((item) => String(item.teacher_name || "").trim().toLocaleLowerCase())
+            );
+            const availableTeachers = (state.teachers || []).filter(
+                (name) => !excludedKeys.has(String(name || "").trim().toLocaleLowerCase())
+            );
+            select.innerHTML = availableTeachers.length
+                ? `<option value="">-- शिक्षक निवडा --</option>` +
+                    availableTeachers.map((name) => `<option value="${escapeHtml(name)}">${escapeHtml(name)}</option>`).join("")
+                : `<option value="">निवडण्यासाठी शिक्षक नाही</option>`;
+            select.disabled = !availableTeachers.length;
+
+            if (!state.excludedTeachers || !state.excludedTeachers.length) {
+                list.innerHTML = `<div class="list-group-item text-muted">अद्याप कोणी जतन केलेले नाही.</div>`;
+                return;
+            }
+            list.innerHTML = state.excludedTeachers.map((item) => `
+                <div class="list-group-item d-flex justify-content-between align-items-center gap-2">
+                    <span>${escapeHtml(item.teacher_name)}</span>
+                    <button type="button" class="btn btn-sm btn-outline-danger" onclick="removeExcludedTeacher(${Number(item.id)})">
+                        <i class="fas fa-times me-1"></i>काढा
+                    </button>
+                </div>
+            `).join("");
+        }
+
+        function openExcludedTeacherModal() {
+            const modalElement = document.getElementById("excludedTeacherModal");
+            if (!modalElement) return;
+            clearAlert();
+            document.getElementById("excludedTeacherMessage").textContent = "";
+            renderExcludedTeachers();
+            excludedTeacherModalInst = bootstrap.Modal.getOrCreateInstance(modalElement);
+            excludedTeacherModalInst.show();
+        }
+
+        function showExcludedTeacherMessage(message, isError = false) {
+            const box = document.getElementById("excludedTeacherMessage");
+            box.textContent = message;
+            box.className = `small mb-2 ${isError ? "text-danger" : "text-success"}`;
+        }
+
+        async function saveExcludedTeacher() {
+            const button = document.getElementById("saveExcludedTeacherBtn");
+            const teacherName = document.getElementById("excludedTeacherSelect").value;
+            if (!teacherName) {
+                showExcludedTeacherMessage("कृपया शिक्षक निवडा.", true);
+                return;
+            }
+            button.disabled = true;
+            try {
+                const response = await fetch("/api/teacher-substitutions/exclusions", {
+                    method: "POST",
+                    credentials: "same-origin",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        academic_year: state.academicYear,
+                        teacher_name: teacherName,
+                    }),
+                });
+                const data = await response.json();
+                if (!response.ok || !data.success) {
+                    showExcludedTeacherMessage(data.message || "शिक्षक जतन करता आला नाही.", true);
+                    return;
+                }
+                state.excludedTeachers = data.exclusions || [];
+                document.getElementById("excludedTeacherSelect").value = "";
+                renderExcludedTeachers();
+                showExcludedTeacherMessage(data.message || "शिक्षक जतन केला.");
+            } catch (_error) {
+                showExcludedTeacherMessage("जतन करताना सर्व्हरशी संपर्क तुटला.", true);
+            } finally {
+                button.disabled = false;
+            }
+        }
+
+        async function removeExcludedTeacher(exclusionId) {
+            if (!Number.isInteger(exclusionId) || exclusionId <= 0) return;
+            const button = document.querySelector(`#excludedTeacherList button[onclick="removeExcludedTeacher(${exclusionId})"]`);
+            if (button) button.disabled = true;
+            try {
+                const response = await fetch(
+                    `/api/teacher-substitutions/exclusions/${exclusionId}?academic_year=${encodeURIComponent(state.academicYear)}`,
+                    { method: "DELETE", credentials: "same-origin" }
+                );
+                const data = await response.json();
+                if (!response.ok || !data.success) {
+                    showExcludedTeacherMessage(data.message || "शिक्षक काढता आला नाही.", true);
+                    if (button) button.disabled = false;
+                    return;
+                }
+                state.excludedTeachers = data.exclusions || [];
+                renderExcludedTeachers();
+                showExcludedTeacherMessage(data.message || "शिक्षक पुन्हा उपलब्ध केला.");
+            } catch (_error) {
+                showExcludedTeacherMessage("काढताना सर्व्हरशी संपर्क तुटला.", true);
+                if (button) button.disabled = false;
+            }
         }
 
         async function saveFreeTeacher() {
@@ -1435,7 +1574,9 @@
                 state.departmentName = data.department_name || state.departmentName;
                 state.academicYear = data.academic_year || state.academicYear;
                 state.leaveLimits = data.leave_limits || state.leaveLimits;
+                state.excludedTeachers = data.exclusions || [];
                 document.getElementById("academicYearLabel").textContent = state.academicYear;
+                renderExcludedTeachers();
                 updateLimitsBadge();
                 updateCutoffBanner();
                 renderSavedTable(data.saved || []);
