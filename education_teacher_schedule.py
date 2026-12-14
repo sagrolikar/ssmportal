@@ -1297,6 +1297,134 @@ def register_education_teacher_schedule_routes(
             ),
         })
 
+    @bp.post("/api/education-teacher-schedule/free-teacher")
+    def add_free_teacher_to_schedule():
+        department, error = authorize()
+        if error:
+            return error
+        if department != "SCSHS":
+            return jsonify({
+                "success": False,
+                "message": "पूर्ण मोकळा शिक्षक जोडण्याची सुविधा सध्या SCSHS साठीच आहे.",
+            }), 403
+
+        payload = request.get_json(silent=True) or {}
+        year = str(payload.get("academic_year") or cur_report_year())
+        if year not in report_years:
+            return jsonify({"success": False, "message": "योग्य शैक्षणिक वर्ष निवडा."}), 400
+
+        teacher_name = _cell_text(payload.get("teacher_name"))[:120]
+        raw_mobile = _cell_text(payload.get("mobile_number"))
+        mobile_digits = re.sub(r"\D", "", raw_mobile)
+        valid_indian_mobile = (
+            len(mobile_digits) == 10
+            and mobile_digits[0] in "6789"
+        ) or (
+            len(mobile_digits) == 12
+            and mobile_digits.startswith("91")
+            and mobile_digits[2] in "6789"
+        )
+        if not teacher_name:
+            return jsonify({"success": False, "message": "शिक्षकाचे नाव लिहा."}), 400
+        if not valid_indian_mobile:
+            return jsonify({
+                "success": False,
+                "message": "वैध 10 अंकी भारतीय मोबाइल क्रमांक लिहा.",
+            }), 400
+
+        try:
+            versions = (
+                upload_model.query.execution_options(include_all_years=True)
+                .filter_by(department=department, academic_year=year)
+                .with_for_update()
+                .all()
+            )
+        except Exception:
+            return jsonify({
+                "success": False,
+                "message": "वेळापत्रक आवृत्ती तपासता आली नाही; कोणताही बदल केला नाही.",
+            }), 500
+        upload = max(versions, key=lambda item: (item.version, item.id), default=None)
+        if upload is None:
+            return jsonify({
+                "success": False,
+                "message": "या शैक्षणिक वर्षाचे वेळापत्रक अपलोड केलेले नाही.",
+            }), 400
+        try:
+            rows = json.loads(upload.rows_json or "[]")
+        except (TypeError, ValueError, json.JSONDecodeError):
+            return jsonify({
+                "success": False,
+                "message": "सध्याच्या वेळापत्रकातील माहिती वाचता आली नाही; कोणताही बदल केला नाही.",
+            }), 409
+        if not isinstance(rows, list) or any(not isinstance(row, dict) for row in rows):
+            return jsonify({
+                "success": False,
+                "message": "सध्याच्या वेळापत्रकातील माहिती तपासणे आवश्यक आहे; कोणताही बदल केला नाही.",
+            }), 409
+
+        name_key = _normalize(teacher_name)
+        for existing_row in rows:
+            if _normalize(existing_row.get("teacher_name")) != name_key:
+                continue
+            existing_mobile = _normalize_sms_phone(existing_row.get("mobile_number"))
+            requested_mobile = _normalize_sms_phone(mobile_digits)
+            if existing_mobile and existing_mobile == requested_mobile:
+                return jsonify({
+                    "success": True,
+                    "already_exists": True,
+                    "message": "हे नाव आणि मोबाइल क्रमांक आधीपासून वेळापत्रकात आहेत.",
+                    "row_count": upload.row_count,
+                    "version": upload.version,
+                })
+            return jsonify({
+                "success": False,
+                "message": "हे नाव आधीपासून वेळापत्रकात आहे; duplicate entry टाळण्यासाठी आधीची नोंद तपासा.",
+            }), 409
+
+        rows.append({
+            "no": str(len(rows) + 1),
+            "teacher_name": teacher_name,
+            "mobile_number": mobile_digits,
+            "total_classes": "",
+            "class_name": "",
+            "division": "",
+            "subject": "",
+            "class_timing": "",
+            "other_activity": "पूर्णपणे मोकळा शिक्षक (Demo)",
+            "extra_classes": "",
+            **{key: "" for key, _label in WEEKDAY_COLUMNS},
+        })
+
+        try:
+            version = max((item.version for item in versions), default=0) + 1
+            new_upload = upload_model(
+                department=department,
+                academic_year=year,
+                version=version,
+                filename="Free_Teacher_Addition",
+                rows_json=json.dumps(rows, ensure_ascii=False),
+                row_count=len(rows),
+                uploaded_by=str(helpers.get("uploader_name", lambda: "")() or "")[:120],
+            )
+            db.session.add(new_upload)
+            db.session.commit()
+        except Exception:
+            db.session.rollback()
+            app.logger.exception("Free teacher schedule addition failed")
+            return jsonify({
+                "success": False,
+                "message": "नवीन आवृत्ती जतन करता आली नाही; आधीचे वेळापत्रक सुरक्षित आहे.",
+            }), 500
+
+        return jsonify({
+            "success": True,
+            "already_exists": False,
+            "message": "मोकळा शिक्षक जोडला. आधीची वेळापत्रक आवृत्ती सुरक्षित संग्रहात ठेवली आहे.",
+            "row_count": len(rows),
+            "version": version,
+        })
+
     if substitution_model is not None:
         def ensure_substitution_table():
             from sqlalchemy import inspect as sa_inspect, text as sa_text

@@ -3,6 +3,7 @@ import json
 import os
 from pathlib import Path
 import unittest
+from datetime import date
 from types import SimpleNamespace
 from unittest.mock import patch
 from urllib.parse import parse_qs, urlparse
@@ -14,6 +15,7 @@ from education_teacher_schedule import (
     SCHEDULE_COLUMNS,
     WEEKDAY_COLUMNS,
     build_teacher_schedule_template,
+    compute_available_substitutes,
     education_schedule_department_for_user,
     latest_schedule_upload,
     parse_teacher_schedule_workbook,
@@ -507,6 +509,73 @@ class EducationTeacherScheduleTests(unittest.TestCase):
 
         self.assertEqual(response.status_code, 500)
         self.assertEqual(self.sms_calls, [])
+
+    def test_free_teacher_is_appended_as_a_new_schedule_version(self):
+        self._install_sms_schedule()
+        original = ScheduleUploadStore.rows[0]
+        original_rows_json = original.rows_json
+        response = self.client.post(
+            "/api/education-teacher-schedule/free-teacher",
+            json={
+                "academic_year": "2026-27",
+                "teacher_name": "Demo Teacher",
+                "mobile_number": "9876543210",
+            },
+        )
+
+        self.assertEqual(response.status_code, 200, response.get_json())
+        self.assertEqual(response.get_json()["version"], 2)
+        self.assertEqual(original.rows_json, original_rows_json)
+        self.assertEqual(original.row_count, 2)
+        latest = latest_schedule_upload(ScheduleUploadStore, "SCSHS", "2026-27")
+        saved_rows = json.loads(latest.rows_json)
+        self.assertEqual(latest.row_count, 3)
+        demo_row = saved_rows[-1]
+        self.assertEqual(demo_row["teacher_name"], "Demo Teacher")
+        self.assertEqual(demo_row["mobile_number"], "9876543210")
+        self.assertTrue(all(demo_row[key] == "" for key, _label in WEEKDAY_COLUMNS))
+        availability = compute_available_substitutes(
+            saved_rows,
+            "Govind Bodhankar",
+            date.fromisoformat("2027-01-04"),
+            date.fromisoformat("2027-01-04"),
+        )
+        self.assertIn("Demo Teacher", availability["free_teachers_all"])
+
+    def test_free_teacher_addition_rejects_other_departments_and_duplicates(self):
+        self._install_sms_schedule()
+        self.scope["department"] = "MES"
+        denied = self.client.post(
+            "/api/education-teacher-schedule/free-teacher",
+            json={
+                "academic_year": "2026-27",
+                "teacher_name": "Demo Teacher",
+                "mobile_number": "9876543210",
+            },
+        )
+        self.assertEqual(denied.status_code, 403)
+        self.assertEqual(len(ScheduleUploadStore.rows), 1)
+
+        self.scope["department"] = "SCSHS"
+        added = self.client.post(
+            "/api/education-teacher-schedule/free-teacher",
+            json={
+                "academic_year": "2026-27",
+                "teacher_name": "Demo Teacher",
+                "mobile_number": "9876543210",
+            },
+        )
+        duplicate = self.client.post(
+            "/api/education-teacher-schedule/free-teacher",
+            json={
+                "academic_year": "2026-27",
+                "teacher_name": "Demo Teacher",
+                "mobile_number": "9876543210",
+            },
+        )
+        self.assertEqual(added.status_code, 200)
+        self.assertTrue(duplicate.get_json()["already_exists"])
+        self.assertEqual(len(ScheduleUploadStore.rows), 2)
 
     def test_upload_rejects_unauthorized_context_and_invalid_year(self):
         self.scope["department"] = None

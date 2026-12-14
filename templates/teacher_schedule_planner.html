@@ -294,6 +294,11 @@
                         {% endfor %}
                     </select>
                 </div>
+                {% if department_code == 'SCSHS' %}
+                <button type="button" class="btn btn-outline-success" onclick="openFreeTeacherModal()">
+                    <i class="fas fa-user-plus me-1"></i>पूर्ण मोकळा शिक्षक जोडा
+                </button>
+                {% endif %}
                 <button type="button" class="btn btn-primary" onclick="openReportModal()">
                     <i class="fas fa-file-alt me-1"></i>अहवाल (Print)
                 </button>
@@ -305,6 +310,36 @@
                 </button>
             </div>
         </div>
+
+        {% if department_code == 'SCSHS' %}
+        <div class="modal fade" id="freeTeacherModal" tabindex="-1" aria-labelledby="freeTeacherModalTitle" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h2 class="modal-title fs-5" id="freeTeacherModalTitle">पूर्ण मोकळा शिक्षक जोडा</h2>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="बंद करा"></button>
+                    </div>
+                    <form onsubmit="saveFreeTeacher(); return false;">
+                        <div class="modal-body">
+                            <div class="alert alert-warning small">
+                                हा शिक्षक सर्व तासिकांसाठी मोकळा दिसेल. आधीचे वेळापत्रक सुरक्षित ठेवून नवीन आवृत्ती तयार होईल. त्यांना पर्यायी तास देऊन जतन केल्यावर प्रकाशित app मधून खरा SMS जाऊ शकतो.
+                            </div>
+                            <label class="form-label" for="freeTeacherName">शिक्षकाचे नाव</label>
+                            <input id="freeTeacherName" class="form-control mb-3" maxlength="120" required>
+                            <label class="form-label" for="freeTeacherMobile">मोबाइल क्रमांक</label>
+                            <input id="freeTeacherMobile" class="form-control" type="tel" inputmode="numeric" autocomplete="tel" maxlength="14" placeholder="10 अंकी भारतीय मोबाइल क्रमांक" required>
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">रद्द करा</button>
+                            <button id="saveFreeTeacherBtn" type="submit" class="btn btn-success">
+                                <i class="fas fa-save me-1"></i>शिक्षक जोडा
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+        {% endif %}
 
         <div id="alertBox" class="alert d-none" role="alert"></div>
 
@@ -570,6 +605,7 @@
 
         let settingsModalInst = null;
         let reportModalInst = null;
+        let freeTeacherModalInst = null;
 
         function escapeHtml(text) {
             return String(text || "")
@@ -596,6 +632,47 @@
 
         function clearAlert() {
             document.getElementById("alertBox").classList.add("d-none");
+        }
+
+        function openFreeTeacherModal() {
+            const modalElement = document.getElementById("freeTeacherModal");
+            if (!modalElement) return;
+            clearAlert();
+            freeTeacherModalInst = bootstrap.Modal.getOrCreateInstance(modalElement);
+            freeTeacherModalInst.show();
+        }
+
+        async function saveFreeTeacher() {
+            const button = document.getElementById("saveFreeTeacherBtn");
+            const teacherName = document.getElementById("freeTeacherName").value.trim();
+            const mobileNumber = document.getElementById("freeTeacherMobile").value.trim();
+            button.disabled = true;
+            button.innerHTML = `<i class="fas fa-spinner fa-spin me-1"></i>जतन होत आहे...`;
+            try {
+                const response = await fetch("/api/education-teacher-schedule/free-teacher", {
+                    method: "POST",
+                    credentials: "same-origin",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        academic_year: state.academicYear,
+                        teacher_name: teacherName,
+                        mobile_number: mobileNumber,
+                    }),
+                });
+                const data = await response.json();
+                if (!response.ok || !data.success) {
+                    showAlert("danger", data.message || "शिक्षक जोडता आला नाही.");
+                    return;
+                }
+                freeTeacherModalInst?.hide();
+                showAlert("success", data.message || "मोकळा शिक्षक जोडला.");
+                window.setTimeout(() => window.location.reload(), 700);
+            } catch (_error) {
+                showAlert("danger", "शिक्षक जोडताना सर्व्हरशी संपर्क तुटला.");
+            } finally {
+                button.disabled = false;
+                button.innerHTML = `<i class="fas fa-save me-1"></i>शिक्षक जोडा`;
+            }
         }
 
         function goBackToDashboard() {
