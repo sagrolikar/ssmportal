@@ -13838,6 +13838,7 @@ from education_student_information import register_education_student_information
 from education_teacher_schedule import (
     education_schedule_department_for_user,
     register_education_teacher_schedule_routes,
+    send_bulk_smsplans_sms,
 )
 from hello_ssm_demo import register_hello_ssm_demo_routes
 
@@ -13921,6 +13922,7 @@ register_education_teacher_schedule_routes(
         'report_years': REPORT_YEARS,
         'uploader_name': lambda: getattr(current_user, 'username', ''),
         'department_model': Department,
+        'sms_sender': send_bulk_smsplans_sms,
     },
     substitution_model=TeacherSubstitution,
     leave_limit_model=TeacherLeaveLimitSetting,

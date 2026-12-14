@@ -1,10 +1,14 @@
 """Department- and year-scoped teacher assignment schedule uploads."""
 
 import json
+import os
 import re
 import unicodedata
 from datetime import date, datetime, timedelta
 from io import BytesIO
+from urllib.error import HTTPError, URLError
+from urllib.parse import urlencode
+from urllib.request import Request, urlopen
 from zoneinfo import ZoneInfo
 
 from flask import Blueprint, jsonify, request, send_file
@@ -697,6 +701,160 @@ def _format_ddmmyyyy(d):
     return d.strftime("%d/%m/%Y")
 
 
+def _normalize_sms_phone(value):
+    digits = re.sub(r"\D", "", _cell_text(value))
+    if len(digits) == 11 and digits.startswith("0"):
+        digits = digits[1:]
+    if len(digits) == 10:
+        return "91" + digits
+    if 11 <= len(digits) <= 15:
+        return digits
+    return ""
+
+
+def send_bulk_smsplans_sms(mobile, message):
+    """Send one SMS through BulkSMSPlans without logging credentials or URL."""
+    config = {
+        "api_id": os.environ.get("BULKSMSPLANS_API_ID", "").strip(),
+        "api_password": os.environ.get("BULKSMSPLANS_API_PASSWORD", "").strip(),
+        "sms_type": os.environ.get("BULKSMSPLANS_SMS_TYPE", "Transactional").strip(),
+        "sms_encoding": os.environ.get("BULKSMSPLANS_SMS_ENCODING", "Unicode").strip(),
+        "sender": os.environ.get("BULKSMSPLANS_SENDER_ID", "").strip(),
+    }
+    if not all(config.values()) or not mobile or not message:
+        return {"ok": False, "reason": "not_configured"}
+
+    params = {
+        **config,
+        "number": mobile,
+        "message": message,
+    }
+    url = "https://www.bulksmsplans.com/api/send_sms?" + urlencode(params)
+    req = Request(url, headers={"Accept": "application/json, text/plain"})
+    try:
+        with urlopen(req, timeout=15) as response:
+            body = response.read(2048).decode("utf-8", errors="replace").strip()
+            if not 200 <= response.status < 300:
+                return {"ok": False, "reason": "provider_rejected"}
+    except (HTTPError, URLError, TimeoutError, OSError):
+        return {"ok": False, "reason": "provider_unavailable"}
+    except Exception:
+        return {"ok": False, "reason": "provider_error"}
+
+    # The published API example does not specify a response schema. Detect
+    # explicit rejection text, but never return or log the provider response.
+    lowered = body.casefold()
+    try:
+        decoded = json.loads(body)
+    except (TypeError, ValueError):
+        decoded = None
+    if isinstance(decoded, dict):
+        if decoded.get("success") is False or decoded.get("ok") is False:
+            return {"ok": False, "reason": "provider_rejected"}
+        if decoded.get("error"):
+            return {"ok": False, "reason": "provider_rejected"}
+        status_value = str(decoded.get("status") or "").casefold()
+        if status_value in {"error", "failed", "failure", "rejected"}:
+            return {"ok": False, "reason": "provider_rejected"}
+    if (
+        re.search(r"\b(invalid|unauthorized|insufficient balance|error)\b", lowered)
+        or re.match(r"^\s*(fail|failed|failure)\b", lowered)
+    ):
+        return {"ok": False, "reason": "provider_rejected"}
+    return {"ok": True}
+
+
+def build_substitution_sms_notifications(parsed_entries, schedule_rows, today):
+    """Build one Marathi SMS per substitute teacher and school date."""
+    by_teacher, _display = _rows_by_teacher(schedule_rows)
+    grouped = {}
+    skipped = 0
+
+    for entry in parsed_entries:
+        leave_rows = by_teacher.get(entry["leave_key"], [])
+        teacher_rows = by_teacher.get(entry["sub_key"], [])
+        phones = {
+            _normalize_sms_phone(row.get("mobile_number"))
+            for row in teacher_rows
+            if _normalize_sms_phone(row.get("mobile_number"))
+        }
+        phone = next(iter(phones)) if len(phones) == 1 else ""
+
+        for target_date in _school_dates_between(entry["start_dt"], entry["end_dt"]):
+            sessions = [
+                session
+                for row in leave_rows
+                for session in teacher_day_sessions_from_row(row, target_date.weekday())
+                if entry["period_num"] is None
+                or session["period"] == entry["period_num"]
+            ]
+            if entry["period_num"] is not None and not sessions:
+                sessions = [{
+                    "period": entry["period_num"],
+                    "start": "",
+                    "end": "",
+                    "class_name": entry["class_name"],
+                    "division": entry["division"],
+                    "subject": entry["subject"],
+                }]
+            if not sessions:
+                skipped += 1
+                continue
+
+            key = (entry["sub_key"], target_date)
+            group = grouped.setdefault(key, {
+                "mobile": phone,
+                "assignments": [],
+            })
+            if group["mobile"] != phone:
+                group["mobile"] = ""
+            for session in sessions:
+                assignment = {
+                    "leave_name": entry["leave_name"],
+                    "class_name": entry["class_name"] or session.get("class_name", ""),
+                    "division": entry["division"] or session.get("division", ""),
+                    "subject": entry["subject"] or session.get("subject", ""),
+                    "period": session["period"],
+                    "start": session.get("start", ""),
+                    "end": session.get("end", ""),
+                }
+                if assignment not in group["assignments"]:
+                    group["assignments"].append(assignment)
+
+    notifications = []
+    for (_sub_key, target_date), group in grouped.items():
+        if not group["mobile"]:
+            skipped += 1
+            continue
+        by_leave_teacher = {}
+        for assignment in group["assignments"]:
+            by_leave_teacher.setdefault(assignment["leave_name"], []).append(assignment)
+        date_label = "आज" if target_date == today else f"दि. {_format_ddmmyyyy(target_date)} रोजी"
+        details = []
+        for leave_name, assignments in by_leave_teacher.items():
+            if not leave_name.startswith("श्री"):
+                leave_name = f"श्री {leave_name}"
+            periods = []
+            for assignment in assignments:
+                class_label = " ".join(
+                    part for part in (assignment["class_name"], assignment["division"]) if part
+                )
+                time_label = ""
+                if assignment["start"] and assignment["end"]:
+                    time_label = f" ({assignment['start']}–{assignment['end']})"
+                subject_label = f" {assignment['subject']}" if assignment["subject"] else ""
+                periods.append(
+                    f"{class_label} तासिका P{assignment['period']}{time_label}{subject_label}".strip()
+                )
+            details.append(
+                f"{leave_name} सर रजेवर असल्यामुळे {'; '.join(periods)} "
+                "आपल्याला देण्यात आल्या आहेत"
+            )
+        message = f"नमस्कार सर, {date_label} {'; '.join(details)}. धन्यवाद."
+        notifications.append({"mobile": group["mobile"], "message": message})
+    return notifications, skipped
+
+
 def _school_dates_between(start_date, end_date):
     return [d for d in _iter_dates(start_date, end_date) if d.weekday() < 6]
 
@@ -1026,6 +1184,7 @@ def register_education_teacher_schedule_routes(
     cur_report_year = helpers["cur_report_year"]
     report_years = tuple(helpers["report_years"])
     planner_years = tuple(dict.fromkeys(PLANNER_ACADEMIC_YEARS + report_years))
+    sms_sender = helpers.get("sms_sender")
 
     def authorize():
         department = caller_department()
@@ -1535,6 +1694,46 @@ def register_education_teacher_schedule_routes(
 
             now_ist = _school_now()
             today = now_ist.date()
+            sms_notifications, sms_skipped = build_substitution_sms_notifications(
+                parsed_entries, rows, today
+            )
+            sms_summary = {
+                "status": "not_needed",
+                "sent": 0,
+                "failed": 0,
+                "pending": 0,
+                "skipped": sms_skipped,
+            }
+            if sms_notifications:
+                if not callable(sms_sender):
+                    sms_summary["status"] = "not_configured"
+                    sms_summary["pending"] = len(sms_notifications)
+                else:
+                    for notification in sms_notifications:
+                        try:
+                            result = sms_sender(
+                                notification["mobile"], notification["message"]
+                            )
+                        except Exception:
+                            result = {"ok": False, "reason": "provider_error"}
+                        if result is True or (
+                            isinstance(result, dict) and result.get("ok")
+                        ):
+                            sms_summary["sent"] += 1
+                        elif (
+                            isinstance(result, dict)
+                            and result.get("reason") == "not_configured"
+                        ):
+                            sms_summary["pending"] += 1
+                        else:
+                            sms_summary["failed"] += 1
+                    if sms_summary["pending"]:
+                        sms_summary["status"] = "not_configured"
+                    elif sms_summary["failed"] or sms_summary["skipped"]:
+                        sms_summary["status"] = "partial"
+                    else:
+                        sms_summary["status"] = "sent"
+
             saved_rows = (
                 substitution_model.query
                 .filter_by(department=department, academic_year=year, is_active=True)
@@ -1542,9 +1741,22 @@ def register_education_teacher_schedule_routes(
                 .all()
             )
             front_page_rows = [sub for sub in saved_rows if sub.end_date >= today]
+            message = (
+                f"{len(created_records)} पर्यायी नियोजन नोंद(ी) जतन झाल्या. "
+                "निवडलेल्या तारखांपुरतेच SSM HELLO मध्ये आपोआप अद्यतन होईल."
+            )
+            if sms_summary["sent"]:
+                message += f" {sms_summary['sent']} SMS पाठवले."
+            if sms_summary["pending"]:
+                message += " SMS API सेटिंग पूर्ण नसल्यामुळे SMS पाठवले नाहीत."
+            if sms_summary["failed"]:
+                message += " काही SMS पाठवता आले नाहीत; नियोजन मात्र जतन झाले."
+            if sms_summary["skipped"]:
+                message += " काही SMS साठी वेळापत्रकात मोबाइल/तासिका माहिती उपलब्ध नव्हती."
             return jsonify({
                 "success": True,
-                "message": f"{len(created_records)} पर्यायी नियोजन नोंद(ी) जतन झाल्या. निवडलेल्या तारखांपुरतेच SSM HELLO मध्ये आपोआप अद्यतन होईल.",
+                "message": message,
+                "sms": sms_summary,
                 "saved": [serialize_substitution(sub, today, now_ist=now_ist) for sub in front_page_rows],
             })
 

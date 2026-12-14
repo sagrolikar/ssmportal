@@ -1,8 +1,11 @@
 import io
 import json
+import os
 from pathlib import Path
 import unittest
 from types import SimpleNamespace
+from unittest.mock import patch
+from urllib.parse import parse_qs, urlparse
 
 from flask import Flask
 from openpyxl import Workbook, load_workbook
@@ -15,6 +18,7 @@ from education_teacher_schedule import (
     latest_schedule_upload,
     parse_teacher_schedule_workbook,
     register_education_teacher_schedule_routes,
+    send_bulk_smsplans_sms,
     teacher_assignments_for_class,
 )
 
@@ -76,11 +80,38 @@ class ScheduleUploadStore:
         return ScheduleQuery(cls.rows)
 
 
+class FakeTeacherSubstitution:
+    rows = []
+    _fake_kind = "substitution"
+    start_date = SimpleNamespace(desc=lambda: None)
+    id = SimpleNamespace(desc=lambda: None)
+
+    def __init__(self, **values):
+        self.__dict__.update(values)
+        self.id = len(type(self).rows) + 1
+        self.created_at = None
+
+    @classmethod
+    @property
+    def query(cls):
+        return ScheduleQuery(cls.rows)
+
+
 class FakeSession:
+    def __init__(self):
+        self.commit_count = 0
+        self.fail_commit = False
+
     def add(self, row):
-        ScheduleUploadStore.rows.append(row)
+        if getattr(row, "_fake_kind", "") == "substitution":
+            FakeTeacherSubstitution.rows.append(row)
+        else:
+            ScheduleUploadStore.rows.append(row)
 
     def commit(self):
+        self.commit_count += 1
+        if self.fail_commit:
+            raise RuntimeError("test commit failure")
         return None
 
     def rollback(self):
@@ -90,22 +121,77 @@ class FakeSession:
 class EducationTeacherScheduleTests(unittest.TestCase):
     def setUp(self):
         ScheduleUploadStore.rows = []
+        FakeTeacherSubstitution.rows = []
+        self.sms_calls = []
         self.scope = {"department": "SCSHS"}
         self.app = Flask("education-teacher-schedule-test")
         self.app.secret_key = "test-only-session-key"
         self.app.config["TESTING"] = True
+        self.fake_session = FakeSession()
         register_education_teacher_schedule_routes(
             self.app,
-            SimpleNamespace(session=FakeSession()),
+            SimpleNamespace(session=self.fake_session),
             ScheduleUploadStore,
             {
                 "caller_department": lambda: self.scope["department"],
                 "cur_report_year": lambda: "2026-27",
                 "report_years": ["2025-26", "2026-27"],
                 "uploader_name": lambda: "school-admin",
+                "sms_sender": self._fake_sms_sender,
             },
+            substitution_model=FakeTeacherSubstitution,
         )
         self.client = self.app.test_client()
+
+    def _fake_sms_sender(self, mobile, message):
+        self.assertGreater(self.fake_session.commit_count, 0)
+        self.sms_calls.append((mobile, message))
+        return {"ok": True}
+
+    def test_bulk_smsplans_sender_uses_configured_fields_without_live_network(self):
+        class FakeResponse:
+            status = 200
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *_args):
+                return False
+
+            def read(self, _size):
+                return b'{"status":"accepted"}'
+
+        settings = {
+            "BULKSMSPLANS_API_ID": "test-id",
+            "BULKSMSPLANS_API_PASSWORD": "test-password",
+            "BULKSMSPLANS_SENDER_ID": "TESTID",
+        }
+        with patch.dict(os.environ, settings, clear=True), patch(
+            "education_teacher_schedule.urlopen", return_value=FakeResponse()
+        ) as mocked_urlopen:
+            result = send_bulk_smsplans_sms(
+                "919876543210", "नमस्कार सर, ही चाचणी सूचना आहे."
+            )
+
+        self.assertEqual(result, {"ok": True})
+        request = mocked_urlopen.call_args.args[0]
+        params = parse_qs(urlparse(request.full_url).query)
+        self.assertEqual(params["api_id"], ["test-id"])
+        self.assertEqual(params["api_password"], ["test-password"])
+        self.assertEqual(params["sms_type"], ["Transactional"])
+        self.assertEqual(params["sms_encoding"], ["Unicode"])
+        self.assertEqual(params["sender"], ["TESTID"])
+        self.assertEqual(params["number"], ["919876543210"])
+        self.assertEqual(params["message"], ["नमस्कार सर, ही चाचणी सूचना आहे."])
+
+    def test_bulk_smsplans_sender_fails_closed_without_configuration(self):
+        with patch.dict(os.environ, {}, clear=True), patch(
+            "education_teacher_schedule.urlopen"
+        ) as mocked_urlopen:
+            result = send_bulk_smsplans_sms("919876543210", "dummy")
+
+        self.assertEqual(result, {"ok": False, "reason": "not_configured"})
+        mocked_urlopen.assert_not_called()
 
     def test_template_has_all_requested_columns_and_parser_keeps_rows(self):
         template = load_workbook(build_teacher_schedule_template(), read_only=True)
@@ -320,6 +406,92 @@ class EducationTeacherScheduleTests(unittest.TestCase):
         self.assertEqual(stored["monday"], "1, 4, 5")
         self.assertEqual(stored["tuesday"], "2")
         self.assertEqual(stored["thursday"], "3")
+
+    def _install_sms_schedule(self):
+        rows = [
+            {
+                "teacher_name": "Govind Bodhankar",
+                "mobile_number": "",
+                "class_name": "8th",
+                "division": "F",
+                "subject": "Bulletin",
+                "class_timing": "P3: 11:15 AM - 11:55 AM",
+                "monday": "3",
+            },
+            {
+                "teacher_name": "Ram Shirgire",
+                "mobile_number": "9876543210",
+                "class_name": "9th",
+                "division": "A",
+                "subject": "Maths",
+                "class_timing": "",
+                "monday": "",
+            },
+        ]
+        ScheduleUploadStore.rows.append(ScheduleUploadStore(
+            department="SCSHS",
+            academic_year="2026-27",
+            version=1,
+            filename="schedule.xlsx",
+            rows_json=json.dumps(rows, ensure_ascii=False),
+            row_count=len(rows),
+            uploaded_by="test",
+        ))
+
+    def test_save_commits_before_sending_sms_with_assignment_details(self):
+        self._install_sms_schedule()
+        response = self.client.post(
+            "/api/teacher-substitutions/save",
+            json={
+                "academic_year": "2026-27",
+                "entries": [{
+                    "leave_teacher_name": "Govind Bodhankar",
+                    "substitute_teacher_name": "Ram Shirgire",
+                    "start_date": "2027-01-04",
+                    "end_date": "2027-01-04",
+                    "period_number": 3,
+                    "class_name": "8th",
+                    "division": "F",
+                    "subject": "Bulletin",
+                }],
+            },
+        )
+
+        self.assertEqual(response.status_code, 200, response.get_json())
+        data = response.get_json()
+        self.assertEqual(data["sms"]["status"], "sent")
+        self.assertEqual(data["sms"]["sent"], 1)
+        self.assertEqual(len(self.sms_calls), 1)
+        mobile, message = self.sms_calls[0]
+        self.assertEqual(mobile, "919876543210")
+        self.assertIn("Govind Bodhankar", message)
+        self.assertIn("8th F", message)
+        self.assertIn("P3", message)
+        self.assertIn("11:15–11:55", message)
+        self.assertIn("Bulletin", message)
+
+    def test_sms_is_not_attempted_when_substitution_commit_fails(self):
+        self._install_sms_schedule()
+        self.fake_session.fail_commit = True
+        response = self.client.post(
+            "/api/teacher-substitutions/save",
+            json={
+                "academic_year": "2026-27",
+                "entries": [{
+                    "leave_teacher_name": "Govind Bodhankar",
+                    "substitute_teacher_name": "Ram Shirgire",
+                    "start_date": "2027-01-04",
+                    "end_date": "2027-01-04",
+                    "period_number": 3,
+                    "class_name": "8th",
+                    "division": "F",
+                    "subject": "Bulletin",
+                }],
+            },
+        )
+
+        self.assertEqual(response.status_code, 500)
+        self.assertEqual(self.sms_calls, [])
 
     def test_upload_rejects_unauthorized_context_and_invalid_year(self):
         self.scope["department"] = None
