@@ -102,3 +102,17 @@ mtime_ms = 1796918676479
 storage_uri = "gcs://replit-rams-assets-pike/rams/assets/repl:6313918c-e43f-44e9-b1f4-95514227e62c/3ed65168-cf6d-4b9d-aa66-a38db95b553c/67a4840e-f338-458d-8e13-0aafd6c23c1f"
 storage_version_token = "1796919053786739"
 content_type = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+
+[[outputs]]
+id = "a0zhAKos7PquJP4u3lqMt"
+uri = "file://generated-artifacts/bulksmsplans_sms_api_info_form.pdf"
+type = "pdf"
+title = "BulkSMSPlans SMS API Information Form"
+description = "Two-page English A4 form for collecting the SMS endpoint, request fields, authentication placement, and sample responses. It explicitly says not to include secret values."
+logical_id = "a79d54da-37a0-4284-bba5-7c9e8cd161f9"
+content_hash = "sha256:2b18aeea844b3b8931c74675dbe7838a1e005bd5314240b4434e57da389f38d5"
+size = 17545
+mtime_ms = 1797224311342
+storage_uri = "gcs://replit-rams-assets-pike/rams/assets/repl:6313918c-e43f-44e9-b1f4-95514227e62c/a79d54da-37a0-4284-bba5-7c9e8cd161f9/cce66a67-57f4-4149-8ce2-4f15bfb8db4f"
+storage_version_token = "1797224326611010"
+content_type = "application/pdf"
