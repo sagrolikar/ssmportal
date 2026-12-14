@@ -162,6 +162,7 @@ class EducationTeacherScheduleTests(unittest.TestCase):
                 return b'{"status":"accepted"}'
 
         settings = {
+            "REPLIT_DEPLOYMENT": "1",
             "BULKSMSPLANS_API_ID": "test-id",
             "BULKSMSPLANS_API_PASSWORD": "test-password",
             "BULKSMSPLANS_SENDER_ID": "TESTID",
@@ -185,12 +186,26 @@ class EducationTeacherScheduleTests(unittest.TestCase):
         self.assertEqual(params["message"], ["नमस्कार सर, ही चाचणी सूचना आहे."])
 
     def test_bulk_smsplans_sender_fails_closed_without_configuration(self):
-        with patch.dict(os.environ, {}, clear=True), patch(
+        with patch.dict(os.environ, {"REPLIT_DEPLOYMENT": "1"}, clear=True), patch(
             "education_teacher_schedule.urlopen"
         ) as mocked_urlopen:
             result = send_bulk_smsplans_sms("919876543210", "dummy")
 
         self.assertEqual(result, {"ok": False, "reason": "not_configured"})
+        mocked_urlopen.assert_not_called()
+
+    def test_bulk_smsplans_sender_never_sends_from_preview(self):
+        settings = {
+            "BULKSMSPLANS_API_ID": "test-id",
+            "BULKSMSPLANS_API_PASSWORD": "test-password",
+            "BULKSMSPLANS_SENDER_ID": "TESTID",
+        }
+        with patch.dict(os.environ, settings, clear=True), patch(
+            "education_teacher_schedule.urlopen"
+        ) as mocked_urlopen:
+            result = send_bulk_smsplans_sms("919876543210", "dummy")
+
+        self.assertEqual(result, {"ok": False, "reason": "deployment_required"})
         mocked_urlopen.assert_not_called()
 
     def test_template_has_all_requested_columns_and_parser_keeps_rows(self):

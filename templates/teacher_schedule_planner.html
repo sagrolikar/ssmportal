@@ -1020,7 +1020,7 @@
                     showAlert("danger", data.message || "जतन करताना त्रुटी आली.");
                     return;
                 }
-                const smsWarning = data.sms && ["partial", "not_configured"].includes(data.sms.status);
+                const smsWarning = data.sms && ["partial", "not_configured", "deployment_required"].includes(data.sms.status);
                 showAlert(smsWarning ? "warning" : "success", data.message || "पर्यायी नियोजन यशस्वीरित्या जतन झाले.");
                 renderSavedTable(data.saved || []);
                 document.getElementById("rowsContainer").innerHTML = "";

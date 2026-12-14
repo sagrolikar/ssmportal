@@ -714,6 +714,9 @@ def _normalize_sms_phone(value):
 
 def send_bulk_smsplans_sms(mobile, message):
     """Send one SMS through BulkSMSPlans without logging credentials or URL."""
+    if os.environ.get("REPLIT_DEPLOYMENT") != "1":
+        return {"ok": False, "reason": "deployment_required"}
+
     config = {
         "api_id": os.environ.get("BULKSMSPLANS_API_ID", "").strip(),
         "api_password": os.environ.get("BULKSMSPLANS_API_PASSWORD", "").strip(),
@@ -1703,6 +1706,7 @@ def register_education_teacher_schedule_routes(
                 "failed": 0,
                 "pending": 0,
                 "skipped": sms_skipped,
+                "deployment_required": False,
             }
             if sms_notifications:
                 if not callable(sms_sender):
@@ -1722,13 +1726,21 @@ def register_education_teacher_schedule_routes(
                             sms_summary["sent"] += 1
                         elif (
                             isinstance(result, dict)
-                            and result.get("reason") == "not_configured"
+                            and result.get("reason") in (
+                                "not_configured", "deployment_required",
+                            )
                         ):
                             sms_summary["pending"] += 1
+                            if result.get("reason") == "deployment_required":
+                                sms_summary["deployment_required"] = True
                         else:
                             sms_summary["failed"] += 1
                     if sms_summary["pending"]:
-                        sms_summary["status"] = "not_configured"
+                        sms_summary["status"] = (
+                            "deployment_required"
+                            if sms_summary["deployment_required"]
+                            else "not_configured"
+                        )
                     elif sms_summary["failed"] or sms_summary["skipped"]:
                         sms_summary["status"] = "partial"
                     else:
@@ -1748,7 +1760,10 @@ def register_education_teacher_schedule_routes(
             if sms_summary["sent"]:
                 message += f" {sms_summary['sent']} SMS पाठवले."
             if sms_summary["pending"]:
-                message += " SMS API सेटिंग पूर्ण नसल्यामुळे SMS पाठवले नाहीत."
+                if sms_summary["deployment_required"]:
+                    message += " Preview मध्ये live SMS पाठवले नाहीत; publish झाल्यावर SMS सक्रिय होतील."
+                else:
+                    message += " SMS API सेटिंग पूर्ण नसल्यामुळे SMS पाठवले नाहीत."
             if sms_summary["failed"]:
                 message += " काही SMS पाठवता आले नाहीत; नियोजन मात्र जतन झाले."
             if sms_summary["skipped"]:
