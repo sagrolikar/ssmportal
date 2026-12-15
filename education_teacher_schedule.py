@@ -793,8 +793,19 @@ def send_bulk_smsplans_sms(mobile, message):
     return {"ok": True}
 
 
-def build_substitution_sms_notifications(parsed_entries, schedule_rows, today):
-    """Build one Marathi SMS per substitute teacher and school date."""
+def _dlt_var(value, fallback="-", max_len=30):
+    cleaned = re.sub(r"\s+", " ", _cell_text(value)).strip()
+    if not cleaned:
+        return fallback
+    if len(cleaned) > max_len:
+        return cleaned[:max_len].rstrip() or fallback
+    return cleaned
+
+
+def build_substitution_sms_notifications(
+    parsed_entries, schedule_rows, today, department="SCSHS"
+):
+    """Build Marathi SMS notifications for substitute teacher assignments."""
     by_teacher, _display = _rows_by_teacher(schedule_rows)
     grouped = {}
     skipped = 0
@@ -855,6 +866,36 @@ def build_substitution_sms_notifications(parsed_entries, schedule_rows, today):
         if not group["mobile"]:
             skipped += 1
             continue
+        if str(department or "").strip().upper() == "SCSHS":
+            date_str = _format_ddmmyyyy(target_date)
+            ordered = sorted(
+                group["assignments"],
+                key=lambda a: (
+                    a["period"],
+                    a["leave_name"],
+                    a["class_name"],
+                    a["division"],
+                    a["subject"],
+                ),
+            )
+            for assignment in ordered:
+                leave_label = _dlt_var(assignment["leave_name"])
+                class_label = _dlt_var(" ".join(
+                    part for part in (assignment["class_name"], assignment["division"]) if part
+                ))
+                time_label = ""
+                if assignment["start"] and assignment["end"]:
+                    time_label = f" ({assignment['start']}-{assignment['end']})"
+                period_label = _dlt_var(f"P{assignment['period']}{time_label}")
+                subject_label = _dlt_var(assignment["subject"])
+                message = (
+                    f"नमस्कार सर, दि. {date_str} रोजी {leave_label} रजेवर असल्यामुळे "
+                    f"त्यांचा वर्ग {class_label}, तासिका {period_label}, विषय {subject_label} "
+                    "हा पर्यायी तास आपल्याला देण्यात आला आहे. धन्यवाद. SCSHSS"
+                )
+                notifications.append({"mobile": group["mobile"], "message": message})
+            continue
+
         by_leave_teacher = {}
         for assignment in group["assignments"]:
             by_leave_teacher.setdefault(assignment["leave_name"], []).append(assignment)
@@ -2159,6 +2200,7 @@ def register_education_teacher_schedule_routes(
                 [entry for entry in parsed_entries if not entry["leave_only"]],
                 rows,
                 today,
+                department=department,
             )
             sms_summary = {
                 "status": "not_needed",

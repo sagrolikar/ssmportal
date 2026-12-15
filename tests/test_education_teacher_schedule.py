@@ -505,11 +505,90 @@ class EducationTeacherScheduleTests(unittest.TestCase):
         self.assertEqual(len(self.sms_calls), 1)
         mobile, message = self.sms_calls[0]
         self.assertEqual(mobile, "919876543210")
-        self.assertIn("Govind Bodhankar", message)
-        self.assertIn("8th F", message)
-        self.assertIn("P3", message)
-        self.assertIn("11:15–11:55", message)
-        self.assertIn("Bulletin", message)
+        self.assertEqual(
+            message,
+            "नमस्कार सर, दि. 04/01/2027 रोजी Govind Bodhankar रजेवर असल्यामुळे "
+            "त्यांचा वर्ग 8th F, तासिका P3 (11:15-11:55), विषय Bulletin "
+            "हा पर्यायी तास आपल्याला देण्यात आला आहे. धन्यवाद. SCSHSS",
+        )
+
+    def test_scshs_multiple_periods_send_one_approved_dlt_sms_per_period(self):
+        from education_teacher_schedule import (
+            _normalize,
+            build_substitution_sms_notifications,
+        )
+
+        rows = [
+            {
+                "teacher_name": "श्री. आकाश शिंदे",
+                "mobile_number": "",
+                "class_name": "9",
+                "division": "अ",
+                "subject": "मराठी",
+                "class_timing": "P2: 10:25 AM - 11:05 AM",
+                "wednesday": "2",
+            },
+            {
+                "teacher_name": "श्री. आकाश शिंदे",
+                "mobile_number": "",
+                "class_name": "10",
+                "division": "अ",
+                "subject": "मराठी",
+                "class_timing": "P4: 11:55 AM - 12:35 PM",
+                "wednesday": "4",
+            },
+            {
+                "teacher_name": "shitalkumar joshi",
+                "mobile_number": "9876543210",
+                "class_name": "",
+                "division": "",
+                "subject": "",
+                "class_timing": "",
+                "wednesday": "",
+            },
+        ]
+        target = date(2026, 12, 16)
+        parsed = [
+            {
+                "leave_key": _normalize("श्री. आकाश शिंदे"),
+                "leave_name": "श्री. आकाश शिंदे",
+                "sub_key": _normalize("shitalkumar joshi"),
+                "start_dt": target,
+                "end_dt": target,
+                "period_num": 4,
+                "class_name": "10",
+                "division": "अ",
+                "subject": "मराठी",
+            },
+            {
+                "leave_key": _normalize("श्री. आकाश शिंदे"),
+                "leave_name": "श्री. आकाश शिंदे",
+                "sub_key": _normalize("shitalkumar joshi"),
+                "start_dt": target,
+                "end_dt": target,
+                "period_num": 2,
+                "class_name": "9",
+                "division": "अ",
+                "subject": "मराठी",
+            },
+        ]
+        notifications, skipped = build_substitution_sms_notifications(
+            parsed, rows, today=target, department="SCSHS"
+        )
+        self.assertEqual(skipped, 0)
+        self.assertEqual(len(notifications), 2)
+        self.assertEqual(
+            notifications[0]["message"],
+            "नमस्कार सर, दि. 16/12/2026 रोजी श्री. आकाश शिंदे रजेवर असल्यामुळे "
+            "त्यांचा वर्ग 9 अ, तासिका P2 (10:25-11:05), विषय मराठी "
+            "हा पर्यायी तास आपल्याला देण्यात आला आहे. धन्यवाद. SCSHSS",
+        )
+        self.assertEqual(
+            notifications[1]["message"],
+            "नमस्कार सर, दि. 16/12/2026 रोजी श्री. आकाश शिंदे रजेवर असल्यामुळे "
+            "त्यांचा वर्ग 10 अ, तासिका P4 (11:55-12:35), विषय मराठी "
+            "हा पर्यायी तास आपल्याला देण्यात आला आहे. धन्यवाद. SCSHSS",
+        )
 
     def test_sms_is_not_attempted_when_substitution_commit_fails(self):
         self._install_sms_schedule()
