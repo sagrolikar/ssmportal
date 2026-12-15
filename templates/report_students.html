@@ -138,6 +138,11 @@
                 </div>
                 <div class="col-md-6 text-end">
                     <input type="file" id="bulkUpdateFile" accept=".xlsx,.xls" style="display:none" onchange="uploadBulkUpdate(this)">
+                    {% if is_teacher_access and teacher_department|upper == 'SCSSV' %}
+                    <a class="btn btn-outline-success me-2" href="{{ url_for('download_scssv_student_template') }}">
+                        <i class="fas fa-file-download"></i> विद्यार्थी Template
+                    </a>
+                    {% endif %}
                     <button class="btn btn-success me-2" onclick="document.getElementById('bulkUpdateFile').click()" title="Download केलेली sheet भरून पुन्हा upload करा — सर्व फील्ड एकदम अपडेट होतील">
                         <i class="fas fa-upload"></i> Excel Upload (Update)
                     </button>
@@ -151,7 +156,14 @@
             </div>
             
             <div class="mt-3">
-                {% if is_teacher_access and allow_manual_upload %}
+                {% if is_teacher_access and teacher_department|upper == 'SCSSV' %}
+                <div class="alert alert-info mb-0">
+                    <i class="fas fa-info-circle"></i>
+                    <strong>SCSSV Excel माहिती:</strong> Template भरून <strong>Excel Upload (Update)</strong> वापरा.
+                    नवीन विद्यार्थ्यांसाठी रोल नंबर, नाव आणि 12 अंकी आधार क्रमांक आवश्यक आहेत.
+                    आधार क्रमांक जुळल्यास FeeDesk sync त्याच विद्यार्थ्याची नोंद update करेल.
+                </div>
+                {% elif is_teacher_access and allow_manual_upload %}
                 <div class="alert alert-info mb-0">
                     <i class="fas fa-info-circle"></i>
                     <strong>सूचना:</strong> या वर्गाची माहिती अजून FeeDesk मधून आलेली नाही,
@@ -617,7 +629,11 @@
         async function uploadBulkUpdate(input) {
             const file = input.files && input.files[0];
             if (!file) return;
-            if (!confirm('"' + file.name + '" मधून सर्व विद्यार्थ्यांची माहिती अपडेट करायची?\n(रिकाम्या cell कडे दुर्लक्ष होईल — जुनी माहिती तशीच राहील)')) { input.value = ''; return; }
+            const isScssvExcelImport = {{ 'true' if is_teacher_access and teacher_department|upper == 'SCSSV' else 'false' }};
+            const confirmText = isScssvExcelImport
+                ? '"' + file.name + '" मधील SCSSV विद्यार्थी माहिती upload करायची?\nनवीन विद्यार्थ्यांसाठी रोल नंबर, नाव आणि 12 अंकी आधार क्रमांक आवश्यक आहे. आधार जुळल्यास आधीची नोंद update होईल.'
+                : '"' + file.name + '" मधून सर्व विद्यार्थ्यांची माहिती अपडेट करायची?\n(रिकाम्या cell कडे दुर्लक्ष होईल — जुनी माहिती तशीच राहील)';
+            if (!confirm(confirmText)) { input.value = ''; return; }
             const fd = new FormData();
             fd.append('file', file);
             try {

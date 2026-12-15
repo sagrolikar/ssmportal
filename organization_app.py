@@ -17401,7 +17401,7 @@ def download_students_excel():
                 'इतर cached यादी वापरलेली नाही.')), 409
 
         # FALLBACK: Read from JSON files if database is empty (backward compatibility)
-        if not uploaded_students:
+        if not uploaded_students and current_dept != 'SCSSV':
             teacher_class = original_teacher_class.replace(' ', '_')  # 5th A -> 5th_A
             teacher_file = os.path.join('temp_uploads', f'students_{teacher_id}_{teacher_class}.json')
             
@@ -17623,12 +17623,99 @@ def download_students_excel():
         flash(f'Excel download error: {str(e)}', 'danger')
         return redirect(url_for('school_report_students'))
 
+@app.route('/school-reports/scssv-student-template')
+def download_scssv_student_template():
+    """Download an Aadhaar-aware student import sheet for SCSSV only."""
+    if not session.get('teacher_logged_in'):
+        return jsonify(success=False, message='कृपया आधी शिक्षक Login करा'), 401
+    if str(session.get('teacher_department') or '').strip().upper() != 'SCSSV':
+        return jsonify(success=False, message='ही template फक्त सैनिकी शिक्षण विभागासाठी आहे'), 403
+    if not _session_teacher_assignment_authorized():
+        return jsonify(success=False, message='तुमचा वर्ग बदलला आहे. कृपया पुन्हा Login करा.'), 403
+    if str(session.get('teacher_class') or '').strip().lower() in ('', 'all classes'):
+        return jsonify(success=False, message='वर्गनिहाय शिक्षक Login करून template डाउनलोड करा.'), 403
+
+    from io import BytesIO
+    from openpyxl import Workbook
+    from openpyxl.styles import Alignment, Font, PatternFill
+    from openpyxl.utils import get_column_letter
+
+    headers = [
+        'Roll No / रोल नंबर', 'Class / वर्ग', 'Division / गट',
+        'GR No / जी.आर. नंबर', 'Student ID / विद्यार्थी आयडी',
+        'Marathi Name / मराठी नाव', 'English Name / इंग्रजी नाव',
+        'Father Name (Marathi) / वडील नाव (मराठी)',
+        'Father Name (English) / वडील नाव (इंग्रजी)',
+        'Mother Name (Marathi) / आई नाव (मराठी)',
+        'Mother Name (English) / आई नाव (इंग्रजी)',
+        'Date of Birth / जन्मतारीख', 'Gender / लिंग', 'Address / पत्ता',
+        'Village / गाव', 'Taluka / तालुका', 'District / जिल्हा',
+        'Pin Code / पिन कोड', 'Mobile No / मोबाइल नंबर', 'Email ID / ईमेल आयडी',
+        'Caste / जात', 'Sub Caste / उपजात', 'Religion / धर्म', 'Category / श्रेणी',
+        'Aadhar No / आधार नंबर', 'Bank Name / बँक नाव', 'Account No / खाते नंबर',
+        'IFSC Code / आयएफएससी कोड', 'Admission Date / प्रवेश दिनांक',
+        'Deposit Fee / जमा फी', 'Balance Fee / बाकी फी',
+        'Previous School / पूर्व शाळा', 'Academic Year / शैक्षणिक वर्ष',
+        'Hostel / कायम निवास-वसतिगृह', 'RTE / आरटीई', 'Remarks / टिप्पणी',
+    ]
+    workbook = Workbook()
+    sheet = workbook.active
+    sheet.title = 'Students_Data'
+    sheet['A1'] = 'राजर्षी श्री छत्रपती शाहू सैनिकी विद्यालय — विद्यार्थी माहिती'
+    sheet['A2'] = f"वर्ग: {session.get('teacher_class', '')} | नवीन विद्यार्थ्यांसाठी रोल नंबर, नाव आणि 12 अंकी आधार क्रमांक भरा."
+    sheet['A3'] = 'रिकामे रकाने भरायची गरज नाही. आधार क्रमांक मजकूर (Text) स्वरूपात भरा.'
+    for row in (1, 2, 3):
+        sheet.merge_cells(start_row=row, start_column=1, end_row=row, end_column=len(headers))
+        sheet.cell(row=row, column=1).font = Font(
+            bold=True, color='FFFFFF' if row > 1 else '17365D')
+        if row > 1:
+            sheet.cell(row=row, column=1).fill = PatternFill(
+                'solid', fgColor='2E8B57' if row == 2 else '4682B4')
+        sheet.cell(row=row, column=1).alignment = Alignment(vertical='center', wrap_text=True)
+    for col, header in enumerate(headers, 1):
+        cell = sheet.cell(row=4, column=col, value=header)
+        cell.font = Font(bold=True, color='FFFFFF')
+        cell.fill = PatternFill('solid', fgColor='FF6B35')
+        cell.alignment = Alignment(horizontal='center', vertical='center', wrap_text=True)
+        sheet.column_dimensions[get_column_letter(col)].width = min(max(len(header) + 3, 16), 34)
+    sheet.freeze_panes = 'A5'
+    sheet.auto_filter.ref = f'A4:{get_column_letter(len(headers))}4'
+    sheet.column_dimensions[get_column_letter(
+        headers.index('Aadhar No / आधार नंबर') + 1)].width = 24
+    for row in range(5, 105):
+        sheet.cell(row=row, column=1).number_format = '@'
+        sheet.cell(row=row, column=headers.index('Aadhar No / आधार नंबर') + 1).number_format = '@'
+
+    output = BytesIO()
+    workbook.save(output)
+    output.seek(0)
+    return send_file(
+        output, as_attachment=True,
+        download_name='SCSSV_Student_Import_Template.xlsx',
+        mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+
+
+def _feedesk_scssv_aadhaar_match(incoming_student, existing_students):
+    """Find a unique SCSSV roster row by Aadhaar; -1 means ambiguous data."""
+    import re
+    raw_aadhaar = str(incoming_student.get('aadhar') or '').strip()
+    if raw_aadhaar.endswith('.0') and raw_aadhaar[:-2].isdigit():
+        raw_aadhaar = raw_aadhaar[:-2]
+    aadhaar = re.sub(r'\D', '', raw_aadhaar)
+    if len(aadhaar) != 12:
+        return None
+    matches = [
+        index for index, student in enumerate(existing_students)
+        if re.sub(r'\D', '', str(student.get('aadhar') or '').removesuffix('.0')) == aadhaar
+    ]
+    if len(matches) > 1:
+        return -1
+    return matches[0] if matches else None
+
+
 @app.route('/school-reports/bulk-update-students', methods=['POST'])
 def bulk_update_students_excel():
-    """Bulk-update ALL edit-form fields of existing students from an uploaded
-    Excel sheet (the same sheet the Download button produces). Matches rows by
-    Roll No; blank cells are SKIPPED (existing value kept). Does NOT add or
-    delete students — student master data comes from FeeDesk."""
+    """Bulk-update student fields from Excel; SCSSV also allows Aadhaar-safe additions."""
     if not session.get('teacher_logged_in'):
         return jsonify({'success': False, 'message': 'कृपया आधी शिक्षक Login करा'}), 401
     try:
@@ -17646,22 +17733,28 @@ def bulk_update_students_excel():
 
         if not _session_teacher_assignment_authorized():
             return jsonify(success=False, message='कृपया पुन्हा शिक्षक Login करा.'), 403
+        is_scssv_import = str(current_dept or '').strip().upper() == 'SCSSV'
+        if (is_scssv_import and
+                str(teacher_class or '').strip().lower() in ('', 'all classes')):
+            return jsonify(success=False, message=(
+                'नवीन विद्यार्थी जोडण्यासाठी वर्गनिहाय शिक्षक Login आवश्यक आहे.')), 403
         # Match the exact year-scoped roster shown on the list after reassignment.
         db_record = _teacher_roster_record(teacher_id, teacher_class, current_dept)
-        if not db_record or not db_record.student_json_data:
+        if (not db_record or not db_record.student_json_data) and not is_scssv_import:
             return jsonify({'success': False, 'message': 'आपल्या वर्गाचा विद्यार्थी डेटा सापडला नाही'}), 404
 
-        students = _json.loads(db_record.student_json_data)
+        students = (_json.loads(db_record.student_json_data)
+                    if db_record and db_record.student_json_data else [])
 
         # The download sheet has 3 header rows before the data (startrow=3)
         try:
-            df = pd.read_excel(file, header=3)
+            df = pd.read_excel(file, header=3, dtype=str if is_scssv_import else None)
             if 'Roll No / रोल नंबर' not in df.columns:
                 file.seek(0)
-                df = pd.read_excel(file)  # plain sheet without banner rows
+                df = pd.read_excel(file, dtype=str if is_scssv_import else None)  # plain sheet without banner rows
         except Exception:
             file.seek(0)
-            df = pd.read_excel(file)
+            df = pd.read_excel(file, dtype=str if is_scssv_import else None)
 
         # bilingual download header -> stored JSON field
         header_map = {
@@ -17704,6 +17797,229 @@ def bulk_update_students_excel():
         roll_col = df_cols.get('Roll No / रोल नंबर')
         if roll_col is None:
             return jsonify({'success': False, 'message': "'Roll No / रोल नंबर' column सापडला नाही — कृपया Download केलेलीच sheet वापरा"}), 400
+
+        if is_scssv_import:
+            aadhaar_col = df_cols.get('Aadhar No / आधार नंबर')
+            if aadhaar_col is None:
+                return jsonify(success=False, message=(
+                    'आधार क्रमांकाचा column सापडला नाही. SCSSV template वापरून पुन्हा upload करा.')), 400
+
+            import re as _re
+
+            def _excel_text(value):
+                if value is None or pd.isna(value):
+                    return ''
+                if hasattr(value, 'strftime'):
+                    return value.strftime('%Y-%m-%d')
+                value = str(value).strip()
+                return value[:-2] if value.endswith('.0') and value[:-2].isdigit() else value
+
+            def _norm_roll(value):
+                text_value = _excel_text(value)
+                if text_value.isdigit():
+                    return text_value.lstrip('0') or '0'
+                return text_value
+
+            def _norm_aadhaar(value):
+                raw = _excel_text(value)
+                digits = _re.sub(r'\D', '', raw)
+                return digits if len(digits) == 12 else ''
+
+            def _scssv_storage_name(value):
+                # Downloaded names are displayed as Surname Middle Given.
+                parts = _excel_text(value).split()
+                return ' '.join(parts[-1:] + parts[:-1]) if len(parts) > 1 else ' '.join(parts)
+
+            existing_by_roll = {}
+            existing_by_aadhaar = {}
+            for student in students:
+                roll = _norm_roll(student.get('roll_no', ''))
+                if roll:
+                    if roll in existing_by_roll:
+                        return jsonify(success=False, message=(
+                            'विद्यार्थी यादीत duplicate रोल नंबर आहेत. आधी ते दुरुस्त करा; काहीही बदललेले नाही.')), 409
+                    existing_by_roll[roll] = student
+                aadhaar = _norm_aadhaar(student.get('aadhar', ''))
+                if aadhaar:
+                    if aadhaar in existing_by_aadhaar:
+                        return jsonify(success=False, message=(
+                            'विद्यार्थी यादीत duplicate आधार क्रमांक आहेत. आधी ते दुरुस्त करा; काहीही बदललेले नाही.')), 409
+                    existing_by_aadhaar[aadhaar] = student
+
+            sheet_rolls, sheet_aadhaars = [], []
+            for _, row in df.iterrows():
+                if not any(_excel_text(value) for value in row.tolist()):
+                    continue
+                roll = _norm_roll(row.get(roll_col, ''))
+                raw_aadhaar = _excel_text(row.get(aadhaar_col, ''))
+                aadhaar = _norm_aadhaar(raw_aadhaar) if raw_aadhaar else ''
+                if raw_aadhaar and not aadhaar:
+                    return jsonify(success=False, message=(
+                        'आधार क्रमांक 12 अंकी असावा. चुकीच्या क्रमांकामुळे काहीही save केलेले नाही.')), 400
+                if roll:
+                    sheet_rolls.append(roll)
+                if aadhaar:
+                    sheet_aadhaars.append(aadhaar)
+            if len(sheet_rolls) != len(set(sheet_rolls)):
+                return jsonify(success=False, message=(
+                    'Excel मध्ये duplicate रोल नंबर आहेत. आधी दुरुस्त करून पुन्हा upload करा.')), 400
+            if len(sheet_aadhaars) != len(set(sheet_aadhaars)):
+                return jsonify(success=False, message=(
+                    'Excel मध्ये duplicate आधार क्रमांक आहेत. आधी दुरुस्त करून पुन्हा upload करा.')), 400
+
+            scssv_fields = {
+                'GR No / जी.आर. नंबर': 'gr_no',
+                'Student ID / विद्यार्थी आयडी': 'student_id',
+                'Marathi Name / मराठी नाव': 'marathi_name',
+                'English Name / इंग्रजी नाव': 'english_name',
+                'Father Name (Marathi) / वडील नाव (मराठी)': 'father_name_marathi',
+                'Father Name (English) / वडील नाव (इंग्रजी)': 'father_name_english',
+                'Mother Name (Marathi) / आई नाव (मराठी)': 'mother_name_marathi',
+                'Mother Name (English) / आई नाव (इंग्रजी)': 'mother_name_english',
+                'Date of Birth / जन्मतारीख': 'date_of_birth',
+                'Gender / लिंग': 'gender',
+                'Address / पत्ता': 'address',
+                'Village / गाव': 'village',
+                'Taluka / तालुका': 'taluka',
+                'District / जिल्हा': 'district',
+                'Pin Code / पिन कोड': 'pin_code',
+                'Mobile No / मोबाइल नंबर': 'mobile',
+                'Email ID / ईमेल आयडी': 'email_id',
+                'Caste / जात': 'caste',
+                'Sub Caste / उपजात': 'sub_caste',
+                'Religion / धर्म': 'religion',
+                'Category / श्रेणी': 'category',
+                'Bank Name / बँक नाव': 'bank_name',
+                'Account No / खाते नंबर': 'account_no',
+                'IFSC Code / आयएफएससी कोड': 'ifsc',
+                'Admission Date / प्रवेश दिनांक': 'admission_date',
+                'Deposit Fee / जमा फी': 'deposit_fee',
+                'Balance Fee / बाकी फी': 'balance_fee',
+                'Previous School / पूर्व शाळा': 'previous_school',
+                'Hostel / कायम निवास-वसतिगृह': 'hostel',
+                'RTE / आरटीई': 'is_rte',
+                'Remarks / टिप्पणी': 'remarks',
+            }
+            added = updated = 0
+            for _, row in df.iterrows():
+                raw_roll = _excel_text(row.get(roll_col, ''))
+                roll = _norm_roll(raw_roll)
+                raw_aadhaar = _excel_text(row.get(aadhaar_col, ''))
+                if not roll and not raw_aadhaar and not any(
+                        _excel_text(row.get(col, '')) for col in df.columns):
+                    continue
+                if not roll:
+                    return jsonify(success=False, message=(
+                        'प्रत्येक नवीन विद्यार्थ्यासाठी रोल नंबर आवश्यक आहे. काहीही save केलेले नाही.')), 400
+                aadhaar = _norm_aadhaar(raw_aadhaar) if raw_aadhaar else ''
+                by_aadhaar = existing_by_aadhaar.get(aadhaar) if aadhaar else None
+                by_roll = existing_by_roll.get(roll)
+                if by_aadhaar is not None and by_roll is not None and by_aadhaar is not by_roll:
+                    return jsonify(success=False, message=(
+                        'आधार क्रमांक आणि रोल नंबर वेगवेगळ्या विद्यार्थ्यांशी जुळतात. काहीही save केलेले नाही.')), 409
+                student = by_aadhaar or by_roll
+                if student is None:
+                    marathi_name = _excel_text(row.get(
+                        df_cols.get('Marathi Name / मराठी नाव'), ''))
+                    english_name = _excel_text(row.get(
+                        df_cols.get('English Name / इंग्रजी नाव'), ''))
+                    if not aadhaar:
+                        return jsonify(success=False, message=(
+                            'नवीन विद्यार्थ्यासाठी 12 अंकी आधार क्रमांक आवश्यक आहे. काहीही save केलेले नाही.')), 400
+                    if not (marathi_name or english_name):
+                        return jsonify(success=False, message=(
+                            'नवीन विद्यार्थ्याचे मराठी किंवा इंग्रजी नाव भरा. काहीही save केलेले नाही.')), 400
+                    student = {
+                        'roll_no': raw_roll,
+                        'standard': teacher_class,
+                        'division': teacher_class.split(' ', 1)[1] if ' ' in teacher_class else 'A',
+                        'aadhar': aadhaar,
+                        'source': 'excel_scssv',
+                        'academic_year': cur_report_year(),
+                    }
+                    for header, field in scssv_fields.items():
+                        col = df_cols.get(header)
+                        value = _excel_text(row.get(col, '')) if col is not None else ''
+                        if not value:
+                            continue
+                        if field in ('marathi_name', 'english_name'):
+                            value = _scssv_storage_name(value)
+                        if field in ('date_of_birth', 'admission_date'):
+                            parsed = pd.to_datetime(value, dayfirst=True, errors='coerce')
+                            if pd.isna(parsed):
+                                continue
+                            value = parsed.strftime('%Y-%m-%d')
+                        student[field] = value
+                    students.append(student)
+                    existing_by_roll[roll] = student
+                    existing_by_aadhaar[aadhaar] = student
+                    added += 1
+                    continue
+
+                existing_aadhaar = _norm_aadhaar(student.get('aadhar', ''))
+                if aadhaar and existing_aadhaar and aadhaar != existing_aadhaar:
+                    return jsonify(success=False, message=(
+                        'हा रोल नंबर दुसऱ्या आधार क्रमांकाशी जोडलेला आहे. काहीही save केलेले नाही.')), 409
+                changed = False
+                if aadhaar and not existing_aadhaar:
+                    other = existing_by_aadhaar.get(aadhaar)
+                    if other is not None and other is not student:
+                        return jsonify(success=False, message=(
+                            'हा आधार क्रमांक दुसऱ्या विद्यार्थ्याच्या नोंदीत आहे. काहीही save केलेले नाही.')), 409
+                    student['aadhar'] = aadhaar
+                    existing_by_aadhaar[aadhaar] = student
+                    changed = True
+                for header, field in scssv_fields.items():
+                    col = df_cols.get(header)
+                    value = _excel_text(row.get(col, '')) if col is not None else ''
+                    if not value:
+                        continue
+                    if field in ('marathi_name', 'english_name'):
+                        current = str(student.get(field) or '').strip()
+                        storage_value = _scssv_storage_name(value)
+                        if value == current or storage_value == current:
+                            continue
+                        value = storage_value
+                    if field in ('date_of_birth', 'admission_date'):
+                        parsed = pd.to_datetime(value, dayfirst=True, errors='coerce')
+                        if pd.isna(parsed):
+                            continue
+                        value = parsed.strftime('%Y-%m-%d')
+                    if str(student.get(field) or '') != value:
+                        student[field] = value
+                        changed = True
+                if changed:
+                    updated += 1
+
+            if not students:
+                return jsonify(success=False, message='Excel मध्ये upload करण्यासाठी विद्यार्थी माहिती नाही.'), 400
+            now = datetime.utcnow()
+            if db_record:
+                db_record.student_json_data = _json.dumps(students, ensure_ascii=False)
+                db_record.total_students = len(students)
+                db_record.last_updated = now
+            else:
+                standard, division = (
+                    teacher_class.split(' ', 1) + ['A'])[:2] if ' ' in teacher_class else (teacher_class, 'A')
+                db_record = StudentData(
+                    teacher_username=teacher_id,
+                    teacher_id=f'{teacher_id}_{standard}',
+                    class_name=teacher_class,
+                    standard=standard,
+                    division=division,
+                    department='SCSSV',
+                    file_name=f'scssv_excel_{teacher_id}_{teacher_class.replace(" ", "_")}_{cur_report_year()}.json',
+                    student_json_data=_json.dumps(students, ensure_ascii=False),
+                    total_students=len(students),
+                    academic_year=cur_report_year(),
+                    is_active=True,
+                    last_updated=now,
+                )
+                db.session.add(db_record)
+            db.session.commit()
+            return jsonify(
+                success=True, added=added, updated=updated, total=len(students),
+                message=f'{added} नवीन विद्यार्थी जोडले, {updated} विद्यार्थ्यांची माहिती अपडेट झाली.')
 
         def _norm_roll(v):
             t = str(v).strip()
@@ -24209,6 +24525,12 @@ def feedesk_sync():
             Priority: gr_no → aadhaar → name (either variant; mobile tie-break).
             Prevents duplicates when FeeDesk's admission number changed or the
             old row was stored with the English name / a placeholder gr_no."""
+            if target_dept == 'SCSSV':
+                aadhaar_match = _feedesk_scssv_aadhaar_match(ns, existing)
+                if aadhaar_match == -1:
+                    return '__ambiguous_scssv_aadhaar__'
+                if aadhaar_match is not None:
+                    return aadhaar_match
             k = _idkey(ns)
             for i, d in enumerate(existing):
                 if _idkey(d) == k:
@@ -24235,6 +24557,11 @@ def feedesk_sync():
         touched = set()
         for ns in new_students:
             m = _find_match(ns)
+            if m == '__ambiguous_scssv_aadhaar__':
+                app.logger.error(
+                    "feedesk-sync SCSSV skipped ambiguous Aadhaar match for class %s",
+                    class_name)
+                continue
             if m is not None:
                 _fd_merge_into(existing[m], ns)
                 touched.add(m)

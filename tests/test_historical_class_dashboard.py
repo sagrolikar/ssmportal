@@ -20,6 +20,7 @@ db = SQLAlchemy()
 class SavedRoster(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     teacher_username = db.Column(db.String(80))
+    teacher_id = db.Column(db.String(80))
     class_name = db.Column(db.String(20))
     standard = db.Column(db.String(20), default='8th')
     division = db.Column(db.String(20), default='A')
@@ -123,6 +124,8 @@ class HistoricalClassDashboardTests(unittest.TestCase):
                             department='SCSHS'),
             AssignedTeacher(username='mes-current', class_assigned='8th A',
                             department='MES'),
+            AssignedTeacher(username='scssv-current', class_assigned='8th A',
+                            department='SCSSV'),
             SavedMark(department='SCSHS', academic_year='2025-26',
                       roll_no='1', marks=14),
             SavedMark(department='SCSHS', academic_year='2026-27',
@@ -152,6 +155,7 @@ class HistoricalClassDashboardTests(unittest.TestCase):
             _report_disp_name=lambda row, index, *args: row.get('english_name'),
             _student_is_hostel=lambda row: False,
             _surname_first=lambda name: name,
+            _recover_shifted_excel_student_name=lambda _student: '',
             _class_has_feedesk_students=lambda *args: False,
             _file_cache={}, _cache_timestamp={},
         )
@@ -160,6 +164,7 @@ class HistoricalClassDashboardTests(unittest.TestCase):
             '_session_teacher_assignment_authorized', '_teacher_roster_record',
             'school_reports_dashboard', '_display_index_to_storage_index',
             'school_report_students', 'download_students_excel',
+            'download_scssv_student_template',
             'edit_student_data', 'delete_student_from_main_data',
             'bulk_update_students_excel', 'upload_students',
             'get_akarik_students',
@@ -186,6 +191,7 @@ class HistoricalClassDashboardTests(unittest.TestCase):
                 ('/school-reports', 'school_reports_dashboard', ['GET']),
                 ('/school-reports/students', 'school_report_students', ['GET']),
                 ('/school-reports/download-excel', 'download_students_excel', ['GET']),
+                ('/school-reports/scssv-student-template', 'download_scssv_student_template', ['GET']),
                 ('/edit/<int:student_id>', 'edit_student_data', ['POST']),
                 ('/delete/<int:student_id>', 'delete_student_from_main_data', ['DELETE']),
                 ('/bulk', 'bulk_update_students_excel', ['POST']),
@@ -753,6 +759,88 @@ class HistoricalClassDashboardTests(unittest.TestCase):
                          'Excel correction')
         self.assertEqual(self.snapshot()[0][1:], before[0][1:])
         self.assertEqual(self.snapshot()[1], before[1])
+
+    def _student_excel(self, rows):
+        import pandas as pd
+        file = BytesIO()
+        pd.DataFrame(rows).to_excel(file, index=False)
+        file.seek(0)
+        return file
+
+    def test_scssv_template_is_department_limited_and_includes_aadhaar(self):
+        response = self.client.get('/school-reports/scssv-student-template')
+        self.assertEqual(response.status_code, 403)
+
+        self.set_session(username='scssv-current', dept='SCSSV')
+        response = self.client.get('/school-reports/scssv-student-template')
+        self.assertEqual(response.status_code, 200)
+        from openpyxl import load_workbook
+        workbook = load_workbook(BytesIO(response.data), data_only=True)
+        headers = [cell.value for cell in workbook.active[4]]
+        self.assertIn('Aadhar No / आधार नंबर', headers)
+
+    def test_scssv_excel_update_adds_then_matches_again_by_aadhaar(self):
+        self.set_session(username='scssv-current', dept='SCSSV')
+        headers = {
+            'Roll No / रोल नंबर': '17',
+            'English Name / इंग्रजी नाव': 'Panchal Virendra Chandrakant',
+            'Aadhar No / आधार नंबर': '012345678901',
+            'GR No / जी.आर. नंबर': 'GR-17',
+        }
+        first = self.client.post(
+            '/bulk', data={'file': (self._student_excel([headers]), 'students.xlsx')})
+        self.assertEqual(first.status_code, 200, first.get_json())
+        self.assertEqual(first.get_json()['added'], 1)
+        stored = SavedRoster.query.filter_by(
+            teacher_username='scssv-current', department='SCSSV',
+            academic_year='2025-26').one()
+        students = json.loads(stored.student_json_data)
+        self.assertEqual(len(students), 1)
+        self.assertEqual(students[0]['aadhar'], '012345678901')
+        self.assertEqual(students[0]['english_name'], 'Chandrakant Panchal Virendra')
+
+        # A changed roll/GR with the same Aadhaar updates the existing identity.
+        headers['Roll No / रोल नंबर'] = '88'
+        headers['GR No / जी.आर. नंबर'] = 'GR-88'
+        second = self.client.post(
+            '/bulk', data={'file': (self._student_excel([headers]), 'students.xlsx')})
+        self.assertEqual(second.status_code, 200, second.get_json())
+        self.assertEqual(second.get_json()['added'], 0)
+        students = json.loads(stored.student_json_data)
+        self.assertEqual(len(students), 1)
+        self.assertEqual(students[0]['roll_no'], '17')
+
+    def test_scssv_upload_rejects_duplicate_aadhaar_without_saving(self):
+        self.set_session(username='scssv-current', dept='SCSSV')
+        rows = [
+            {'Roll No / रोल नंबर': '17',
+             'English Name / इंग्रजी नाव': 'Student One',
+             'Aadhar No / आधार नंबर': '012345678901'},
+            {'Roll No / रोल नंबर': '18',
+             'English Name / इंग्रजी नाव': 'Student Two',
+             'Aadhar No / आधार नंबर': '012345678901'},
+        ]
+        response = self.client.post(
+            '/bulk', data={'file': (self._student_excel(rows), 'students.xlsx')})
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(SavedRoster.query.filter_by(
+            teacher_username='scssv-current', department='SCSSV').count(), 0)
+
+    def test_feedesk_scssv_aadhaar_helper_returns_only_unique_identity(self):
+        source = (ROOT / 'organization_app.py').read_text()
+        function = next(node for node in ast.parse(source).body
+                        if isinstance(node, ast.FunctionDef)
+                        and node.name == '_feedesk_scssv_aadhaar_match')
+        namespace = {}
+        exec(compile(ast.Module(body=[function], type_ignores=[]),
+                     'organization_app.py', 'exec'), namespace)
+        existing = [{'aadhar': '012345678901'}, {'aadhar': '987654321098'}]
+        self.assertEqual(namespace['_feedesk_scssv_aadhaar_match'](
+            {'aadhar': '012345678901'}, existing), 0)
+        self.assertEqual(namespace['_feedesk_scssv_aadhaar_match'](
+            {'aadhar': '000000000000'}, existing), None)
+        self.assertEqual(namespace['_feedesk_scssv_aadhaar_match'](
+            {'aadhar': '012345678901'}, existing + [{'aadhar': '012345678901'}]), -1)
 
     def test_upload_updates_existing_source_instead_of_creating_new_owner_copy(self):
         import pandas as pd
