@@ -17747,14 +17747,17 @@ def bulk_update_students_excel():
                     if db_record and db_record.student_json_data else [])
 
         # The download sheet has 3 header rows before the data (startrow=3)
+        excel_data_start_row = 5
         try:
             df = pd.read_excel(file, header=3, dtype=str if is_scssv_import else None)
             if 'Roll No / रोल नंबर' not in df.columns:
                 file.seek(0)
                 df = pd.read_excel(file, dtype=str if is_scssv_import else None)  # plain sheet without banner rows
+                excel_data_start_row = 2
         except Exception:
             file.seek(0)
             df = pd.read_excel(file, dtype=str if is_scssv_import else None)
+            excel_data_start_row = 2
 
         # bilingual download header -> stored JSON field
         header_map = {
@@ -17830,9 +17833,33 @@ def bulk_update_students_excel():
                 parts = _excel_text(value).split()
                 return ' '.join(parts[-1:] + parts[:-1]) if len(parts) > 1 else ' '.join(parts)
 
+            def _norm_name(value):
+                text = _excel_text(value)
+                text = _re.sub(r'^विद्यार्थी\s+', '', text, flags=_re.IGNORECASE)
+                return _re.sub(r'\s+', ' ', text).strip().casefold()
+
+            def _rotated_display_norm(value):
+                parts = _excel_text(value).split()
+                if len(parts) < 2:
+                    return ''
+                return _norm_name(' '.join(parts[1:] + parts[:1]))
+
             existing_by_roll = {}
             existing_by_aadhaar = {}
             ambiguous_existing_aadhaars = set()
+            existing_by_name = {}
+            ambiguous_existing_names = set()
+
+            def _register_existing_name(key, st):
+                if not key:
+                    return
+                prev = existing_by_name.get(key)
+                if prev is not None and prev is not st:
+                    existing_by_name.pop(key, None)
+                    ambiguous_existing_names.add(key)
+                elif key not in ambiguous_existing_names:
+                    existing_by_name[key] = st
+
             for student in students:
                 roll = _norm_roll(student.get('roll_no', ''))
                 if roll:
@@ -17847,40 +17874,69 @@ def bulk_update_students_excel():
                         ambiguous_existing_aadhaars.add(aadhaar)
                     elif aadhaar not in ambiguous_existing_aadhaars:
                         existing_by_aadhaar[aadhaar] = student
+                eng_raw = student.get('english_name', '')
+                mar_raw = student.get('marathi_name', '')
+                _register_existing_name(_norm_name(eng_raw), student)
+                _register_existing_name(_rotated_display_norm(eng_raw), student)
+                _register_existing_name(_norm_name(mar_raw), student)
+                if not _excel_text(mar_raw).startswith('विद्यार्थी'):
+                    _register_existing_name(_rotated_display_norm(mar_raw), student)
+                if roll and not roll.isdigit():
+                    _register_existing_name(_norm_name(student.get('roll_no', '')), student)
+
+            eng_name_col = df_cols.get('English Name / इंग्रजी नाव')
+            mar_name_col = df_cols.get('Marathi Name / मराठी नाव')
 
             sheet_rolls = []
-            sheet_aadhaar_rolls = {}
-            for _, row in df.iterrows():
+            sheet_aadhaar_entries = {}
+            for row_offset, (_, row) in enumerate(df.iterrows()):
                 if not any(_excel_text(value) for value in row.tolist()):
                     continue
+                excel_row_num = excel_data_start_row + row_offset
                 roll = _norm_roll(row.get(roll_col, ''))
+                row_name = (
+                    (_excel_text(row.get(eng_name_col, '')) if eng_name_col is not None else '')
+                    or (_excel_text(row.get(mar_name_col, '')) if mar_name_col is not None else '')
+                )
                 raw_aadhaar = _excel_text(row.get(aadhaar_col, ''))
                 aadhaar = _norm_aadhaar(raw_aadhaar) if raw_aadhaar else ''
                 if raw_aadhaar and not aadhaar:
+                    label = f'ओळ {excel_row_num}' + (f' ({row_name})' if row_name else '')
                     return jsonify(success=False, message=(
-                        'आधार क्रमांक 12 अंकी असावा. चुकीच्या क्रमांकामुळे काहीही save केलेले नाही.')), 400
+                        f'{label}: आधार क्रमांक 12 अंकी असावा. चुकीच्या क्रमांकामुळे काहीही save केलेले नाही.')), 400
                 if roll:
                     sheet_rolls.append(roll)
                 if aadhaar:
-                    sheet_aadhaar_rolls.setdefault(aadhaar, []).append(roll)
+                    sheet_aadhaar_entries.setdefault(aadhaar, []).append(
+                        (excel_row_num, roll, row_name))
             if len(sheet_rolls) != len(set(sheet_rolls)):
+                dup_rolls = sorted({r for r in sheet_rolls if sheet_rolls.count(r) > 1})
                 return jsonify(success=False, message=(
-                    'Excel मध्ये duplicate रोल नंबर आहेत. आधी दुरुस्त करून पुन्हा upload करा.')), 400
+                    f'Excel मध्ये duplicate रोल नंबर आहेत ({", ".join(dup_rolls[:10])}). आधी दुरुस्त करून पुन्हा upload करा.')), 400
             allowed_existing_duplicate_aadhaars = set()
-            for aadhaar, rolls in sheet_aadhaar_rolls.items():
-                if len(rolls) > 1:
+            duplicate_aadhaar_details = []
+            for aadhaar, entries in sheet_aadhaar_entries.items():
+                if len(entries) > 1:
                     rolls_match_existing_students = all(
-                        existing_by_roll.get(roll) is not None and
-                        _norm_aadhaar(existing_by_roll[roll].get('aadhar', ''))
+                        existing_by_roll.get(r) is not None and
+                        _norm_aadhaar(existing_by_roll[r].get('aadhar', ''))
                         in ('', aadhaar)
-                        for roll in rolls
+                        for _, r, _ in entries
                     )
                     if not rolls_match_existing_students:
-                        return jsonify(success=False, message=(
-                            'Excel मध्ये duplicate आधार क्रमांक आहेत. ते वेगवेगळ्या '
-                            'आधीपासूनच्या विद्यार्थ्यांच्या रोलशी जुळत नसल्यास दुरुस्त करून पुन्हा upload करा. '
-                            'काहीही save केलेले नाही.')), 400
-                    allowed_existing_duplicate_aadhaars.add(aadhaar)
+                        entry_labels = [
+                            f'ओळ {rn} (रोल {r or "-"}' + (f' - {nm}' if nm else '') + ')'
+                            for rn, r, nm in entries
+                        ]
+                        duplicate_aadhaar_details.append(
+                            f'• आधार ****{aadhaar[-4:]}: ' + ', '.join(entry_labels))
+                    else:
+                        allowed_existing_duplicate_aadhaars.add(aadhaar)
+            if duplicate_aadhaar_details:
+                return jsonify(success=False, message=(
+                    'Excel मध्ये खालील विद्यार्थ्यांचे आधार क्रमांक duplicate आहेत — '
+                    'कृपया दुरुस्त करून पुन्हा upload करा (काहीही save केलेले नाही):\n'
+                    + '\n'.join(duplicate_aadhaar_details[:8]))), 400
 
             scssv_fields = {
                 'GR No / जी.आर. नंबर': 'gr_no',
@@ -17936,7 +17992,19 @@ def bulk_update_students_excel():
                 if by_aadhaar is not None and by_roll is not None and by_aadhaar is not by_roll:
                     return jsonify(success=False, message=(
                         'आधार क्रमांक आणि रोल नंबर वेगवेगळ्या विद्यार्थ्यांशी जुळतात. काहीही save केलेले नाही.')), 409
-                student = by_aadhaar or by_roll
+                by_name = None
+                if by_aadhaar is None and by_roll is None:
+                    row_eng = _excel_text(row.get(eng_name_col, '')) if eng_name_col is not None else ''
+                    row_mar = _excel_text(row.get(mar_name_col, '')) if mar_name_col is not None else ''
+                    for candidate_key in (_norm_name(row_eng), _norm_name(row_mar)):
+                        if candidate_key and candidate_key not in ambiguous_existing_names:
+                            matched = existing_by_name.get(candidate_key)
+                            if matched is not None:
+                                matched_aadhaar = _norm_aadhaar(matched.get('aadhar', ''))
+                                if not matched_aadhaar or not aadhaar or matched_aadhaar == aadhaar:
+                                    by_name = matched
+                                    break
+                student = by_aadhaar or by_roll or by_name
                 if student is None:
                     if aadhaar in ambiguous_existing_aadhaars:
                         return jsonify(success=False, message=(

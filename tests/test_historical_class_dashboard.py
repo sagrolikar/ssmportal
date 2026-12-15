@@ -823,8 +823,52 @@ class HistoricalClassDashboardTests(unittest.TestCase):
         response = self.client.post(
             '/bulk', data={'file': (self._student_excel(rows), 'students.xlsx')})
         self.assertEqual(response.status_code, 400)
+        message = response.get_json()['message']
+        self.assertIn('****8901', message)
+        self.assertNotIn('012345678901', message)
+        self.assertIn('Student One', message)
+        self.assertIn('Student Two', message)
         self.assertEqual(SavedRoster.query.filter_by(
             teacher_username='scssv-current', department='SCSSV').count(), 0)
+
+    def test_scssv_upload_matches_legacy_name_roll_records_without_duplicating(self):
+        self.set_session(username='scssv-current', dept='SCSSV')
+        existing_students = [
+            {'roll_no': 'GADAMBE RIVA RAMESH',
+             'marathi_name': 'विद्यार्थी GADAMBE RIVA RAMESH',
+             'english_name': '', 'standard': 'A'},
+            {'roll_no': 'GADE SHRIKAR LAXMIKANT',
+             'marathi_name': 'विद्यार्थी GADE SHRIKAR LAXMIKANT',
+             'english_name': '', 'standard': 'A'},
+        ]
+        saved_roster = roster('scssv-current', 2, '2025-26', 'Fixture', dept='SCSSV')
+        saved_roster.student_json_data = json.dumps(existing_students)
+        saved_roster.total_students = len(existing_students)
+        db.session.add(saved_roster)
+        db.session.commit()
+
+        rows = [
+            {'Roll No / रोल नंबर': '1',
+             'English Name / इंग्रजी नाव': 'ALKATWAR SHASHWAT AMBADAS',
+             'Aadhar No / आधार नंबर': '111122223333'},
+            {'Roll No / रोल नंबर': '7',
+             'English Name / इंग्रजी नाव': 'GADAMBE RIVA RAMESH',
+             'Aadhar No / आधार नंबर': '444455556666'},
+            {'Roll No / रोल नंबर': '8',
+             'English Name / इंग्रजी नाव': 'GADE SHRIKAR LAXMIKANT',
+             'Aadhar No / आधार नंबर': '777788889999'},
+        ]
+        response = self.client.post(
+            '/bulk', data={'file': (self._student_excel(rows), 'students.xlsx')})
+        self.assertEqual(response.status_code, 200, response.get_json())
+        payload = response.get_json()
+        self.assertEqual(payload['added'], 1)
+        self.assertEqual(payload['updated'], 2)
+        self.assertEqual(payload['total'], 3)
+        stored = json.loads(saved_roster.student_json_data)
+        self.assertEqual(len(stored), 3)
+        self.assertEqual(stored[0]['aadhar'], '444455556666')
+        self.assertEqual(stored[0]['roll_no'], 'GADAMBE RIVA RAMESH')
 
     def test_scssv_upload_allows_duplicate_aadhaar_when_unique_existing_rolls_match(self):
         self.set_session(username='scssv-current', dept='SCSSV')
