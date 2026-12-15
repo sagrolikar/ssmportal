@@ -32,3 +32,4 @@
 - [Descriptive note persistence](descriptive-notes.md) — Keep grade-sentence presets department/year scoped and save each subject note separately without deleting blank submissions.
 - [Hello SSM access scope](hello-ssm-access.md) — Cross-school student and academic-progress questions are for selected authorized officers, not all staff.
 - [SCSHS timetable upload format](scshs-timetable-format.md) — Keep one teacher/class/subject per row, Monday–Saturday period lists, and period-specific times in Class Timing.
+- [SCSSV Excel identity matching](scssv-excel-import.md) — Existing duplicate Aadhaar values may update only through distinct matching rolls; new duplicate identities remain blocked.

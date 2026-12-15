@@ -17832,6 +17832,7 @@ def bulk_update_students_excel():
 
             existing_by_roll = {}
             existing_by_aadhaar = {}
+            ambiguous_existing_aadhaars = set()
             for student in students:
                 roll = _norm_roll(student.get('roll_no', ''))
                 if roll:
@@ -17842,11 +17843,13 @@ def bulk_update_students_excel():
                 aadhaar = _norm_aadhaar(student.get('aadhar', ''))
                 if aadhaar:
                     if aadhaar in existing_by_aadhaar:
-                        return jsonify(success=False, message=(
-                            'विद्यार्थी यादीत duplicate आधार क्रमांक आहेत. आधी ते दुरुस्त करा; काहीही बदललेले नाही.')), 409
-                    existing_by_aadhaar[aadhaar] = student
+                        existing_by_aadhaar.pop(aadhaar, None)
+                        ambiguous_existing_aadhaars.add(aadhaar)
+                    elif aadhaar not in ambiguous_existing_aadhaars:
+                        existing_by_aadhaar[aadhaar] = student
 
-            sheet_rolls, sheet_aadhaars = [], []
+            sheet_rolls = []
+            sheet_aadhaar_rolls = {}
             for _, row in df.iterrows():
                 if not any(_excel_text(value) for value in row.tolist()):
                     continue
@@ -17859,13 +17862,25 @@ def bulk_update_students_excel():
                 if roll:
                     sheet_rolls.append(roll)
                 if aadhaar:
-                    sheet_aadhaars.append(aadhaar)
+                    sheet_aadhaar_rolls.setdefault(aadhaar, []).append(roll)
             if len(sheet_rolls) != len(set(sheet_rolls)):
                 return jsonify(success=False, message=(
                     'Excel मध्ये duplicate रोल नंबर आहेत. आधी दुरुस्त करून पुन्हा upload करा.')), 400
-            if len(sheet_aadhaars) != len(set(sheet_aadhaars)):
-                return jsonify(success=False, message=(
-                    'Excel मध्ये duplicate आधार क्रमांक आहेत. आधी दुरुस्त करून पुन्हा upload करा.')), 400
+            allowed_existing_duplicate_aadhaars = set()
+            for aadhaar, rolls in sheet_aadhaar_rolls.items():
+                if len(rolls) > 1:
+                    rolls_match_existing_students = all(
+                        existing_by_roll.get(roll) is not None and
+                        _norm_aadhaar(existing_by_roll[roll].get('aadhar', ''))
+                        in ('', aadhaar)
+                        for roll in rolls
+                    )
+                    if not rolls_match_existing_students:
+                        return jsonify(success=False, message=(
+                            'Excel मध्ये duplicate आधार क्रमांक आहेत. ते वेगवेगळ्या '
+                            'आधीपासूनच्या विद्यार्थ्यांच्या रोलशी जुळत नसल्यास दुरुस्त करून पुन्हा upload करा. '
+                            'काहीही save केलेले नाही.')), 400
+                    allowed_existing_duplicate_aadhaars.add(aadhaar)
 
             scssv_fields = {
                 'GR No / जी.आर. नंबर': 'gr_no',
@@ -17912,13 +17927,21 @@ def bulk_update_students_excel():
                     return jsonify(success=False, message=(
                         'प्रत्येक नवीन विद्यार्थ्यासाठी रोल नंबर आवश्यक आहे. काहीही save केलेले नाही.')), 400
                 aadhaar = _norm_aadhaar(raw_aadhaar) if raw_aadhaar else ''
-                by_aadhaar = existing_by_aadhaar.get(aadhaar) if aadhaar else None
+                by_aadhaar = (
+                    None if (aadhaar in ambiguous_existing_aadhaars or
+                            aadhaar in allowed_existing_duplicate_aadhaars)
+                    else existing_by_aadhaar.get(aadhaar)
+                ) if aadhaar else None
                 by_roll = existing_by_roll.get(roll)
                 if by_aadhaar is not None and by_roll is not None and by_aadhaar is not by_roll:
                     return jsonify(success=False, message=(
                         'आधार क्रमांक आणि रोल नंबर वेगवेगळ्या विद्यार्थ्यांशी जुळतात. काहीही save केलेले नाही.')), 409
                 student = by_aadhaar or by_roll
                 if student is None:
+                    if aadhaar in ambiguous_existing_aadhaars:
+                        return jsonify(success=False, message=(
+                            'हा आधार क्रमांक आधीपासून एकापेक्षा जास्त विद्यार्थ्यांकडे आहे; '
+                            'रोल नंबरवरून खात्री होत नसल्याने नवीन नोंद जोडलेली नाही. काहीही save केलेले नाही.')), 409
                     marathi_name = _excel_text(row.get(
                         df_cols.get('Marathi Name / मराठी नाव'), ''))
                     english_name = _excel_text(row.get(
@@ -17962,12 +17985,21 @@ def bulk_update_students_excel():
                         'हा रोल नंबर दुसऱ्या आधार क्रमांकाशी जोडलेला आहे. काहीही save केलेले नाही.')), 409
                 changed = False
                 if aadhaar and not existing_aadhaar:
-                    other = existing_by_aadhaar.get(aadhaar)
-                    if other is not None and other is not student:
+                    if (aadhaar in ambiguous_existing_aadhaars and
+                            aadhaar not in allowed_existing_duplicate_aadhaars):
                         return jsonify(success=False, message=(
-                            'हा आधार क्रमांक दुसऱ्या विद्यार्थ्याच्या नोंदीत आहे. काहीही save केलेले नाही.')), 409
+                            'हा आधार क्रमांक आधीपासून एकापेक्षा जास्त विद्यार्थ्यांकडे आहे. '
+                            'योग्य नोंद तपासल्याशिवाय बदललेले नाही.')), 409
+                    if aadhaar in allowed_existing_duplicate_aadhaars:
+                        existing_by_aadhaar.pop(aadhaar, None)
+                        ambiguous_existing_aadhaars.add(aadhaar)
+                    else:
+                        other = existing_by_aadhaar.get(aadhaar)
+                        if other is not None and other is not student:
+                            return jsonify(success=False, message=(
+                                'हा आधार क्रमांक दुसऱ्या विद्यार्थ्याच्या नोंदीत आहे. काहीही save केलेले नाही.')), 409
+                        existing_by_aadhaar[aadhaar] = student
                     student['aadhar'] = aadhaar
-                    existing_by_aadhaar[aadhaar] = student
                     changed = True
                 for header, field in scssv_fields.items():
                     col = df_cols.get(header)

@@ -826,6 +826,45 @@ class HistoricalClassDashboardTests(unittest.TestCase):
         self.assertEqual(SavedRoster.query.filter_by(
             teacher_username='scssv-current', department='SCSSV').count(), 0)
 
+    def test_scssv_upload_allows_duplicate_aadhaar_when_unique_existing_rolls_match(self):
+        self.set_session(username='scssv-current', dept='SCSSV')
+        shared_aadhaar = '123456789012'
+        existing_students = [
+            {'roll_no': '11', 'english_name': 'Existing Student One',
+             'standard': '8th A', 'division': 'A'},
+            {'roll_no': '22', 'english_name': 'Existing Student Two',
+             'standard': '8th A', 'division': 'A'},
+            {'roll_no': '31', 'english_name': 'Existing Student Three',
+             'aadhar': shared_aadhaar, 'standard': '8th A', 'division': 'A'},
+            {'roll_no': '32', 'english_name': 'Existing Student Four',
+             'aadhar': shared_aadhaar, 'standard': '8th A', 'division': 'A'},
+        ]
+        saved_roster = roster('scssv-current', 2, '2025-26', 'Fixture', dept='SCSSV')
+        saved_roster.student_json_data = json.dumps(existing_students)
+        saved_roster.total_students = len(existing_students)
+        db.session.add(saved_roster)
+        db.session.commit()
+
+        rows = [
+            {'Roll No / रोल नंबर': '11',
+             'Aadhar No / आधार नंबर': shared_aadhaar},
+            {'Roll No / रोल नंबर': '22',
+             'Aadhar No / आधार नंबर': shared_aadhaar},
+            {'Roll No / रोल नंबर': '31',
+             'Aadhar No / आधार नंबर': shared_aadhaar},
+            {'Roll No / रोल नंबर': '32',
+             'Aadhar No / आधार नंबर': shared_aadhaar},
+        ]
+        response = self.client.post(
+            '/bulk', data={'file': (self._student_excel(rows), 'students.xlsx')})
+
+        self.assertEqual(response.status_code, 200, response.get_json())
+        self.assertEqual(response.get_json()['added'], 0)
+        stored_students = json.loads(saved_roster.student_json_data)
+        self.assertEqual(len(stored_students), 4)
+        self.assertEqual([student.get('aadhar') for student in stored_students],
+                         [shared_aadhaar] * 4)
+
     def test_feedesk_scssv_aadhaar_helper_returns_only_unique_identity(self):
         source = (ROOT / 'organization_app.py').read_text()
         function = next(node for node in ast.parse(source).body
