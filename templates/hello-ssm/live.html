@@ -63,7 +63,7 @@
 {% block content %}
 <main class="hello-page container py-3">
     <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
-        <a class="hello-back" href="{{ url_for('index') }}"><i class="fas fa-arrow-left me-1" aria-hidden="true"></i> SSM Portal वर परत</a>
+        <a class="hello-back" id="helloBackLink" href="{{ url_for('index') }}"><i class="fas fa-arrow-left me-1" aria-hidden="true"></i> <span id="helloBackText">SSM Portal वर परत</span></a>
         <div class="d-flex align-items-center gap-2">
             <label for="responseLanguage" class="visually-hidden">भाषा</label>
             <select class="form-select form-select-sm" id="responseLanguage" style="width:auto" aria-label="संवाद भाषा">
@@ -72,7 +72,7 @@
                 <option value="en">English</option>
             </select>
             <button type="button" class="btn btn-outline-secondary btn-sm" id="resetConversation" title="नवीन संवाद">
-                <i class="fas fa-rotate-left" aria-hidden="true"></i> नवीन संवाद
+                <i class="fas fa-rotate-left" aria-hidden="true"></i> <span id="resetConversationText">नवीन संवाद</span>
             </button>
         </div>
     </div>
@@ -80,15 +80,15 @@
     <section class="hello-card hello-chat" aria-label="SSM HELLO आवाज संवाद">
         <header class="hello-header">
             <div>
-                <div class="hello-kicker">SSM PORTAL · आवाज सहाय्यक</div>
+                <div class="hello-kicker" id="helloKicker">SSM PORTAL · आवाज सहाय्यक</div>
                 <h1><i class="fas fa-microphone-lines me-2 text-success" aria-hidden="true"></i>SSM HELLO</h1>
             </div>
-            <span class="badge rounded-pill text-bg-success px-3 py-2">आवाज संवाद · पासवर्ड-मुक्त</span>
+            <span class="badge rounded-pill text-bg-success px-3 py-2" id="helloBadge">आवाज संवाद · पासवर्ड-मुक्त</span>
         </header>
 
         <div class="hello-stream" id="conversation" role="log" aria-live="polite" aria-relevant="additions text">
             <div class="hello-message assistant" id="welcomeMessage">
-                <div class="hello-bubble"><span class="hello-meta">HELLO</span>नमस्कार! SSM HELLO मध्ये आपले मनःपूर्वक स्वागत आहे. खालील माइक एकदा दाबा — मग फोनवर बोलल्यासारखे प्रश्न विचारा.</div>
+                <div class="hello-bubble"><span class="hello-meta">HELLO</span><span id="welcomeBody">नमस्कार! SSM HELLO मध्ये आपले मनःपूर्वक स्वागत आहे. खालील माइक एकदा दाबा — मग फोनवर बोलल्यासारखे प्रश्न विचारा.</span></div>
             </div>
         </div>
 
@@ -103,13 +103,13 @@
 
             <div class="hello-controls" aria-label="आवाज नियंत्रणे">
                 <button type="button" class="btn btn-outline-success btn-sm" id="speakButton" disabled>
-                    <i class="fas fa-volume-high" aria-hidden="true"></i> पुन्हा ऐका
+                    <i class="fas fa-volume-high" aria-hidden="true"></i> <span id="speakButtonText">पुन्हा ऐका</span>
                 </button>
                 <button type="button" class="btn btn-outline-secondary btn-sm" id="stopButton" disabled>
-                    <i class="fas fa-stop" aria-hidden="true"></i> थांबवा
+                    <i class="fas fa-stop" aria-hidden="true"></i> <span id="stopButtonText">थांबवा</span>
                 </button>
                 <button type="button" class="btn btn-outline-secondary btn-sm" id="toggleKeyboardButton">
-                    <i class="fas fa-keyboard" aria-hidden="true"></i> कीबोर्ड
+                    <i class="fas fa-keyboard" aria-hidden="true"></i> <span id="keyboardButtonText">कीबोर्ड</span>
                 </button>
             </div>
 
@@ -125,7 +125,7 @@
         </div>
     </section>
 
-    <div class="hello-foot">विद्यार्थी माहितीचा स्रोत Student Information आहे. सुरक्षेसाठी विद्यार्थ्यांचा मोबाइल नंबर, आधार, बँक व पत्ता उत्तरात दाखवला जात नाही.</div>
+    <div class="hello-foot" id="helloFoot">विद्यार्थी माहितीचा स्रोत Student Information आहे. सुरक्षेसाठी विद्यार्थ्यांचा मोबाइल नंबर, आधार, बँक व पत्ता उत्तरात दाखवला जात नाही.</div>
 </main>
 {% endblock %}
 
@@ -452,13 +452,34 @@
     }
 
     // Always an Indian voice: Marathi falls back to Hindi (same Devanagari
-    // script, Indian accent), then Indian English — never a US/UK voice.
+    // script, Indian accent), then Indian English; English strictly prefers
+    // Indian English (en-IN) voices (e.g. Google/Microsoft Neerja/Heera/Ravi/Rishi).
+    let cachedVoices = [];
+    function loadVoices() {
+        if (!window.speechSynthesis) return [];
+        const list = window.speechSynthesis.getVoices() || [];
+        if (list.length) cachedVoices = list;
+        return cachedVoices;
+    }
+
     function pickVoice(langCode) {
-        if (!window.speechSynthesis) return null;
-        const voices = window.speechSynthesis.getVoices() || [];
-        const order = langCode === "mr-IN" ? ["mr-IN", "hi-IN", "en-IN"]
-            : langCode === "hi-IN" ? ["hi-IN", "mr-IN", "en-IN"] : ["en-IN", "hi-IN"];
+        const voices = loadVoices();
         const norm = (v) => String(v.lang || "").replace("_", "-").toLowerCase();
+        if (langCode === "en-IN") {
+            const enIn = voices.filter((v) => norm(v) === "en-in" || norm(v).startsWith("en-in-"));
+            if (enIn.length) {
+                return enIn.find((v) => /google|natural|online|neerja|prabhat/i.test(v.name))
+                    || enIn.find((v) => /heera|ravi|rishi|veena|sangeeta/i.test(v.name))
+                    || enIn[0];
+            }
+            const namedIndianEn = voices.filter(
+                (v) => norm(v).startsWith("en") && /india|indian|heera|ravi|neerja|prabhat|rishi|veena|sangeeta/i.test(v.name)
+            );
+            if (namedIndianEn.length) return namedIndianEn[0];
+            return null;
+        }
+        const order = langCode === "mr-IN" ? ["mr-IN", "hi-IN", "en-IN"]
+            : ["hi-IN", "mr-IN", "en-IN"];
         for (const code of order) {
             const matches = voices.filter((v) => norm(v) === code.toLowerCase());
             if (matches.length) {
@@ -477,10 +498,13 @@
         const langCode = language.value === "mr" ? "mr-IN" : language.value === "hi" ? "hi-IN" : "en-IN";
         const utterance = new SpeechSynthesisUtterance(text);
         const voice = pickVoice(langCode);
-        utterance.lang = voice ? voice.lang : langCode;
-        utterance.rate = 0.9;
+        utterance.lang = langCode;
+        utterance.rate = language.value === "en" ? 0.94 : 0.9;
         utterance.pitch = 1.0;
-        if (voice) utterance.voice = voice;
+        if (voice) {
+            utterance.voice = voice;
+            utterance.lang = voice.lang || langCode;
+        }
         let finished = false;
         const finish = () => {
             if (finished) return;
@@ -535,7 +559,7 @@
     }
 
     async function askServer(question, options = {}) {
-        const payload = {question};
+        const payload = {question, language: language.value};
         if (options.followUp && state.student) {
             // A pronoun/follow-up refers to the already selected student.
             payload.record_id = state.student.record_id;
@@ -766,7 +790,9 @@
         }
         const found = list.find((a) => {
             const stem = subjectStem(a.subject);
-            return stem.length >= 3 && low.includes(stem);
+            if (stem.length >= 3 && low.includes(stem)) return true;
+            if (/^math/i.test(String(a.subject || "")) && /\bmaths?\b|गणित/i.test(low)) return true;
+            return false;
         });
         if (found) {
             state.teacher = {name: found.teacher_name};
@@ -1529,6 +1555,7 @@
         meta.className = "hello-meta";
         meta.textContent = "HELLO";
         const body = document.createElement("span");
+        body.id = "welcomeBody";
         body.textContent = TXT.welcome();
         bubble.append(meta, body);
         welcome.appendChild(bubble);
@@ -1543,16 +1570,47 @@
         updateSpeechControls();
     });
 
-    language.addEventListener("change", () => {
-        stopCall();
+    function syncLanguageChrome() {
+        $("helloBackText").textContent = L("SSM Portal वर परत", "SSM Portal पर वापस", "Back to SSM Portal");
+        $("resetConversationText").textContent = L("नवीन संवाद", "नया संवाद", "New chat");
+        $("resetConversation").title = L("नवीन संवाद", "नया संवाद", "New chat");
+        $("helloKicker").textContent = L("SSM PORTAL · आवाज सहाय्यक", "SSM PORTAL · वॉइस असिस्टेंट", "SSM PORTAL · VOICE ASSISTANT");
+        $("helloBadge").textContent = L("आवाज संवाद · पासवर्ड-मुक्त", "वॉइस चैट · पासवर्ड-मुक्त", "Voice chat · No password");
+        $("speakButtonText").textContent = L("पुन्हा ऐका", "फिर सुनें", "Replay");
+        $("stopButtonText").textContent = L("थांबवा", "रोकें", "Stop");
+        $("keyboardButtonText").textContent = L("कीबोर्ड", "कीबोर्ड", "Keyboard");
+        input.placeholder = L(
+            "उदा. गुण किंवा शिक्षकांची माहिती विचारा...",
+            "जैसे अंक या शिक्षकों की जानकारी पूछें...",
+            "e.g. Ask about a student, marks or teachers..."
+        );
+        $("helloFoot").textContent = L(
+            "विद्यार्थी माहितीचा स्रोत Student Information आहे. सुरक्षेसाठी विद्यार्थ्यांचा मोबाइल नंबर, आधार, बँक व पत्ता उत्तरात दाखवला जात नाही.",
+            "विद्यार्थी जानकारी का स्रोत Student Information है। सुरक्षा के लिए मोबाइल नंबर, आधार, बैंक व पता नहीं दिखाया जाता।",
+            "Student data source is Student Information. Mobile number, Aadhaar, bank details and address are hidden for privacy."
+        );
+        const welcomeBody = $("welcomeBody");
+        if (welcomeBody) {
+            welcomeBody.textContent = L(
+                "नमस्कार! SSM HELLO मध्ये आपले मनःपूर्वक स्वागत आहे. खालील माइक एकदा दाबा — मग फोनवर बोलल्यासारखे प्रश्न विचारा.",
+                "नमस्ते! SSM HELLO में आपका हार्दिक स्वागत है। नीचे माइक दबाएँ और फ़ोन की तरह सवाल पूछें।",
+                "Hello! Welcome to SSM HELLO. Tap the mic below once and ask your question about a student, marks or teachers."
+            );
+        }
         speechStatus.textContent = TXT.ready();
         micHint.textContent = TXT.hint();
+    }
+
+    language.addEventListener("change", () => {
+        stopCall();
+        syncLanguageChrome();
     });
 
     if (window.speechSynthesis && window.speechSynthesis.onvoiceschanged !== undefined) {
-        window.speechSynthesis.onvoiceschanged = () => {};
+        window.speechSynthesis.onvoiceschanged = loadVoices;
     }
-    micHint.textContent = TXT.hint();
+    loadVoices();
+    syncLanguageChrome();
     updateSpeechControls();
 })();
 </script>

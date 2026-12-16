@@ -28,7 +28,7 @@ reply_type:
 - "no": caller says no / rejects HELLO's last suggestion but does not end the call.
 - "close": caller wants to end (धन्यवाद, नाही धन्यवाद, बस, एवढेच, bye, नंतर बोलतो...).
 - "repeat": caller asks HELLO to repeat the last answer.
-- "chitchat": greeting, how-are-you, who-are-you, or anything not about students/teachers/school. Put a short, warm, polite reply (one sentence, in the caller's language) in chitchat_reply. Never state facts about any student, teacher, marks, phone numbers, dates, fees or school events in chitchat_reply.
+- "chitchat": greeting, how-are-you, who-are-you, or anything not about students/teachers/school. Put a short, warm, polite reply (one sentence, strictly in the Caller's UI language: English when UI language is "en", Hindi when "hi", Marathi when "mr") in chitchat_reply. Never state facts about any student, teacher, marks, phone numbers, dates, fees or school events in chitchat_reply.
 - "query": any question about a student, teacher, class, marks, results, progress, timetable, attendance, admission, holidays, school time or the institution.
 
 For "query", write "rewritten": a SHORT Marathi keyword question using ONLY this vocabulary so a rule-based engine can answer it:

@@ -367,6 +367,278 @@ def _phonetic_token(token):
     return str(token or "").translate(_DEVANAGARI_TRANSLATION)
 
 
+_HELLO_EN_DEPARTMENTS = {
+    "SCSHS": "Shri Chhatrapati Shivaji High School and Junior College",
+    "SCSSV": "Rajarshi Shri Chhatrapati Shahu Sainiki Vidyalaya",
+    "JBS": "Shri Chhatrapati Shivaji Junior Basic School, Sagroli",
+    "MES": "Millennium English School",
+}
+
+_HELLO_EN_SUBJECTS = {
+    "मराठी": "Marathi",
+    "इंग्रजी": "English",
+    "गणित": "Mathematics",
+    "गणित भाग 1": "Mathematics Part 1",
+    "गणित भाग १": "Mathematics Part 1",
+    "गणित भाग 2": "Mathematics Part 2",
+    "गणित भाग २": "Mathematics Part 2",
+    "गणित 1": "Mathematics Part 1",
+    "गणित 2": "Mathematics Part 2",
+    "विज्ञान": "Science",
+    "विज्ञान भाग 1": "Science Part 1",
+    "विज्ञान भाग १": "Science Part 1",
+    "विज्ञान भाग 2": "Science Part 2",
+    "विज्ञान भाग २": "Science Part 2",
+    "विज्ञान 1": "Science Part 1",
+    "विज्ञान 2": "Science Part 2",
+    "इतिहास": "History",
+    "भूगोल": "Geography",
+    "हिंदी": "Hindi",
+    "हिन्दी": "Hindi",
+    "संस्कृत": "Sanskrit",
+    "हिंदी/संस्कृत": "Hindi / Sanskrit",
+    "हिंदी/ संस्कृत": "Hindi / Sanskrit",
+    "सा. शास्त्र": "Social Science",
+    "सामाजिक शास्त्र": "Social Science",
+    "परिसर अभ्यास": "Environmental Studies",
+    "परिसर अ.१": "Environmental Studies Part 1",
+    "परिसर अ.1": "Environmental Studies Part 1",
+    "परिसर अ.२": "Environmental Studies Part 2",
+    "परिसर अ.2": "Environmental Studies Part 2",
+    "कला": "Art",
+    "चित्रकला": "Drawing",
+    "कार्यानुभव": "Work Experience",
+    "शारीरिक शिक्षण": "Physical Education",
+    "शा. शिक्षण": "Physical Education",
+    "संगणक": "Computer",
+    "अर्थशास्त्र": "Economics",
+    "राज्यशास्त्र": "Political Science",
+    "समाजशास्त्र": "Sociology",
+    "भौतिकशास्त्र": "Physics",
+    "रसायनशास्त्र": "Chemistry",
+    "जीवशास्त्र": "Biology",
+    "वाणिज्य": "Commerce",
+    "लेखाकर्म": "Accountancy",
+}
+
+_HELLO_EN_RESULTS = {
+    "उत्तीर्ण": "Pass",
+    "अनुत्तीर्ण": "Fail",
+    "अनुपस्थित": "Absent",
+    "गुण नोंद नाही": "Marks not entered",
+}
+
+_HELLO_EN_DIVISIONS = {
+    "अ": "A", "ब": "B", "क": "C", "ड": "D", "इ": "E", "ई": "E", "फ": "F",
+}
+
+_HELLO_EN_DAYS = {
+    "सोमवार": "Monday", "मंगळवार": "Tuesday", "बुधवार": "Wednesday",
+    "गुरुवार": "Thursday", "शुक्रवार": "Friday", "शनिवार": "Saturday",
+    "रविवार": "Sunday",
+}
+
+_HELLO_EN_WORD_MAP = {
+    "श्री": "Shri",
+    "श्रीमती": "Smt.",
+    "सौ": "Sau.",
+    "कु": "Ku.",
+    "सर": "Sir",
+    "मॅडम": "Madam",
+    "वसतिगृह": "Hostel",
+    "वसतीगृह": "Hostel",
+    "मुलींचे": "Girls",
+    "मुलांचे": "Boys",
+    "क्रीडा": "Sports",
+    "बेसिक": "Basic",
+    "ॲडव्हान्स": "Advanced",
+    "अॅडव्हान्स": "Advanced",
+    "संगणक": "Computer",
+    "योग": "Yoga",
+    "संगीत": "Music",
+    "नृत्य": "Dance",
+    "चित्रकला": "Drawing",
+    "संस्कृती": "Sanskruti",
+    "शिवाजी": "Shivaji",
+    "छत्रपती": "Chhatrapati",
+    "छत्रपति": "Chhatrapati",
+    "शाहू": "Shahu",
+    "सैनिकी": "Sainiki",
+    "विद्यालय": "Vidyalaya",
+    "हायस्कूल": "High School",
+}
+
+
+def _devanagari_to_english_text(text):
+    """Readable Indian-English transliteration for Devanagari names/labels."""
+    raw = str(text or "").strip()
+    if not raw or not _has_devanagari(raw):
+        return raw
+    translated = raw.translate(str.maketrans("०१२३४५६७८९", "0123456789"))
+    parts = re.split(r"(\s+|[,/()\-–.]+)", translated)
+    result = []
+    for part in parts:
+        if not part or not _has_devanagari(part):
+            result.append(part)
+            continue
+        mapped = _HELLO_EN_WORD_MAP.get(part)
+        if mapped:
+            result.append(mapped)
+            continue
+        latin = _devanagari_to_latin(part)
+        # Drop trailing inherent schwa on multi-letter Marathi words (e.g. "dipaka" -> "dipak")
+        if len(latin) > 2 and latin.endswith("a") and not part.endswith("ा"):
+            latin = latin[:-1]
+        result.append(latin.capitalize())
+    return " ".join("".join(result).split())
+
+
+def _hello_en_subject(subject):
+    raw = " ".join(str(subject or "").split())
+    if not raw:
+        return ""
+    if raw in _HELLO_EN_SUBJECTS:
+        return _HELLO_EN_SUBJECTS[raw]
+    normalized_digits = raw.translate(str.maketrans("०१२३४५६७८९", "0123456789"))
+    if normalized_digits in _HELLO_EN_SUBJECTS:
+        return _HELLO_EN_SUBJECTS[normalized_digits]
+    return _devanagari_to_english_text(raw)
+
+
+def _hello_en_exam_title(title):
+    raw = " ".join(str(title or "").split())
+    if raw == "प्रथम सत्र":
+        return "First Term"
+    if raw == "द्वितीय सत्र":
+        return "Second Term"
+    match = re.fullmatch(r"घटक\s*चाचणी\s*([०-९\d]+)", raw)
+    if match:
+        num = match.group(1).translate(str.maketrans("०१२३४५६७८९", "0123456789"))
+        return f"Unit Test {num}"
+    return _devanagari_to_english_text(raw)
+
+
+def _hello_en_division(division):
+    raw = str(division or "").strip()
+    return _HELLO_EN_DIVISIONS.get(raw, _devanagari_to_english_text(raw))
+
+
+def _localize_hello_payload_en(data, dept_en_map):
+    """Convert HELLO response display fields to English when language=='en'."""
+    if not isinstance(data, dict):
+        return data
+    dept_en_map = dept_en_map or {}
+
+    def en_dept(code, fallback=""):
+        key = str(code or "").upper()
+        if key in _HELLO_EN_DEPARTMENTS:
+            return _HELLO_EN_DEPARTMENTS[key]
+        if key in dept_en_map:
+            return _devanagari_to_english_text(dept_en_map[key])
+        return _devanagari_to_english_text(fallback or key)
+
+    if data.get("status") == "conflict":
+        data["message"] = (
+            "There is a conflict in this class's records. "
+            "Information cannot be shown until verified."
+        )
+    if isinstance(data.get("matches"), list):
+        for item in data["matches"]:
+            if not isinstance(item, dict):
+                continue
+            item["name"] = _devanagari_to_english_text(item.get("name"))
+            item["spoken_name"] = item["name"]
+            item["department_name"] = en_dept(
+                item.get("department_code"), item.get("department_name")
+            )
+            item["division"] = _hello_en_division(item.get("division"))
+    if isinstance(data.get("student"), dict):
+        student = data["student"]
+        student["name"] = _devanagari_to_english_text(student.get("name"))
+        student["spoken_name"] = student["name"]
+        student["department_name"] = en_dept(
+            student.get("department_code"), student.get("department_name")
+        )
+        student["division"] = _hello_en_division(student.get("division"))
+        student["head_teacher"] = _devanagari_to_english_text(student.get("head_teacher"))
+        student["hostel_residence"] = _devanagari_to_english_text(
+            student.get("hostel_residence")
+        )
+        student["skill_names"] = [
+            _devanagari_to_english_text(skill)
+            for skill in (student.get("skill_names") or [])
+        ]
+        for field in (student.get("fields") or []):
+            if isinstance(field, dict) and field.get("value"):
+                field["value"] = _devanagari_to_english_text(field["value"])
+        for exam in (student.get("academic_progress") or []):
+            if not isinstance(exam, dict):
+                continue
+            exam["title"] = _hello_en_exam_title(exam.get("title"))
+            exam["result"] = _HELLO_EN_RESULTS.get(
+                exam.get("result"), _devanagari_to_english_text(exam.get("result"))
+            )
+            for sub in (exam.get("subjects") or []):
+                if isinstance(sub, dict):
+                    sub["subject"] = _hello_en_subject(sub.get("subject"))
+        for assignment in (student.get("teacher_assignments") or []):
+            if isinstance(assignment, dict):
+                assignment["teacher_name"] = _devanagari_to_english_text(
+                    assignment.get("teacher_name")
+                )
+                assignment["subject"] = _hello_en_subject(assignment.get("subject"))
+    if isinstance(data.get("assignments"), list):
+        for row in data["assignments"]:
+            if not isinstance(row, dict):
+                continue
+            row["teacher_name"] = _devanagari_to_english_text(row.get("teacher_name"))
+            row["department_name"] = en_dept(
+                row.get("department_code"), row.get("department_name")
+            )
+            row["subject"] = _hello_en_subject(row.get("subject"))
+            row["division"] = _hello_en_division(row.get("division"))
+            for sched in (row.get("weekly_schedule") or []):
+                if isinstance(sched, dict):
+                    sched["day"] = _HELLO_EN_DAYS.get(
+                        sched.get("day"), _devanagari_to_english_text(sched.get("day"))
+                    )
+    if isinstance(data.get("schedule_status"), dict):
+        st = data["schedule_status"]
+        for key in ("current", "next"):
+            if isinstance(st.get(key), dict):
+                st[key]["subject"] = _hello_en_subject(st[key].get("subject"))
+                st[key]["division"] = _hello_en_division(st[key].get("division"))
+                if st[key].get("substituted_for"):
+                    st[key]["substituted_for"] = _devanagari_to_english_text(
+                        st[key]["substituted_for"]
+                    )
+        for key in ("today", "tomorrow"):
+            for item in (st.get(key) or []):
+                if isinstance(item, dict):
+                    item["subject"] = _hello_en_subject(item.get("subject"))
+                    item["division"] = _hello_en_division(item.get("division"))
+                    if item.get("substituted_for"):
+                        item["substituted_for"] = _devanagari_to_english_text(
+                            item["substituted_for"]
+                        )
+        for key in ("leave_today", "leave_tomorrow"):
+            leave = st.get(key)
+            if isinstance(leave, dict) and isinstance(leave.get("substitutes"), list):
+                leave["substitutes"] = [
+                    _devanagari_to_english_text(name) for name in leave["substitutes"]
+                ]
+    if isinstance(data.get("teachers"), list):
+        for item in data["teachers"]:
+            if isinstance(item, dict):
+                item["teacher_name"] = _devanagari_to_english_text(
+                    item.get("teacher_name")
+                )
+                item["department_name"] = en_dept(
+                    item.get("department_code"), item.get("department_name")
+                )
+    return data
+
+
 def _expand_voice_tokens(text):
     """Extract normalized tokens plus Marathi postposition-stripped variants."""
     raw_tokens = _normalize(text).split()
@@ -962,6 +1234,16 @@ def register_education_student_information_routes(app, models, helpers):
         # departments row contains the Hindi spelling "छत्रपति".
         if "SCSHS" in names:
             names["SCSHS"] = "श्री छत्रपती शिवाजी हायस्कूल व ज्युनिअर कॉलेज"
+        return names
+
+    def department_names_en(active_models=None):
+        dept_model = (active_models or models).get("Department")
+        names = dict(_HELLO_EN_DEPARTMENTS)
+        if dept_model is not None:
+            for item in dept_model.query.filter_by(is_active=True).all():
+                code = str(item.code or "").upper()
+                if code and code not in names:
+                    names[code] = str(item.name or item.code)
         return names
 
     def authorized_rosters(year, active_models=None):
@@ -1815,10 +2097,17 @@ def register_education_student_information_routes(app, models, helpers):
             }), 429))
 
         payload = request.get_json(silent=True) or {}
+        response_language = str(payload.get("language") or "mr").strip().lower()
+        if response_language not in ("mr", "hi", "en"):
+            response_language = "mr"
         question = str(payload.get("question") or "").strip()
         if len(question) < 2 or len(question) > 400:
             return no_store((jsonify({
-                "error": "कृपया 2 ते 400 अक्षरांतील प्रश्न विचारा."
+                "error": (
+                    "Please enter a question between 2 and 400 characters."
+                    if response_language == "en"
+                    else "कृपया 2 ते 400 अक्षरांतील प्रश्न विचारा."
+                )
             }), 400))
 
         requested_year = _hello_requested_year(question, cur_report_year())
@@ -1936,9 +2225,25 @@ def register_education_student_information_routes(app, models, helpers):
                             matched_count = 0
                             for n_tok in name_tokens:
                                 pn = _phonetic_token(n_tok)
+                                n_is_dev = _has_devanagari(n_tok)
+                                cn = _cross_script_key(n_tok) if not any(ch.isdigit() for ch in n_tok) else ""
                                 if pn in phonetic_q_tokens or any(
                                     len(pn) >= 3 and len(pq) >= 3 and _one_edit_apart(pn, pq)
                                     for pq in phonetic_q_tokens
+                                ) or (
+                                    len(cn) >= 2 and any(
+                                        _has_devanagari(qt) != n_is_dev
+                                        and not any(ch.isdigit() for ch in qt)
+                                        and (
+                                            _cross_script_key(qt) == cn
+                                            or (
+                                                len(cn) >= 4
+                                                and len(_cross_script_key(qt)) >= 4
+                                                and _one_edit_apart(cn, _cross_script_key(qt))
+                                            )
+                                        )
+                                        for qt in expanded_q_tokens
+                                    )
                                 ):
                                     matched_count += 1
                             required_matches = min(2, len(name_tokens))
@@ -1949,6 +2254,7 @@ def register_education_student_information_routes(app, models, helpers):
                                 continue
                             teacher_row = {
                                 "teacher_name": teacher_name,
+                                "department_code": department_code,
                                 "department_name": department_labels.get(
                                     department_code, department_code
                                 ),
@@ -2201,6 +2507,7 @@ def register_education_student_information_routes(app, models, helpers):
                             "name": item["name"],
                             "spoken_name": _hello_spoken_name(item["student"], item["name"]),
                             "gender": _hello_student_gender(item["record"], item["student"], hello_models),
+                            "department_code": str(record.department or "").upper(),
                             "department_name": item["department_name"],
                             "standard": str(record.standard or ""),
                             "division": str(record.division or ""),
@@ -2222,6 +2529,7 @@ def register_education_student_information_routes(app, models, helpers):
                             "name": item["name"],
                             "spoken_name": _hello_spoken_name(item["student"], item["name"]),
                             "gender": _hello_student_gender(item["record"], item["student"], hello_models),
+                            "department_code": str(record.department or "").upper(),
                             "department_name": item["department_name"],
                             "standard": str(record.standard or ""),
                             "division": str(record.division or ""),
@@ -2419,12 +2727,27 @@ def register_education_student_information_routes(app, models, helpers):
                 "academic_year": selected_year,
             }))
 
+        def finalize_hello_response(body, hello_models):
+            if response_language == "en":
+                _localize_hello_payload_en(body, department_names_en(hello_models))
+            return no_store(jsonify(body))
+
         try:
             with _hello_read_models(models) as hello_models:
-                return run_query(hello_models)
+                response = run_query(hello_models)
+                if response_language == "en" and hasattr(response, "get_json"):
+                    body = response.get_json(silent=True)
+                    if isinstance(body, dict):
+                        _localize_hello_payload_en(body, department_names_en(hello_models))
+                        return no_store(jsonify(body))
+                return response
         except Exception:
             return no_store((jsonify({
-                "error": "माहिती तपासताना त्रुटी आली. कृपया पुन्हा प्रयत्न करा."
+                "error": (
+                    "An error occurred while checking records. Please try again."
+                    if response_language == "en"
+                    else "माहिती तपासताना त्रुटी आली. कृपया पुन्हा प्रयत्न करा."
+                )
             }), 500))
 
     app.register_blueprint(bp)

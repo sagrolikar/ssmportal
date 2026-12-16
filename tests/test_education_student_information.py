@@ -1524,6 +1524,34 @@ class EducationStudentInformationTests(unittest.TestCase):
             "श्री छत्रपती शिवाजी हायस्कूल व ज्युनिअर कॉलेज",
         )
 
+    def test_hello_english_language_returns_english_without_devanagari(self):
+        response = self.client.post(
+            "/api/hello/chat",
+            json={
+                "question": "Pallavi Vichare marks",
+                "language": "en",
+            },
+        )
+        self.assertEqual(response.status_code, 200)
+        data = response.get_json()
+        self.assertEqual(data["status"], "student")
+        student = data["student"]
+        self.assertEqual(
+            student["department_name"],
+            "Shri Chhatrapati Shivaji High School and Junior College",
+        )
+        self.assertFalse(student_info._has_devanagari(student["head_teacher"]))
+        self.assertFalse(student_info._has_devanagari(student["name"]))
+        self.assertTrue(student["academic_progress"])
+        for exam in student["academic_progress"]:
+            self.assertFalse(student_info._has_devanagari(exam["title"]))
+            self.assertFalse(student_info._has_devanagari(exam["result"]))
+            for item in exam["subjects"]:
+                self.assertFalse(student_info._has_devanagari(item["subject"]))
+        for assignment in student.get("teacher_assignments", []):
+            self.assertFalse(student_info._has_devanagari(assignment["teacher_name"]))
+            self.assertFalse(student_info._has_devanagari(assignment["subject"]))
+
     def test_hello_teacher_schedule_marks_per_period_covered_tomorrow_as_on_leave(self):
         from datetime import date, datetime
         from zoneinfo import ZoneInfo
