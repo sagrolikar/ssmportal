@@ -733,6 +733,10 @@ class EducationStudentInformationTests(unittest.TestCase):
         self.assertEqual(data["intent"], "marks")
         self.assertEqual(data["student"]["department_code"], "SCSHS")
         self.assertEqual(data["student"]["academic_year"], "2026-27")
+        self.assertEqual(
+            data["student"]["department_name"],
+            "श्री छत्रपती शिवाजी हायस्कूल व ज्युनिअर कॉलेज",
+        )
         self.assertTrue(data["student"]["academic_progress"])
         self.assertNotIn("mobile_number", response.get_data(as_text=True))
         self.assertNotIn("9876543210", response.get_data(as_text=True))
@@ -1413,6 +1417,53 @@ class EducationStudentInformationTests(unittest.TestCase):
             json={"question": "Pallavi Vichare information 2025-26"},
         )
         self.assertEqual(still_conflict.get_json()["status"], "student")
+
+    def test_hello_named_context_uses_current_year_not_stale_student_context(self):
+        old_student = {
+            "english_name": "Surkutlawar Dnyaneshwar Shivdas",
+            "marathi_name": "सुरकुटलवार ज्ञानेश्वर शिवदास",
+            "roll_no": "12",
+        }
+        current_student = {
+            "english_name": "Dnyaneshwar Shivdas Surkutlawar",
+            "marathi_name": "ज्ञानेश्वर शिवदास सुरकुटलवार",
+            "roll_no": "48",
+        }
+        old_record = SimpleNamespace(
+            id=51, department="SCSHS", academic_year="2025-26",
+            is_active=True, teacher_username="old_teacher",
+            class_name="7th B", standard="7th", division="B",
+            file_name="old_roster.json",
+            student_json_data=json.dumps([old_student], ensure_ascii=False),
+        )
+        current_record = SimpleNamespace(
+            id=52, department="SCSHS", academic_year="2026-27",
+            is_active=True, teacher_username="current_teacher",
+            class_name="8th E", standard="8th", division="E",
+            file_name="current_roster.json",
+            student_json_data=json.dumps([current_student], ensure_ascii=False),
+        )
+        self.students_model.query = MemoryQuery([
+            old_record, current_record, self.current, self.stale,
+            self.other_department_record, self.old_year_record,
+        ])
+
+        response = self.client.post(
+            "/api/hello/chat",
+            json={
+                "question": "Surkutlawar Dnyaneshwar Shivdas विद्यार्थी माहिती",
+                "context_record_id": old_record.id,
+                "context_storage_index": 0,
+            },
+        )
+
+        self.assertEqual(response.status_code, 200)
+        data = response.get_json()
+        self.assertEqual(data["status"], "student")
+        self.assertEqual(data["student"]["academic_year"], "2026-27")
+        self.assertEqual(data["student"]["standard"], "8th")
+        self.assertEqual(data["student"]["division"], "E")
+        self.assertEqual(data["student"]["name"], "Dnyaneshwar Shivdas Surkutlawar")
 
     def test_hello_teacher_schedule_marks_per_period_covered_tomorrow_as_on_leave(self):
         from datetime import date, datetime

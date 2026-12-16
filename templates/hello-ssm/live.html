@@ -536,12 +536,16 @@
 
     async function askServer(question, options = {}) {
         const payload = {question};
-        if ((options.followUp || options.context) && state.student) {
-            // follow_up: the question is about this student (skip name search).
-            // context: a new name in the question wins, else this student is used.
+        if (options.followUp && state.student) {
+            // A pronoun/follow-up refers to the already selected student.
             payload.record_id = state.student.record_id;
             payload.storage_index = state.student.storage_index;
-            if (options.followUp) payload.follow_up = true;
+            payload.follow_up = true;
+        } else if (options.context && state.student) {
+            // Context is only a fallback when the new question does not match
+            // another named student. It must not pin name searches to an old year.
+            payload.context_record_id = state.student.record_id;
+            payload.context_storage_index = state.student.storage_index;
         }
         state.busy = true;
         speechStatus.textContent = TXT.thinking();

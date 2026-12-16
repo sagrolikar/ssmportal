@@ -817,11 +817,16 @@ def register_education_student_information_routes(app, models, helpers):
         dept_model = (active_models or models).get("Department")
         if dept_model is None:
             return {}
-        return {
+        names = {
             str(item.code or "").upper(): str(item.marathi_name or item.name or item.code)
             for item in dept_model.query.filter_by(is_active=True).all()
             if item.code
         }
+        # HELLO uses a stable Marathi school name even if the legacy
+        # departments row contains the Hindi spelling "छत्रपति".
+        if "SCSHS" in names:
+            names["SCSHS"] = "श्री छत्रपती शिवाजी हायस्कूल व ज्युनिअर कॉलेज"
+        return names
 
     def authorized_rosters(year, active_models=None):
         scoped_models = active_models or models
@@ -1937,6 +1942,11 @@ def register_education_student_information_routes(app, models, helpers):
                 requested_storage_index = int(payload.get("storage_index"))
             except (TypeError, ValueError):
                 requested_record_id = requested_storage_index = None
+            try:
+                context_record_id = int(payload.get("context_record_id"))
+                context_storage_index = int(payload.get("context_storage_index"))
+            except (TypeError, ValueError):
+                context_record_id = context_storage_index = None
             follow_up = bool(payload.get("follow_up")) and (
                 requested_record_id is not None
                 and requested_storage_index is not None
@@ -1973,15 +1983,20 @@ def register_education_student_information_routes(app, models, helpers):
                         "match_type": match_type,
                     })
 
+            anchor_record_id = requested_record_id or context_record_id
+            anchor_storage_index = (
+                requested_storage_index
+                if requested_record_id is not None else context_storage_index
+            )
             if (not matches and requested_year
-                    and requested_record_id is not None
-                    and requested_storage_index is not None) and not any(
-                    record.id == requested_record_id for record, *_rest in rosters):
+                    and anchor_record_id is not None
+                    and anchor_storage_index is not None) and not any(
+                    record.id == anchor_record_id for record, *_rest in rosters):
                 # The conversation's student was asked about another academic
                 # year: find the same student in that year's rosters and never
                 # reuse this year's data.
                 same_student = _hello_same_student_in_year(
-                    requested_record_id, requested_storage_index,
+                    anchor_record_id, anchor_storage_index,
                     rosters, hello_models,
                 )
                 if same_student is None:
@@ -2064,6 +2079,9 @@ def register_education_student_information_routes(app, models, helpers):
                     storage_index = int(payload.get("storage_index"))
                 except (TypeError, ValueError):
                     record_id = storage_index = None
+                if record_id is None:
+                    record_id = context_record_id
+                    storage_index = context_storage_index
                 if record_id is not None and storage_index is not None:
                     selected = next((
                         {
