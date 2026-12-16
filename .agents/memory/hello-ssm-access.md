@@ -88,3 +88,9 @@ In HELLO, display the SCSHS school name in Marathi as “श्री छत्�
 **Why:** The user asked for “छत्रपती” to appear correctly in the HELLO screen.
 
 **How to apply:** Keep the spelling override local to HELLO; do not rewrite the shared department record or affect other school screens.
+
+HELLO name matching must compare Devanagari queries against English-only FeeDesk student names (cross-script phonetic key) and prefer full-name matches over partial sibling matches.
+
+**Why:** 2026-27 FeeDesk-synced rosters store names only in English while 2025-26 Excel rosters also had Devanagari names, so Marathi voice queries missed 2026-27 rows and fell back to 2025-26 or collided with siblings sharing surname and father's name.
+
+**How to apply:** Apply cross-script phonetic matching only when comparing Devanagari against Latin tokens so same-script precision stays strict, and filter to the highest exact token-match count before applying current-year preference.

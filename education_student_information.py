@@ -255,6 +255,114 @@ _MARATHI_NAME_SUFFIXES = (
 )
 
 
+_DEV_VOWELS = {
+    "अ": "a", "आ": "a", "इ": "i", "ई": "i", "उ": "u", "ऊ": "u",
+    "ऋ": "ru", "ए": "e", "ऐ": "ai", "ओ": "o", "औ": "au", "ऑ": "o", "ॲ": "a",
+}
+_DEV_MATRAS = {
+    "ा": "a", "ि": "i", "ी": "i", "ु": "u", "ू": "u",
+    "ृ": "ru", "े": "e", "ै": "ai", "ो": "o", "ौ": "au", "ॉ": "o", "ॅ": "a",
+}
+_DEV_CONSONANTS = {
+    "क": "k", "ख": "kh", "ग": "g", "घ": "gh", "ङ": "n",
+    "च": "ch", "छ": "chh", "ज": "j", "झ": "jh", "ञ": "n",
+    "ट": "t", "ठ": "th", "ड": "d", "ढ": "dh", "ण": "n",
+    "त": "t", "थ": "th", "द": "d", "ध": "dh", "न": "n",
+    "प": "p", "फ": "ph", "ब": "b", "भ": "bh", "म": "m",
+    "य": "y", "र": "r", "ल": "l", "ळ": "l", "व": "v",
+    "श": "sh", "ष": "sh", "स": "s", "ह": "h",
+}
+_DEV_LABIALS = frozenset("पफबभम")
+
+
+def _has_devanagari(text):
+    return any("\u0900" <= ch <= "\u097f" for ch in str(text or ""))
+
+
+def _devanagari_to_latin(word):
+    """Transliterate Marathi/Hindi Devanagari into ASCII Latin for name matching."""
+    out = []
+    i = 0
+    length = len(word)
+    while i < length:
+        ch = word[i]
+        if ch == "ज" and i + 2 < length and word[i + 1] == "्" and word[i + 2] == "ञ":
+            out.append("dny")
+            i += 3
+            if i < length and word[i] == "्":
+                i += 1
+            elif i < length and word[i] in _DEV_MATRAS:
+                out.append(_DEV_MATRAS[word[i]])
+                i += 1
+            else:
+                out.append("a")
+            continue
+        if ch == "क" and i + 2 < length and word[i + 1] == "्" and word[i + 2] == "ष":
+            out.append("ksh")
+            i += 3
+            if i < length and word[i] == "्":
+                i += 1
+            elif i < length and word[i] in _DEV_MATRAS:
+                out.append(_DEV_MATRAS[word[i]])
+                i += 1
+            else:
+                out.append("a")
+            continue
+        if ch in _DEV_CONSONANTS:
+            out.append(_DEV_CONSONANTS[ch])
+            i += 1
+            if i < length and word[i] == "़":
+                i += 1
+            if i < length and word[i] == "्":
+                i += 1
+            elif i < length and word[i] in _DEV_MATRAS:
+                out.append(_DEV_MATRAS[word[i]])
+                i += 1
+            else:
+                out.append("a")
+            continue
+        if ch in _DEV_VOWELS:
+            out.append(_DEV_VOWELS[ch])
+            i += 1
+            continue
+        if ch in ("ं", "ँ"):
+            nxt = word[i + 1] if i + 1 < length else ""
+            out.append("m" if nxt in _DEV_LABIALS else "n")
+            i += 1
+            continue
+        if ch == "ः":
+            out.append("h")
+            i += 1
+            continue
+        if ch in ("्", "़"):
+            i += 1
+            continue
+        out.append(ch)
+        i += 1
+    return "".join(out)
+
+
+def _cross_script_key(token):
+    """Phonetic Latin key used only when comparing Devanagari against Latin."""
+    text = unicodedata.normalize("NFKC", str(token or "")).casefold().strip()
+    if not text:
+        return ""
+    if _has_devanagari(text):
+        text = _devanagari_to_latin(text)
+    text = text.replace("w", "v").replace("q", "k").replace("z", "j").replace("x", "ksh")
+    text = re.sub(r"ee|ii", "i", text)
+    text = re.sub(r"oo|uu", "u", text)
+    text = text.replace("ph", "f").replace("chh", "ch")
+    text = re.sub(r"c(?=[eiy])", "s", text)
+    text = re.sub(r"c(?!h)", "k", text)
+    text = re.sub(r"dny|gny|jn", "dny", text)
+    text = re.sub(r"(.)\1+", r"\1", text)
+    if len(text) > 1:
+        text = text[0] + text[1:].replace("a", "")
+    text = re.sub(r"(.)\1+", r"\1", text)
+    return text
+
+
 def _phonetic_token(token):
     return str(token or "").translate(_DEVANAGARI_TRANSLATION)
 
@@ -576,8 +684,8 @@ def _teacher_schedule_status(
     }
 
 
-def _hello_name_match(student, question):
-    """Match a full/near-full name embedded in a spoken or typed question."""
+def _hello_name_match_detail(student, question):
+    """Return (match_type, score) for a name embedded in a spoken/typed question."""
     filler_words = {
         "hello", "hi", "hey", "ssm", "student", "students", "information",
         "details", "detail", "about", "please", "tell", "show", "give",
@@ -622,7 +730,7 @@ def _hello_name_match(student, question):
         and not re.fullmatch(r"(?:20\d{2}-\d{2}|\d+(?:st|nd|rd|th)?)", token)
     }
     if not question_tokens:
-        return None
+        return None, 0
     candidate_query = " ".join(sorted(question_tokens))
     searchable_values = [student.get(field) for field in SEARCH_FIELDS]
     custom = student.get("custom_fields")
@@ -632,9 +740,9 @@ def _hello_name_match(student, question):
         _normalize(value) for value in searchable_values if value is not None
     )
     if all(token in search_text for token in question_tokens):
-        return "exact"
+        return "exact", len(question_tokens)
     if student_query_match(student, candidate_query, search_text):
-        return "similar_name"
+        return "similar_name", len(question_tokens)
 
     name_fields = (
         "_english_display_name", "_marathi_display_name", "_report_name",
@@ -655,15 +763,20 @@ def _hello_name_match(student, question):
             name in _normalize(question)
             or _phonetic_token(name) in phonetic_question
         ):
-            return "exact"
+            return "exact", max(len(name.split()), 2)
 
     name_tokens = {
         token for name in names for token in name.split()
         if token not in filler_words and token not in generic_titles
     }
     phonetic_name_map = {}
+    cross_script_name_map = {}
     for token in name_tokens:
         phonetic_name_map.setdefault(_phonetic_token(token), set()).add(token)
+        if not any(ch.isdigit() for ch in token):
+            ckey = _cross_script_key(token)
+            if len(ckey) >= 2:
+                cross_script_name_map.setdefault(ckey, set()).add(token)
 
     exact_matched_name_tokens = set()
     unmatched_question_tokens = set()
@@ -671,11 +784,20 @@ def _hello_name_match(student, question):
         pq = _phonetic_token(q_token)
         if pq in phonetic_name_map:
             exact_matched_name_tokens.update(phonetic_name_map[pq])
+            continue
+        q_is_dev = _has_devanagari(q_token)
+        cq = _cross_script_key(q_token) if not any(ch.isdigit() for ch in q_token) else ""
+        cross_hits = {
+            n_token for n_token in cross_script_name_map.get(cq, ())
+            if _has_devanagari(n_token) != q_is_dev
+        } if len(cq) >= 2 else set()
+        if cross_hits:
+            exact_matched_name_tokens.update(cross_hits)
         else:
             unmatched_question_tokens.add(q_token)
 
     if len(exact_matched_name_tokens) >= 2:
-        return "exact"
+        return "exact", len(exact_matched_name_tokens)
 
     fuzzy_matched_name_tokens = set()
     if exact_matched_name_tokens:
@@ -683,22 +805,36 @@ def _hello_name_match(student, question):
             pq = _phonetic_token(q_token)
             if len(pq) < 3 or any(ch.isdigit() for ch in pq):
                 continue
+            q_is_dev = _has_devanagari(q_token)
+            cq = _cross_script_key(q_token)
             for n_token in name_tokens:
                 if n_token in exact_matched_name_tokens:
                     continue
                 pn = _phonetic_token(n_token)
-                if len(pn) >= 3 and not any(ch.isdigit() for ch in pn) and _one_edit_apart(pq, pn):
+                if any(ch.isdigit() for ch in pn):
+                    continue
+                if len(pn) >= 3 and _one_edit_apart(pq, pn):
                     fuzzy_matched_name_tokens.add(n_token)
                     break
+                if _has_devanagari(n_token) != q_is_dev and len(cq) >= 4:
+                    cn = _cross_script_key(n_token)
+                    if len(cn) >= 4 and _one_edit_apart(cq, cn):
+                        fuzzy_matched_name_tokens.add(n_token)
+                        break
 
     if exact_matched_name_tokens and (
         len(exact_matched_name_tokens) + len(fuzzy_matched_name_tokens) >= 2
     ):
-        return "similar_name"
+        return "similar_name", len(exact_matched_name_tokens) + len(fuzzy_matched_name_tokens)
 
     if len(exact_matched_name_tokens) == 1 and len(question_tokens) == 1:
-        return "partial_name"
-    return None
+        return "partial_name", 1
+    return None, 0
+
+
+def _hello_name_match(student, question):
+    """Match a full/near-full name embedded in a spoken or typed question."""
+    return _hello_name_match_detail(student, question)[0]
 
 
 def _hello_is_student_mobile_field(label):
@@ -1595,6 +1731,8 @@ def register_education_student_information_routes(app, models, helpers):
                 resolved["match_type"] = (
                     "exact" if any(i.get("match_type") == "exact" for i in items)
                     else items[0].get("match_type"))
+                resolved["match_score"] = max(
+                    (i.get("match_score", 0) for i in items), default=0)
                 result.append(resolved)
             else:
                 result.extend(items)
@@ -1960,7 +2098,9 @@ def register_education_student_information_routes(app, models, helpers):
                 for student in students:
                     if not isinstance(student, dict):
                         continue
-                    match_type = _hello_name_match(student, name_question)
+                    match_type, match_score = _hello_name_match_detail(
+                        student, name_question
+                    )
                     if not match_type:
                         continue
                     display_name = (
@@ -1981,6 +2121,7 @@ def register_education_student_information_routes(app, models, helpers):
                         "department_name": dept_label,
                         "name": str(display_name),
                         "match_type": match_type,
+                        "match_score": match_score,
                     })
 
             anchor_record_id = requested_record_id or context_record_id
@@ -2018,6 +2159,21 @@ def register_education_student_information_routes(app, models, helpers):
                 ]
                 if explicitly_selected:
                     matches = explicitly_selected
+
+            if not explicitly_selected and len(matches) > 1:
+                exact_matches = [
+                    item for item in matches if item.get("match_type") == "exact"
+                ]
+                if exact_matches:
+                    matches = exact_matches
+                best_score = max(
+                    (item.get("match_score", 0) for item in matches), default=0
+                )
+                if best_score >= 2:
+                    matches = [
+                        item for item in matches
+                        if item.get("match_score", 0) == best_score
+                    ]
 
             if selected_year == "ALL" and not explicitly_selected and matches:
                 current_year = str(cur_report_year())

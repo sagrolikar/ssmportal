@@ -1465,6 +1465,65 @@ class EducationStudentInformationTests(unittest.TestCase):
         self.assertEqual(data["student"]["division"], "E")
         self.assertEqual(data["student"]["name"], "Dnyaneshwar Shivdas Surkutlawar")
 
+    def test_hello_marathi_query_matches_english_only_current_year_over_old_and_sibling(self):
+        old_student = {
+            "english_name": "Surkutlawar Dnyaneshwar Shivdas",
+            "marathi_name": "सुरकुटलावार ज्ञानेश्वर शिवदास",
+            "roll_no": "47",
+        }
+        sibling_student = {
+            "english_name": "Surkutlawar Manohar Shivdas",
+            "marathi_name": "सुरकुटलावार मनोहर शिवदास",
+            "roll_no": "39",
+        }
+        current_english_only = {
+            "english_name": "Dnyaneshwar Shivdas Surkutlawar",
+            "marathi_name": "Dnyaneshwar Shivdas Surkutlawar",
+            "roll_no": "420",
+        }
+        old_record = SimpleNamespace(
+            id=61, department="SCSHS", academic_year="2025-26",
+            is_active=True, teacher_username="old_teacher",
+            class_name="7th B", standard="7th", division="B",
+            file_name="old_7b.json",
+            student_json_data=json.dumps([old_student], ensure_ascii=False),
+        )
+        sibling_record = SimpleNamespace(
+            id=62, department="SCSHS", academic_year="2026-27",
+            is_active=True, teacher_username="sib_teacher",
+            class_name="6th B", standard="6th", division="B",
+            file_name="feedesk_6b.json",
+            student_json_data=json.dumps([sibling_student], ensure_ascii=False),
+        )
+        current_record = SimpleNamespace(
+            id=63, department="SCSHS", academic_year="2026-27",
+            is_active=True, teacher_username="dipak",
+            class_name="8th E", standard="8th", division="E",
+            file_name="feedesk_dipak_8th_E.json",
+            student_json_data=json.dumps([current_english_only], ensure_ascii=False),
+        )
+        self.students_model.query = MemoryQuery([
+            old_record, sibling_record, current_record,
+            self.current, self.stale, self.other_department_record,
+        ])
+
+        response = self.client.post(
+            "/api/hello/chat",
+            json={"question": "सुरकुटलावार ज्ञानेश्वर शिवदास माहिती द्या"},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        data = response.get_json()
+        self.assertEqual(data["status"], "student")
+        self.assertEqual(data["student"]["academic_year"], "2026-27")
+        self.assertEqual(data["student"]["standard"], "8th")
+        self.assertEqual(data["student"]["division"], "E")
+        self.assertEqual(data["student"]["name"], "Dnyaneshwar Shivdas Surkutlawar")
+        self.assertEqual(
+            data["student"]["department_name"],
+            "श्री छत्रपती शिवाजी हायस्कूल व ज्युनिअर कॉलेज",
+        )
+
     def test_hello_teacher_schedule_marks_per_period_covered_tomorrow_as_on_leave(self):
         from datetime import date, datetime
         from zoneinfo import ZoneInfo
