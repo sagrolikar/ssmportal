@@ -8804,10 +8804,11 @@ def get_class_marks_intelligent():
             for roll_no, student_data in marks_by_student.items():
                 raw = student_data['raw_marks']
                 
-                # For 5th class: Combine परिसर अ.१ + परिसर अ.२ = सा. शास्त्र
+                # For 5th class: Combine परिसर अ.१ / परिसर अभ्यास १ + परिसर अ.२ / परिसर अभ्यास २ = सा. शास्त्र
                 if class_number == 5:
-                    parisar_1 = raw.get('परिसर अ.१', 0) or 0
-                    parisar_2 = raw.get('परिसर अ.२', 0) or 0
+                    from report_summary_utils import is_parisar_part1_subject, is_parisar_part2_subject
+                    parisar_1 = sum((v or 0) for k, v in raw.items() if is_parisar_part1_subject(k))
+                    parisar_2 = sum((v or 0) for k, v in raw.items() if is_parisar_part2_subject(k))
                     if parisar_1 > 0 or parisar_2 > 0:
                         student_data['सा. शास्त्र'] = parisar_1 + parisar_2
                 
@@ -8819,12 +8820,13 @@ def get_class_marks_intelligent():
                         student_data['सा. शास्त्र'] = itihas + bhugol
                 
                 # Add non-combined subjects
+                from report_summary_utils import is_parisar_part1_subject, is_parisar_part2_subject
                 for subject, marks in raw.items():
                     # Skip subjects that were combined (including subjects containing परिसर keywords)
                     should_skip = False
                     if class_number == 5:
-                        # For 5th class ONLY: Skip any subject containing 'परिसर अ.१' or 'परिसर अ.२'
-                        if 'परिसर अ.१' in subject or 'परिसर अ.२' in subject:
+                        # For 5th class ONLY: Skip any परिसर भाग १/२ subject (abbreviated or full)
+                        if is_parisar_part1_subject(subject) or is_parisar_part2_subject(subject):
                             should_skip = True
                         # KEEP हिंदी/संस्कृत for 5th class (it's a valid subject name in database)
                         # Skip 'चित्रकला' (because 'कला' subject exists)
@@ -8836,7 +8838,7 @@ def get_class_marks_intelligent():
                             should_skip = True
                     elif class_number < 5:
                         # For 1st-4th: Only skip परिसर and संस्कृत combinations
-                        if 'परिसर अ.१' in subject or 'परिसर अ.२' in subject:
+                        if is_parisar_part1_subject(subject) or is_parisar_part2_subject(subject):
                             should_skip = True
                         if '/' in subject and 'संस्कृत' in subject:
                             should_skip = True
@@ -10125,29 +10127,32 @@ def student_sanchaika(roll_no):
             first_marks_dict.pop(_ex, None)
             second_marks_dict.pop(_ex, None)
 
-    # ── Combine परिसर अ.१ + परिसर अ.२ for 5th class (exact key match to avoid corruption) ──
+    # ── Combine परिसर अ.१ / परिसर अभ्यास १ + परिसर अ.२ / परिसर अभ्यास २ for 5th class ──
     if standard == '5th':
+        from report_summary_utils import (
+            is_parisar_part1_subject, is_parisar_part2_subject, is_parisar_combined_subject
+        )
         for md in [first_marks_dict, second_marks_dict]:
-            k1 = 'परिसर अ.१' if 'परिसर अ.१' in md else next((k for k in md if k == 'परिसर अ.१'), None)
-            k2 = 'परिसर अ.२' if 'परिसर अ.२' in md else next((k for k in md if k == 'परिसर अ.२'), None)
+            k1 = next((k for k in md if is_parisar_part1_subject(k)), None)
+            k2 = next((k for k in md if is_parisar_part2_subject(k)), None)
             if k1 or k2:
                 m1 = md.pop(k1, {}) if k1 else {}
                 m2 = md.pop(k2, {}) if k2 else {}
                 md['परिसर अ.'] = _sum_mark_fields(m1, m2) if (m1 and m2) else (m1 or m2)
-        p1_in = 'परिसर अ.१' in subjects
-        p2_in = 'परिसर अ.२' in subjects
+        p1_in = any(is_parisar_part1_subject(s) for s in subjects)
+        p2_in = any(is_parisar_part2_subject(s) for s in subjects)
         if p1_in or p2_in:
-            subjects = {s for s in subjects if s not in ('परिसर अ.१', 'परिसर अ.२')}
+            subjects = {s for s in subjects if not (is_parisar_part1_subject(s) or is_parisar_part2_subject(s))}
             subjects.add('परिसर अ.')
-        # Handle 'परिसर अ.१ व २' (pre-combined variant stored in second term for some divisions)
+        # Handle 'परिसर अ.१ व २' / 'परिसर अभ्यास १ व २' (pre-combined variant stored in second term)
         for md in [first_marks_dict, second_marks_dict]:
-            if 'परिसर अ.१ व २' in md:
+            for comb_k in [k for k in list(md.keys()) if is_parisar_combined_subject(k)]:
                 if 'परिसर अ.' not in md:
-                    md['परिसर अ.'] = md.pop('परिसर अ.१ व २')
+                    md['परिसर अ.'] = md.pop(comb_k)
                 else:
-                    md.pop('परिसर अ.१ व २')
-        if 'परिसर अ.१ व २' in subjects:
-            subjects.discard('परिसर अ.१ व २')
+                    md.pop(comb_k)
+        if any(is_parisar_combined_subject(s) for s in subjects):
+            subjects = {s for s in subjects if not is_parisar_combined_subject(s)}
             subjects.add('परिसर अ.')
 
     # ── Combine इतिहास + भूगोल → इतिहास व भूगोल for 6th-8th (also English: History+Geography) ──
@@ -10608,29 +10613,32 @@ def sanchyika_all_pdf():
                     first_marks_dict.pop(_ex, None)
                     second_marks_dict.pop(_ex, None)
 
-            # ── Combine परिसर अ.१ + परिसर अ.२ for 5th class (exact match to avoid corruption) ──
+            # ── Combine परिसर अ.१ / परिसर अभ्यास १ + परिसर अ.२ / परिसर अभ्यास २ for 5th class ──
             if standard == '5th':
+                from report_summary_utils import (
+                    is_parisar_part1_subject, is_parisar_part2_subject, is_parisar_combined_subject
+                )
                 for md in [first_marks_dict, second_marks_dict]:
-                    k1 = 'परिसर अ.१' if 'परिसर अ.१' in md else next((k for k in md if k == 'परिसर अ.१'), None)
-                    k2 = 'परिसर अ.२' if 'परिसर अ.२' in md else next((k for k in md if k == 'परिसर अ.२'), None)
+                    k1 = next((k for k in md if is_parisar_part1_subject(k)), None)
+                    k2 = next((k for k in md if is_parisar_part2_subject(k)), None)
                     if k1 or k2:
                         m1 = md.pop(k1, {}) if k1 else {}
                         m2 = md.pop(k2, {}) if k2 else {}
                         md['परिसर अ.'] = _sum_mf(m1, m2) if (m1 and m2) else (m1 or m2)
-                p1_in = 'परिसर अ.१' in subjects
-                p2_in = 'परिसर अ.२' in subjects
+                p1_in = any(is_parisar_part1_subject(s) for s in subjects)
+                p2_in = any(is_parisar_part2_subject(s) for s in subjects)
                 if p1_in or p2_in:
-                    subjects = {s for s in subjects if s not in ('परिसर अ.१', 'परिसर अ.२')}
+                    subjects = {s for s in subjects if not (is_parisar_part1_subject(s) or is_parisar_part2_subject(s))}
                     subjects.add('परिसर अ.')
-                # Handle 'परिसर अ.१ व २' (pre-combined variant stored in second term for some divisions)
+                # Handle 'परिसर अ.१ व २' / 'परिसर अभ्यास १ व २' (pre-combined variant stored in second term)
                 for md in [first_marks_dict, second_marks_dict]:
-                    if 'परिसर अ.१ व २' in md:
+                    for comb_k in [k for k in list(md.keys()) if is_parisar_combined_subject(k)]:
                         if 'परिसर अ.' not in md:
-                            md['परिसर अ.'] = md.pop('परिसर अ.१ व २')
+                            md['परिसर अ.'] = md.pop(comb_k)
                         else:
-                            md.pop('परिसर अ.१ व २')
-                if 'परिसर अ.१ व २' in subjects:
-                    subjects.discard('परिसर अ.१ व २')
+                            md.pop(comb_k)
+                if any(is_parisar_combined_subject(s) for s in subjects):
+                    subjects = {s for s in subjects if not is_parisar_combined_subject(s)}
                     subjects.add('परिसर अ.')
 
             # ── Combine इतिहास + भूगोल → इतिहास व भूगोल for 6th-8th (also English: History+Geography) ──
@@ -11059,20 +11067,23 @@ def progress_report_card(roll_no):
                         'grade': grade
                     }
                     continue  # Skip adding separately
-                # For 5th class: Store परिसर अ.१ and परिसर अ.२ separately for combining
-                if standard == '5th' and 'परिसर अ.१' in subject_name:
-                    parisar_1_data = {
-                        'marks': mark if mark != -1 else 0,
-                        'max_marks': subject_max_marks,
-                        'grade': grade  # Already converted to English
-                    }
+                # For 5th class: Store परिसर अ.१ / परिसर अभ्यास १ and परिसर अ.२ / परिसर अभ्यास २ for combining
+                from report_summary_utils import is_parisar_part1_subject, is_parisar_part2_subject
+                if standard == '5th' and is_parisar_part1_subject(subject_name):
+                    if (marks_data and subject_name in marks_data) or parisar_1_data is None:
+                        parisar_1_data = {
+                            'marks': mark if mark != -1 else 0,
+                            'max_marks': subject_max_marks,
+                            'grade': grade  # Already converted to English
+                        }
                     continue  # Skip adding separately
-                elif standard == '5th' and 'परिसर अ.२' in subject_name:
-                    parisar_2_data = {
-                        'marks': mark if mark != -1 else 0,
-                        'max_marks': subject_max_marks,
-                        'grade': grade  # Already converted to English
-                    }
+                elif standard == '5th' and is_parisar_part2_subject(subject_name):
+                    if (marks_data and subject_name in marks_data) or parisar_2_data is None:
+                        parisar_2_data = {
+                            'marks': mark if mark != -1 else 0,
+                            'max_marks': subject_max_marks,
+                            'grade': grade  # Already converted to English
+                        }
                     continue  # Skip adding separately
                 # For 6th-8th: Store इतिहास and भूगोल data separately for combining
                 elif subject_name == 'इतिहास':
@@ -11788,12 +11799,13 @@ def progress_report_card_both(roll_no):
                 mark = 0
                 grade = get_grade(0, subject_max_marks)
 
-            # परिसर अ.१ + परिसर अ.२ combining (5th) — only if DB record exists for this term
-            if standard == '5th' and 'परिसर अ.१' in subject_name:
+            # परिसर अ.१ / परिसर अभ्यास १ + परिसर अ.२ / परिसर अभ्यास २ combining (5th) — only if DB record exists for this term
+            from report_summary_utils import is_parisar_part1_subject, is_parisar_part2_subject
+            if standard == '5th' and is_parisar_part1_subject(subject_name):
                 if marks_data and subject_name in marks_data:
                     parisar_1_data = {'marks': mark if mark != -1 else 0, 'max_marks': subject_max_marks, 'grade': grade}
                 continue
-            elif standard == '5th' and 'परिसर अ.२' in subject_name:
+            elif standard == '5th' and is_parisar_part2_subject(subject_name):
                 if marks_data and subject_name in marks_data:
                     parisar_2_data = {'marks': mark if mark != -1 else 0, 'max_marks': subject_max_marks, 'grade': grade}
                 continue
@@ -12181,6 +12193,9 @@ def class_progress_pdf():
                     ('पर्यावरण अ.१', 'परिसर अ.१'), ('पर्यावरण अ.२', 'परिसर अ.२'),
                     ('पर्यावरण अ.१ व २', 'परिसर अ.१ व २'),
                     ('पर्यावरण अ.', 'परिसर अ.'),
+                    ('परिसर अभ्यास १', 'परिसर अ.१'), ('परिसर अभ्यास २', 'परिसर अ.२'),
+                    ('परिसर अभ्यास 1', 'परिसर अ.१'), ('परिसर अभ्यास 2', 'परिसर अ.२'),
+                    ('परिसर अभ्यास १ व २', 'परिसर अ.१ व २'),
                 ]
                 for _pv, _prs in _pv_pairs:
                     if _pv in marks_dict and _prs not in marks_dict:
@@ -12259,16 +12274,20 @@ def class_progress_pdf():
                 mv_int = mv if mv != 'A' else 0
 
                 # ── परिसर / पर्यावरण / EVS combining (5th) — all naming variants treated as same subject ──
+                from report_summary_utils import (
+                    is_parisar_part1_subject, is_parisar_part2_subject, is_parisar_combined_subject
+                )
                 _is_evs1 = standard == '5th' and (
-                    'परिसर अ.१' in subj_name or 'पर्यावरण अ.१' in subj_name
+                    is_parisar_part1_subject(subj_name) or 'पर्यावरण अ.१' in subj_name
                     or subj_name.strip() in ('EVS1', 'EVS 1', 'EVS-1', 'Evs1', 'Evs 1')
                 )
                 _is_evs2 = standard == '5th' and (
-                    'परिसर अ.२' in subj_name or 'पर्यावरण अ.२' in subj_name
+                    is_parisar_part2_subject(subj_name) or 'पर्यावरण अ.२' in subj_name
                     or subj_name.strip() in ('EVS2', 'EVS 2', 'EVS-2', 'Evs2', 'Evs 2')
                 )
-                _is_evs_combined = standard == '5th' and subj_name in (
-                    'परिसर अ.१ व २', 'पर्यावरण अ.१ व २', 'EVS', 'Evs'
+                _is_evs_combined = standard == '5th' and (
+                    is_parisar_combined_subject(subj_name)
+                    or subj_name in ('पर्यावरण अ.१ व २', 'EVS', 'Evs')
                 )
                 if _is_evs1:
                     if 'पर्यावरण' in subj_name: parisar_display_name = 'पर्यावरण अ.'
@@ -18977,10 +18996,11 @@ def download_filtered_sms_sheet():
                                     raw_marks[normalized_subject] = total_marks_for_subject
                                 
                                 # Apply Progress Card combination logic for 5th-8th
+                                from report_summary_utils import is_parisar_part1_subject, is_parisar_part2_subject
                                 if class_num == 5:
-                                    # 5th: Combine परिसर अ.१ + परिसर अ.२ = सा. शास्त्र
-                                    parisar_1 = raw_marks.get('परिसर अ.१', 0) or 0
-                                    parisar_2 = raw_marks.get('परिसर अ.२', 0) or 0
+                                    # 5th: Combine परिसर अ.१ / परिसर अभ्यास १ + परिसर अ.२ / परिसर अभ्यास २ = सा. शास्त्र
+                                    parisar_1 = sum((v or 0) for k, v in raw_marks.items() if is_parisar_part1_subject(k))
+                                    parisar_2 = sum((v or 0) for k, v in raw_marks.items() if is_parisar_part2_subject(k))
                                     if parisar_1 > 0 or parisar_2 > 0:
                                         student_marks['सा. शास्त्र'] = parisar_1 + parisar_2
                                 elif class_num >= 6 and class_num <= 8:
@@ -18994,7 +19014,7 @@ def download_filtered_sms_sheet():
                                 for subject, marks in raw_marks.items():
                                     should_skip = False
                                     if class_num == 5:
-                                        if 'परिसर अ.१' in subject or 'परिसर अ.२' in subject:
+                                        if is_parisar_part1_subject(subject) or is_parisar_part2_subject(subject):
                                             should_skip = True
                                         # KEEP हिंदी/संस्कृत (it's a valid subject in database)
                                     elif class_num >= 6 and class_num <= 8:

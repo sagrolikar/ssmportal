@@ -180,6 +180,31 @@ _GRADE_ONLY_9_10_SUBJECTS = frozenset(
 _VOCATIONAL_PART_MARKERS = ('लेखी', 'प्रात्याक्षिक', 'प्रत्याक्षिक', 'प्रात्य.')
 
 
+_PARISAR_1_TOKENS = ('परिसर अ.१', 'परिसर अ.1', 'परिसर अभ्यास १', 'परिसर अभ्यास 1')
+_PARISAR_2_TOKENS = ('परिसर अ.२', 'परिसर अ.2', 'परिसर अभ्यास २', 'परिसर अभ्यास 2')
+_PARISAR_COMBINED_NAMES = (
+    'परिसर अ.१ व २', 'परिसर अ.1 व 2', 'परिसर अभ्यास १ व २', 'परिसर अभ्यास 1 व 2',
+)
+
+
+def is_parisar_combined_subject(name):
+    return str(name or '').strip() in _PARISAR_COMBINED_NAMES
+
+
+def is_parisar_part1_subject(name):
+    text = str(name or '').strip()
+    if not text or is_parisar_combined_subject(text) or 'व २' in text or 'व 2' in text:
+        return False
+    return any(tok in text for tok in _PARISAR_1_TOKENS)
+
+
+def is_parisar_part2_subject(name):
+    text = str(name or '').strip()
+    if not text or is_parisar_combined_subject(text) or 'व २' in text or 'व 2' in text:
+        return False
+    return any(tok in text for tok in _PARISAR_2_TOKENS)
+
+
 def _grade_number_from_standard(standard):
     digits = ''.join(ch for ch in str(standard or '') if ch.isdigit())
     return int(digits) if digits else 0
@@ -221,8 +246,8 @@ def combine_term_subject_marks(raw_marks, standard='', division='', department='
 
     if 1 <= class_number <= 8:
         if class_number == 5:
-            p1_keys = [k for k in raw if 'परिसर अ.१' in k]
-            p2_keys = [k for k in raw if 'परिसर अ.२' in k]
+            p1_keys = [k for k in raw if is_parisar_part1_subject(k)]
+            p2_keys = [k for k in raw if is_parisar_part2_subject(k)]
             if p1_keys or p2_keys:
                 merged = _combine_part_attempts([raw[k] for k in p1_keys + p2_keys])
                 if merged:
@@ -237,14 +262,14 @@ def combine_term_subject_marks(raw_marks, standard='', division='', department='
             if subject.count('/') >= 2:
                 continue
             if class_number == 5:
-                if 'परिसर अ.१' in subject or 'परिसर अ.२' in subject or 'चित्रकला' in subject:
+                if is_parisar_part1_subject(subject) or is_parisar_part2_subject(subject) or 'चित्रकला' in subject:
                     continue
                 if department == 'SCSHS' and subject in (
                     'Marathi', 'English', 'Hindi', 'Mathematics', 'Science', 'Social Science'
                 ):
                     continue
             elif class_number < 5:
-                if 'परिसर अ.१' in subject or 'परिसर अ.२' in subject:
+                if is_parisar_part1_subject(subject) or is_parisar_part2_subject(subject):
                     continue
                 if '/' in subject and 'संस्कृत' in subject:
                     continue

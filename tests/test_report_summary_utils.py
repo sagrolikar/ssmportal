@@ -386,6 +386,34 @@ class AttemptTests(unittest.TestCase):
         self.assertNotIn('घोषवारा सुरक्षिततेसाठी थांबवला', html)
         self.assertEqual(html.count('<button'), 1)
 
+    def test_5th_parisar_abhyas_1_and_2_combine_like_parisar_short_names(self):
+        from report_summary_utils import (
+            combine_term_subject_marks,
+            is_parisar_part1_subject,
+            is_parisar_part2_subject,
+        )
+        self.assertTrue(is_parisar_part1_subject('परिसर अभ्यास १'))
+        self.assertTrue(is_parisar_part1_subject('परिसर अ.१'))
+        self.assertTrue(is_parisar_part2_subject('परिसर अभ्यास २'))
+        self.assertTrue(is_parisar_part2_subject('परिसर अ.२'))
+        self.assertFalse(is_parisar_part1_subject('परिसर अ.१ व २'))
+        self.assertFalse(is_parisar_part2_subject('परिसर अ.१ व २'))
+
+        combined = combine_term_subject_marks(
+            {
+                'मराठी': [{'value': 80}],
+                'परिसर अभ्यास १': [{'value': 48}],
+                'परिसर अभ्यास २': [{'value': 34}],
+            },
+            standard='5th',
+            division='A',
+            department='SCSHS',
+        )
+        self.assertNotIn('परिसर अभ्यास १', combined)
+        self.assertNotIn('परिसर अभ्यास २', combined)
+        self.assertEqual(combined['सा. शास्त्र'], [{'value': 82}])
+        self.assertEqual(combined['मराठी'], [{'value': 80}])
+
 
 if __name__ == '__main__':
     unittest.main()
