@@ -21,11 +21,11 @@ Term-specific selections live separately from the legacy student-subject table b
 
 **How to apply:** Keep new term-based storage additive and preserve old records; only attach legacy rows to a roster student when the roll number is unambiguous.
 
-The descriptive-notes landing page is a class roster only. Selecting a student's name opens a separate page for that student's subjects and sentence choices, with a back link to the roster.
+The descriptive-notes home page keeps the student roster plus sentence-settings and PDF actions. Selecting a student's name opens an entry-only page with subject and sentence choices, one subject per student; saving returns a student-count message. PDFs preserve the subjects' saved selection order and separate them visually.
 
 **Why:** The user wants teachers to complete one student's notes at a time and return to the roster before opening another student.
 
-**How to apply:** Keep subject selection and sentence entry off the roster page; save the current student's selected subject rows independently without waiting for other students.
+**How to apply:** Keep shared settings/PDF actions on the roster home page, and keep subject/sentence editing on the student's page. Save selected subject rows independently without waiting for other students; reject duplicate subjects and keep PDF order aligned with the saved selections.
 
 The descriptive-notes demo route is only for a Replit development host. It uses generated demo identities/sentences and must never call the real save APIs; demo sentence settings stay in page memory.
 

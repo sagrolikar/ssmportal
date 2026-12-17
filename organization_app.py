@@ -20471,6 +20471,33 @@ def varnanatmak_nondi():
     )
 
 
+@app.route('/school-reports/varnanatmak-nondi/settings')
+def descriptive_note_settings_page():
+    """Manage the shared sentence bank from the descriptive-notes home page."""
+    teacher, failure_response = _descriptive_note_teacher_context()
+    if failure_response:
+        return failure_response
+    try:
+        _standard, _division, _students, subject_names = _descriptive_note_page_data(
+            teacher['teacher_username'],
+            teacher['teacher_class'],
+            teacher['teacher_department'],
+        )
+    except Exception as e:
+        db.session.rollback()
+        print(f"Error loading descriptive-note settings page: {e}")
+        return 'विषयांची माहिती लोड करता आली नाही.', 500
+    note_term = str(request.args.get('term') or 'first').strip().lower()
+    if note_term not in {'first', 'second'}:
+        note_term = 'first'
+    return render_template(
+        'descriptive_note_settings.html',
+        teacher_class=teacher['teacher_class'],
+        subject_names=subject_names,
+        note_term=note_term,
+    )
+
+
 @app.route('/school-reports/varnanatmak-nondi/student/<student_key>')
 def descriptive_note_student_page(student_key):
     """Open one roster-verified student's descriptive-notes page."""
@@ -20790,8 +20817,8 @@ def descriptive_student_notes_api():
         term_rows = DescriptiveStudentTermNote.query.filter_by(
             **filters, term=term
         ).order_by(
-            DescriptiveStudentTermNote.roll_no,
-            DescriptiveStudentTermNote.subject,
+            DescriptiveStudentTermNote.student_key,
+            DescriptiveStudentTermNote.id,
         ).all()
         term_keys = set()
         for row in term_rows:
@@ -20819,7 +20846,8 @@ def descriptive_student_notes_api():
             legacy_rows = DescriptiveStudentNote.query.filter_by(
                 **filters
             ).order_by(
-                DescriptiveStudentNote.roll_no, DescriptiveStudentNote.subject
+                DescriptiveStudentNote.student_key,
+                DescriptiveStudentNote.id,
             ).all()
         for row in legacy_rows:
             if (row.student_key, row.subject) in term_keys:
@@ -21047,11 +21075,12 @@ def descriptive_note_print_pdf():
             'class_name': scope['class_name'],
         }
         notes_by_term = {'first': {}, 'second': {}}
+        # The row ID follows the subject selection sequence from the editor.
         term_rows = DescriptiveStudentTermNote.query.filter_by(
             **note_filters
         ).order_by(
-            DescriptiveStudentTermNote.roll_no,
-            DescriptiveStudentTermNote.subject,
+            DescriptiveStudentTermNote.student_key,
+            DescriptiveStudentTermNote.id,
         ).all()
         for row in term_rows:
             try:
@@ -21068,8 +21097,8 @@ def descriptive_note_print_pdf():
         old_rows = DescriptiveStudentNote.query.filter_by(
             **note_filters
         ).order_by(
-            DescriptiveStudentNote.roll_no,
-            DescriptiveStudentNote.subject,
+            DescriptiveStudentNote.student_key,
+            DescriptiveStudentNote.id,
         ).all()
         first_term_keys = {
             (student_key, item['subject'])

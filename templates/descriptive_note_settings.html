@@ -1,0 +1,235 @@
+{% extends "base.html" %}
+{% block title %}वर्णनात्मक नोंदी सेट करा{% endblock %}
+
+{% block content %}
+<main class="container py-3" style="max-width: 1000px;">
+    <section class="card shadow-sm">
+        <header class="card-header text-white" style="background:linear-gradient(135deg,#9c27b0,#7b1fa2)">
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+                <div>
+                    <h1 class="h5 mb-1">वर्णनात्मक नोंदी सेट करा</h1>
+                    <div class="small">{{ teacher_class }}</div>
+                </div>
+                <a class="btn btn-light btn-sm"
+                   href="/school-reports/varnanatmak-nondi?term={{ note_term }}">
+                    <i class="fas fa-arrow-left"></i> विद्यार्थी यादी
+                </a>
+            </div>
+        </header>
+        <div class="card-body">
+            <p class="text-muted small">
+                विषयासाठी वाक्ये जोडा किंवा Excel मधून Upload करा. विद्यार्थी पेजवर ही वाक्ये निवडता येतील.
+            </p>
+            <div class="row g-3 align-items-end">
+                <div class="col-md-4">
+                    <label class="form-label" for="settingsSubject">विषय</label>
+                    <select class="form-select" id="settingsSubject">
+                        {% for subject in subject_names %}
+                        <option value="{{ subject }}">{{ subject }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label" for="newSentence">नवीन वाक्य</label>
+                    <input class="form-control" id="newSentence" maxlength="300"
+                           placeholder="या विषयासाठी वर्णनात्मक वाक्य लिहा">
+                </div>
+                <div class="col-md-2">
+                    <button class="btn btn-outline-success w-100" id="addSentence" type="button">
+                        <i class="fas fa-plus"></i> जोडा
+                    </button>
+                </div>
+            </div>
+            <div class="row g-2 align-items-end mt-2">
+                <div class="col-md-3">
+                    <button class="btn btn-outline-primary w-100" id="downloadTemplate" type="button">
+                        <i class="fas fa-download"></i> Excel Template
+                    </button>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label" for="sentenceFile">भरलेली Excel फाइल (.xlsx)</label>
+                    <input class="form-control" id="sentenceFile" type="file" accept=".xlsx">
+                </div>
+                <div class="col-md-3">
+                    <button class="btn btn-outline-success w-100" id="uploadSentences" type="button">
+                        <i class="fas fa-file-upload"></i> Upload
+                    </button>
+                </div>
+            </div>
+            <div id="settingsMessage" class="small mt-2" role="status"></div>
+            <hr>
+            <div class="d-flex justify-content-between align-items-center">
+                <strong id="sentenceCount">0 वाक्ये</strong>
+                <button class="btn btn-success" id="saveSentences" type="button">
+                    <i class="fas fa-save"></i> या विषयाची वाक्ये जतन करा
+                </button>
+            </div>
+            <ol class="mt-3 ps-4" id="sentenceList"></ol>
+        </div>
+    </section>
+</main>
+
+<script>
+const settingsApi = '/api/school-reports/varnanatmak-nondi/settings';
+const templateApi = '/api/school-reports/varnanatmak-nondi/settings/template';
+const importApi = '/api/school-reports/varnanatmak-nondi/settings/import';
+const subjectSelect = document.getElementById('settingsSubject');
+const sentenceInput = document.getElementById('newSentence');
+const sentenceList = document.getElementById('sentenceList');
+const messageBox = document.getElementById('settingsMessage');
+const sentenceSets = {};
+let editingSentences = [];
+let savedSentences = [];
+let currentSubject = subjectSelect.value;
+
+function showSettingsMessage(text, type = 'muted') {
+    messageBox.className = `small mt-2 text-${type}`;
+    messageBox.textContent = text;
+}
+
+function renderSettingsSentences() {
+    sentenceList.replaceChildren();
+    editingSentences.forEach((sentence, index) => {
+        const item = document.createElement('li');
+        item.className = 'mb-2';
+        const text = document.createElement('span');
+        text.textContent = sentence;
+        const remove = document.createElement('button');
+        remove.type = 'button';
+        remove.className = 'btn btn-outline-danger btn-sm ms-2';
+        remove.textContent = 'काढा';
+        remove.addEventListener('click', () => {
+            editingSentences.splice(index, 1);
+            renderSettingsSentences();
+            showSettingsMessage('वाक्य काढले. बदल जतन करण्यासाठी जतन करा दाबा.', 'warning');
+        });
+        item.append(text, remove);
+        sentenceList.appendChild(item);
+    });
+    document.getElementById('sentenceCount').textContent = `${editingSentences.length} वाक्ये`;
+}
+
+function selectSettingsSubject() {
+    const subject = subjectSelect.value;
+    currentSubject = subject;
+    editingSentences = [...(sentenceSets[subject] || [])];
+    savedSentences = [...editingSentences];
+    showSettingsMessage('');
+    renderSettingsSentences();
+}
+
+async function loadSettings() {
+    try {
+        const response = await fetch(settingsApi, {
+            headers: { 'Accept': 'application/json' },
+            credentials: 'same-origin'
+        });
+        const data = await response.json();
+        if (!response.ok || !data.success) {
+            throw new Error(data.message || 'वाक्ये लोड करता आली नाहीत.');
+        }
+        Object.assign(sentenceSets, data.subjects || {});
+        selectSettingsSubject();
+    } catch (error) {
+        showSettingsMessage(error.message, 'danger');
+    }
+}
+
+subjectSelect.addEventListener('change', () => {
+    if (JSON.stringify(editingSentences) !== JSON.stringify(savedSentences)
+        && !window.confirm('जतन न केलेले बदल सोडून विषय बदलायचा?')) {
+        subjectSelect.value = currentSubject;
+        return;
+    }
+    selectSettingsSubject();
+});
+
+document.getElementById('addSentence').addEventListener('click', () => {
+    const value = sentenceInput.value.trim();
+    if (!value) return showSettingsMessage('आधी वाक्य लिहा.', 'danger');
+    if (editingSentences.includes(value)) return showSettingsMessage('हे वाक्य आधीच जोडले आहे.', 'danger');
+    editingSentences.push(value);
+    sentenceInput.value = '';
+    renderSettingsSentences();
+    showSettingsMessage('वाक्य यादीत जोडले. जतन करा दाबल्यावर बदल कायम होतील.', 'muted');
+    sentenceInput.focus();
+});
+
+sentenceInput.addEventListener('keydown', event => {
+    if (event.key === 'Enter') {
+        event.preventDefault();
+        document.getElementById('addSentence').click();
+    }
+});
+
+document.getElementById('downloadTemplate').addEventListener('click', () => {
+    const url = new URL(templateApi, window.location.origin);
+    url.searchParams.set('subject', subjectSelect.value);
+    window.location.assign(url.toString());
+});
+
+document.getElementById('uploadSentences').addEventListener('click', async () => {
+    const file = document.getElementById('sentenceFile').files[0];
+    if (!file) return showSettingsMessage('भरलेली .xlsx फाइल निवडा.', 'danger');
+    if (JSON.stringify(editingSentences) !== JSON.stringify(savedSentences)) {
+        return showSettingsMessage('Excel Upload करण्यापूर्वी हाताने केलेले बदल जतन करा.', 'danger');
+    }
+    const formData = new FormData();
+    formData.append('subject', subjectSelect.value);
+    formData.append('file', file);
+    try {
+        const response = await fetch(importApi, {
+            method: 'POST',
+            credentials: 'same-origin',
+            body: formData
+        });
+        const data = await response.json();
+        if (!response.ok || !data.success) {
+            throw new Error(data.message || 'Excel वाक्ये Upload करता आली नाहीत.');
+        }
+        sentenceSets[subjectSelect.value] = [...data.sentences];
+        selectSettingsSubject();
+        document.getElementById('sentenceFile').value = '';
+        showSettingsMessage(
+            `${data.added_count} नवीन वाक्ये जोडली; एकूण ${data.total_count} वाक्ये.`,
+            'success'
+        );
+    } catch (error) {
+        showSettingsMessage(error.message, 'danger');
+    }
+});
+
+document.getElementById('saveSentences').addEventListener('click', async event => {
+    const button = event.currentTarget;
+    if (!editingSentences.length && savedSentences.length
+        && !window.confirm(
+            `${subjectSelect.value} विषयातील सर्व सेट केलेली वाक्ये काढायची? आधीच्या विद्यार्थ्यांच्या नोंदी बदलणार नाहीत.`
+        )) return;
+    button.disabled = true;
+    try {
+        const response = await fetch(settingsApi, {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+            body: JSON.stringify({
+                subject: subjectSelect.value,
+                sentences: editingSentences
+            })
+        });
+        const data = await response.json();
+        if (!response.ok || !data.success) {
+            throw new Error(data.message || 'वाक्ये जतन झाली नाहीत.');
+        }
+        sentenceSets[subjectSelect.value] = [...data.sentences];
+        selectSettingsSubject();
+        showSettingsMessage(`${subjectSelect.value} विषयाची वाक्ये जतन झाली.`, 'success');
+    } catch (error) {
+        showSettingsMessage(error.message, 'danger');
+    } finally {
+        button.disabled = false;
+    }
+});
+
+loadSettings();
+</script>
+{% endblock %}

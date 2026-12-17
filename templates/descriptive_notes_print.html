@@ -82,16 +82,21 @@
             border-bottom: 1px solid #777;
         }
         .subject-block {
-            margin: 0 0 0.8mm;
-            padding-bottom: 0.6mm;
-            border-bottom: 0.5px solid #aaa;
+            margin: 0 0 1.8mm;
+            padding-bottom: 1.2mm;
+            border-bottom: 0.7px solid #777;
             break-inside: avoid;
         }
+        .subject-block:last-child { border-bottom: 0; }
         .subject-name {
             font-weight: 700;
-            display: inline;
+            display: block;
+            margin-bottom: 0.4mm;
         }
-        .sentence-list { display: inline; }
+        .sentence-list {
+            display: block;
+            padding-left: 1.2mm;
+        }
         .empty-note {
             color: #555;
             text-align: center;

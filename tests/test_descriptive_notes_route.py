@@ -76,6 +76,7 @@ class DescriptiveNotesRosterRouteTests(unittest.TestCase):
             '_descriptive_note_page_data',
             '_descriptive_note_teacher_context',
             'varnanatmak_nondi',
+            'descriptive_note_settings_page',
             'descriptive_note_student_page',
         }
         routes = [
@@ -104,6 +105,21 @@ class DescriptiveNotesRosterRouteTests(unittest.TestCase):
         self.assertEqual(captured['students'][0]['identity_name'], 'रोहन पाटील')
         self.assertEqual(captured['students'][1]['gender'], 'Female')
         self.assertEqual(captured['teacher_class'], '5th A')
+
+        with app.test_request_context(
+            '/school-reports/varnanatmak-nondi/settings?term=second'
+        ):
+            session.update({
+                'teacher_logged_in': True,
+                'teacher_username': 'teacher1',
+                'teacher_class': '5th A',
+                'teacher_department': 'SCSHS',
+                'user_department': 'SCSHS',
+            })
+            globals_['descriptive_note_settings_page']()
+        self.assertEqual(captured['template'], 'descriptive_note_settings.html')
+        self.assertEqual(captured['subject_names'], ['पर्यावरण अभ्यास'])
+        self.assertEqual(captured['note_term'], 'second')
 
         selected_student = captured['students'][0]
         with app.test_request_context(

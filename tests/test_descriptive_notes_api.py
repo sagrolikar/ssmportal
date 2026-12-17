@@ -77,6 +77,8 @@ class DescriptiveNoteApiTests(unittest.TestCase):
 
         class DescriptiveStudentNote:
             query = MemoryQuery(None, [])
+            id = 'id'
+            student_key = 'student_key'
             roll_no = 'roll_no'
             subject = 'subject'
 
@@ -86,6 +88,8 @@ class DescriptiveNoteApiTests(unittest.TestCase):
 
         class DescriptiveStudentTermNote:
             query = MemoryQuery(None, [])
+            id = 'id'
+            student_key = 'student_key'
             roll_no = 'roll_no'
             subject = 'subject'
 
@@ -393,6 +397,10 @@ class DescriptiveNoteApiTests(unittest.TestCase):
         self.assertEqual(
             {note['subject']: len(note['sentences']) for note in first_student_notes},
             {'मराठी': 5, 'हिंदी / संस्कृत': 6},
+        )
+        self.assertEqual(
+            [note['subject'] for note in first_student_notes],
+            ['मराठी', 'हिंदी / संस्कृत'],
         )
         self.assertEqual(
             first_student_notes[0]['student_key'],

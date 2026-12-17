@@ -58,7 +58,7 @@
     <div class="card shadow-sm">
         <div class="card-header subject-header">
             <div class="row align-items-center">
-                <div class="col-md-2">
+                <div class="col-md-3">
                     <h5 class="mb-0 text-white">
                         <i class="fas fa-pen-fancy"></i> {{ students[0].name if students else 'वर्णनात्मक नोंदी' }}
                     </h5>
@@ -70,35 +70,16 @@
                         <option value="second" {% if note_term == 'second' %}selected{% endif %}>द्वितीय सत्र</option>
                     </select>
                 </div>
-                <div class="col-md-2">
+                <div class="col-md-3">
                     <label class="text-white mb-1 small">आपला वर्ग:</label>
                     <input type="text" class="form-control form-control-sm" value="{{ teacher_class }}" readonly>
                 </div>
-                <div class="col-md-2">
+                <div class="col-md-4">
                     <label class="text-white mb-1 small">&nbsp;</label>
                     <a class="btn btn-warning btn-sm w-100"
                        id="backToNoteRoster"
                        href="/school-reports/varnanatmak-nondi?term={{ note_term }}">
                         <i class="fas fa-arrow-left"></i> विद्यार्थी यादी
-                    </a>
-                </div>
-                <div class="col-md-2">
-                    <label class="text-white mb-1 small">&nbsp;</label>
-                    <button class="btn btn-light btn-sm w-100" type="button" onclick="openNoteSettings()">
-                        <i class="fas fa-list-check"></i> नोंदी सेट करा
-                    </button>
-                </div>
-                <div class="col-md-1">
-                    <label class="text-white mb-1 small">&nbsp;</label>
-                    <a class="btn btn-success btn-sm w-100"
-                       href="{{ '/school-reports/varnanatmak-nondi/demo/pdf' if demo_mode else '/school-reports/varnanatmak-nondi/pdf' }}">
-                        <i class="fas fa-file-pdf"></i> PDF
-                    </a>
-                </div>
-                <div class="col-md-1 text-end">
-                    <label class="text-white mb-1 small">&nbsp;</label>
-                    <a href="/school-reports" class="btn btn-light btn-sm w-100 dashboard-link">
-                        <i class="fas fa-arrow-left"></i> Dashboard
                     </a>
                 </div>
             </div>
@@ -174,9 +155,6 @@
             
             {% if students %}
             <div class="d-flex justify-content-end mt-3">
-                <button class="btn btn-info me-2" onclick="window.print()">
-                    <i class="fas fa-print"></i> Print करा
-                </button>
                 <button class="btn btn-success" onclick="saveNondi()">
                     <i class="fas fa-save"></i> या विद्यार्थ्याच्या नोंदी जतन करा
                 </button>
@@ -664,6 +642,17 @@ document.getElementById('saveNoteSettings').addEventListener('click', async () =
 document.getElementById('studentTableBody').addEventListener('change', event => {
     if (!event.target.matches('.note-subject-select')) return;
     const row = event.target.closest('.note-entry-row');
+    const subject = event.target.value;
+    const alreadyUsed = subject && rowsForStudent(row.dataset.studentKey).some(other =>
+        other !== row
+        && other.querySelector('.note-subject-select').value === subject
+    );
+    if (alreadyUsed) {
+        event.target.value = '';
+        fillSentenceChoices(row);
+        alert(`“${subject}” विषयाची वाक्ये आधीच निवडली आहेत. एका विद्यार्थ्यासाठी हा विषय एकदाच निवडता येतो.`);
+        return;
+    }
     row.dataset.legacySelection = 'false';
     markNotesDirty(row);
     fillSentenceChoices(row);
@@ -819,7 +808,7 @@ async function saveNondi(studentKey = null) {
     }
     if (demoMode) {
         document.getElementById('demoSaveMessage').textContent =
-            `Demo तपासणी: ${notes.length} विषय-नोंदी योग्य आहेत. कोणताही विद्यार्थी data database मध्ये जतन केलेला नाही.`;
+            `Demo तपासणी: या विद्यार्थ्याच्या ${notes.length} विषय-नोंदी योग्य आहेत. कोणताही विद्यार्थी data database मध्ये जतन केलेला नाही.`;
         if (studentKey && !incompleteStudentKeys.has(studentKey)) {
             dirtyStudentKeys.delete(studentKey);
         }
@@ -851,7 +840,13 @@ async function saveNondi(studentKey = null) {
             if (!incompleteStudentKeys.has(key)) dirtyStudentKeys.delete(key);
         });
         await loadSavedDescriptiveNotes();
-        alert(`${termLabel}: ${data.saved_count} वर्णनात्मक नोंदी जतन झाल्या.`
+        const savedStudents = new Set(notes.map(note => JSON.stringify([
+            note.roll_no, note.student_name
+        ]))).size;
+        const savedStudentLabel = savedStudents === 1
+            ? 'एका विद्यार्थ्याच्या'
+            : `${savedStudents} विद्यार्थ्यांच्या`;
+        alert(`${termLabel}: ${savedStudentLabel} वर्णनात्मक नोंदी जतन झाल्या.`
             + (incompleteStudentKeys.size
                 ? ` ${incompleteStudentKeys.size} विद्यार्थ्यांच्या अपूर्ण निवडी जतन केल्या नाहीत.`
                 : ''));
