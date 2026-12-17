@@ -233,6 +233,17 @@
                             </td>
                         </tr>
                         {% endif %}
+                        {% if student.science_group_sep %}
+                        <tr class="izest-science-group-separator">
+                            <td colspan="9" style="text-align:center;color:#174a73;background:#eaf4fb;font-weight:700;padding:8px;">
+                                {% if student.science_group_unmatched %}
+                                — गट तपासा: Excel यादीशी खात्रीची जुळणी नाही —
+                                {% else %}
+                                — {{ student.science_group }} विभाग —
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endif %}
                         <tr {% if student.is_hostel_row %}style="background:#fff3e0;color:#a1560a;font-weight:600;"{% endif %}>
                             <td>
                                 <input type="checkbox" class="student-checkbox form-check-input" 
@@ -241,7 +252,7 @@
                             <td>{{ student.display_roll or student.roll_number }}</td>
                             <td{% if student.is_hostel_row %} style="color:#a1560a;font-weight:600;"{% endif %}>{{ student.display_name or student.name }}</td>
                             <td>{{ student.standard }}</td>
-                            <td>{{ student.division }}</td>
+                            <td>{{ student.science_group or student.division }}</td>
                             <td>{{ student.admission_number }}</td>
                             <td>{{ student.father_name or 'N/A' }}</td>
                             <td>{{ student.mobile_number or 'N/A' }}</td>

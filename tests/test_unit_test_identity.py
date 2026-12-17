@@ -282,6 +282,7 @@ global.document = {getElementById: id => nodes[id]};
 global.parseMarksClass = () => ({standard:'5th',division:'A'});
 global.getGradeForMarks = () => 'D';
 global.getSubjectKey = () => 'unit_subject_1';
+global.IS_MES_RESULT_ENTRY = false;
 global.showSainikiGroup = () => {};
 global.fetch = async url => ({ok:true, json:async () =>
   url.startsWith('/api/get-students?') ? STUDENTS : REPORT});

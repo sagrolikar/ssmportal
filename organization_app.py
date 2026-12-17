@@ -3264,12 +3264,17 @@ def _resolve_marks_entries_to_roster(marks_entries, canonical_roster):
     )
 
 
-def _display_index_to_storage_index(students, display_id, dept=None):
-    """Students page shows the list sorted alphabetically by name, but the
-    stored JSON list keeps upload order. Map the 1-based display row number
-    back to the index in the stored list so edit/delete hit the right student.
-    MUST mirror the exact sort used on the page (incl. SCSHS hostel-last)."""
+def _display_index_to_storage_index(
+        students, display_id, dept=None, class_name=None, academic_year=None):
+    """Map a visible roster row to its original stored record index.
+
+    The view and this lookup must mirror canonical name sorting, SCSHS
+    hostel-last ordering, and the scoped iZest science Excel ordering.
+    """
     ordered = _canonical_report_roster(students, dept)
+    from izest_science_roster import order_izest_science_roster
+    ordered = order_izest_science_roster(
+        ordered, class_name, dept, academic_year or cur_report_year())
     if display_id < 1 or display_id > len(ordered):
         return None
     return ordered[display_id - 1].get('_storage_index')
@@ -3444,7 +3449,8 @@ def delete_student_from_main_data(student_id):
                 students = json.load(f)
 
         # Find and delete student by DISPLAY index (list is shown sorted by name)
-        _idx = _display_index_to_storage_index(students, student_id, current_dept)
+        _idx = _display_index_to_storage_index(
+            students, student_id, current_dept, teacher_class, cur_report_year())
         if _idx is None:
             return jsonify({'success': False, 'message': 'Student not found'}), 404
         
@@ -3681,7 +3687,8 @@ def edit_student_data(student_id):
                 student_index = _matches[0]
         if student_index is None:
             student_index = _display_index_to_storage_index(
-                students, student_id, current_dept)
+                students, student_id, current_dept,
+                teacher_class, cur_report_year())
         if student_index is None:
             return jsonify({'success': False, 'message': 'Student not found'}), 404
         original_roll = students[student_index].get(
@@ -6583,6 +6590,9 @@ def school_report_students():
     # विद्यार्थी व्यवस्थापन, गुण व अहवाल — सर्वांसाठी एकच canonical roster.
     _sort_dept = teacher_dept or session.get('logged_in_department', 'SCSHS')
     filtered_students = _canonical_report_roster(filtered_students, _sort_dept)
+    from izest_science_roster import order_izest_science_roster
+    filtered_students = order_izest_science_roster(
+        filtered_students, teacher_class, _sort_dept, cur_report_year())
     for s_ in filtered_students:
         s_['display_name'] = (
             s_.get('_report_name') or _surname_first(s_.get('name', '')))
@@ -15517,6 +15527,9 @@ def get_students_api():
 
             uploaded_data = json.loads(db_record.student_json_data)
             roster = _canonical_report_roster(uploaded_data, teacher_dept)
+            from izest_science_roster import order_izest_science_roster
+            roster = order_izest_science_roster(
+                roster, roster_class, teacher_dept, cur_report_year())
             class_parts = roster_class.split(None, 1)
             roster_standard = class_parts[0] if class_parts else ''
             roster_division = class_parts[1] if len(class_parts) > 1 else ''
@@ -15540,6 +15553,10 @@ def get_students_api():
                 'father_name': student.get('father_name_marathi', ''),
                 'is_hostel_row': bool(student.get('is_hostel_row')),
                 'hostel_sep': bool(student.get('hostel_sep')),
+                'science_group': student.get('science_group'),
+                'science_group_sep': bool(student.get('science_group_sep')),
+                'science_group_unmatched': bool(student.get('science_group_unmatched')),
+                'science_excel_serial': student.get('science_excel_serial'),
             } for index, student in enumerate(roster, 1)])
         except Exception as e:
             print(f"❌ Current-year marks roster error: {e}")

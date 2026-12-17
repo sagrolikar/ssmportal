@@ -914,7 +914,7 @@
 
         function showSainikiGroup(tbody, students, colspan) {
             if (!tbody || !Array.isArray(students)) return;
-            const rows = Array.from(tbody.children);
+            const rows = Array.from(tbody.querySelectorAll('tr.student-row'));
             students.forEach((student, index) => {
                 const row = rows[index];
                 if (!row || !student.is_hostel_row) return;
@@ -932,6 +932,19 @@
                         </tr>`);
                 }
             });
+        }
+
+        function addIzestScienceGroupSeparator(tbody, student, colspan) {
+            if (!tbody || !student || !student.science_group_sep) return;
+            const label = student.science_group_unmatched
+                ? 'गट तपासा — Excel यादीशी खात्रीची जुळणी नाही'
+                : `${student.science_group} विभाग`;
+            tbody.insertAdjacentHTML('beforeend', `
+                <tr class="izest-science-group-separator">
+                    <td colspan="${colspan}" style="text-align:center;color:#174a73;background:#eaf4fb;font-weight:700;padding:8px;">
+                        — ${label} —
+                    </td>
+                </tr>`);
         }
 
         // Load students for different exam types - TEACHER CLASS ONLY
@@ -1119,6 +1132,9 @@
                         (nameCounts[nameKey] === 1 ? marksMap[`name:${nameKey}`] : null);
                     const rollNo = savedData?.roll_no || student.unit_marks_identity || student.roll;
                     let isAlreadySaved = savedData && savedData.marks !== undefined && savedData.marks !== 'A';
+                    if (typeof addIzestScienceGroupSeparator === 'function') {
+                        addIzestScienceGroupSeparator(tbody, student, 6);
+                    }
                     
                     // Check if saved marks exceed current batch marks limit
                     const batchMarksInput = document.getElementById('batchMarks');
@@ -1843,6 +1859,9 @@
                     const rollNo = student.roll_no;
                     const savedData = marksMap[rollNo];
                     const isAlreadySaved = savedData && savedData.marks !== undefined;
+                    if (typeof addIzestScienceGroupSeparator === 'function') {
+                        addIzestScienceGroupSeparator(tbody, student, 6);
+                    }
                     
                     // Always allow editing - backend handles updates correctly
                     const inputProps = `class="form-control marks-input"`;
@@ -2056,6 +2075,9 @@
                     const rollNo = student.roll_no;
                     const savedData = marksMap[rollNo];
                     const isAlreadySaved = savedData && savedData.marks !== undefined;
+                    if (typeof addIzestScienceGroupSeparator === 'function') {
+                        addIzestScienceGroupSeparator(tbody, student, 6);
+                    }
                     
                     // Always allow editing - backend handles updates correctly
                     const inputProps = `class="form-control marks-input"`;
