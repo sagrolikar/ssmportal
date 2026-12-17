@@ -3678,8 +3678,8 @@
                 let mathsPart2Name_ft = subjects.find(s => mathsPart2_ft.includes(s));
                 let sciencePart1Name_ft = subjects.find(s => sciencePart1_ft.includes(s));
                 let sciencePart2Name_ft = subjects.find(s => sciencePart2_ft.includes(s));
-                const hasHistory_ft = subjects.includes('History');
-                const hasGeography_ft = subjects.includes('Geography');
+                const historyName_ft = subjects.find(s => s && s.trim().toLowerCase() === 'history');
+                const geographyName_ft = subjects.find(s => s && s.trim().toLowerCase() === 'geography');
                 
                 // Combine subjects for display
                 if (mathsPart1Name_ft || mathsPart2Name_ft) {
@@ -3694,8 +3694,11 @@
                     subjects.push('Science');
                     console.log('✅ [First Term] Combined Science I/II → Science');
                 }
-                if (hasHistory_ft || hasGeography_ft) {
-                    subjects = subjects.filter(s => s !== 'History' && s !== 'Geography' && s !== 'Social Science');
+                if (historyName_ft || geographyName_ft) {
+                    subjects = subjects.filter(s => {
+                        const low = (s || '').trim().toLowerCase();
+                        return low !== 'history' && low !== 'geography' && low !== 'social science';
+                    });
                     subjects.push('Social Science');
                     console.log('✅ [First Term] Combined History + Geography → Social Science');
                 }
@@ -3718,9 +3721,9 @@
                         const val2 = (s2 === '-' || s2 === 'A') ? 0 : parseInt(s2) || 0;
                         marks['Science'] = val1 + val2;
                     }
-                    if (hasHistory_ft || hasGeography_ft) {
-                        const h = marks['History'] || 0;
-                        const g = marks['Geography'] || 0;
+                    if (historyName_ft || geographyName_ft) {
+                        const h = historyName_ft ? (marks[historyName_ft] || 0) : 0;
+                        const g = geographyName_ft ? (marks[geographyName_ft] || 0) : 0;
                         const val1 = (h === '-' || h === 'A') ? 0 : parseInt(h) || 0;
                         const val2 = (g === '-' || g === 'A') ? 0 : parseInt(g) || 0;
                         marks['Social Science'] = val1 + val2;
@@ -4207,8 +4210,8 @@
                 let mathsPart2Name_st = subjects.find(s => mathsPart2_st.includes(s));
                 let sciencePart1Name_st = subjects.find(s => sciencePart1_st.includes(s));
                 let sciencePart2Name_st = subjects.find(s => sciencePart2_st.includes(s));
-                const hasHistory_st = subjects.includes('History');
-                const hasGeography_st = subjects.includes('Geography');
+                const historyName_st = subjects.find(s => s && s.trim().toLowerCase() === 'history');
+                const geographyName_st = subjects.find(s => s && s.trim().toLowerCase() === 'geography');
                 
                 // Combine subjects for display
                 if (mathsPart1Name_st || mathsPart2Name_st) {
@@ -4223,8 +4226,11 @@
                     subjects.push('Science');
                     console.log('✅ [Second Term] Combined Science I/II → Science');
                 }
-                if (hasHistory_st || hasGeography_st) {
-                    subjects = subjects.filter(s => s !== 'History' && s !== 'Geography' && s !== 'Social Science');
+                if (historyName_st || geographyName_st) {
+                    subjects = subjects.filter(s => {
+                        const low = (s || '').trim().toLowerCase();
+                        return low !== 'history' && low !== 'geography' && low !== 'social science';
+                    });
                     subjects.push('Social Science');
                     console.log('✅ [Second Term] Combined History + Geography → Social Science');
                 }
@@ -4247,9 +4253,9 @@
                         const val2 = (s2 === '-' || s2 === 'A') ? 0 : parseInt(s2) || 0;
                         marks['Science'] = val1 + val2;
                     }
-                    if (hasHistory_st || hasGeography_st) {
-                        const h = marks['History'] || 0;
-                        const g = marks['Geography'] || 0;
+                    if (historyName_st || geographyName_st) {
+                        const h = historyName_st ? (marks[historyName_st] || 0) : 0;
+                        const g = geographyName_st ? (marks[geographyName_st] || 0) : 0;
                         const val1 = (h === '-' || h === 'A') ? 0 : parseInt(h) || 0;
                         const val2 = (g === '-' || g === 'A') ? 0 : parseInt(g) || 0;
                         marks['Social Science'] = val1 + val2;

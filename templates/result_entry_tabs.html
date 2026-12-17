@@ -1815,12 +1815,13 @@
             
             try {
                 // Load students
-                const response = await fetch(`/api/get-students?standard=${stdNum}&division=${division}`);
+                const response = await fetch(`/api/get-students?standard=${encodeURIComponent(stdNum)}&division=${encodeURIComponent(division)}`);
                 const students = await response.json();
                 
                 // Load existing saved marks for First Term
-                const marksResponse = await fetch(`/api/get-first-term-marks?standard=${stdNum}&division=${division}&subject=${subject}`);
+                const marksResponse = await fetch(`/api/get-first-term-marks?standard=${encodeURIComponent(stdNum)}&division=${encodeURIComponent(division)}&subject=${encodeURIComponent(subject)}`);
                 const savedMarks = await marksResponse.json();
+                window._loadedFirstTermSubject = subject;
                 const marksMap = {};
                 
                 // Create a map of saved marks by roll number
@@ -2027,12 +2028,13 @@
             
             try {
                 // Load students
-                const response = await fetch(`/api/get-students?standard=${stdNum}&division=${division}`);
+                const response = await fetch(`/api/get-students?standard=${encodeURIComponent(stdNum)}&division=${encodeURIComponent(division)}`);
                 const students = await response.json();
                 
                 // Load existing saved marks for Second Term
-                const marksResponse = await fetch(`/api/get-second-term-marks?standard=${stdNum}&division=${division}&subject=${subject}`);
+                const marksResponse = await fetch(`/api/get-second-term-marks?standard=${encodeURIComponent(stdNum)}&division=${encodeURIComponent(division)}&subject=${encodeURIComponent(subject)}`);
                 const savedMarks = await marksResponse.json();
+                window._loadedSecondTermSubject = subject;
                 const marksMap = {};
                 
                 // Create a map of saved marks by roll number
@@ -2294,6 +2296,10 @@
                 alert('कृपया विषय निवडा!');
                 return;
             }
+            if (window._loadedFirstTermSubject && window._loadedFirstTermSubject !== subject) {
+                alert(`कृपया आधी "${subject}" विषयाचे विद्यार्थी लोड करा (सध्या "${window._loadedFirstTermSubject}" चे गुण दिसत आहेत)!`);
+                return;
+            }
             
             // Parse standard and division
             const parsedClass = parseMarksClass(classValue);
@@ -2369,6 +2375,10 @@
             
             if (!subject) {
                 alert('कृपया विषय निवडा!');
+                return;
+            }
+            if (window._loadedSecondTermSubject && window._loadedSecondTermSubject !== subject) {
+                alert(`कृपया आधी "${subject}" विषयाचे विद्यार्थी लोड करा (सध्या "${window._loadedSecondTermSubject}" चे गुण दिसत आहेत)!`);
                 return;
             }
             
@@ -3011,6 +3021,24 @@
                     const tbody = document.getElementById('ghatakStudents');
                     if (tbody) tbody.innerHTML = '';
                     applyMesGhatakMaxMarks();
+                });
+            }
+            const firstTermSubjectDropdown = document.getElementById('firstTermSubject');
+            if (firstTermSubjectDropdown) {
+                firstTermSubjectDropdown.addEventListener('change', function() {
+                    window._loadedFirstTermSubject = null;
+                    const tbody = document.getElementById('firstTermStudents');
+                    if (tbody) tbody.innerHTML = '';
+                    loadFirstTermStudents();
+                });
+            }
+            const secondTermSubjectDropdown = document.getElementById('secondTermSubject');
+            if (secondTermSubjectDropdown) {
+                secondTermSubjectDropdown.addEventListener('change', function() {
+                    window._loadedSecondTermSubject = null;
+                    const tbody = document.getElementById('secondTermStudents');
+                    if (tbody) tbody.innerHTML = '';
+                    loadSecondTermStudents();
                 });
             }
             if (IS_MES_RESULT_ENTRY) {
