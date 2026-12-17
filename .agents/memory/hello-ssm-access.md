@@ -71,11 +71,11 @@ When a caller asks HELLO to pass a message to a teacher, state that sending mess
 
 **How to apply:** Recognize Marathi/Hindi/English message and “निरोप” requests before teacher schedule intent routing; HELLO does not send messages.
 
-When a caller names a school, scope HELLO's student or timetable search to that department and remove the school label before matching the person's name. HELLO may search across SCSHS, SCSSV, JBS, and MES when no school is named.
+When a caller names a school, scope HELLO's student or timetable search to that department and remove the school label before matching the person's name. Include commonly spoken full school names and inflected Marathi forms (for example, “Millennium English School” and “सैनिक शाळेची”) in aliases. HELLO may search across SCSHS, SCSSV, JBS, and MES when no school is named.
 
 **Why:** Current-year student rosters exist in multiple school departments; treating a school name as a student's name token caused valid cross-school questions to appear missing.
 
-**How to apply:** Keep every query read-only and department/year scoped. Never use a school qualifier as evidence that a student name matched.
+**How to apply:** Keep every query read-only and department/year scoped. Strip the full school alias, including its inflected form, before matching the student's name; never use a school qualifier as evidence that a student name matched.
 
 When the caller names a different student during an ongoing conversation, treat the previous student only as fallback context. Do not pin the new name search to the previous record/year; keep the current-year match preferred. Use the prior record as an explicit selection only for a pronoun follow-up or a confirmed student choice.
 

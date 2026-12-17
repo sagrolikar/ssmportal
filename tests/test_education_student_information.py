@@ -787,11 +787,11 @@ class EducationStudentInformationTests(unittest.TestCase):
 
     def test_hello_chat_uses_named_school_for_sainiki_and_jbs_students(self):
         records = self.students_model.query.rows[:]
-        cases = (
-            ("SCSSV", "Sainiki", "SCSSV Demo Student", 31),
-            ("JBS", "Junior Basic School", "JBS Demo Student", 32),
+        school_students = (
+            ("SCSSV", "SCSSV Demo Student", 31),
+            ("JBS", "JBS Demo Student", 32),
         )
-        for code, alias, name, record_id in cases:
+        for code, name, record_id in school_students:
             student = {"english_name": name, "roll_no": "1"}
             records.append(SimpleNamespace(
                 id=record_id, department=code, academic_year="2026-27",
@@ -801,14 +801,55 @@ class EducationStudentInformationTests(unittest.TestCase):
             ))
         self.students_model.query = MemoryQuery(records)
 
-        for code, alias, name, _record_id in cases:
+        cases = (
+            ("SCSSV", "Sainiki", "SCSSV Demo Student"),
+            ("SCSSV", "sainik school", "SCSSV Demo Student"),
+            ("SCSSV", "सैनिक शाळेची", "SCSSV Demo Student"),
+            ("SCSSV", "सैनिकी विद्यालयाची", "SCSSV Demo Student"),
+            ("JBS", "Junior Basic School", "JBS Demo Student"),
+            ("MES", "Millennium English School", "Aniket Vijay Garbade"),
+            ("MES", "मिलेनियम इंग्लिश स्कूल", "Aniket Vijay Garbade"),
+        )
+        for code, alias, name in cases:
             with self.subTest(department=code):
                 data = self.client.post(
                     "/api/hello/chat",
-                    json={"question": f"{alias} {name} माहिती"},
+                    json={"question": f"{alias} {name} माहिती 2026-27"},
                 ).get_json()
                 self.assertEqual(data["status"], "student")
                 self.assertEqual(data["student"]["department_code"], code)
+
+    def test_hello_keeps_original_school_hint_when_rewrite_omits_it(self):
+        mes_student = json.loads(
+            self.other_department_record.student_json_data
+        )[0]
+        duplicate_name_record = SimpleNamespace(
+            id=35, department="SCSHS", academic_year="2026-27",
+            is_active=True, teacher_username="", class_name="7th C",
+            standard="7th", division="C", file_name="hello-test.json",
+            student_json_data=json.dumps([mes_student], ensure_ascii=False),
+        )
+        self.students_model.query = MemoryQuery(
+            self.students_model.query.rows + [duplicate_name_record]
+        )
+        rewritten_only = self.client.post(
+            "/api/hello/chat",
+            json={"question": "Aniket Vijay Garbade संपूर्ण माहिती 2026-27"},
+        ).get_json()
+        self.assertEqual(rewritten_only["status"], "ambiguous")
+
+        with_source_school = self.client.post(
+            "/api/hello/chat",
+            json={
+                "question": "Aniket Vijay Garbade संपूर्ण माहिती 2026-27",
+                "source_question": (
+                    "Millennium English School Aniket Vijay Garbade "
+                    "संपूर्ण माहिती 2026-27"
+                ),
+            },
+        ).get_json()
+        self.assertEqual(with_source_school["status"], "student")
+        self.assertEqual(with_source_school["student"]["department_code"], "MES")
 
     def test_hello_sir_question_prefers_teacher_over_student_name(self):
         teacher_name = self.client.post(
@@ -882,6 +923,22 @@ class EducationStudentInformationTests(unittest.TestCase):
         self.assertEqual(code, "MES")
         self.assertIn("aniket", cleaned)
         self.assertNotIn("millennium", cleaned)
+        code, cleaned = student_info._hello_department_hint(
+            "Millennium English School Aniket Vijay Garbade माहिती"
+        )
+        self.assertEqual(code, "MES")
+        self.assertNotIn("english", cleaned)
+        code, cleaned = student_info._hello_department_hint(
+            "मिलेनियम इंग्लिश स्कूल अनिकेत विजय गरबडे माहिती"
+        )
+        self.assertEqual(code, "MES")
+        self.assertNotIn("इंग्लिश", cleaned)
+        code, cleaned = student_info._hello_department_hint(
+            "सैनिक शाळेची SCSSV Demo Student माहिती"
+        )
+        self.assertEqual(code, "SCSSV")
+        self.assertNotIn("सैनिक", cleaned)
+        self.assertNotIn("शाळेची", cleaned)
         self.assertEqual(
             student_info._hello_department_hint("SCSSV student name")[0],
             "SCSSV",
@@ -890,6 +947,12 @@ class EducationStudentInformationTests(unittest.TestCase):
             student_info._hello_department_hint("JBS student name")[0],
             "JBS",
         )
+
+    def test_hello_frontend_preserves_raw_school_name_for_lookup(self):
+        page = Path("templates/hello-ssm/live.html").read_text(encoding="utf-8")
+        self.assertIn("payload.source_question", page)
+        self.assertIn("routeUtterance(ai.rewritten || q, q)", page)
+        self.assertIn("sourceQuestion: pending.sourceQuestion || pending.question", page)
 
     def test_hello_follow_up_for_missing_year_never_reuses_current_year(self):
         unknown_year = self.client.post(

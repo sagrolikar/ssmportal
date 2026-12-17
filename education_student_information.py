@@ -667,9 +667,14 @@ _HELLO_DEPARTMENT_ALIASES = {
         "श्री छत्रपती शिवाजी हायस्कूल", "छत्रपती शिवाजी हायस्कूल",
     ),
     "SCSSV": (
-        "scssv", "sainiki", "sainik school", "soldier school",
+        "scssv", "sainiki", "sainik school", "sainiki school",
+        "sainik vidyalaya", "sainiki vidyalaya", "soldier school",
         "राजर्षी श्री छत्रपती शाहू सैनिकी विद्यालय",
         "शाहू सैनिकी विद्यालय", "शाहू सैनिक विद्यालय",
+        "सैनिक शाळा", "सैनिक शाळेची", "सैनिक शाळेच्या", "सैनिक शाळेतील",
+        "सैनिकी शाळा", "सैनिकी शाळेची", "सैनिकी शाळेच्या",
+        "सैनिक विद्यालय", "सैनिक विद्यालयाची",
+        "सैनिकी विद्यालय", "सैनिकी विद्यालयाची",
     ),
     "JBS": (
         "jbs", "junior basic school", "junior school",
@@ -677,7 +682,14 @@ _HELLO_DEPARTMENT_ALIASES = {
     ),
     "MES": (
         "mes", "millennium", "millenium", "millennium school",
+        "millennium english school", "millenium english school",
+        "millennium english", "millenium english",
         "मिलेनियम स्कूल", "मिलिनियम स्कूल",
+        "मिलेनियम इंग्लिश स्कूल", "मिलिनियम इंग्लिश स्कूल",
+        "मिलेनियम इंग्रजी शाळा", "मिलिनियम इंग्रजी शाळा",
+        "मिलेनियम इंग्लिश शाळा", "मिलिनियम इंग्लिश शाळा",
+        "मिलेनियम इंग्लिश स्कूलची", "मिलेनियम इंग्लिश शाळेची",
+        "मिलेनियम इंग्लिश शाळेच्या",
     ),
 }
 
@@ -2152,6 +2164,11 @@ def register_education_student_information_routes(app, models, helpers):
             department_hint, name_question = _hello_department_hint(
                 question, hello_models
             )
+            source_question = str(payload.get("source_question") or "")[:400]
+            source_department_hint, _source_name_question = _hello_department_hint(
+                source_question, hello_models
+            )
+            department_hint = source_department_hint or department_hint
             rosters_cache = {}
 
             def get_rosters():

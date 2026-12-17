@@ -560,6 +560,9 @@
 
     async function askServer(question, options = {}) {
         const payload = {question, language: language.value};
+        if (options.sourceQuestion) {
+            payload.source_question = String(options.sourceQuestion).slice(0, 400);
+        }
         if (options.followUp && state.student) {
             // A pronoun/follow-up refers to the already selected student.
             payload.record_id = state.student.record_id;
@@ -600,9 +603,15 @@
                     `आपल्याला ${nm(m)}, ${m.department_name} मधील ${classLabel(m.standard, m.division)} ${G(m, "चा विद्यार्थी", "ची विद्यार्थिनी", "चे विद्यार्थी")} म्हणायचे आहे का?`,
                     `क्या आप ${nm(m)}, ${m.department_name}, ${classLabel(m.standard, m.division)} ${G(m, "के विद्यार्थी", "की विद्यार्थिनी", "के विद्यार्थी")} के बारे में पूछ रहे हैं?`,
                     `Do you mean ${m.name} of ${m.department_name}, ${classLabel(m.standard, m.division)}?`
-                ), {pending: {type: "confirm", match: m, question}});
+                ), {pending: {
+                    type: "confirm", match: m, question,
+                    sourceQuestion: options.sourceQuestion || question
+                }});
             } else if (data.status === "ambiguous") {
-                reply(TXT.multiple(), {pending: {type: "choose", matches: data.matches, question}});
+                reply(TXT.multiple(), {pending: {
+                    type: "choose", matches: data.matches, question,
+                    sourceQuestion: options.sourceQuestion || question
+                }});
             } else if (data.status === "teacher") {
                 state.teacher = {name: data.assignments[0].teacher_name, data};
                 state.focus = "teacher";
@@ -1268,7 +1277,7 @@
         speechStatus.textContent = TXT.thinking();
         const ai = await understand(q);
         state.busy = false;
-        if (!ai) return routeUtterance(q);
+        if (!ai) return routeUtterance(q, q);
         if (ai.reply_type === "close") { state.pending = null; return closeCall(); }
         if (ai.reply_type === "repeat" && state.lastSpoken) return reply(state.lastSpoken, {pending: state.pending});
         if (ai.reply_type === "yes") return routeUtterance("हो");
@@ -1276,10 +1285,10 @@
         if (ai.reply_type === "chitchat" && ai.chitchat_reply) {
             return reply(`${ai.chitchat_reply} ${TXT.askHelp()}`);
         }
-        return routeUtterance(ai.rewritten || q);
+        return routeUtterance(ai.rewritten || q, q);
     }
 
-    function routeUtterance(q) {
+    function routeUtterance(q, sourceQuestion = q) {
         const low = q.toLowerCase();
         const tokens = low.split(/[\s,.?!।]+/).filter(Boolean);
         const pending = state.pending;
@@ -1295,7 +1304,10 @@
         if (pending && pending.type === "confirm") {
             if (RE.yes.test(low)) {
                 state.student = {record_id: pending.match.record_id, storage_index: pending.match.storage_index, name: pending.match.name};
-                return askServer(pending.question, {followUp: true});
+                return askServer(pending.question, {
+                    followUp: true,
+                    sourceQuestion: pending.sourceQuestion || pending.question
+                });
             }
             if (RE.no.test(low)) return reply(TXT.notUnderstood());
         }
@@ -1303,7 +1315,10 @@
             const picked = filterMatches(pending.matches, low);
             if (picked.length === 1) {
                 state.student = {record_id: picked[0].record_id, storage_index: picked[0].storage_index, name: picked[0].name};
-                return askServer(pending.question, {followUp: true});
+                return askServer(pending.question, {
+                    followUp: true,
+                    sourceQuestion: pending.sourceQuestion || pending.question
+                });
             }
             if (picked.length > 1 || tokens.length <= 3) {
                 return reply(TXT.multiple(), {pending: {...pending, matches: picked.length ? picked : pending.matches}});
@@ -1345,7 +1360,9 @@
                     && (RE.meet.test(low) || RE.freeTime.test(low))) {
                 return answerTeacher(state.teacher.data, low, {meetingTime: RE.meet.test(low) && !RE.freeTime.test(low)});
             }
-            return askServer(`${state.teacher.name} सर ${q}`, {topic: low});
+            return askServer(`${state.teacher.name} सर ${q}`, {
+                topic: low, sourceQuestion
+            });
         }
 
         const studentTopic = RE.marks.test(low) || RE.progress.test(low) || RE.teacherWord.test(low)
@@ -1356,12 +1373,15 @@
             if (RE.attendance.test(low)) {
                 return reply(L("क्षमस्व! उपस्थितीचा डेटा उपलब्ध नाही. कृपया वर्गशिक्षकांशी संपर्क साधावा.", "क्षमा करें! उपस्थिति का डेटा उपलब्ध नहीं है।", "Sorry! Attendance data is not available."));
             }
-            return askServer(q, RE.studentPronoun.test(low) ? {followUp: true} : {context: true});
+            return askServer(q, {
+                ...(RE.studentPronoun.test(low) ? {followUp: true} : {context: true}),
+                sourceQuestion
+            });
         }
         if (RE.attendance.test(low)) {
             return reply(L("क्षमस्व! उपस्थितीचा डेटा उपलब्ध नाही. कृपया वर्गशिक्षकांशी संपर्क साधावा.", "क्षमा करें! उपस्थिति का डेटा उपलब्ध नहीं है।", "Sorry! Attendance data is not available."));
         }
-        return askServer(q);
+        return askServer(q, {sourceQuestion});
     }
 
     function setListeningUI(active) {
