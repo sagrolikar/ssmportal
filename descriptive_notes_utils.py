@@ -222,7 +222,7 @@ def parse_descriptive_note_workbook(file_bytes):
 
 
 def normalize_descriptive_note_items(items, allowed_subjects=None):
-    """Validate 5–6 sentence selections for each student and subject."""
+    """Validate 1–6 sentence selections for each student and subject."""
     if not isinstance(items, list) or len(items) > 5000:
         raise ValueError('विद्यार्थ्यांच्या नोंदी योग्य नाहीत.')
 
@@ -242,7 +242,7 @@ def normalize_descriptive_note_items(items, allowed_subjects=None):
         if raw_sentences is None and item.get('sentence'):
             raw_sentences = [item.get('sentence')]
         if not isinstance(raw_sentences, list):
-            raise ValueError('विद्यार्थ्यासाठी 5 ते 6 वाक्ये निवडा.')
+            raise ValueError('विद्यार्थ्यासाठी 1 ते 6 वाक्ये निवडा.')
         sentences = []
         for value in raw_sentences:
             if not isinstance(value, str):
@@ -259,9 +259,9 @@ def normalize_descriptive_note_items(items, allowed_subjects=None):
             or len(student_name) > 200
             or subject not in subjects
             or group_code not in DESCRIPTIVE_NOTE_GROUPS
-            or not 5 <= len(sentences) <= 6
+            or not 1 <= len(sentences) <= 6
         ):
-            raise ValueError('प्रत्येक विद्यार्थ्यासाठी विषय निवडून 5 ते 6 वाक्ये निवडा.')
+            raise ValueError('प्रत्येक विद्यार्थ्यासाठी विषय निवडून 1 ते 6 वाक्ये निवडा.')
         student_key = descriptive_note_identity_key(roll_no, student_name)
         key = (student_key, subject)
         if key in seen:

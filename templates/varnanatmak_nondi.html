@@ -52,14 +52,6 @@
 .note-settings-list li { margin-bottom: 7px; }
 .note-settings-list button { margin-left: 8px; }
 #noteSentenceList { max-height: 300px; overflow-y: auto; }
-.student-name-actions {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 5px;
-}
-.student-save-button { white-space: nowrap; padding: 2px 5px; font-size: 10px; }
-.note-entry-row[data-base-row="false"] .student-save-button { display: none; }
 </style>
 
 <div class="container-fluid py-3">
@@ -68,14 +60,14 @@
             <div class="row align-items-center">
                 <div class="col-md-2">
                     <h5 class="mb-0 text-white">
-                        <i class="fas fa-pen-fancy"></i> वर्णनात्मक नोंदी
+                        <i class="fas fa-pen-fancy"></i> {{ students[0].name if students else 'वर्णनात्मक नोंदी' }}
                     </h5>
                 </div>
                 <div class="col-md-2">
                     <label class="text-white mb-1 small" for="noteTerm">सत्र:</label>
                     <select class="form-select form-select-sm" id="noteTerm">
-                        <option value="first">प्रथम सत्र</option>
-                        <option value="second">द्वितीय सत्र</option>
+                        <option value="first" {% if note_term == 'first' %}selected{% endif %}>प्रथम सत्र</option>
+                        <option value="second" {% if note_term == 'second' %}selected{% endif %}>द्वितीय सत्र</option>
                     </select>
                 </div>
                 <div class="col-md-2">
@@ -84,9 +76,11 @@
                 </div>
                 <div class="col-md-2">
                     <label class="text-white mb-1 small">&nbsp;</label>
-                    <button class="btn btn-warning btn-sm w-100" type="button" onclick="loadStudents()">
-                        <i class="fas fa-users"></i> विद्यार्थी लोड करा
-                    </button>
+                    <a class="btn btn-warning btn-sm w-100"
+                       id="backToNoteRoster"
+                       href="/school-reports/varnanatmak-nondi?term={{ note_term }}">
+                        <i class="fas fa-arrow-left"></i> विद्यार्थी यादी
+                    </a>
                 </div>
                 <div class="col-md-2">
                     <label class="text-white mb-1 small">&nbsp;</label>
@@ -131,7 +125,7 @@
                             <th style="width: 6%;">अ.क्र.</th>
                             <th style="width: 24%;">विद्यार्थी नाव</th>
                             <th class="subject-col">विषय</th>
-                            <th class="subject-col">वर्णनात्मक वाक्ये (5 ते 6 निवडा)</th>
+                            <th class="subject-col">वर्णनात्मक वाक्ये (1 ते 6 निवडा)</th>
                             <th class="subject-col">विषय जोडा</th>
                         </tr>
                     </thead>
@@ -144,17 +138,7 @@
                                 data-student-name="{{ student.identity_name }}"
                                 data-student-gender="{{ student.gender }}">
                                 <td>{{ student.roll_no }}</td>
-                                <td class="student-name">
-                                    <div class="student-name-actions">
-                                        <span>{{ student.name }}</span>
-                                        <button class="btn btn-outline-success student-save-button"
-                                                type="button"
-                                                onclick="saveNondi(this.closest('.note-entry-row').dataset.studentKey)"
-                                                aria-label="{{ student.name }} च्या नोंदी जतन करा">
-                                            <i class="fas fa-save"></i> जतन
-                                        </button>
-                                    </div>
-                                </td>
+                                <td class="student-name">{{ student.name }}</td>
                                 <td>
                                     <select class="form-select note-subject-select" aria-label="{{ student.name }} विषय">
                                         <option value="">विषय निवडा</option>
@@ -194,7 +178,7 @@
                     <i class="fas fa-print"></i> Print करा
                 </button>
                 <button class="btn btn-success" onclick="saveNondi()">
-                    <i class="fas fa-save"></i> जतन करा
+                    <i class="fas fa-save"></i> या विद्यार्थ्याच्या नोंदी जतन करा
                 </button>
             </div>
             {% endif %}
@@ -215,7 +199,7 @@
                 <p class="small text-muted mb-3">
                     हा वाक्यसंच विभाग, शैक्षणिक वर्ष आणि विषयासाठी सामायिक आहे.
                     ५वी ते ८वीच्या सर्व वर्गांत एकदा upload केल्यावर तोच संच वापरता येईल.
-                    विद्यार्थ्याच्या नोंदीसाठी यापैकी 5 किंवा 6 वाक्ये निवडा.
+                    प्रत्येक विषयासाठी एक ते सहा वाक्ये निवडा. इतर विद्यार्थ्यांच्या नोंदी पूर्ण असण्याची गरज नाही.
                     यादीतील स्पष्ट लिंगानुसार समर्थित मराठी, हिंदी आणि इंग्रजी वाक्यरूप आपोआप जुळवले जाईल.
                 </p>
                 <div class="row g-3 align-items-end">
@@ -275,10 +259,6 @@
 
 <script>
 document.title = 'वर्णनात्मक नोंदी';
-
-function loadStudents() {
-    location.reload();
-}
 
 const descriptiveSettingsUrl = '/api/school-reports/varnanatmak-nondi/settings';
 const descriptiveTemplateUrl = '/api/school-reports/varnanatmak-nondi/settings/template';
@@ -786,6 +766,11 @@ document.getElementById('noteTerm').addEventListener('change', () => {
     }
     currentNoteTerm = nextTerm;
     dirtyStudentKeys.clear();
+    const backLink = document.getElementById('backToNoteRoster');
+    if (backLink) {
+        backLink.href =
+            `/school-reports/varnanatmak-nondi?term=${encodeURIComponent(nextTerm)}`;
+    }
     loadSavedDescriptiveNotes();
 });
 
@@ -800,8 +785,8 @@ async function saveNondi(studentKey = null) {
         const subject = row.querySelector('.note-subject-select').value;
         const sentences = checkedSentences(row);
         if (!subject && !sentences.length) return;
-        if (row.dataset.legacySelection === 'true' && sentences.length < 5) return;
-        if (!subject || sentences.length < 5 || sentences.length > 6) {
+        if (subject && !sentences.length) return;
+        if (!subject || sentences.length > 6) {
             incompleteStudentKeys.add(row.dataset.studentKey);
             return;
         }
@@ -828,8 +813,8 @@ async function saveNondi(studentKey = null) {
     }
     if (!notes.length) {
         alert(incompleteStudentKeys.size
-            ? 'जतन करण्यासाठी निवडलेल्या विषयाच्या 5 किंवा 6 वाक्ये पूर्ण करा.'
-            : 'जतन करण्यासाठी विषय निवडून 5 किंवा 6 वाक्ये निवडा.');
+            ? 'निवडलेल्या वाक्यांसाठी आधी विषय निवडा.'
+            : 'जतन करण्यासाठी विषय निवडून किमान एक वाक्य निवडा.');
         return;
     }
     if (demoMode) {
@@ -840,12 +825,7 @@ async function saveNondi(studentKey = null) {
         }
         return;
     }
-    const button = studentKey
-        ? Array.from(document.querySelectorAll('.student-save-button'))
-            .find(candidate =>
-                candidate.closest('.note-entry-row').dataset.studentKey === studentKey
-            )
-        : document.querySelector('button[onclick="saveNondi()"]');
+    const button = document.querySelector('button[onclick="saveNondi()"]');
     button.disabled = true;
     try {
         const response = await fetch(descriptiveRecordsUrl, {
@@ -870,6 +850,7 @@ async function saveNondi(studentKey = null) {
         savedStudentKeys.forEach(key => {
             if (!incompleteStudentKeys.has(key)) dirtyStudentKeys.delete(key);
         });
+        await loadSavedDescriptiveNotes();
         alert(`${termLabel}: ${data.saved_count} वर्णनात्मक नोंदी जतन झाल्या.`
             + (incompleteStudentKeys.size
                 ? ` ${incompleteStudentKeys.size} विद्यार्थ्यांच्या अपूर्ण निवडी जतन केल्या नाहीत.`

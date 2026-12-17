@@ -3,7 +3,7 @@ name: Descriptive note persistence
 description: Safe storage and scope for reusable Marathi descriptive sentences and student selections.
 ---
 
-Subject sentence banks are scoped by department, academic year, and subject, with no fixed sentence-count limit. Each student-subject entry is separate within the department, year, and class, with a stable identity derived from roll number and normalized name so duplicate rolls do not collide. A student may select 5–6 sentences for each subject.
+Subject sentence banks are scoped by department, academic year, and subject, with no fixed sentence-count limit. Each student-subject entry is separate within the department, year, and class, with a stable identity derived from roll number and normalized name so duplicate rolls do not collide. A student may select 1–6 sentences for each subject.
 
 **Why:** The user asked for independent subject choices and explicitly said existing data must remain safe.
 
@@ -20,6 +20,12 @@ Term-specific selections live separately from the legacy student-subject table b
 **Why:** First and second term notes must coexist without rebuilding or weakening the deployed legacy table's uniqueness rules.
 
 **How to apply:** Keep new term-based storage additive and preserve old records; only attach legacy rows to a roster student when the roll number is unambiguous.
+
+The descriptive-notes landing page is a class roster only. Selecting a student's name opens a separate page for that student's subjects and sentence choices, with a back link to the roster.
+
+**Why:** The user wants teachers to complete one student's notes at a time and return to the roster before opening another student.
+
+**How to apply:** Keep subject selection and sentence entry off the roster page; save the current student's selected subject rows independently without waiting for other students.
 
 The descriptive-notes demo route is only for a Replit development host. It uses generated demo identities/sentences and must never call the real save APIs; demo sentence settings stay in page memory.
 

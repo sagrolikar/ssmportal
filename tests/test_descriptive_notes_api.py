@@ -408,7 +408,7 @@ class DescriptiveNoteApiTests(unittest.TestCase):
                 'roll_no': '7',
                 'student_name': 'पहिला विद्यार्थी',
                 'subject': 'मराठी',
-                'sentences': [f'नवीन मराठी {index}' for index in range(1, 6)],
+                'sentences': ['नवीन मराठी १', 'नवीन मराठी २'],
             }]},
         )
         self.assertEqual(single_student_save.status_code, 200)
@@ -424,7 +424,7 @@ class DescriptiveNoteApiTests(unittest.TestCase):
         second_key = descriptive_note_identity_key('7', 'दुसरा विद्यार्थी')
         self.assertEqual(
             saved_lookup[(first_key, 'मराठी')],
-            [f'नवीन मराठी {index}' for index in range(1, 6)],
+            ['नवीन मराठी १', 'नवीन मराठी २'],
         )
         self.assertEqual(
             saved_lookup[(first_key, 'हिंदी / संस्कृत')],
@@ -466,7 +466,7 @@ class DescriptiveNoteApiTests(unittest.TestCase):
         )
         self.assertEqual(
             first_marathi['sentences'],
-            [f'नवीन मराठी {i}' for i in range(1, 6)],
+            ['नवीन मराठी १', 'नवीन मराठी २'],
         )
 
         blank_save = self.client.post(

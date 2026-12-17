@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% block title %}वर्णनात्मक नोंदी - विद्यार्थी यादी{% endblock %}
+
+{% block content %}
+<style>
+.note-roster-card {
+    max-width: 920px;
+    margin: 0 auto;
+}
+.note-roster-header {
+    background: linear-gradient(135deg, #9c27b0, #7b1fa2);
+    color: #fff;
+}
+.note-student-link {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 48px;
+    padding: 9px 13px;
+    color: #212529;
+    text-decoration: none;
+}
+.note-student-link:hover,
+.note-student-link:focus {
+    background: #f5eafa;
+    color: #6a1b9a;
+}
+.note-student-roll {
+    min-width: 36px;
+    color: #6c757d;
+    font-size: 12px;
+}
+</style>
+
+<main class="container py-3">
+    <section class="card shadow-sm note-roster-card">
+        <header class="card-header note-roster-header">
+            <div class="row align-items-center g-2">
+                <div class="col">
+                    <h1 class="h5 mb-1">वर्णनात्मक नोंदी</h1>
+                    <div class="small">{{ teacher_class }} · विद्यार्थ्याचे नाव निवडा</div>
+                </div>
+                <div class="col-auto">
+                    <label class="form-label small mb-1" for="rosterTerm">सत्र</label>
+                    <select class="form-select form-select-sm" id="rosterTerm" aria-label="सत्र निवडा">
+                        <option value="first" {% if note_term == 'first' %}selected{% endif %}>प्रथम सत्र</option>
+                        <option value="second" {% if note_term == 'second' %}selected{% endif %}>द्वितीय सत्र</option>
+                    </select>
+                </div>
+                <div class="col-auto">
+                    <a class="btn btn-light btn-sm" href="/school-reports">Dashboard</a>
+                </div>
+            </div>
+        </header>
+
+        <div class="list-group list-group-flush">
+            {% for student in students %}
+            <a class="list-group-item list-group-item-action note-student-link"
+               href="/school-reports/varnanatmak-nondi/student/{{ student.student_key }}?term={{ note_term }}">
+                <span class="note-student-roll">{{ student.roll_no }}</span>
+                <span>{{ student.name }}</span>
+                <i class="fas fa-chevron-right ms-auto" aria-hidden="true"></i>
+            </a>
+            {% else %}
+            <div class="list-group-item text-center text-muted py-4">
+                या वर्गाची विद्यार्थी यादी सापडली नाही.
+            </div>
+            {% endfor %}
+        </div>
+    </section>
+</main>
+
+<script>
+document.getElementById('rosterTerm').addEventListener('change', event => {
+    const url = new URL(window.location.href);
+    url.searchParams.set('term', event.target.value);
+    window.location.assign(url.toString());
+});
+</script>
+{% endblock %}

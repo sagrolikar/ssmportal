@@ -154,17 +154,27 @@ class DescriptiveNoteValidationTests(unittest.TestCase):
             51,
         )
 
-    def test_student_note_rows_require_five_or_six_sentences(self):
+    def test_student_note_rows_accept_one_to_six_sentences(self):
+        for count in (1, 2, 3, 6):
+            with self.subTest(sentence_count=count):
+                accepted = normalize_descriptive_note_items([{
+                    'roll_no': '007',
+                    'student_name': 'विद्यार्थी एक',
+                    'subject': 'मराठी',
+                    'sentences': [f'वाक्य {index}' for index in range(1, count + 1)],
+                }])
+                self.assertEqual(len(accepted[0]['sentences']), count)
+
         normalized = normalize_descriptive_note_items([{
             'roll_no': '007',
             'student_name': 'विद्यार्थी एक',
             'subject': 'मराठी',
-            'sentences': [f'सुंदर वाचन {index}' for index in range(1, 6)],
+            'sentences': ['सुंदर वाचन'],
         }])
         self.assertEqual(normalized[0]['roll_no'], '007')
         self.assertEqual(normalized[0]['subject'], 'मराठी')
         self.assertEqual(normalized[0]['group_code'], 'अ')
-        self.assertEqual(len(normalized[0]['sentences']), 5)
+        self.assertEqual(len(normalized[0]['sentences']), 1)
         self.assertEqual(len(normalized[0]['student_key']), 64)
         with self.assertRaises(ValueError):
             normalize_descriptive_note_items([
@@ -192,7 +202,7 @@ class DescriptiveNoteValidationTests(unittest.TestCase):
                 'roll_no': '7',
                 'student_name': 'विद्यार्थी',
                 'subject': 'मराठी',
-                'sentences': [f'नोंद {index}' for index in range(1, 5)],
+                'sentences': [],
             }])
 
 

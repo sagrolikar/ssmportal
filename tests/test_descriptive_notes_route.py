@@ -56,8 +56,8 @@ class DescriptiveNotesRosterRouteTests(unittest.TestCase):
             'json': json,
             'flash': flash,
             'redirect': redirect,
+            'request': request,
             '_session_teacher_assignment_authorized': lambda: True,
-            '_is_replit_development_preview': lambda: True,
             '_report_class_parts': lambda value: tuple(
                 (str(value).split(' ', 1) + ['A'])[:2]
             ),
@@ -67,15 +67,27 @@ class DescriptiveNotesRosterRouteTests(unittest.TestCase):
             'DESCRIPTIVE_NOTE_SUBJECTS': DESCRIPTIVE_NOTE_SUBJECTS,
             'Subject': Subject,
             'cur_report_year': lambda: '2026-27',
-            'render_template': lambda _template, **context: captured.update(context) or context,
+            'render_template': lambda template, **context: captured.update(
+                {'template': template, **context}
+            ) or context,
         }
         tree = ast.parse((ROOT / 'organization_app.py').read_text())
-        route = next(
+        route_names = {
+            '_descriptive_note_page_data',
+            '_descriptive_note_teacher_context',
+            'varnanatmak_nondi',
+            'descriptive_note_student_page',
+        }
+        routes = [
             node for node in tree.body
-            if isinstance(node, ast.FunctionDef) and node.name == 'varnanatmak_nondi'
+            if isinstance(node, ast.FunctionDef) and node.name in route_names
+        ]
+        for route in routes:
+            route.decorator_list = []
+        exec(
+            compile(ast.Module(body=routes, type_ignores=[]), '<test-route>', 'exec'),
+            globals_,
         )
-        route.decorator_list = []
-        exec(compile(ast.Module(body=[route], type_ignores=[]), '<test-route>', 'exec'), globals_)
 
         with app.test_request_context('/school-reports/varnanatmak-nondi'):
             session.update({
@@ -88,9 +100,27 @@ class DescriptiveNotesRosterRouteTests(unittest.TestCase):
             globals_['varnanatmak_nondi']()
 
         self.assertEqual([student['roll_no'] for student in captured['students']], ['4', '9'])
-        self.assertEqual(captured['subject_names'], ['पर्यावरण अभ्यास'])
+        self.assertEqual(captured['template'], 'varnanatmak_nondi_list.html')
         self.assertEqual(captured['students'][0]['identity_name'], 'रोहन पाटील')
         self.assertEqual(captured['students'][1]['gender'], 'Female')
+        self.assertEqual(captured['teacher_class'], '5th A')
+
+        selected_student = captured['students'][0]
+        with app.test_request_context(
+            f"/school-reports/varnanatmak-nondi/student/{selected_student['student_key']}?term=second"
+        ):
+            session.update({
+                'teacher_logged_in': True,
+                'teacher_username': 'teacher1',
+                'teacher_class': '5th A',
+                'teacher_department': 'SCSHS',
+                'user_department': 'SCSHS',
+            })
+            globals_['descriptive_note_student_page'](selected_student['student_key'])
+        self.assertEqual(captured['students'], [selected_student])
+        self.assertEqual(captured['template'], 'varnanatmak_nondi.html')
+        self.assertEqual(captured['note_term'], 'second')
+        self.assertEqual(captured['subject_names'], ['पर्यावरण अभ्यास'])
 
     def test_demo_route_uses_fake_students_and_is_not_available_on_production_host(self):
         app = Flask('descriptive-notes-demo-test')
