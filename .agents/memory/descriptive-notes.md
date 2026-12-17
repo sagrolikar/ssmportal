@@ -33,11 +33,17 @@ Excel sentence imports use the provided one-sentence-per-row template, append to
 
 **How to apply:** Keep upload validation and merging atomic; allow explicit empty-bank saves, but never delete student note records; preview/demo imports must only update in-memory demo state.
 
-Gender agreement is a per-student presentation/save transformation, not a mutation of the shared sentence bank. Use only the roster's explicit gender value; do not infer gender from names.
+Gender agreement is a per-student presentation/save transformation, not a mutation of the shared sentence bank. Adapt supported Marathi, Hindi, and English forms only when the roster explicitly records female or male; leave unknown gender values unchanged.
 
-**Why:** The same uploaded sentence bank is shared across classes, while Marathi verb endings need to agree with each student's recorded gender.
+**Why:** The same uploaded sentence bank is shared across classes, while sentence forms need to agree with each student's recorded gender.
 
-**How to apply:** Preserve the original preset text and student identity. When adapting a selected sentence, display and save the student's gender-specific form, and leave unknown gender values unchanged.
+**How to apply:** Preserve the original preset text and student identity. When adapting a selected sentence, display and save the student's gender-specific form without changing the shared bank. Keep gender transformations aligned in the entry UI and PDF output.
+
+Save only the complete student-subject rows submitted by the teacher. Omitted students and subjects must remain unchanged, and a valid student's notes must not wait for the whole class to be complete.
+
+**Why:** Teachers need to enter descriptive notes over time rather than complete every student's records in one sitting.
+
+**How to apply:** Keep per-student save available, allow valid rows to save when other rows are incomplete, and never delete existing notes omitted from an update.
 
 The printable two-term notes page uses the department/class profile for the school and staff names, and adjusts note font size to keep ordinary full selections on one A4 page. It embeds a static instance of the bundled Devanagari variable font for correct PDF shaping.
 

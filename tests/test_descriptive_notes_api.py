@@ -400,6 +400,41 @@ class DescriptiveNoteApiTests(unittest.TestCase):
         )
         self.assertEqual(len({note['student_key'] for note in saved}), 2)
 
+        # A later save may include only one student's one subject; omitted
+        # students and subjects must remain unchanged.
+        single_student_save = self.client.post(
+            '/api/school-reports/varnanatmak-nondi/records',
+            json={'notes': [{
+                'roll_no': '7',
+                'student_name': 'पहिला विद्यार्थी',
+                'subject': 'मराठी',
+                'sentences': [f'नवीन मराठी {index}' for index in range(1, 6)],
+            }]},
+        )
+        self.assertEqual(single_student_save.status_code, 200)
+        saved_after_single = self.client.get(
+            '/api/school-reports/varnanatmak-nondi/records?term=first'
+        ).get_json()['notes']
+        self.assertEqual(len(saved_after_single), 3)
+        saved_lookup = {
+            (note['student_key'], note['subject']): note['sentences']
+            for note in saved_after_single
+        }
+        first_key = descriptive_note_identity_key('7', 'पहिला विद्यार्थी')
+        second_key = descriptive_note_identity_key('7', 'दुसरा विद्यार्थी')
+        self.assertEqual(
+            saved_lookup[(first_key, 'मराठी')],
+            [f'नवीन मराठी {index}' for index in range(1, 6)],
+        )
+        self.assertEqual(
+            saved_lookup[(first_key, 'हिंदी / संस्कृत')],
+            [f'हिंदी {index}' for index in range(1, 7)],
+        )
+        self.assertEqual(
+            saved_lookup[(second_key, 'मराठी')],
+            [f'दुसरे {index}' for index in range(1, 7)],
+        )
+
         second_term_notes = [{
             'roll_no': '7',
             'student_name': 'पहिला विद्यार्थी',
@@ -429,7 +464,10 @@ class DescriptiveNoteApiTests(unittest.TestCase):
                 '7', 'पहिला विद्यार्थी'
             ) and note['subject'] == 'मराठी'
         )
-        self.assertEqual(first_marathi['sentences'], [f'पहिले {i}' for i in range(1, 6)])
+        self.assertEqual(
+            first_marathi['sentences'],
+            [f'नवीन मराठी {i}' for i in range(1, 6)],
+        )
 
         blank_save = self.client.post(
             '/api/school-reports/varnanatmak-nondi/records',

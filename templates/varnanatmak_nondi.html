@@ -52,6 +52,14 @@
 .note-settings-list li { margin-bottom: 7px; }
 .note-settings-list button { margin-left: 8px; }
 #noteSentenceList { max-height: 300px; overflow-y: auto; }
+.student-name-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 5px;
+}
+.student-save-button { white-space: nowrap; padding: 2px 5px; font-size: 10px; }
+.note-entry-row[data-base-row="false"] .student-save-button { display: none; }
 </style>
 
 <div class="container-fluid py-3">
@@ -136,7 +144,17 @@
                                 data-student-name="{{ student.identity_name }}"
                                 data-student-gender="{{ student.gender }}">
                                 <td>{{ student.roll_no }}</td>
-                                <td class="student-name">{{ student.name }}</td>
+                                <td class="student-name">
+                                    <div class="student-name-actions">
+                                        <span>{{ student.name }}</span>
+                                        <button class="btn btn-outline-success student-save-button"
+                                                type="button"
+                                                onclick="saveNondi(this.closest('.note-entry-row').dataset.studentKey)"
+                                                aria-label="{{ student.name }} च्या नोंदी जतन करा">
+                                            <i class="fas fa-save"></i> जतन
+                                        </button>
+                                    </div>
+                                </td>
                                 <td>
                                     <select class="form-select note-subject-select" aria-label="{{ student.name }} विषय">
                                         <option value="">विषय निवडा</option>
@@ -198,7 +216,7 @@
                     हा वाक्यसंच विभाग, शैक्षणिक वर्ष आणि विषयासाठी सामायिक आहे.
                     ५वी ते ८वीच्या सर्व वर्गांत एकदा upload केल्यावर तोच संच वापरता येईल.
                     विद्यार्थ्याच्या नोंदीसाठी यापैकी 5 किंवा 6 वाक्ये निवडा.
-                    विद्यार्थी यादीत लिंग मुलगी/Female असल्यास वाक्याच्या शेवटी `तो` ऐवजी `ते` दाखवले जाईल.
+                    यादीतील स्पष्ट लिंगानुसार समर्थित मराठी, हिंदी आणि इंग्रजी वाक्यरूप आपोआप जुळवले जाईल.
                 </p>
                 <div class="row g-3 align-items-end">
                     <div class="col-md-3">
@@ -272,7 +290,11 @@ const descriptiveSentences = {};
 let demoSettingsLoaded = false;
 let editingSentences = [];
 let currentNoteTerm = 'first';
-let notesHaveUnsavedChanges = false;
+const dirtyStudentKeys = new Set();
+
+function markNotesDirty(row) {
+    if (row && row.dataset.studentKey) dirtyStudentKeys.add(row.dataset.studentKey);
+}
 
 function renderSentenceSettings() {
     const list = document.getElementById('noteSentenceList');
@@ -315,29 +337,46 @@ function isFemaleStudent(row) {
         || gender.startsWith('female ');
 }
 
+function isMaleStudent(row) {
+    const gender = String(row.dataset.studentGender || '')
+        .normalize('NFKC')
+        .trim()
+        .toLocaleLowerCase();
+    return ['male', 'm', 'boy', 'boys', 'पुरुष', 'पु', 'मुलगा', 'मुलगे',
+        'लडका', 'पुल्लिंग'].includes(gender) || gender.startsWith('male ');
+}
+
 function sentenceForStudent(row, sentence) {
     let text = String(sentence || '');
-    if (!isFemaleStudent(row)) return text;
-    // Marathi masculine verb endings (e.g. करतो -> करते, ओळखतो -> ओळखते)
-    text = text.replace(/तो(?=$|[\s.,!?;:।॥])/gu, 'ते');
-    // Hindi masculine verb endings (paired with है/था so Marathi करता येणे stays untouched)
-    text = text.replace(/([\u0900-\u097f])ता(\s*(?:और|व|तथा|[-–,])\s*[\u0900-\u097f]+ता\s+है(?=$|[\s.,!?;:।॥]))/gu, '$1ती$2');
-    text = text.replace(/ता(?=\s+है(?=$|[\s.,!?;:।॥]))/gu, 'ती');
-    text = text.replace(/ता\s+था(?=$|[\s.,!?;:।॥])/gu, 'ती थी');
-    text = text.replace(/रहा(?=\s+है(?=$|[\s.,!?;:।॥]))/gu, 'रही');
-    text = text.replace(/रहा\s+था(?=$|[\s.,!?;:।॥])/gu, 'रही थी');
-    text = text.replace(/गया(?=\s+है(?=$|[\s.,!?;:।॥]))/gu, 'गई');
-    text = text.replace(/गया\s+था(?=$|[\s.,!?;:।॥])/gu, 'गई थी');
-    // English pronouns (He/She, His/Her, Him/Her, Himself/Herself)
-    text = text
-        .replace(/\bHe\b/g, 'She')
-        .replace(/\bhe\b/g, 'she')
-        .replace(/\bHis\b/g, 'Her')
-        .replace(/\bhis\b/g, 'her')
-        .replace(/\bHim\b/g, 'Her')
-        .replace(/\bhim\b/g, 'her')
-        .replace(/\bHimself\b/g, 'Herself')
-        .replace(/\bhimself\b/g, 'herself');
+    if (isFemaleStudent(row)) {
+        text = text.replace(/(^|[\s([{])तो(?=$|[\s.,!?;:।॥])/gu, '$1ती');
+        text = text.replace(/([\u0900-\u097f])तो(?=$|[\s.,!?;:।॥])/gu, '$1ते');
+        text = text.replace(/([\u0900-\u097f])ता(\s*(?:और|व|तथा|[-–,])\s*[\u0900-\u097f]+ता\s+है(?=$|[\s.,!?;:।॥]))/gu, '$1ती$2');
+        text = text.replace(/ता(?=\s+है(?=$|[\s.,!?;:।॥]))/gu, 'ती');
+        text = text.replace(/ता\s+था(?=$|[\s.,!?;:।॥])/gu, 'ती थी');
+        text = text.replace(/रहा(?=\s+है(?=$|[\s.,!?;:।॥]))/gu, 'रही');
+        text = text.replace(/रहा\s+था(?=$|[\s.,!?;:।॥])/gu, 'रही थी');
+        text = text.replace(/गया(?=\s+है(?=$|[\s.,!?;:।॥]))/gu, 'गई');
+        text = text.replace(/गया\s+था(?=$|[\s.,!?;:।॥])/gu, 'गई थी');
+        text = text
+            .replace(/\bHe\b/g, 'She').replace(/\bhe\b/g, 'she')
+            .replace(/\bHis\b/g, 'Her').replace(/\bhis\b/g, 'her')
+            .replace(/\bHim\b/g, 'Her').replace(/\bhim\b/g, 'her')
+            .replace(/\bHimself\b/g, 'Herself').replace(/\bhimself\b/g, 'herself');
+    } else if (isMaleStudent(row)) {
+        text = text.replace(/([\u0900-\u097f])ते(?=$|[\s.,!?;:।॥])/gu, '$1तो');
+        text = text.replace(/(^|[\s([{])ती(?=$|[\s.,!?;:।॥])/gu, '$1तो');
+        text = text.replace(/ती(?=\s+है(?=$|[\s.,!?;:।॥]))/gu, 'ता');
+        text = text.replace(/ती\s+थी(?=$|[\s.,!?;:।॥])/gu, 'ता था');
+        text = text.replace(/रही(?=\s+है(?=$|[\s.,!?;:।॥]))/gu, 'रहा');
+        text = text.replace(/रही\s+थी(?=$|[\s.,!?;:।॥])/gu, 'रहा था');
+        text = text.replace(/गई(?=\s+है(?=$|[\s.,!?;:।॥]))/gu, 'गया');
+        text = text.replace(/गई\s+थी(?=$|[\s.,!?;:।॥])/gu, 'गया था');
+        text = text
+            .replace(/\bShe\b/g, 'He').replace(/\bshe\b/g, 'he')
+            .replace(/\bHerself\b/g, 'Himself').replace(/\bherself\b/g, 'himself')
+            .replace(/\bHer\b/g, 'His').replace(/\bher\b/g, 'his');
+    }
     return text;
 }
 
@@ -382,13 +421,13 @@ function fillSentenceChoices(row, selectedSentences = []) {
         checkbox.checked = canonicalSelected.includes(sentence);
         checkbox.addEventListener('change', () => {
             row.dataset.legacySelection = 'false';
-            notesHaveUnsavedChanges = true;
             const count = checkedSentences(row).length;
             if (count > 6) {
                 checkbox.checked = false;
                 alert('एका विषयासाठी जास्तीत जास्त 6 वाक्ये निवडा.');
                 return;
             }
+            markNotesDirty(row);
             const counter = row.querySelector('.note-selection-count');
             if (counter) counter.textContent = `${checkedSentences(row).length} निवडली`;
         });
@@ -646,7 +685,7 @@ document.getElementById('studentTableBody').addEventListener('change', event => 
     if (!event.target.matches('.note-subject-select')) return;
     const row = event.target.closest('.note-entry-row');
     row.dataset.legacySelection = 'false';
-    notesHaveUnsavedChanges = true;
+    markNotesDirty(row);
     fillSentenceChoices(row);
 });
 
@@ -660,6 +699,7 @@ async function loadSavedDescriptiveNotes() {
             row.dataset.legacySelection = 'false';
             fillSentenceChoices(row);
         });
+        dirtyStudentKeys.clear();
         if (demoMode) return;
         const term = document.getElementById('noteTerm').value;
         const response = await fetch(
@@ -738,29 +778,31 @@ async function loadSavedDescriptiveNotes() {
 
 document.getElementById('noteTerm').addEventListener('change', () => {
     const nextTerm = document.getElementById('noteTerm').value;
-    if (notesHaveUnsavedChanges && !window.confirm(
+    if (dirtyStudentKeys.size && !window.confirm(
         'जतन न केलेल्या निवडी आहेत. सत्र बदलल्यास त्या हरवतील. तरी सत्र बदलायचे?'
     )) {
         document.getElementById('noteTerm').value = currentNoteTerm;
         return;
     }
     currentNoteTerm = nextTerm;
-    notesHaveUnsavedChanges = false;
+    dirtyStudentKeys.clear();
     loadSavedDescriptiveNotes();
 });
 
-async function saveNondi() {
+async function saveNondi(studentKey = null) {
     const notes = [];
-    let incompleteRow = false;
+    const incompleteStudentKeys = new Set();
     let duplicateSubject = false;
     const seenSubjects = new Set();
-    document.querySelectorAll('.note-entry-row').forEach(row => {
+    const rows = Array.from(document.querySelectorAll('.note-entry-row'))
+        .filter(row => !studentKey || row.dataset.studentKey === studentKey);
+    rows.forEach(row => {
         const subject = row.querySelector('.note-subject-select').value;
         const sentences = checkedSentences(row);
         if (!subject && !sentences.length) return;
         if (row.dataset.legacySelection === 'true' && sentences.length < 5) return;
         if (!subject || sentences.length < 5 || sentences.length > 6) {
-            incompleteRow = true;
+            incompleteStudentKeys.add(row.dataset.studentKey);
             return;
         }
         const duplicateKey = JSON.stringify([row.dataset.studentKey, subject]);
@@ -780,25 +822,30 @@ async function saveNondi() {
             });
         }
     });
-    if (incompleteRow) {
-        alert('प्रत्येक निवडलेल्या विषयासाठी 5 किंवा 6 वाक्ये निवडा.');
-        return;
-    }
     if (duplicateSubject) {
         alert('एका विद्यार्थ्यासाठी एकाच विषयाची नोंद दोनदा निवडली आहे.');
         return;
     }
     if (!notes.length) {
-        alert('जतन करण्यासाठी विषय निवडून 5 किंवा 6 वाक्ये निवडा.');
+        alert(incompleteStudentKeys.size
+            ? 'जतन करण्यासाठी निवडलेल्या विषयाच्या 5 किंवा 6 वाक्ये पूर्ण करा.'
+            : 'जतन करण्यासाठी विषय निवडून 5 किंवा 6 वाक्ये निवडा.');
         return;
     }
     if (demoMode) {
         document.getElementById('demoSaveMessage').textContent =
             `Demo तपासणी: ${notes.length} विषय-नोंदी योग्य आहेत. कोणताही विद्यार्थी data database मध्ये जतन केलेला नाही.`;
-        notesHaveUnsavedChanges = false;
+        if (studentKey && !incompleteStudentKeys.has(studentKey)) {
+            dirtyStudentKeys.delete(studentKey);
+        }
         return;
     }
-    const button = document.querySelector('button[onclick="saveNondi()"]');
+    const button = studentKey
+        ? Array.from(document.querySelectorAll('.student-save-button'))
+            .find(candidate =>
+                candidate.closest('.note-entry-row').dataset.studentKey === studentKey
+            )
+        : document.querySelector('button[onclick="saveNondi()"]');
     button.disabled = true;
     try {
         const response = await fetch(descriptiveRecordsUrl, {
@@ -813,8 +860,20 @@ async function saveNondi() {
         const data = await response.json();
         if (!response.ok || !data.success) throw new Error(data.message || 'नोंदी जतन झाल्या नाहीत.');
         const termLabel = document.getElementById('noteTerm').selectedOptions[0].text;
-        notesHaveUnsavedChanges = false;
-        alert(`${termLabel}: ${data.saved_count} वर्णनात्मक नोंदी जतन झाल्या.`);
+        const savedStudentKeys = new Set(notes.map(note => {
+            const row = rows.find(candidate =>
+                candidate.dataset.rollNo === note.roll_no
+                && candidate.dataset.studentName === note.student_name
+            );
+            return row ? row.dataset.studentKey : '';
+        }));
+        savedStudentKeys.forEach(key => {
+            if (!incompleteStudentKeys.has(key)) dirtyStudentKeys.delete(key);
+        });
+        alert(`${termLabel}: ${data.saved_count} वर्णनात्मक नोंदी जतन झाल्या.`
+            + (incompleteStudentKeys.size
+                ? ` ${incompleteStudentKeys.size} विद्यार्थ्यांच्या अपूर्ण निवडी जतन केल्या नाहीत.`
+                : ''));
     } catch (error) {
         alert(error.message);
     } finally {

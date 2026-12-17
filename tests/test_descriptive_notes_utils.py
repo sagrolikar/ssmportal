@@ -2,6 +2,7 @@ import unittest
 
 from descriptive_notes_utils import (
     DESCRIPTIVE_NOTE_GROUPS,
+    adapt_descriptive_sentence_for_gender,
     build_descriptive_note_template,
     build_descriptive_note_students,
     ensure_descriptive_student_note_schema,
@@ -12,6 +13,28 @@ from descriptive_notes_utils import (
 
 
 class DescriptiveNoteValidationTests(unittest.TestCase):
+    def test_gender_adaptation_handles_marathi_hindi_english_and_unknown(self):
+        self.assertEqual(
+            adapt_descriptive_sentence_for_gender('तो वाचन करतो.', 'Female'),
+            'ती वाचन करते.',
+        )
+        self.assertEqual(
+            adapt_descriptive_sentence_for_gender('वह अच्छा पढ़ता है.', 'मुलगी'),
+            'वह अच्छा पढ़ती है.',
+        )
+        self.assertEqual(
+            adapt_descriptive_sentence_for_gender('He reads well.', 'Female'),
+            'She reads well.',
+        )
+        self.assertEqual(
+            adapt_descriptive_sentence_for_gender('ती वाचन करते.', 'Male'),
+            'तो वाचन करतो.',
+        )
+        self.assertEqual(
+            adapt_descriptive_sentence_for_gender('तो वाचन करतो.', ''),
+            'तो वाचन करतो.',
+        )
+
     def test_excel_template_round_trips_sentence_rows_and_subject_instructions(self):
         from io import BytesIO
         from openpyxl import load_workbook
