@@ -856,6 +856,123 @@ class EducationStudentInformationTests(unittest.TestCase):
         self.assertEqual(data["assignments"][0]["department_code"], "JBS")
         self.assertEqual(data["assignments"][0]["teacher_name"], "Ramesh Patil")
 
+    def test_student_info_matches_marathi_spelling_variants_and_cross_script(self):
+        jbs_student = {
+            "english_name": "मयांक शितलकुमार जोशी",
+            "marathi_name": "मयांक शितलकुमार जोशी",
+            "roll_no": "070",
+        }
+        jbs_record = SimpleNamespace(
+            id=204, department="JBS", academic_year="2026-27",
+            is_active=True, teacher_username="shivrajjbs",
+            class_name="4th A", standard="4th", division="A",
+            file_name="students_shivrajjbs.json",
+            student_json_data=json.dumps([jbs_student], ensure_ascii=False),
+        )
+        self.students_model.query = MemoryQuery(
+            self.students_model.query.rows + [jbs_record]
+        )
+        self.authenticate()
+
+        marathi_variant = self.client.post(
+            "/api/education-student-info/search",
+            json={"query": "मयंक शीतलकुमार जोशी", "academic_year": "2026-27"},
+        ).get_json()
+        self.assertEqual(len(marathi_variant["students"]), 1)
+        self.assertEqual(marathi_variant["students"][0]["department_code"], "JBS")
+        self.assertEqual(marathi_variant["students"][0]["standard"], "4th")
+
+        english_query = self.client.post(
+            "/api/education-student-info/search",
+            json={"query": "Mayank Shitalkumar Joshi", "academic_year": "2026-27"},
+        ).get_json()
+        self.assertEqual(len(english_query["students"]), 1)
+        self.assertEqual(english_query["students"][0]["department_code"], "JBS")
+
+        marathi_for_english = self.client.post(
+            "/api/education-student-info/search",
+            json={"query": "अनिकेत विजय गरबडे", "academic_year": "2026-27"},
+        ).get_json()
+        self.assertEqual(len(marathi_for_english["students"]), 1)
+        self.assertEqual(marathi_for_english["students"][0]["department_code"], "MES")
+
+    def test_hello_jbs_mayank_stt_variant_class_hint_and_current_year_preference(self):
+        jbs_2026 = SimpleNamespace(
+            id=204, department="JBS", academic_year="2026-27",
+            is_active=True, teacher_username="shivrajjbs",
+            class_name="4th A", standard="4th", division="A",
+            file_name="students_shivrajjbs.json",
+            student_json_data=json.dumps([{
+                "english_name": "मयांक शितलकुमार जोशी",
+                "marathi_name": "मयांक शितलकुमार जोशी",
+                "roll_no": "70",
+            }], ensure_ascii=False),
+        )
+        jbs_2025 = SimpleNamespace(
+            id=112, department="JBS", academic_year="2025-26",
+            is_active=True, teacher_username="meghalijbs",
+            class_name="3rd B", standard="3rd", division="B",
+            file_name="students_meghalijbs.json",
+            student_json_data=json.dumps([{
+                "english_name": "Mayank Shitalkumar Joshi",
+                "marathi_name": "मयांक शितलकुमार जोशी",
+                "roll_no": "12",
+            }], ensure_ascii=False),
+        )
+        scshs_2025 = SimpleNamespace(
+            id=76, department="SCSHS", academic_year="2025-26",
+            is_active=True, teacher_username="meghalijbs",
+            class_name="3rd B", standard="3rd", division="B",
+            file_name="students_meghalijbs.json",
+            student_json_data=json.dumps([{
+                "english_name": "Mayank Shitalkumar Joshi",
+                "marathi_name": "मयांक शितलकुमार जोशी",
+                "roll_no": "12",
+            }], ensure_ascii=False),
+        )
+        self.students_model.query = MemoryQuery(
+            self.students_model.query.rows + [jbs_2026, jbs_2025, scshs_2025]
+        )
+
+        # Current-year 2026-27 JBS 4th A must not be eclipsed by two 2025-26 rows.
+        res_plain = self.client.post(
+            "/api/hello/chat",
+            json={"question": "मयंक जोशी माहिती सांगा"},
+        ).get_json()
+        self.assertIn(res_plain["status"], ("student", "similar_name"))
+        matched = res_plain.get("student") or res_plain["matches"][0]
+        self.assertEqual(matched["department_code"], "JBS")
+        self.assertEqual(matched["academic_year"], "2026-27")
+        self.assertEqual(matched["standard"], "4th")
+
+        # Voice STT variant "जुनिअर बीसी स्कूल चौथी" must resolve JBS + 4th.
+        res_stt = self.client.post(
+            "/api/hello/chat",
+            json={"question": "मयंक जोशी श्री छत्रपती शिवाजी जुनिअर बीसी स्कूल चौथी"},
+        ).get_json()
+        self.assertIn(res_stt["status"], ("student", "similar_name"))
+        matched_stt = res_stt.get("student") or res_stt["matches"][0]
+        self.assertEqual(matched_stt["department_code"], "JBS")
+        self.assertEqual(matched_stt["standard"], "4th")
+
+    def test_hello_jbs_class_teacher_lookup_without_timetable_upload(self):
+        jbs_teacher = SimpleNamespace(
+            username="shivrajjbs", class_assigned="4th A",
+            name="श्री शिवराज राजुरे", department="JBS", is_active=True,
+        )
+        self.teachers_model.query = MemoryQuery(
+            self.teachers_model.query.rows + [jbs_teacher]
+        )
+        res = self.client.post(
+            "/api/hello/chat",
+            json={"question": "शिवराज राजुरे सर श्री छत्रपती शिवाजी जुनिअर बेसिक स्कूल"},
+        ).get_json()
+        self.assertEqual(res["status"], "teacher")
+        self.assertEqual(res["source"], "class_teacher")
+        self.assertEqual(res["assignments"][0]["department_code"], "JBS")
+        self.assertEqual(res["assignments"][0]["class_name"], "4th")
+        self.assertEqual(res["assignments"][0]["division"], "A")
+
     def test_hello_keeps_original_school_hint_when_rewrite_omits_it(self):
         mes_student = json.loads(
             self.other_department_record.student_json_data

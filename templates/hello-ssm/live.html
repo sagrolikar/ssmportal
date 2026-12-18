@@ -960,6 +960,28 @@
             return;
         }
         if (!st) {
+            const first = rows[0] || {};
+            const deptName = first.department_name || "";
+            const cls = classLabel(first.class_name, first.division);
+            const asksSchedule = RE.timetable.test(low) || RE.meet.test(low) || RE.freeTime.test(low) || RE.where.test(low) || RE.next.test(low);
+            if (deptName || cls) {
+                const roleMr = cls
+                    ? `${name} हे ${deptName ? deptName + " मध्ये " : ""}${cls} चे वर्गशिक्षक आहेत.`
+                    : `${name} हे ${deptName} मधील शिक्षक आहेत.`;
+                const roleHi = cls
+                    ? `${name}, ${deptName ? deptName + " में " : ""}${cls} के कक्षा शिक्षक हैं।`
+                    : `${name}, ${deptName} के शिक्षक हैं।`;
+                const roleEn = cls
+                    ? `${name} is the class teacher of ${cls}${deptName ? " at " + deptName : ""}.`
+                    : `${name} is a teacher at ${deptName}.`;
+                const schedNote = asksSchedule
+                    ? L(" वेळापत्रकाचा डेटा उपलब्ध नाही.", " समय-सारणी का डेटा उपलब्ध नहीं है।", " Timetable data is not available.")
+                    : "";
+                reply(L(`${roleMr}${schedNote} ${TXT.more()}`, `${roleHi}${schedNote} ${TXT.more()}`, `${roleEn}${schedNote} ${TXT.more()}`), {
+                    pending: {type: "offer", kind: "more"}
+                });
+                return;
+            }
             reply(L("वेळापत्रकाचा डेटा उपलब्ध नाही.", "समय-सारणी का डेटा उपलब्ध नहीं है।", "Timetable data is not available."));
             return;
         }

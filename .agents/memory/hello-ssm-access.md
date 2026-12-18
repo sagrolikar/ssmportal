@@ -93,4 +93,4 @@ HELLO name matching must compare Devanagari queries against English-only FeeDesk
 
 **Why:** 2026-27 FeeDesk-synced rosters store names only in English while 2025-26 Excel rosters also had Devanagari names, so Marathi voice queries missed 2026-27 rows and fell back to 2025-26 or collided with siblings sharing surname and father's name.
 
-**How to apply:** Apply cross-script phonetic matching only when comparing Devanagari against Latin tokens so same-script precision stays strict, and filter to the highest exact token-match count before applying current-year preference.
+**How to apply:** Apply cross-script phonetic matching only when the student has no tokens in the query's script so same-script spelling confirmation (`similar_name`) stays strict. In HELLO ranking, filter by spoken class hint and highest match score, then prefer the current academic year before preferring `exact` over `similar_name` (so a current-year Marathi spelling variant like मयांक/मयंक is not eclipsed by older-year English rows). For schools without an uploaded timetable (such as JBS), fall back to active `TeacherLogin` class-teacher assignments in read-only teacher lookups.

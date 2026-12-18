@@ -211,32 +211,91 @@ def _one_edit_apart(left, right):
 
 
 def student_query_match(student, query, search_text):
-    """Order-independent words; conservative Latin name spelling suggestions."""
+    """Order-independent words; conservative Latin, Marathi phonetic & cross-script matching."""
     terms = _normalize(query).split()
-    if terms and all(term in search_text for term in terms):
+    if not terms:
+        return None
+    if all(term in search_text for term in terms):
         return "exact"
-    if len(terms) < 2 or not all(
-            term.isascii() and term.isalpha() and len(term) >= 3
-            for term in terms):
+    if any(any(ch.isdigit() for ch in term) for term in terms):
         return None
     name_fields = [
         field for field in SEARCH_FIELDS
         if "name" in field and field not in ("hostel_name",)
     ]
+    student_own_name_fields = (
+        "_english_display_name", "_marathi_display_name", "_report_name",
+        "english_name", "marathi_name", "name", "student_name",
+        "display_name", "first_name", "first_name_english",
+        "first_name_marathi", "middle_name", "middle_name_english",
+        "middle_name_marathi", "surname", "surname_english",
+        "surname_marathi", "last_name",
+    )
     name_tokens = set(
         token
         for field in name_fields
         for token in _normalize(student.get(field)).split()
+        if not any(ch.isdigit() for ch in token)
     )
-    # At least one complete name word must match exactly. Numeric identifiers,
-    # contact details, and addresses are never fuzzy-matched.
-    if not any(term in name_tokens for term in terms):
+    own_name_tokens = set(
+        token
+        for field in student_own_name_fields
+        for token in _normalize(student.get(field)).split()
+        if not any(ch.isdigit() for ch in token)
+    )
+    if not name_tokens:
         return None
-    if all(any(
-            term == token or (
-                len(token) >= 3 and token.isascii() and token.isalpha()
-                and _one_edit_apart(term, token)
-            ) for token in name_tokens) for term in terms):
+    dev_phonetic_tokens = {
+        _phonetic_token(token) for token in name_tokens if _has_devanagari(token)
+    }
+    if all(_has_devanagari(term) and _phonetic_token(term) in dev_phonetic_tokens for term in terms):
+        return "exact"
+    if len(terms) < 2 or not all(len(term) >= 3 for term in terms):
+        return None
+
+    own_has_dev = any(_has_devanagari(token) for token in own_name_tokens)
+    own_has_latin = any(not _has_devanagari(token) for token in own_name_tokens)
+
+    def _term_exact_or_cross(term):
+        if term in name_tokens:
+            return True
+        t_is_dev = _has_devanagari(term)
+        if t_is_dev and _phonetic_token(term) in dev_phonetic_tokens:
+            return True
+        if (t_is_dev and own_has_dev) or (not t_is_dev and own_has_latin):
+            return False
+        ct = _cross_script_key(term)
+        if len(ct) >= 2:
+            for token in own_name_tokens:
+                if _has_devanagari(token) != t_is_dev and _cross_script_key(token) == ct:
+                    return True
+        return False
+
+    def _term_matches(term):
+        if _term_exact_or_cross(term):
+            return True
+        t_is_dev = _has_devanagari(term)
+        pt = _phonetic_token(term) if t_is_dev else term
+        ct = _cross_script_key(term)
+        for token in name_tokens:
+            n_is_dev = _has_devanagari(token)
+            if t_is_dev == n_is_dev:
+                pn = _phonetic_token(token) if n_is_dev else token
+                if len(pt) >= 3 and len(pn) >= 3 and _one_edit_apart(pt, pn):
+                    return True
+            elif token in own_name_tokens and len(ct) >= 4:
+                cn = _cross_script_key(token)
+                if len(cn) >= 4 and _one_edit_apart(ct, cn):
+                    return True
+        return False
+
+    # At least one complete name word must match cleanly (exact, Marathi phonetic, or cross-script).
+    # Numeric identifiers, contact details, and addresses are never fuzzy-matched.
+    if not any(_term_exact_or_cross(term) for term in terms):
+        return None
+    if all(_term_exact_or_cross(term) for term in terms):
+        return "exact"
+    if all(_term_matches(term) for term in terms):
         return "similar_name"
     return None
 
@@ -707,7 +766,16 @@ _HELLO_DEPARTMENT_ALIASES = {
         "श्री छत्रपती शिवाजी जुनिअर बेसिक शाळेतील",
         "ज्युनिअर बेसिक स्कूल", "ज्युनियर बेसिक स्कूल",
         "जुनिअर बेसिक स्कूल", "जुनियर बेसिक स्कूल",
-        "जे बी एस", "जे बी एस स्कूल",
+        "श्री छत्रपती शिवाजी जुनिअर बीसी स्कूल",
+        "श्री छत्रपती शिवाजी ज्युनिअर बीसी स्कूल",
+        "श्री छत्रपती शिवाजी ज्युनियर बीसी स्कूल",
+        "श्री छत्रपती शिवाजी जुनियर बीसी स्कूल",
+        "छत्रपती शिवाजी जुनिअर बीसी स्कूल",
+        "छत्रपती शिवाजी ज्युनिअर बीसी स्कूल",
+        "जुनिअर बीसी स्कूल", "ज्युनिअर बीसी स्कूल",
+        "ज्युनियर बीसी स्कूल", "जुनियर बीसी स्कूल",
+        "जुनिअर बेसीक स्कूल", "ज्युनिअर बेसीक स्कूल",
+        "जे बी एस", "जे बी एस स्कूल", "जेबीएस", "जेबीएस स्कूल",
     ),
     "MES": (
         "mes", "millennium", "millenium", "millennium school",
@@ -751,14 +819,81 @@ def _hello_department_hint(question, active_models=None):
         code for code, aliases in aliases_by_code.items()
         if any(f" {alias} " in normalized for alias in aliases)
     }
+    if not matched_codes:
+        # Handle Marathi postpositions attached to the final word of an alias
+        # (e.g. "जे बी एस चे", "जुनिअर बीसी स्कूलचे", "मिलेनियम स्कूलमधील").
+        suffix_re = r"(?:चे|ची|च्या|चा|मधील|तील|मध्ये|ला|वर)?"
+        for code, aliases in aliases_by_code.items():
+            if any(
+                re.search(rf"(?<!\S){re.escape(alias)}{suffix_re}(?!\S)", normalized)
+                for alias in aliases
+            ):
+                matched_codes.add(code)
     if len(matched_codes) != 1:
         return None, question
 
     code = next(iter(matched_codes))
     cleaned = normalized
+    suffix_re = r"(?:चे|ची|च्या|चा|मधील|तील|मध्ये|ला|वर)?"
     for alias in sorted(aliases_by_code[code], key=len, reverse=True):
-        cleaned = cleaned.replace(f" {alias} ", " ")
+        cleaned = re.sub(
+            rf"(?<!\S){re.escape(alias)}{suffix_re}(?!\S)", " ", cleaned
+        )
     return code, " ".join(cleaned.split())
+
+
+_HELLO_CLASS_ALIASES = (
+    ("1st", ("1st", "पहिली", "पहली", "प्रथम इयत्ता")),
+    ("2nd", ("2nd", "दुसरी", "दूसरी")),
+    ("3rd", ("3rd", "तिसरी", "तीसरी")),
+    ("4th", ("4th", "चौथी")),
+    ("5th", ("5th", "पाचवी", "पांचवी", "पाँचवी")),
+    ("6th", ("6th", "सहावी", "छठी")),
+    ("7th", ("7th", "सातवी", "सातवीं")),
+    ("8th", ("8th", "आठवी", "आठवीं")),
+    ("9th", ("9th", "नववी", "नौवीं")),
+    ("10th", ("10th", "दहावी", "दसवीं")),
+    ("11th", ("11th", "अकरावी", "ग्यारहवीं")),
+    ("12th", ("12th", "बारावी", "बारहवीं")),
+    ("Nursery", ("nursery", "नर्सरी")),
+    ("LKG", ("lkg", "एलकेजी")),
+    ("UKG", ("ukg", "युकेजी", "यूकेजी")),
+)
+
+
+def _hello_class_hint(question):
+    """Return (canonical standard like '4th', cleaned question) if a class is named."""
+    normalized = f" {_normalize(question)} "
+    suffix_re = r"(?:चा|ची|चे|च्या|त|मध्ये|मधील|ला)?"
+    matched = []
+    for std, aliases in _HELLO_CLASS_ALIASES:
+        for alias in aliases:
+            norm_alias = _normalize(alias)
+            if not norm_alias:
+                continue
+            if re.search(rf"(?<!\S){re.escape(norm_alias)}{suffix_re}(?!\S)", normalized):
+                matched.append((std, norm_alias))
+                break
+    if not matched:
+        m = re.search(r"(?:class|std|standard|वर्ग|इयत्ता|कक्षा)\s*(1[0-2]|[1-9])\b", normalized)
+        if m:
+            num = int(m.group(1))
+            std = {1: "1st", 2: "2nd", 3: "3rd"}.get(num, f"{num}th")
+            cleaned = re.sub(
+                rf"(?:class|std|standard|वर्ग|इयत्ता|कक्षा)\s*{num}\b", " ", normalized
+            )
+            return std, " ".join(cleaned.split())
+        return None, question
+    unique_stds = {std for std, _ in matched}
+    if len(unique_stds) != 1:
+        return None, question
+    std = next(iter(unique_stds))
+    cleaned = normalized
+    for _, alias in matched:
+        cleaned = re.sub(
+            rf"(?<!\S){re.escape(alias)}{suffix_re}(?!\S)", " ", cleaned
+        )
+    return std, " ".join(cleaned.split())
 
 
 def _clock_minutes(hour, minute, meridiem):
@@ -1054,8 +1189,9 @@ def _hello_name_match_detail(student, question):
     )
     if all(token in search_text for token in question_tokens):
         return "exact", len(question_tokens)
-    if student_query_match(student, candidate_query, search_text):
-        return "similar_name", len(question_tokens)
+    query_match = student_query_match(student, candidate_query, search_text)
+    if query_match:
+        return query_match, len(question_tokens)
 
     name_fields = (
         "_english_display_name", "_marathi_display_name", "_report_name",
@@ -2194,10 +2330,13 @@ def register_education_student_information_routes(app, models, helpers):
                 question, hello_models
             )
             source_question = str(payload.get("source_question") or "")[:400]
-            source_department_hint, _source_name_question = _hello_department_hint(
+            source_department_hint, source_name_question = _hello_department_hint(
                 source_question, hello_models
             )
             department_hint = source_department_hint or department_hint
+            class_hint, name_question = _hello_class_hint(name_question)
+            source_class_hint, _ = _hello_class_hint(source_name_question)
+            class_hint = source_class_hint or class_hint
             rosters_cache = {}
 
             def get_rosters():
@@ -2393,6 +2532,125 @@ def register_education_student_information_routes(app, models, helpers):
                                 for name, department in sorted(teachers)
                             ],
                         }))
+
+                # Fallback for schools without an uploaded timetable (e.g. JBS,
+                # MES, SCSSV, IZEST): look up active class teachers from TeacherLogin.
+                hello_teacher_model = hello_models.get("TeacherLogin")
+                if hello_teacher_model is not None:
+                    try:
+                        login_teachers = hello_teacher_model.query.filter_by(
+                            is_active=True
+                        ).all()
+                    except Exception:
+                        login_teachers = []
+                    if department_hint:
+                        login_teachers = [
+                            t for t in login_teachers
+                            if str(getattr(t, "department", "") or "").upper() == department_hint
+                        ]
+                    if login_teachers:
+                        department_labels = department_names(hello_models)
+                        expanded_q_tokens = _expand_voice_tokens(name_question)
+                        phonetic_q_tokens = {
+                            _phonetic_token(tok) for tok in expanded_q_tokens
+                        }
+                        generic_teacher_terms = {
+                            "teacher", "शिक्षक", "शिक्षिका", "सर", "मॅडम",
+                            "श्री", "श्रीमती", "सौ", "mr", "mrs", "ms", "sir", "madam",
+                        }
+                        matched_login_rows = []
+                        for teacher in login_teachers:
+                            teacher_name = str(getattr(teacher, "name", "") or "").strip()
+                            if not teacher_name:
+                                continue
+                            name_tokens = (
+                                set(_normalize(teacher_name).split())
+                                - generic_teacher_terms
+                            )
+                            if not name_tokens:
+                                continue
+                            matched_count = 0
+                            for n_tok in name_tokens:
+                                pn = _phonetic_token(n_tok)
+                                n_is_dev = _has_devanagari(n_tok)
+                                cn = _cross_script_key(n_tok) if not any(ch.isdigit() for ch in n_tok) else ""
+                                if pn in phonetic_q_tokens or any(
+                                    len(pn) >= 3 and len(pq) >= 3 and _one_edit_apart(pn, pq)
+                                    for pq in phonetic_q_tokens
+                                ) or (
+                                    len(cn) >= 2 and any(
+                                        _has_devanagari(qt) != n_is_dev
+                                        and not any(ch.isdigit() for ch in qt)
+                                        and (
+                                            _cross_script_key(qt) == cn
+                                            or (
+                                                len(cn) >= 4
+                                                and len(_cross_script_key(qt)) >= 4
+                                                and _one_edit_apart(cn, _cross_script_key(qt))
+                                            )
+                                        )
+                                        for qt in expanded_q_tokens
+                                    )
+                                ):
+                                    matched_count += 1
+                            required_matches = min(2, len(name_tokens))
+                            if (relaxed and matched_count == 1
+                                    and any(len(tok) >= 4 for tok in name_tokens)):
+                                required_matches = 1
+                            if matched_count < required_matches:
+                                continue
+                            dept_code = str(getattr(teacher, "department", "") or "").upper()
+                            assigned = str(getattr(teacher, "class_assigned", "") or "").strip()
+                            parts = assigned.split()
+                            std_part = parts[0] if parts else assigned
+                            div_part = " ".join(parts[1:]) if len(parts) > 1 else ""
+                            matched_login_rows.append({
+                                "teacher_name": teacher_name,
+                                "department_code": dept_code,
+                                "department_name": department_labels.get(
+                                    dept_code, dept_code
+                                ),
+                                "class_name": std_part,
+                                "division": div_part,
+                                "subject": "वर्गशिक्षक",
+                                "class_timing": "",
+                                "weekly_schedule": [],
+                                "_score": matched_count,
+                            })
+                        if matched_login_rows:
+                            best_score = max(row["_score"] for row in matched_login_rows)
+                            matched_login_rows = [
+                                row for row in matched_login_rows
+                                if row["_score"] == best_score
+                            ]
+                            for row in matched_login_rows:
+                                row.pop("_score", None)
+                            unique_login_teachers = {
+                                (
+                                    _normalize(row["teacher_name"]),
+                                    _normalize(row["department_name"]),
+                                )
+                                for row in matched_login_rows
+                            }
+                            if len(unique_login_teachers) == 1:
+                                return no_store(jsonify({
+                                    "status": "teacher",
+                                    "academic_year": schedule_year,
+                                    "assignments": matched_login_rows[:30],
+                                    "schedule_status": None,
+                                    "source": "class_teacher",
+                                }))
+                            if len(unique_login_teachers) > 1:
+                                return no_store(jsonify({
+                                    "status": "teacher_ambiguous",
+                                    "teachers": [
+                                        {
+                                            "teacher_name": name,
+                                            "department_name": department,
+                                        }
+                                        for name, department in sorted(unique_login_teachers)
+                                    ],
+                                }))
                 return None
 
             question_words = set(normalized_question.split())
@@ -2512,12 +2770,16 @@ def register_education_student_information_routes(app, models, helpers):
                 if explicitly_selected:
                     matches = explicitly_selected
 
-            if not explicitly_selected and len(matches) > 1:
-                exact_matches = [
-                    item for item in matches if item.get("match_type") == "exact"
+            if not explicitly_selected and class_hint and matches:
+                class_norm = _normalize(class_hint)
+                class_matches = [
+                    item for item in matches
+                    if _normalize(item["record"].standard) == class_norm
                 ]
-                if exact_matches:
-                    matches = exact_matches
+                if class_matches:
+                    matches = class_matches
+
+            if not explicitly_selected and len(matches) > 1:
                 best_score = max(
                     (item.get("match_score", 0) for item in matches), default=0
                 )
@@ -2535,6 +2797,13 @@ def register_education_student_information_routes(app, models, helpers):
                 ]
                 if current_year_matches:
                     matches = current_year_matches
+
+            if not explicitly_selected and len(matches) > 1:
+                exact_matches = [
+                    item for item in matches if item.get("match_type") == "exact"
+                ]
+                if exact_matches:
+                    matches = exact_matches
 
             selected = None
             if matches:
