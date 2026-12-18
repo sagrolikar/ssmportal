@@ -807,6 +807,17 @@ class EducationStudentInformationTests(unittest.TestCase):
             ("SCSSV", "सैनिक शाळेची", "SCSSV Demo Student"),
             ("SCSSV", "सैनिकी विद्यालयाची", "SCSSV Demo Student"),
             ("JBS", "Junior Basic School", "JBS Demo Student"),
+            (
+                "JBS",
+                "श्री छत्रपती शिवाजी जुनिअर बेसिक स्कूल",
+                "JBS Demo Student",
+            ),
+            (
+                "JBS",
+                "श्री छत्रपती शिवाजी ज्युनियर बेसिक स्कूल",
+                "JBS Demo Student",
+            ),
+            ("JBS", "जे बी एस", "JBS Demo Student"),
             ("MES", "Millennium English School", "Aniket Vijay Garbade"),
             ("MES", "मिलेनियम इंग्लिश स्कूल", "Aniket Vijay Garbade"),
         )
@@ -818,6 +829,32 @@ class EducationStudentInformationTests(unittest.TestCase):
                 ).get_json()
                 self.assertEqual(data["status"], "student")
                 self.assertEqual(data["student"]["department_code"], code)
+
+    def test_hello_uses_jbs_school_name_to_scope_teacher_lookup(self):
+        schedules = self.schedule_model.query.rows[:]
+        schedules.append(SimpleNamespace(
+            id=5, version=1, department="JBS", academic_year="2026-27",
+            rows_json=json.dumps([{
+                "teacher_name": "Ramesh Patil", "subject": "गणित",
+                "mobile_number": "9000000099", "class_name": "6th",
+                "division": "A",
+            }], ensure_ascii=False),
+        ))
+        self.schedule_model.query = MemoryQuery(schedules)
+
+        response = self.client.post(
+            "/api/hello/chat",
+            json={
+                "question": (
+                    "Ramesh Patil सर श्री छत्रपती शिवाजी जुनिअर "
+                    "बेसिक स्कूलचे 2026-27"
+                ),
+            },
+        )
+        data = response.get_json()
+        self.assertEqual(data["status"], "teacher")
+        self.assertEqual(data["assignments"][0]["department_code"], "JBS")
+        self.assertEqual(data["assignments"][0]["teacher_name"], "Ramesh Patil")
 
     def test_hello_keeps_original_school_hint_when_rewrite_omits_it(self):
         mes_student = json.loads(
@@ -947,6 +984,11 @@ class EducationStudentInformationTests(unittest.TestCase):
             student_info._hello_department_hint("JBS student name")[0],
             "JBS",
         )
+        code, cleaned = student_info._hello_department_hint(
+            "श्री छत्रपती शिवाजी जुनिअर बेसिक स्कूल विद्यार्थी माहिती"
+        )
+        self.assertEqual(code, "JBS")
+        self.assertNotIn("बेसिक", cleaned)
 
     def test_hello_frontend_preserves_raw_school_name_for_lookup(self):
         page = Path("templates/hello-ssm/live.html").read_text(encoding="utf-8")
