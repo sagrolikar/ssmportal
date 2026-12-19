@@ -23054,6 +23054,63 @@ def _class_room_authorized_classes(department):
     ))
 
 
+def _class_room_test_number(value):
+    """Return the unit-test number stored in a subject or marks label."""
+    import re
+    text = str(value or '').strip()
+    match = re.search(r'\d+', text)
+    if match:
+        return int(match.group(0))
+    if 'घटक चाचणी' in text or 'चाचणी' in text:
+        return 1
+    return None
+
+
+def _class_room_teacher_contacts(department, expected_classes):
+    """Active teacher login contacts for authorized classes in one department."""
+    contacts = {class_name: [] for class_name in expected_classes}
+    seen = {class_name: set() for class_name in expected_classes}
+    for login in TeacherLogin.query.filter_by(
+            department=department, is_active=True).all():
+        for class_name in _class_room_expand_assignments(login.class_assigned):
+            if class_name not in contacts or login.id in seen[class_name]:
+                continue
+            seen[class_name].add(login.id)
+            contacts[class_name].append({
+                'name': login.name or '',
+                'mobile': login.mobile or '',
+                'subject': login.subject or '',
+            })
+    for class_name in contacts:
+        contacts[class_name].sort(key=lambda teacher: teacher['name'].casefold())
+    return contacts
+
+
+def _class_room_configured_test_numbers(department, academic_year, expected_classes):
+    """Configured unit tests for the selected department/year and active classes."""
+    numbers = set()
+    subjects = Subject.query.filter_by(
+        department=department, academic_year=academic_year, is_active=True
+    ).all()
+    expected = set(expected_classes)
+    for subject in subjects:
+        class_name = ' '.join(
+            f"{str(subject.standard or '').strip()} {str(subject.division or '').strip()}".split()
+        )
+        if class_name not in expected:
+            continue
+        if 'घटक चाचणी' not in str(subject.exam_type or ''):
+            continue
+        import re
+        if not re.search(r'\d+', str(subject.exam_type or '')):
+            numbers.update(range(1, 6))
+            continue
+        test_number = _class_room_test_number(subject.exam_type)
+        if test_number:
+            numbers.add(test_number)
+    return numbers
+
+
 @app.route('/api/check-class-student-data')
 def check_class_student_data():
     """Check student data only for active classes in the current department/year."""
@@ -23075,6 +23132,7 @@ def check_class_student_data():
             'success': True, 'department': current_dept, 'academic_year': year,
             'expected_classes': expected_classes, 'classes': classes_with_data,
             'class_counts': counts, 'total_classes_with_data': len(classes_with_data),
+            'class_teachers': _class_room_teacher_contacts(current_dept, expected_classes),
             'source': 'department_year_database',
         })
     except Exception as e:
@@ -23109,7 +23167,36 @@ def check_class_marks_data():
                     found.add(name)
             return [name for name in expected_classes if name in found]
 
-        ghatak_classes = classes_with_marks(GhatakMarks)
+        ghatak_rows = GhatakMarks.query.filter_by(
+            department=current_dept, academic_year=year
+        ).all()
+        ghatak_by_test = {}
+        for row in ghatak_rows:
+            class_name = ' '.join(
+                f"{str(row.standard or '').strip()} {str(row.division or '').strip()}".split()
+            )
+            if class_name not in expected:
+                continue
+            test_number = _class_room_test_number(row.test_no)
+            if not test_number:
+                continue
+            ghatak_by_test.setdefault(test_number, set()).add(class_name)
+
+        configured_tests = _class_room_configured_test_numbers(
+            current_dept, year, expected_classes
+        )
+        all_ghatak_tests = sorted(configured_tests | set(ghatak_by_test))
+        ghatak_classes = [
+            name for name in expected_classes
+            if any(name in ghatak_by_test.get(number, set()) for number in all_ghatak_tests)
+        ]
+        ghatak_by_test_response = {
+            str(number): [
+                name for name in expected_classes
+                if name in ghatak_by_test.get(number, set())
+            ]
+            for number in all_ghatak_tests
+        }
         first_term_classes = sorted(set(
             classes_with_marks(FirstTermMarks)
             + classes_with_marks(AkarikSankalitMarks, term='first')
@@ -23123,6 +23210,8 @@ def check_class_marks_data():
             'expected_classes': expected_classes,
             'ghatak': ghatak_classes, 'firstTerm': first_term_classes,
             'secondTerm': second_term_classes,
+            'ghatak_tests': all_ghatak_tests,
+            'ghatak_by_test': ghatak_by_test_response,
             'total_classes_with_marks': len(set(ghatak_classes + first_term_classes + second_term_classes))
         })
     except Exception as e:

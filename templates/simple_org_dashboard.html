@@ -32785,6 +32785,12 @@ Check browser console for detailed logs.`);
 
         function displayClassDataDashboard(allClasses, studentData, marksData) {
             const dashboard = document.getElementById('classDataDashboard');
+            const ghatakTests = (marksData?.ghatak_tests || []).map(Number).filter(Number.isFinite).sort((a, b) => a - b);
+            const ghatakByTest = marksData?.ghatak_by_test || {};
+            const classTeachers = studentData?.class_teachers || {};
+            const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, char => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            }[char]));
             
             // Create stats summary
             let totalClasses = allClasses.length;
@@ -32818,7 +32824,7 @@ Check browser console for detailed logs.`);
                                 <div class="card text-center bg-light">
                                     <div class="card-body py-2">
                                         <h5 class="text-warning" id="ghatakCount">--</h5>
-                                        <small>Ghatak Marks</small>
+                                        <small>किमान एक घटक चाचणी</small>
                                     </div>
                                 </div>
                             </div>
@@ -32840,8 +32846,9 @@ Check browser console for detailed logs.`);
                         <thead class="table-primary">
                             <tr>
                                 <th>वर्ग</th>
+                                <th>वर्ग शिक्षक / मोबाईल</th>
                                 <th>Student Data</th>
-                                <th>Ghatak Marks</th>
+                                ${ghatakTests.map(testNo => `<th>घटक चाचणी ${testNo}</th>`).join('')}
                                 <th>प्रथम सत्र</th>
                                 <th>द्वितीय सत्र</th>
                                 <th>पूर्णता %</th>
@@ -32851,9 +32858,27 @@ Check browser console for detailed logs.`);
             
             allClasses.forEach(className => {
                 const hasStudents = studentData?.classes?.includes(className) || false;
-                const hasGhatak = marksData?.ghatak?.includes(className) || false;
+                const ghatakStatuses = ghatakTests.map(testNo =>
+                    (ghatakByTest[String(testNo)] || []).includes(className)
+                );
+                const hasGhatak = ghatakStatuses.some(Boolean);
                 const hasFirstTerm = marksData?.firstTerm?.includes(className) || false;
                 const hasSecondTerm = marksData?.secondTerm?.includes(className) || false;
+                const teachers = classTeachers[className] || [];
+                const teacherContacts = teachers.length
+                    ? teachers.map(teacher => {
+                        const name = escapeHtml(teacher.name || 'नाव उपलब्ध नाही');
+                        const displayMobile = String(teacher.mobile || '').trim();
+                        const tel = displayMobile.replace(/[^\d+]/g, '');
+                        const phone = displayMobile && tel.replace(/\D/g, '').length >= 7
+                            ? `<a href="tel:${tel}">${escapeHtml(displayMobile)}</a>`
+                            : escapeHtml(displayMobile || 'मोबाईल उपलब्ध नाही');
+                        const subject = teacher.subject
+                            ? `<small class="text-muted">${escapeHtml(teacher.subject)}</small>`
+                            : '';
+                        return `<div class="mb-1"><strong>${name}</strong><br>${phone}${subject ? `<br>${subject}` : ''}</div>`;
+                    }).join('')
+                    : '<span class="text-muted">शिक्षक माहिती उपलब्ध नाही</span>';
                 
                 // Count completions for summary
                 if (hasStudents) classesWithStudents++;
@@ -32862,22 +32887,26 @@ Check browser console for detailed logs.`);
                 if (hasSecondTerm) classesWithSecondTerm++;
                 
                 // Calculate completion percentage
-                const completedItems = [hasStudents, hasGhatak, hasFirstTerm, hasSecondTerm].filter(Boolean).length;
-                const completionPercent = Math.round((completedItems / 4) * 100);
+                const completionChecks = [hasStudents, ...ghatakStatuses, hasFirstTerm, hasSecondTerm];
+                const completedItems = completionChecks.filter(Boolean).length;
+                const completionPercent = Math.round((completedItems / completionChecks.length) * 100);
+                const ghatakStatusCells = ghatakStatuses.map(hasMarks => `
+                    <td>
+                        <span class="badge ${hasMarks ? 'bg-success' : 'bg-danger'}" style="font-size: 0.8rem;">
+                            ${hasMarks ? '✅ नोंद आहे' : '❌ नाही'}
+                        </span>
+                    </td>`).join('');
                 
                 dashboardHTML += `
                     <tr>
-                        <td><strong>${className}</strong></td>
+                        <td><strong>${escapeHtml(className)}</strong></td>
+                        <td>${teacherContacts}</td>
                         <td>
                             <span class="badge ${hasStudents ? 'bg-success' : 'bg-danger'}" style="font-size: 0.8rem;">
                                 ${hasStudents ? '✅ उपलब्ध' : '❌ नाही'}
                             </span>
                         </td>
-                        <td>
-                            <span class="badge ${hasGhatak ? 'bg-success' : 'bg-danger'}" style="font-size: 0.8rem;">
-                                ${hasGhatak ? '✅ उपलब्ध' : '❌ नाही'}
-                            </span>
-                        </td>
+                        ${ghatakStatusCells}
                         <td>
                             <span class="badge ${hasFirstTerm ? 'bg-success' : 'bg-danger'}" style="font-size: 0.8rem;">
                                 ${hasFirstTerm ? '✅ उपलब्ध' : '❌ नाही'}
@@ -32913,13 +32942,15 @@ Check browser console for detailed logs.`);
             
             // Update summary colors based on completion
             const studentPercent = totalClasses ? Math.round((classesWithStudents / totalClasses) * 100) : 0;
-            const ghatakPercent = totalClasses ? Math.round((classesWithGhatak / totalClasses) * 100) : 0;
+            const ghatakPercent = totalClasses && ghatakTests.length
+                ? Math.round((classesWithGhatak / totalClasses) * 100) : 0;
             const termPercent = totalClasses ? Math.round(((classesWithFirstTerm + classesWithSecondTerm) / (totalClasses * 2)) * 100) : 0;
             
             document.getElementById('studentDataSummary').querySelector('.card').className = 
                 `card text-center ${studentPercent >= 75 ? 'bg-success text-white' : studentPercent >= 50 ? 'bg-warning' : 'bg-danger text-white'}`;
-            document.getElementById('ghatakSummary').querySelector('.card').className = 
-                `card text-center ${ghatakPercent >= 75 ? 'bg-success text-white' : ghatakPercent >= 50 ? 'bg-warning' : 'bg-danger text-white'}`;
+            document.getElementById('ghatakSummary').querySelector('.card').className =
+                !ghatakTests.length ? 'card text-center bg-light' :
+                    `card text-center ${ghatakPercent >= 75 ? 'bg-success text-white' : ghatakPercent >= 50 ? 'bg-warning' : 'bg-danger text-white'}`;
             document.getElementById('termSummary').querySelector('.card').className = 
                 `card text-center ${termPercent >= 75 ? 'bg-success text-white' : termPercent >= 50 ? 'bg-warning' : 'bg-danger text-white'}`;
         }
