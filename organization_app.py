@@ -22671,49 +22671,61 @@ def update_teacher_login():
 def delete_teacher_login():
     """Delete teacher login - Admin only"""
     try:
-        data = request.json
-        teacher_id = data.get('teacher_id')
+        data = request.get_json(silent=True) or {}
+        try:
+            teacher_id = int(data.get('teacher_id'))
+        except (TypeError, ValueError):
+            teacher_id = 0
         
-        if not teacher_id:
+        if teacher_id <= 0:
             return jsonify({
                 'success': False,
-                'message': 'Teacher ID required'
+                'message': 'वैध शिक्षक Login निवडलेले नाही.'
             }), 400
         
-        # Get current user's department from referrer
+        # Prefer the server-side department context. The Referer is retained
+        # only for older dashboard sessions that do not have a department key.
+        current_department = (
+            session.get('logged_in_department')
+            or session.get('user_department')
+            or session.get('teacher_department')
+        )
         referrer = request.headers.get('Referer', '')
-        if '/jbs-dashboard' in referrer:
-            current_department = 'JBS'
-        elif '/scssv-dashboard' in referrer:
-            current_department = 'SCSSV'
-        elif '/mes-dashboard' in referrer:
-            current_department = 'MES'
-        elif '/tcs-dashboard' in referrer:
-            current_department = 'TCS'
-        elif '/bba-dashboard' in referrer:
-            current_department = 'BBA'
-        elif '/izest-dashboard' in referrer:
-            current_department = 'IZEST'
-        elif '/scshs-dashboard' in referrer:
-            current_department = 'SCSHS'
-        else:
-            current_department = (session.get('logged_in_department') or 
-                                session.get('user_department') or 'SCSHS')
+        referrer_departments = {
+            '/jbs-dashboard': 'JBS',
+            '/scssv-dashboard': 'SCSSV',
+            '/mes-dashboard': 'MES',
+            '/tcs-dashboard': 'TCS',
+            '/bba-dashboard': 'BBA',
+            '/izest-dashboard': 'IZEST',
+            '/scshs-dashboard': 'SCSHS',
+        }
+        referrer_department = next(
+            (department for path, department in referrer_departments.items()
+             if path in referrer),
+            None,
+        )
+        if current_department and referrer_department and current_department != referrer_department:
+            return jsonify({
+                'success': False,
+                'message': 'Login चा विभाग आणि चालू dashboard विभाग जुळत नाही. Login delete केलेले नाही.'
+            }), 403
+        current_department = current_department or referrer_department
+        if current_department not in {'SCSHS', 'IZEST', 'SCSSV', 'JBS', 'MES', 'TCS', 'BBA'}:
+            return jsonify({
+                'success': False,
+                'message': 'विभाग निश्चित करता आला नाही. Login delete केलेले नाही.'
+            }), 403
         
-        teacher = TeacherLogin.query.get(teacher_id)
+        teacher = TeacherLogin.query.filter_by(
+            id=teacher_id, department=current_department
+        ).first()
         if not teacher:
             return jsonify({
                 'success': False,
-                'message': 'Teacher not found'
+                'message': 'या विभागात हा शिक्षक Login सापडला नाही. Login delete केलेले नाही.'
             }), 404
-        
-        # Security check - only delete from same department
-        if teacher.department != current_department:
-            return jsonify({
-                'success': False,
-                'message': f'या शिक्षकाचे department ({teacher.department}) वेगळे आहे. Delete करता येत नाही.'
-            }), 403
-        
+
         teacher_name = teacher.name
         db.session.delete(teacher)
         db.session.commit()
@@ -22727,10 +22739,10 @@ def delete_teacher_login():
         
     except Exception as e:
         db.session.rollback()
-        print(f"Error deleting teacher: {e}")
+        app.logger.exception("Teacher login delete failed; database transaction rolled back")
         return jsonify({
             'success': False,
-            'message': f'Delete करताना error आली: {str(e)}'
+            'message': 'शिक्षक Login delete झाले नाही. Database ने विनंती नाकारली; कोणताही विद्यार्थी किंवा गुणांचा डेटा delete केलेला नाही. पुन्हा प्रयत्न करूनही अडचण राहिल्यास administrator ला कळवा.'
         }), 500
 
 @app.route('/api/teacher-login/export-excel')

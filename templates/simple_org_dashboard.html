@@ -32344,6 +32344,12 @@ Check browser console for detailed logs.`);
                 return;
             }
             
+            const deleteButton = document.getElementById('deleteTeacherBtn');
+            if (deleteButton) {
+                deleteButton.disabled = true;
+                deleteButton.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Delete करत आहे...';
+            }
+
             fetch('/api/teacher-login/delete', {
                 method: 'POST',
                 headers: {
@@ -32353,23 +32359,31 @@ Check browser console for detailed logs.`);
                     teacher_id: parseInt(teacherId)
                 })
             })
-            .then(response => response.json())
-            .then(data => {
-                if (data.success) {
-                    showAlert(data.message, 'success');
-                    
-                    // Close modal
-                    const modal = bootstrap.Modal.getInstance(document.getElementById('editTeacherModal'));
-                    if (modal) modal.hide();
-                    
-                    console.log('🗑️ Teacher deleted successfully');
-                } else {
-                    showAlert('Error: ' + data.message, 'danger');
+            .then(async response => {
+                let data = {};
+                try {
+                    data = await response.json();
+                } catch (_) {
+                    data.message = `Server ने विनंती स्वीकारली नाही (HTTP ${response.status}).`;
                 }
+                if (!response.ok || !data.success) {
+                    throw new Error(data.message || `Delete अयशस्वी (HTTP ${response.status}).`);
+                }
+
+                showAlert(data.message || 'शिक्षक Login delete झाला.', 'success');
+                const modal = bootstrap.Modal.getInstance(document.getElementById('editTeacherModal'));
+                if (modal) modal.hide();
+                console.log('🗑️ Teacher login deleted successfully');
             })
             .catch(error => {
                 console.error('Error deleting teacher:', error);
-                showAlert('Delete करताना समस्या आली', 'danger');
+                showAlert('❌ ' + (error.message || 'Delete करताना समस्या आली. Login delete झाला नाही.'), 'danger');
+            })
+            .finally(() => {
+                if (deleteButton) {
+                    deleteButton.disabled = false;
+                    deleteButton.innerHTML = '<i class="fas fa-trash"></i> शिक्षक Delete करा';
+                }
             });
         }
 
