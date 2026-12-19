@@ -32715,21 +32715,16 @@ Check browser console for detailed logs.`);
         function loadAllClassRoomData() {
             console.log('📊 Loading All Class Room Data Status...');
             
-            // Define all SCSHS classes (as per your system)
-            const allClasses = [
-                '5th A', '5th B', '5th C', '5th D',
-                '6th A', '6th B', '6th C', '6th D', 
-                '7th A', '7th B', '7th C', '7th D',
-                '8th A', '8th B', '8th C', '8th D', '8th E', '8th F',
-                '9th A', '9th B', '9th C', '9th D', '9th E', '9th F',
-                '10th A', '10th B', '10th C', '10th D', '10th E'
-            ];
-            
-            // Check data status for each class
+            // Each endpoint returns only active class assignments for the
+            // logged-in department and current academic year.
             Promise.all([
                 fetch('/api/check-class-student-data').then(r => r.json()),
                 fetch('/api/check-class-marks-data').then(r => r.json())
             ]).then(([studentData, marksData]) => {
+                if (!studentData.success || !marksData.success) {
+                    throw new Error(studentData.error || marksData.error || 'डेटा तपासता आला नाही');
+                }
+                const allClasses = studentData.expected_classes || marksData.expected_classes || [];
                 displayClassDataDashboard(allClasses, studentData, marksData);
             }).catch(error => {
                 console.error('Error loading class data:', error);
@@ -32870,9 +32865,9 @@ Check browser console for detailed logs.`);
             document.getElementById('termCount').textContent = classesWithFirstTerm + classesWithSecondTerm;
             
             // Update summary colors based on completion
-            const studentPercent = Math.round((classesWithStudents / totalClasses) * 100);
-            const ghatakPercent = Math.round((classesWithGhatak / totalClasses) * 100);
-            const termPercent = Math.round(((classesWithFirstTerm + classesWithSecondTerm) / (totalClasses * 2)) * 100);
+            const studentPercent = totalClasses ? Math.round((classesWithStudents / totalClasses) * 100) : 0;
+            const ghatakPercent = totalClasses ? Math.round((classesWithGhatak / totalClasses) * 100) : 0;
+            const termPercent = totalClasses ? Math.round(((classesWithFirstTerm + classesWithSecondTerm) / (totalClasses * 2)) * 100) : 0;
             
             document.getElementById('studentDataSummary').querySelector('.card').className = 
                 `card text-center ${studentPercent >= 75 ? 'bg-success text-white' : studentPercent >= 50 ? 'bg-warning' : 'bg-danger text-white'}`;

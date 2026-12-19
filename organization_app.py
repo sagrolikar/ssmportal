@@ -22996,197 +22996,115 @@ def export_teacher_logins_excel():
             'message': f'Excel export मध्ये त्रुटी: {str(e)}'
         }), 500
 
+def _class_room_expand_assignments(class_assigned):
+    """Expand a teacher assignment into explicit class names.
+
+    "8th A, D" means 8th A and 8th D; fully qualified entries also work.
+    """
+    import re
+    parts = [part.strip() for part in str(class_assigned or '').split(',') if part.strip()]
+    if not parts:
+        return []
+    result = [parts[0]]
+    match = re.match(r'^(\S+)\s+(.+)$', parts[0])
+    standard = match.group(1) if match else ''
+    for part in parts[1:]:
+        if standard and not re.match(r'^\S+\s+', part):
+            result.append(f'{standard} {part}')
+        else:
+            result.append(part)
+    return result
+
+
+def _class_room_authorized_classes(department):
+    """Distinct classes assigned to active logins in the selected department."""
+    classes = set()
+    for login in TeacherLogin.query.filter_by(
+            department=department, is_active=True).all():
+        classes.update(_class_room_expand_assignments(login.class_assigned))
+    import re
+    return sorted(classes, key=lambda name: (
+        int(re.match(r'^(\d+)', name).group(1)) if re.match(r'^(\d+)', name) else 999,
+        name.lower(),
+    ))
+
+
 @app.route('/api/check-class-student-data')
 def check_class_student_data():
-    """Check which classes have uploaded student data - DATABASE FIRST, then files"""
+    """Check student data only for active classes in the current department/year."""
     try:
-        import os
-        import glob
-        import json
-        
-        print("📊 ALL CLASS ROOM: Checking student data availability (Database + Files)...")
-        
-        classes_with_data = []
-        class_student_counts = {}
-        
-        # 🚀 PRIORITY 1: Check DATABASE for student data - WITH DEPARTMENT ISOLATION
-        try:
-            current_dept = session.get('teacher_department', 'SCSHS')
-            db_records = StudentData.query.filter_by(
-                department=current_dept,
-                is_active=True
-            ).all()
-            
-            _me_cc = session.get('teacher_username', '')
-            for record in db_records:
-                # दुसऱ्या शिक्षकाची Excel नोंद मोजू नये — स्वतःची किंवा FeeDesk नोंदच
-                if session.get('teacher_logged_in') \
-                        and record.teacher_username != _me_cc \
-                        and not (record.file_name or '').startswith('feedesk_'):
-                    continue
-                class_name = record.class_name
-                student_count = record.total_students
-                
-                if class_name not in classes_with_data:
-                    classes_with_data.append(class_name)
-                    class_student_counts[class_name] = student_count
-                    print(f"✅ DATABASE: Found student data for {class_name} ({student_count} students) (dept={current_dept})")
-                    
-            print(f"📊 DATABASE CHECK: Found data for {len(classes_with_data)} classes (dept={current_dept})")
-            
-        except Exception as db_error:
-            print(f"❌ DATABASE CHECK FAILED: {str(db_error)}")
-        
-        # FALLBACK: Check files (for classes not in database)
-        temp_uploads_dir = 'temp_uploads'
-        
-        if os.path.exists(temp_uploads_dir):
-            # Find all JSON files with student data
-            student_files = glob.glob(os.path.join(temp_uploads_dir, 'students_*.json'))
-            print(f"📊 Found {len(student_files)} student data files")
-            
-            for file_path in student_files:
-                try:
-                    with open(file_path, 'r', encoding='utf-8') as f:
-                        students = json.load(f)
-                    
-                    if students and len(students) > 0:
-                        # Extract class information from first student's data
-                        first_student = students[0]
-                        class_name = first_student.get('class', '') or first_student.get('standard', '')
-                        division = first_student.get('division', '')
-                        
-                        if class_name:
-                            # Handle different format variations
-                            if division:
-                                full_class_name = f"{class_name} {division}"
-                            else:
-                                full_class_name = class_name
-                            
-                            # Normalize class names to standard format
-                            if 'th' not in full_class_name.lower():
-                                # Convert numbers to ordinal (5 -> 5th)
-                                parts = full_class_name.split()
-                                if parts[0].isdigit():
-                                    parts[0] = parts[0] + 'th'
-                                    full_class_name = ' '.join(parts)
-                            
-                            # Only add if not already found in database
-                            if full_class_name not in classes_with_data:
-                                classes_with_data.append(full_class_name)
-                                class_student_counts[full_class_name] = len(students)
-                                print(f"✅ FILE: Found student data for: {full_class_name} ({len(students)} students)")
-                
-                except Exception as file_error:
-                    print(f"❌ Error reading file {file_path}: {file_error}")
-                    continue
-        
-        print(f"📊 TOTAL STUDENT DATA CHECK: Found data for {len(classes_with_data)} classes")
+        current_dept = session.get('teacher_department', 'SCSHS')
+        year = cur_report_year()
+        expected_classes = _class_room_authorized_classes(current_dept)
+        expected = set(expected_classes)
+        counts = {}
+        records = StudentData.query.filter_by(
+            department=current_dept, academic_year=year, is_active=True
+        ).all()
+        for record in records:
+            name = ' '.join(str(record.class_name or '').split())
+            if name in expected and name not in counts:
+                counts[name] = record.total_students or 0
+        classes_with_data = [name for name in expected_classes if name in counts]
         return jsonify({
-            'success': True,
-            'classes': sorted(classes_with_data),
-            'class_counts': class_student_counts,
-            'total_classes_with_data': len(classes_with_data),
-            'source': 'database_and_files'
+            'success': True, 'department': current_dept, 'academic_year': year,
+            'expected_classes': expected_classes, 'classes': classes_with_data,
+            'class_counts': counts, 'total_classes_with_data': len(classes_with_data),
+            'source': 'department_year_database',
         })
-        
     except Exception as e:
-        print(f"❌ Error checking student data: {str(e)}")
-        return jsonify({
-            'success': False,
-            'error': str(e),
-            'classes': []
-        }), 500
+        app.logger.exception("Error checking department class student data")
+        return jsonify({'success': False, 'error': str(e), 'classes': [],
+                        'expected_classes': []}), 500
 
 @app.route('/api/check-class-marks-data')
 def check_class_marks_data():
-    """Check which classes have uploaded marks data (ghatak, first term, second term)"""
+    """Check database marks only for active classes in the current department/year."""
     try:
-        import os
-        import glob
-        import json
-        
-        print("📊 ALL CLASS ROOM: Checking marks data availability...")
-        
-        ghatak_classes = []
-        first_term_classes = []
-        second_term_classes = []
-        
-        student_marks_dir = 'student_marks'
-        
-        if os.path.exists(student_marks_dir):
-            # Find all JSON files with marks data
-            marks_files = glob.glob(os.path.join(student_marks_dir, '*.json'))
-            print(f"📊 Found {len(marks_files)} marks data files")
-            
-            for file_path in marks_files:
-                try:
-                    filename = os.path.basename(file_path)
-                    
-                    # Extract class information from filename
-                    # Format: ghatak_5th_A_विषय_चाचणी 1_timestamp.json
-                    # Format: first_term_5th_A_विषय_timestamp.json  
-                    # Format: second_term_5th_A_विषय_timestamp.json
-                    
-                    if 'ghatak_' in filename:
-                        # Extract class from ghatak files
-                        parts = filename.split('_')
-                        if len(parts) >= 3:
-                            class_part = parts[1]  # 5th
-                            division_part = parts[2]  # A
-                            if class_part != 'None' and division_part != 'None':
-                                full_class_name = f"{class_part} {division_part}"
-                                if full_class_name not in ghatak_classes:
-                                    ghatak_classes.append(full_class_name)
-                                    print(f"✅ Found ghatak marks for: {full_class_name}")
-                    
-                    elif 'first_term_' in filename:
-                        # Extract class from first term files
-                        parts = filename.split('_')
-                        if len(parts) >= 4:
-                            class_part = parts[2]  # 5th
-                            division_part = parts[3]  # A
-                            if class_part != 'None' and division_part != 'None':
-                                full_class_name = f"{class_part} {division_part}"
-                                if full_class_name not in first_term_classes:
-                                    first_term_classes.append(full_class_name)
-                                    print(f"✅ Found first term marks for: {full_class_name}")
-                    
-                    elif 'second_term_' in filename:
-                        # Extract class from second term files
-                        parts = filename.split('_')
-                        if len(parts) >= 4:
-                            class_part = parts[2]  # 5th
-                            division_part = parts[3]  # A
-                            if class_part != 'None' and division_part != 'None':
-                                full_class_name = f"{class_part} {division_part}"
-                                if full_class_name not in second_term_classes:
-                                    second_term_classes.append(full_class_name)
-                                    print(f"✅ Found second term marks for: {full_class_name}")
-                
-                except Exception as file_error:
-                    print(f"❌ Error reading marks file {file_path}: {file_error}")
-                    continue
-        
-        print(f"📊 MARKS DATA CHECK: Ghatak: {len(ghatak_classes)}, First Term: {len(first_term_classes)}, Second Term: {len(second_term_classes)}")
-        
+        current_dept = session.get('teacher_department', 'SCSHS')
+        year = cur_report_year()
+        expected_classes = _class_room_authorized_classes(current_dept)
+        expected = set(expected_classes)
+
+        def classes_with_marks(model, **extra_filters):
+            found = set()
+            filters = {
+                'department': current_dept,
+                'academic_year': year,
+            }
+            filters.update(extra_filters)
+            rows = model.query.filter_by(
+                **filters
+            ).all()
+            for row in rows:
+                name = ' '.join(
+                    f"{str(row.standard or '').strip()} {str(row.division or '').strip()}".split()
+                )
+                if name in expected:
+                    found.add(name)
+            return [name for name in expected_classes if name in found]
+
+        ghatak_classes = classes_with_marks(GhatakMarks)
+        first_term_classes = sorted(set(
+            classes_with_marks(FirstTermMarks)
+            + classes_with_marks(AkarikSankalitMarks, term='first')
+        ), key=expected_classes.index)
+        second_term_classes = sorted(set(
+            classes_with_marks(SecondTermMarks)
+            + classes_with_marks(AkarikSankalitMarks, term='second')
+        ), key=expected_classes.index)
         return jsonify({
-            'success': True,
-            'ghatak': sorted(ghatak_classes),
-            'firstTerm': sorted(first_term_classes),
-            'secondTerm': sorted(second_term_classes),
+            'success': True, 'department': current_dept, 'academic_year': year,
+            'expected_classes': expected_classes,
+            'ghatak': ghatak_classes, 'firstTerm': first_term_classes,
+            'secondTerm': second_term_classes,
             'total_classes_with_marks': len(set(ghatak_classes + first_term_classes + second_term_classes))
         })
-        
     except Exception as e:
-        print(f"❌ Error checking marks data: {str(e)}")
-        return jsonify({
-            'success': False,
-            'error': str(e),
-            'ghatak': [],
-            'firstTerm': [],
-            'secondTerm': []
-        }), 500
+        app.logger.exception("Error checking department class marks data")
+        return jsonify({'success': False, 'error': str(e), 'ghatak': [],
+                        'firstTerm': [], 'secondTerm': [],
+                        'expected_classes': []}), 500
 
 @app.route('/purchase-order/<int:po_id>')
 def view_purchase_order(po_id):
