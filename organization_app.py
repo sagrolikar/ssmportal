@@ -24616,6 +24616,98 @@ def _feedesk_norm_division(div):
     return _FEEDESK_DIV_MAP.get(d, d.upper())
 
 
+_FEEDESK_PLACEHOLDER_PREFIX_RE = re.compile(r'^विद्यार्थी\s+(?=[A-Za-z\u0900-\u097F])')
+
+
+def _feedesk_norm_name_for_match(value):
+    """Normalize whitespace/case and strip legacy shifted 'विद्यार्थी ' placeholder prefix."""
+    cleaned = re.sub(r'\s+', ' ', str(value or '').strip())
+    cleaned = _FEEDESK_PLACEHOLDER_PREFIX_RE.sub('', cleaned).strip()
+    return cleaned.lower()
+
+
+def _feedesk_is_shifted_placeholder_row(student):
+    """True only for legacy shifted Excel rows ('विद्यार्थी <NAME>', no GR/mobile/Aadhaar/DOB)."""
+    if not isinstance(student, dict):
+        return False
+    if str(student.get('source') or '').strip().lower() == 'feedesk':
+        return False
+    if any(str(student.get(k) or '').strip()
+           for k in ('gr_no', 'mobile', 'aadhar', 'date_of_birth', 'english_name')):
+        return False
+    mar = re.sub(r'\s+', ' ', str(student.get('marathi_name') or '').strip())
+    return bool(_FEEDESK_PLACEHOLDER_PREFIX_RE.match(mar))
+
+
+def _feedesk_dedupe_shifted_placeholders(existing):
+    """Merge duplicate legacy shifted 'विद्यार्थी <NAME>' rows into their matching FeeDesk row.
+
+    Only collapses a shifted placeholder row when it uniquely matches a FeeDesk row in
+    the same class (exact stripped name, or a 2-word name uniquely matching the first
+    two words of a FeeDesk name). Unmatched rows are always preserved untouched.
+    """
+    feedesk_indices = [
+        i for i, d in enumerate(existing)
+        if isinstance(d, dict) and str(d.get('source') or '').strip().lower() == 'feedesk'
+    ]
+    if not feedesk_indices:
+        return list(existing), 0
+
+    by_exact = {}
+    by_prefix2 = {}
+    for i in feedesk_indices:
+        d = existing[i]
+        names = {
+            n for n in (
+                _feedesk_norm_name_for_match(d.get('english_name')),
+                _feedesk_norm_name_for_match(d.get('marathi_name')),
+            ) if n
+        }
+        for n in names:
+            by_exact.setdefault(n, []).append(i)
+            tokens = tuple(n.split())
+            if len(tokens) >= 2:
+                by_prefix2.setdefault(tokens[:2], []).append(i)
+
+    removed = set()
+    merged = 0
+    skip_fields = {
+        'roll_no', 'gr_no', 'student_id', 'standard', 'division',
+        'marathi_name', 'english_name', 'source',
+    }
+    for i, d in enumerate(existing):
+        if not _feedesk_is_shifted_placeholder_row(d):
+            continue
+        pname = _feedesk_norm_name_for_match(d.get('marathi_name'))
+        if not pname:
+            continue
+        keeper = None
+        exact_matches = by_exact.get(pname, [])
+        if len(exact_matches) == 1:
+            keeper = exact_matches[0]
+        else:
+            ptokens = tuple(pname.split())
+            if len(ptokens) == 2:
+                prefix_matches = by_prefix2.get(ptokens, [])
+                if len(prefix_matches) == 1:
+                    keeper = prefix_matches[0]
+        if keeper is None:
+            continue
+        for fk, fv in d.items():
+            if fk in skip_fields:
+                continue
+            curv = existing[keeper].get(fk)
+            if (curv is None or (isinstance(curv, str) and curv.strip() == '')) \
+                    and not (isinstance(fv, str) and fv.strip() == ''):
+                existing[keeper][fk] = fv
+        removed.add(i)
+        merged += 1
+
+    if not removed:
+        return list(existing), 0
+    return [d for i, d in enumerate(existing) if i not in removed], merged
+
+
 def _feedesk_stream_key(text):
     """Normalize a stream/section suffix for comparison:
     'HSC_VOCATIONAL' / 'HSC Vocational' / 'hsc-vocational' -> 'HSCVOCATIONAL'.
@@ -25021,7 +25113,7 @@ def feedesk_sync():
     import re as _re
 
     def _fd_norm_name(v):
-        return _re.sub(r'\s+', ' ', str(v or '').strip()).lower()
+        return _feedesk_norm_name_for_match(v)
 
     def _fd_names(d):
         """Both name variants (marathi + english), normalized, non-empty."""
@@ -25038,6 +25130,7 @@ def feedesk_sync():
         english_name is never overwritten by a Devanagari value."""
         def _is_dev(v):
             return bool(_re2.search(r'[\u0900-\u097F]', str(v or '')))
+        _cur_was_shifted_placeholder = _feedesk_is_shifted_placeholder_row(cur)
         # शिक्षकाने edit करून जतन केलेली fields (teacher_locked) sync ने
         # पुन्हा बदलू नयेत — शिक्षकाची दुरुस्तीच कायम राहते.
         _tlocked = set(cur.get('teacher_locked') or [])
@@ -25050,7 +25143,8 @@ def feedesk_sync():
                 continue
             if fk in ('marathi_name', 'father_name_marathi', 'mother_name_marathi'):
                 if _is_dev(cur.get(fk)) and not _is_dev(fv):
-                    continue
+                    if not (fk == 'marathi_name' and _cur_was_shifted_placeholder):
+                        continue
             if fk == 'english_name':
                 cur_e = str(cur.get('english_name') or '').strip()
                 if cur_e and not _is_dev(cur_e) and _is_dev(fv):
@@ -25211,6 +25305,8 @@ def feedesk_sync():
             students_merged += 1
         if removed:
             existing = [d for i, d in enumerate(existing) if i not in removed]
+        existing, _placeholder_merged = _feedesk_dedupe_shifted_placeholders(existing)
+        students_merged += _placeholder_merged
 
         std_part = class_name.split(' ')[0] if class_name else ''
         div_part = class_name.split(' ')[1] if ' ' in class_name else 'A'
