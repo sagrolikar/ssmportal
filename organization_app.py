@@ -11000,6 +11000,8 @@ def progress_report_card(roll_no):
             maths_2_data = None  # Maths II
             science_1_data = None  # Science I
             science_2_data = None  # Science II
+            evs_1_data = None  # EVS-I / EVS 1
+            evs_2_data = None  # EVS-II / EVS 2
             history_eng_data = None  # History (English)
             geography_eng_data = None  # Geography (English)
             hindi_data = None
@@ -11210,6 +11212,21 @@ def progress_report_card(roll_no):
                     continue  # Skip adding separately
                 elif subject_name in ['Science II', 'Science -2', 'Science 2', 'Science-2']:
                     science_2_data = {
+                        'marks': mark if mark != -1 else 0,
+                        'max_marks': subject_max_marks,
+                        'grade': grade
+                    }
+                    continue  # Skip adding separately
+                # 🔥 SCSSV English medium (5th): Track EVS-I/EVS 1 and EVS-II/EVS 2 for combining into EVS
+                elif re.sub(r'[\s\-]+', '', subject_name.strip().upper()) in ('EVSI', 'EVS1'):
+                    evs_1_data = {
+                        'marks': mark if mark != -1 else 0,
+                        'max_marks': subject_max_marks,
+                        'grade': grade
+                    }
+                    continue  # Skip adding separately
+                elif re.sub(r'[\s\-]+', '', subject_name.strip().upper()) in ('EVSII', 'EVS2'):
+                    evs_2_data = {
                         'marks': mark if mark != -1 else 0,
                         'max_marks': subject_max_marks,
                         'grade': grade
@@ -11477,6 +11494,34 @@ def progress_report_card(roll_no):
                     'marks': science_2_data['marks'],
                     'max_marks': science_2_data['max_marks'],
                     'grade': science_2_data['grade']
+                })
+
+            # 🔥 SCSSV English medium (5th): Combine EVS-I + EVS-II = EVS
+            if evs_1_data and evs_2_data:
+                combined_marks = evs_1_data['marks'] + evs_2_data['marks']
+                combined_max = evs_1_data['max_marks'] + evs_2_data['max_marks']
+                combined_grade = get_grade(combined_marks, combined_max)
+
+                subjects.append({
+                    'name': 'EVS',
+                    'marks': combined_marks,
+                    'max_marks': combined_max,
+                    'grade': combined_grade
+                })
+                print(f"✅ [SCSSV] Combined EVS-I ({evs_1_data['marks']}) + EVS-II ({evs_2_data['marks']}) = EVS ({combined_marks}/{combined_max}, {combined_grade})")
+            elif evs_1_data:
+                subjects.append({
+                    'name': 'EVS',
+                    'marks': evs_1_data['marks'],
+                    'max_marks': evs_1_data['max_marks'],
+                    'grade': evs_1_data['grade']
+                })
+            elif evs_2_data:
+                subjects.append({
+                    'name': 'EVS',
+                    'marks': evs_2_data['marks'],
+                    'max_marks': evs_2_data['max_marks'],
+                    'grade': evs_2_data['grade']
                 })
             
             # 🔥 SCSSV English medium: Combine History + Geography = Social Science
@@ -12292,13 +12337,14 @@ def class_progress_pdf():
                 from report_summary_utils import (
                     is_parisar_part1_subject, is_parisar_part2_subject, is_parisar_combined_subject
                 )
+                _evs_norm = re.sub(r'[\s\-]+', '', subj_name.strip().upper())
                 _is_evs1 = standard == '5th' and (
                     is_parisar_part1_subject(subj_name) or 'पर्यावरण अ.१' in subj_name
-                    or subj_name.strip() in ('EVS1', 'EVS 1', 'EVS-1', 'Evs1', 'Evs 1')
+                    or _evs_norm in ('EVS1', 'EVSI')
                 )
                 _is_evs2 = standard == '5th' and (
                     is_parisar_part2_subject(subj_name) or 'पर्यावरण अ.२' in subj_name
-                    or subj_name.strip() in ('EVS2', 'EVS 2', 'EVS-2', 'Evs2', 'Evs 2')
+                    or _evs_norm in ('EVS2', 'EVSII')
                 )
                 _is_evs_combined = standard == '5th' and (
                     is_parisar_combined_subject(subj_name)
@@ -24641,6 +24687,10 @@ def feedesk_sync():
             _div_raw = str(s.get('division') or '').strip()
             if len(_div_raw) > 1:
                 stream_key = _feedesk_stream_key(_div_raw)
+        # SCSSV (सैनिकी विद्यालय) FeeDesk मध्ये 11th/12th Science विद्यार्थी
+        # division='NDA' म्हणून येतात; पोर्टलवर शिक्षक 11th SCIENCE / 12th SCIENCE ला आहेत.
+        if dept == 'SCSSV' and std_norm in ('11th', '12th') and stream_key == 'NDA':
+            stream_key = 'SCIENCE'
         is_izest_stream = (
             dept == 'SCSHS'
             and std_norm in ('11th', '12th')

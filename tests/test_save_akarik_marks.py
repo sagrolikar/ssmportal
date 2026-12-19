@@ -169,6 +169,29 @@ class SaveAkarikMarksTests(unittest.TestCase):
             '5 विद्यार्थी',
         )
 
+    def test_scssv_nda_stream_maps_to_science_only_for_scssv(self):
+        source = (ROOT / 'organization_app.py').read_text(encoding='utf-8')
+        tree = ast.parse(source)
+        needed = {'_feedesk_norm_standard', '_feedesk_norm_division',
+                  '_feedesk_stream_key', '_feedesk_student_stream', '_feedesk_class_matches'}
+        ns = {'_FEEDESK_DIV_MAP': {'अ': 'A', 'ब': 'B'}}
+        for node in tree.body:
+            if isinstance(node, ast.FunctionDef) and node.name in needed:
+                exec(compile(ast.Module(body=[node], type_ignores=[]), 'organization_app.py', 'exec'), ns)
+        # Verify the SCSSV NDA -> SCIENCE rule is present and department-gated
+        self.assertIn("dept == 'SCSSV' and std_norm in ('11th', '12th') and stream_key == 'NDA'", source)
+        self.assertTrue(ns['_feedesk_class_matches']('11th SCIENCE', '11th', 'NDA', 'SCIENCE'))
+        self.assertTrue(ns['_feedesk_class_matches']('12th SCIENCE', '12th', 'NDA', 'SCIENCE'))
+        self.assertFalse(ns['_feedesk_class_matches']('11th SCIENCE', '11th', 'NDA', 'NDA'))
+
+    def test_progress_report_and_bulk_cards_combine_evs_roman_parts(self):
+        source = (ROOT / 'organization_app.py').read_text(encoding='utf-8')
+        self.assertIn("('EVSI', 'EVS1')", source)
+        self.assertIn("('EVSII', 'EVS2')", source)
+        self.assertIn("if evs_1_data and evs_2_data:", source)
+        self.assertIn("_evs_norm in ('EVS1', 'EVSI')", source)
+        self.assertIn("_evs_norm in ('EVS2', 'EVSII')", source)
+
 
 if __name__ == '__main__':
     unittest.main()
