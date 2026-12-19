@@ -23122,6 +23122,62 @@ def _class_room_configured_test_numbers(department, academic_year, expected_clas
     return numbers
 
 
+def _class_room_term_coverage(expected_classes, roster_counts,
+                              configured_subjects, records_by_source):
+    """Measure first-term coverage instead of treating one saved row as complete."""
+    coverage = {}
+    for class_name in expected_classes:
+        student_count = roster_counts.get(class_name)
+        subject_count = 0
+        completed_subjects = 0
+        students_with_marks = set()
+        saved_entries = 0
+        expected_entries = 0
+        has_records = False
+
+        for source_name, source_records in records_by_source.items():
+            records = source_records.get(class_name, {})
+            configured = configured_subjects.get(source_name, {}).get(class_name, set())
+            subject_names = configured or set(records)
+            for subject_name in subject_names:
+                subject_count += 1
+                rolls = records.get(subject_name, set())
+                has_records = has_records or bool(rolls)
+                students_with_marks.update(rolls)
+                saved_entries += min(len(rolls), student_count) if student_count else len(rolls)
+                if student_count:
+                    expected_entries += student_count
+                    if len(rolls) >= student_count:
+                        completed_subjects += 1
+
+        if subject_count == 0 or not has_records:
+            status = 'none'
+        elif student_count and completed_subjects == subject_count:
+            status = 'complete'
+        else:
+            status = 'partial'
+
+        coverage[class_name] = {
+            'status': status,
+            'student_count': student_count,
+            'students_with_marks': len(students_with_marks),
+            'subjects_with_marks': sum(
+                1
+                for source_name, source_records in records_by_source.items()
+                for subject_name, rolls in source_records.get(class_name, {}).items()
+                if rolls and (
+                    not configured_subjects.get(source_name, {}).get(class_name)
+                    or subject_name in configured_subjects[source_name][class_name]
+                )
+            ),
+            'subject_count': subject_count,
+            'completed_subjects': completed_subjects,
+            'saved_entries': saved_entries,
+            'expected_entries': expected_entries if student_count else None,
+        }
+    return coverage
+
+
 @app.route('/api/check-class-student-data')
 def check_class_student_data():
     """Check student data only for active classes in the selected department/year."""
@@ -23220,6 +23276,70 @@ def check_class_marks_data():
             classes_with_marks(SecondTermMarks)
             + classes_with_marks(AkarikSankalitMarks, term='second')
         ), key=expected_classes.index)
+
+        # The previous green/red flag was based on a single saved row. Build a
+        # per-class coverage summary so partial entry is not presented as done.
+        roster_count_sets = {name: set() for name in expected_classes}
+        roster_rows = StudentData.query.filter_by(
+            department=current_dept, academic_year=year, is_active=True
+        ).execution_options(include_all_years=True).all()
+        for row in roster_rows:
+            class_name = ' '.join(str(row.class_name or '').split())
+            if class_name in roster_count_sets and row.total_students is not None:
+                roster_count_sets[class_name].add(int(row.total_students))
+        roster_counts = {
+            class_name: (next(iter(counts)) if len(counts) == 1 else None)
+            for class_name, counts in roster_count_sets.items()
+        }
+
+        configured_subjects = {'first_exam': {}, 'first_akarik': {}}
+        subject_rows = Subject.query.filter_by(
+            department=current_dept, academic_year=year, is_active=True
+        ).execution_options(include_all_years=True).all()
+        for subject in subject_rows:
+            class_name = ' '.join(
+                f"{str(subject.standard or '').strip()} {str(subject.division or '').strip()}".split()
+            )
+            if class_name not in expected:
+                continue
+            exam_type = str(subject.exam_type or '').strip()
+            source_name = None
+            if exam_type == 'अकारिक व संकलित - प्रथम सत्र':
+                source_name = 'first_akarik'
+            elif exam_type in {'प्रथम सत्र', 'प्रथम सत्र परीक्षा'}:
+                source_name = 'first_exam'
+            if source_name:
+                configured_subjects[source_name].setdefault(class_name, set()).add(
+                    str(subject.name or '').strip()
+                )
+
+        first_term_records = {'first_exam': {}, 'first_akarik': {}}
+        first_exam_rows = FirstTermMarks.query.filter_by(
+            department=current_dept, academic_year=year
+        ).execution_options(include_all_years=True).all()
+        first_akarik_rows = AkarikSankalitMarks.query.filter_by(
+            department=current_dept, academic_year=year, term='first'
+        ).execution_options(include_all_years=True).all()
+        for source_name, rows in (
+            ('first_exam', first_exam_rows),
+            ('first_akarik', first_akarik_rows),
+        ):
+            for row in rows:
+                class_name = ' '.join(
+                    f"{str(row.standard or '').strip()} {str(row.division or '').strip()}".split()
+                )
+                if class_name not in expected:
+                    continue
+                roll_no = str(row.roll_no or '').strip()
+                if not roll_no:
+                    continue
+                first_term_records[source_name].setdefault(class_name, {}).setdefault(
+                    str(row.subject or '').strip(), set()
+                ).add(roll_no)
+        first_term_coverage = _class_room_term_coverage(
+            expected_classes, roster_counts, configured_subjects, first_term_records
+        )
+
         return jsonify({
             'success': True, 'department': current_dept, 'academic_year': year,
             'expected_classes': expected_classes,
@@ -23227,6 +23347,7 @@ def check_class_marks_data():
             'secondTerm': second_term_classes,
             'ghatak_tests': all_ghatak_tests,
             'ghatak_by_test': ghatak_by_test_response,
+            'first_term_coverage': first_term_coverage,
             'total_classes_with_marks': len(set(ghatak_classes + first_term_classes + second_term_classes))
         })
     except Exception as e:

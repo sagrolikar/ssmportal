@@ -32890,6 +32890,15 @@ Check browser console for detailed logs.`);
                 const hasGhatak = ghatakStatuses.some(Boolean);
                 const hasFirstTerm = marksData?.firstTerm?.includes(className) || false;
                 const hasSecondTerm = marksData?.secondTerm?.includes(className) || false;
+                const firstTermCoverage = marksData?.first_term_coverage?.[className] || {};
+                const firstTermState = firstTermCoverage.status || (hasFirstTerm ? 'partial' : 'none');
+                const firstTermLabel = firstTermState === 'complete' ? '✅ पूर्ण'
+                    : firstTermState === 'partial' ? '⚠ अंशतः' : '❌ नाही';
+                const firstTermBadge = firstTermState === 'complete' ? 'bg-success'
+                    : firstTermState === 'partial' ? 'bg-warning text-dark' : 'bg-danger';
+                const firstTermDetails = firstTermState === 'partial' || firstTermState === 'complete'
+                    ? `${firstTermCoverage.students_with_marks ?? 0}/${firstTermCoverage.student_count ?? '?'} विद्यार्थी · ${firstTermCoverage.subjects_with_marks ?? 0}/${firstTermCoverage.subject_count ?? 0} विषय`
+                    : '';
                 const teachers = classTeachers[className] || [];
                 const teacherContacts = teachers.length
                     ? teachers.map(teacher => {
@@ -32933,10 +32942,11 @@ Check browser console for detailed logs.`);
                             </span>
                         </td>
                         ${ghatakStatusCells}
-                        <td>
-                            <span class="badge ${hasFirstTerm ? 'bg-success' : 'bg-danger'}" style="font-size: 0.8rem;">
-                                ${hasFirstTerm ? '✅ उपलब्ध' : '❌ नाही'}
+                        <td title="${escapeHtml(firstTermDetails)}">
+                            <span class="badge ${firstTermBadge}" style="font-size: 0.8rem;">
+                                ${firstTermLabel}
                             </span>
+                            ${firstTermDetails ? `<br><small class="text-muted">${escapeHtml(firstTermDetails)}</small>` : ''}
                         </td>
                         <td>
                             <span class="badge ${hasSecondTerm ? 'bg-success' : 'bg-danger'}" style="font-size: 0.8rem;">
