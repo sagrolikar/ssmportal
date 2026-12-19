@@ -23208,6 +23208,7 @@ def _class_room_term_coverage(expected_classes, roster_counts,
                 'completed_subjects': 0,
                 'saved_entries': 0,
                 'expected_entries': None,
+                'subject_details': [],
             }
             continue
 
@@ -23217,6 +23218,7 @@ def _class_room_term_coverage(expected_classes, roster_counts,
         students_with_marks = set()
         saved_entries = 0
         expected_entries = 0
+        subject_details = []
 
         for source_name in active_sources:
             raw_records = records_by_source[source_name].get(class_name, {})
@@ -23232,6 +23234,11 @@ def _class_room_term_coverage(expected_classes, roster_counts,
                 for subj_name in configured
                 if str(subj_name or '').strip()
             }
+            configured_display = {
+                str(subj_name or '').strip().casefold(): str(subj_name or '').strip()
+                for subj_name in configured
+                if str(subj_name or '').strip()
+            }
             subject_keys = configured_keys or set(records_by_key)
             for key in subject_keys:
                 subject_count += 1
@@ -23240,10 +23247,24 @@ def _class_room_term_coverage(expected_classes, roster_counts,
                     subjects_with_marks += 1
                 students_with_marks.update(rolls)
                 saved_entries += min(len(rolls), student_count) if student_count else len(rolls)
+                display_name = configured_display.get(
+                    key,
+                    next(
+                        (str(name).strip() for name in raw_records if str(name).strip().casefold() == key),
+                        key,
+                    ),
+                )
+                subject_complete = bool(student_count and len(rolls) >= student_count)
                 if student_count:
                     expected_entries += student_count
-                    if len(rolls) >= student_count:
+                    if subject_complete:
                         completed_subjects += 1
+                subject_details.append({
+                    'subject': display_name,
+                    'saved_students': min(len(rolls), student_count) if student_count else len(rolls),
+                    'expected_students': student_count,
+                    'complete': subject_complete,
+                })
 
         if subject_count == 0 or subjects_with_marks == 0:
             status = 'none'
@@ -23268,6 +23289,7 @@ def _class_room_term_coverage(expected_classes, roster_counts,
             'completed_subjects': completed_subjects,
             'saved_entries': saved_entries,
             'expected_entries': expected_entries if student_count else None,
+            'subject_details': subject_details,
         }
     return coverage
 

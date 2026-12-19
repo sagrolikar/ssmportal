@@ -91,6 +91,38 @@ class ClassRoomStatusTests(unittest.TestCase):
         result = helper("SCSSV", "2026-27", ["8th A", "9th A"])
         self.assertEqual(result, {1, 2, 3, 4, 5})
 
+    def test_one_missing_subject_mark_reports_99_percent_and_names_the_subject(self):
+        helper = load_helpers({"_class_room_term_coverage"})["_class_room_term_coverage"]
+        rolls = {str(index) for index in range(1, 50)}
+        records = {
+            "exam": {
+                "9th A": {
+                    "इंग्लिश": set(rolls),
+                    "इतिहास व भूगोल": set(rolls),
+                    "गणित": set(rolls),
+                    "मराठी": set(rolls),
+                    "विज्ञान": set(rolls),
+                    "संस्कृत": set(rolls - {"49"}),
+                }
+            },
+            "akarik": {},
+        }
+        result = helper(
+            ["9th A"],
+            {"9th A": 49},
+            {"exam": {}, "akarik": {}},
+            records,
+        )["9th A"]
+        self.assertEqual(result["status"], "partial")
+        self.assertEqual(result["percent"], 99)
+        self.assertEqual(result["saved_entries"], 293)
+        self.assertEqual(result["expected_entries"], 294)
+        self.assertEqual(result["completed_subjects"], 5)
+        self.assertEqual(
+            [item["subject"] for item in result["subject_details"] if not item["complete"]],
+            ["संस्कृत"],
+        )
+
     def test_student_status_and_contacts_use_the_selected_department_year(self):
         student_rows = [
             type("StudentRow", (), {

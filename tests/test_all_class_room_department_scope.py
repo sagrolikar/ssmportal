@@ -3,7 +3,7 @@ import ast
 import unittest
 from types import SimpleNamespace
 
-from flask import Flask, jsonify, session
+from flask import Flask, jsonify, request, session
 
 
 SOURCE = "organization_app.py"
@@ -19,6 +19,9 @@ class Query:
             if all(getattr(row, key, None) == value for key, value in filters.items())
         ])
 
+    def execution_options(self, **_options):
+        return self
+
     def all(self):
         return self.rows
 
@@ -30,6 +33,14 @@ def load_dashboard_routes():
     names = {
         "_class_room_expand_assignments",
         "_class_room_authorized_classes",
+        "_class_room_selected_year",
+        "_class_room_active_roster_counts",
+        "_class_room_test_number",
+        "_class_room_configured_test_numbers",
+        "_class_room_akarik_has_marks",
+        "_class_room_term_exam_has_marks",
+        "_class_room_term_coverage",
+        "_class_room_teacher_contacts",
         "check_class_student_data",
         "check_class_marks_data",
     }
@@ -40,13 +51,19 @@ def load_dashboard_routes():
             selected.append(node)
 
     logins = [
-        SimpleNamespace(department="SCSSV", is_active=True, class_assigned="5th A"),
-        SimpleNamespace(department="SCSSV", is_active=True, class_assigned="11th SCIENCE"),
-        SimpleNamespace(department="SCSSV", is_active=True, class_assigned="8th A, D"),
+        SimpleNamespace(id=1, username="teacher1", name="Teacher 1", mobile="",
+                        subject="", department="SCSSV", is_active=True, class_assigned="5th A"),
+        SimpleNamespace(id=2, username="teacher2", name="Teacher 2", mobile="",
+                        subject="", department="SCSSV", is_active=True, class_assigned="11th SCIENCE"),
+        SimpleNamespace(id=3, username="teacher3", name="Teacher 3", mobile="",
+                        subject="", department="SCSSV", is_active=True, class_assigned="8th A, D"),
         # Same class should appear once even if more than one login is assigned.
-        SimpleNamespace(department="SCSSV", is_active=True, class_assigned="8th A"),
-        SimpleNamespace(department="SCSSV", is_active=False, class_assigned="9th A"),
-        SimpleNamespace(department="SCSHS", is_active=True, class_assigned="6th B"),
+        SimpleNamespace(id=4, username="teacher4", name="Teacher 4", mobile="",
+                        subject="", department="SCSSV", is_active=True, class_assigned="8th A"),
+        SimpleNamespace(id=5, username="teacher5", name="Teacher 5", mobile="",
+                        subject="", department="SCSSV", is_active=False, class_assigned="9th A"),
+        SimpleNamespace(id=6, username="teacher6", name="Teacher 6", mobile="",
+                        subject="", department="SCSHS", is_active=True, class_assigned="6th B"),
     ]
     student_rows = [
         SimpleNamespace(department="SCSSV", academic_year="2026-27", is_active=True,
@@ -61,24 +78,27 @@ def load_dashboard_routes():
     ]
     ghatak_rows = [
         SimpleNamespace(department="SCSSV", academic_year="2026-27",
-                        standard="5th", division="A"),
+                        standard="5th", division="A", test_no="1"),
         SimpleNamespace(department="SCSHS", academic_year="2026-27",
-                        standard="6th", division="B"),
+                        standard="6th", division="B", test_no="1"),
         SimpleNamespace(department="SCSSV", academic_year="2025-26",
-                        standard="9th", division="A"),
+                        standard="9th", division="A", test_no="1"),
         SimpleNamespace(department="SCSSV", academic_year="2026-27",
-                        standard="12th", division="SCIENCE"),
+                        standard="12th", division="SCIENCE", test_no="1"),
     ]
     first_rows = [
         SimpleNamespace(department="SCSSV", academic_year="2026-27",
-                        standard="8th", division="D"),
+                        standard="8th", division="D", roll_no="1",
+                        subject="English", marks=75, status="उत्तीर्ण"),
     ]
     second_rows = []
     akarik_rows = [
         SimpleNamespace(department="SCSSV", academic_year="2026-27",
-                        standard="5th", division="A", term="first"),
+                        standard="5th", division="A", term="first", roll_no="1",
+                        subject="Marathi", akarik_total=10, sankalit_total2=10),
         SimpleNamespace(department="SCSHS", academic_year="2026-27",
-                        standard="6th", division="B", term="first"),
+                        standard="6th", division="B", term="first", roll_no="1",
+                        subject="Hindi", akarik_total=10, sankalit_total2=10),
     ]
 
     class Model:
@@ -102,12 +122,16 @@ def load_dashboard_routes():
     class AkarikSankalitMarks(Model):
         pass
 
+    class Subject(Model):
+        pass
+
     StudentData.query = Query(student_rows)
     TeacherLogin.query = Query(logins)
     GhatakMarks.query = Query(ghatak_rows)
     FirstTermMarks.query = Query(first_rows)
     SecondTermMarks.query = Query(second_rows)
     AkarikSankalitMarks.query = Query(akarik_rows)
+    Subject.query = Query([])
 
     app = Flask("all-class-room-test")
     app.secret_key = "test-only"
@@ -115,6 +139,7 @@ def load_dashboard_routes():
     namespace = {
         "app": app,
         "session": session,
+        "request": request,
         "jsonify": jsonify,
         "cur_report_year": lambda: "2026-27",
         "StudentData": StudentData,
@@ -123,6 +148,12 @@ def load_dashboard_routes():
         "FirstTermMarks": FirstTermMarks,
         "SecondTermMarks": SecondTermMarks,
         "AkarikSankalitMarks": AkarikSankalitMarks,
+        "Subject": Subject,
+        "CLASS_ROOM_REPORT_YEARS": [
+            f"{year}-{str(year + 1)[-2:]}" for year in range(2025, 2043)
+        ],
+        "DEFAULT_REPORT_YEAR": "2026-27",
+        "datetime": __import__("datetime").datetime,
     }
     exec(compile(ast.Module(body=selected, type_ignores=[]), SOURCE, "exec"), namespace)
     app.add_url_rule("/students", view_func=namespace["check_class_student_data"])
@@ -160,7 +191,9 @@ class AllClassRoomDepartmentScopeTests(unittest.TestCase):
     def test_marks_status_uses_scoped_database_records_not_shared_files(self):
         payload = self.client.get("/marks").get_json()
         self.assertEqual(payload["ghatak"], ["5th A"])
-        self.assertEqual(payload["firstTerm"], ["5th A", "8th D"])
+        self.assertEqual(payload["firstTerm"], [])
+        self.assertEqual(payload["first_term_coverage"]["5th A"]["status"], "partial")
+        self.assertEqual(payload["first_term_coverage"]["8th D"]["status"], "partial")
         self.assertEqual(payload["secondTerm"], [])
         self.assertEqual(payload["department"], "SCSSV")
 
@@ -172,7 +205,8 @@ class AllClassRoomDepartmentScopeTests(unittest.TestCase):
         self.assertEqual(students["expected_classes"], ["6th B"])
         self.assertEqual(students["classes"], ["6th B"])
         self.assertEqual(marks["ghatak"], ["6th B"])
-        self.assertEqual(marks["firstTerm"], ["6th B"])
+        self.assertEqual(marks["firstTerm"], [])
+        self.assertEqual(marks["first_term_coverage"]["6th B"]["status"], "partial")
         self.assertEqual(marks["department"], "SCSHS")
 
 

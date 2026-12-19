@@ -32902,9 +32902,15 @@ Check browser console for detailed logs.`);
                         : percent > 0 ? 'bg-warning text-dark'
                         : 'bg-danger';
                     const details = percent > 0
-                        ? `${coverage.students_with_marks ?? 0}/${coverage.student_count ?? '?'} विद्यार्थी · ${coverage.subjects_with_marks ?? 0}/${coverage.subject_count ?? 0} विषय`
+                        ? `${coverage.saved_entries ?? 0}/${coverage.expected_entries ?? '?'} गुण नोंदी · ${coverage.completed_subjects ?? 0}/${coverage.subject_count ?? 0} विषय पूर्ण`
                         : '';
-                    return { state, percent, label, badge, details };
+                    const incompleteSubjects = (coverage.subject_details || [])
+                        .filter(item => !item.complete)
+                        .map(item => `${item.subject} ${item.saved_students}/${item.expected_students ?? '?'}`);
+                    const incompleteDetails = incompleteSubjects.length
+                        ? `अपूर्ण विषय: ${incompleteSubjects.slice(0, 2).map(escapeHtml).join(', ')}${incompleteSubjects.length > 2 ? ` +${incompleteSubjects.length - 2}` : ''}`
+                        : '';
+                    return { state, percent, label, badge, details, incompleteDetails };
                 };
                 const firstTermInfo = formatTermStatus(marksData?.first_term_coverage, marksData?.firstTerm);
                 const secondTermInfo = formatTermStatus(marksData?.second_term_coverage, marksData?.secondTerm);
@@ -32954,17 +32960,19 @@ Check browser console for detailed logs.`);
                             ${hasStudents ? `<br><small class="text-muted">${studentCount} विद्यार्थी</small>` : ''}
                         </td>
                         ${ghatakStatusCells}
-                        <td title="${escapeHtml(firstTermInfo.details)}">
+                        <td title="${escapeHtml([firstTermInfo.details, firstTermInfo.incompleteDetails].filter(Boolean).join(' · '))}">
                             <span class="badge ${firstTermInfo.badge}" style="font-size: 0.8rem;">
                                 ${firstTermInfo.label}
                             </span>
                             ${firstTermInfo.details ? `<br><small class="text-muted">${escapeHtml(firstTermInfo.details)}</small>` : ''}
+                            ${firstTermInfo.incompleteDetails ? `<br><small class="text-danger">${firstTermInfo.incompleteDetails}</small>` : ''}
                         </td>
-                        <td title="${escapeHtml(secondTermInfo.details)}">
+                        <td title="${escapeHtml([secondTermInfo.details, secondTermInfo.incompleteDetails].filter(Boolean).join(' · '))}">
                             <span class="badge ${secondTermInfo.badge}" style="font-size: 0.8rem;">
                                 ${secondTermInfo.label}
                             </span>
                             ${secondTermInfo.details ? `<br><small class="text-muted">${escapeHtml(secondTermInfo.details)}</small>` : ''}
+                            ${secondTermInfo.incompleteDetails ? `<br><small class="text-danger">${secondTermInfo.incompleteDetails}</small>` : ''}
                         </td>
                         <td style="min-width: 110px;">
                             ${completionPercent === 0
