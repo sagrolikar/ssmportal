@@ -4120,7 +4120,7 @@ def login():
         }
         
         # Check master admin credentials first (2554/2554)
-        if username == '2554' and password == '2554':
+        if username == '2554' and _master_admin_password_matches(password):
             # Master admin access - can access any department
             from flask_login import UserMixin
             class MasterAdminUser(UserMixin):
@@ -17371,7 +17371,7 @@ def teacher_login():
             return jsonify({'success': False, 'error': 'Username and password required'})
         
         # Check master admin credentials first (2554/2554) 
-        if username == '2554' and password == '2554':
+        if username == '2554' and _master_admin_password_matches(password):
             return jsonify({
                 'success': True,
                 'teacher': {
@@ -17417,7 +17417,7 @@ def authenticate_teacher():
         password = data['password']
         
         # Check master admin credentials first (2554/2554)
-        if username == '2554' and password == '2554':
+        if username == '2554' and _master_admin_password_matches(password):
             return jsonify({
                 'success': True,
                 'teacher': {
@@ -22242,7 +22242,7 @@ def teacher_auth_login():
             })
         
         # Master admin access check (2554/2554)
-        if username == '2554' and password == '2554':
+        if username == '2554' and _master_admin_password_matches(password):
             # Store master admin session
             session['teacher_logged_in'] = True
             session['teacher_id'] = 'master_admin'
@@ -22705,7 +22705,13 @@ def delete_teacher_login():
              if path in referrer),
             None,
         )
-        if current_department and referrer_department and current_department != referrer_department:
+        is_master_admin_session = (
+            session.get('master_admin_access')
+            or session.get('teacher_username') == '2554'
+        )
+        if is_master_admin_session and referrer_department:
+            current_department = referrer_department
+        elif current_department and referrer_department and current_department != referrer_department:
             return jsonify({
                 'success': False,
                 'message': 'Login चा विभाग आणि चालू dashboard विभाग जुळत नाही. Login delete केलेले नाही.'
@@ -22715,6 +22721,13 @@ def delete_teacher_login():
             return jsonify({
                 'success': False,
                 'message': 'विभाग निश्चित करता आला नाही. Login delete केलेले नाही.'
+            }), 403
+
+        master_password = data.get('master_password')
+        if not _master_admin_password_matches(master_password):
+            return jsonify({
+                'success': False,
+                'message': 'Master Admin password चुकीचा आहे. Login delete केलेले नाही.'
             }), 403
         
         teacher = TeacherLogin.query.filter_by(
@@ -34597,8 +34610,16 @@ def _hr_compress_photo(blob, max_px=600, quality=82):
     except Exception:
         return None
 HR_ADMIN_DEPTS = {'SANTHA', 'MASTER_ADMIN', 'ADMIN'}
-HR_MASTER_PASSWORD = '2554'
+MASTER_ADMIN_PASSWORD = '2554'
+HR_MASTER_PASSWORD = MASTER_ADMIN_PASSWORD
 HR_DEFAULT_PASSWORD = '123'
+
+def _master_admin_password_matches(candidate):
+    """Compare a re-entered Master Admin password without exposing it to clients."""
+    import hmac
+    if not isinstance(candidate, str) or not candidate:
+        return False
+    return hmac.compare_digest(candidate, MASTER_ADMIN_PASSWORD)
 
 def _hr_caller_context():
     """Return (caller_department, is_admin) based on session/current_user.

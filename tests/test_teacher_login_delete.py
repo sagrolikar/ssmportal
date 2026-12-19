@@ -40,7 +40,7 @@ class FakeDatabaseSession:
         self.rolled_back = True
 
 
-def build_delete_app(department="SCSSV", fail_commit=False):
+def build_delete_app(department="SCSSV", fail_commit=False, master_admin=False):
     source = Path("organization_app.py").read_text(encoding="utf-8")
     tree = ast.parse(source)
     fn = next(
@@ -60,6 +60,7 @@ def build_delete_app(department="SCSSV", fail_commit=False):
         "TeacherLogin": SimpleNamespace(query=FakeQuery([row])),
         "db": SimpleNamespace(session=db_session),
         "app": app,
+        "_master_admin_password_matches": lambda candidate: candidate == "master-test-value",
     }
     exec(compile(ast.Module(body=[fn], type_ignores=[]), "organization_app.py", "exec"), namespace)
     app.add_url_rule("/delete", view_func=namespace["delete_teacher_login"], methods=["POST"])
@@ -67,15 +68,41 @@ def build_delete_app(department="SCSSV", fail_commit=False):
     with client.session_transaction() as sess:
         if department:
             sess["logged_in_department"] = department
+        if master_admin:
+            sess["master_admin_access"] = True
     return client, row, db_session
 
 
 class TeacherLoginDeleteTests(unittest.TestCase):
+    def test_master_password_comparison_uses_constant_time_comparison(self):
+        tree = ast.parse(Path("organization_app.py").read_text(encoding="utf-8"))
+        helper = next(
+            node for node in tree.body
+            if isinstance(node, ast.FunctionDef)
+            and node.name == "_master_admin_password_matches"
+        )
+        namespace = {"MASTER_ADMIN_PASSWORD": "fixture-master-pass"}
+        exec(
+            compile(ast.Module(body=[helper], type_ignores=[]), "organization_app.py", "exec"),
+            namespace,
+        )
+        matches = namespace["_master_admin_password_matches"]
+        self.assertTrue(matches("fixture-master-pass"))
+        self.assertFalse(matches("incorrect"))
+        self.assertFalse(matches(""))
+        self.assertFalse(matches(None))
+
+    def test_password_input_is_masked_and_no_master_credential_is_in_template(self):
+        template = Path("templates/simple_org_dashboard.html").read_text(encoding="utf-8")
+        self.assertIn('type="password" class="form-control" id="teacherDeleteMasterPassword"', template)
+        self.assertIn("master_password: masterPassword", template)
+        self.assertNotIn("MASTER_ADMIN_PASSWORD", template)
+
     def test_deletes_only_the_login_in_the_current_department(self):
         client, row, db_session = build_delete_app()
         response = client.post(
             "/delete",
-            json={"teacher_id": 9},
+            json={"teacher_id": 9, "master_password": "master-test-value"},
             headers={"Referer": "https://ssmportal.net/scssv-dashboard"},
         )
         self.assertEqual(response.status_code, 200)
@@ -84,21 +111,45 @@ class TeacherLoginDeleteTests(unittest.TestCase):
         self.assertTrue(db_session.committed)
         self.assertFalse(db_session.rolled_back)
 
+    def test_wrong_master_password_never_deletes_the_login(self):
+        client, _, db_session = build_delete_app()
+        response = client.post(
+            "/delete",
+            json={"teacher_id": 9, "master_password": "wrong-test-value"},
+            headers={"Referer": "https://ssmportal.net/scssv-dashboard"},
+        )
+        self.assertEqual(response.status_code, 403)
+        self.assertFalse(response.get_json()["success"])
+        self.assertEqual(db_session.deleted, [])
+        self.assertFalse(db_session.committed)
+
     def test_rejects_department_mismatch_without_deleting(self):
         client, _, db_session = build_delete_app(department="SCSHS")
         response = client.post(
             "/delete",
-            json={"teacher_id": 9},
+            json={"teacher_id": 9, "master_password": "master-test-value"},
             headers={"Referer": "https://ssmportal.net/scssv-dashboard"},
         )
         self.assertEqual(response.status_code, 403)
         self.assertEqual(db_session.deleted, [])
 
+    def test_master_admin_session_can_delete_from_the_open_department_dashboard(self):
+        client, row, db_session = build_delete_app(
+            department="MASTER_ADMIN", master_admin=True
+        )
+        response = client.post(
+            "/delete",
+            json={"teacher_id": 9, "master_password": "master-test-value"},
+            headers={"Referer": "https://ssmportal.net/scssv-dashboard"},
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(db_session.deleted, [row])
+
     def test_database_failure_rolls_back_and_does_not_expose_database_details(self):
         client, row, db_session = build_delete_app(fail_commit=True)
         response = client.post(
             "/delete",
-            json={"teacher_id": 9},
+            json={"teacher_id": 9, "master_password": "master-test-value"},
             headers={"Referer": "https://ssmportal.net/scssv-dashboard"},
         )
         self.assertEqual(response.status_code, 500)

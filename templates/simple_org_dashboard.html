@@ -32162,6 +32162,14 @@ Check browser console for detailed logs.`);
                                 </div>
                             </div>
                         </div>
+                        <div class="px-3 pb-2" id="teacherDeletePasswordWrap" style="display: none;">
+                            <div class="alert alert-warning py-2 mb-2">
+                                शिक्षक Login delete करण्यासाठी Master Admin password आवश्यक आहे.
+                            </div>
+                            <label class="form-label" for="teacherDeleteMasterPassword">Master Admin password</label>
+                            <input type="password" class="form-control" id="teacherDeleteMasterPassword"
+                                   autocomplete="current-password" required>
+                        </div>
                         <div class="modal-footer">
                             <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
                                 <i class="fas fa-times"></i> बंद करा
@@ -32190,6 +32198,15 @@ Check browser console for detailed logs.`);
             const teacherId = document.getElementById('selectTeacherToEdit').value;
             const formDiv = document.getElementById('editTeacherForm');
             const updateBtn = document.getElementById('updateTeacherBtn');
+            const deletePasswordWrap = document.getElementById('teacherDeletePasswordWrap');
+            const deletePasswordInput = document.getElementById('teacherDeleteMasterPassword');
+            const deleteBtn = document.getElementById('deleteTeacherBtn');
+            if (deletePasswordWrap) deletePasswordWrap.style.display = 'none';
+            if (deletePasswordInput) deletePasswordInput.value = '';
+            if (deleteBtn) {
+                deleteBtn.disabled = false;
+                deleteBtn.innerHTML = '<i class="fas fa-trash"></i> शिक्षक Delete करा';
+            }
             
             if (!teacherId) {
                 formDiv.style.display = 'none';
@@ -32200,7 +32217,6 @@ Check browser console for detailed logs.`);
             // Show form, update button and delete button
             formDiv.style.display = 'block';
             updateBtn.style.display = 'block';
-            const deleteBtn = document.getElementById('deleteTeacherBtn');
             if (deleteBtn) deleteBtn.style.display = 'block';
             
             // Fetch teacher details from server
@@ -32340,15 +32356,27 @@ Check browser console for detailed logs.`);
                 return;
             }
             
-            if (!confirm('⚠️ " ' + teacherName + ' " - हा शिक्षक DELETE करायचा आहे का?\n\nही क्रिया परत करता येणार नाही!')) {
+            const passwordWrap = document.getElementById('teacherDeletePasswordWrap');
+            const passwordInput = document.getElementById('teacherDeleteMasterPassword');
+            const deleteButton = document.getElementById('deleteTeacherBtn');
+            if (passwordWrap.style.display === 'none') {
+                if (!confirm('⚠️ "' + teacherName + '" हा शिक्षक Login delete करायचा आहे का?\n\nफक्त login delete होईल; विद्यार्थी आणि गुणांचा data delete होणार नाही.')) {
+                    return;
+                }
+                passwordWrap.style.display = 'block';
+                deleteButton.innerHTML = '<i class="fas fa-lock"></i> Password तपासून Delete करा';
+                passwordInput.focus();
                 return;
             }
-            
-            const deleteButton = document.getElementById('deleteTeacherBtn');
-            if (deleteButton) {
-                deleteButton.disabled = true;
-                deleteButton.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Delete करत आहे...';
+
+            const masterPassword = passwordInput.value;
+            if (!masterPassword) {
+                showAlert('Delete करण्यासाठी Master Admin password टाका.', 'warning');
+                passwordInput.focus();
+                return;
             }
+            deleteButton.disabled = true;
+            deleteButton.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Password तपासत आहे...';
 
             fetch('/api/teacher-login/delete', {
                 method: 'POST',
@@ -32356,7 +32384,8 @@ Check browser console for detailed logs.`);
                     'Content-Type': 'application/json'
                 },
                 body: JSON.stringify({
-                    teacher_id: parseInt(teacherId)
+                    teacher_id: parseInt(teacherId),
+                    master_password: masterPassword
                 })
             })
             .then(async response => {
@@ -32370,6 +32399,7 @@ Check browser console for detailed logs.`);
                     throw new Error(data.message || `Delete अयशस्वी (HTTP ${response.status}).`);
                 }
 
+                passwordInput.value = '';
                 showAlert(data.message || 'शिक्षक Login delete झाला.', 'success');
                 const modal = bootstrap.Modal.getInstance(document.getElementById('editTeacherModal'));
                 if (modal) modal.hide();
@@ -32377,12 +32407,15 @@ Check browser console for detailed logs.`);
             })
             .catch(error => {
                 console.error('Error deleting teacher:', error);
+                passwordInput.value = '';
                 showAlert('❌ ' + (error.message || 'Delete करताना समस्या आली. Login delete झाला नाही.'), 'danger');
             })
             .finally(() => {
                 if (deleteButton) {
                     deleteButton.disabled = false;
-                    deleteButton.innerHTML = '<i class="fas fa-trash"></i> शिक्षक Delete करा';
+                    deleteButton.innerHTML = passwordWrap.style.display === 'none'
+                        ? '<i class="fas fa-trash"></i> शिक्षक Delete करा'
+                        : '<i class="fas fa-lock"></i> Password तपासून Delete करा';
                 }
             });
         }
