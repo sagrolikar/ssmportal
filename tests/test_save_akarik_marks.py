@@ -146,6 +146,29 @@ class SaveAkarikMarksTests(unittest.TestCase):
         self.assertEqual(rows['KATKAMWAR MAYURESH DATTATRYA'].sankalit_total2, 55)
         self.assertEqual(rows['KHAMSURE CHANDRASHEKHAR'].sankalit_total2, 44)
 
+    def test_scssv_display_name_strips_legacy_vidyarthi_prefix_only(self):
+        source = (ROOT / 'organization_app.py').read_text(encoding='utf-8')
+        tree = ast.parse(source)
+        fn = next(
+            node for node in tree.body
+            if isinstance(node, ast.FunctionDef) and node.name == '_scssv_display_name'
+        )
+        ns = {}
+        exec(compile(ast.Module(body=[fn], type_ignores=[]), 'organization_app.py', 'exec'), ns)
+        disp = ns['_scssv_display_name']
+        self.assertEqual(
+            disp({'english_name': '', 'marathi_name': 'विद्यार्थी GADAMBE RIVA RAMESH'}),
+            'GADAMBE RIVA RAMESH',
+        )
+        self.assertEqual(
+            disp({'english_name': 'Riva Gadambe Ramesh'}),
+            'Gadambe Ramesh Riva',
+        )
+        self.assertEqual(
+            disp({'english_name': '', 'marathi_name': 'विद्यार्थी 5'}),
+            '5 विद्यार्थी',
+        )
+
 
 if __name__ == '__main__':
     unittest.main()

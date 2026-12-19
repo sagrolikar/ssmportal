@@ -2943,6 +2943,11 @@ def _scssv_display_name(student, field=None):
             'english_name', 'marathi_name', 'name', 'student_name',
             'display_name', '_report_name') if student.get(key)), '')
     parts = str(raw).strip().split()
+    if len(parts) >= 2 and parts[0] == 'विद्यार्थी' and any(
+            ch.isalpha() for ch in ' '.join(parts[1:])):
+        # Legacy shifted Excel uploads stored "विद्यार्थी <SURNAME GIVEN MIDDLE>";
+        # drop the placeholder word without rotating the actual surname.
+        return ' '.join(parts[1:])
     if len(parts) < 2:
         return ' '.join(parts)
     return ' '.join(parts[1:] + parts[:1])
