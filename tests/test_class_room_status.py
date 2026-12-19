@@ -94,34 +94,40 @@ class ClassRoomStatusTests(unittest.TestCase):
     def test_student_status_and_contacts_use_the_selected_department_year(self):
         student_rows = [
             type("StudentRow", (), {
-                "department": "SCSSV", "academic_year": "2025-26", "is_active": True,
-                "class_name": "8th A", "total_students": 25,
+                "id": 1, "department": "SCSSV", "academic_year": "2025-26", "is_active": True,
+                "class_name": "8th A", "teacher_username": "teachera", "file_name": "feedesk_a.json",
+                "total_students": 25, "last_updated": None,
             })(),
             type("StudentRow", (), {
-                "department": "SCSSV", "academic_year": "2026-27", "is_active": True,
-                "class_name": "8th A", "total_students": 30,
+                "id": 2, "department": "SCSSV", "academic_year": "2026-27", "is_active": True,
+                "class_name": "8th A", "teacher_username": "teachera", "file_name": "feedesk_a.json",
+                "total_students": 30, "last_updated": None,
             })(),
             type("StudentRow", (), {
-                "department": "SCSHS", "academic_year": "2025-26", "is_active": True,
-                "class_name": "8th A", "total_students": 40,
+                "id": 3, "department": "SCSHS", "academic_year": "2025-26", "is_active": True,
+                "class_name": "8th A", "teacher_username": "other", "file_name": "feedesk_o.json",
+                "total_students": 40, "last_updated": None,
             })(),
         ]
         teacher_rows = [
             type("Teacher", (), {
                 "id": 1, "department": "SCSSV", "is_active": True,
-                "class_assigned": "8th A", "name": "Teacher A",
+                "username": "teachera", "class_assigned": "8th A", "name": "Teacher A",
                 "mobile": "9876543210", "subject": "गणित",
             })()
         ]
         fake_student_data = type("StudentData", (), {"query": FakeQuery(student_rows)})
         fake_login = type("TeacherLogin", (), {"query": FakeQuery(teacher_rows)})
+        from datetime import datetime
         helpers = load_helpers(
             {
                 "_class_room_expand_assignments",
                 "_class_room_selected_year",
+                "_class_room_active_roster_counts",
                 "_class_room_teacher_contacts",
                 "check_class_student_data",
             },
+            datetime=datetime,
             request=type("Request", (), {"args": {"year": "2025-26"}})(),
             session={"teacher_department": "SCSSV", "report_year": "2026-27"},
             CLASS_ROOM_REPORT_YEARS=[
@@ -179,15 +185,22 @@ class ClassRoomStatusTests(unittest.TestCase):
         ]
         generic_subject = type("SubjectRow", (), {
             "department": "SCSSV", "academic_year": "2025-26", "is_active": True,
-            "standard": "8th", "division": "A", "exam_type": "घटक चाचणी",
+            "standard": "8th", "division": "A", "exam_type": "घटक चाचणी", "name": "गणित",
         })()
+        from datetime import datetime
         helpers = load_helpers(
             {
+                "_class_room_expand_assignments",
                 "_class_room_test_number",
                 "_class_room_configured_test_numbers",
                 "_class_room_selected_year",
+                "_class_room_active_roster_counts",
+                "_class_room_akarik_has_marks",
+                "_class_room_term_exam_has_marks",
+                "_class_room_term_coverage",
                 "check_class_marks_data",
             },
+            datetime=datetime,
             request=type("Request", (), {"args": {"year": "2025-26"}})(),
             session={"teacher_department": "SCSSV"},
             CLASS_ROOM_REPORT_YEARS=[
@@ -196,6 +209,8 @@ class ClassRoomStatusTests(unittest.TestCase):
             ],
             DEFAULT_REPORT_YEAR="2026-27",
             _class_room_authorized_classes=lambda department: ["8th A", "8th D"],
+            TeacherLogin=FakeModel([]),
+            StudentData=FakeModel([]),
             GhatakMarks=FakeModel(ghatak_rows),
             FirstTermMarks=FakeModel([]),
             SecondTermMarks=FakeModel([]),
@@ -211,6 +226,95 @@ class ClassRoomStatusTests(unittest.TestCase):
         self.assertEqual(result["ghatak_by_test"]["2"], ["8th A"])
         self.assertNotIn("8th D", result["ghatak_by_test"]["2"])
 
+    def test_first_term_coverage_distinguishes_partial_complete_zero_and_empty_rosters(self):
+        class FakeModel:
+            def __init__(self, rows):
+                self.query = FakeQuery(rows)
+
+        from datetime import datetime
+        teachers = [
+            type("T", (), {"id": 1, "department": "SCSSV", "is_active": True, "username": "tara", "class_assigned": "5th A", "name": "Tara", "mobile": "", "subject": "Marathi"})(),
+            type("T", (), {"id": 2, "department": "SCSSV", "is_active": True, "username": "balaji", "class_assigned": "6th C", "name": "Balaji", "mobile": "", "subject": "Marathi"})(),
+            type("T", (), {"id": 3, "department": "SCSSV", "is_active": True, "username": "rajesh", "class_assigned": "8th A", "name": "Rajesh", "mobile": "", "subject": "Marathi"})(),
+            type("T", (), {"id": 4, "department": "SCSSV", "is_active": True, "username": "archana", "class_assigned": "6th B", "name": "Archana", "mobile": "", "subject": "English"})(),
+        ]
+        student_rows = [
+            # 5th A: 91 students
+            type("S", (), {"id": 1, "department": "SCSSV", "academic_year": "2026-27", "is_active": True, "class_name": "5th A", "teacher_username": "tara", "file_name": "feedesk_tara_5th_A.json", "total_students": 91, "last_updated": datetime(2026, 12, 19)})(),
+            # 6th C: 0 students -> must NOT count as having student data
+            type("S", (), {"id": 2, "department": "SCSSV", "academic_year": "2026-27", "is_active": True, "class_name": "6th C", "teacher_username": "balaji", "file_name": "students_balaji_6th_C.json", "total_students": 0, "last_updated": datetime(2026, 12, 12)})(),
+            # 6th B: old teacher row (5) + active teacher row (2) -> active teacher wins
+            type("S", (), {"id": 3, "department": "SCSSV", "academic_year": "2026-27", "is_active": True, "class_name": "6th B", "teacher_username": "old_teacher", "file_name": "feedesk_old_6th_B.json", "total_students": 5, "last_updated": datetime(2026, 12, 18)})(),
+            type("S", (), {"id": 4, "department": "SCSSV", "academic_year": "2026-27", "is_active": True, "class_name": "6th B", "teacher_username": "archana", "file_name": "feedesk_archana_6th_B.json", "total_students": 2, "last_updated": datetime(2026, 12, 19)})(),
+            # 8th A: 2 students
+            type("S", (), {"id": 5, "department": "SCSSV", "academic_year": "2026-27", "is_active": True, "class_name": "8th A", "teacher_username": "rajesh", "file_name": "feedesk_rajesh_8th_A.json", "total_students": 2, "last_updated": datetime(2026, 12, 19)})(),
+        ]
+        subjects = [
+            type("Sub", (), {"department": "SCSSV", "academic_year": "2026-27", "is_active": True, "standard": "5th", "division": "A", "exam_type": "अकारिक व संकलित - प्रथम सत्र", "name": "Marathi"})(),
+            type("Sub", (), {"department": "SCSSV", "academic_year": "2026-27", "is_active": True, "standard": "5th", "division": "A", "exam_type": "अकारिक व संकलित - प्रथम सत्र", "name": "English"})(),
+            # 8th A has both akarik and unused first-term exam subjects configured
+            type("Sub", (), {"department": "SCSSV", "academic_year": "2026-27", "is_active": True, "standard": "8th", "division": "A", "exam_type": "अकारिक व संकलित - प्रथम सत्र", "name": "Marathi"})(),
+            type("Sub", (), {"department": "SCSSV", "academic_year": "2026-27", "is_active": True, "standard": "8th", "division": "A", "exam_type": "प्रथम सत्र", "name": "UnusedSubject"})(),
+            type("Sub", (), {"department": "SCSSV", "academic_year": "2026-27", "is_active": True, "standard": "6th", "division": "B", "exam_type": "अकारिक व संकलित - प्रथम सत्र", "name": "Hindi"})(),
+        ]
+        akarik_rows = [
+            # 5th A: only 3 rows in Marathi out of 91 students and 2 subjects -> partial
+            type("A", (), {"department": "SCSSV", "academic_year": "2026-27", "term": "first", "standard": "5th", "division": "A", "subject": "Marathi", "roll_no": "R1", "sankalit_total2": 17})(),
+            type("A", (), {"department": "SCSSV", "academic_year": "2026-27", "term": "first", "standard": "5th", "division": "A", "subject": "Marathi", "roll_no": "R2", "sankalit_total2": 90})(),
+            type("A", (), {"department": "SCSSV", "academic_year": "2026-27", "term": "first", "standard": "5th", "division": "A", "subject": "Marathi", "roll_no": "R3", "sankalit_total2": 79})(),
+            # 6th B: all-zero rows only -> none
+            type("A", (), {"department": "SCSSV", "academic_year": "2026-27", "term": "first", "standard": "6th", "division": "B", "subject": "Hindi", "roll_no": "1", "sankalit_total2": 0, "akarik_total": 0})(),
+            # 8th A: 2/2 students in MARATHI (case-insensitive match with Marathi) -> complete
+            type("A", (), {"department": "SCSSV", "academic_year": "2026-27", "term": "first", "standard": "8th", "division": "A", "subject": "MARATHI", "roll_no": "1", "sankalit_total2": 80})(),
+            type("A", (), {"department": "SCSSV", "academic_year": "2026-27", "term": "first", "standard": "8th", "division": "A", "subject": "MARATHI", "roll_no": "2", "sankalit_total2": 85})(),
+        ]
+        helpers = load_helpers(
+            {
+                "_class_room_expand_assignments",
+                "_class_room_test_number",
+                "_class_room_configured_test_numbers",
+                "_class_room_selected_year",
+                "_class_room_active_roster_counts",
+                "_class_room_akarik_has_marks",
+                "_class_room_term_exam_has_marks",
+                "_class_room_term_coverage",
+                "_class_room_teacher_contacts",
+                "check_class_student_data",
+                "check_class_marks_data",
+            },
+            datetime=datetime,
+            request=type("Request", (), {"args": {"year": "2026-27"}})(),
+            session={"teacher_department": "SCSSV"},
+            CLASS_ROOM_REPORT_YEARS=[f"{y}-{str(y + 1)[-2:]}" for y in range(2025, 2043)],
+            DEFAULT_REPORT_YEAR="2026-27",
+            _class_room_authorized_classes=lambda dept: ["5th A", "6th B", "6th C", "8th A"],
+            TeacherLogin=FakeModel(teachers),
+            StudentData=FakeModel(student_rows),
+            GhatakMarks=FakeModel([]),
+            FirstTermMarks=FakeModel([]),
+            SecondTermMarks=FakeModel([]),
+            AkarikSankalitMarks=FakeModel(akarik_rows),
+            Subject=FakeModel(subjects),
+            jsonify=lambda payload: payload,
+            app=FakeApp(),
+        )
+        student_res = helpers["check_class_student_data"]()
+        self.assertNotIn("6th C", student_res["classes"])
+        self.assertEqual(student_res["class_counts"]["6th B"], 2)
+
+        marks_res = helpers["check_class_marks_data"]()
+        self.assertEqual(marks_res["first_term_coverage"]["5th A"]["status"], "partial")
+        self.assertEqual(marks_res["first_term_coverage"]["5th A"]["percent"], 2)
+        self.assertEqual(marks_res["first_term_coverage"]["5th A"]["students_with_marks"], 3)
+        self.assertEqual(marks_res["first_term_coverage"]["5th A"]["student_count"], 91)
+        self.assertEqual(marks_res["first_term_coverage"]["5th A"]["subjects_with_marks"], 1)
+        self.assertEqual(marks_res["first_term_coverage"]["5th A"]["subject_count"], 2)
+        self.assertEqual(marks_res["first_term_coverage"]["6th B"]["status"], "none")
+        self.assertEqual(marks_res["first_term_coverage"]["6th B"]["percent"], 0)
+        self.assertEqual(marks_res["first_term_coverage"]["8th A"]["status"], "complete")
+        self.assertEqual(marks_res["first_term_coverage"]["8th A"]["percent"], 100)
+        self.assertEqual(marks_res["firstTerm"], ["8th A"])
+
     def test_dashboard_renders_test_columns_and_clickable_teacher_phone(self):
         template = Path("templates/simple_org_dashboard.html").read_text(encoding="utf-8")
         self.assertIn("Array.from({ length: 18 }", template)
@@ -219,6 +323,10 @@ class ClassRoomStatusTests(unittest.TestCase):
         self.assertIn("ghatakTests.map(testNo => `<th>घटक चाचणी ${testNo}</th>`)", template)
         self.assertIn('href="tel:${tel}"', template)
         self.assertIn("class_teachers", template)
+        self.assertIn("first_term_coverage", template)
+        self.assertIn("second_term_coverage", template)
+        self.assertIn("0% काम", template)
+        self.assertIn("% पूर्ण", template)
 
 
 if __name__ == "__main__":

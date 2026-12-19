@@ -32883,22 +32883,33 @@ Check browser console for detailed logs.`);
                         <tbody>`;
             
             allClasses.forEach(className => {
-                const hasStudents = studentData?.classes?.includes(className) || false;
+                const studentCount = Number(studentData?.class_counts?.[className] || 0);
+                const hasStudents = (studentData?.classes?.includes(className) || false) && studentCount > 0;
                 const ghatakStatuses = ghatakTests.map(testNo =>
                     (ghatakByTest[String(testNo)] || []).includes(className)
                 );
                 const hasGhatak = ghatakStatuses.some(Boolean);
-                const hasFirstTerm = marksData?.firstTerm?.includes(className) || false;
-                const hasSecondTerm = marksData?.secondTerm?.includes(className) || false;
-                const firstTermCoverage = marksData?.first_term_coverage?.[className] || {};
-                const firstTermState = firstTermCoverage.status || (hasFirstTerm ? 'partial' : 'none');
-                const firstTermLabel = firstTermState === 'complete' ? '✅ पूर्ण'
-                    : firstTermState === 'partial' ? '⚠ अंशतः' : '❌ नाही';
-                const firstTermBadge = firstTermState === 'complete' ? 'bg-success'
-                    : firstTermState === 'partial' ? 'bg-warning text-dark' : 'bg-danger';
-                const firstTermDetails = firstTermState === 'partial' || firstTermState === 'complete'
-                    ? `${firstTermCoverage.students_with_marks ?? 0}/${firstTermCoverage.student_count ?? '?'} विद्यार्थी · ${firstTermCoverage.subjects_with_marks ?? 0}/${firstTermCoverage.subject_count ?? 0} विषय`
-                    : '';
+                const formatTermStatus = (coverageMap, fallbackList) => {
+                    const coverage = coverageMap?.[className] || {};
+                    const fallbackHas = fallbackList?.includes(className) || false;
+                    const state = coverage.status || (fallbackHas ? 'complete' : 'none');
+                    const percent = Number.isFinite(Number(coverage.percent))
+                        ? Number(coverage.percent)
+                        : (state === 'complete' ? 100 : 0);
+                    const label = percent === 0 ? '0% काम' : `${percent}% पूर्ण`;
+                    const badge = percent >= 100 ? 'bg-success'
+                        : percent >= 75 ? 'bg-info text-dark'
+                        : percent > 0 ? 'bg-warning text-dark'
+                        : 'bg-danger';
+                    const details = percent > 0
+                        ? `${coverage.students_with_marks ?? 0}/${coverage.student_count ?? '?'} विद्यार्थी · ${coverage.subjects_with_marks ?? 0}/${coverage.subject_count ?? 0} विषय`
+                        : '';
+                    return { state, percent, label, badge, details };
+                };
+                const firstTermInfo = formatTermStatus(marksData?.first_term_coverage, marksData?.firstTerm);
+                const secondTermInfo = formatTermStatus(marksData?.second_term_coverage, marksData?.secondTerm);
+                const hasFirstTerm = firstTermInfo.state === 'complete';
+                const hasSecondTerm = secondTermInfo.state === 'complete';
                 const teachers = classTeachers[className] || [];
                 const teacherContacts = teachers.length
                     ? teachers.map(teacher => {
@@ -32940,26 +32951,31 @@ Check browser console for detailed logs.`);
                             <span class="badge ${hasStudents ? 'bg-success' : 'bg-danger'}" style="font-size: 0.8rem;">
                                 ${hasStudents ? '✅ उपलब्ध' : '❌ नाही'}
                             </span>
+                            ${hasStudents ? `<br><small class="text-muted">${studentCount} विद्यार्थी</small>` : ''}
                         </td>
                         ${ghatakStatusCells}
-                        <td title="${escapeHtml(firstTermDetails)}">
-                            <span class="badge ${firstTermBadge}" style="font-size: 0.8rem;">
-                                ${firstTermLabel}
+                        <td title="${escapeHtml(firstTermInfo.details)}">
+                            <span class="badge ${firstTermInfo.badge}" style="font-size: 0.8rem;">
+                                ${firstTermInfo.label}
                             </span>
-                            ${firstTermDetails ? `<br><small class="text-muted">${escapeHtml(firstTermDetails)}</small>` : ''}
+                            ${firstTermInfo.details ? `<br><small class="text-muted">${escapeHtml(firstTermInfo.details)}</small>` : ''}
                         </td>
-                        <td>
-                            <span class="badge ${hasSecondTerm ? 'bg-success' : 'bg-danger'}" style="font-size: 0.8rem;">
-                                ${hasSecondTerm ? '✅ उपलब्ध' : '❌ नाही'}
+                        <td title="${escapeHtml(secondTermInfo.details)}">
+                            <span class="badge ${secondTermInfo.badge}" style="font-size: 0.8rem;">
+                                ${secondTermInfo.label}
                             </span>
+                            ${secondTermInfo.details ? `<br><small class="text-muted">${escapeHtml(secondTermInfo.details)}</small>` : ''}
                         </td>
-                        <td>
-                            <div class="progress" style="height: 20px;">
-                                <div class="progress-bar ${completionPercent >= 75 ? 'bg-success' : completionPercent >= 50 ? 'bg-warning' : 'bg-danger'}" 
-                                     role="progressbar" style="width: ${completionPercent}%">
-                                    ${completionPercent}%
-                                </div>
-                            </div>
+                        <td style="min-width: 110px;">
+                            ${completionPercent === 0
+                                ? `<span class="badge bg-danger" style="font-size: 0.8rem;">0% काम</span>`
+                                : `<div class="progress" style="height: 20px;">
+                                       <div class="progress-bar ${completionPercent >= 75 ? 'bg-success' : completionPercent >= 50 ? 'bg-warning text-dark' : 'bg-danger'}"
+                                            role="progressbar" style="width: ${completionPercent}%">
+                                           ${completionPercent}%
+                                       </div>
+                                   </div>
+                                   <small class="text-muted">${completionPercent}% पूर्ण</small>`}
                         </td>
                     </tr>`;
             });
