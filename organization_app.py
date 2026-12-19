@@ -1013,7 +1013,7 @@ class GhatakMarks(db.Model):
     """घटक चाचणी marks storage"""
     __tablename__ = 'ghatak_marks'
     id = db.Column(db.Integer, primary_key=True)
-    roll_no = db.Column(db.String(20), nullable=False)
+    roll_no = db.Column(db.String(100), nullable=False)
     name = db.Column(db.String(100))
     standard = db.Column(db.String(20), nullable=False)
     division = db.Column(db.String(20), nullable=False)
@@ -1036,7 +1036,7 @@ class FirstTermMarks(db.Model):
     """प्रथम सत्र marks storage"""
     __tablename__ = 'first_term_marks'
     id = db.Column(db.Integer, primary_key=True)
-    roll_no = db.Column(db.String(20), nullable=False)
+    roll_no = db.Column(db.String(100), nullable=False)
     name = db.Column(db.String(100))
     standard = db.Column(db.String(20), nullable=False)
     division = db.Column(db.String(20), nullable=False)
@@ -1058,7 +1058,7 @@ class SecondTermMarks(db.Model):
     """द्वितीय सत्र marks storage"""
     __tablename__ = 'second_term_marks'
     id = db.Column(db.Integer, primary_key=True)
-    roll_no = db.Column(db.String(20), nullable=False)
+    roll_no = db.Column(db.String(100), nullable=False)
     name = db.Column(db.String(100))
     standard = db.Column(db.String(20), nullable=False)
     division = db.Column(db.String(20), nullable=False)
@@ -1080,7 +1080,7 @@ class AkarikSankalitMarks(db.Model):
     """अकारिक व संकलित मूल्यमापन marks storage - Formative & Summative Assessment"""
     __tablename__ = 'akarik_sankalit_marks'
     id = db.Column(db.Integer, primary_key=True)
-    roll_no = db.Column(db.String(20), nullable=False)
+    roll_no = db.Column(db.String(100), nullable=False)
     name = db.Column(db.String(100))
     standard = db.Column(db.String(20), nullable=False)
     division = db.Column(db.String(20), nullable=False)
@@ -34294,7 +34294,7 @@ def get_akarik_students():
                 if (mark_entry.sankalit_total2 and mark_entry.sankalit_total2 > 0) or \
                    (mark_entry.akarik_total and mark_entry.akarik_total > 0) or \
                    (mark_entry.lekhi and mark_entry.lekhi > 0):
-                    saved_marks[str(mark_entry.roll_no)] = {
+                    saved_marks[str(mark_entry.roll_no or '').strip()] = {
                         'nirikshan': mark_entry.nirikshan or 0,
                         'tondi_kam': mark_entry.tondi_kam or 0,
                         'pratyaksh_prayog': mark_entry.pratyaksh_prayog or 0,
@@ -34316,7 +34316,7 @@ def get_akarik_students():
         # Prepare student list - SHOW ALL STUDENTS, mark which ones have saved marks
         student_list = []
         for idx, student in enumerate(students_data, 1):
-            roll_no = str(student.get('roll_no', idx))
+            roll_no = str(student.get('roll_no', idx)).strip() or str(idx)
             name = student.get('_report_name') or f'Student {idx}'
             
             # Check if this student has saved marks
@@ -34375,15 +34375,17 @@ def save_akarik_marks():
         if not marks_list:
             return jsonify({'success': False, 'error': 'No marks data'}), 400
         
-        saved_count = 0
+        # 🔥 DEPARTMENT ISOLATION - Get current teacher's department
+        current_dept = session.get('teacher_department', 'SCSHS')
+
+        # Deduplicate rows within one save payload by unique key so duplicate
+        # roster rows never trigger a UniqueViolation during SQLAlchemy autoflush.
+        deduped_entries = {}
         for mark_data in marks_list:
-            # Parse class to get standard and division
-            class_name = mark_data['class']
+            class_name = str(mark_data.get('class') or '')
             match = re.match(r'(\d+)(?:st|nd|rd|th)?\s*([A-Z])', class_name)
             if not match:
                 continue
-            
-            # Get proper ordinal suffix (1st, 2nd, 3rd, 4th, etc.)
             num = match.group(1)
             if num == '1':
                 standard = '1st'
@@ -34394,17 +34396,21 @@ def save_akarik_marks():
             else:
                 standard = num + 'th'
             division = match.group(2)
-            
-            # 🔥 DEPARTMENT ISOLATION - Get current teacher's department
-            current_dept = session.get('teacher_department', 'SCSHS')
-            
+            roll_no = str(mark_data.get('roll_no') or '').strip()
+            if not roll_no:
+                continue
+            key = (roll_no, standard, division, mark_data['subject'], mark_data['term'])
+            deduped_entries[key] = mark_data
+
+        saved_count = 0
+        for (roll_no, standard, division, subject_name, term_name), mark_data in deduped_entries.items():
             # Check if record exists WITH DEPARTMENT FILTER
             existing = AkarikSankalitMarks.query.filter_by(
-                roll_no=mark_data['roll_no'],
+                roll_no=roll_no,
                 standard=standard,
                 division=division,
-                subject=mark_data['subject'],
-                term=mark_data['term'],
+                subject=subject_name,
+                term=term_name,
                 department=current_dept  # 🔥 Department isolation
             ).first()
             
@@ -34427,19 +34433,19 @@ def save_akarik_marks():
                 existing.sankalit_total1 = mark_data.get('sankalit_total1', 0)
                 existing.sankalit_total2 = mark_data.get('sankalit_total2', 0)
                 grade_value = mark_data.get('grade', '')
-                print(f"🔍 BACKEND GRADE DEBUG - Roll {mark_data['roll_no']}: grade='{grade_value}', total2={mark_data.get('sankalit_total2', 0)}")
+                print(f"🔍 BACKEND GRADE DEBUG - Roll {roll_no}: grade='{grade_value}', total2={mark_data.get('sankalit_total2', 0)}")
                 existing.grade = grade_value  # Save column 16 (श्रेणी)
                 existing.rank = mark_data.get('rank', 0)  # Save column 17 (क्रमांक)
                 existing.saved_at = datetime.utcnow()
             else:
                 # Create new record WITH DEPARTMENT
                 new_mark = AkarikSankalitMarks(
-                    roll_no=mark_data['roll_no'],
+                    roll_no=roll_no,
                     name=mark_data['name'],
                     standard=standard,
                     division=division,
-                    subject=mark_data['subject'],
-                    term=mark_data['term'],
+                    subject=subject_name,
+                    term=term_name,
                     nirikshan=mark_data.get('nirikshan', 0),
                     tondi_kam=mark_data.get('tondi_kam', 0),
                     pratyaksh_prayog=mark_data.get('pratyaksh_prayog', 0),
