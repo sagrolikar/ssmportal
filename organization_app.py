@@ -100,6 +100,10 @@ db = SQLAlchemy(app)
 REPORT_YEARS = ['2025-26', '2026-27', '2027-28', '2028-29', '2029-30']
 DEFAULT_REPORT_YEAR = '2026-27'
 LEGACY_REPORT_YEAR = '2025-26'
+CLASS_ROOM_REPORT_YEARS = [
+    f'{start_year}-{str(start_year + 1)[-2:]}'
+    for start_year in range(2025, 2043)
+]
 
 def cur_report_year():
     """Currently selected academic year for the School Report System (session-scoped).
@@ -109,6 +113,13 @@ def cur_report_year():
     except Exception:
         y = None
     return y if y in REPORT_YEARS else DEFAULT_REPORT_YEAR
+
+
+def _class_room_selected_year(value):
+    """Validate an All Class Room year without changing the user's report-year session."""
+    if not value:
+        return DEFAULT_REPORT_YEAR
+    return value if value in CLASS_ROOM_REPORT_YEARS else None
 
 @app.context_processor
 def inject_report_year():
@@ -23091,7 +23102,7 @@ def _class_room_configured_test_numbers(department, academic_year, expected_clas
     numbers = set()
     subjects = Subject.query.filter_by(
         department=department, academic_year=academic_year, is_active=True
-    ).all()
+    ).execution_options(include_all_years=True).all()
     expected = set(expected_classes)
     for subject in subjects:
         class_name = ' '.join(
@@ -23113,16 +23124,18 @@ def _class_room_configured_test_numbers(department, academic_year, expected_clas
 
 @app.route('/api/check-class-student-data')
 def check_class_student_data():
-    """Check student data only for active classes in the current department/year."""
+    """Check student data only for active classes in the selected department/year."""
     try:
         current_dept = session.get('teacher_department', 'SCSHS')
-        year = cur_report_year()
+        year = _class_room_selected_year(request.args.get('year'))
+        if year is None:
+            return jsonify({'success': False, 'error': 'अवैध शैक्षणिक वर्ष निवडले आहे.'}), 400
         expected_classes = _class_room_authorized_classes(current_dept)
         expected = set(expected_classes)
         counts = {}
         records = StudentData.query.filter_by(
             department=current_dept, academic_year=year, is_active=True
-        ).all()
+        ).execution_options(include_all_years=True).all()
         for record in records:
             name = ' '.join(str(record.class_name or '').split())
             if name in expected and name not in counts:
@@ -23142,10 +23155,12 @@ def check_class_student_data():
 
 @app.route('/api/check-class-marks-data')
 def check_class_marks_data():
-    """Check database marks only for active classes in the current department/year."""
+    """Check database marks only for active classes in the selected department/year."""
     try:
         current_dept = session.get('teacher_department', 'SCSHS')
-        year = cur_report_year()
+        year = _class_room_selected_year(request.args.get('year'))
+        if year is None:
+            return jsonify({'success': False, 'error': 'अवैध शैक्षणिक वर्ष निवडले आहे.'}), 400
         expected_classes = _class_room_authorized_classes(current_dept)
         expected = set(expected_classes)
 
@@ -23158,7 +23173,7 @@ def check_class_marks_data():
             filters.update(extra_filters)
             rows = model.query.filter_by(
                 **filters
-            ).all()
+            ).execution_options(include_all_years=True).all()
             for row in rows:
                 name = ' '.join(
                     f"{str(row.standard or '').strip()} {str(row.division or '').strip()}".split()
@@ -23169,7 +23184,7 @@ def check_class_marks_data():
 
         ghatak_rows = GhatakMarks.query.filter_by(
             department=current_dept, academic_year=year
-        ).all()
+        ).execution_options(include_all_years=True).all()
         ghatak_by_test = {}
         for row in ghatak_rows:
             class_name = ' '.join(

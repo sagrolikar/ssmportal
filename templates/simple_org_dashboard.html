@@ -32711,6 +32711,11 @@ Check browser console for detailed logs.`);
 
         function showAllClassRoomDashboard() {
             console.log('📊 All Class Room Data Completion Dashboard');
+            const classRoomYears = Array.from({ length: 18 }, (_, index) => {
+                const startYear = 2025 + index;
+                return `${startYear}-${String((startYear + 1) % 100).padStart(2, '0')}`;
+            });
+            const defaultClassRoomYear = '2026-27';
             
             const modal = document.createElement('div');
             modal.className = 'modal fade';
@@ -32722,7 +32727,15 @@ Check browser console for detailed logs.`);
                             <h5 class="modal-title">
                                 <i class="fas fa-chart-pie me-2"></i>All Class Room - संपूर्ण डेटा पूर्णता स्थिती
                             </h5>
-                            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                            <div class="d-flex align-items-center gap-2">
+                                <label for="classRoomAcademicYear" class="small mb-0 text-white">वर्ष</label>
+                                <select id="classRoomAcademicYear" class="form-select form-select-sm text-dark"
+                                        aria-label="All Class Room अहवालाचे शैक्षणिक वर्ष"
+                                        style="width: 125px;" onchange="loadAllClassRoomData()">
+                                    ${classRoomYears.map(year => `<option value="${year}" ${year === defaultClassRoomYear ? 'selected' : ''}>${year}</option>`).join('')}
+                                </select>
+                                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                            </div>
                         </div>
                         <div class="modal-body">
                             <div class="alert alert-info py-2">
@@ -32761,15 +32774,28 @@ Check browser console for detailed logs.`);
 
         function loadAllClassRoomData() {
             console.log('📊 Loading All Class Room Data Status...');
+            const selectedYear = document.getElementById('classRoomAcademicYear')?.value || '2026-27';
+            const yearQuery = `?year=${encodeURIComponent(selectedYear)}`;
+            const dashboard = document.getElementById('classDataDashboard');
+            if (dashboard) {
+                dashboard.innerHTML = `
+                    <div class="text-center">
+                        <i class="fas fa-spinner fa-spin fa-2x text-primary"></i>
+                        <p class="mt-2">${selectedYear} चा डेटा तपासत आहे...</p>
+                    </div>`;
+            }
             
             // Each endpoint returns only active class assignments for the
-            // logged-in department and current academic year.
+            // logged-in department and selected academic year.
             Promise.all([
-                fetch('/api/check-class-student-data').then(r => r.json()),
-                fetch('/api/check-class-marks-data').then(r => r.json())
+                fetch(`/api/check-class-student-data${yearQuery}`).then(r => r.json()),
+                fetch(`/api/check-class-marks-data${yearQuery}`).then(r => r.json())
             ]).then(([studentData, marksData]) => {
                 if (!studentData.success || !marksData.success) {
                     throw new Error(studentData.error || marksData.error || 'डेटा तपासता आला नाही');
+                }
+                if (studentData.academic_year !== selectedYear || marksData.academic_year !== selectedYear) {
+                    throw new Error('निवडलेल्या वर्षाचा डेटा मिळाला नाही.');
                 }
                 const allClasses = studentData.expected_classes || marksData.expected_classes || [];
                 displayClassDataDashboard(allClasses, studentData, marksData);
