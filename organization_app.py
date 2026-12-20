@@ -23052,6 +23052,15 @@ def _class_room_expand_assignments(class_assigned):
     return result
 
 
+def _class_room_session_department():
+    """Resolve the active dashboard department before stale teacher session context."""
+    for key in ('logged_in_department', 'user_department', 'teacher_department'):
+        department = str(session.get(key) or '').strip().upper()
+        if department:
+            return department
+    return 'SCSHS'
+
+
 def _class_room_authorized_classes(department):
     """Distinct classes assigned to active logins in the selected department."""
     classes = set()
@@ -23298,7 +23307,7 @@ def _class_room_term_coverage(expected_classes, roster_counts,
 def check_class_student_data():
     """Check student data only for active classes in the selected department/year."""
     try:
-        current_dept = session.get('teacher_department', 'SCSHS')
+        current_dept = _class_room_session_department()
         year = _class_room_selected_year(request.args.get('year'))
         if year is None:
             return jsonify({'success': False, 'error': 'अवैध शैक्षणिक वर्ष निवडले आहे.'}), 400
@@ -23321,7 +23330,7 @@ def check_class_student_data():
 def check_class_marks_data():
     """Check database marks only for active classes in the selected department/year."""
     try:
-        current_dept = session.get('teacher_department', 'SCSHS')
+        current_dept = _class_room_session_department()
         year = _class_room_selected_year(request.args.get('year'))
         if year is None:
             return jsonify({'success': False, 'error': 'अवैध शैक्षणिक वर्ष निवडले आहे.'}), 400

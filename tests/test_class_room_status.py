@@ -46,6 +46,17 @@ class FakeApp:
 
 
 class ClassRoomStatusTests(unittest.TestCase):
+    def test_active_dashboard_department_overrides_stale_teacher_department(self):
+        department = load_helpers(
+            {"_class_room_session_department"},
+            session={
+                "logged_in_department": "SCSHS",
+                "user_department": "SCSHS",
+                "teacher_department": "SCSSV",
+            },
+        )["_class_room_session_department"]
+        self.assertEqual(department(), "SCSHS")
+
     def test_test_numbers_parse_numbered_and_legacy_labels(self):
         helper = load_helpers({"_class_room_test_number"})["_class_room_test_number"]
         self.assertEqual(helper("चाचणी 1"), 1)
@@ -154,6 +165,7 @@ class ClassRoomStatusTests(unittest.TestCase):
         helpers = load_helpers(
             {
                 "_class_room_expand_assignments",
+                "_class_room_session_department",
                 "_class_room_selected_year",
                 "_class_room_active_roster_counts",
                 "_class_room_teacher_contacts",
@@ -223,6 +235,7 @@ class ClassRoomStatusTests(unittest.TestCase):
         helpers = load_helpers(
             {
                 "_class_room_expand_assignments",
+                "_class_room_session_department",
                 "_class_room_test_number",
                 "_class_room_configured_test_numbers",
                 "_class_room_selected_year",
@@ -303,6 +316,7 @@ class ClassRoomStatusTests(unittest.TestCase):
         helpers = load_helpers(
             {
                 "_class_room_expand_assignments",
+                "_class_room_session_department",
                 "_class_room_test_number",
                 "_class_room_configured_test_numbers",
                 "_class_room_selected_year",

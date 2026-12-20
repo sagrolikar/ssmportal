@@ -32,6 +32,7 @@ def load_dashboard_routes():
 
     names = {
         "_class_room_expand_assignments",
+        "_class_room_session_department",
         "_class_room_authorized_classes",
         "_class_room_selected_year",
         "_class_room_active_roster_counts",
@@ -199,7 +200,11 @@ class AllClassRoomDepartmentScopeTests(unittest.TestCase):
 
     def test_switching_department_changes_only_its_own_class_and_mark_results(self):
         with self.client.session_transaction() as sess:
-            sess["teacher_department"] = "SCSHS"
+            # A previous teacher session may leave SCSSV here; the active
+            # department login is the authoritative dashboard context.
+            sess["teacher_department"] = "SCSSV"
+            sess["logged_in_department"] = "SCSHS"
+            sess["user_department"] = "SCSHS"
         students = self.client.get("/students").get_json()
         marks = self.client.get("/marks").get_json()
         self.assertEqual(students["expected_classes"], ["6th B"])
