@@ -1,14 +1,370 @@
-"""Password-gated HELLO SSM page backed by existing portal records."""
+"""HELLO SSM conversation page + Admin Analytics/Feedback log viewer."""
 
-from flask import Blueprint, render_template
+import csv
+import io
+import json
+import urllib.request
+from datetime import datetime, timedelta, timezone
+
+from flask import Blueprint, Response, jsonify, render_template, request
+from sqlalchemy import text
+
+_IST = timezone(timedelta(hours=5, minutes=30))
+_GEO_CACHE = {}
+
+_UNANSWERED_PHRASES = (
+    "सापडला नाही", "सापडले नाही", "सापडली नाही", "माहिती नाही",
+    "उपलब्ध नाही", "मिळाला नाही", "मिळाले नाही", "मिळाली नाही",
+    "समजला नाही", "समजले नाही", "माफ करा", "पुन्हा प्रयत्न",
+    "नोंद नाही", "डेटा नाही", "माहिती उपलब्ध नाही",
+    "नहीं मिला", "नहीं मिली", "नहीं मिले", "उपलब्ध नहीं",
+    "जानकारी नहीं", "समझ नहीं", "क्षमा करें", "दोबारा प्रयास",
+    "not found", "couldn't find", "could not find", "no data",
+    "no record", "not available", "sorry", "try again", "failed",
+    "didn't understand", "did not understand",
+)
+
+
+def _extract_client_ip():
+    xff = (request.headers.get("X-Forwarded-For") or "").strip()
+    if xff:
+        first = xff.split(",")[0].strip()
+        if first:
+            return first[:64]
+    xri = (request.headers.get("X-Real-IP") or "").strip()
+    if xri:
+        return xri[:64]
+    return (request.remote_addr or "unknown")[:64]
+
+
+def _is_private_ip(ip):
+    if not ip or ip in ("unknown", "localhost", "::1"):
+        return True
+    if ip.startswith(("127.", "10.", "192.168.", "169.254.", "fc", "fd", "fe80:")):
+        return True
+    if ip.startswith("172."):
+        parts = ip.split(".")
+        if len(parts) >= 2 and parts[1].isdigit() and 16 <= int(parts[1]) <= 31:
+            return True
+    return False
+
+
+def _resolve_ip_location(ip):
+    # Check proxy-supplied geo headers first (zero network latency)
+    city = (
+        request.headers.get("CF-IPCity")
+        or request.headers.get("X-Vercel-IP-City")
+        or request.headers.get("X-AppEngine-City")
+        or ""
+    ).strip()
+    region = (
+        request.headers.get("CF-Region")
+        or request.headers.get("X-Vercel-IP-Country-Region")
+        or ""
+    ).strip()
+    country = (
+        request.headers.get("CF-IPCountry")
+        or request.headers.get("X-Vercel-IP-Country")
+        or ""
+    ).strip()
+    header_parts = [p for p in (city, region, country) if p and p.upper() != "XX"]
+    if header_parts:
+        return ", ".join(header_parts)[:200]
+
+    if _is_private_ip(ip):
+        return "Local / Internal"
+
+    if ip in _GEO_CACHE:
+        return _GEO_CACHE[ip]
+
+    loc = ""
+    try:
+        url = f"http://ip-api.com/json/{ip}?fields=status,city,regionName,country"
+        req = urllib.request.Request(url, headers={"User-Agent": "SSM-Portal/1.0"})
+        with urllib.request.urlopen(req, timeout=1.5) as resp:
+            data = json.loads(resp.read().decode("utf-8", errors="ignore"))
+            if data.get("status") == "success":
+                parts = [data.get("city"), data.get("regionName"), data.get("country")]
+                loc = ", ".join(p for p in parts if p)[:200]
+    except Exception:
+        loc = ""
+
+    if len(_GEO_CACHE) > 2000:
+        _GEO_CACHE.clear()
+    _GEO_CACHE[ip] = loc
+    return loc
+
+
+def _classify_answered(answer_text, status_hint, answered_hint):
+    if isinstance(answered_hint, bool):
+        return answered_hint
+    st = (status_hint or "").strip().lower()
+    if st in ("not_found", "no_data_year", "error", "unanswered", "fallback"):
+        return False
+    low = (answer_text or "").lower()
+    if any(p in low for p in _UNANSWERED_PHRASES):
+        return False
+    return bool((answer_text or "").strip())
+
+
+def _get_db(app):
+    ext = app.extensions.get("sqlalchemy")
+    if ext is not None:
+        return ext
+    import organization_app as oa
+    return oa.db
+
+
+def _ensure_logs_table(db):
+    try:
+        db.session.execute(text("""
+            CREATE TABLE IF NOT EXISTS hello_ssm_chat_logs (
+                id SERIAL PRIMARY KEY,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                question TEXT NOT NULL,
+                answer TEXT NOT NULL,
+                answered BOOLEAN DEFAULT TRUE,
+                status VARCHAR(40) DEFAULT 'answered',
+                language VARCHAR(10) DEFAULT 'mr',
+                ip_address VARCHAR(64) DEFAULT '',
+                location VARCHAR(200) DEFAULT '',
+                user_agent VARCHAR(300) DEFAULT ''
+            )
+        """))
+        db.session.commit()
+    except Exception:
+        db.session.rollback()
+        db.session.execute(text("""
+            CREATE TABLE IF NOT EXISTS hello_ssm_chat_logs (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                question TEXT NOT NULL,
+                answer TEXT NOT NULL,
+                answered BOOLEAN DEFAULT 1,
+                status VARCHAR(40) DEFAULT 'answered',
+                language VARCHAR(10) DEFAULT 'mr',
+                ip_address VARCHAR(64) DEFAULT '',
+                location VARCHAR(200) DEFAULT '',
+                user_agent VARCHAR(300) DEFAULT ''
+            )
+        """))
+        db.session.commit()
+
+
+def _format_ist(dt_val):
+    if not dt_val:
+        return "", ""
+    if isinstance(dt_val, str):
+        try:
+            dt_val = datetime.fromisoformat(dt_val.replace("Z", "+00:00"))
+        except Exception:
+            return dt_val, dt_val[:10]
+    if dt_val.tzinfo is None:
+        dt_val = dt_val.replace(tzinfo=timezone.utc)
+    ist_dt = dt_val.astimezone(_IST)
+    return ist_dt.strftime("%d-%m-%Y %I:%M %p"), ist_dt.strftime("%Y-%m-%d")
 
 
 def register_hello_ssm_demo_routes(app):
-    """Register the isolated HELLO SSM conversation page."""
+    """Register the HELLO SSM page, chat logger, and SANTHA Admin analytics viewer."""
     bp = Blueprint("hello_ssm_demo", __name__)
 
     @bp.get("/hello")
     def hello_ssm_demo():
         return render_template("hello-ssm/live.html")
+
+    @bp.post("/api/hello-ssm/log")
+    def log_hello_ssm_interaction():
+        try:
+            db = _get_db(app)
+            _ensure_logs_table(db)
+            payload = request.get_json(silent=True) or {}
+            question = str(payload.get("question") or "").strip()[:1000]
+            answer = str(payload.get("answer") or "").strip()[:3000]
+            if not question:
+                return jsonify({"success": False, "error": "empty_question"}), 400
+            language = str(payload.get("language") or "mr").strip().lower()[:10]
+            status = str(payload.get("status") or "").strip().lower()[:40]
+            answered = _classify_answered(answer, status, payload.get("answered"))
+            if not status:
+                status = "answered" if answered else "not_found"
+            ip_address = _extract_client_ip()
+            location = _resolve_ip_location(ip_address)
+            user_agent = (request.headers.get("User-Agent") or "")[:300]
+
+            db.session.execute(
+                text("""
+                    INSERT INTO hello_ssm_chat_logs
+                        (question, answer, answered, status, language, ip_address, location, user_agent)
+                    VALUES
+                        (:q, :a, :ans, :st, :lang, :ip, :loc, :ua)
+                """),
+                {
+                    "q": question,
+                    "a": answer,
+                    "ans": bool(answered),
+                    "st": status,
+                    "lang": language,
+                    "ip": ip_address,
+                    "loc": location,
+                    "ua": user_agent,
+                },
+            )
+            db.session.commit()
+            return jsonify({"success": True})
+        except Exception as e:
+            try:
+                _get_db(app).session.rollback()
+            except Exception:
+                pass
+            print(f"⚠️ Hello SSM log error: {e}")
+            return jsonify({"success": False, "error": str(e)}), 500
+
+    @bp.get("/admin/hello-ssm-logs")
+    def admin_hello_ssm_logs_page():
+        return render_template("hello-ssm/admin_logs.html")
+
+    def _fetch_filtered_logs(db, filter_mode="all", search_q="", date_from="", date_to="", limit=500):
+        _ensure_logs_table(db)
+        rows = db.session.execute(
+            text("""
+                SELECT id, created_at, question, answer, answered, status, language,
+                       ip_address, location, user_agent
+                FROM hello_ssm_chat_logs
+                ORDER BY id DESC
+                LIMIT :lim
+            """),
+            {"lim": max(1, min(int(limit or 500), 2000))},
+        ).fetchall()
+
+        today_ist = datetime.now(_IST).strftime("%Y-%m-%d")
+        all_items = []
+        total_cnt = 0
+        answered_cnt = 0
+        unanswered_cnt = 0
+        today_cnt = 0
+        unanswered_freq = {}
+
+        for r in rows:
+            dt_display, dt_iso = _format_ist(r[1])
+            ans_flag = bool(r[4])
+            total_cnt += 1
+            if ans_flag:
+                answered_cnt += 1
+            else:
+                unanswered_cnt += 1
+                q_norm = (r[2] or "").strip()
+                if q_norm:
+                    unanswered_freq[q_norm] = unanswered_freq.get(q_norm, 0) + 1
+            if dt_iso == today_ist:
+                today_cnt += 1
+
+            item = {
+                "id": r[0],
+                "datetime_ist": dt_display,
+                "date_iso": dt_iso,
+                "question": r[2] or "",
+                "answer": r[3] or "",
+                "answered": ans_flag,
+                "status": r[5] or ("answered" if ans_flag else "not_found"),
+                "language": r[6] or "mr",
+                "ip_address": r[7] or "",
+                "location": r[8] or "",
+                "user_agent": r[9] or "",
+            }
+            all_items.append(item)
+
+        filtered = []
+        q_low = (search_q or "").strip().lower()
+        for item in all_items:
+            if filter_mode == "unanswered" and item["answered"]:
+                continue
+            if filter_mode == "answered" and not item["answered"]:
+                continue
+            if date_from and item["date_iso"] and item["date_iso"] < date_from:
+                continue
+            if date_to and item["date_iso"] and item["date_iso"] > date_to:
+                continue
+            if q_low:
+                hay = " ".join([
+                    item["question"], item["answer"],
+                    item["ip_address"], item["location"],
+                ]).lower()
+                if q_low not in hay:
+                    continue
+            filtered.append(item)
+
+        top_unanswered = [
+            {"question": q, "count": c}
+            for q, c in sorted(unanswered_freq.items(), key=lambda x: (-x[1], x[0]))[:10]
+        ]
+
+        stats = {
+            "total": total_cnt,
+            "answered": answered_cnt,
+            "unanswered": unanswered_cnt,
+            "today": today_cnt,
+        }
+        return stats, top_unanswered, filtered
+
+    @bp.get("/api/admin/hello-ssm-logs")
+    def api_admin_hello_ssm_logs():
+        try:
+            db = _get_db(app)
+            filter_mode = (request.args.get("filter") or "all").strip().lower()
+            search_q = (request.args.get("q") or "").strip()
+            date_from = (request.args.get("date_from") or "").strip()
+            date_to = (request.args.get("date_to") or "").strip()
+            stats, top_unanswered, logs = _fetch_filtered_logs(
+                db, filter_mode=filter_mode, search_q=search_q,
+                date_from=date_from, date_to=date_to, limit=500,
+            )
+            return jsonify({
+                "success": True,
+                "stats": stats,
+                "top_unanswered": top_unanswered,
+                "logs": logs,
+            })
+        except Exception as e:
+            return jsonify({"success": False, "error": str(e)}), 500
+
+    @bp.get("/api/admin/hello-ssm-logs/export")
+    def api_admin_hello_ssm_logs_export():
+        try:
+            db = _get_db(app)
+            filter_mode = (request.args.get("filter") or "all").strip().lower()
+            search_q = (request.args.get("q") or "").strip()
+            date_from = (request.args.get("date_from") or "").strip()
+            date_to = (request.args.get("date_to") or "").strip()
+            _stats, _top, logs = _fetch_filtered_logs(
+                db, filter_mode=filter_mode, search_q=search_q,
+                date_from=date_from, date_to=date_to, limit=2000,
+            )
+            out = io.StringIO()
+            out.write("\ufeff")  # UTF-8 BOM for Marathi in Excel
+            writer = csv.writer(out)
+            writer.writerow([
+                "अ.क्र.", "दिनांक व वेळ (IST)", "विचारलेला प्रश्न",
+                "चॅटबॉटचे उत्तर", "स्थिती", "भाषा", "IP Address", "ठिकाण (Location)",
+            ])
+            for idx, row in enumerate(logs, 1):
+                writer.writerow([
+                    idx,
+                    row["datetime_ist"],
+                    row["question"],
+                    row["answer"],
+                    "उत्तर मिळाले" if row["answered"] else "उत्तर सापडले नाही",
+                    row["language"],
+                    row["ip_address"],
+                    row["location"] or "-",
+                ])
+            filename = f"hello_ssm_logs_{datetime.now(_IST).strftime('%Y%m%d_%H%M')}.csv"
+            return Response(
+                out.getvalue(),
+                mimetype="text/csv; charset=utf-8",
+                headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+            )
+        except Exception as e:
+            return jsonify({"success": False, "error": str(e)}), 500
 
     app.register_blueprint(bp)

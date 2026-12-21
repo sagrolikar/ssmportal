@@ -520,9 +520,37 @@
         updateSpeechControls();
     }
 
+    // Non-blocking audit log so SANTHA Admin Control Panel can review questions & gaps.
+    function logHelloTurn(question, answer, options = {}) {
+        const q = String(question || "").trim();
+        const a = String(answer || "").trim();
+        if (!q || !a) return;
+        try {
+            fetch("/api/hello-ssm/log", {
+                method: "POST",
+                credentials: "same-origin",
+                keepalive: true,
+                headers: {"Content-Type": "application/json"},
+                body: JSON.stringify({
+                    question: q.slice(0, 1000),
+                    answer: a.slice(0, 3000),
+                    language: language.value || "mr",
+                    status: options.logStatus || "",
+                    answered: typeof options.answered === "boolean" ? options.answered : undefined
+                })
+            }).catch(() => {});
+        } catch (_e) {}
+    }
+
     // One HELLO turn: show it, say it, then keep the call open by listening again.
     function reply(spoken, options = {}) {
-        addMessage("assistant", options.display || spoken);
+        const shownText = options.display || spoken;
+        addMessage("assistant", shownText);
+        if (state.pendingLogQuestion) {
+            const loggedQ = state.pendingLogQuestion;
+            state.pendingLogQuestion = "";
+            logHelloTurn(loggedQ, shownText, options);
+        }
         state.lastSpoken = spoken;
         state.pending = options.pending || null;
         if (options.end) state.callActive = false;
@@ -1285,6 +1313,7 @@
                 && now - state.lastUserUtteranceAt < 5000) return;
         state.lastUserUtterance = utteranceKey;
         state.lastUserUtteranceAt = now;
+        state.pendingLogQuestion = q;
         chatError.textContent = "";
         addMessage("user", q);
         // Keep dates and clock times exactly as spoken during a meeting-time

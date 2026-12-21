@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="mr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HELLO SSM — प्रश्न व चॅटबॉट फीडबॅक अहवाल</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body {
+            background: #f4f6fb;
+            font-family: 'Noto Sans Devanagari', 'Segoe UI', sans-serif;
+            color: #1f2937;
+        }
+        .page-header {
+            background: linear-gradient(135deg, #1d4ed8, #0f766e);
+            color: #fff;
+            border-radius: 16px;
+            padding: 20px 24px;
+            box-shadow: 0 8px 24px rgba(29, 78, 216, 0.18);
+        }
+        .stat-card {
+            background: #fff;
+            border-radius: 14px;
+            padding: 16px 18px;
+            border: 1px solid #e5e7eb;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.04);
+            height: 100%;
+        }
+        .stat-value {
+            font-size: 1.8rem;
+            font-weight: 700;
+            line-height: 1.1;
+        }
+        .stat-label {
+            font-size: 0.85rem;
+            color: #6b7280;
+            margin-top: 4px;
+        }
+        .table-card {
+            background: #fff;
+            border-radius: 14px;
+            border: 1px solid #e5e7eb;
+            box-shadow: 0 2px 12px rgba(0, 0, 0, 0.04);
+        }
+        .table thead th {
+            background: #1e293b;
+            color: #fff;
+            font-weight: 600;
+            font-size: 0.85rem;
+            white-space: nowrap;
+            vertical-align: middle;
+        }
+        .table td {
+            font-size: 0.88rem;
+            vertical-align: top;
+        }
+        .q-cell {
+            font-weight: 600;
+            color: #111827;
+            min-width: 210px;
+            max-width: 300px;
+            white-space: pre-wrap;
+            word-break: break-word;
+        }
+        .a-cell {
+            color: #374151;
+            min-width: 250px;
+            max-width: 380px;
+            white-space: pre-wrap;
+            word-break: break-word;
+        }
+        .row-unanswered {
+            background: #fff7ed !important;
+        }
+        .badge-answered {
+            background: #dcfce7;
+            color: #166534;
+            font-weight: 600;
+            padding: 5px 10px;
+            border-radius: 999px;
+            font-size: 0.78rem;
+            white-space: nowrap;
+        }
+        .badge-unanswered {
+            background: #fee2e2;
+            color: #991b1b;
+            font-weight: 600;
+            padding: 5px 10px;
+            border-radius: 999px;
+            font-size: 0.78rem;
+            white-space: nowrap;
+        }
+        .filter-pill.active {
+            background: #1d4ed8 !important;
+            color: #fff !important;
+            border-color: #1d4ed8 !important;
+        }
+        .unanswered-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: #fef2f2;
+            border: 1px solid #fecaca;
+            color: #991b1b;
+            padding: 5px 10px;
+            border-radius: 999px;
+            font-size: 0.82rem;
+            cursor: pointer;
+        }
+        .unanswered-chip:hover {
+            background: #fee2e2;
+        }
+    </style>
+</head>
+<body>
+<div class="container-fluid py-3 px-md-4">
+    <!-- Header -->
+    <div class="page-header d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+        <div>
+            <h3 class="mb-1 fw-bold">
+                <i class="fas fa-robot me-2"></i>HELLO SSM — चॅटबॉट प्रश्न व फीडबॅक अहवाल
+            </h3>
+            <div class="small opacity-90">
+                संस्कृति संवर्धन मंडळ • वापरकर्त्यांचे प्रश्न, चॅटबॉटची उत्तरे, उत्तर न सापडलेले प्रश्न, दिनांक-वेळ, IP व ठिकाण
+            </div>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <a href="/hello" target="_blank" class="btn btn-light btn-sm fw-semibold">
+                <i class="fas fa-comments me-1 text-primary"></i>HELLO SSM उघडा
+            </a>
+            <button type="button" class="btn btn-warning btn-sm fw-semibold" onclick="exportLogsCsv()">
+                <i class="fas fa-file-excel me-1"></i>Excel / CSV Export
+            </button>
+            <a href="/dashboard?dept=SANTHA" class="btn btn-outline-light btn-sm fw-semibold">
+                <i class="fas fa-arrow-left me-1"></i>SANTHA Admin वर परत जा
+            </a>
+        </div>
+    </div>
+
+    <!-- Summary KPI Cards -->
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-md-3">
+            <div class="stat-card">
+                <div class="stat-value text-primary" id="statTotal">0</div>
+                <div class="stat-label"><i class="fas fa-comments me-1"></i>एकूण विचारलेले प्रश्न</div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="stat-card">
+                <div class="stat-value text-success" id="statAnswered">0</div>
+                <div class="stat-label"><i class="fas fa-check-circle me-1"></i>उत्तर मिळालेले प्रश्न</div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="stat-card" style="border-color: #fecaca; background: #fffafa;">
+                <div class="stat-value text-danger" id="statUnanswered">0</div>
+                <div class="stat-label"><i class="fas fa-exclamation-triangle me-1"></i>उत्तर न सापडलेले (सुधारणा आवश्यक)</div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="stat-card">
+                <div class="stat-value text-info" id="statToday">0</div>
+                <div class="stat-label"><i class="fas fa-calendar-day me-1"></i>आजचे प्रश्न</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Top Unanswered Questions (for quick AI improvement) -->
+    <div class="card border-danger-subtle mb-4" id="topUnansweredBox" style="display: none; border-radius: 14px;">
+        <div class="card-body py-3">
+            <div class="fw-bold text-danger mb-2">
+                <i class="fas fa-lightbulb me-1"></i>वारंवार विचारले जाणारे पण उत्तर न सापडलेले प्रश्न (AI सुधारणेसाठी):
+            </div>
+            <div class="d-flex flex-wrap gap-2" id="topUnansweredList"></div>
+        </div>
+    </div>
+
+    <!-- Filters & Search -->
+    <div class="table-card p-3 mb-3">
+        <div class="row g-2 align-items-end">
+            <div class="col-12 col-lg-4">
+                <label class="form-label small fw-semibold mb-1">स्थिती फिल्टर</label>
+                <div class="btn-group w-100" role="group">
+                    <button type="button" class="btn btn-outline-secondary btn-sm filter-pill active" data-filter="all" onclick="setFilter('all', this)">सर्व</button>
+                    <button type="button" class="btn btn-outline-danger btn-sm filter-pill" data-filter="unanswered" onclick="setFilter('unanswered', this)">उत्तर न सापडलेले</button>
+                    <button type="button" class="btn btn-outline-success btn-sm filter-pill" data-filter="answered" onclick="setFilter('answered', this)">उत्तर मिळालेले</button>
+                </div>
+            </div>
+            <div class="col-12 col-md-4 col-lg-3">
+                <label class="form-label small fw-semibold mb-1">शोधा (प्रश्न / उत्तर / IP / ठिकाण)</label>
+                <input type="text" id="searchInput" class="form-control form-control-sm" placeholder="शब्द टाका..." oninput="debouncedLoad()">
+            </div>
+            <div class="col-6 col-md-3 col-lg-2">
+                <label class="form-label small fw-semibold mb-1">पासून दिनांक</label>
+                <input type="date" id="dateFrom" class="form-control form-control-sm" onchange="loadLogs()">
+            </div>
+            <div class="col-6 col-md-3 col-lg-2">
+                <label class="form-label small fw-semibold mb-1">पर्यंत दिनांक</label>
+                <input type="date" id="dateTo" class="form-control form-control-sm" onchange="loadLogs()">
+            </div>
+            <div class="col-12 col-md-2 col-lg-1">
+                <button type="button" class="btn btn-primary btn-sm w-100" onclick="loadLogs()" title="ताजे करा">
+                    <i class="fas fa-sync-alt"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Logs Table -->
+    <div class="table-card p-0 overflow-hidden">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead>
+                    <tr>
+                        <th style="width: 55px;">अ.क्र.</th>
+                        <th style="width: 150px;">दिनांक व वेळ (IST)</th>
+                        <th>विचारलेला प्रश्न</th>
+                        <th>चॅटबॉटचे उत्तर</th>
+                        <th style="width: 145px;">स्थिती</th>
+                        <th style="width: 75px;">भाषा</th>
+                        <th style="width: 185px;">IP Address व ठिकाण</th>
+                    </tr>
+                </thead>
+                <tbody id="logsTableBody">
+                    <tr>
+                        <td colspan="7" class="text-center py-4 text-muted">
+                            <i class="fas fa-spinner fa-spin me-2"></i>माहिती लोड होत आहे...
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+let currentFilter = 'all';
+let searchTimer = null;
+
+function esc(str) {
+    return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+}
+
+function langLabel(code) {
+    if (code === 'hi') return 'हिंदी';
+    if (code === 'en') return 'English';
+    return 'मराठी';
+}
+
+function setFilter(mode, btn) {
+    currentFilter = mode;
+    document.querySelectorAll('.filter-pill').forEach(b => b.classList.remove('active'));
+    if (btn) btn.classList.add('active');
+    loadLogs();
+}
+
+function debouncedLoad() {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(loadLogs, 280);
+}
+
+function buildQueryParams() {
+    const params = new URLSearchParams();
+    params.set('filter', currentFilter);
+    const q = (document.getElementById('searchInput').value || '').trim();
+    const df = document.getElementById('dateFrom').value || '';
+    const dt = document.getElementById('dateTo').value || '';
+    if (q) params.set('q', q);
+    if (df) params.set('date_from', df);
+    if (dt) params.set('date_to', dt);
+    return params.toString();
+}
+
+function exportLogsCsv() {
+    window.location.href = '/api/admin/hello-ssm-logs/export?' + buildQueryParams();
+}
+
+function filterByQuestion(qText) {
+    document.getElementById('searchInput').value = qText;
+    const btn = document.querySelector('.filter-pill[data-filter="unanswered"]');
+    setFilter('unanswered', btn);
+}
+
+async function loadLogs() {
+    const tbody = document.getElementById('logsTableBody');
+    try {
+        const res = await fetch('/api/admin/hello-ssm-logs?' + buildQueryParams(), { cache: 'no-store' });
+        const data = await res.json();
+        if (!data.success) {
+            tbody.innerHTML = '<tr><td colspan="7" class="text-center text-danger py-4">त्रुटी: ' + esc(data.error) + '</td></tr>';
+            return;
+        }
+        const st = data.stats || {};
+        document.getElementById('statTotal').textContent = st.total || 0;
+        document.getElementById('statAnswered').textContent = st.answered || 0;
+        document.getElementById('statUnanswered').textContent = st.unanswered || 0;
+        document.getElementById('statToday').textContent = st.today || 0;
+
+        const topBox = document.getElementById('topUnansweredBox');
+        const topList = document.getElementById('topUnansweredList');
+        const top = data.top_unanswered || [];
+        if (top.length > 0) {
+            topBox.style.display = 'block';
+            topList.innerHTML = top.map(item =>
+                '<span class="unanswered-chip" onclick="filterByQuestion(' + JSON.stringify(item.question) + ')">' +
+                '<span>' + esc(item.question) + '</span>' +
+                '<span class="badge bg-danger rounded-pill">' + item.count + '</span></span>'
+            ).join('');
+        } else {
+            topBox.style.display = 'none';
+        }
+
+        const logs = data.logs || [];
+        if (!logs.length) {
+            tbody.innerHTML = '<tr><td colspan="7" class="text-center py-5 text-muted">' +
+                '<i class="fas fa-inbox fa-2x mb-2 d-block opacity-50"></i>अजून या फिल्टरमध्ये कोणतीही नोंद नाही. HELLO SSM मध्ये प्रश्न विचारल्यानंतर येथे तात्काळ दिसतील.</td></tr>';
+            return;
+        }
+
+        tbody.innerHTML = logs.map((row, idx) => {
+            const trClass = row.answered ? '' : 'row-unanswered';
+            const statusBadge = row.answered
+                ? '<span class="badge-answered"><i class="fas fa-check me-1"></i>उत्तर मिळाले</span>'
+                : '<span class="badge-unanswered"><i class="fas fa-times me-1"></i>उत्तर सापडले नाही</span>';
+            const locText = row.location ? '<div class="text-muted small"><i class="fas fa-map-marker-alt me-1 text-danger"></i>' + esc(row.location) + '</div>' : '<div class="text-muted small">-</div>';
+            return '<tr class="' + trClass + '">' +
+                '<td class="text-muted fw-semibold">' + (idx + 1) + '</td>' +
+                '<td class="text-nowrap small">' + esc(row.datetime_ist) + '</td>' +
+                '<td class="q-cell">' + esc(row.question) + '</td>' +
+                '<td class="a-cell">' + esc(row.answer) + '</td>' +
+                '<td>' + statusBadge + '</td>' +
+                '<td><span class="badge bg-light text-dark border">' + esc(langLabel(row.language)) + '</span></td>' +
+                '<td><div class="small fw-semibold"><i class="fas fa-network-wired me-1 text-secondary"></i>' + esc(row.ip_address || '-') + '</div>' + locText + '</td>' +
+            '</tr>';
+        }).join('');
+    } catch (err) {
+        tbody.innerHTML = '<tr><td colspan="7" class="text-center text-danger py-4">डेटा लोड करताना त्रुटी: ' + esc(err.message) + '</td></tr>';
+    }
+}
+
+document.addEventListener('DOMContentLoaded', loadLogs);
+</script>
+</body>
+</html>
