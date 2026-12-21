@@ -111,6 +111,9 @@
                 <button type="button" class="btn btn-outline-secondary btn-sm" id="toggleKeyboardButton">
                     <i class="fas fa-keyboard" aria-hidden="true"></i> <span id="keyboardButtonText">कीबोर्ड</span>
                 </button>
+                <button type="button" class="btn btn-outline-primary btn-sm" id="improvementFeedbackButton">
+                    <i class="fas fa-lightbulb" aria-hidden="true"></i> <span>सुधारणा सुचवा</span>
+                </button>
             </div>
 
             <form class="hello-keyboard-box" id="messageForm" hidden>
@@ -146,6 +149,7 @@
     const speakButton = $("speakButton");
     const stopButton = $("stopButton");
     const toggleKeyboardButton = $("toggleKeyboardButton");
+    const improvementFeedbackButton = $("improvementFeedbackButton");
     const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
 
     // Conversation memory: once a student or teacher is understood, follow-up
@@ -540,6 +544,81 @@
                 })
             }).catch(() => {});
         } catch (_e) {}
+    }
+
+    function openImprovementFeedbackForm() {
+        const intro = L(
+            "आपली सुधारणा सूचना नोंदवण्यासाठी खालील फॉर्म भरा. नाव, मोबाईल आणि पत्ता SSM प्रशासनाला या सूचनेचा पाठपुरावा करण्यासाठी दिसतील. नोंद पाठवण्यापूर्वी संमती आवश्यक आहे.",
+            "अपना सुझाव दर्ज करने के लिए नीचे दिया फॉर्म भरें। नाम, मोबाइल और पता SSM प्रशासन को सुझाव पर संपर्क करने के लिए दिखेंगे। भेजने से पहले सहमति आवश्यक है।",
+            "Please use the form below to submit your improvement suggestion. Your name, mobile number and address will be visible to SSM administrators so they can follow up. Consent is required before submission."
+        );
+        reply(intro, {end: true});
+
+        const row = document.createElement("div");
+        row.className = "hello-message assistant";
+        const card = document.createElement("div");
+        card.className = "hello-bubble";
+        card.style.width = "min(100%, 560px)";
+        card.innerHTML = `
+            <form id="helloSuggestionForm" class="p-1">
+                <label class="form-label small fw-semibold mb-1" for="helloSuggestionText">सुधारणा सूचना *</label>
+                <textarea class="form-control form-control-sm mb-2" id="helloSuggestionText" name="suggestion" rows="3" maxlength="3000" required placeholder="काय सुधारावे असे वाटते ते लिहा"></textarea>
+                <label class="form-label small fw-semibold mb-1" for="helloSuggestionName">आपले नाव *</label>
+                <input class="form-control form-control-sm mb-2" id="helloSuggestionName" name="name" maxlength="160" required autocomplete="name">
+                <label class="form-label small fw-semibold mb-1" for="helloSuggestionMobile">मोबाईल नंबर *</label>
+                <input class="form-control form-control-sm mb-2" id="helloSuggestionMobile" name="mobile" type="tel" maxlength="32" required autocomplete="tel" inputmode="tel" placeholder="उदा. 9876543210">
+                <label class="form-label small fw-semibold mb-1" for="helloSuggestionAddress">पत्ता *</label>
+                <textarea class="form-control form-control-sm mb-2" id="helloSuggestionAddress" name="address" rows="2" maxlength="1000" required autocomplete="street-address" placeholder="आपला संपर्काचा पत्ता"></textarea>
+                <div class="form-check mb-2">
+                    <input class="form-check-input" type="checkbox" id="helloSuggestionConsent" name="consent" required>
+                    <label class="form-check-label small" for="helloSuggestionConsent">माझे नाव, मोबाईल, पत्ता व सूचना SSM प्रशासनाकडे नोंदवून या सूचनेचा पाठपुरावा करण्यासाठी वापरण्यास माझी संमती आहे.</label>
+                </div>
+                <div class="small text-muted mb-2">ही माहिती फक्त SSM प्रशासनाच्या सुधारणा Feedback यादीत दिसेल. आधार, बँक तपशील किंवा इतर संवेदनशील माहिती लिहू नका.</div>
+                <button type="submit" class="btn btn-success btn-sm fw-semibold"><i class="fas fa-paper-plane me-1"></i>सूचना पाठवा</button>
+                <div class="small text-danger mt-2" id="helloSuggestionError" role="status"></div>
+            </form>
+        `;
+        row.appendChild(card);
+        conversation.appendChild(row);
+        conversation.scrollTop = conversation.scrollHeight;
+
+        const form = card.querySelector("#helloSuggestionForm");
+        form.addEventListener("submit", async (event) => {
+            event.preventDefault();
+            const errorBox = card.querySelector("#helloSuggestionError");
+            const submit = form.querySelector('button[type="submit"]');
+            errorBox.textContent = "";
+            if (!form.reportValidity()) return;
+            const fd = new FormData(form);
+            const payload = {
+                suggestion: fd.get("suggestion"),
+                name: fd.get("name"),
+                mobile: fd.get("mobile"),
+                address: fd.get("address"),
+                consent: card.querySelector("#helloSuggestionConsent").checked,
+                language: language.value || "mr"
+            };
+            submit.disabled = true;
+            try {
+                const response = await fetch("/api/hello-ssm/suggestions", {
+                    method: "POST",
+                    credentials: "same-origin",
+                    headers: {"Content-Type": "application/json"},
+                    body: JSON.stringify(payload)
+                });
+                const data = await response.json().catch(() => ({}));
+                if (!response.ok || !data.success) {
+                    throw new Error(data.error === "mobile_invalid"
+                        ? "मोबाईल नंबर तपासा."
+                        : "सूचना जतन झाली नाही. कृपया पुन्हा प्रयत्न करा.");
+                }
+                form.innerHTML = '<div class="alert alert-success mb-0"><i class="fas fa-check-circle me-1"></i>आपली सुधारणा सूचना संमतीसह नोंदवली आहे. धन्यवाद!</div>';
+                logHelloTurn(payload.suggestion, "सुधारणा सूचना नोंदवली.", {answered: true, logStatus: "suggestion"});
+            } catch (error) {
+                errorBox.textContent = error.message || "सूचना जतन झाली नाही.";
+                submit.disabled = false;
+            }
+        });
     }
 
     // One HELLO turn: show it, say it, then keep the call open by listening again.
@@ -1316,6 +1395,16 @@
         state.pendingLogQuestion = q;
         chatError.textContent = "";
         addMessage("user", q);
+        const lowerQ = q.toLowerCase();
+        const asksForImprovementForm =
+            /सुधारणा.{0,24}(सांगाय|सुचवाय|कराय|द्याय|देऊ|देणे|नोंदवाय|बोलाय|बोल)/i.test(q)
+            || /(सूचना|अभिप्राय|सुझाव).{0,24}(द्याय|देऊ|देणे|देना|सांगाय|नोंदवाय|सुचवाय|बताइ)/i.test(q)
+            || /\b(i have|want to give|share|submit|send|give)\s+(a\s+)?(feedback|suggestion)\b/i.test(lowerQ)
+            || /\b(feedback|suggestion)\b.{0,30}\b(give|share|submit|send)\b/i.test(lowerQ);
+        if (asksForImprovementForm) {
+            openImprovementFeedbackForm();
+            return;
+        }
         // Keep dates and clock times exactly as spoken during a meeting-time
         // follow-up; the paraphraser can otherwise discard the requested hour.
         if (state.pending?.type === "meet_time" || RE.meet.test(q) || RE.freeTime.test(q)
@@ -1604,6 +1693,11 @@
     toggleKeyboardButton.addEventListener("click", () => {
         messageForm.hidden = !messageForm.hidden;
         if (!messageForm.hidden) input.focus();
+    });
+    improvementFeedbackButton?.addEventListener("click", () => {
+        state.pendingLogQuestion = "सुधारणा Feedback फॉर्म सुरू केला";
+        addMessage("user", "मला सुधारणा सुचवायची आहे.");
+        openImprovementFeedbackForm();
     });
 
     messageForm.addEventListener("submit", (event) => {

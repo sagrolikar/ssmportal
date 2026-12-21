@@ -138,6 +138,16 @@
         </div>
     </div>
 
+    <div class="d-flex flex-wrap gap-2 mb-3 p-2 rounded-3 bg-white border">
+        <button type="button" class="btn btn-sm fw-semibold feedback-view-btn active" data-view="chat" onclick="switchFeedbackView('chat', this)">
+            <i class="fas fa-comments me-1"></i>चॅट प्रश्न-उत्तर
+        </button>
+        <button type="button" class="btn btn-sm fw-semibold feedback-view-btn btn-outline-primary" data-view="suggestions" onclick="switchFeedbackView('suggestions', this)">
+            <i class="fas fa-lightbulb me-1"></i>सुधारणा Feedback
+        </button>
+    </div>
+
+    <div id="chatLogsView">
     <!-- Summary KPI Cards -->
     <div class="row g-3 mb-4">
         <div class="col-6 col-md-3">
@@ -232,6 +242,44 @@
             </table>
         </div>
     </div>
+    </div>
+
+    <div id="suggestionsView" style="display:none;">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <div>
+                <h4 class="mb-1 text-primary"><i class="fas fa-lightbulb me-2"></i>सुधारणा Feedback</h4>
+                <div class="small text-muted">वापरकर्त्याने संमती देऊन दिलेले नाव, मोबाईल व पत्ता येथे फक्त Admin login नंतर दिसतात.</div>
+            </div>
+            <div class="d-flex gap-2">
+                <button type="button" class="btn btn-warning btn-sm fw-semibold" onclick="exportSuggestionsCsv()">
+                    <i class="fas fa-file-excel me-1"></i>CSV Export
+                </button>
+                <button type="button" class="btn btn-primary btn-sm" onclick="loadSuggestions()">
+                    <i class="fas fa-sync-alt me-1"></i>ताजे करा
+                </button>
+            </div>
+        </div>
+        <div class="table-card p-0 overflow-hidden">
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead>
+                        <tr>
+                            <th>अ.क्र.</th>
+                            <th>दिनांक व वेळ (IST)</th>
+                            <th>सुधारणा सूचना</th>
+                            <th>नाव</th>
+                            <th>मोबाईल</th>
+                            <th>पत्ता</th>
+                            <th>भाषा</th>
+                        </tr>
+                    </thead>
+                    <tbody id="suggestionsTableBody">
+                        <tr><td colspan="7" class="text-center py-4 text-muted">ताजे करा दाबून सूचना लोड करा.</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
 </div>
 
 <script>
@@ -250,6 +298,56 @@ function langLabel(code) {
     if (code === 'hi') return 'हिंदी';
     if (code === 'en') return 'English';
     return 'मराठी';
+}
+
+function switchFeedbackView(view, btn) {
+    document.getElementById('chatLogsView').style.display = view === 'chat' ? '' : 'none';
+    document.getElementById('suggestionsView').style.display = view === 'suggestions' ? '' : 'none';
+    document.querySelectorAll('.feedback-view-btn').forEach(b => {
+        b.classList.remove('active');
+        b.classList.add('btn-outline-primary');
+    });
+    if (btn) {
+        btn.classList.add('active');
+        btn.classList.remove('btn-outline-primary');
+    }
+    if (view === 'suggestions') loadSuggestions();
+}
+
+function exportSuggestionsCsv() {
+    window.location.href = '/api/admin/hello-ssm-suggestions/export';
+}
+
+async function loadSuggestions() {
+    const tbody = document.getElementById('suggestionsTableBody');
+    tbody.innerHTML = '<tr><td colspan="7" class="text-center py-4"><i class="fas fa-spinner fa-spin me-2"></i>सूचना लोड होत आहेत...</td></tr>';
+    try {
+        const res = await fetch('/api/admin/hello-ssm-suggestions', {cache: 'no-store', credentials: 'same-origin'});
+        if (res.status === 401) {
+            tbody.innerHTML = '<tr><td colspan="7" class="text-center text-danger py-4">Admin login आवश्यक आहे. SANTHA Admin Control Panel मधून पुन्हा login करा.</td></tr>';
+            return;
+        }
+        const data = await res.json();
+        if (!data.success) throw new Error(data.error || 'लोड करताना त्रुटी');
+        const rows = data.suggestions || [];
+        if (!rows.length) {
+            tbody.innerHTML = '<tr><td colspan="7" class="text-center py-5 text-muted"><i class="fas fa-inbox fa-2x mb-2 d-block opacity-50"></i>अजून सुधारणा Feedback आलेले नाही.</td></tr>';
+            return;
+        }
+        tbody.innerHTML = rows.map((row, idx) =>
+            '<tr>' +
+            '<td>' + (idx + 1) + '</td>' +
+            '<td class="text-nowrap small">' + esc(row.datetime_ist) + '</td>' +
+            '<td class="a-cell">' + esc(row.suggestion) + '</td>' +
+            '<td class="fw-semibold">' + esc(row.name) + '</td>' +
+            '<td><a href="tel:' + esc(row.mobile) + '">' + esc(row.mobile) + '</a></td>' +
+            '<td class="a-cell">' + esc(row.address) + '</td>' +
+            '<td><span class="badge bg-light text-dark border">' + esc(langLabel(row.language)) + '</span></td>' +
+            '</tr>'
+        ).join('');
+    } catch (err) {
+        tbody.innerHTML = '<tr><td colspan="7" class="text-center text-danger py-4">सूचना लोड करताना त्रुटी: ' + esc(err.message) + '</td></tr>';
+    }
 }
 
 function setFilter(mode, btn) {

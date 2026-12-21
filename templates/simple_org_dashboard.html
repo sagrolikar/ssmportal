@@ -40684,11 +40684,18 @@ Check browser console for detailed logs.`);
         }
 
         // Admin Login Function
-        function adminLogin() {
+        async function adminLogin() {
             const username = document.getElementById('adminUsername').value;
             const password = document.getElementById('adminPassword').value;
-            
-            if (username === 'admin' && password === 'admin123') {
+            try {
+                const response = await fetch('/api/hello-ssm/admin-login', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    credentials: 'same-origin',
+                    body: JSON.stringify({username: username, password: password})
+                });
+                const result = await response.json().catch(() => ({}));
+                if (response.ok && result.success) {
                 // Hide login box
                 document.getElementById('adminLoginBox').style.display = 'none';
                 // Hide default content
@@ -40704,15 +40711,23 @@ Check browser console for detailed logs.`);
                 loadLoginReport();
                 
                 alert('✅ Admin login successful!');
-            } else {
-                alert('❌ Invalid username or password!');
-                document.getElementById('adminUsername').value = '';
-                document.getElementById('adminPassword').value = '';
+                } else {
+                    alert('❌ Invalid username or password!');
+                    document.getElementById('adminUsername').value = '';
+                    document.getElementById('adminPassword').value = '';
+                }
+            } catch (error) {
+                alert('❌ Admin login serverशी जोडता आले नाही. पुन्हा प्रयत्न करा.');
+                console.error('Admin login failed:', error);
             }
         }
         
         // Admin Logout Function
         function adminLogout() {
+            fetch('/api/hello-ssm/admin-logout', {
+                method: 'POST',
+                credentials: 'same-origin'
+            }).catch(function(){});
             // Show login box
             document.getElementById('adminLoginBox').style.display = 'block';
             // Show default content
