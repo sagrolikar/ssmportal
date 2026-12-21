@@ -11049,6 +11049,7 @@ def progress_report_card(roll_no):
             geography_eng_data = None  # Geography (English)
             hindi_data = None
             sanskrit_data = None
+            purna_hindi_data = None
             first_term_cache = None
             
             for subject_obj in subject_list:
@@ -11082,7 +11083,7 @@ def progress_report_card(roll_no):
                             mark = int((first_term_value + mark) / 2)
                             grade = get_grade(mark, subject_max_marks)
                 
-                # Store हिंदी and संस्कृत separately for combining (8th, 9th, 10th)
+                # Store हिंदी, संस्कृत, and पूर्ण हिंदी separately for combining (8th, 9th, 10th)
                 if standard in ('8th', '9th', '10th') and subject_name in ['हिंदी', 'Hindi']:
                     hindi_data = {
                         'marks': mark if mark != -1 else 0,
@@ -11097,34 +11098,11 @@ def progress_report_card(roll_no):
                         'grade': grade  # Already converted to English
                     }
                     continue  # Skip adding separately
-                # Store हिंदी and संस्कृत separately for combining (8th, 9th, 10th)
-                if standard in ('8th', '9th', '10th') and subject_name in ['हिंदी', 'Hindi']:
-                    hindi_data = {
+                elif standard in ('8th', '9th', '10th') and subject_name.strip() == 'पूर्ण हिंदी':
+                    purna_hindi_data = {
                         'marks': mark if mark != -1 else 0,
                         'max_marks': subject_max_marks,
                         'grade': grade  # Already converted to English
-                    }
-                    continue  # Skip adding separately
-                elif standard in ('8th', '9th', '10th') and subject_name in ['संस्कृत', 'Sanskrit']:
-                    sanskrit_data = {
-                        'marks': mark if mark != -1 else 0,
-                        'max_marks': subject_max_marks,
-                        'grade': grade  # Already converted to English
-                    }
-                    continue  # Skip adding separately
-                # Store हिंदी and संस्कृत separately for combining (8th, 9th, 10th)
-                if standard in ('8th', '9th', '10th') and subject_name in ['हिंदी', 'Hindi']:
-                    hindi_data = {
-                        'marks': mark if mark != -1 else 0,
-                        'max_marks': subject_max_marks,
-                        'grade': grade
-                    }
-                    continue  # Skip adding separately
-                elif standard in ('8th', '9th', '10th') and subject_name in ['संस्कृत', 'Sanskrit']:
-                    sanskrit_data = {
-                        'marks': mark if mark != -1 else 0,
-                        'max_marks': subject_max_marks,
-                        'grade': grade
                     }
                     continue  # Skip adding separately
                 # For 5th class: Store परिसर अ.१ / परिसर अभ्यास १ and परिसर अ.२ / परिसर अभ्यास २ for combining
@@ -11349,8 +11327,28 @@ def progress_report_card(roll_no):
                 })
                 print(f"✅ [6th-8th] Combined इतिहास+भूगोल = इतिहास व भूगोल ({combined_marks}/{combined_max}, {combined_grade})")
             
-            # Combine हिंदी + संस्कृत = हिंदी/संस्कृत (8th, 9th, 10th)
-            if standard in ('8th', '9th', '10th') and (hindi_data or sanskrit_data):
+            # Combine हिंदी + संस्कृत (50+50) or पूर्ण हिंदी (100) into single 100-mark row (8th, 9th, 10th)
+            if standard in ('8th', '9th', '10th') and purna_hindi_data is not None:
+                hs_marks = (hindi_data['marks'] if hindi_data else 0) + (sanskrit_data['marks'] if sanskrit_data else 0)
+                ph_marks = purna_hindi_data['marks']
+                if ph_marks > 0 and hs_marks == 0:
+                    combined_marks = ph_marks
+                    combined_max = purna_hindi_data['max_marks'] or 100
+                elif hs_marks > 0:
+                    combined_marks = hs_marks
+                    combined_max = ((hindi_data['max_marks'] if hindi_data else 0) + (sanskrit_data['max_marks'] if sanskrit_data else 0)) or 100
+                else:
+                    combined_marks = ph_marks
+                    combined_max = purna_hindi_data['max_marks'] or 100
+                if combined_max > 0:
+                    combined_grade = get_grade(combined_marks, combined_max)
+                    subjects.append({
+                        'name': 'हिंदी/संस्कृत/पूर्ण हिंदी',
+                        'marks': combined_marks,
+                        'max_marks': combined_max,
+                        'grade': combined_grade
+                    })
+            elif standard in ('8th', '9th', '10th') and (hindi_data or sanskrit_data):
                 combined_marks = (hindi_data['marks'] if hindi_data else 0) + (sanskrit_data['marks'] if sanskrit_data else 0)
                 combined_max = (hindi_data['max_marks'] if hindi_data else 0) + (sanskrit_data['max_marks'] if sanskrit_data else 0)
                 if combined_max > 0:
@@ -12245,7 +12243,7 @@ def class_progress_pdf():
 
     # Same prescribed sort order as progress_report_card_both (line 7782)
     _pref_order = [
-        'मराठी', 'हिंदी/संस्कृत', 'हिंदी', 'संस्कृत', 'इंग्रजी',
+        'मराठी', 'हिंदी/संस्कृत/पूर्ण हिंदी', 'हिंदी/संस्कृत', 'हिंदी', 'संस्कृत', 'इंग्रजी',
         'गणित', 'गणित भाग १', 'गणित भाग २',
         'विज्ञान', 'विज्ञान भाग १', 'विज्ञान भाग २',
         'सा. शास्त्र', 'परिसर अ.', 'इतिहास व भूगोल', 'इतिहास', 'भूगोल',
@@ -12267,7 +12265,7 @@ def class_progress_pdf():
         # 9th-10th combining trackers
         ganit_1_d = None; ganit_2_d = None
         vidnyan_1_d = None; vidnyan_2_d = None
-        hindi_d = None; sanskrit_d = None
+        hindi_d = None; sanskrit_d = None; purna_hindi_d = None
         # English medium (SCSSV) combining trackers for 9th-10th
         eng_maths_1_d = None; eng_maths_2_d = None
         eng_science_1_d = None; eng_science_2_d = None
@@ -12450,11 +12448,13 @@ def class_progress_pdf():
                     eng_science_1_d = {'marks': mv_int, 'max_marks': max_m, 'grade': grade}; continue
                 elif is_9_10 and subj_name in ('Science II', 'Science 2', 'Science-2', 'Science -2'):
                     eng_science_2_d = {'marks': mv_int, 'max_marks': max_m, 'grade': grade}; continue
-                # ── हिंदी + संस्कृत combining (8th, 9th, 10th) ──
+                # ── हिंदी + संस्कृत + पूर्ण हिंदी combining (8th, 9th, 10th) ──
                 elif standard in ('8th', '9th', '10th') and subj_name == 'हिंदी':
                     hindi_d = {'marks': mv_int, 'max_marks': max_m, 'grade': grade}; continue
                 elif standard in ('8th', '9th', '10th') and subj_name == 'संस्कृत':
                     sanskrit_d = {'marks': mv_int, 'max_marks': max_m, 'grade': grade}; continue
+                elif standard in ('8th', '9th', '10th') and subj_name.strip() == 'पूर्ण हिंदी':
+                    purna_hindi_d = {'marks': mv_int, 'max_marks': max_m, 'grade': grade}; continue
                 # ── V 1 vocational combining (10th, 9th-12th) ──
                 elif 'V 1' in subj_name and 'लेखी' in subj_name:
                     if not v1_base: v1_base = subj_name.replace(' लेखी', '').strip()
@@ -12507,8 +12507,22 @@ def class_progress_pdf():
                 cm = (eng_science_1_d['marks'] if eng_science_1_d else 0) + (eng_science_2_d['marks'] if eng_science_2_d else 0)
                 cmx = (eng_science_1_d['max_marks'] if eng_science_1_d else 0) + (eng_science_2_d['max_marks'] if eng_science_2_d else 0)
                 subjects.append({'name': 'Science', 'marks': cm, 'max_marks': cmx, 'grade': get_grade(cm, cmx), 'is_grade_only': False})
-            # ── Add combined हिंदी/संस्कृत (9th-10th) ──
-            if hindi_d or sanskrit_d:
+            # ── Add combined हिंदी/संस्कृत/पूर्ण हिंदी or हिंदी/संस्कृत (8th-10th) ──
+            if purna_hindi_d is not None:
+                hs_m = (hindi_d['marks'] if hindi_d else 0) + (sanskrit_d['marks'] if sanskrit_d else 0)
+                ph_m = purna_hindi_d['marks']
+                if ph_m > 0 and hs_m == 0:
+                    cm = ph_m
+                    cmx = purna_hindi_d['max_marks'] or 100
+                elif hs_m > 0:
+                    cm = hs_m
+                    cmx = ((hindi_d['max_marks'] if hindi_d else 0) + (sanskrit_d['max_marks'] if sanskrit_d else 0)) or 100
+                else:
+                    cm = ph_m
+                    cmx = purna_hindi_d['max_marks'] or 100
+                if cmx > 0:
+                    subjects.append({'name': 'हिंदी/संस्कृत/पूर्ण हिंदी', 'marks': cm, 'max_marks': cmx, 'grade': get_grade(cm, cmx), 'is_grade_only': False})
+            elif hindi_d or sanskrit_d:
                 cm = (hindi_d['marks'] if hindi_d else 0) + (sanskrit_d['marks'] if sanskrit_d else 0)
                 cmx = (hindi_d['max_marks'] if hindi_d else 0) + (sanskrit_d['max_marks'] if sanskrit_d else 0)
                 if cmx > 0:
