@@ -9009,23 +9009,27 @@ def get_class_marks_intelligent():
                 print(f"📋 Subject Management configured (merged): {allowed_subjects_original}")
                 
                 # Filter subjects_list with case-insensitive matching
+                # Safety guard: if Subject Management has newly-added/different names that match
+                # ZERO saved-mark subjects, keep the saved-mark subjects so marks never vanish!
                 subjects_list_filtered = []
                 for s in subjects_list:
                     if s in allowed_subjects_original:
                         subjects_list_filtered.append(s)
                     elif s.lower() in allowed_subjects_lower:
                         subjects_list_filtered.append(s)
-                subjects_list = subjects_list_filtered
-                
-                # Filter marks_data to remove deleted subjects (case-insensitive)
-                for student_data in marks_data:
-                    keys_to_remove = []
-                    for k in student_data.keys():
-                        if k not in ['roll_no', 'name']:
-                            if k not in allowed_subjects_original and k.lower() not in allowed_subjects_lower:
-                                keys_to_remove.append(k)
-                    for k in keys_to_remove:
-                        del student_data[k]
+                if (subjects_list_filtered and not (len(subjects_list) >= 3 and len(subjects_list_filtered) < max(2, len(subjects_list) // 2))) or not subjects_list:
+                    subjects_list = subjects_list_filtered
+                    # Filter marks_data to remove deleted subjects (case-insensitive)
+                    for student_data in marks_data:
+                        keys_to_remove = []
+                        for k in student_data.keys():
+                            if k not in ['roll_no', 'name']:
+                                if k not in allowed_subjects_original and k.lower() not in allowed_subjects_lower:
+                                    keys_to_remove.append(k)
+                        for k in keys_to_remove:
+                            del student_data[k]
+                else:
+                    print(f"⚠️ Subject Management names {allowed_subjects_original} had 0 overlap with saved marks {subjects_list} — preserving saved marks!")
                 
                 print(f"✅ Filtered to Subject Management subjects: {subjects_list}")
             else:
@@ -9409,23 +9413,27 @@ def get_class_marks_intelligent():
                             print(f"✅ Added dynamic vocational combined subject '{base}' (V1/V3 parts configured)")
                 
                 # Filter subjects_list with case-insensitive matching
+                # Safety guard: if Subject Management has newly-added/different names that match
+                # ZERO saved-mark subjects, keep the saved-mark subjects so marks never vanish!
                 subjects_list_filtered = []
                 for s in subjects_list:
                     if s in allowed_subjects_original:
                         subjects_list_filtered.append(s)
                     elif s.lower() in allowed_subjects_lower:
                         subjects_list_filtered.append(s)
-                subjects_list = subjects_list_filtered
-                
-                # Filter marks_data to remove deleted subjects (case-insensitive)
-                for student_data in marks_data:
-                    keys_to_remove = []
-                    for k in student_data.keys():
-                        if k not in ['roll_no', 'name']:
-                            if k not in allowed_subjects_original and k.lower() not in allowed_subjects_lower:
-                                keys_to_remove.append(k)
-                    for k in keys_to_remove:
-                        del student_data[k]
+                if (subjects_list_filtered and not (len(subjects_list) >= 3 and len(subjects_list_filtered) < max(2, len(subjects_list) // 2))) or not subjects_list:
+                    subjects_list = subjects_list_filtered
+                    # Filter marks_data to remove deleted subjects (case-insensitive)
+                    for student_data in marks_data:
+                        keys_to_remove = []
+                        for k in student_data.keys():
+                            if k not in ['roll_no', 'name']:
+                                if k not in allowed_subjects_original and k.lower() not in allowed_subjects_lower:
+                                    keys_to_remove.append(k)
+                        for k in keys_to_remove:
+                            del student_data[k]
+                else:
+                    print(f"⚠️ Subject Management names {allowed_subjects_original} had 0 overlap with saved marks {subjects_list} — preserving saved marks!")
                 
                 print(f"✅ Filtered to Subject Management subjects: {subjects_list}")
             else:
@@ -15543,7 +15551,7 @@ def result_entry():
             teacher_dept = session.get('teacher_department', 'SCSHS')
             print(f"📚 Loading subjects for department: {teacher_dept}")
             
-            # प्रथम सत्र subjects
+            # प्रथम सत्र subjects (Subject Management + any subjects with saved marks for this class/dept/year)
             first_subjects = Subject.query.filter_by(
                 standard=student_standard,
                 division=student_division,
@@ -15552,8 +15560,16 @@ def result_entry():
                 is_active=True
             ).all()
             first_term_subjects = [s.name for s in first_subjects] if first_subjects else []
+            saved_first_rows = FirstTermMarks.query.filter_by(
+                standard=student_standard,
+                division=student_division,
+                department=teacher_dept
+            ).with_entities(FirstTermMarks.subject).distinct().all()
+            for (subj_name,) in (saved_first_rows or []):
+                if subj_name and subj_name not in first_term_subjects:
+                    first_term_subjects.append(subj_name)
             
-            # द्वितीय सत्र subjects
+            # द्वितीय सत्र subjects (Subject Management + any subjects with saved marks for this class/dept/year)
             second_subjects = Subject.query.filter_by(
                 standard=student_standard,
                 division=student_division,
@@ -15562,6 +15578,14 @@ def result_entry():
                 is_active=True
             ).all()
             second_term_subjects = [s.name for s in second_subjects] if second_subjects else []
+            saved_second_rows = SecondTermMarks.query.filter_by(
+                standard=student_standard,
+                division=student_division,
+                department=teacher_dept
+            ).with_entities(SecondTermMarks.subject).distinct().all()
+            for (subj_name,) in (saved_second_rows or []):
+                if subj_name and subj_name not in second_term_subjects:
+                    second_term_subjects.append(subj_name)
             
             # घटक चाचणी subjects
             ghatak_subjects_db = Subject.query.filter_by(
