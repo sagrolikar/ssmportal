@@ -411,10 +411,18 @@ def _cross_script_key(token):
     text = text.replace("w", "v").replace("q", "k").replace("z", "j").replace("x", "ksh")
     text = re.sub(r"ee|ii", "i", text)
     text = re.sub(r"oo|uu", "u", text)
+    text = re.sub(r"au|ou", "o", text)
+    text = re.sub(r"eo$", "ev", text)
+    text = re.sub(r"ao$", "av", text)
+    text = re.sub(r"(?<=.)a[iy]", "i", text)
     text = text.replace("ph", "f").replace("chh", "ch")
+    text = text.replace("vh", "v").replace("nh", "n")
     text = re.sub(r"c(?=[eiy])", "s", text)
     text = re.sub(r"c(?!h)", "k", text)
-    text = re.sub(r"dny|gny|jn", "dny", text)
+    text = re.sub(r"dny|gny|jn|gy", "dny", text)
+    text = re.sub(r"^h?r[iu]", "ri", text)
+    text = re.sub(r"(?<=[kgtdpbmvs])r[iu]", "ri", text)
+    text = re.sub(r"o[mn](?=[kg])", "on", text)
     text = re.sub(r"(.)\1+", r"\1", text)
     if len(text) > 1:
         text = text[0] + text[1:].replace("a", "")
@@ -866,39 +874,83 @@ _HELLO_CLASS_ALIASES = (
 )
 
 
-def _hello_class_hint(question):
-    """Return (canonical standard like '4th', cleaned question) if a class is named."""
+_HELLO_DIVISION_TOKENS = {
+    "a": "A", "b": "B", "c": "C", "d": "D", "e": "E", "f": "F",
+    "अ": "A", "ब": "B", "क": "C", "ड": "D", "इ": "E", "ई": "E", "फ": "F",
+}
+
+
+def _hello_class_and_division_hint(question):
+    """Return (canonical standard, canonical division, cleaned question)."""
     normalized = f" {_normalize(question)} "
     suffix_re = r"(?:चा|ची|चे|च्या|त|मध्ये|मधील|ला)?"
+    div_re = r"(?:\s+(?:तुकडी|division|div))?\s+(a|b|c|d|e|f|अ|ब|क|ड|इ|ई|फ)(?!\S)"
     matched = []
+    div_hits = set()
     for std, aliases in _HELLO_CLASS_ALIASES:
         for alias in aliases:
             norm_alias = _normalize(alias)
             if not norm_alias:
                 continue
-            if re.search(rf"(?<!\S){re.escape(norm_alias)}{suffix_re}(?!\S)", normalized):
+            pat = rf"(?<!\S){re.escape(norm_alias)}{suffix_re}(?!\S)"
+            if re.search(pat, normalized):
                 matched.append((std, norm_alias))
+                for m_div in re.finditer(
+                    rf"(?<!\S){re.escape(norm_alias)}{suffix_re}{div_re}", normalized
+                ):
+                    mapped = _HELLO_DIVISION_TOKENS.get(m_div.group(1))
+                    if mapped:
+                        div_hits.add(mapped)
                 break
     if not matched:
-        m = re.search(r"(?:class|std|standard|वर्ग|इयत्ता|कक्षा)\s*(1[0-2]|[1-9])\b", normalized)
+        m = re.search(
+            rf"(?:class|std|standard|वर्ग|इयत्ता|कक्षा)\s*(1[0-2]|[1-9])(?:{div_re})?\b",
+            normalized,
+        )
         if m:
             num = int(m.group(1))
             std = {1: "1st", 2: "2nd", 3: "3rd"}.get(num, f"{num}th")
+            div = _HELLO_DIVISION_TOKENS.get(m.group(2)) if m.group(2) else None
             cleaned = re.sub(
-                rf"(?:class|std|standard|वर्ग|इयत्ता|कक्षा)\s*{num}\b", " ", normalized
+                rf"(?:class|std|standard|वर्ग|इयत्ता|कक्षा)\s*{num}(?:{div_re})?",
+                " ",
+                normalized,
             )
-            return std, " ".join(cleaned.split())
-        return None, question
+            return std, div, " ".join(cleaned.split())
+        m_div_only = re.search(
+            r"(?<!\S)(?:तुकडी|division|div)\s+(a|b|c|d|e|f|अ|ब|क|ड|इ|ई|फ)(?!\S)",
+            normalized,
+        )
+        if m_div_only:
+            div = _HELLO_DIVISION_TOKENS.get(m_div_only.group(1))
+            cleaned = re.sub(
+                r"(?<!\S)(?:तुकडी|division|div)\s+(?:a|b|c|d|e|f|अ|ब|क|ड|इ|ई|फ)(?!\S)",
+                " ",
+                normalized,
+            )
+            return None, div, " ".join(cleaned.split())
+        return None, None, question
     unique_stds = {std for std, _ in matched}
     if len(unique_stds) != 1:
-        return None, question
+        return None, None, question
     std = next(iter(unique_stds))
+    div = next(iter(div_hits)) if len(div_hits) == 1 else None
     cleaned = normalized
     for _, alias in matched:
+        if div:
+            cleaned = re.sub(
+                rf"(?<!\S){re.escape(alias)}{suffix_re}{div_re}", " ", cleaned
+            )
         cleaned = re.sub(
             rf"(?<!\S){re.escape(alias)}{suffix_re}(?!\S)", " ", cleaned
         )
-    return std, " ".join(cleaned.split())
+    return std, div, " ".join(cleaned.split())
+
+
+def _hello_class_hint(question):
+    """Return (canonical standard like '4th', cleaned question) if a class is named."""
+    std, _div, cleaned = _hello_class_and_division_hint(question)
+    return std, cleaned
 
 
 def _clock_minutes(hour, minute, meridiem):
@@ -2339,9 +2391,14 @@ def register_education_student_information_routes(app, models, helpers):
                 source_question, hello_models
             )
             department_hint = source_department_hint or department_hint
-            class_hint, name_question = _hello_class_hint(name_question)
-            source_class_hint, _ = _hello_class_hint(source_name_question)
+            class_hint, division_hint, name_question = _hello_class_and_division_hint(
+                name_question
+            )
+            source_class_hint, source_division_hint, _ = _hello_class_and_division_hint(
+                source_name_question
+            )
             class_hint = source_class_hint or class_hint
+            division_hint = source_division_hint or division_hint
             rosters_cache = {}
 
             def get_rosters():
@@ -2783,6 +2840,14 @@ def register_education_student_information_routes(app, models, helpers):
                 ]
                 if class_matches:
                     matches = class_matches
+
+            if not explicitly_selected and division_hint and matches:
+                div_matches = [
+                    item for item in matches
+                    if _hello_en_division(item["record"].division).upper() == division_hint
+                ]
+                if div_matches:
+                    matches = div_matches
 
             if not explicitly_selected and len(matches) > 1:
                 best_score = max(

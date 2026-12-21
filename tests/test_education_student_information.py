@@ -1863,6 +1863,82 @@ class EducationStudentInformationTests(unittest.TestCase):
         )
         self.assertEqual(st["tomorrow"], [])
 
+    def test_hello_marathi_queries_match_english_sainiki_student_names(self):
+        sainiki_students = [
+            {"english_name": "OMKAR GAIKWAD", "roll_no": "1"},
+            {"english_name": "GYANESHWAR SHINDE", "roll_no": "2"},
+            {"english_name": "HRISHIKESH KULKARNI", "roll_no": "3"},
+            {"english_name": "KRISHNA CHAVAN", "roll_no": "4"},
+            {"english_name": "SOURABH JADHAO", "roll_no": "5"},
+            {"english_name": "ANUSHKA NAMDEO LOKHANDE", "roll_no": "6"},
+            {"english_name": "CHANDRASHEKHAR GANGARAM KHAMSURE", "roll_no": "7"},
+        ]
+        sainiki_record = SimpleNamespace(
+            id=501, department="SCSSV", academic_year="2026-27",
+            is_active=True, teacher_username="sainiki_teacher",
+            class_name="5th A", standard="5th", division="A",
+            file_name="students_sainiki.json",
+            student_json_data=json.dumps(sainiki_students, ensure_ascii=False),
+        )
+        self.students_model.query = MemoryQuery(
+            self.students_model.query.rows + [sainiki_record]
+        )
+        for marathi_q, expected_name in (
+            ("ओंकार गायकवाड याची संपूर्ण माहिती", "OMKAR GAIKWAD"),
+            ("ज्ञानेश्वर शिंदे याची संपूर्ण माहिती", "GYANESHWAR SHINDE"),
+            ("ऋषिकेश कुलकर्णी याची संपूर्ण माहिती", "HRISHIKESH KULKARNI"),
+            ("कृष्णा चव्हाण याची संपूर्ण माहिती", "KRISHNA CHAVAN"),
+            ("सौरभ जाधव याची संपूर्ण माहिती", "SOURABH JADHAO"),
+            ("अनुष्का नामदेव लोखंडे हिची संपूर्ण माहिती", "ANUSHKA NAMDEO LOKHANDE"),
+            ("चंद्रशेखर गंगाराम खमसूरे याची संपूर्ण माहिती", "CHANDRASHEKHAR GANGARAM KHAMSURE"),
+        ):
+            res = self.client.post(
+                "/api/hello/chat",
+                json={"question": marathi_q, "language": "mr"},
+            ).get_json()
+            self.assertEqual(res["status"], "student", msg=marathi_q)
+            self.assertEqual(res["student"]["name"], expected_name, msg=marathi_q)
+
+        # Unrelated Marathi name must not falsely match English records
+        unrelated = self.client.post(
+            "/api/hello/chat",
+            json={"question": "राहुल पाटील याची संपूर्ण माहिती", "language": "mr"},
+        ).get_json()
+        self.assertEqual(unrelated["status"], "not_found")
+
+    def test_hello_class_and_division_hint_resolves_same_class_divisions(self):
+        rec_a = SimpleNamespace(
+            id=601, department="SCSHS", academic_year="2026-27",
+            is_active=True, teacher_username="t10a",
+            class_name="10th A", standard="10th", division="अ",
+            file_name="students_10a.json",
+            student_json_data=json.dumps([
+                {"marathi_name": "श्रीक्षा माधव मुदळवार", "roll_no": "1"},
+            ], ensure_ascii=False),
+        )
+        rec_b = SimpleNamespace(
+            id=602, department="SCSHS", academic_year="2026-27",
+            is_active=True, teacher_username="t10b",
+            class_name="10th B", standard="10th", division="ब",
+            file_name="students_10b.json",
+            student_json_data=json.dumps([
+                {"marathi_name": "श्रीक्षा माधव मुदळवार", "roll_no": "2"},
+            ], ensure_ascii=False),
+        )
+        self.students_model.query = MemoryQuery(
+            self.students_model.query.rows + [rec_a, rec_b]
+        )
+        res = self.client.post(
+            "/api/hello/chat",
+            json={
+                "question": "श्रीक्षा माधव मुदळवार दहावी ब या विद्यार्थिनीची संपूर्ण माहिती",
+                "language": "mr",
+            },
+        ).get_json()
+        self.assertEqual(res["status"], "student")
+        self.assertEqual(res["student"]["standard"], "10th")
+        self.assertEqual(res["student"]["division"], "ब")
+
 
 if __name__ == "__main__":
     unittest.main()
