@@ -8860,12 +8860,19 @@ def get_class_marks_intelligent():
                 raw = student_data['raw_marks']
                 
                 # For 5th class: Combine परिसर अ.१ / परिसर अभ्यास १ + परिसर अ.२ / परिसर अभ्यास २ = सा. शास्त्र
+                # and English-medium EVS-I / EVS-II (including space/hyphen variants like 'EVS- II') = EVS
                 if class_number == 5:
                     from report_summary_utils import is_parisar_part1_subject, is_parisar_part2_subject
                     parisar_1 = sum((v or 0) for k, v in raw.items() if is_parisar_part1_subject(k))
                     parisar_2 = sum((v or 0) for k, v in raw.items() if is_parisar_part2_subject(k))
                     if parisar_1 > 0 or parisar_2 > 0:
                         student_data['सा. शास्त्र'] = parisar_1 + parisar_2
+                    evs_parts = [
+                        (v or 0) for k, v in raw.items()
+                        if (k or '').replace(' ', '').replace('-', '').upper() in ('EVS1', 'EVSI', 'EVS2', 'EVSII')
+                    ]
+                    if evs_parts:
+                        student_data['EVS'] = sum(evs_parts)
                 
                 # For 6th-8th: Combine इतिहास + भूगोल = सा. शास्त्र
                 if class_number >= 6 and class_number <= 8:
@@ -8880,8 +8887,12 @@ def get_class_marks_intelligent():
                     # Skip subjects that were combined (including subjects containing परिसर keywords)
                     should_skip = False
                     if class_number == 5:
-                        # For 5th class ONLY: Skip any परिसर भाग १/२ subject (abbreviated or full)
-                        if is_parisar_part1_subject(subject) or is_parisar_part2_subject(subject):
+                        # For 5th class ONLY: Skip any परिसर भाग १/२ or EVS-I/EVS-II part subject
+                        if (
+                            is_parisar_part1_subject(subject)
+                            or is_parisar_part2_subject(subject)
+                            or (subject or '').replace(' ', '').replace('-', '').upper() in ('EVS1', 'EVSI', 'EVS2', 'EVSII')
+                        ):
                             should_skip = True
                         # KEEP हिंदी/संस्कृत for 5th class (it's a valid subject name in database)
                         # Skip 'चित्रकला' (because 'कला' subject exists)
@@ -8986,11 +8997,14 @@ def get_class_marks_intelligent():
                     if 'इतिहास' in allowed_subjects_original or 'भूगोल' in allowed_subjects_original:
                         allowed_subjects_original.add('सा. शास्त्र')
                         allowed_subjects_lower['सा. शास्त्र'] = 'सा. शास्त्र'
-                # 🔥 For 5th: if परिसर अ.१ or परिसर अ.२ are configured, also allow 'सा. शास्त्र'
+                # 🔥 For 5th: if परिसर अ.१/२ are configured, allow 'सा. शास्त्र'; if EVS-I/II configured, allow 'EVS'
                 if class_number == 5:
                     if any('परिसर' in s for s in allowed_subjects_original):
                         allowed_subjects_original.add('सा. शास्त्र')
                         allowed_subjects_lower['सा. शास्त्र'] = 'सा. शास्त्र'
+                    if any((s or '').replace(' ', '').replace('-', '').upper() in ('EVS1', 'EVSI', 'EVS2', 'EVSII') for s in allowed_subjects_original):
+                        allowed_subjects_original.add('EVS')
+                        allowed_subjects_lower['evs'] = 'EVS'
                 
                 print(f"📋 Subject Management configured (merged): {allowed_subjects_original}")
                 
@@ -19290,6 +19304,12 @@ def download_filtered_sms_sheet():
                                     parisar_2 = sum((v or 0) for k, v in raw_marks.items() if is_parisar_part2_subject(k))
                                     if parisar_1 > 0 or parisar_2 > 0:
                                         student_marks['सा. शास्त्र'] = parisar_1 + parisar_2
+                                    evs_parts = [
+                                        (v or 0) for k, v in raw_marks.items()
+                                        if (k or '').replace(' ', '').replace('-', '').upper() in ('EVS1', 'EVSI', 'EVS2', 'EVSII')
+                                    ]
+                                    if evs_parts:
+                                        student_marks['EVS'] = sum(evs_parts)
                                 elif class_num >= 6 and class_num <= 8:
                                     # 6th-8th: Combine इतिहास + भूगोल = सा. शास्त्र
                                     itihas = raw_marks.get('इतिहास', 0) or 0
@@ -19301,7 +19321,11 @@ def download_filtered_sms_sheet():
                                 for subject, marks in raw_marks.items():
                                     should_skip = False
                                     if class_num == 5:
-                                        if is_parisar_part1_subject(subject) or is_parisar_part2_subject(subject):
+                                        if (
+                                            is_parisar_part1_subject(subject)
+                                            or is_parisar_part2_subject(subject)
+                                            or (subject or '').replace(' ', '').replace('-', '').upper() in ('EVS1', 'EVSI', 'EVS2', 'EVSII')
+                                        ):
                                             should_skip = True
                                         # KEEP हिंदी/संस्कृत (it's a valid subject in database)
                                     elif class_num >= 6 and class_num <= 8:
