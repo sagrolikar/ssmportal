@@ -1219,6 +1219,35 @@ def _mes_unit_test_max_marks(standard, division, test_no, subject):
     return max_marks_map.get('घटक चाचणी', {}).get(subject)
 
 
+def _akarik_enabled_for_class(department, standard, term='first'):
+    """Keep अकारिक access scoped by school and supported class range."""
+    dept = str(department or '').strip().upper()
+    std = str(standard or '').strip().upper()
+    term_key = str(term or 'first').strip().lower()
+
+    if dept == 'MES' and std in {'LKG', 'UKG'}:
+        return True
+
+    match = re.fullmatch(r'(\d+)(?:ST|ND|RD|TH)?', std)
+    if not match:
+        return False
+    class_number = int(match.group(1))
+
+    if dept == 'SCSHS':
+        return 5 <= class_number <= 8
+    if dept == 'SCSSV':
+        return 1 <= class_number <= 8
+    if dept == 'JBS':
+        return 1 <= class_number <= 7
+    if dept == 'MES':
+        # MES first-term access already covers 5th–8th; extend both terms
+        # to the requested KG and 1st–4th classes without changing that range.
+        return 1 <= class_number <= 8 and (
+            term_key == 'first' or class_number <= 4
+        )
+    return False
+
+
 class DefaultSubjectConfig(db.Model):
     """Configuration for default subject names that can be customized"""
     __tablename__ = 'default_subject_config'
@@ -15464,6 +15493,13 @@ def result_entry():
             print(f"📊 Loaded {len(akarik_second_subjects)} subjects from saved AkarikSankalitMarks (second term)")
         except Exception as e:
             print(f"Warning: Could not load akarik second subjects from marks: {e}")
+
+    # If a class has regular-term subjects but no separate अकारिक subject setup,
+    # let that same department/class subject list populate the selector.
+    if not akarik_first_subjects:
+        akarik_first_subjects = ghatak_subjects or first_term_subjects
+    if not akarik_second_subjects:
+        akarik_second_subjects = ghatak_subjects or second_term_subjects
     
     # Pass teacher info and filtered data to template
     # DEBUG: Print all session values for आकारिक tab visibility
@@ -15485,6 +15521,11 @@ def result_entry():
     print(f"   - FINAL teacher_department: {final_teacher_dept}")
     print(f"   - teacher_class: {teacher_class}")
     
+    show_first_akarik = _akarik_enabled_for_class(
+        final_teacher_dept, student_standard, 'first')
+    show_second_akarik = _akarik_enabled_for_class(
+        final_teacher_dept, student_standard, 'second')
+
     context = {
         'students': filtered_students,
         'first_term_subjects': first_term_subjects,
@@ -15493,6 +15534,8 @@ def result_entry():
         'mes_unit_test_max_marks': mes_unit_test_max_marks,
         'akarik_first_subjects': akarik_first_subjects,  # अकारिक व संकलित - प्रथम सत्र
         'akarik_second_subjects': akarik_second_subjects,  # अकारिक व संकलित - द्वितीय सत्र
+        'show_first_akarik': show_first_akarik,
+        'show_second_akarik': show_second_akarik,
         'teacher_class': teacher_class,
         'teacher_name': teacher_name,
         'teacher_department': final_teacher_dept,  # For JBS/SCSHS आकारिक tab visibility
@@ -34820,20 +34863,27 @@ def save_akarik_marks():
         # roster rows never trigger a UniqueViolation during SQLAlchemy autoflush.
         deduped_entries = {}
         for mark_data in marks_list:
-            class_name = str(mark_data.get('class') or '')
-            match = re.match(r'(\d+)(?:st|nd|rd|th)?\s*([A-Z])', class_name)
-            if not match:
-                continue
-            num = match.group(1)
-            if num == '1':
-                standard = '1st'
-            elif num == '2':
-                standard = '2nd'
-            elif num == '3':
-                standard = '3rd'
+            class_name = str(mark_data.get('class') or '').strip().upper()
+            kg_match = re.fullmatch(r'(LKG|UKG)\s*([A-Z])', class_name)
+            if kg_match:
+                if current_dept != 'MES':
+                    continue
+                standard = kg_match.group(1)
+                division = kg_match.group(2)
             else:
-                standard = num + 'th'
-            division = match.group(2)
+                match = re.fullmatch(r'(\d+)(?:ST|ND|RD|TH)?\s*([A-Z])', class_name)
+                if not match:
+                    continue
+                num = match.group(1)
+                if num == '1':
+                    standard = '1st'
+                elif num == '2':
+                    standard = '2nd'
+                elif num == '3':
+                    standard = '3rd'
+                else:
+                    standard = num + 'th'
+                division = match.group(2)
             roll_no = str(mark_data.get('roll_no') or '').strip()
             if not roll_no:
                 continue

@@ -146,6 +146,67 @@ class SaveAkarikMarksTests(unittest.TestCase):
         self.assertEqual(rows['KATKAMWAR MAYURESH DATTATRYA'].sankalit_total2, 55)
         self.assertEqual(rows['KHAMSURE CHANDRASHEKHAR'].sankalit_total2, 44)
 
+    def test_mes_akarik_marks_accept_lkg_and_ukg_classes(self):
+        with self.client.session_transaction() as sess:
+            sess['teacher_department'] = 'MES'
+        response = self.client.post('/api/save-akarik-marks', json={
+            'marks': [
+                {
+                    'roll_no': 'MES-LKG-1', 'name': 'LKG Student',
+                    'class': 'LKG A', 'subject': 'English', 'term': 'first',
+                    'akarik_total': 12, 'sankalit_total2': 12,
+                },
+                {
+                    'roll_no': 'MES-UKG-1', 'name': 'UKG Student',
+                    'class': 'UKG A', 'subject': 'English', 'term': 'second',
+                    'akarik_total': 14, 'sankalit_total2': 14,
+                },
+            ]
+        })
+        self.assertEqual(response.status_code, 200, response.get_json())
+        self.assertEqual(response.get_json()['saved_count'], 2)
+        rows = {row.standard: row for row in AkarikMarkFixture.query.all()}
+        self.assertEqual(set(rows), {'LKG', 'UKG'})
+        self.assertEqual(rows['LKG'].department, 'MES')
+        self.assertEqual(rows['UKG'].term, 'second')
+
+    def test_kg_akarik_marks_are_not_saved_for_other_departments(self):
+        response = self.client.post('/api/save-akarik-marks', json={
+            'marks': [{
+                'roll_no': 'JBS-KG-1', 'name': 'KG Student',
+                'class': 'UKG A', 'subject': 'English', 'term': 'first',
+                'akarik_total': 10, 'sankalit_total2': 10,
+            }]
+        })
+        self.assertEqual(response.status_code, 200, response.get_json())
+        self.assertEqual(response.get_json()['saved_count'], 0)
+        self.assertEqual(AkarikMarkFixture.query.count(), 0)
+
+    def test_akarik_class_availability_is_school_and_term_scoped(self):
+        source = (ROOT / 'organization_app.py').read_text(encoding='utf-8')
+        tree = ast.parse(source)
+        fn = next(
+            node for node in tree.body
+            if isinstance(node, ast.FunctionDef)
+            and node.name == '_akarik_enabled_for_class'
+        )
+        ns = {'re': re}
+        exec(compile(ast.Module(body=[fn], type_ignores=[]), 'organization_app.py', 'exec'), ns)
+        enabled = ns['_akarik_enabled_for_class']
+
+        for standard in ('LKG', 'UKG'):
+            self.assertTrue(enabled('MES', standard, 'first'), standard)
+            self.assertTrue(enabled('MES', standard, 'second'), standard)
+        for standard in ('1st', '2nd', '3rd', '4th'):
+            self.assertTrue(enabled('JBS', standard, 'first'), standard)
+            self.assertTrue(enabled('JBS', standard, 'second'), standard)
+            self.assertTrue(enabled('MES', standard, 'first'), standard)
+            self.assertTrue(enabled('MES', standard, 'second'), standard)
+        self.assertTrue(enabled('MES', '5th', 'first'))
+        self.assertFalse(enabled('MES', '5th', 'second'))
+        self.assertFalse(enabled('SCSHS', '4th', 'first'))
+        self.assertFalse(enabled('JBS', 'UKG', 'first'))
+
     def test_scssv_display_name_strips_legacy_vidyarthi_prefix_only(self):
         source = (ROOT / 'organization_app.py').read_text(encoding='utf-8')
         tree = ast.parse(source)
