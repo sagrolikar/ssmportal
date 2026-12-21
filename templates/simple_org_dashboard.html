@@ -6594,22 +6594,27 @@
                                                 <div class="col-md-3">
                                                     <div class="mb-3">
                                                         <label class="form-label"><strong>श्रेणी <span class="text-danger">*</span></strong></label>
-                                                        <select class="form-control" id="approvedCategory" required>
-                                                            <option value="">श्रेणी निवडा</option>
-                                                            <option value="बांधकाम साहित्य">बांधकाम साहित्य</option>
-                                                            <option value="स्टेशनरी">स्टेशनरी</option>
-                                                            <option value="इलेक्ट्रॉनिक">इलेक्ट्रॉनिक</option>
-                                                            <option value="खाद्यपदार्थ">खाद्यपदार्थ</option>
-                                                            <option value="फर्निचर">फर्निचर</option>
-                                                            <option value="शैक्षणिक साहित्य">शैक्षणिक साहित्य</option>
-                                                            <option value="क्रीडा साहित्य">क्रीडा साहित्य</option>
-                                                            <option value="प्रयोगशाळा साहित्य">प्रयोगशाळा साहित्य</option>
-                                                            <option value="संगणक उपकरणे">संगणक उपकरणे</option>
-                                                            <option value="विद्युत उपकरणे">विद्युत उपकरणे</option>
-                                                            <option value="स्वच्छता साहित्य">स्वच्छता साहित्य</option>
-                                                            <option value="वैद्यकीय साहित्य">वैद्यकीय साहित्य</option>
-                                                            <option value="इतर">इतर</option>
-                                                        </select>
+                                                        <div class="input-group">
+                                                            <select class="form-control" id="approvedCategory" required>
+                                                                <option value="">श्रेणी निवडा</option>
+                                                                <option value="बांधकाम साहित्य">बांधकाम साहित्य</option>
+                                                                <option value="स्टेशनरी">स्टेशनरी</option>
+                                                                <option value="इलेक्ट्रॉनिक">इलेक्ट्रॉनिक</option>
+                                                                <option value="खाद्यपदार्थ">खाद्यपदार्थ</option>
+                                                                <option value="फर्निचर">फर्निचर</option>
+                                                                <option value="शैक्षणिक साहित्य">शैक्षणिक साहित्य</option>
+                                                                <option value="क्रीडा साहित्य">क्रीडा साहित्य</option>
+                                                                <option value="प्रयोगशाळा साहित्य">प्रयोगशाळा साहित्य</option>
+                                                                <option value="संगणक उपकरणे">संगणक उपकरणे</option>
+                                                                <option value="विद्युत उपकरणे">विद्युत उपकरणे</option>
+                                                                <option value="स्वच्छता साहित्य">स्वच्छता साहित्य</option>
+                                                                <option value="वैद्यकीय साहित्य">वैद्यकीय साहित्य</option>
+                                                                <option value="इतर">इतर</option>
+                                                            </select>
+                                                            <button type="button" class="btn btn-outline-success" id="addApprovedCategoryBtn" onclick="addNewStockCategory()" title="नवीन श्रेणी जोडा">
+                                                                <i class="fas fa-plus"></i>
+                                                            </button>
+                                                        </div>
                                                     </div>
                                                 </div>
                                             </div>
@@ -48726,7 +48731,7 @@ Check browser console for detailed logs.`);
                     '<td><small>' + (item.purchase_date || '-') + '</small></td>' +
                     '<td>' + (item.location || '-') + '</td>' +
                     '<td style="min-width:170px"><div class="d-flex gap-1 align-items-start">' +
-                        '<textarea class="form-control form-control-sm remark-input" id="remark_' + item.id + '" rows="2" style="font-size:12px;" placeholder="टिप्पणी लिहा...">' + (item.remarks || '') + '</textarea>' +
+                        '<textarea class="form-control form-control-sm remark-input" id="remark_' + item.id + '" rows="2" style="font-size:12px;" placeholder="टिप्पणी लिहा...">' + (item.remarks || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') + '</textarea>' +
                         '<button class="btn btn-success btn-sm flex-shrink-0" onclick="saveStockRemark(' + item.id + ',\'' + dept + '\')" title="टिप्पणी जतन करा"><i class="fas fa-save"></i></button>' +
                     '</div></td>' +
                     '<td><small>' + (item.uploaded_at || '-') + '</small></td>' +
@@ -49174,6 +49179,67 @@ Check browser console for detailed logs.`);
             });
         })();
 
+        // Custom stock categories (श्रेणी) helper for मंजूर झालेल्या वस्तूंची विभगात नोंद
+        function _appendCategoryOption(selectEl, name) {
+            if (!selectEl || !name) return;
+            const trimmed = name.trim();
+            if (!trimmed) return;
+            const exists = Array.from(selectEl.options).some(o => o.value.trim().toLowerCase() === trimmed.toLowerCase());
+            if (exists) return;
+            const opt = document.createElement('option');
+            opt.value = trimmed;
+            opt.textContent = trimmed;
+            const otherOpt = Array.from(selectEl.options).find(o => o.value === 'इतर');
+            if (otherOpt) {
+                selectEl.insertBefore(opt, otherOpt);
+            } else {
+                selectEl.appendChild(opt);
+            }
+        }
+
+        function loadCustomStockCategories() {
+            const selectEl = document.getElementById('approvedCategory');
+            if (!selectEl) return;
+            fetch('/api/stock/categories')
+                .then(r => r.json())
+                .then(data => {
+                    if (data && data.success && Array.isArray(data.categories)) {
+                        data.categories.forEach(cat => _appendCategoryOption(selectEl, cat));
+                    }
+                })
+                .catch(() => {});
+        }
+
+        function addNewStockCategory() {
+            const selectEl = document.getElementById('approvedCategory');
+            if (!selectEl) return;
+            const raw = prompt('नवीन श्रेणीचे नाव टाका:');
+            if (raw === null) return;
+            const name = raw.trim();
+            if (!name) {
+                alert('⚠️ कृपया श्रेणीचे नाव टाका!');
+                return;
+            }
+            fetch('/api/stock/categories', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ name: name })
+            })
+            .then(r => r.json())
+            .then(data => {
+                if (data && data.success) {
+                    const savedName = data.name || name;
+                    _appendCategoryOption(selectEl, savedName);
+                    selectEl.value = savedName;
+                } else {
+                    alert('❌ श्रेणी जतन करताना त्रुटी: ' + ((data && data.error) || 'चूक झाली'));
+                }
+            })
+            .catch(err => alert('❌ Error: ' + err.message));
+        }
+
+        document.addEventListener('DOMContentLoaded', loadCustomStockCategories);
+
         // Save stock remark (टिप्पणी) for a single item
         function saveStockRemark(itemId, dept) {
             const textarea = document.getElementById('remark_' + itemId);
@@ -49190,6 +49256,17 @@ Check browser console for detailed logs.`);
             .then(response => response.json())
             .then(data => {
                 if (data.success) {
+                    if (window.mgmtItemsById && window.mgmtItemsById[itemId]) {
+                        window.mgmtItemsById[itemId].remarks = remark;
+                    }
+                    if (Array.isArray(window.mgmtAllItems)) {
+                        const found = window.mgmtAllItems.find(x => String(x.id) === String(itemId));
+                        if (found) found.remarks = remark;
+                    }
+                    if (Array.isArray(window.mgmtPagedItems)) {
+                        const foundP = window.mgmtPagedItems.find(x => String(x.id) === String(itemId));
+                        if (foundP) foundP.remarks = remark;
+                    }
                     btn.innerHTML = '<i class="fas fa-check"></i>';
                     btn.classList.remove('btn-success');
                     btn.classList.add('btn-primary');

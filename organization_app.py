@@ -30634,7 +30634,8 @@ def get_department_stock(department):
                    total_value, supplier_name, condition_status, location, 
                    to_char(uploaded_at, 'DD-MM-YYYY HH24:MI') as uploaded_at,
                    sub_department, purchase_date,
-                   COALESCE(in_godown, 0) as in_godown, godown_reason
+                   COALESCE(in_godown, 0) as in_godown, godown_reason,
+                   COALESCE(remarks, '') as remarks
             FROM stock_items 
             WHERE department = :dept 
             ORDER BY uploaded_at DESC
@@ -30667,7 +30668,8 @@ def get_department_stock(department):
                 'department': department,
                 'purchase_date': purchase_date_str,
                 'in_godown': item[13] or 0,
-                'godown_reason': item[14] or ''
+                'godown_reason': item[14] or '',
+                'remarks': item[15] or ''
             })
         
         return jsonify({'success': True, 'items': items_list})
@@ -31017,6 +31019,72 @@ def save_stock_remark(item_id):
         db.session.rollback()
         print(f"❌ Remark save error: {str(e)}")
         return jsonify({'success': False, 'error': str(e)})
+
+
+def _ensure_stock_categories_table():
+    from sqlalchemy import text
+    db.session.execute(text("""
+        CREATE TABLE IF NOT EXISTS stock_categories (
+            id SERIAL PRIMARY KEY,
+            name VARCHAR(200) UNIQUE NOT NULL,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )
+    """))
+    db.session.commit()
+
+
+@app.route('/api/stock/categories', methods=['GET', 'POST'])
+def manage_stock_categories():
+    """List or add custom stock categories (श्रेणी) for warehouse stock entry."""
+    from sqlalchemy import text
+    try:
+        _ensure_stock_categories_table()
+    except Exception:
+        db.session.rollback()
+        # SQLite fallback (SERIAL not supported in SQLite)
+        db.session.execute(text("""
+            CREATE TABLE IF NOT EXISTS stock_categories (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                name VARCHAR(200) UNIQUE NOT NULL,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            )
+        """))
+        db.session.commit()
+
+    if request.method == 'POST':
+        try:
+            data = request.get_json(silent=True) or {}
+            name = (data.get('name') or '').strip()
+            if not name:
+                return jsonify({'success': False, 'error': 'कृपया श्रेणीचे नाव टाका'}), 400
+            if len(name) > 200:
+                return jsonify({'success': False, 'error': 'श्रेणीचे नाव खूप मोठे आहे'}), 400
+            exists = db.session.execute(
+                text("SELECT name FROM stock_categories WHERE LOWER(TRIM(name)) = LOWER(:n) LIMIT 1"),
+                {'n': name}
+            ).fetchone()
+            if not exists:
+                db.session.execute(
+                    text("INSERT INTO stock_categories (name) VALUES (:n)"),
+                    {'n': name}
+                )
+                db.session.commit()
+            else:
+                name = exists[0]
+            return jsonify({'success': True, 'name': name})
+        except Exception as e:
+            db.session.rollback()
+            return jsonify({'success': False, 'error': str(e)}), 500
+
+    try:
+        rows = db.session.execute(
+            text("SELECT name FROM stock_categories ORDER BY name ASC")
+        ).fetchall()
+        categories = [r[0] for r in rows if r[0] and r[0].strip()]
+        return jsonify({'success': True, 'categories': categories})
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({'success': False, 'categories': [], 'error': str(e)}), 500
 
 
 @app.route('/api/delete-stock-item/<int:item_id>', methods=['POST'])
