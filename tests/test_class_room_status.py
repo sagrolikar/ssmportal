@@ -366,13 +366,16 @@ class ClassRoomStatusTests(unittest.TestCase):
         self.assertIn("Array.from({ length: 18 }", template)
         self.assertIn("const defaultClassRoomYear = '2026-27'", template)
         self.assertIn("fetch(`/api/check-class-marks-data${yearQuery}`)", template)
-        self.assertIn("ghatakTests.map(testNo => `<th>घटक चाचणी ${testNo}</th>`)", template)
+        self.assertIn("ghatakTests.map(testNo => `<th>${english ? 'Unit Test' : 'घटक चाचणी'} ${testNo}</th>`)", template)
         self.assertIn('href="tel:${tel}"', template)
         self.assertIn("class_teachers", template)
         self.assertIn("first_term_coverage", template)
         self.assertIn("second_term_coverage", template)
         self.assertIn("0% काम", template)
-        self.assertIn("% पूर्ण", template)
+        self.assertIn("english ? 'Complete' : 'पूर्ण'", template)
+        self.assertIn("printAllClassRoomDashboard()", template)
+        self.assertIn("@page { size: A4 landscape", template)
+        self.assertIn("return allClassRoomIsMes;", template)
 
 
 if __name__ == "__main__":

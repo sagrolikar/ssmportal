@@ -32709,6 +32709,48 @@ Check browser console for detailed logs.`);
             }
         }
 
+        const allClassRoomIsMes = {{ (logged_in_department|default('') == 'MES')|tojson }};
+        const allClassRoomDepartmentMr = {{ department.marathi_name|default('')|tojson }};
+        const allClassRoomDepartmentEn = {{ department.name|default('')|tojson }};
+
+        function allClassRoomIsEnglish() {
+            return allClassRoomIsMes;
+        }
+
+        function allClassRoomText(marathi, english) {
+            return allClassRoomIsEnglish() ? english : marathi;
+        }
+
+        function applyAllClassRoomModalLanguage(modal) {
+            if (!modal) return;
+            const english = allClassRoomIsEnglish();
+            const text = (mr, en) => english ? en : mr;
+            const title = modal.querySelector('#classRoomModalTitle');
+            if (title) title.innerHTML = `<i class="fas fa-chart-pie me-2"></i>${text('All Class Room - संपूर्ण डेटा पूर्णता स्थिती', 'All Classroom - Data Completion Status')}`;
+            const yearLabel = modal.querySelector('#classRoomYearLabel');
+            if (yearLabel) yearLabel.textContent = text('वर्ष', 'Year');
+            const infoHeading = modal.querySelector('#classRoomInfoHeading');
+            if (infoHeading) infoHeading.textContent = text('सर्व वर्गांमध्ये डेटा भरलेले आहे का ते तपासा:', 'Check whether data is entered for every class:');
+            const infoDetails = modal.querySelector('#classRoomInfoDetails');
+            if (infoDetails) infoDetails.textContent = text(
+                'विद्यार्थी माहिती, घटक चाचणी गुण, प्रथम सत्र गुण, द्वितीय सत्र गुण',
+                'Student Data, Unit Test Marks, First Term Marks, Second Term Marks'
+            );
+            const yearSelect = modal.querySelector('#classRoomAcademicYear');
+            if (yearSelect) yearSelect.setAttribute(
+                'aria-label',
+                text('All Class Room अहवालाचे शैक्षणिक वर्ष', 'Academic year for the All Classroom report')
+            );
+            const refreshButton = modal.querySelector('#classRoomRefreshButton');
+            if (refreshButton) refreshButton.innerHTML = `<i class="fas fa-sync"></i> ${text('डेटा पुन्हा तपासा', 'Refresh Data')}`;
+            const printButton = modal.querySelector('#classRoomPrintButton');
+            if (printButton) printButton.innerHTML = `<i class="fas fa-print"></i> ${text('Print Preview / प्रिंट', 'Print Preview / Print')}`;
+            const closeButton = modal.querySelector('#classRoomCloseButton');
+            if (closeButton) closeButton.textContent = text('बंद करा', 'Close');
+            const loading = modal.querySelector('#classRoomLoadingText');
+            if (loading) loading.textContent = text('डेटा तपासत आहे... कृपया प्रतीक्षा करा', 'Checking data... Please wait');
+        }
+
         function showAllClassRoomDashboard() {
             console.log('📊 All Class Room Data Completion Dashboard');
             const classRoomYears = Array.from({ length: 18 }, (_, index) => {
@@ -32724,11 +32766,11 @@ Check browser console for detailed logs.`);
                 <div class="modal-dialog modal-xl">
                     <div class="modal-content">
                         <div class="modal-header bg-primary text-white">
-                            <h5 class="modal-title">
+                            <h5 class="modal-title" id="classRoomModalTitle">
                                 <i class="fas fa-chart-pie me-2"></i>All Class Room - संपूर्ण डेटा पूर्णता स्थिती
                             </h5>
                             <div class="d-flex align-items-center gap-2">
-                                <label for="classRoomAcademicYear" class="small mb-0 text-white">वर्ष</label>
+                                <label for="classRoomAcademicYear" class="small mb-0 text-white" id="classRoomYearLabel">वर्ष</label>
                                 <select id="classRoomAcademicYear" class="form-select form-select-sm text-dark"
                                         aria-label="All Class Room अहवालाचे शैक्षणिक वर्ष"
                                         style="width: 125px;" onchange="loadAllClassRoomData()">
@@ -32740,32 +32782,36 @@ Check browser console for detailed logs.`);
                         <div class="modal-body">
                             <div class="alert alert-info py-2">
                                 <i class="fas fa-info-circle"></i> 
-                                <strong>सर्व वर्गांमध्ये डेटा भरलेले आहे का ते तपासा:</strong> 
-                                Student Data, Ghatak Marks, प्रथम सत्र Marks, द्वितीय सत्र Marks
+                                <strong id="classRoomInfoHeading">सर्व वर्गांमध्ये डेटा भरलेले आहे का ते तपासा:</strong>
+                                <span id="classRoomInfoDetails">विद्यार्थी माहिती, घटक चाचणी गुण, प्रथम सत्र गुण, द्वितीय सत्र गुण</span>
                             </div>
                             <div id="classDataDashboard">
                                 <div class="text-center">
                                     <i class="fas fa-spinner fa-spin fa-2x text-primary"></i>
-                                    <p class="mt-2">डेटा तपासत आहे... कृपया प्रतीक्षा करा</p>
+                                    <p class="mt-2" id="classRoomLoadingText">डेटा तपासत आहे... कृपया प्रतीक्षा करा</p>
                                 </div>
                             </div>
                         </div>
                         <div class="modal-footer">
-                            <button type="button" class="btn btn-success" onclick="refreshClassDataDashboard()">
+                            <button type="button" class="btn btn-outline-primary" id="classRoomPrintButton" onclick="printAllClassRoomDashboard()">
+                                <i class="fas fa-print"></i> Print Preview / प्रिंट
+                            </button>
+                            <button type="button" class="btn btn-success" id="classRoomRefreshButton" onclick="refreshClassDataDashboard()">
                                 <i class="fas fa-sync"></i> डेटा पुन्हा तपासा
                             </button>
-                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">बंद करा</button>
+                            <button type="button" class="btn btn-secondary" id="classRoomCloseButton" data-bs-dismiss="modal">बंद करा</button>
                         </div>
                     </div>
                 </div>`;
             
             document.body.appendChild(modal);
+            applyAllClassRoomModalLanguage(modal);
             const modalInstance = new bootstrap.Modal(modal);
             modalInstance.show();
             
             // Load class data when modal opens
             loadAllClassRoomData();
-            
+
             // Clean up when modal is closed
             modal.addEventListener('hidden.bs.modal', () => {
                 document.body.removeChild(modal);
@@ -32778,10 +32824,11 @@ Check browser console for detailed logs.`);
             const yearQuery = `?year=${encodeURIComponent(selectedYear)}`;
             const dashboard = document.getElementById('classDataDashboard');
             if (dashboard) {
+                const english = allClassRoomIsEnglish();
                 dashboard.innerHTML = `
                     <div class="text-center">
                         <i class="fas fa-spinner fa-spin fa-2x text-primary"></i>
-                        <p class="mt-2">${selectedYear} चा डेटा तपासत आहे...</p>
+                        <p class="mt-2">${selectedYear} ${english ? 'data is loading...' : 'चा डेटा तपासत आहे...'}</p>
                     </div>`;
             }
             
@@ -32792,10 +32839,10 @@ Check browser console for detailed logs.`);
                 fetch(`/api/check-class-marks-data${yearQuery}`).then(r => r.json())
             ]).then(([studentData, marksData]) => {
                 if (!studentData.success || !marksData.success) {
-                    throw new Error(studentData.error || marksData.error || 'डेटा तपासता आला नाही');
+                    throw new Error(studentData.error || marksData.error || allClassRoomText('डेटा तपासता आला नाही', 'Could not check the data'));
                 }
                 if (studentData.academic_year !== selectedYear || marksData.academic_year !== selectedYear) {
-                    throw new Error('निवडलेल्या वर्षाचा डेटा मिळाला नाही.');
+                    throw new Error(allClassRoomText('निवडलेल्या वर्षाचा डेटा मिळाला नाही.', 'No data was returned for the selected year.'));
                 }
                 const allClasses = studentData.expected_classes || marksData.expected_classes || [];
                 displayClassDataDashboard(allClasses, studentData, marksData);
@@ -32803,14 +32850,15 @@ Check browser console for detailed logs.`);
                 console.error('Error loading class data:', error);
                 document.getElementById('classDataDashboard').innerHTML = `
                     <div class="alert alert-danger">
-                        <i class="fas fa-exclamation-triangle"></i> 
-                        डेटा लोड करताना त्रुटी आली: ${error.message}
+                        <i class="fas fa-exclamation-triangle"></i>
+                        ${allClassRoomText('डेटा लोड करताना त्रुटी आली:', 'Error loading data:')} ${error.message}
                     </div>`;
             });
         }
 
         function displayClassDataDashboard(allClasses, studentData, marksData) {
             const dashboard = document.getElementById('classDataDashboard');
+            const english = allClassRoomIsEnglish();
             const ghatakTests = (marksData?.ghatak_tests || []).map(Number).filter(Number.isFinite).sort((a, b) => a - b);
             const ghatakByTest = marksData?.ghatak_by_test || {};
             const classTeachers = studentData?.class_teachers || {};
@@ -32828,13 +32876,13 @@ Check browser console for detailed logs.`);
             let dashboardHTML = `
                 <div class="row mb-4">
                     <div class="col-12">
-                        <h6><i class="fas fa-chart-bar text-primary"></i> संपूर्ण अवलोकन (Overview)</h6>
+                        <h6><i class="fas fa-chart-bar text-primary"></i> ${english ? 'Overview' : 'संपूर्ण अवलोकन (Overview)'}</h6>
                         <div class="row">
                             <div class="col-md-3">
                                 <div class="card text-center bg-light">
                                     <div class="card-body py-2">
                                         <h5 class="text-primary">${totalClasses}</h5>
-                                        <small>एकूण वर्ग</small>
+                                        <small>${english ? 'Total Classes' : 'एकूण वर्ग'}</small>
                                     </div>
                                 </div>
                             </div>
@@ -32850,7 +32898,7 @@ Check browser console for detailed logs.`);
                                 <div class="card text-center bg-light">
                                     <div class="card-body py-2">
                                         <h5 class="text-warning" id="ghatakCount">--</h5>
-                                        <small>किमान एक घटक चाचणी</small>
+                                        <small>${english ? 'At Least One Unit Test' : 'किमान एक घटक चाचणी'}</small>
                                     </div>
                                 </div>
                             </div>
@@ -32866,18 +32914,18 @@ Check browser console for detailed logs.`);
                     </div>
                 </div>
                 
-                <h6><i class="fas fa-list text-primary"></i> वर्गवार डेटा स्थिती (Class-wise Status)</h6>
+                <h6><i class="fas fa-list text-primary"></i> ${english ? 'Class-wise Data Status' : 'वर्गवार डेटा स्थिती (Class-wise Status)'}</h6>
                 <div class="table-responsive">
                     <table class="table table-hover table-bordered" style="font-size: 0.9rem;">
                         <thead class="table-primary">
                             <tr>
-                                <th>वर्ग</th>
-                                <th>वर्ग शिक्षक / मोबाईल</th>
+                                <th>${english ? 'Class' : 'वर्ग'}</th>
+                                <th>${english ? 'Class Teacher / Mobile' : 'वर्ग शिक्षक / मोबाईल'}</th>
                                 <th>Student Data</th>
-                                ${ghatakTests.map(testNo => `<th>घटक चाचणी ${testNo}</th>`).join('')}
-                                <th>प्रथम सत्र</th>
-                                <th>द्वितीय सत्र</th>
-                                <th>पूर्णता %</th>
+                                ${ghatakTests.map(testNo => `<th>${english ? 'Unit Test' : 'घटक चाचणी'} ${testNo}</th>`).join('')}
+                                <th>${english ? 'First Term' : 'प्रथम सत्र'}</th>
+                                <th>${english ? 'Second Term' : 'द्वितीय सत्र'}</th>
+                                <th>${english ? 'Completion %' : 'पूर्णता %'}</th>
                             </tr>
                         </thead>
                         <tbody>`;
@@ -32896,19 +32944,23 @@ Check browser console for detailed logs.`);
                     const percent = Number.isFinite(Number(coverage.percent))
                         ? Number(coverage.percent)
                         : (state === 'complete' ? 100 : 0);
-                    const label = percent === 0 ? '0% काम' : `${percent}% पूर्ण`;
+                    const label = percent === 0
+                        ? (english ? '0% Complete' : '0% काम')
+                        : `${percent}% ${english ? 'Complete' : 'पूर्ण'}`;
                     const badge = percent >= 100 ? 'bg-success'
                         : percent >= 75 ? 'bg-info text-dark'
                         : percent > 0 ? 'bg-warning text-dark'
                         : 'bg-danger';
                     const details = percent > 0
-                        ? `${coverage.saved_entries ?? 0}/${coverage.expected_entries ?? '?'} गुण नोंदी · ${coverage.completed_subjects ?? 0}/${coverage.subject_count ?? 0} विषय पूर्ण`
+                        ? (english
+                            ? `${coverage.saved_entries ?? 0}/${coverage.expected_entries ?? '?'} marks entered · ${coverage.completed_subjects ?? 0}/${coverage.subject_count ?? 0} subjects complete`
+                            : `${coverage.saved_entries ?? 0}/${coverage.expected_entries ?? '?'} गुण नोंदी · ${coverage.completed_subjects ?? 0}/${coverage.subject_count ?? 0} विषय पूर्ण`)
                         : '';
                     const incompleteSubjects = (coverage.subject_details || [])
                         .filter(item => !item.complete)
                         .map(item => `${item.subject} ${item.saved_students}/${item.expected_students ?? '?'}`);
                     const incompleteDetails = incompleteSubjects.length
-                        ? `अपूर्ण विषय: ${incompleteSubjects.slice(0, 2).map(escapeHtml).join(', ')}${incompleteSubjects.length > 2 ? ` +${incompleteSubjects.length - 2}` : ''}`
+                        ? `${english ? 'Incomplete subjects: ' : 'अपूर्ण विषय: '}${incompleteSubjects.slice(0, 2).map(escapeHtml).join(', ')}${incompleteSubjects.length > 2 ? ` +${incompleteSubjects.length - 2}` : ''}`
                         : '';
                     return { state, percent, label, badge, details, incompleteDetails };
                 };
@@ -32919,18 +32971,18 @@ Check browser console for detailed logs.`);
                 const teachers = classTeachers[className] || [];
                 const teacherContacts = teachers.length
                     ? teachers.map(teacher => {
-                        const name = escapeHtml(teacher.name || 'नाव उपलब्ध नाही');
+                        const name = escapeHtml(teacher.name || (english ? 'Name unavailable' : 'नाव उपलब्ध नाही'));
                         const displayMobile = String(teacher.mobile || '').trim();
                         const tel = displayMobile.replace(/[^\d+]/g, '');
                         const phone = displayMobile && tel.replace(/\D/g, '').length >= 7
                             ? `<a href="tel:${tel}">${escapeHtml(displayMobile)}</a>`
-                            : escapeHtml(displayMobile || 'मोबाईल उपलब्ध नाही');
+                            : escapeHtml(displayMobile || (english ? 'Mobile unavailable' : 'मोबाईल उपलब्ध नाही'));
                         const subject = teacher.subject
                             ? `<small class="text-muted">${escapeHtml(teacher.subject)}</small>`
                             : '';
                         return `<div class="mb-1"><strong>${name}</strong><br>${phone}${subject ? `<br>${subject}` : ''}</div>`;
                     }).join('')
-                    : '<span class="text-muted">शिक्षक माहिती उपलब्ध नाही</span>';
+                    : `<span class="text-muted">${english ? 'Teacher information unavailable' : 'शिक्षक माहिती उपलब्ध नाही'}</span>`;
                 
                 // Count completions for summary
                 if (hasStudents) classesWithStudents++;
@@ -32945,7 +32997,7 @@ Check browser console for detailed logs.`);
                 const ghatakStatusCells = ghatakStatuses.map(hasMarks => `
                     <td>
                         <span class="badge ${hasMarks ? 'bg-success' : 'bg-danger'}" style="font-size: 0.8rem;">
-                            ${hasMarks ? '✅ नोंद आहे' : '❌ नाही'}
+                            ${hasMarks ? (english ? '✅ Entered' : '✅ नोंद आहे') : (english ? '❌ No' : '❌ नाही')}
                         </span>
                     </td>`).join('');
                 
@@ -32955,9 +33007,9 @@ Check browser console for detailed logs.`);
                         <td>${teacherContacts}</td>
                         <td>
                             <span class="badge ${hasStudents ? 'bg-success' : 'bg-danger'}" style="font-size: 0.8rem;">
-                                ${hasStudents ? '✅ उपलब्ध' : '❌ नाही'}
+                                ${hasStudents ? (english ? '✅ Available' : '✅ उपलब्ध') : (english ? '❌ No' : '❌ नाही')}
                             </span>
-                            ${hasStudents ? `<br><small class="text-muted">${studentCount} विद्यार्थी</small>` : ''}
+                            ${hasStudents ? `<br><small class="text-muted">${studentCount} ${english ? 'students' : 'विद्यार्थी'}</small>` : ''}
                         </td>
                         ${ghatakStatusCells}
                         <td title="${escapeHtml([firstTermInfo.details, firstTermInfo.incompleteDetails].filter(Boolean).join(' · '))}">
@@ -32976,14 +33028,14 @@ Check browser console for detailed logs.`);
                         </td>
                         <td style="min-width: 110px;">
                             ${completionPercent === 0
-                                ? `<span class="badge bg-danger" style="font-size: 0.8rem;">0% काम</span>`
+                                ? `<span class="badge bg-danger" style="font-size: 0.8rem;">${english ? '0% Complete' : '0% काम'}</span>`
                                 : `<div class="progress" style="height: 20px;">
                                        <div class="progress-bar ${completionPercent >= 75 ? 'bg-success' : completionPercent >= 50 ? 'bg-warning text-dark' : 'bg-danger'}"
                                             role="progressbar" style="width: ${completionPercent}%">
                                            ${completionPercent}%
                                        </div>
                                    </div>
-                                   <small class="text-muted">${completionPercent}% पूर्ण</small>`}
+                                   <small class="text-muted">${completionPercent}% ${english ? 'complete' : 'पूर्ण'}</small>`}
                         </td>
                     </tr>`;
             });
@@ -33013,6 +33065,105 @@ Check browser console for detailed logs.`);
                     `card text-center ${ghatakPercent >= 75 ? 'bg-success text-white' : ghatakPercent >= 50 ? 'bg-warning' : 'bg-danger text-white'}`;
             document.getElementById('termSummary').querySelector('.card').className = 
                 `card text-center ${termPercent >= 75 ? 'bg-success text-white' : termPercent >= 50 ? 'bg-warning' : 'bg-danger text-white'}`;
+        }
+
+        function printAllClassRoomDashboard() {
+            const dashboard = document.getElementById('classDataDashboard');
+            if (!dashboard || !dashboard.querySelector('table')) {
+                alert(allClassRoomText('प्रिंट करण्यापूर्वी वर्गांचा डेटा पूर्ण लोड होऊ द्या.', 'Wait for the class data to finish loading before printing.'));
+                return;
+            }
+
+            const printWindow = window.open('', '_blank');
+            if (!printWindow) {
+                alert(allClassRoomText('Print preview उघडले नाही. कृपया popup परवानगी द्या.', 'The print preview could not open. Please allow pop-ups and try again.'));
+                return;
+            }
+
+            const english = allClassRoomIsEnglish();
+            const academicYear = document.getElementById('classRoomAcademicYear')?.value || '';
+            const schoolName = english ? allClassRoomDepartmentEn : allClassRoomDepartmentMr;
+            const title = allClassRoomText('All Class Room - डेटा पूर्णता अहवाल', 'All Classroom - Data Completion Report');
+            const reportHtml = dashboard.innerHTML;
+            const documentLanguage = english ? 'en' : 'mr';
+            const escapePrintText = value => String(value ?? '').replace(/[&<>"']/g, char => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            }[char]));
+
+            printWindow.document.open();
+            printWindow.document.write(`<!doctype html>
+<html lang="${documentLanguage}">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>${escapePrintText(title)}</title>
+    <style>
+        @page { size: A4 landscape; margin: 9mm; }
+        * { box-sizing: border-box; }
+        body { margin: 0; color: #17202a; font: 9pt Arial, sans-serif; background: #fff; }
+        .toolbar { display: flex; justify-content: center; gap: 10px; padding: 12px; background: #eef3f8; }
+        .toolbar button { border: 0; border-radius: 4px; padding: 9px 16px; color: #fff; background: #1269d3; font-size: 14px; cursor: pointer; }
+        .toolbar .close { background: #58616b; }
+        .report { padding: 8px 0; }
+        .report-head { text-align: center; margin-bottom: 10px; border-bottom: 1.5px solid #34495e; padding-bottom: 7px; }
+        .report-head h1 { font-size: 15pt; margin: 0 0 3px; }
+        .report-head h2 { font-size: 11pt; margin: 0 0 3px; font-weight: 600; }
+        .report-head p { margin: 0; font-size: 9pt; }
+        .row { display: flex; flex-wrap: wrap; margin: 0 -4px 7px; }
+        .col-12 { width: 100%; padding: 0 4px; }
+        .col-md-3 { width: 25%; padding: 0 4px; }
+        .card { border: 1px solid #aab7c4; border-radius: 4px; margin-bottom: 5px; background: #fff; }
+        .card-body { padding: 5px; }
+        .text-center { text-align: center; }
+        .text-primary { color: #1359a5; }
+        .text-info { color: #007c91; }
+        .text-warning { color: #8c5a00; }
+        .text-success { color: #176b35; }
+        .text-white { color: #fff !important; }
+        .text-dark { color: #17202a; }
+        .table-responsive { width: 100%; overflow: visible; }
+        table { width: 100%; border-collapse: collapse; table-layout: auto; font-size: 7.2pt !important; }
+        th, td { border: 1px solid #606b75 !important; padding: 3px 4px !important; text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+        thead { display: table-header-group; }
+        tr { break-inside: avoid; page-break-inside: avoid; }
+        th { background: #dce8f5 !important; color: #142638 !important; font-weight: 700; }
+        .badge { display: inline-block; border-radius: 3px; padding: 2px 4px; font-size: 7pt !important; font-weight: 700; white-space: nowrap; }
+        .bg-success { background: #d8f0df !important; color: #14532d !important; }
+        .bg-danger { background: #f8d7da !important; color: #842029 !important; }
+        .bg-warning { background: #fff0c2 !important; color: #674d00 !important; }
+        .bg-info { background: #d5f1f6 !important; color: #174d57 !important; }
+        .bg-light { background: #f3f5f7 !important; }
+        .progress { width: 100%; height: 12px !important; border: 1px solid #b7c0c8; background: #edf0f2 !important; }
+        .progress-bar { height: 100%; background: #27804a !important; color: #fff !important; text-align: center; font-size: 7pt; }
+        .bg-primary { background: #dce8f5 !important; }
+        .mb-1 { margin-bottom: 3px; }
+        .text-muted { color: #52606d !important; }
+        .text-danger { color: #9f2028 !important; }
+        small { font-size: 7pt; }
+        a { color: inherit; text-decoration: none; }
+        @media print {
+            .toolbar { display: none !important; }
+            body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+        }
+    </style>
+</head>
+<body>
+    <div class="toolbar">
+        <button onclick="window.print()">${allClassRoomText('🖨️ प्रिंट / PDF जतन करा', '🖨️ Print / Save as PDF')}</button>
+        <button class="close" onclick="window.close()">${allClassRoomText('बंद करा', 'Close')}</button>
+    </div>
+    <main class="report">
+        <header class="report-head">
+            <h1>${escapePrintText(schoolName)}</h1>
+            <h2>${escapePrintText(title)}</h2>
+            <p>${allClassRoomText('शैक्षणिक वर्ष', 'Academic Year')}: ${escapePrintText(academicYear)}</p>
+        </header>
+        ${reportHtml}
+    </main>
+</body>
+</html>`);
+            printWindow.document.close();
+            printWindow.focus();
         }
 
         function refreshClassDataDashboard() {
