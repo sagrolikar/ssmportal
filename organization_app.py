@@ -9436,7 +9436,7 @@ def get_class_marks_intelligent():
                 exam_types=[exam_type])
             has_purna_hindi = (
                 any((getattr(s, 'name', '') or '').strip() == 'पूर्ण हिंदी' for s in (configured_subjects or []))
-                or any('पूर्ण हिंदी' in (raw or {}) for raw in students_raw.values())
+                or any((getattr(m, 'subject', '') or '').strip() == 'पूर्ण हिंदी' for m in (marks_entries or []))
             )
             if has_purna_hindi and 'हिंदी/संस्कृत' in subjects_list:
                 subjects_list = [
