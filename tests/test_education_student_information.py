@@ -830,6 +830,40 @@ class EducationStudentInformationTests(unittest.TestCase):
                 self.assertEqual(data["status"], "student")
                 self.assertEqual(data["student"]["department_code"], code)
 
+    def test_hello_ambiguous_student_can_be_selected_by_sainiki_school(self):
+        sainiki_student = SimpleNamespace(
+            id=31, department="SCSSV", academic_year="2026-27",
+            is_active=True, teacher_username="", class_name="6th B",
+            standard="6th", division="B", file_name="hello-test.json",
+            student_json_data=json.dumps([self.student], ensure_ascii=False),
+        )
+        self.students_model.query = MemoryQuery(
+            self.students_model.query.rows + [sainiki_student]
+        )
+
+        ambiguous = self.client.post(
+            "/api/hello/chat",
+            json={"question": "Akash Vichare Pallavi information"},
+        ).get_json()
+        self.assertEqual(ambiguous["status"], "ambiguous")
+        sainiki_match = next(
+            match for match in ambiguous["matches"]
+            if match["department_code"] == "SCSSV"
+        )
+
+        selected = self.client.post(
+            "/api/hello/chat",
+            json={
+                "question": "Akash Vichare Pallavi information",
+                "record_id": sainiki_match["record_id"],
+                "storage_index": sainiki_match["storage_index"],
+                "follow_up": True,
+            },
+        ).get_json()
+        self.assertEqual(selected["status"], "student")
+        self.assertEqual(selected["student"]["department_code"], "SCSSV")
+        self.assertEqual(selected["student"]["division"], "B")
+
     def test_hello_uses_jbs_school_name_to_scope_teacher_lookup(self):
         schedules = self.schedule_model.query.rows[:]
         schedules.append(SimpleNamespace(
@@ -1093,6 +1127,12 @@ class EducationStudentInformationTests(unittest.TestCase):
         self.assertEqual(code, "SCSSV")
         self.assertNotIn("सैनिक", cleaned)
         self.assertNotIn("शाळेची", cleaned)
+        code, cleaned = student_info._hello_department_hint(
+            "Rajarshi Shri Chhatrapati Shahu Sainiki Vidyalay student name"
+        )
+        self.assertEqual(code, "SCSSV")
+        self.assertNotIn("sainiki", cleaned)
+        self.assertNotIn("vidyalay", cleaned)
         self.assertEqual(
             student_info._hello_department_hint("SCSSV student name")[0],
             "SCSSV",
@@ -1112,6 +1152,9 @@ class EducationStudentInformationTests(unittest.TestCase):
         self.assertIn("payload.source_question", page)
         self.assertIn("routeUtterance(ai.rewritten || q, q)", page)
         self.assertIn("sourceQuestion: pending.sourceQuestion || pending.question", page)
+        self.assertIn('state.pending?.type === "choose"', page)
+        self.assertIn("sainikiSchoolRequested", page)
+        self.assertIn('return reply(TXT.multiple(), {', page)
 
     def test_hello_follow_up_for_missing_year_never_reuses_current_year(self):
         unknown_year = self.client.post(

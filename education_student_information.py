@@ -728,6 +728,11 @@ _HELLO_DEPARTMENT_ALIASES = {
     "SCSSV": (
         "scssv", "sainiki", "sainik school", "sainiki school",
         "sainik vidyalaya", "sainiki vidyalaya", "soldier school",
+        "rajarshi shri chhatrapati shahu sainiki vidyalay",
+        "rajarshi shri chhatrapati shahu sainiki vidyalaya",
+        "rajarshi shree chhatrapati shahu sainiki vidyalay",
+        "shri chhatrapati shahu sainiki vidyalay",
+        "chhatrapati shahu sainiki vidyalay",
         "राजर्षी श्री छत्रपती शाहू सैनिकी विद्यालय",
         "शाहू सैनिकी विद्यालय", "शाहू सैनिक विद्यालय",
         "सैनिक शाळा", "सैनिक शाळेची", "सैनिक शाळेच्या", "सैनिक शाळेतील",

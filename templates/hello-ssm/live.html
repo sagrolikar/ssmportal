@@ -755,12 +755,16 @@
         const tokens = low.split(/[\s,.?!।]+/).filter(Boolean);
         const division = tokens.find((tok) => /^(अ|ब|क|ड|इ|फ|[a-f])$/i.test(tok));
         const year = (low.match(/20\d{2}-\d{2}/) || [])[0];
+        const sainikiSchoolRequested =
+            /\b(?:scssv|sainik(?:i)?|soldier)\b|सैनिक|सैनिकी|शाहू|राजर्षी|राजश्री/i.test(low);
         return matches.filter((m) => {
+            if (sainikiSchoolRequested
+                    && String(m.department_code || "").toUpperCase() !== "SCSSV") return false;
             const std = parseInt((toAscii(m.standard).match(/\d+/) || [])[0], 10);
             if (standard && std !== standard) return false;
             if (division && String(m.division || "").trim().toLowerCase() !== division.toLowerCase()) return false;
             if (year && m.academic_year !== year) return false;
-            if (!standard && !division && !year) {
+            if (!standard && !division && !year && !sainikiSchoolRequested) {
                 const deptTokens = String(m.department_name || "").toLowerCase().split(/\s+/).filter((t) => t.length >= 3);
                 return deptTokens.some((t) => low.includes(t));
             }
@@ -1407,7 +1411,7 @@
         }
         // Keep dates and clock times exactly as spoken during a meeting-time
         // follow-up; the paraphraser can otherwise discard the requested hour.
-        if (state.pending?.type === "meet_time" || RE.meet.test(q) || RE.freeTime.test(q)
+        if (state.pending?.type === "choose" || state.pending?.type === "meet_time" || RE.meet.test(q) || RE.freeTime.test(q)
                 || RE.messageSend.test(q)
                 || RE.skill.test(q) || RE.studentWhere.test(q)) {
             return routeUtterance(q);
@@ -1460,9 +1464,9 @@
                     sourceQuestion: pending.sourceQuestion || pending.question
                 });
             }
-            if (picked.length > 1 || tokens.length <= 3) {
-                return reply(TXT.multiple(), {pending: {...pending, matches: picked.length ? picked : pending.matches}});
-            }
+            return reply(TXT.multiple(), {
+                pending: {...pending, matches: picked.length ? picked : pending.matches}
+            });
         }
         if (pending && pending.type === "offer" && RE.yes.test(low) && tokens.length <= 4) return runOffer(pending);
         if (pending?.kind === "teacher_free_time" && state.teacher && RE.freeTime.test(low)) {
