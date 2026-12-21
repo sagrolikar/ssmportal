@@ -168,6 +168,10 @@ class ClassRoomStatusTests(unittest.TestCase):
                 "_class_room_session_department",
                 "_class_room_selected_year",
                 "_class_room_active_roster_counts",
+                "_class_room_vocational_trade_label",
+                "_class_room_expand_vocational_rows",
+                "_class_room_vocational_rosters",
+                "_student_name_identity_key",
                 "_class_room_teacher_contacts",
                 "check_class_student_data",
             },
@@ -240,6 +244,10 @@ class ClassRoomStatusTests(unittest.TestCase):
                 "_class_room_configured_test_numbers",
                 "_class_room_selected_year",
                 "_class_room_active_roster_counts",
+                "_class_room_vocational_trade_label",
+                "_class_room_expand_vocational_rows",
+                "_class_room_vocational_rosters",
+                "_student_name_identity_key",
                 "_class_room_akarik_has_marks",
                 "_class_room_term_exam_has_marks",
                 "_class_room_term_coverage",
@@ -321,6 +329,10 @@ class ClassRoomStatusTests(unittest.TestCase):
                 "_class_room_configured_test_numbers",
                 "_class_room_selected_year",
                 "_class_room_active_roster_counts",
+                "_class_room_vocational_trade_label",
+                "_class_room_expand_vocational_rows",
+                "_class_room_vocational_rosters",
+                "_student_name_identity_key",
                 "_class_room_akarik_has_marks",
                 "_class_room_term_exam_has_marks",
                 "_class_room_term_coverage",
@@ -376,6 +388,115 @@ class ClassRoomStatusTests(unittest.TestCase):
         self.assertIn("printAllClassRoomDashboard()", template)
         self.assertIn("@page { size: A4 landscape", template)
         self.assertIn("return allClassRoomIsMes;", template)
+
+    def test_hsc_vocational_expands_per_trade_teacher_and_isolates_marks(self):
+        import json
+        from datetime import datetime
+        from types import SimpleNamespace
+
+        class FakeModel:
+            def __init__(self, rows):
+                self.query = FakeQuery(rows)
+
+        logins = [
+            SimpleNamespace(id=1, department="SCSHS", is_active=True, username="ashokmcvc",
+                            name="अशोक मिहलवार (EM)", mobile="9999999991", subject="EM",
+                            class_assigned="11th HSC_VOCATIONAL"),
+            SimpleNamespace(id=2, department="SCSHS", is_active=True, username="mayurimcvc",
+                            name="मयुरी जोशी (ET)", mobile="9999999992", subject="ET",
+                            class_assigned="11th HSC_VOCATIONAL"),
+            SimpleNamespace(id=3, department="SCSHS", is_active=True, username="sahebraomcvc",
+                            name="साहेबराव भिसे (MT)", mobile="9999999993", subject="MT",
+                            class_assigned="11th HSC_VOCATIONAL"),
+        ]
+        student_rows = [
+            SimpleNamespace(id=10, department="SCSHS", academic_year="2026-27", is_active=True,
+                            teacher_username="ashokmcvc", class_name="11th HSC_VOCATIONAL",
+                            total_students=2, last_updated=datetime(2026, 10, 1),
+                            student_json_data=json.dumps([
+                                {"roll_no": "1", "english_name": "Em Student One"},
+                                {"roll_no": "2", "english_name": "Em Student Two"},
+                            ])),
+            SimpleNamespace(id=11, department="SCSHS", academic_year="2026-27", is_active=True,
+                            teacher_username="mayurimcvc", class_name="11th HSC_VOCATIONAL",
+                            total_students=1, last_updated=datetime(2026, 10, 1),
+                            student_json_data=json.dumps([
+                                {"roll_no": "1", "english_name": "Et Student One"},
+                            ])),
+            SimpleNamespace(id=12, department="SCSHS", academic_year="2026-27", is_active=True,
+                            teacher_username="sahebraomcvc", class_name="11th HSC_VOCATIONAL",
+                            total_students=1, last_updated=datetime(2026, 10, 1),
+                            student_json_data=json.dumps([
+                                {"roll_no": "1", "english_name": "Mt Student One"},
+                            ])),
+        ]
+        ghatak_rows = [
+            SimpleNamespace(department="SCSHS", academic_year="2026-27",
+                            standard="11th", division="HSC_VOCATIONAL",
+                            test_no="चाचणी 1", roll_no="1", name="Mt Student One",
+                            subject="English", marks=18),
+        ]
+        first_term_rows = [
+            SimpleNamespace(department="SCSHS", academic_year="2026-27",
+                            standard="11th", division="HSC_VOCATIONAL",
+                            roll_no="1", name="Et Student One",
+                            subject="English", marks=40, status=""),
+        ]
+        subjects = [
+            SimpleNamespace(department="SCSHS", academic_year="2026-27", is_active=True,
+                            standard="11th", division="HSC_VOCATIONAL",
+                            exam_type="प्रथम सत्र", name="English"),
+        ]
+        helpers = load_helpers(
+            {
+                "_class_room_expand_assignments",
+                "_class_room_session_department",
+                "_class_room_authorized_classes",
+                "_class_room_test_number",
+                "_class_room_configured_test_numbers",
+                "_class_room_selected_year",
+                "_class_room_active_roster_counts",
+                "_class_room_vocational_trade_label",
+                "_class_room_expand_vocational_rows",
+                "_class_room_vocational_rosters",
+                "_student_name_identity_key",
+                "_class_room_teacher_contacts",
+                "_class_room_akarik_has_marks",
+                "_class_room_term_exam_has_marks",
+                "_class_room_term_coverage",
+                "check_class_student_data",
+                "check_class_marks_data",
+            },
+            session={"logged_in_department": "SCSHS"},
+            request=SimpleNamespace(args={"year": "2026-27"}),
+            CLASS_ROOM_REPORT_YEARS={"2026-27"},
+            cur_report_year=lambda: "2026-27",
+            datetime=datetime,
+            TeacherLogin=FakeModel(logins),
+            StudentData=FakeModel(student_rows),
+            GhatakMarks=FakeModel(ghatak_rows),
+            FirstTermMarks=FakeModel(first_term_rows),
+            SecondTermMarks=FakeModel([]),
+            AkarikSankalitMarks=FakeModel([]),
+            Subject=FakeModel(subjects),
+            jsonify=lambda payload: payload,
+            app=FakeApp(),
+        )
+        student_res = helpers["check_class_student_data"]()
+        self.assertEqual(
+            student_res["expected_classes"],
+            ["11th HSC_VOCATIONAL (EM)", "11th HSC_VOCATIONAL (ET)", "11th HSC_VOCATIONAL (MT)"],
+        )
+        self.assertEqual(student_res["class_counts"]["11th HSC_VOCATIONAL (EM)"], 2)
+        self.assertEqual(student_res["class_counts"]["11th HSC_VOCATIONAL (ET)"], 1)
+        self.assertEqual(student_res["class_counts"]["11th HSC_VOCATIONAL (MT)"], 1)
+        self.assertEqual(len(student_res["class_teachers"]["11th HSC_VOCATIONAL (EM)"]), 1)
+
+        marks_res = helpers["check_class_marks_data"]()
+        self.assertEqual(marks_res["ghatak_by_test"]["1"], ["11th HSC_VOCATIONAL (MT)"])
+        self.assertEqual(marks_res["first_term_coverage"]["11th HSC_VOCATIONAL (ET)"]["status"], "complete")
+        self.assertEqual(marks_res["first_term_coverage"]["11th HSC_VOCATIONAL (EM)"]["status"], "none")
+        self.assertEqual(marks_res["first_term_coverage"]["11th HSC_VOCATIONAL (MT)"]["status"], "none")
 
 
 if __name__ == "__main__":

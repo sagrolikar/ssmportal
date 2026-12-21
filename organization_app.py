@@ -23482,6 +23482,106 @@ def _class_room_term_coverage(expected_classes, roster_counts,
     return coverage
 
 
+def _class_room_vocational_trade_label(login):
+    """Extract concise trade label (e.g. EM, ET, MT) for an HSC_VOCATIONAL teacher."""
+    import re
+    name = str(getattr(login, 'name', '') or '').strip()
+    match = re.search(r'\(([^()]{1,12})\)', name)
+    if match:
+        return match.group(1).strip()
+    username = str(getattr(login, 'username', '') or '').strip()
+    return name or username or 'Trade'
+
+
+def _class_room_expand_vocational_rows(department, base_classes):
+    """Split multi-teacher HSC_VOCATIONAL classes into per-trade rows; leave others unchanged."""
+    logins = TeacherLogin.query.filter_by(department=department, is_active=True).all()
+    by_class = {}
+    for login in logins:
+        for class_name in _class_room_expand_assignments(login.class_assigned):
+            by_class.setdefault(class_name, []).append(login)
+
+    row_keys = []
+    batch_meta = {}
+    for class_name in base_classes:
+        assigned = by_class.get(class_name, [])
+        if 'VOCATIONAL' in class_name.upper() and len(assigned) > 1:
+            assigned_sorted = sorted(
+                assigned,
+                key=lambda l: (
+                    _class_room_vocational_trade_label(l).casefold(),
+                    str(getattr(l, 'name', '') or '').casefold(),
+                    str(getattr(l, 'username', '') or '').casefold(),
+                ),
+            )
+            used_labels = set()
+            for login in assigned_sorted:
+                trade_label = _class_room_vocational_trade_label(login)
+                if trade_label.casefold() in used_labels:
+                    trade_label = f"{trade_label} - {getattr(login, 'username', '')}".strip(' -')
+                used_labels.add(trade_label.casefold())
+                row_key = f"{class_name} ({trade_label})"
+                row_keys.append(row_key)
+                batch_meta[row_key] = {
+                    'base_class': class_name,
+                    'login': login,
+                    'username': str(getattr(login, 'username', '') or '').strip(),
+                }
+        else:
+            row_keys.append(class_name)
+    return row_keys, batch_meta
+
+
+def _class_room_vocational_rosters(department, academic_year, batch_meta):
+    """Load each HSC_VOCATIONAL trade teacher's StudentData count and student name keys."""
+    if not batch_meta:
+        return {}, {}
+    import json
+    base_classes = {meta['base_class'] for meta in batch_meta.values()}
+    records = StudentData.query.filter_by(
+        department=department, academic_year=academic_year, is_active=True
+    ).execution_options(include_all_years=True).all()
+    by_class_teacher = {}
+    for record in records:
+        cls = ' '.join(str(getattr(record, 'class_name', '') or '').split())
+        if cls not in base_classes:
+            continue
+        uname = str(getattr(record, 'teacher_username', '') or '').strip()
+        by_class_teacher.setdefault((cls, uname), []).append(record)
+
+    counts = {}
+    name_sets = {}
+    for row_key, meta in batch_meta.items():
+        rows = by_class_teacher.get((meta['base_class'], meta['username']), [])
+        non_empty = [r for r in rows if int(getattr(r, 'total_students', 0) or 0) > 0]
+        if not non_empty:
+            name_sets[row_key] = set()
+            continue
+        best = max(
+            non_empty,
+            key=lambda r: (
+                getattr(r, 'last_updated', None) or datetime.min,
+                int(getattr(r, 'total_students', 0) or 0),
+                int(getattr(r, 'id', 0) or 0),
+            ),
+        )
+        counts[row_key] = int(getattr(best, 'total_students', 0) or 0)
+        names = set()
+        try:
+            students = json.loads(getattr(best, 'student_json_data', None) or '[]')
+        except (TypeError, ValueError):
+            students = []
+        for student in students:
+            if not isinstance(student, dict):
+                continue
+            for field in ('marathi_name', 'english_name', 'name', 'student_name', 'full_name'):
+                key = _student_name_identity_key(student.get(field))
+                if key:
+                    names.add(key)
+        name_sets[row_key] = names
+    return counts, name_sets
+
+
 @app.route('/api/check-class-student-data')
 def check_class_student_data():
     """Check student data only for active classes in the selected department/year."""
@@ -23490,14 +23590,28 @@ def check_class_student_data():
         year = _class_room_selected_year(request.args.get('year'))
         if year is None:
             return jsonify({'success': False, 'error': 'अवैध शैक्षणिक वर्ष निवडले आहे.'}), 400
-        expected_classes = _class_room_authorized_classes(current_dept)
-        counts = _class_room_active_roster_counts(current_dept, year, expected_classes)
+        base_classes = _class_room_authorized_classes(current_dept)
+        expected_classes, batch_meta = _class_room_expand_vocational_rows(
+            current_dept, base_classes
+        )
+        non_voc_classes = [c for c in expected_classes if c not in batch_meta]
+        counts = _class_room_active_roster_counts(current_dept, year, non_voc_classes)
+        voc_counts, _ = _class_room_vocational_rosters(current_dept, year, batch_meta)
+        counts.update(voc_counts)
+        class_teachers = _class_room_teacher_contacts(current_dept, non_voc_classes)
+        for row_key, meta in batch_meta.items():
+            login = meta['login']
+            class_teachers[row_key] = [{
+                'name': getattr(login, 'name', '') or '',
+                'mobile': getattr(login, 'mobile', '') or '',
+                'subject': getattr(login, 'subject', '') or '',
+            }]
         classes_with_data = [name for name in expected_classes if name in counts]
         return jsonify({
             'success': True, 'department': current_dept, 'academic_year': year,
             'expected_classes': expected_classes, 'classes': classes_with_data,
             'class_counts': counts, 'total_classes_with_data': len(classes_with_data),
-            'class_teachers': _class_room_teacher_contacts(current_dept, expected_classes),
+            'class_teachers': class_teachers,
             'source': 'department_year_database',
         })
     except Exception as e:
@@ -23513,8 +23627,29 @@ def check_class_marks_data():
         year = _class_room_selected_year(request.args.get('year'))
         if year is None:
             return jsonify({'success': False, 'error': 'अवैध शैक्षणिक वर्ष निवडले आहे.'}), 400
-        expected_classes = _class_room_authorized_classes(current_dept)
-        expected = set(expected_classes)
+        base_classes = _class_room_authorized_classes(current_dept)
+        expected_classes, batch_meta = _class_room_expand_vocational_rows(
+            current_dept, base_classes
+        )
+        non_voc_classes = [c for c in expected_classes if c not in batch_meta]
+        voc_counts, voc_name_sets = _class_room_vocational_rosters(
+            current_dept, year, batch_meta
+        )
+        batches_by_base = {}
+        for row_key, meta in batch_meta.items():
+            batches_by_base.setdefault(meta['base_class'], []).append(row_key)
+        expected_base = set(base_classes)
+
+        def _target_row_keys(base_class_name, row_obj=None):
+            if base_class_name not in batches_by_base:
+                return [base_class_name]
+            row_name_key = _student_name_identity_key(getattr(row_obj, 'name', None))
+            if not row_name_key:
+                return []
+            return [
+                rk for rk in batches_by_base[base_class_name]
+                if row_name_key in voc_name_sets.get(rk, set())
+            ]
 
         ghatak_rows = GhatakMarks.query.filter_by(
             department=current_dept, academic_year=year
@@ -23524,15 +23659,16 @@ def check_class_marks_data():
             class_name = ' '.join(
                 f"{str(row.standard or '').strip()} {str(row.division or '').strip()}".split()
             )
-            if class_name not in expected:
+            if class_name not in expected_base:
                 continue
             test_number = _class_room_test_number(row.test_no)
             if not test_number:
                 continue
-            ghatak_by_test.setdefault(test_number, set()).add(class_name)
+            for rk in _target_row_keys(class_name, row):
+                ghatak_by_test.setdefault(test_number, set()).add(rk)
 
         configured_tests = _class_room_configured_test_numbers(
-            current_dept, year, expected_classes
+            current_dept, year, base_classes
         )
         all_ghatak_tests = sorted(configured_tests | set(ghatak_by_test))
         ghatak_classes = [
@@ -23548,8 +23684,9 @@ def check_class_marks_data():
         }
 
         roster_counts = _class_room_active_roster_counts(
-            current_dept, year, expected_classes
+            current_dept, year, non_voc_classes
         )
+        roster_counts.update(voc_counts)
 
         configured_first = {'exam': {}, 'akarik': {}}
         configured_second = {'exam': {}, 'akarik': {}}
@@ -23560,20 +23697,22 @@ def check_class_marks_data():
             class_name = ' '.join(
                 f"{str(subject.standard or '').strip()} {str(subject.division or '').strip()}".split()
             )
-            if class_name not in expected:
+            if class_name not in expected_base:
                 continue
             exam_type = str(subject.exam_type or '').strip()
             subj_name = str(subject.name or '').strip()
             if not subj_name:
                 continue
-            if exam_type == 'अकारिक व संकलित - प्रथम सत्र':
-                configured_first['akarik'].setdefault(class_name, set()).add(subj_name)
-            elif exam_type in {'प्रथम सत्र', 'प्रथम सत्र परीक्षा'}:
-                configured_first['exam'].setdefault(class_name, set()).add(subj_name)
-            elif exam_type == 'अकारिक व संकलित - द्वितीय सत्र':
-                configured_second['akarik'].setdefault(class_name, set()).add(subj_name)
-            elif exam_type in {'द्वितीय सत्र', 'द्वितीय सत्र परीक्षा'}:
-                configured_second['exam'].setdefault(class_name, set()).add(subj_name)
+            target_keys = batches_by_base.get(class_name, [class_name])
+            for rk in target_keys:
+                if exam_type == 'अकारिक व संकलित - प्रथम सत्र':
+                    configured_first['akarik'].setdefault(rk, set()).add(subj_name)
+                elif exam_type in {'प्रथम सत्र', 'प्रथम सत्र परीक्षा'}:
+                    configured_first['exam'].setdefault(rk, set()).add(subj_name)
+                elif exam_type == 'अकारिक व संकलित - द्वितीय सत्र':
+                    configured_second['akarik'].setdefault(rk, set()).add(subj_name)
+                elif exam_type in {'द्वितीय सत्र', 'द्वितीय सत्र परीक्षा'}:
+                    configured_second['exam'].setdefault(rk, set()).add(subj_name)
 
         def collect_term_records(exam_model, akarik_term):
             records = {'exam': {}, 'akarik': {}}
@@ -23586,15 +23725,16 @@ def check_class_marks_data():
                 class_name = ' '.join(
                     f"{str(row.standard or '').strip()} {str(row.division or '').strip()}".split()
                 )
-                if class_name not in expected:
+                if class_name not in expected_base:
                     continue
                 roll_no = str(row.roll_no or '').strip()
                 subject_name = str(row.subject or '').strip()
                 if not roll_no or not subject_name:
                     continue
-                records['exam'].setdefault(class_name, {}).setdefault(
-                    subject_name, set()
-                ).add(roll_no)
+                for rk in _target_row_keys(class_name, row):
+                    records['exam'].setdefault(rk, {}).setdefault(
+                        subject_name, set()
+                    ).add(roll_no)
 
             akarik_rows = AkarikSankalitMarks.query.filter_by(
                 department=current_dept, academic_year=year, term=akarik_term
@@ -23605,15 +23745,16 @@ def check_class_marks_data():
                 class_name = ' '.join(
                     f"{str(row.standard or '').strip()} {str(row.division or '').strip()}".split()
                 )
-                if class_name not in expected:
+                if class_name not in expected_base:
                     continue
                 roll_no = str(row.roll_no or '').strip()
                 subject_name = str(row.subject or '').strip()
                 if not roll_no or not subject_name:
                     continue
-                records['akarik'].setdefault(class_name, {}).setdefault(
-                    subject_name, set()
-                ).add(roll_no)
+                for rk in _target_row_keys(class_name, row):
+                    records['akarik'].setdefault(rk, {}).setdefault(
+                        subject_name, set()
+                    ).add(roll_no)
             return records
 
         first_term_coverage = _class_room_term_coverage(
