@@ -4334,18 +4334,29 @@
                                     </h2>
                                     <p class="mb-0 mt-2" style="font-size: 1.1rem; opacity: 0.9;">संस्कृति संवर्धन मंडळ - प्रशासकीय नियंत्रण</p>
                                 </div>
-                                <div class="d-flex flex-wrap gap-2 align-items-center">
-                                    <a href="/admin/hello-ssm-logs" target="_blank" class="btn btn-light fw-bold" style="color: #1d4ed8; box-shadow: 0 4px 12px rgba(0,0,0,0.15);">
-                                        <i class="fas fa-robot me-1"></i> HELLO SSM लॉग व फीडबॅक
-                                    </a>
-                                    <button onclick="adminLogout()" class="btn btn-danger">
-                                        <i class="fas fa-sign-out-alt"></i> Logout
-                                    </button>
-                                </div>
+                                <button onclick="adminLogout()" class="btn btn-danger">
+                                    <i class="fas fa-sign-out-alt"></i> Logout
+                                </button>
                             </div>
 
-                            <!-- Department Password Management -->
-                            <div class="row mb-3">
+                            <!-- Admin Control Panel Sub-Tabs (4 clean sections) -->
+                            <div class="d-flex flex-wrap gap-2 mb-4 p-2 rounded-3" id="adminControlSubTabs" style="background: #f1f5f9; border: 1px solid #e2e8f0;">
+                                <button type="button" class="btn btn-sm fw-semibold admin-subtab-btn active" data-subtab="passwords" onclick="switchAdminControlSubTab('passwords')" style="background: linear-gradient(135deg, #f093fb, #f5576c); color: #fff; border: none; border-radius: 10px; padding: 8px 14px;">
+                                    <i class="fas fa-key me-1"></i> Department Password Management
+                                </button>
+                                <button type="button" class="btn btn-sm fw-semibold admin-subtab-btn" data-subtab="login-report" onclick="switchAdminControlSubTab('login-report')" style="background: #fff; color: #334155; border: 1px solid #cbd5e1; border-radius: 10px; padding: 8px 14px;">
+                                    <i class="fas fa-clock me-1"></i> Report - सर्व विभागांचे शेवटचे लॉगिन
+                                </button>
+                                <button type="button" class="btn btn-sm fw-semibold admin-subtab-btn" data-subtab="tab-activation" onclick="switchAdminControlSubTab('tab-activation')" style="background: #fff; color: #334155; border: 1px solid #cbd5e1; border-radius: 10px; padding: 8px 14px;">
+                                    <i class="fas fa-toggle-on me-1"></i> Tab Activation Control
+                                </button>
+                                <button type="button" class="btn btn-sm fw-semibold admin-subtab-btn" data-subtab="hello-ssm" onclick="switchAdminControlSubTab('hello-ssm')" style="background: #fff; color: #334155; border: 1px solid #cbd5e1; border-radius: 10px; padding: 8px 14px;">
+                                    <i class="fas fa-robot me-1"></i> Hello SSM Feedback
+                                </button>
+                            </div>
+
+                            <!-- Sub-Tab 1: Department Password Management -->
+                            <div class="row mb-3 admin-subtab-pane" id="adminSubTab-passwords">
                                 <div class="col-12">
                                     <div class="card" style="border: none; border-radius: 15px; box-shadow: 0 8px 25px rgba(0,0,0,0.1);">
                                         <div class="card-header text-center" style="background: linear-gradient(135deg, #f093fb, #f5576c); color: white; border-radius: 15px 15px 0 0;">
@@ -4375,8 +4386,8 @@
                                 </div>
                             </div>
 
-                            <!-- Department Login Report -->
-                            <div class="row mb-3">
+                            <!-- Sub-Tab 2: Department Login Report -->
+                            <div class="row mb-3 admin-subtab-pane" id="adminSubTab-login-report" style="display: none;">
                                 <div class="col-12">
                                     <div class="card" style="border: none; border-radius: 15px; box-shadow: 0 8px 25px rgba(0,0,0,0.1);">
                                         <div class="card-header text-center d-flex justify-content-between align-items-center" style="background: linear-gradient(135deg, #667eea, #764ba2); color: white; border-radius: 15px 15px 0 0;">
@@ -4403,8 +4414,8 @@
                                 </div>
                             </div>
 
-                            <!-- Tab Activation Management -->
-                            <div class="row">
+                            <!-- Sub-Tab 3: Tab Activation Management -->
+                            <div class="row admin-subtab-pane" id="adminSubTab-tab-activation" style="display: none;">
                                 <div class="col-12">
                                     <div class="card" style="border: none; border-radius: 15px; box-shadow: 0 8px 25px rgba(0,0,0,0.1);">
                                         <div class="card-header text-center" style="background: linear-gradient(135deg, #4facfe, #00f2fe); color: white; border-radius: 15px 15px 0 0;">
@@ -4421,6 +4432,78 @@
                                     </div>
                                 </div>
                             </div>
+
+                            <!-- Sub-Tab 4: Hello SSM Feedback -->
+                            <div class="row admin-subtab-pane" id="adminSubTab-hello-ssm" style="display: none;">
+                                <div class="col-12">
+                                    <div class="card" style="border: none; border-radius: 15px; box-shadow: 0 8px 25px rgba(0,0,0,0.1);">
+                                        <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2" style="background: linear-gradient(135deg, #1d4ed8, #0f766e); color: white; border-radius: 15px 15px 0 0;">
+                                            <h4 class="mb-0">
+                                                <i class="fas fa-robot me-2"></i>
+                                                Hello SSM Feedback — प्रश्न व चॅटबॉट अहवाल
+                                            </h4>
+                                            <div class="d-flex gap-2">
+                                                <button type="button" class="btn btn-light btn-sm fw-semibold" onclick="reloadAdminHelloSsmFrame()">
+                                                    <i class="fas fa-sync-alt me-1"></i> Refresh
+                                                </button>
+                                                <a href="/admin/hello-ssm-logs" target="_blank" class="btn btn-warning btn-sm fw-semibold">
+                                                    <i class="fas fa-external-link-alt me-1"></i> पूर्ण पान उघडा
+                                                </a>
+                                            </div>
+                                        </div>
+                                        <div class="card-body p-0">
+                                            <iframe id="adminHelloSsmFrame" data-src="/admin/hello-ssm-logs" style="width: 100%; height: 78vh; min-height: 580px; border: none; border-radius: 0 0 15px 15px; display: block;"></iframe>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <script>
+                            function switchAdminControlSubTab(tabKey) {
+                                var panes = document.querySelectorAll('#adminContent .admin-subtab-pane');
+                                panes.forEach(function(p) { p.style.display = 'none'; });
+                                var target = document.getElementById('adminSubTab-' + tabKey);
+                                if (target) target.style.display = '';
+
+                                var gradients = {
+                                    'passwords': 'linear-gradient(135deg, #f093fb, #f5576c)',
+                                    'login-report': 'linear-gradient(135deg, #667eea, #764ba2)',
+                                    'tab-activation': 'linear-gradient(135deg, #4facfe, #00f2fe)',
+                                    'hello-ssm': 'linear-gradient(135deg, #1d4ed8, #0f766e)'
+                                };
+                                var btns = document.querySelectorAll('#adminControlSubTabs .admin-subtab-btn');
+                                btns.forEach(function(btn) {
+                                    var key = btn.getAttribute('data-subtab');
+                                    if (key === tabKey) {
+                                        btn.classList.add('active');
+                                        btn.style.background = gradients[key] || '#1d4ed8';
+                                        btn.style.color = '#fff';
+                                        btn.style.border = 'none';
+                                    } else {
+                                        btn.classList.remove('active');
+                                        btn.style.background = '#fff';
+                                        btn.style.color = '#334155';
+                                        btn.style.border = '1px solid #cbd5e1';
+                                    }
+                                });
+
+                                if (tabKey === 'login-report' && typeof loadLoginReport === 'function') {
+                                    loadLoginReport();
+                                }
+                                if (tabKey === 'hello-ssm') {
+                                    var fr = document.getElementById('adminHelloSsmFrame');
+                                    if (fr && !fr.getAttribute('src')) {
+                                        fr.setAttribute('src', fr.getAttribute('data-src'));
+                                    }
+                                }
+                            }
+                            function reloadAdminHelloSsmFrame() {
+                                var fr = document.getElementById('adminHelloSsmFrame');
+                                if (fr) {
+                                    fr.setAttribute('src', fr.getAttribute('data-src') + '?_t=' + Date.now());
+                                }
+                            }
+                            </script>
                         </div>
                     </div>
 
