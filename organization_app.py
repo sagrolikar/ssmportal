@@ -9156,11 +9156,14 @@ def get_class_marks_intelligent():
                 if vigyan_bhag_1 > 0 or vigyan_bhag_2 > 0:
                     student_data['विज्ञान'] = vigyan_bhag_1 + vigyan_bhag_2
                 
-                # 🔥 Combine हिंदी + संस्कृत = हिंदी/संस्कृत (9th-12th classes)
-                # Priority: Use हिंदी/संस्कृत if exists, else combine हिंदी + संस्कृत
+                # 🔥 Combine हिंदी + संस्कृत (50+50) or पूर्ण हिंदी (100) = हिंदी/संस्कृत (9th-12th classes)
+                # Priority: Use हिंदी/संस्कृत if exists, else पूर्ण हिंदी (100), else combine हिंदी + संस्कृत (50+50)
                 hindi_sanskrit_combined = raw.get('हिंदी/संस्कृत', 0) or 0
+                purna_hindi_marks = raw.get('पूर्ण हिंदी', 0) or 0
                 if hindi_sanskrit_combined > 0:
                     student_data['हिंदी/संस्कृत'] = hindi_sanskrit_combined
+                elif purna_hindi_marks > 0:
+                    student_data['हिंदी/संस्कृत'] = purna_hindi_marks
                 else:
                     hindi_marks = raw.get('हिंदी', 0) or 0
                     sanskrit_marks = raw.get('संस्कृत', 0) or 0
@@ -9238,9 +9241,9 @@ def get_class_marks_intelligent():
                     # Skip विज्ञान भाग १, २
                     elif 'विज्ञान भाग' in subject:
                         should_skip = True
-                    # Skip individual हिंदी and संस्कृत (already combined above into हिंदी/संस्कृत)
+                    # Skip individual हिंदी, संस्कृत, and पूर्ण हिंदी (already folded above into हिंदी/संस्कृत)
                     # BUT keep हिंदी/संस्कृत if it exists in database
-                    elif subject in ['हिंदी', 'संस्कृत']:
+                    elif subject in ['हिंदी', 'संस्कृत', 'पूर्ण हिंदी']:
                         should_skip = True
                     # Skip गणित parts (combined into गणित above via any format)
                     elif subject == 'गणित 2' and 'गणित' in student_data:
@@ -9355,7 +9358,7 @@ def get_class_marks_intelligent():
                     'गणित': ['गणित भाग १', 'गणित भाग २', 'गणित भाग 1', 'गणित भाग 2', 'गणित 2'],
                     'विज्ञान': ['विज्ञान भाग १', 'विज्ञान भाग २', 'विज्ञान भाग 1', 'विज्ञान भाग 2', 'विज्ञान 2'],
                     'सा. शास्त्र': ['इतिहास', 'भूगोल'],
-                    'हिंदी/संस्कृत': ['हिंदी', 'संस्कृत']
+                    'हिंदी/संस्कृत': ['हिंदी', 'संस्कृत', 'पूर्ण हिंदी']
                 }
                 
                 # Add combined subjects if their parts are configured (case-insensitive)
@@ -9368,7 +9371,7 @@ def get_class_marks_intelligent():
                     if any(part in allowed_subjects_original or part.lower() in allowed_subjects_lower for part in ['विज्ञान भाग १', 'विज्ञान भाग २', 'विज्ञान भाग 1', 'विज्ञान भाग 2', 'विज्ञान 2']):
                         allowed_subjects_original.add('विज्ञान')
                         allowed_subjects_lower['विज्ञान'] = 'विज्ञान'
-                    if any(part in allowed_subjects_original or part.lower() in allowed_subjects_lower for part in ['हिंदी', 'संस्कृत', 'hindi', 'sanskrit']):
+                    if any(part in allowed_subjects_original or part.lower() in allowed_subjects_lower for part in ['हिंदी', 'संस्कृत', 'पूर्ण हिंदी', 'hindi', 'sanskrit']):
                         allowed_subjects_original.add('हिंदी/संस्कृत')
                         allowed_subjects_lower['हिंदी/संस्कृत'] = 'हिंदी/संस्कृत'
                         allowed_subjects_lower['hindi/sanskrit'] = 'हिंदी/संस्कृत'
@@ -19319,11 +19322,14 @@ def download_filtered_sms_sheet():
                                 if vigyan_bhag_1 > 0 or vigyan_bhag_2 > 0:
                                     student_marks['विज्ञान'] = vigyan_bhag_1 + vigyan_bhag_2
                                 
-                                # 🔥 Combine हिंदी + संस्कृत = हिंदी/संस्कृत (9th-12th)
-                                # Priority: Use हिंदी/संस्कृत if exists, else combine individual
+                                # 🔥 Combine हिंदी + संस्कृत (50+50) or पूर्ण हिंदी (100) = हिंदी/संस्कृत (9th-12th)
+                                # Priority: Use हिंदी/संस्कृत if exists, else पूर्ण हिंदी (100), else combine individual
                                 hindi_sanskrit_combined = raw_marks.get('हिंदी/संस्कृत', 0) or 0
+                                purna_hindi_marks = raw_marks.get('पूर्ण हिंदी', 0) or 0
                                 if hindi_sanskrit_combined > 0:
                                     student_marks['हिंदी/संस्कृत'] = hindi_sanskrit_combined
+                                elif purna_hindi_marks > 0:
+                                    student_marks['हिंदी/संस्कृत'] = purna_hindi_marks
                                 else:
                                     hindi_marks = raw_marks.get('हिंदी', 0) or 0
                                     sanskrit_marks = raw_marks.get('संस्कृत', 0) or 0
@@ -19373,9 +19379,9 @@ def download_filtered_sms_sheet():
                                     # Skip विज्ञान भाग १, २
                                     elif 'विज्ञान भाग' in subject or 'विज्ञान भाग' in subject:
                                         should_skip = True
-                                    # Skip individual हिंदी and संस्कृत (already combined above)
+                                    # Skip individual हिंदी, संस्कृत, and पूर्ण हिंदी (already folded above)
                                     # BUT keep हिंदी/संस्कृत if it exists in database
-                                    elif subject in ['हिंदी', 'संस्कृत']:
+                                    elif subject in ['हिंदी', 'संस्कृत', 'पूर्ण हिंदी']:
                                         should_skip = True
                                     # Skip V 1 parts (लेखी/प्रात्याक्षिक/प्रत्याक्षिक) - already combined
                                     elif ('V 1' in subject or 'v 1' in subject.lower()) and ('लेखी' in subject or 'प्रात्याक्षिक' in subject or 'प्रत्याक्षिक' in subject):
@@ -19452,10 +19458,13 @@ def download_filtered_sms_sheet():
                                 if total_marks > 0:
                                     student_marks[v3_subject] = total_marks
                             
-                            # 🔥 Combine हिंदी + संस्कृत = हिंदी/संस्कृत (द्वितीय सत्र)
+                            # 🔥 Combine हिंदी + संस्कृत (50+50) or पूर्ण हिंदी (100) = हिंदी/संस्कृत (द्वितीय सत्र)
                             hindi_sanskrit_combined = raw_marks.get('हिंदी/संस्कृत', 0) or 0
+                            purna_hindi_marks = raw_marks.get('पूर्ण हिंदी', 0) or 0
                             if hindi_sanskrit_combined > 0:
                                 student_marks['हिंदी/संस्कृत'] = hindi_sanskrit_combined
+                            elif purna_hindi_marks > 0:
+                                student_marks['हिंदी/संस्कृत'] = purna_hindi_marks
                             else:
                                 hindi_marks = raw_marks.get('हिंदी', 0) or 0
                                 sanskrit_marks = raw_marks.get('संस्कृत', 0) or 0
@@ -19475,9 +19484,9 @@ def download_filtered_sms_sheet():
                                     should_skip = True
                                 elif ('V 3' in subject or 'v 3' in subject.lower()) and ('लेखी' in subject or 'प्रात्याक्षिक' in subject):
                                     should_skip = True
-                                # Skip individual हिंदी and संस्कृत (already combined)
+                                # Skip individual हिंदी, संस्कृत, and पूर्ण हिंदी (already folded)
                                 # BUT keep हिंदी/संस्कृत if exists in database
-                                elif subject in ['हिंदी', 'संस्कृत']:
+                                elif subject in ['हिंदी', 'संस्कृत', 'पूर्ण हिंदी']:
                                     should_skip = True
                                 elif subject.count('/') >= 2:
                                     should_skip = True
