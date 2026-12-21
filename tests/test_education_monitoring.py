@@ -224,6 +224,9 @@ class EducationMonitoringTests(unittest.TestCase):
         self.assertIn("<th>Exam given</th>", dashboard)
         self.assertIn("Data Entry Pending", dashboard)
         self.assertNotIn("<th>Department</th>", dashboard)
+        self.assertIn("const chartRows = depts.slice();", dashboard)
+        self.assertIn("all education departments", dashboard)
+        self.assertIn("data-switch-exam", dashboard)
 
     def test_academic_year_uses_june_to_may_boundaries(self):
         self.assertEqual(_academic_year_for_date("2026-06-01"), "2026-27")

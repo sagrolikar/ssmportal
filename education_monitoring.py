@@ -617,7 +617,23 @@ def register_education_monitoring_routes(
                 "target": None, "pending": None,
             }
 
-    def _exam_rows(department_code, year, exam_key):
+    def _row_has_recorded_entry(row):
+        from report_summary_utils import subject_attempt
+        if isinstance(row, AkarikSankalitMarks):
+            value = (
+                row.sankalit_total2
+                if row.sankalit_total2 is not None
+                else (row.akarik_total or 0) + (row.sankalit_total1 or 0)
+            )
+        else:
+            value = getattr(row, "marks", None)
+        status = (getattr(row, "status", "") or "").strip().lower()
+        if _is_absent_status(status):
+            return True
+        state, _ = subject_attempt([{"value": value}])
+        return state in ("present", "absent")
+
+    def _exam_rows(department_code, year, exam_key, subjects_by_class=None):
         _, exam_type = EXAM_LABELS[exam_key]
         if exam_type == "ghatak":
             return GhatakMarks.query.execution_options(
@@ -631,10 +647,6 @@ def register_education_monitoring_routes(
         term_rows = mark_model.query.execution_options(
             include_all_years=True
         ).filter_by(department=department_code, academic_year=year).all()
-        primary_rows = [
-            row for row in term_rows
-            if not (0 < _grade_number(row.standard) <= 8)
-        ]
         akarik_rows = AkarikSankalitMarks.query.execution_options(
             include_all_years=True
         ).filter_by(
@@ -642,7 +654,55 @@ def register_education_monitoring_routes(
             academic_year=year,
             term=exam_type,
         ).all()
-        return primary_rows + akarik_rows
+        exam_by_class = defaultdict(list)
+        for row in term_rows:
+            exam_by_class[(row.standard, row.division)].append(row)
+        akarik_by_class = defaultdict(list)
+        for row in akarik_rows:
+            akarik_by_class[(row.standard, row.division)].append(row)
+        term_exam_types = (
+            {"प्रथम सत्र", "प्रथम सत्र परीक्षा"} if exam_type == "first"
+            else {"द्वितीय सत्र", "द्वितीय सत्र परीक्षा"}
+        )
+        term_akarik_type = (
+            "अकारिक व संकलित - प्रथम सत्र" if exam_type == "first"
+            else "अकारिक व संकलित - द्वितीय सत्र"
+        )
+        selected_rows = []
+        for cls_key in set(exam_by_class) | set(akarik_by_class):
+            e_rows = exam_by_class.get(cls_key, [])
+            a_rows = akarik_by_class.get(cls_key, [])
+            e_rec = sum(1 for r in e_rows if _row_has_recorded_entry(r))
+            a_rec = sum(1 for r in a_rows if _row_has_recorded_entry(r))
+            if e_rec and not a_rec:
+                selected_rows.extend(e_rows)
+            elif a_rec and not e_rec:
+                selected_rows.extend(a_rows)
+            elif e_rec and a_rec:
+                cls_subjs = (subjects_by_class or {}).get(
+                    (department_code, cls_key[0], cls_key[1]), []
+                )
+                has_exam_cfg = any(
+                    str(getattr(s, "exam_type", "") or "").strip() in term_exam_types
+                    for s in cls_subjs
+                )
+                has_akarik_cfg = any(
+                    str(getattr(s, "exam_type", "") or "").strip() == term_akarik_type
+                    for s in cls_subjs
+                )
+                if has_exam_cfg and not has_akarik_cfg:
+                    selected_rows.extend(e_rows)
+                elif has_akarik_cfg and not has_exam_cfg:
+                    selected_rows.extend(a_rows)
+                elif e_rec >= a_rec:
+                    selected_rows.extend(e_rows)
+                else:
+                    selected_rows.extend(a_rows)
+            elif a_rows and not e_rows:
+                selected_rows.extend(a_rows)
+            else:
+                selected_rows.extend(e_rows)
+        return selected_rows
 
     def _build_class_metrics(
         department_code, year, exam_key, class_key, candidates,
@@ -681,13 +741,19 @@ def register_education_monitoring_routes(
 
     def _score_class(department_code, year, exam_key, group, mark_rows, teacher_names):
         from report_summary_utils import (
-            combine_term_subject_marks, teacher_report_attempt
+            combine_term_subject_marks, subject_attempt, overall_attempt,
+            report_subject_maximum,
         )
 
         standard = group["standard"]
         division = group["division"]
         _, exam_type = EXAM_LABELS[exam_key]
-        is_college = "COLLEGE" in f"{standard or ''} {division or ''}".upper()
+        grade_num = _grade_number(standard)
+        is_college = (
+            "COLLEGE" in f"{standard or ''} {division or ''}".upper()
+            or grade_num in (11, 12)
+        )
+        uses_akarik = any(isinstance(r, AkarikSankalitMarks) for r in mark_rows)
         resolved_rows, resolved_info = helpers["_resolve_marks_entries_to_roster"](
             mark_rows, group["students"]
         )
@@ -712,7 +778,7 @@ def register_education_monitoring_routes(
                 "status": status,
             })
 
-        configured_subjects = Subject.query.execution_options(
+        all_class_subjects = Subject.query.execution_options(
             include_all_years=True
         ).filter_by(
             standard=standard,
@@ -721,11 +787,60 @@ def register_education_monitoring_routes(
             academic_year=year,
             is_active=True,
         ).all()
+        if exam_type == "ghatak":
+            exact_ghatak = f"घटक चाचणी {exam_key[-1]}"
+            exact_matches = [
+                s for s in all_class_subjects
+                if str(getattr(s, "exam_type", "") or "").strip() == exact_ghatak
+            ]
+            generic_matches = [
+                s for s in all_class_subjects
+                if str(getattr(s, "exam_type", "") or "").strip() in {"घटक चाचणी", ""}
+            ]
+            configured_subjects = exact_matches or generic_matches
+        elif exam_type in ("first", "second"):
+            term_exam_types = (
+                {"प्रथम सत्र", "प्रथम सत्र परीक्षा"} if exam_type == "first"
+                else {"द्वितीय सत्र", "द्वितीय सत्र परीक्षा"}
+            )
+            term_akarik_type = (
+                "अकारिक व संकलित - प्रथम सत्र" if exam_type == "first"
+                else "अकारिक व संकलित - द्वितीय सत्र"
+            )
+            exam_subjs = [
+                s for s in all_class_subjects
+                if str(getattr(s, "exam_type", "") or "").strip() in term_exam_types
+            ]
+            akarik_subjs = [
+                s for s in all_class_subjects
+                if str(getattr(s, "exam_type", "") or "").strip() == term_akarik_type
+            ]
+            untyped_subjs = [
+                s for s in all_class_subjects
+                if not str(getattr(s, "exam_type", "") or "").strip()
+            ]
+            if uses_akarik and akarik_subjs:
+                configured_subjects = akarik_subjs
+            elif not uses_akarik and exam_subjs:
+                configured_subjects = exam_subjs
+            else:
+                configured_subjects = exam_subjs or akarik_subjs or untyped_subjs
+        else:
+            configured_subjects = all_class_subjects
+
+        default_max = 20 if exam_type == "ghatak" else (50 if is_college else 100)
         configured_subject_keys = set()
+        max_by_subject = {}
         report_group = classify_education_class(
             department_code, standard, division
         )
         configured_names = [subject.name for subject in configured_subjects]
+        for subject in configured_subjects:
+            skey = normalize_dashboard_subject(subject.name)
+            smax = report_subject_maximum(
+                exam_type, getattr(subject, "max_marks", None), default_max
+            )
+            max_by_subject[skey] = max(max_by_subject.get(skey, 0), smax or 0)
         if exam_type in ("first", "second") and configured_names:
             configured_combined = combine_term_subject_marks(
                 {name: [] for name in configured_names},
@@ -789,22 +904,23 @@ def register_education_monitoring_routes(
             for subject_key in configured_subject_keys:
                 by_subject.setdefault(subject_key, [])
 
-            student_values = []
+            student_attempts = []
             for subject_key, values in by_subject.items():
-                subject_values = [attempt.get("value") for attempt in values]
-                student_values.extend(subject_values)
-                state = teacher_report_attempt(
-                    subject_values, exam_type, is_college=is_college
-                )
+                state, value = subject_attempt(values)
+                subj_max = max_by_subject.get(subject_key) or default_max
+                threshold = subj_max * 0.35
+                student_attempts.append({
+                    "state": state,
+                    "value": value,
+                    "threshold": threshold,
+                })
                 subject_total = subject_totals[subject_key]
                 if state == "absent":
                     subject_total["absent"] += 1
-                elif state in ("passed", "failed"):
+                elif state == "present":
                     subject_total["present"] += 1
-                    subject_total[state] += 1
-            outcome = teacher_report_attempt(
-                student_values, exam_type, is_college=is_college
-            )
+                    subject_total["passed" if value >= threshold else "failed"] += 1
+            outcome = overall_attempt(student_attempts)
             if outcome != "unentered":
                 totals["marked_students"] += 1
             if outcome in ("passed", "failed"):
@@ -885,9 +1001,22 @@ def register_education_monitoring_routes(
                 "SCSHS_HSC_VOCATIONAL", "SCSHS", "HSC Vocational", "HSC Vocational"
             )
 
+        all_subjects = Subject.query.execution_options(
+            include_all_years=True
+        ).filter(
+            Subject.department.in_(code_list),
+            Subject.academic_year == year,
+            Subject.is_active.is_(True),
+        ).all()
+        subjects_by_class = defaultdict(list)
+        for subj in all_subjects:
+            subjects_by_class[(subj.department, subj.standard, subj.division)].append(subj)
+
         mark_rows_by_department = {}
         for code in code_list:
-            mark_rows_by_department[code] = _exam_rows(code, year, exam_key)
+            mark_rows_by_department[code] = _exam_rows(
+                code, year, exam_key, subjects_by_class=subjects_by_class
+            )
 
         class_marks = defaultdict(list)
         for row in (row for dept_rows in mark_rows_by_department.values() for row in dept_rows):
@@ -1308,6 +1437,17 @@ def register_education_monitoring_routes(
 
         first_by_key = {row["key"]: row for row in term_rows["first"]}
         second_by_key = {row["key"]: row for row in term_rows["second"]}
+        for dept_row in department_rows:
+            other_exams = []
+            if exam_key != "first":
+                f_row = first_by_key.get(dept_row["key"])
+                if f_row and f_row.get("classes_reporting", 0) > 0:
+                    other_exams.append({"key": "first", "label": EXAM_LABELS["first"][0]})
+            if exam_key != "second":
+                s_row = second_by_key.get(dept_row["key"])
+                if s_row and s_row.get("classes_reporting", 0) > 0:
+                    other_exams.append({"key": "second", "label": EXAM_LABELS["second"][0]})
+            dept_row["other_entered_exams"] = other_exams
         term_comparison = []
         for key in sorted(set(first_by_key) | set(second_by_key)):
             first = first_by_key.get(key)
@@ -1339,13 +1479,15 @@ def register_education_monitoring_routes(
             )
         except Exception:
             program_rows = []
-        skill_students = next(
-            (item["student_count"] for item in program_rows if item["category"] == "कौशल्य"),
-            0,
+        skill_students = sum(
+            int(item.get("student_count") or 0)
+            for item in program_rows
+            if "कौशल्य" in str(item.get("category") or "")
         )
-        vocational_students = next(
-            (item["student_count"] for item in program_rows if item["category"] == "व्यावसायिक"),
-            0,
+        vocational_students = sum(
+            int(item.get("student_count") or 0)
+            for item in program_rows
+            if "व्यावसायिक" in str(item.get("category") or "")
         )
         fee = _fee_summary(month_start, month_end, warnings)
         try:
