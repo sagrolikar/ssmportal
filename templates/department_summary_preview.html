@@ -1,9 +1,10 @@
 <!doctype html>
-<html lang="mr">
+{% set en = is_english|default(false) %}
+<html lang="{{ 'en' if en else 'mr' }}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{{ exam_title }} — घोषवारा</title>
+  <title>{{ exam_title }} — {{ 'Summary Report' if en else 'घोषवारा' }}</title>
   <style>
     * { box-sizing: border-box; }
     body { margin: 0; padding: 18px; color: #18212b; font-family: Arial, "Noto Sans Devanagari", sans-serif; background: #edf1f5; }
@@ -206,16 +207,16 @@
 <body>
   {% macro signatures() -%}
   <div class="signatures">
-    <div class="signature">मुख्याध्यापक</div>
-    <div class="signature">उपमुख्याध्यापक</div>
+    <div class="signature">{{ 'Principal' if en else 'मुख्याध्यापक' }}</div>
+    <div class="signature">{{ 'Vice Principal' if en else 'उपमुख्याध्यापक' }}</div>
   </div>
   {%- endmacro %}
   <div class="toolbar">
-    <a class="back" href="javascript:history.back()">← मागे</a>
+    <a class="back" href="javascript:history.back()">← {{ 'Back' if en else 'मागे' }}</a>
     <button type="button" onclick="window.print()">🖨 Print</button>
   </div>
   {% if preview_snapshot_at %}
-  <p class="note preview-source" style="max-width:210mm;margin:0 auto 12px">Development preview — अनामिक live snapshot: {{ preview_snapshot_at }}. फक्त एकत्रित आकडे; विद्यार्थ्यांची नावे/roll numbers नाहीत. Live database बदललेला नाही.</p>
+  <p class="note preview-source" style="max-width:210mm;margin:0 auto 12px">{% if en %}Development preview — Anonymized live snapshot: {{ preview_snapshot_at }}. Aggregate figures only; no student names or roll numbers. Live database unchanged.{% else %}Development preview — अनामिक live snapshot: {{ preview_snapshot_at }}. फक्त एकत्रित आकडे; विद्यार्थ्यांची नावे/roll numbers नाहीत. Live database बदललेला नाही.{% endif %}</p>
   {% elif preview_snapshot_warning %}
   <p class="note preview-source" style="max-width:210mm;margin:0 auto 12px;color:#a03131">{{ preview_snapshot_warning }}</p>
   {% endif %}
@@ -224,111 +225,110 @@
     <header class="page-head">
       <h1 class="school-title">{{ school_title }}</h1>
       {% if school_address %}<p class="school-address">{{ school_address }}</p>{% endif %}
-      <h2 class="exam-title">{{ exam_title }} — घोषवारा</h2>
-      {% if preview_snapshot_at %}<p class="school-address">Development अनामिक snapshot — {{ preview_snapshot_at }}</p>{% endif %}
-      <p class="subhead">{{ report_group_title }} · शैक्षणिक वर्ष {{ academic_year }}</p>
+      <h2 class="exam-title">{{ exam_title }} — {{ 'Summary Report' if en else 'घोषवारा' }}</h2>
+      {% if preview_snapshot_at %}<p class="school-address">{% if en %}Development anonymized snapshot — {{ preview_snapshot_at }}{% else %}Development अनामिक snapshot — {{ preview_snapshot_at }}{% endif %}</p>{% endif %}
+      <p class="subhead">{{ report_group_title }} · {{ 'Academic Year' if en else 'शैक्षणिक वर्ष' }} {{ academic_year }}</p>
     </header>
-    <h3 class="page-label">पान १ — वर्गनिहाय घोषवारा</h3>
+    <h3 class="page-label">{{ 'Page 1 — Class-wise Summary' if en else 'पान १ — वर्गनिहाय घोषवारा' }}</h3>
     {% if roster_issues %}
-    <p class="note" style="color:#a03131;margin-bottom:2mm"><strong>अहवाल अपूर्ण:</strong>
-      {{ roster_issues|map(attribute='class_name')|join(', ') }} या वर्गांची अधिकृत विद्यार्थी यादी निश्चित नाही.
-      त्यांच्या नोंदी जतन आहेत; खालील एकूण व KPIमध्ये फक्त पडताळलेले वर्ग आहेत.</p>
+    <p class="note" style="color:#a03131;margin-bottom:2mm"><strong>{{ 'Incomplete Report:' if en else 'अहवाल अपूर्ण:' }}</strong>
+      {% if en %}{{ roster_issues|map(attribute='class_name')|join(', ') }} do not have a confirmed class roster. Their records remain saved; totals and KPIs below include only verified classes.{% else %}{{ roster_issues|map(attribute='class_name')|join(', ') }} या वर्गांची अधिकृत विद्यार्थी यादी निश्चित नाही. त्यांच्या नोंदी जतन आहेत; खालील एकूण व KPIमध्ये फक्त पडताळलेले वर्ग आहेत.{% endif %}</p>
     {% endif %}
     {% if summary %}
     <table class="page1-table">
-      <thead><tr><th style="width:23%">वर्ग</th><th>पटसंख्या</th><th>उपस्थित</th><th>अनुपस्थित</th><th>गुण नोंद बाकी</th><th>पास</th><th>नापास</th><th>शेकडा</th></tr></thead>
+      <thead><tr><th style="width:23%">{{ 'Class' if en else 'वर्ग' }}</th><th>{{ 'Total' if en else 'पटसंख्या' }}</th><th>{{ 'Present' if en else 'उपस्थित' }}</th><th>{{ 'Absent' if en else 'अनुपस्थित' }}</th><th>{{ 'Pending' if en else 'गुण नोंद बाकी' }}</th><th>{{ 'Passed' if en else 'पास' }}</th><th>{{ 'Failed' if en else 'नापास' }}</th><th>{{ 'Pass %' if en else 'शेकडा' }}</th></tr></thead>
       <tbody>
         {% for row in summary %}
-        <tr><th>{{ row.class_name }}</th><td>{{ row.students }}</td><td>{{ row.present }}</td><td>{{ row.absent }}</td><td>{{ row.unentered }}</td><td>{{ row.passed if row.present else '—' }}</td><td>{{ row.failed if row.present else '—' }}</td><td>{% if row.present %}{{ '%.2f'|format(row.percentage) }}%{% else %}नोंद बाकी{% endif %}</td></tr>
+        <tr><th>{{ row.class_name }}</th><td>{{ row.students }}</td><td>{{ row.present }}</td><td>{{ row.absent }}</td><td>{{ row.unentered }}</td><td>{{ row.passed if row.present else '—' }}</td><td>{{ row.failed if row.present else '—' }}</td><td>{% if row.present %}{{ '%.2f'|format(row.percentage) }}%{% else %}{{ 'Pending' if en else 'नोंद बाकी' }}{% endif %}</td></tr>
         {% endfor %}
         {% for issue in roster_issues %}
-        <tr><th>{{ issue.class_name }}</th><td colspan="7">यादी पडताळणी बाकी — आकडे एकूणात समाविष्ट नाहीत.</td></tr>
+        <tr><th>{{ issue.class_name }}</th><td colspan="7">{{ 'Roster verification pending — excluded from totals.' if en else 'यादी पडताळणी बाकी — आकडे एकूणात समाविष्ट नाहीत.' }}</td></tr>
         {% endfor %}
-        <tr class="total-row"><th>एकूण</th><td>{{ totals.students }}</td><td>{{ totals.present }}</td><td>{{ totals.absent }}</td><td>{{ totals.unentered }}</td><td>{{ totals.passed }}</td><td>{{ totals.failed }}</td><td>{{ '%.2f'|format(totals.percentage) }}%</td></tr>
+        <tr class="total-row"><th>{{ 'Total' if en else 'एकूण' }}</th><td>{{ totals.students }}</td><td>{{ totals.present }}</td><td>{{ totals.absent }}</td><td>{{ totals.unentered }}</td><td>{{ totals.passed }}</td><td>{{ totals.failed }}</td><td>{{ '%.2f'|format(totals.percentage) }}%</td></tr>
       </tbody>
     </table>
-    <p class="note">पटसंख्या चालू वर्गशिक्षकाच्या विद्यार्थी व्यवस्थापनातील यादीवर आधारित आहे. पटसंख्या = उपस्थित + अनुपस्थित + गुण नोंद बाकी. नोंद झालेल्या विषयांपैकी एखाद्यात नापास किंवा अनुपस्थित असलेला उपस्थित विद्यार्थी एकूण निकालात नापास मोजला आहे. नोंद नसलेले गुण अनुपस्थित मानलेले नाहीत.</p>
+    <p class="note">{% if en %}Total strength is based on the active class teacher's student list. Total = Present + Absent + Pending. A present student who failed or was absent in any recorded subject is counted as Failed in the overall result. Unentered marks are not counted as absent.{% else %}पटसंख्या चालू वर्गशिक्षकाच्या विद्यार्थी व्यवस्थापनातील यादीवर आधारित आहे. पटसंख्या = उपस्थित + अनुपस्थित + गुण नोंद बाकी. नोंद झालेल्या विषयांपैकी एखाद्यात नापास किंवा अनुपस्थित असलेला उपस्थित विद्यार्थी एकूण निकालात नापास मोजला आहे. नोंद नसलेले गुण अनुपस्थित मानलेले नाहीत.{% endif %}</p>
     {% set ranked_classes = summary|selectattr('present', 'gt', 0)|sort(attribute='percentage') %}
     {% if ranked_classes %}
     {% set lowest_class = ranked_classes|first %}
     {% set highest_class = ranked_classes|last %}
     <div class="highlights">
-      <div class="highlight highlight-low"><strong>कमी निकालाचा वर्ग</strong>{{ lowest_class.class_name }} — {{ '%.2f'|format(lowest_class.percentage) }}% उत्तीर्ण</div>
-      <div class="highlight highlight-high"><strong>जास्त निकालाचा वर्ग</strong>{{ highest_class.class_name }} — {{ '%.2f'|format(highest_class.percentage) }}% उत्तीर्ण</div>
+      <div class="highlight highlight-low"><strong>{{ 'Lowest Result Class' if en else 'कमी निकालाचा वर्ग' }}</strong>{{ lowest_class.class_name }} — {{ '%.2f'|format(lowest_class.percentage) }}% {{ 'Passed' if en else 'उत्तीर्ण' }}</div>
+      <div class="highlight highlight-high"><strong>{{ 'Highest Result Class' if en else 'जास्त निकालाचा वर्ग' }}</strong>{{ highest_class.class_name }} — {{ '%.2f'|format(highest_class.percentage) }}% {{ 'Passed' if en else 'उत्तीर्ण' }}</div>
     </div>
     {% endif %}
     {% else %}
-    <p class="note">या विभागात {{ academic_year }} साठी विद्यार्थी यादी उपलब्ध नाही.</p>
+    <p class="note">{% if en %}No student roster is available in this department for {{ academic_year }}.{% else %}या विभागात {{ academic_year }} साठी विद्यार्थी यादी उपलब्ध नाही.{% endif %}</p>
     {% endif %}
-    <footer class="page-footer"><p class="note">तयार केले: {{ generated_at.strftime('%d-%m-%Y %H:%M') }}</p>{{ signatures() }}</footer>
+    <footer class="page-footer"><p class="note">{{ 'Generated:' if en else 'तयार केले:' }} {{ generated_at.strftime('%d-%m-%Y %H:%M') }}</p>{{ signatures() }}</footer>
   </section>
 
   <section class="page page2-combined{% if subject_summary|length <= 10 %} page2-spacious{% endif %}">
     <header class="page-head">
       <h1 class="school-title">{{ school_title }}</h1>
       {% if school_address %}<p class="school-address">{{ school_address }}</p>{% endif %}
-      <h2 class="exam-title">{{ exam_title }} — विषयवार अहवाल व कामगिरी आढावा</h2>
-      {% if preview_snapshot_at %}<p class="school-address">Development अनामिक snapshot — {{ preview_snapshot_at }}</p>{% endif %}
-      <p class="subhead">{{ report_group_title }} · शैक्षणिक वर्ष {{ academic_year }}</p>
+      <h2 class="exam-title">{{ exam_title }} — {{ 'Subject-wise Report & Performance Overview' if en else 'विषयवार अहवाल व कामगिरी आढावा' }}</h2>
+      {% if preview_snapshot_at %}<p class="school-address">{% if en %}Development anonymized snapshot — {{ preview_snapshot_at }}{% else %}Development अनामिक snapshot — {{ preview_snapshot_at }}{% endif %}</p>{% endif %}
+      <p class="subhead">{{ report_group_title }} · {{ 'Academic Year' if en else 'शैक्षणिक वर्ष' }} {{ academic_year }}</p>
     </header>
-    <h3 class="page-label">पान २ — विषयवार एकत्रित तपशील</h3>
-    {% if exam_title.startswith('घटक') %}
-    <p class="note">घटक चाचणी: कमाल गुण २०; उत्तीर्ण होण्यासाठी किमान ७ गुण. निवडलेल्या चाचणीत नोंद असलेले विषय दाखवले आहेत. जुन्या एकत्रित विषयांची स्वतंत्र गुणनोंद नसल्यास त्यांचे विभाजन केलेले नाही.</p>
+    <h3 class="page-label">{{ 'Page 2 — Subject-wise Consolidated Summary' if en else 'पान २ — विषयवार एकत्रित तपशील' }}</h3>
+    {% if exam_type == 'ghatak' or exam_title.startswith('घटक') or exam_title.startswith('Unit Test') %}
+    <p class="note">{% if en %}Unit Test: Passing threshold is 35% of each subject's configured maximum marks. Only subjects with entries in the selected test are shown.{% else %}घटक चाचणी: कमाल गुणांपैकी किमान ३५% गुण उत्तीर्णतेसाठी आवश्यक. निवडलेल्या चाचणीत नोंद असलेले विषय दाखवले आहेत. जुन्या एकत्रित विषयांची स्वतंत्र गुणनोंद नसल्यास त्यांचे विभाजन केलेले नाही.{% endif %}</p>
     {% endif %}
     {% if subject_summary %}
     <table class="page2-table">
-      <thead><tr><th style="width:25%">विषय</th><th>कमाल गुण</th><th>पटसंख्या</th><th>उपस्थित</th><th>अनुपस्थित</th><th>गुण नोंद बाकी</th><th>पास</th><th>नापास</th><th>शेकडा</th></tr></thead>
+      <thead><tr><th style="width:25%">{{ 'Subject' if en else 'विषय' }}</th><th>{{ 'Max Marks' if en else 'कमाल गुण' }}</th><th>{{ 'Total' if en else 'पटसंख्या' }}</th><th>{{ 'Present' if en else 'उपस्थित' }}</th><th>{{ 'Absent' if en else 'अनुपस्थित' }}</th><th>{{ 'Pending' if en else 'गुण नोंद बाकी' }}</th><th>{{ 'Passed' if en else 'पास' }}</th><th>{{ 'Failed' if en else 'नापास' }}</th><th>{{ 'Pass %' if en else 'शेकडा' }}</th></tr></thead>
       <tbody>
         {% for row in subject_summary %}
         {% set has_entries = row.present + row.absent > 0 %}
-        <tr><th>{{ row.subject }}{% if not has_entries %}<br><small>गुण नोंद नाही</small>{% endif %}</th><td>{{ row.max_marks or '—' }}</td><td>{{ row.students }}</td><td>{{ row.present if has_entries else '—' }}</td><td>{{ row.absent if has_entries else '—' }}</td><td>{{ row.unentered }}</td><td>{{ row.passed if has_entries else '—' }}</td><td>{{ row.failed if has_entries else '—' }}</td><td>{% if row.present %}{{ '%.2f'|format(row.percentage) }}%{% else %}—{% endif %}</td></tr>
+        <tr><th>{{ row.subject }}{% if not has_entries %}<br><small>{{ 'No marks entry' if en else 'गुण नोंद नाही' }}</small>{% endif %}</th><td>{{ row.max_marks or '—' }}</td><td>{{ row.students }}</td><td>{{ row.present if has_entries else '—' }}</td><td>{{ row.absent if has_entries else '—' }}</td><td>{{ row.unentered }}</td><td>{{ row.passed if has_entries else '—' }}</td><td>{{ row.failed if has_entries else '—' }}</td><td>{% if row.present %}{{ '%.2f'|format(row.percentage) }}%{% else %}—{% endif %}</td></tr>
         {% endfor %}
       </tbody>
     </table>
-    <p class="note">प्रत्येक विषयासाठी पटसंख्या = उपस्थित + अनुपस्थित + गुण नोंद बाकी. स्वतंत्र गुण नोंदी नसलेल्या विषयाची उपस्थिती अज्ञात (—) आहे, शून्य नाही. पास शेकडा = पास ÷ उपस्थित × 100; विषयवार विद्यार्थी संख्या एकमेकांत बेरीज करू नये.</p>
+    <p class="note">{% if en %}For each subject: Total = Present + Absent + Pending. Subjects without marks show unknown attendance (—), not zero. Pass % = Passed ÷ Present × 100; do not sum student counts across subjects.{% else %}प्रत्येक विषयासाठी पटसंख्या = उपस्थित + अनुपस्थित + गुण नोंद बाकी. स्वतंत्र गुण नोंदी नसलेल्या विषयाची उपस्थिती अज्ञात (—) आहे, शून्य नाही. पास शेकडा = पास ÷ उपस्थित × 100; विषयवार विद्यार्थी संख्या एकमेकांत बेरीज करू नये.{% endif %}</p>
     {% set ranked_subjects = subject_summary|selectattr('present', 'gt', 0)|sort(attribute='passed') %}
     {% set top_subjects = ranked_subjects|reverse|list %}
     {% if ranked_subjects %}
     <div class="highlights">
-      <div class="highlight highlight-low"><strong>कमी उत्तीर्ण विद्यार्थी असलेले विषय</strong>
+      <div class="highlight highlight-low"><strong>{{ 'Subjects with Lowest Passes' if en else 'कमी उत्तीर्ण विद्यार्थी असलेले विषय' }}</strong>
         {% for row in ranked_subjects[:3] %}{{ row.subject }}: {{ row.passed }} ({{ '%.1f'|format(row.percentage) }}%){% if not loop.last %}<br>{% endif %}{% endfor %}
       </div>
-      <div class="highlight highlight-high"><strong>जास्त उत्तीर्ण विद्यार्थी असलेले विषय</strong>
+      <div class="highlight highlight-high"><strong>{{ 'Subjects with Highest Passes' if en else 'जास्त उत्तीर्ण विद्यार्थी असलेले विषय' }}</strong>
         {% for row in top_subjects[:3] %}{{ row.subject }}: {{ row.passed }} ({{ '%.1f'|format(row.percentage) }}%){% if not loop.last %}<br>{% endif %}{% endfor %}
       </div>
     </div>
     {% endif %}
     {% else %}
-    <p class="note">निवडलेल्या परीक्षेसाठी विषयांचे गुण उपलब्ध नाहीत.</p>
+    <p class="note">{{ 'Subject marks are not available for the selected exam.' if en else 'निवडलेल्या परीक्षेसाठी विषयांचे गुण उपलब्ध नाहीत.' }}</p>
     {% endif %}
     <div class="dashboard-compact">
-    <h4 class="dashboard-title">विद्यार्थी कामगिरीचा KPI आढावा</h4>
+    <h4 class="dashboard-title">{{ 'Student Performance KPI Overview' if en else 'विद्यार्थी कामगिरीचा KPI आढावा' }}</h4>
     <div class="kpi-grid">
-      <div class="kpi">एकूण विद्यार्थी<strong>{{ totals.students }}</strong></div>
-      <div class="kpi">उपस्थित<strong>{{ totals.present }}</strong></div>
-      <div class="kpi">अनुपस्थित<strong>{{ totals.absent }}</strong></div>
-      <div class="kpi">उत्तीर्ण<strong>{{ totals.passed }}</strong></div>
-      <div class="kpi">अनुत्तीर्ण<strong>{{ totals.failed }}</strong></div>
-       <div class="kpi">सर्व विषयांत नोंद नाही<strong>{{ totals.unentered }}</strong></div>
+      <div class="kpi">{{ 'Total Students' if en else 'एकूण विद्यार्थी' }}<strong>{{ totals.students }}</strong></div>
+      <div class="kpi">{{ 'Present' if en else 'उपस्थित' }}<strong>{{ totals.present }}</strong></div>
+      <div class="kpi">{{ 'Absent' if en else 'अनुपस्थित' }}<strong>{{ totals.absent }}</strong></div>
+      <div class="kpi">{{ 'Passed' if en else 'उत्तीर्ण' }}<strong>{{ totals.passed }}</strong></div>
+      <div class="kpi">{{ 'Failed' if en else 'अनुत्तीर्ण' }}<strong>{{ totals.failed }}</strong></div>
+       <div class="kpi">{{ 'No Entry in Any Subject' if en else 'सर्व विषयांत नोंद नाही' }}<strong>{{ totals.unentered }}</strong></div>
     </div>
     <div class="dashboard-pair">
       <div class="gauge-panel">
         <div class="gauge" style="background:conic-gradient(#268653 {{ (totals.present * 100 / totals.students) if totals.students else 0 }}%, #e5edf2 0)">
           <span class="gauge-value">{{ '%.1f'|format((totals.present * 100 / totals.students) if totals.students else 0) }}%</span>
         </div>
-        <div class="gauge-info">नोंदवलेली उपस्थिती<strong>{{ totals.present }} / {{ totals.students }}</strong>उपस्थित / पटसंख्या</div>
+        <div class="gauge-info">{{ 'Recorded Attendance' if en else 'नोंदवलेली उपस्थिती' }}<strong>{{ totals.present }} / {{ totals.students }}</strong>{{ 'Present / Total' if en else 'उपस्थित / पटसंख्या' }}</div>
       </div>
       <div class="gauge-panel">
         <div class="gauge" style="background:conic-gradient(#268653 {{ totals.percentage }}%, #e5edf2 0)">
           <span class="gauge-value">{{ '%.1f'|format(totals.percentage) }}%</span>
         </div>
-        <div class="gauge-info">एकूण निकाल<strong>{{ totals.passed }} / {{ totals.present }}</strong>उत्तीर्ण / उपस्थित</div>
+        <div class="gauge-info">{{ 'Overall Result' if en else 'एकूण निकाल' }}<strong>{{ totals.passed }} / {{ totals.present }}</strong>{{ 'Passed / Present' if en else 'उत्तीर्ण / उपस्थित' }}</div>
       </div>
     </div>
-    <p class="note result-math-note"><strong>एकूण पटसंख्येची बेरीज:</strong> {{ totals.students }} = {{ totals.present }} विद्यार्थ्यांच्या किमान एका विषयात गुण आहेत + {{ totals.absent }} विद्यार्थ्यांना गुण नाहीत, पण अनुपस्थितीची नोंद आहे + {{ totals.unentered }} विद्यार्थ्यांची कोणत्याही विषयात गुण/अनुपस्थितीची नोंद नाही. म्हणून {{ totals.present }} + {{ totals.absent }} = {{ totals.present + totals.absent }}; उरलेले {{ totals.unentered }} विद्यार्थी नोंद नसलेले आहेत, अनुपस्थित धरलेले नाहीत.</p>
+    <p class="note result-math-note">{% if en %}<strong>Total Strength Breakdown:</strong> {{ totals.students }} = {{ totals.present }} students with marks in at least one subject + {{ totals.absent }} students with recorded absence + {{ totals.unentered }} students with no marks or absence recorded. Hence {{ totals.present }} + {{ totals.absent }} = {{ totals.present + totals.absent }}; the remaining {{ totals.unentered }} students are pending entry, not absent.{% else %}<strong>एकूण पटसंख्येची बेरीज:</strong> {{ totals.students }} = {{ totals.present }} विद्यार्थ्यांच्या किमान एका विषयात गुण आहेत + {{ totals.absent }} विद्यार्थ्यांना गुण नाहीत, पण अनुपस्थितीची नोंद आहे + {{ totals.unentered }} विद्यार्थ्यांची कोणत्याही विषयात गुण/अनुपस्थितीची नोंद नाही. म्हणून {{ totals.present }} + {{ totals.absent }} = {{ totals.present + totals.absent }}; उरलेले {{ totals.unentered }} विद्यार्थी नोंद नसलेले आहेत, अनुपस्थित धरलेले नाहीत.{% endif %}</p>
     {% if summary %}
-    <h4 class="dashboard-title">इयत्तानिहाय निकाल (उत्तीर्ण टक्केवारी)</h4>
-    <div class="chart dashboard-chart" role="img" aria-label="वर्गनिहाय पास शेकडा स्तंभ आलेख">
+    <h4 class="dashboard-title">{{ 'Class-wise Result (Pass Percentage)' if en else 'इयत्तानिहाय निकाल (उत्तीर्ण टक्केवारी)' }}</h4>
+    <div class="chart dashboard-chart" role="img" aria-label="{{ 'Class-wise pass percentage bar chart' if en else 'वर्गनिहाय पास शेकडा स्तंभ आलेख' }}">
       {% for row in summary %}
       <div class="chart-col" title="{{ row.class_name }}: {{ '%.2f'|format(row.percentage) }}%">
         <span class="bar-value">{% if row.present %}{{ '%.0f'|format(row.percentage) }}%{% else %}—{% endif %}</span>
@@ -337,19 +337,26 @@
       </div>
       {% endfor %}
     </div>
-    <div class="insight"><strong>मुख्य निरीक्षण:</strong>
+    <div class="insight"><strong>{{ 'Key Observation:' if en else 'मुख्य निरीक्षण:' }}</strong>
       {% set best_class = summary|selectattr('present')|sort(attribute='percentage', reverse=true)|first %}
-      {% if best_class %}
-      {{ best_class.class_name }} मध्ये सर्वाधिक उत्तीर्णता ({{ '%.2f'|format(best_class.percentage) }}%) नोंदली.
-      {% else %}निकालासाठी गुणनोंद उपलब्ध नाही.{% endif %}
-      एकूण उपस्थिती {{ '%.1f'|format((totals.present * 100 / totals.students) if totals.students else 0) }}% आणि एकूण उत्तीर्णता {{ '%.2f'|format(totals.percentage) }}% आहे.
+      {% if en %}
+        {% if best_class %}
+        {{ best_class.class_name }} recorded the highest pass rate ({{ '%.2f'|format(best_class.percentage) }}%).
+        {% else %}No marks entries available for result calculation.{% endif %}
+        Overall attendance is {{ '%.1f'|format((totals.present * 100 / totals.students) if totals.students else 0) }}% and overall pass rate is {{ '%.2f'|format(totals.percentage) }}%.
+      {% else %}
+        {% if best_class %}
+        {{ best_class.class_name }} मध्ये सर्वाधिक उत्तीर्णता ({{ '%.2f'|format(best_class.percentage) }}%) नोंदली.
+        {% else %}निकालासाठी गुणनोंद उपलब्ध नाही.{% endif %}
+        एकूण उपस्थिती {{ '%.1f'|format((totals.present * 100 / totals.students) if totals.students else 0) }}% आणि एकूण उत्तीर्णता {{ '%.2f'|format(totals.percentage) }}% आहे.
+      {% endif %}
     </div>
     {% else %}
-    <p class="note">या अहवाल गटासाठी {{ academic_year }} मध्ये विद्यार्थी नोंदी उपलब्ध नाहीत.</p>
+    <p class="note">{% if en %}No student records are available for this report group in {{ academic_year }}.{% else %}या अहवाल गटासाठी {{ academic_year }} मध्ये विद्यार्थी नोंदी उपलब्ध नाहीत.{% endif %}</p>
     {% endif %}
     </div>
     <footer class="page-footer">
-      <p class="note">तयार केले: {{ generated_at.strftime('%d-%m-%Y %H:%M') }}</p>
+      <p class="note">{{ 'Generated:' if en else 'तयार केले:' }} {{ generated_at.strftime('%d-%m-%Y %H:%M') }}</p>
       {{ signatures() }}
       <p class="credit">@ssmportal developed by - shitalkumar joshi cvr lab ssm</p>
     </footer>
@@ -364,19 +371,19 @@
     <header class="page-head">
       <h1 class="school-title">{{ school_title }}</h1>
       {% if school_address %}<p class="school-address">{{ school_address }}</p>{% endif %}
-      <h2 class="exam-title">{{ exam_title }} — गुणवत्ता क्रमवारी</h2>
-      {% if preview_snapshot_at %}<p class="school-address">Development अनामिक snapshot — {{ preview_snapshot_at }}</p>{% endif %}
-      <p class="subhead">{{ report_group_title }} · शैक्षणिक वर्ष {{ academic_year }}</p>
+      <h2 class="exam-title">{{ exam_title }} — {{ 'Merit Ranking' if en else 'गुणवत्ता क्रमवारी' }}</h2>
+      {% if preview_snapshot_at %}<p class="school-address">{% if en %}Development anonymized snapshot — {{ preview_snapshot_at }}{% else %}Development अनामिक snapshot — {{ preview_snapshot_at }}{% endif %}</p>{% endif %}
+      <p class="subhead">{{ report_group_title }} · {{ 'Academic Year' if en else 'शैक्षणिक वर्ष' }} {{ academic_year }}</p>
     </header>
-    <h3 class="page-label">पान {% if rank_page_number == 3 %}३{% else %}{{ rank_page_number }}{% endif %} — वर्ग व विभागनिहाय प्रथम तीन क्रमांक{% if not loop.first %} — पुढील भाग{% endif %}</h3>
+    <h3 class="page-label">{% if en %}Page {{ rank_page_number }} — Class & Division-wise Top Three Ranks{% if not loop.first %} (Continued){% endif %}{% else %}पान {% if rank_page_number == 3 %}३{% else %}{{ rank_page_number }}{% endif %} — वर्ग व विभागनिहाय प्रथम तीन क्रमांक{% if not loop.first %} — पुढील भाग{% endif %}{% endif %}</h3>
     {% set ranked_groups = (rank_groups|selectattr('rank1_names')|list) + (rank_groups|selectattr('rank2_names')|list) + (rank_groups|selectattr('rank3_names')|list) %}
     {% if development_preview %}
-    <p class="no-individual-preview">Development previewमध्ये विद्यार्थी नावे दाखवली जात नाहीत. अनामिक previewमध्ये फक्त एकत्रित आकडे असतात; म्हणून येथे विद्यार्थी क्रमवारी दाखवलेली नाही.</p>
+    <p class="no-individual-preview">{{ 'Individual student names are hidden in development preview. Anonymized previews contain aggregate figures only.' if en else 'Development previewमध्ये विद्यार्थी नावे दाखवली जात नाहीत. अनामिक previewमध्ये फक्त एकत्रित आकडे असतात; म्हणून येथे विद्यार्थी क्रमवारी दाखवलेली नाही.' }}</p>
     {% elif ranked_groups %}
-    <p class="rank-note">प्रत्येक वर्ग-विभागाच्या निवडलेल्या परीक्षेत गुण किंवा अनुपस्थितीची नोंद असलेल्या सर्व विषयांत पूर्ण गुण-नोंद असलेले विद्यार्थीच क्रमवारीत आहेत. अनुपस्थित किंवा गुण नोंद बाकी असलेले विद्यार्थी क्रमवारीत धरलेले नाहीत. समान गुणांना समान क्रमांक; त्यानंतरच्या वेगळ्या गुणांना सलग पुढचा क्रमांक दिला आहे (१, २, २, ३). तीन वेगवेगळे गुणस्तर उपलब्ध नसल्यास संबंधित क्रमांक — दाखवला आहे.</p>
+    <p class="rank-note">{% if en %}Only students with recorded marks in every assessed subject for their class-division are ranked. Absent or pending students are excluded. Tied scores share the same rank, followed by the next sequential rank (1, 2, 2, 3).{% else %}प्रत्येक वर्ग-विभागाच्या निवडलेल्या परीक्षेत गुण किंवा अनुपस्थितीची नोंद असलेल्या सर्व विषयांत पूर्ण गुण-नोंद असलेले विद्यार्थीच क्रमवारीत आहेत. अनुपस्थित किंवा गुण नोंद बाकी असलेले विद्यार्थी क्रमवारीत धरलेले नाहीत. समान गुणांना समान क्रमांक; त्यानंतरच्या वेगळ्या गुणांना सलग पुढचा क्रमांक दिला आहे (१, २, २, ३). तीन वेगवेगळे गुणस्तर उपलब्ध नसल्यास संबंधित क्रमांक — दाखवला आहे.{% endif %}</p>
     <table class="rank-table">
       <thead>
-        <tr><th style="width:16%">वर्ग</th><th style="width:12%">विभाग</th><th>प्रथम क्रमांक विद्यार्थी</th><th>द्वितीय क्रमांक विद्यार्थी</th><th>तृतीय क्रमांक विद्यार्थी</th></tr>
+        <tr><th style="width:16%">{{ 'Class' if en else 'वर्ग' }}</th><th style="width:12%">{{ 'Division' if en else 'विभाग' }}</th><th>{{ 'First Rank Student' if en else 'प्रथम क्रमांक विद्यार्थी' }}</th><th>{{ 'Second Rank Student' if en else 'द्वितीय क्रमांक विद्यार्थी' }}</th><th>{{ 'Third Rank Student' if en else 'तृतीय क्रमांक विद्यार्थी' }}</th></tr>
       </thead>
       <tbody>
         {% for row in rank_groups %}
@@ -384,24 +391,24 @@
           <th>{{ row.standard }}</th><td>{{ row.division }}</td>
           <td class="rank-name">
             {% set students = row.rank1_students|default([], true) %}
-            {% if students %}{% for student in students %}<span class="rank-student"><span class="rank-student-name">{{ student.name }}</span><span class="rank-student-meta">{{ student.score }} / {{ student.max_score }} गुण · {{ '%.2f'|format(student.percentage) }}%</span></span>{% endfor %}{% else %}—{% endif %}
+            {% if students %}{% for student in students %}<span class="rank-student"><span class="rank-student-name">{{ student.name }}</span><span class="rank-student-meta">{{ student.score }} / {{ student.max_score }} {{ 'marks' if en else 'गुण' }} · {{ '%.2f'|format(student.percentage) }}%</span></span>{% endfor %}{% else %}—{% endif %}
           </td>
           <td class="rank-name">
             {% set students = row.rank2_students|default([], true) %}
-            {% if students %}{% for student in students %}<span class="rank-student"><span class="rank-student-name">{{ student.name }}</span><span class="rank-student-meta">{{ student.score }} / {{ student.max_score }} गुण · {{ '%.2f'|format(student.percentage) }}%</span></span>{% endfor %}{% else %}—{% endif %}
+            {% if students %}{% for student in students %}<span class="rank-student"><span class="rank-student-name">{{ student.name }}</span><span class="rank-student-meta">{{ student.score }} / {{ student.max_score }} {{ 'marks' if en else 'गुण' }} · {{ '%.2f'|format(student.percentage) }}%</span></span>{% endfor %}{% else %}—{% endif %}
           </td>
           <td class="rank-name">
             {% set students = row.rank3_students|default([], true) %}
-            {% if students %}{% for student in students %}<span class="rank-student"><span class="rank-student-name">{{ student.name }}</span><span class="rank-student-meta">{{ student.score }} / {{ student.max_score }} गुण · {{ '%.2f'|format(student.percentage) }}%</span></span>{% endfor %}{% else %}—{% endif %}
+            {% if students %}{% for student in students %}<span class="rank-student"><span class="rank-student-name">{{ student.name }}</span><span class="rank-student-meta">{{ student.score }} / {{ student.max_score }} {{ 'marks' if en else 'गुण' }} · {{ '%.2f'|format(student.percentage) }}%</span></span>{% endfor %}{% else %}—{% endif %}
           </td>
         </tr>
         {% endfor %}
       </tbody>
     </table>
     {% else %}
-    <p class="no-individual-preview">या अहवाल गटासाठी नोंद असलेल्या सर्व विषयांची पूर्ण गुण-नोंद असलेले विद्यार्थी उपलब्ध नाहीत; त्यामुळे क्रमवारी तयार करता आली नाही.</p>
+    <p class="no-individual-preview">{{ 'No students have complete marks across all assessed subjects for this report group; ranking could not be generated.' if en else 'या अहवाल गटासाठी नोंद असलेल्या सर्व विषयांची पूर्ण गुण-नोंद असलेले विद्यार्थी उपलब्ध नाहीत; त्यामुळे क्रमवारी तयार करता आली नाही.' }}</p>
     {% endif %}
-    <footer class="page-footer"><p class="note">तयार केले: {{ generated_at.strftime('%d-%m-%Y %H:%M') }}</p>{{ signatures() }}<p class="page-number">पान {{ rank_page_number }} / {{ total_report_pages|default(2 + rank_page_count + (division_subject_pages|default([[]], true)|length), true) }}</p></footer>
+    <footer class="page-footer"><p class="note">{{ 'Generated:' if en else 'तयार केले:' }} {{ generated_at.strftime('%d-%m-%Y %H:%M') }}</p>{{ signatures() }}<p class="page-number">{{ 'Page' if en else 'पान' }} {{ rank_page_number }} / {{ total_report_pages|default(2 + rank_page_count + (division_subject_pages|default([[]], true)|length), true) }}</p></footer>
   </section>
   {% endfor %}
 
@@ -412,26 +419,26 @@
     <header class="page-head">
       <h1 class="school-title">{{ school_title }}</h1>
       {% if school_address %}<p class="school-address">{{ school_address }}</p>{% endif %}
-      <h2 class="exam-title">{{ exam_title }} — विषयवार विभागनिहाय तपशील</h2>
-      {% if preview_snapshot_at %}<p class="school-address">Development अनामिक snapshot — {{ preview_snapshot_at }}</p>{% endif %}
-      <p class="subhead">{{ report_group_title }} · शैक्षणिक वर्ष {{ academic_year }}</p>
+      <h2 class="exam-title">{{ exam_title }} — {{ 'Subject-wise Division Details' if en else 'विषयवार विभागनिहाय तपशील' }}</h2>
+      {% if preview_snapshot_at %}<p class="school-address">{% if en %}Development anonymized snapshot — {{ preview_snapshot_at }}{% else %}Development अनामिक snapshot — {{ preview_snapshot_at }}{% endif %}</p>{% endif %}
+      <p class="subhead">{{ report_group_title }} · {{ 'Academic Year' if en else 'शैक्षणिक वर्ष' }} {{ academic_year }}</p>
     </header>
     {% if loop.first %}
-    <h3 class="page-label">पान {% if rank_page_count == 1 %}४{% else %}{{ 3 + rank_page_count }}{% endif %} — वर्ग-विभागनिहाय विषयवार तक्ता</h3>
+    <h3 class="page-label">{% if en %}Page {{ 3 + rank_page_count }} — Class & Division-wise Subject Table{% else %}पान {% if rank_page_count == 1 %}४{% else %}{{ 3 + rank_page_count }}{% endif %} — वर्ग-विभागनिहाय विषयवार तक्ता{% endif %}</h3>
     {% else %}
-    <h3 class="page-label">विषयवार तक्ता — पुढील भाग {{ loop.index }}</h3>
+    <h3 class="page-label">{% if en %}Subject-wise Table — Continued {{ loop.index }}{% else %}विषयवार तक्ता — पुढील भाग {{ loop.index }}{% endif %}</h3>
     {% endif %}
     {% if preview_snapshot_warning or (preview_snapshot_at and not division_subject_snapshot_available) %}
-    <p class="no-individual-preview">या development previewसाठी ताजा वर्ग-विभागनिहाय विषय snapshot उपलब्ध नाही. चुकीचा किंवा अपूर्ण तपशील छापू नये म्हणून हा तक्ता लपवला आहे. {% if preview_snapshot_warning %}{{ preview_snapshot_warning }}{% endif %}</p>
+    <p class="no-individual-preview">{% if en %}A fresh class-division subject snapshot is not available for this development preview.{% else %}या development previewसाठी ताजा वर्ग-विभागनिहाय विषय snapshot उपलब्ध नाही. चुकीचा किंवा अपूर्ण तपशील छापू नये म्हणून हा तक्ता लपवला आहे.{% endif %} {% if preview_snapshot_warning %}{{ preview_snapshot_warning }}{% endif %}</p>
     {% elif page_rows %}
     <table class="division-subject-table">
       <thead>
         <tr>
-          <th style="width:11%">वर्ग</th><th style="width:6%">विभाग</th><th style="width:18%">विषय</th>
-          <th style="width:8%">कमाल गुण</th><th style="width:8%">पटसंख्या</th>
-          <th style="width:8%">उपस्थित</th><th style="width:8%">अनुपस्थित</th>
-          <th style="width:9%">गुण नोंद बाकी</th><th style="width:7%">पास</th>
-          <th style="width:7%">नापास</th><th style="width:10%">शेकडा</th>
+          <th style="width:11%">{{ 'Class' if en else 'वर्ग' }}</th><th style="width:6%">{{ 'Div' if en else 'विभाग' }}</th><th style="width:18%">{{ 'Subject' if en else 'विषय' }}</th>
+          <th style="width:8%">{{ 'Max' if en else 'कमाल गुण' }}</th><th style="width:8%">{{ 'Total' if en else 'पटसंख्या' }}</th>
+          <th style="width:8%">{{ 'Present' if en else 'उपस्थित' }}</th><th style="width:8%">{{ 'Absent' if en else 'अनुपस्थित' }}</th>
+          <th style="width:9%">{{ 'Pending' if en else 'गुण नोंद बाकी' }}</th><th style="width:7%">{{ 'Pass' if en else 'पास' }}</th>
+          <th style="width:7%">{{ 'Fail' if en else 'नापास' }}</th><th style="width:10%">{{ 'Pass %' if en else 'शेकडा' }}</th>
         </tr>
       </thead>
       <tbody>
@@ -450,13 +457,13 @@
         {% endfor %}
       </tbody>
     </table>
-    <p class="note division-page-note">पटसंख्या = उपस्थित + अनुपस्थित + गुण नोंद बाकी. शेकडा = पास ÷ उपस्थित × 100. — म्हणजे निवडलेल्या परीक्षेत गुण/अनुपस्थितीची नोंद नाही.</p>
+    <p class="note division-page-note">{% if en %}Total = Present + Absent + Pending. Pass % = Pass ÷ Present × 100. — indicates no marks or absence recorded for the selected exam.{% else %}पटसंख्या = उपस्थित + अनुपस्थित + गुण नोंद बाकी. शेकडा = पास ÷ उपस्थित × 100. — म्हणजे निवडलेल्या परीक्षेत गुण/अनुपस्थितीची नोंद नाही.{% endif %}</p>
     {% else %}
-    <p class="no-individual-preview">या अहवाल गटासाठी निवडलेल्या परीक्षेच्या वर्ग-विभागनिहाय विषय नोंदी उपलब्ध नाहीत.</p>
+    <p class="no-individual-preview">{{ 'No class-division subject entries are available for the selected exam.' if en else 'या अहवाल गटासाठी निवडलेल्या परीक्षेच्या वर्ग-विभागनिहाय विषय नोंदी उपलब्ध नाहीत.' }}</p>
     {% endif %}
     <footer class="page-footer">
       {{ signatures() }}
-      <p class="page-number">पान {{ 2 + rank_page_count + loop.index }} / {{ report_page_count }}</p>
+      <p class="page-number">{{ 'Page' if en else 'पान' }} {{ 2 + rank_page_count + loop.index }} / {{ report_page_count }}</p>
     </footer>
   </section>
   {% endfor %}

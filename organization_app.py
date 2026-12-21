@@ -14079,13 +14079,15 @@ def department_summary_preview():
         abort(403)
 
     exam_key = request.args.get('exam', '')
+    report_lang = 'en' if (request.args.get('lang') or '').strip().lower() == 'en' else 'mr'
+    is_english = (report_lang == 'en')
     exam_labels = {
-        'ghatak_1': ('घटक चाचणी 1', 'ghatak'),
-        'ghatak_2': ('घटक चाचणी 2', 'ghatak'),
-        'ghatak_3': ('घटक चाचणी 3', 'ghatak'),
-        'ghatak_4': ('घटक चाचणी 4', 'ghatak'),
-        'first': ('प्रथम सत्र', 'first'),
-        'second': ('द्वितीय सत्र', 'second'),
+        'ghatak_1': ('Unit Test 1' if is_english else 'घटक चाचणी 1', 'ghatak'),
+        'ghatak_2': ('Unit Test 2' if is_english else 'घटक चाचणी 2', 'ghatak'),
+        'ghatak_3': ('Unit Test 3' if is_english else 'घटक चाचणी 3', 'ghatak'),
+        'ghatak_4': ('Unit Test 4' if is_english else 'घटक चाचणी 4', 'ghatak'),
+        'first': ('First Term' if is_english else 'प्रथम सत्र', 'first'),
+        'second': ('Second Term' if is_english else 'द्वितीय सत्र', 'second'),
     }
     if exam_key not in exam_labels:
         abort(400)
@@ -14110,45 +14112,80 @@ def department_summary_preview():
         return 'other'
 
     group_titles = {
-        'school': 'SCSHS — इयत्ता 5वी ते 10वी',
+        'school': 'SCSHS — Classes 5th to 10th' if is_english else 'SCSHS — इयत्ता 5वी ते 10वी',
         'vocational': 'HSC_VOCATIONAL',
-        'college': 'महाविद्यालय',
-        'all': 'सर्व वर्ग',
+        'college': 'Junior College' if is_english else 'महाविद्यालय',
+        'all': 'All Classes' if is_english else 'सर्व वर्ग',
     }
     import unicodedata
-    subject_aliases = {
-        'marathi': ('marathi', 'मराठी'), 'marthi': ('marathi', 'मराठी'),
-        'मराठी': ('marathi', 'मराठी'),
-        'english': ('english', 'इंग्रजी'), 'इंग्रजी': ('english', 'इंग्रजी'),
-        'इंग्लिश': ('english', 'इंग्रजी'),
-        'hindi': ('hindi', 'हिंदी'), 'हिंदी': ('hindi', 'हिंदी'),
-        'math': ('mathematics', 'गणित'), 'maths': ('mathematics', 'गणित'),
-        'mathematics': ('mathematics', 'गणित'), 'गणित': ('mathematics', 'गणित'),
-        'science': ('science', 'विज्ञान'), 'विज्ञान': ('science', 'विज्ञान'),
-        'विज्ञान/परिसर अ.१': ('science', 'विज्ञान'),
-        'history': ('history', 'इतिहास'), 'इतिहास': ('history', 'इतिहास'),
-        'political science': ('political_science', 'राज्यशास्त्र'),
-        'politicalscience': ('political_science', 'राज्यशास्त्र'),
-        'political sci': ('political_science', 'राज्यशास्त्र'),
-        'राज्यशास्त्र': ('political_science', 'राज्यशास्त्र'),
-        'राज्य शास्त्र': ('political_science', 'राज्यशास्त्र'),
-        'history/geography': ('history', 'इतिहास'),
-        'history / geography': ('history', 'इतिहास'),
-        'history geography': ('history', 'इतिहास'),
-        'sanskrit': ('sanskrit', 'संस्कृत'),
-        'sanskrut': ('sanskrit', 'संस्कृत'),
-        'संस्कृत': ('sanskrit', 'संस्कृत'),
-        'sci': ('science', 'विज्ञान'),
-        'geography': ('geography', 'भूगोल'),
-        'भूगोल': ('geography', 'भूगोल'),
-        'sociology': ('sociology', 'SOCIOLOGY'),
-        'इतिहास व राज्यशात्र': (
-            'history_political_science', 'इतिहास व राज्यशास्त्र'),
-        'इतिहास व राज्यशास्त्र': (
-            'history_political_science', 'इतिहास व राज्यशास्त्र'),
-        'इतिहास आणि राज्यशास्त्र': (
-            'history_political_science', 'इतिहास व राज्यशास्त्र'),
-    }
+    if is_english:
+        subject_aliases = {
+            'marathi': ('marathi', 'Marathi'), 'marthi': ('marathi', 'Marathi'),
+            'मराठी': ('marathi', 'Marathi'),
+            'english': ('english', 'English'), 'इंग्रजी': ('english', 'English'),
+            'इंग्लिश': ('english', 'English'),
+            'hindi': ('hindi', 'Hindi'), 'हिंदी': ('hindi', 'Hindi'),
+            'math': ('mathematics', 'Mathematics'), 'maths': ('mathematics', 'Mathematics'),
+            'mathematics': ('mathematics', 'Mathematics'), 'गणित': ('mathematics', 'Mathematics'),
+            'science': ('science', 'Science'), 'विज्ञान': ('science', 'Science'),
+            'विज्ञान/परिसर अ.१': ('science', 'Science'),
+            'history': ('history', 'History'), 'इतिहास': ('history', 'History'),
+            'political science': ('political_science', 'Political Science'),
+            'politicalscience': ('political_science', 'Political Science'),
+            'political sci': ('political_science', 'Political Science'),
+            'राज्यशास्त्र': ('political_science', 'Political Science'),
+            'राज्य शास्त्र': ('political_science', 'Political Science'),
+            'history/geography': ('history', 'History'),
+            'history / geography': ('history', 'History'),
+            'history geography': ('history', 'History'),
+            'sanskrit': ('sanskrit', 'Sanskrit'),
+            'sanskrut': ('sanskrit', 'Sanskrit'),
+            'संस्कृत': ('sanskrit', 'Sanskrit'),
+            'sci': ('science', 'Science'),
+            'geography': ('geography', 'Geography'),
+            'भूगोल': ('geography', 'Geography'),
+            'sociology': ('sociology', 'Sociology'),
+            'इतिहास व राज्यशात्र': (
+                'history_political_science', 'History & Political Science'),
+            'इतिहास व राज्यशास्त्र': (
+                'history_political_science', 'History & Political Science'),
+            'इतिहास आणि राज्यशास्त्र': (
+                'history_political_science', 'History & Political Science'),
+        }
+    else:
+        subject_aliases = {
+            'marathi': ('marathi', 'मराठी'), 'marthi': ('marathi', 'मराठी'),
+            'मराठी': ('marathi', 'मराठी'),
+            'english': ('english', 'इंग्रजी'), 'इंग्रजी': ('english', 'इंग्रजी'),
+            'इंग्लिश': ('english', 'इंग्रजी'),
+            'hindi': ('hindi', 'हिंदी'), 'हिंदी': ('hindi', 'हिंदी'),
+            'math': ('mathematics', 'गणित'), 'maths': ('mathematics', 'गणित'),
+            'mathematics': ('mathematics', 'गणित'), 'गणित': ('mathematics', 'गणित'),
+            'science': ('science', 'विज्ञान'), 'विज्ञान': ('science', 'विज्ञान'),
+            'विज्ञान/परिसर अ.१': ('science', 'विज्ञान'),
+            'history': ('history', 'इतिहास'), 'इतिहास': ('history', 'इतिहास'),
+            'political science': ('political_science', 'राज्यशास्त्र'),
+            'politicalscience': ('political_science', 'राज्यशास्त्र'),
+            'political sci': ('political_science', 'राज्यशास्त्र'),
+            'राज्यशास्त्र': ('political_science', 'राज्यशास्त्र'),
+            'राज्य शास्त्र': ('political_science', 'राज्यशास्त्र'),
+            'history/geography': ('history', 'इतिहास'),
+            'history / geography': ('history', 'इतिहास'),
+            'history geography': ('history', 'इतिहास'),
+            'sanskrit': ('sanskrit', 'संस्कृत'),
+            'sanskrut': ('sanskrit', 'संस्कृत'),
+            'संस्कृत': ('sanskrit', 'संस्कृत'),
+            'sci': ('science', 'विज्ञान'),
+            'geography': ('geography', 'भूगोल'),
+            'भूगोल': ('geography', 'भूगोल'),
+            'sociology': ('sociology', 'SOCIOLOGY'),
+            'इतिहास व राज्यशात्र': (
+                'history_political_science', 'इतिहास व राज्यशास्त्र'),
+            'इतिहास व राज्यशास्त्र': (
+                'history_political_science', 'इतिहास व राज्यशास्त्र'),
+            'इतिहास आणि राज्यशास्त्र': (
+                'history_political_science', 'इतिहास व राज्यशास्त्र'),
+        }
 
     def normalized_subject(raw_name):
         display = unicodedata.normalize('NFKC', str(raw_name or '')).strip()
@@ -14159,7 +14196,7 @@ def department_summary_preview():
         # college Sociology must retain its separate subject identity.
         if (dept == 'SCSHS' and report_group == 'school' and
                 exam_type == 'ghatak' and folded == 'sociology'):
-            return ('history', 'इतिहास')
+            return ('history', 'History' if is_english else 'इतिहास')
         return (normalize_report_vocational_subject(display) or
                 subject_aliases.get(folded, (folded, display)))
 
@@ -14195,25 +14232,73 @@ def department_summary_preview():
     for record in roster_records:
         key = (record.standard, record.division)
         roster_candidates.setdefault(key, []).append(record)
+    all_dept_subjects = Subject.query.filter_by(
+        department=dept, is_active=True).all()
+    subjects_by_class = {}
+    for subj in all_dept_subjects:
+        subjects_by_class.setdefault((subj.standard, subj.division), []).append(subj)
+
+    def _row_has_recorded_entry(row):
+        value = getattr(row, 'sankalit_total2', getattr(row, 'marks', None))
+        state, _ = subject_attempt([{'value': value}])
+        return state in ('present', 'absent')
+
+    marks_by_class = {}
+    class_term_source = {}
     if exam_type == 'ghatak':
         mark_rows = GhatakMarks.query.filter_by(
             department=dept, test_no=f'चाचणी {exam_key[-1]}').all()
+        for row in mark_rows:
+            marks_by_class.setdefault((row.standard, row.division), []).append(row)
     elif exam_type in ('first', 'second'):
         term = exam_type
         mark_model = FirstTermMarks if term == 'first' else SecondTermMarks
-        mark_rows = mark_model.query.filter_by(department=dept).all()
-        # Grades 5–8 store term totals in AkarikSankalitMarks instead.
-        primary_rows = [r for r in mark_rows
-                        if not (r.standard[:1].isdigit() and
-                                int(''.join(c for c in r.standard if c.isdigit()) or 0) <= 8)]
-        akarik_rows = AkarikSankalitMarks.query.filter_by(
-            department=dept, term=term).all()
-        mark_rows = primary_rows + akarik_rows
-    else:
-        mark_rows = []
-    marks_by_class = {}
-    for row in mark_rows:
-        marks_by_class.setdefault((row.standard, row.division), []).append(row)
+        exam_rows_by_class = {}
+        for row in mark_model.query.filter_by(department=dept).all():
+            exam_rows_by_class.setdefault((row.standard, row.division), []).append(row)
+        akarik_rows_by_class = {}
+        for row in AkarikSankalitMarks.query.filter_by(department=dept, term=term).all():
+            akarik_rows_by_class.setdefault((row.standard, row.division), []).append(row)
+        term_exam_types = (
+            {'प्रथम सत्र', 'प्रथम सत्र परीक्षा'} if term == 'first'
+            else {'द्वितीय सत्र', 'द्वितीय सत्र परीक्षा'})
+        term_akarik_type = (
+            'अकारिक व संकलित - प्रथम सत्र' if term == 'first'
+            else 'अकारिक व संकलित - द्वितीय सत्र')
+        for key in set(roster_candidates) | set(exam_rows_by_class) | set(akarik_rows_by_class):
+            e_rows = exam_rows_by_class.get(key, [])
+            a_rows = akarik_rows_by_class.get(key, [])
+            e_recorded = sum(1 for r in e_rows if _row_has_recorded_entry(r))
+            a_recorded = sum(1 for r in a_rows if _row_has_recorded_entry(r))
+            if e_recorded and not a_recorded:
+                marks_by_class[key] = e_rows
+                class_term_source[key] = 'exam'
+            elif a_recorded and not e_recorded:
+                marks_by_class[key] = a_rows
+                class_term_source[key] = 'akarik'
+            elif e_recorded and a_recorded:
+                cls_subjs = subjects_by_class.get(key, [])
+                has_exam_cfg = any(
+                    str(getattr(s, 'exam_type', '') or '').strip() in term_exam_types
+                    for s in cls_subjs)
+                has_akarik_cfg = any(
+                    str(getattr(s, 'exam_type', '') or '').strip() == term_akarik_type
+                    for s in cls_subjs)
+                if has_exam_cfg and not has_akarik_cfg:
+                    marks_by_class[key] = e_rows
+                    class_term_source[key] = 'exam'
+                elif has_akarik_cfg and not has_exam_cfg:
+                    marks_by_class[key] = a_rows
+                    class_term_source[key] = 'akarik'
+                elif e_recorded >= a_recorded:
+                    marks_by_class[key] = e_rows
+                    class_term_source[key] = 'exam'
+                else:
+                    marks_by_class[key] = a_rows
+                    class_term_source[key] = 'akarik'
+            elif e_rows or a_rows:
+                marks_by_class[key] = a_rows if (a_rows and not e_rows) else e_rows
+                class_term_source[key] = 'akarik' if (a_rows and not e_rows) else 'exam'
     classes = {}
     roster_issues = []
     for key, candidates in roster_candidates.items():
@@ -14255,9 +14340,7 @@ def department_summary_preview():
             entry[row.subject] = {
                 'value': value,
                 'status': (getattr(row, 'status', '') or '').strip().lower(),
-                'default_max': (
-                    20 if exam_type == 'ghatak' else
-                    30 if isinstance(row, AkarikSankalitMarks) else 100),
+                'default_max': 20 if exam_type == 'ghatak' else 100,
             }
 
     summary = []
@@ -14269,9 +14352,47 @@ def department_summary_preview():
     for group in classes.values():
         student_count = len(group['students'])
         present = absent = unentered = passed = failed = 0
-        configured_subjects = Subject.query.filter_by(
-            standard=group['standard'], division=group['division'],
-            department=dept, is_active=True).all()
+        class_key = (group['standard'], group['division'])
+        raw_class_subjects = subjects_by_class.get(class_key, [])
+        if exam_type == 'ghatak':
+            exact_ghatak = f'घटक चाचणी {exam_key[-1]}'
+            exact_matches = [
+                s for s in raw_class_subjects
+                if str(getattr(s, 'exam_type', '') or '').strip() == exact_ghatak
+            ]
+            generic_matches = [
+                s for s in raw_class_subjects
+                if str(getattr(s, 'exam_type', '') or '').strip() in {'घटक चाचणी', ''}
+            ]
+            configured_subjects = exact_matches or generic_matches
+        elif exam_type in ('first', 'second'):
+            term_exam_types = (
+                {'प्रथम सत्र', 'प्रथम सत्र परीक्षा'} if exam_type == 'first'
+                else {'द्वितीय सत्र', 'द्वितीय सत्र परीक्षा'})
+            term_akarik_type = (
+                'अकारिक व संकलित - प्रथम सत्र' if exam_type == 'first'
+                else 'अकारिक व संकलित - द्वितीय सत्र')
+            preferred_source = class_term_source.get(class_key)
+            exam_subjs = [
+                s for s in raw_class_subjects
+                if str(getattr(s, 'exam_type', '') or '').strip() in term_exam_types
+            ]
+            akarik_subjs = [
+                s for s in raw_class_subjects
+                if str(getattr(s, 'exam_type', '') or '').strip() == term_akarik_type
+            ]
+            untyped_subjs = [
+                s for s in raw_class_subjects
+                if not str(getattr(s, 'exam_type', '') or '').strip()
+            ]
+            if preferred_source == 'akarik' and akarik_subjs:
+                configured_subjects = akarik_subjs
+            elif preferred_source == 'exam' and exam_subjs:
+                configured_subjects = exam_subjs
+            else:
+                configured_subjects = exam_subjs or akarik_subjs or untyped_subjs
+        else:
+            configured_subjects = raw_class_subjects
         if exam_type == 'ghatak' and group['mark_rows']:
             # Annual subject configuration is not the unit-test syllabus.
             # Retain all exam subjects, including rows explicitly saved as
@@ -14344,13 +14465,7 @@ def department_summary_preview():
                 key, label = normalized_subject(subject)
                 class_subjects.setdefault(
                     key, {'name': label, 'max_marks': 0})
-        grade = int(''.join(
-            c for c in str(group['standard']) if c.isdigit()) or 0)
-        fallback_max = (
-            20 if exam_type == 'ghatak' else
-            30 if (exam_type in ('first', 'second') and
-                   str(group['standard'])[:1].isdigit() and 1 <= grade <= 8)
-            else 100)
+        fallback_max = 20 if exam_type == 'ghatak' else 100
         recorded_rank_subjects = set()
         for marks in group['marks'].values():
             for raw, mark in marks.items():
@@ -14516,25 +14631,46 @@ def department_summary_preview():
     rank_pages = paginate_rank_rows(rank_summary)
     total_report_pages = 2 + len(rank_pages) + len(division_subject_pages)
     department_record = Department.query.filter_by(code=dept).first()
-    school_branding = {
-        'SCSHS': (
-            'श्री छत्रपती शिवाजी हायस्कूल व ज्युनिअर कॉलेज',
-            'शारदानगर सागरोली ता. बिलोली जि. नांदेड 431731'),
-        'JBS': (
-            'श्री छत्रपती शिवाजी ज्युनिअर बेसिक स्कूल',
-            'सागरोळी ता. बिलोली जि. नांदेड 431731'),
-        'SCSSV': (
-            'राजर्षी श्री छत्रपती शाहू सैनिकी विद्यालय',
-            'शारदानगर सागरोली जि. नांदेड 431731'),
-    }
+    if is_english:
+        school_branding = {
+            'SCSHS': (
+                'Shri Chhatrapati Shivaji High School & Junior College',
+                'Shardanagar, Sagroli, Tq. Biloli, Dist. Nanded 431731'),
+            'JBS': (
+                'Shri Chhatrapati Shivaji Junior Basic School',
+                'Sagroli, Tq. Biloli, Dist. Nanded 431731'),
+            'SCSSV': (
+                'Rajarshi Shri Chhatrapati Shahu Sainiki Vidyalaya',
+                'Shardanagar, Sagroli, Tq. Biloli, Dist. Nanded 431731'),
+            'MES': (
+                'Millennium English School',
+                'Shardanagar, Sagroli, Tq. Biloli, Dist. Nanded 431731'),
+        }
+        default_title = (
+            (department_record.name or department_record.marathi_name)
+            if department_record else dept)
+    else:
+        school_branding = {
+            'SCSHS': (
+                'श्री छत्रपती शिवाजी हायस्कूल व ज्युनिअर कॉलेज',
+                'शारदानगर सागरोली ता. बिलोली जि. नांदेड 431731'),
+            'JBS': (
+                'श्री छत्रपती शिवाजी ज्युनिअर बेसिक स्कूल',
+                'सागरोळी ता. बिलोली जि. नांदेड 431731'),
+            'SCSSV': (
+                'राजर्षी श्री छत्रपती शाहू सैनिकी विद्यालय',
+                'शारदानगर सागरोली जि. नांदेड 431731'),
+        }
+        default_title = department_record.marathi_name if department_record else dept
     school_title, school_address = school_branding.get(
         dept, (
-            department_record.marathi_name if department_record else dept,
+            default_title,
             (department_record.address or '') if department_record else ''))
     response = app.make_response(render_template(
         'department_summary_preview.html', department_code=dept,
         school_title=school_title, school_address=school_address,
-        exam_title=exam_title, academic_year=cur_report_year(),
+        exam_title=exam_title, exam_type=exam_type, academic_year=cur_report_year(),
+        is_english=is_english, report_lang=report_lang,
         summary=summary, totals=totals, subject_summary=subject_summary,
         rank_summary=rank_summary,
         rank_pages=rank_pages, rank_page_count=len(rank_pages),
@@ -34086,6 +34222,8 @@ def inject_mes_language_support(response):
         or session.get('user_department')
         or ''
     ).upper()
+    if path == '/school-reports/department-summary-preview' and (request.args.get('lang') or '').strip().lower() == 'en':
+        return response
     if not (
         is_mes_dashboard
         or (is_school_report_page and active_department == 'MES')

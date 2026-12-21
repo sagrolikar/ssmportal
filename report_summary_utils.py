@@ -18,12 +18,19 @@ def normalize_report_vocational_subject(raw_name):
 
 def report_subject_sort_key(subject):
     """Requested print order; unlisted subjects follow without being omitted."""
-    order = (
-        "मराठी", "इंग्रजी", "गणित", "विज्ञान", "इतिहास", "भूगोल",
-        "हिंदी", "संस्कृत", "V1", "V3", "V2",
-    )
-    return (order.index(subject) if subject in order else len(order),
-            str(subject).casefold())
+    order = {
+        "मराठी": 0, "marathi": 0,
+        "इंग्रजी": 1, "english": 1,
+        "गणित": 2, "mathematics": 2,
+        "विज्ञान": 3, "science": 3,
+        "इतिहास": 4, "history": 4,
+        "भूगोल": 5, "geography": 5,
+        "हिंदी": 6, "hindi": 6,
+        "संस्कृत": 7, "sanskrit": 7,
+        "v1": 8, "v3": 9, "v2": 10,
+    }
+    key = str(subject or "").strip().casefold()
+    return (order.get(key, len(order)), key)
 
 
 def report_calculation_hash(report_function):
@@ -401,8 +408,10 @@ def report_rank_name(student):
 
 
 def report_subject_maximum(exam_type, configured_max, fallback_max):
-    """Unit tests have a fixed 20-point scale, independent of annual subjects."""
+    """Unit tests use their configured scale (<=50) or 20, ignoring 100-mark annual subjects."""
     if exam_type == 'ghatak':
+        if isinstance(configured_max, (int, float)) and 0 < configured_max <= 50:
+            return configured_max
         return 20
     return configured_max or fallback_max
 

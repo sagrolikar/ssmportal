@@ -428,6 +428,123 @@ class DepartmentReportRouteTests(unittest.TestCase):
         self.assertIn('function openDepartmentSummaryPreview(', dashboard)
         self.assertIn("openDepartmentSummaryPreview('adminDepartmentSummaryExam'", dashboard)
 
+    def test_first_term_keeps_primary_first_term_marks_and_prefers_real_source(self):
+        # MES 4th A (FirstTermMarks only) and 5th A (real FirstTermMarks + 1 stray Akarik row)
+        roster_4 = SimpleNamespace(
+            id=201, teacher_username='t4', class_name='4th A',
+            standard='4th', division='A', department='MES', is_active=True,
+            file_name='r4.json', student_json_data=json.dumps([
+                {'roll_no': '1', 'english_name': 'Student One'},
+                {'roll_no': '2', 'english_name': 'Student Two'},
+            ]))
+        roster_5 = SimpleNamespace(
+            id=202, teacher_username='t5', class_name='5th A',
+            standard='5th', division='A', department='MES', is_active=True,
+            file_name='r5.json', student_json_data=json.dumps([
+                {'roll_no': '1', 'english_name': 'Five One'},
+                {'roll_no': '2', 'english_name': 'Five Two'},
+            ]))
+        self.model_globals['StudentData'].query = ReadOnlyQuery([roster_4, roster_5])
+        self.model_globals['TeacherLogin'].query = ReadOnlyQuery([
+            SimpleNamespace(department='MES', is_active=True, username='t4', class_assigned='4th A'),
+            SimpleNamespace(department='MES', is_active=True, username='t5', class_assigned='5th A'),
+        ])
+        self.model_globals['Subject'].query = ReadOnlyQuery([
+            SimpleNamespace(standard='4th', division='A', department='MES', is_active=True,
+                            name='English', exam_type='प्रथम सत्र', max_marks=100),
+            SimpleNamespace(standard='4th', division='A', department='MES', is_active=True,
+                            name='Social Science', exam_type='घटक चाचणी 1', max_marks=25),
+            SimpleNamespace(standard='5th', division='A', department='MES', is_active=True,
+                            name='English', exam_type='प्रथम सत्र', max_marks=100),
+        ])
+        self.model_globals['FirstTermMarks'].query = ReadOnlyQuery([
+            SimpleNamespace(roll_no='1', name='Student One', standard='4th', division='A',
+                            department='MES', subject='English', marks=80, status='', saved_at=datetime(2026, 10, 1)),
+            SimpleNamespace(roll_no='2', name='Student Two', standard='4th', division='A',
+                            department='MES', subject='English', marks=70, status='', saved_at=datetime(2026, 10, 1)),
+            SimpleNamespace(roll_no='1', name='Five One', standard='5th', division='A',
+                            department='MES', subject='English', marks=90, status='', saved_at=datetime(2026, 10, 1)),
+            SimpleNamespace(roll_no='2', name='Five Two', standard='5th', division='A',
+                            department='MES', subject='English', marks=60, status='', saved_at=datetime(2026, 10, 1)),
+        ])
+        # Stray single row in AkarikSankalitMarks for 5th A must not eclipse 5th A FirstTermMarks.
+        AkarikCls = self.model_globals['AkarikSankalitMarks']
+        stray = AkarikCls()
+        stray.roll_no = '1'
+        stray.name = 'Five One'
+        stray.standard = '5th'
+        stray.division = 'A'
+        stray.department = 'MES'
+        stray.term = 'first'
+        stray.subject = 'English'
+        stray.sankalit_total2 = 100
+        stray.saved_at = datetime(2026, 10, 2)
+        self.model_globals['AkarikSankalitMarks'].query = ReadOnlyQuery([stray])
+
+        with self.client.session_transaction(base_url='https://report-test.invalid') as sess:
+            sess['logged_in_department'] = 'MES'
+            sess['user_department'] = 'MES'
+
+        response = self.client.get(
+            '/school-reports/department-summary-preview?exam=first&lang=en',
+            base_url='https://report-test.invalid')
+        self.assertEqual(response.status_code, 200)
+        context = self.captured[-1]
+        by_class = {row['class_name']: row for row in context['summary']}
+        self.assertEqual(by_class['4th A']['present'], 2)
+        self.assertEqual(by_class['4th A']['passed'], 2)
+        self.assertEqual(by_class['5th A']['present'], 2)
+        self.assertEqual(by_class['5th A']['passed'], 2)
+        # Unit-test subject (Social Science, max 25) must NOT leak into First Term.
+        self.assertEqual([r['subject'] for r in context['subject_summary']], ['English'])
+        self.assertEqual(context['subject_summary'][0]['max_marks'], 100)
+        # English rendering check: no Marathi labels or signatures.
+        html = response.get_data(as_text=True)
+        self.assertIn('Millennium English School', html)
+        self.assertIn('First Term — Summary Report', html)
+        self.assertIn('<div class="signature">Principal</div>', html)
+        self.assertIn('<div class="signature">Vice Principal</div>', html)
+        self.assertNotIn('घोषवारा', html)
+        self.assertNotIn('पटसंख्या', html)
+        self.assertNotIn('उपमुख्याध्यापक', html)
+
+    def test_mes_unit_test_uses_configured_25_max_marks_and_scssv_english(self):
+        roster = SimpleNamespace(
+            id=301, teacher_username='ts', class_name='6th C',
+            standard='6th', division='C', department='SCSSV', is_active=True,
+            file_name='r6c.json', student_json_data=json.dumps([
+                {'roll_no': '1', 'english_name': 'Cadet One'},
+            ]))
+        self.model_globals['StudentData'].query = ReadOnlyQuery([roster])
+        self.model_globals['TeacherLogin'].query = ReadOnlyQuery([
+            SimpleNamespace(department='SCSSV', is_active=True, username='ts', class_assigned='6th C'),
+        ])
+        self.model_globals['Subject'].query = ReadOnlyQuery([
+            SimpleNamespace(standard='6th', division='C', department='SCSSV', is_active=True,
+                            name='English', exam_type='घटक चाचणी 1', max_marks=25),
+        ])
+        self.model_globals['GhatakMarks'].query = ReadOnlyQuery([
+            SimpleNamespace(roll_no='1', name='Cadet One', standard='6th', division='C',
+                            department='SCSSV', test_no='चाचणी 1', subject='English',
+                            marks=23, status='', saved_at=datetime(2026, 10, 1)),
+        ])
+        with self.client.session_transaction(base_url='https://report-test.invalid') as sess:
+            sess['logged_in_department'] = 'SCSSV'
+            sess['user_department'] = 'SCSSV'
+        response = self.client.get(
+            '/school-reports/department-summary-preview?exam=ghatak_1&lang=en',
+            base_url='https://report-test.invalid')
+        self.assertEqual(response.status_code, 200)
+        context = self.captured[-1]
+        self.assertEqual(context['subject_summary'][0]['max_marks'], 25)
+        rank1 = context['rank_summary'][0]['rank1_students'][0]
+        self.assertEqual(rank1['max_score'], 25)
+        self.assertEqual(rank1['percentage'], 92.0)
+        html = response.get_data(as_text=True)
+        self.assertIn('Rajarshi Shri Chhatrapati Shahu Sainiki Vidyalaya', html)
+        self.assertIn('Unit Test 1 — Summary Report', html)
+        self.assertNotIn('घोषवारा', html)
+
 
 if __name__ == '__main__':
     unittest.main()

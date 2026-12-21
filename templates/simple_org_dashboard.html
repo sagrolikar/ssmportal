@@ -9130,6 +9130,17 @@
                                     var params = new URLSearchParams({exam: exam});
                                     var group = groupId ? document.getElementById(groupId) : null;
                                     if (group) params.set('group', group.value);
+                                    var deptCode = {{ department.code|default('')|tojson }};
+                                    var mesEnglish = deptCode === 'MES' && (
+                                        (document.body && document.body.dataset.mesLanguage === 'en') ||
+                                        (function() {
+                                            try { return localStorage.getItem('mes-dashboard-language') === 'en'; }
+                                            catch (e) { return false; }
+                                        })()
+                                    );
+                                    if (deptCode === 'SCSSV' || mesEnglish) {
+                                        params.set('lang', 'en');
+                                    }
                                     window.open('/school-reports/department-summary-preview?' +
                                         params.toString(), '_blank', 'noopener');
                                 }
