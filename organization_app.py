@@ -8855,6 +8855,21 @@ def get_class_marks_intelligent():
                 else:
                     marks_by_student[roll_no]['raw_marks'][subject_name] = total_marks
             
+            # Check if this 8th division has संस्कृत or पूर्ण हिंदी (e.g. 8th C) so we combine
+            # हिंदी (50) + संस्कृत (50) / पूर्ण हिंदी (100) into one 100-mark column without touching
+            # 8th divisions that only have full 100-mark हिंदी.
+            _class_has_8th_hs_ph = (
+                class_number == 8
+                and any(
+                    ('संस्कृत' in (sd.get('raw_marks') or {})) or ('पूर्ण हिंदी' in (sd.get('raw_marks') or {}))
+                    for sd in marks_by_student.values()
+                )
+            )
+            _class_has_8th_purna_hindi = (
+                class_number == 8
+                and any('पूर्ण हिंदी' in (sd.get('raw_marks') or {}) for sd in marks_by_student.values())
+            )
+
             # Combine subjects for each student (5th-8th specific combinations)
             for roll_no, student_data in marks_by_student.items():
                 raw = student_data['raw_marks']
@@ -8880,6 +8895,17 @@ def get_class_marks_intelligent():
                     bhugol = raw.get('भूगोल', 0) or 0
                     if itihas > 0 or bhugol > 0:
                         student_data['सा. शास्त्र'] = itihas + bhugol
+
+                # For 8th class with संस्कृत / पूर्ण हिंदी: combine into single 100-mark हिंदी/संस्कृत column
+                if _class_has_8th_hs_ph:
+                    hindi_m = raw.get('हिंदी', 0) or 0
+                    sanskrit_m = raw.get('संस्कृत', 0) or 0
+                    purna_hindi_m = raw.get('पूर्ण हिंदी', 0) or 0
+                    hs_total = hindi_m + sanskrit_m
+                    if purna_hindi_m > 0 and hs_total == 0:
+                        student_data['हिंदी/संस्कृत'] = purna_hindi_m
+                    elif hs_total > 0 or purna_hindi_m > 0:
+                        student_data['हिंदी/संस्कृत'] = hs_total if hs_total > 0 else purna_hindi_m
                 
                 # Add non-combined subjects
                 from report_summary_utils import is_parisar_part1_subject, is_parisar_part2_subject
@@ -8911,6 +8937,8 @@ def get_class_marks_intelligent():
                     elif class_number >= 6 and class_number <= 8:
                         # Skip exact matches for इतिहास and भूगोल
                         if subject in ['इतिहास', 'भूगोल']:
+                            should_skip = True
+                        if _class_has_8th_hs_ph and subject in ['हिंदी', 'संस्कृत', 'पूर्ण हिंदी']:
                             should_skip = True
                     
                     # Skip vocational complex subjects (2+ slashes) - for ALL classes 1st-8th
@@ -8997,6 +9025,9 @@ def get_class_marks_intelligent():
                     if 'इतिहास' in allowed_subjects_original or 'भूगोल' in allowed_subjects_original:
                         allowed_subjects_original.add('सा. शास्त्र')
                         allowed_subjects_lower['सा. शास्त्र'] = 'सा. शास्त्र'
+                    if class_number == 8 and any(p in allowed_subjects_original for p in ('संस्कृत', 'पूर्ण हिंदी')):
+                        allowed_subjects_original.add('हिंदी/संस्कृत')
+                        allowed_subjects_lower['हिंदी/संस्कृत'] = 'हिंदी/संस्कृत'
                 # 🔥 For 5th: if परिसर अ.१/२ are configured, allow 'सा. शास्त्र'; if EVS-I/II configured, allow 'EVS'
                 if class_number == 5:
                     if any('परिसर' in s for s in allowed_subjects_original):
@@ -9097,6 +9128,19 @@ def get_class_marks_intelligent():
             subjects_list = _subject_management_order(
                 subjects_list, standard, division, current_dept,
                 exam_types=[exam_type])
+            if class_number == 8 and 'हिंदी/संस्कृत' in subjects_list:
+                _sm_has_purna_hindi_8 = any(
+                    (getattr(s, 'name', '') or '').strip() == 'पूर्ण हिंदी'
+                    for s in (configured_subjects or [])
+                )
+                if _sm_has_purna_hindi_8 or _class_has_8th_purna_hindi:
+                    subjects_list = [
+                        'हिंदी/संस्कृत/पूर्ण हिंदी' if s == 'हिंदी/संस्कृत' else s
+                        for s in subjects_list
+                    ]
+                    for student_data in marks_data:
+                        if 'हिंदी/संस्कृत' in student_data:
+                            student_data['हिंदी/संस्कृत/पूर्ण हिंदी'] = student_data.pop('हिंदी/संस्कृत')
             return jsonify({'marks_data': marks_data, 'subjects': subjects_list, 'source': 'progress_card_combined'})
             
         else:
@@ -19358,6 +19402,15 @@ def download_filtered_sms_sheet():
                                     bhugol = raw_marks.get('भूगोल', 0) or 0
                                     if itihas > 0 or bhugol > 0:
                                         student_marks['सा. शास्त्र'] = itihas + bhugol
+                                    if class_num == 8 and ('संस्कृत' in raw_marks or 'पूर्ण हिंदी' in raw_marks):
+                                        h_m = raw_marks.get('हिंदी', 0) or 0
+                                        s_m = raw_marks.get('संस्कृत', 0) or 0
+                                        ph_m = raw_marks.get('पूर्ण हिंदी', 0) or 0
+                                        hs_m = h_m + s_m
+                                        if ph_m > 0 and hs_m == 0:
+                                            student_marks['हिंदी/संस्कृत'] = ph_m
+                                        elif hs_m > 0 or ph_m > 0:
+                                            student_marks['हिंदी/संस्कृत'] = hs_m if hs_m > 0 else ph_m
                                 
                                 # Add non-combined subjects
                                 for subject, marks in raw_marks.items():
@@ -19372,6 +19425,8 @@ def download_filtered_sms_sheet():
                                         # KEEP हिंदी/संस्कृत (it's a valid subject in database)
                                     elif class_num >= 6 and class_num <= 8:
                                         if subject in ['इतिहास', 'भूगोल']:
+                                            should_skip = True
+                                        if class_num == 8 and ('संस्कृत' in raw_marks or 'पूर्ण हिंदी' in raw_marks) and subject in ['हिंदी', 'संस्कृत', 'पूर्ण हिंदी']:
                                             should_skip = True
                                     
                                     # Skip vocational complex subjects (2+ slashes) - for ALL classes 1st-8th
