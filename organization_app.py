@@ -16994,13 +16994,31 @@ def get_subjects():
                     (Subject.department == department) | (Subject.department == None) | (Subject.department == '') | (Subject.department == 'SCSHS')
                 ).all()
         
-        # IMPORTANT: Only show subjects that are ACTIVE in Subject Management
-        # Do NOT show old subjects just because they have saved marks
-        
-        # Get only subjects configured in Subject Management
+        # Include subjects configured in Subject Management plus any subjects that already
+        # have saved marks in the current academic year for this exact class & department,
+        # so adding new subjects in Subject Management never hides existing saved marks.
         subject_names = []
         for subject in subjects:
-            subject_names.append(subject.name)
+            if subject.name and subject.name not in subject_names:
+                subject_names.append(subject.name)
+        if exam_type == 'first':
+            saved_rows = FirstTermMarks.query.filter_by(
+                standard=standard,
+                division=division,
+                department=department
+            ).with_entities(FirstTermMarks.subject).distinct().all()
+            for (s_name,) in (saved_rows or []):
+                if s_name and s_name not in subject_names:
+                    subject_names.append(s_name)
+        elif exam_type == 'second':
+            saved_rows = SecondTermMarks.query.filter_by(
+                standard=standard,
+                division=division,
+                department=department
+            ).with_entities(SecondTermMarks.subject).distinct().all()
+            for (s_name,) in (saved_rows or []):
+                if s_name and s_name not in subject_names:
+                    subject_names.append(s_name)
         
         print(f"DEBUG: Found {len(subject_names)} subjects for {exam_type_marathi}: {subject_names}")
         
