@@ -9420,6 +9420,18 @@ def get_class_marks_intelligent():
             subjects_list = _subject_management_order(
                 subjects_list, standard, division, current_dept,
                 exam_types=[exam_type])
+            has_purna_hindi = (
+                any((getattr(s, 'name', '') or '').strip() == 'पूर्ण हिंदी' for s in (configured_subjects or []))
+                or any('पूर्ण हिंदी' in (raw or {}) for raw in students_raw.values())
+            )
+            if has_purna_hindi and 'हिंदी/संस्कृत' in subjects_list:
+                subjects_list = [
+                    'हिंदी/संस्कृत/पूर्ण हिंदी' if s == 'हिंदी/संस्कृत' else s
+                    for s in subjects_list
+                ]
+                for student_data in marks_data:
+                    if 'हिंदी/संस्कृत' in student_data:
+                        student_data['हिंदी/संस्कृत/पूर्ण हिंदी'] = student_data.pop('हिंदी/संस्कृत')
             print(f"✅ Found {len(marks_data)} students from गुण भरा")
             print(f"📚 Combined subjects: {subjects_list}")
             return jsonify({'marks_data': marks_data, 'subjects': subjects_list, 'source': 'gun_bhara_combined'})
