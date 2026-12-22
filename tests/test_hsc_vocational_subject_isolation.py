@@ -1,0 +1,202 @@
+import json
+import unittest
+from sqlalchemy import text
+
+import organization_app as org
+
+
+class HscVocationalSubjectIsolationTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        org.app.config["TESTING"] = True
+        cls.client = org.app.test_client()
+
+    def setUp(self):
+        self.dept = "SCSHS"
+        self.year = org.cur_report_year()
+        self.test_std = "11th"
+        self.test_div = "HSC_VOCATIONAL"
+        self.mt_user = "__test_mt_voc__"
+        self.et_user = "__test_et_voc__"
+        self.normal_user = "__test_10a_user__"
+        self._cleanup()
+
+    def tearDown(self):
+        self._cleanup()
+
+    def _cleanup(self):
+        with org.app.app_context():
+            org.db.session.execute(
+                text(
+                    "DELETE FROM subjects WHERE teacher_username IN (:u1, :u2) "
+                    "OR name LIKE '__test_subj_%'"
+                ),
+                {"u1": self.mt_user, "u2": self.et_user},
+            )
+            org.db.session.execute(
+                text(
+                    "DELETE FROM ghatak_marks WHERE subject LIKE '__test_subj_%'"
+                )
+            )
+            org.db.session.execute(
+                text(
+                    "DELETE FROM student_data WHERE teacher_username IN (:u1, :u2)"
+                ),
+                {"u1": self.mt_user, "u2": self.et_user},
+            )
+            org.db.session.commit()
+
+    def _login(self, username, teacher_class="11th HSC_VOCATIONAL", dept="SCSHS"):
+        with self.client.session_transaction() as sess:
+            sess["teacher_logged_in"] = True
+            sess["teacher_username"] = username
+            sess["teacher_class"] = teacher_class
+            sess["teacher_department"] = dept
+            sess["logged_in_department"] = dept
+            sess["user_department"] = dept
+
+    def test_two_hsc_vocational_teachers_have_independent_subjects(self):
+        # MT teacher adds GFC + Mechanical Technology 1
+        self._login(self.mt_user)
+        r1 = self.client.post("/api/add-subject", json={
+            "name": "__test_subj_GFC",
+            "standard": "11th",
+            "division": "HSC_VOCATIONAL",
+            "exam_type": "घटक चाचणी 1",
+            "max_marks": 25,
+        })
+        self.assertEqual(r1.status_code, 200, r1.get_data(as_text=True))
+        r2 = self.client.post("/api/add-subject", json={
+            "name": "__test_subj_MT1",
+            "standard": "11th",
+            "division": "HSC_VOCATIONAL",
+            "exam_type": "घटक चाचणी 1",
+            "max_marks": 50,
+        })
+        self.assertEqual(r2.status_code, 200, r2.get_data(as_text=True))
+
+        # ET teacher adds the SAME GFC name + Electronics 1 — must NOT conflict
+        self._login(self.et_user)
+        r3 = self.client.post("/api/add-subject", json={
+            "name": "__test_subj_GFC",
+            "standard": "11th",
+            "division": "HSC_VOCATIONAL",
+            "exam_type": "घटक चाचणी 1",
+            "max_marks": 25,
+        })
+        self.assertEqual(r3.status_code, 200, r3.get_data(as_text=True))
+        r4 = self.client.post("/api/add-subject", json={
+            "name": "__test_subj_ET1",
+            "standard": "11th",
+            "division": "HSC_VOCATIONAL",
+            "exam_type": "घटक चाचणी 1",
+            "max_marks": 50,
+        })
+        self.assertEqual(r4.status_code, 200, r4.get_data(as_text=True))
+
+        # ET teacher deletes GFC — must NOT affect MT teacher's GFC
+        d1 = self.client.post("/api/delete-subject", json={
+            "subject_name": "__test_subj_GFC",
+            "exam_type": "घटक चाचणी 1",
+            "standard": "11th",
+            "division": "HSC_VOCATIONAL",
+        })
+        self.assertEqual(d1.status_code, 200, d1.get_data(as_text=True))
+
+        # ET teacher only sees ET1
+        et_list = self.client.get("/api/get-subjects?exam_type=ghatak").get_json()["subjects"]
+        self.assertIn("__test_subj_ET1", et_list)
+        self.assertNotIn("__test_subj_GFC", et_list)
+        self.assertNotIn("__test_subj_MT1", et_list)
+
+        # MT teacher STILL sees both GFC and MT1 (and NOT ET1)
+        self._login(self.mt_user)
+        mt_list = self.client.get("/api/get-subjects?exam_type=ghatak").get_json()["subjects"]
+        self.assertIn("__test_subj_GFC", mt_list)
+        self.assertIn("__test_subj_MT1", mt_list)
+        self.assertNotIn("__test_subj_ET1", mt_list)
+
+    def test_hsc_vocational_teacher_cannot_delete_shared_legacy_subject(self):
+        with org.app.app_context():
+            legacy = org.Subject(
+                name="__test_subj_LEGACY",
+                standard=self.test_std,
+                division=self.test_div,
+                exam_type="घटक चाचणी 1",
+                department=self.dept,
+                teacher_username="",
+                is_active=True,
+            )
+            org.db.session.add(legacy)
+            org.db.session.commit()
+
+        self._login(self.et_user)
+        d = self.client.post("/api/delete-subject", json={
+            "subject_name": "__test_subj_LEGACY",
+            "exam_type": "घटक चाचणी 1",
+            "standard": "11th",
+            "division": "HSC_VOCATIONAL",
+        })
+        self.assertEqual(d.status_code, 400)
+
+        with org.app.app_context():
+            row = org.Subject.query.filter_by(
+                name="__test_subj_LEGACY", teacher_username=""
+            ).first()
+            self.assertIsNotNone(row)
+            self.assertTrue(row.is_active)
+
+    def test_saved_ghatak_marks_stay_visible_only_to_owning_trade_teacher(self):
+        with org.app.app_context():
+            org.db.session.add(org.StudentData(
+                teacher_username=self.mt_user,
+                teacher_id=self.mt_user,
+                class_name="11th HSC_VOCATIONAL",
+                standard="11th",
+                division="HSC_VOCATIONAL",
+                department=self.dept,
+                file_name="mt_roster.xlsx",
+                student_json_data=json.dumps([{"roll_no": "MT01", "name": "Student MT"}]),
+                is_active=True,
+            ))
+            org.db.session.add(org.StudentData(
+                teacher_username=self.et_user,
+                teacher_id=self.et_user,
+                class_name="11th HSC_VOCATIONAL",
+                standard="11th",
+                division="HSC_VOCATIONAL",
+                department=self.dept,
+                file_name="et_roster.xlsx",
+                student_json_data=json.dumps([{"roll_no": "ET01", "name": "Student ET"}]),
+                is_active=True,
+            ))
+            org.db.session.add(org.GhatakMarks(
+                roll_no="MT01",
+                name="Student MT",
+                standard="11th",
+                division="HSC_VOCATIONAL",
+                test_no="चाचणी 1",
+                subject="__test_subj_MT_SAVED",
+                marks=18,
+                department=self.dept,
+            ))
+            org.db.session.commit()
+
+        # MT teacher sees saved ghatak subject even if not in Subject table
+        self._login(self.mt_user)
+        mt_list = self.client.get("/api/get-subjects?exam_type=ghatak").get_json()["subjects"]
+        self.assertIn("__test_subj_MT_SAVED", mt_list)
+
+        # ET teacher does NOT see MT's saved ghatak subject
+        self._login(self.et_user)
+        et_list = self.client.get("/api/get-subjects?exam_type=ghatak").get_json()["subjects"]
+        self.assertNotIn("__test_subj_MT_SAVED", et_list)
+
+    def test_normal_class_scope_remains_shared_empty_string(self):
+        self.assertEqual(org._subject_teacher_scope("A", self.normal_user), "")
+        self.assertEqual(org._subject_teacher_scope("HSC_VOCATIONAL", "2554"), "")
+        self.assertEqual(org._subject_teacher_scope("HSC_VOCATIONAL", self.mt_user), self.mt_user)
+
+
+if __name__ == "__main__":
+    unittest.main()

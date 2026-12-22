@@ -14,4 +14,8 @@ then produced an “already exists” error when submitted again.
 **How to apply:** Preselect and lock the assigned class in the UI for regular
 teachers, but never rely on the UI alone; normalize and enforce the session’s
 assigned class server-side. Keep master-admin cross-class configuration
-available.
+available. For `HSC_VOCATIONAL` (where EM, ET, and MT trade teachers share the
+same class name), scope Subject rows per `teacher_username` while keeping `''`
+for all other classes; fall back to legacy `''` rows until a trade teacher adds
+their own subjects, and block deleting shared legacy `''` rows from a trade
+teacher session.

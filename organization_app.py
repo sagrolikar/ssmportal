@@ -1144,11 +1144,78 @@ class Subject(db.Model):
     is_active = db.Column(db.Boolean, default=True)
     
     academic_year = db.Column(db.String(20), nullable=False, default=cur_report_year, server_default='2025-26', index=True)
+    teacher_username = db.Column(db.String(100), nullable=False, default='', server_default='', index=True)
 
     __table_args__ = (
-        db.UniqueConstraint('name', 'standard', 'division', 'exam_type', 'department', 'academic_year',
+        db.UniqueConstraint('name', 'standard', 'division', 'exam_type', 'department', 'academic_year', 'teacher_username',
                            name='_subject_unique_constraint'),
     )
+
+
+def _subject_teacher_scope(division, teacher_username=None):
+    """Return teacher_username scope for multi-trade HSC_VOCATIONAL classes, else ''."""
+    div = str(division or '').strip().upper().replace(' ', '_')
+    if div != 'HSC_VOCATIONAL':
+        return ''
+    uname = teacher_username if teacher_username is not None else session.get('teacher_username')
+    uname = str(uname or '').strip()
+    if not uname or uname == '2554':
+        return ''
+    return uname
+
+
+def _query_scoped_subjects(standard, division, department, exam_type=None,
+                           exam_type_like=None, teacher_username=None):
+    """Query active Subject rows with HSC_VOCATIONAL per-teacher isolation."""
+    scope = _subject_teacher_scope(division, teacher_username)
+
+    def _run(owner):
+        q = Subject.query.filter(
+            Subject.standard == standard,
+            Subject.division == division,
+            Subject.department == department,
+            Subject.is_active == True,
+            Subject.teacher_username == owner,
+        )
+        if exam_type is not None:
+            q = q.filter(Subject.exam_type == exam_type)
+        elif exam_type_like is not None:
+            q = q.filter(Subject.exam_type.like(exam_type_like))
+        return q.order_by(Subject.id).all()
+
+    if scope:
+        own_rows = _run(scope)
+        if own_rows:
+            return own_rows
+        return _run('')
+    return _run('')
+
+
+def _teacher_own_student_rolls(standard, division, department, teacher_username=None):
+    """Return set of roll_no strings belonging to the current HSC_VOCATIONAL teacher, or None if not scoped."""
+    scope = _subject_teacher_scope(division, teacher_username)
+    if not scope:
+        return None
+    row = StudentData.query.filter_by(
+        teacher_username=scope,
+        standard=standard,
+        division=division,
+        department=department,
+        is_active=True,
+    ).order_by(StudentData.id.desc()).first()
+    if not row or not row.student_json_data:
+        return set()
+    try:
+        students = json.loads(row.student_json_data)
+    except (ValueError, TypeError):
+        return set()
+    rolls = set()
+    for st in (students if isinstance(students, list) else []):
+        if isinstance(st, dict):
+            r = str(st.get('roll_no') or st.get('roll_number') or '').strip()
+            if r:
+                rolls.add(r)
+    return rolls
 
 
 MES_EXAM_TYPE_ENGLISH_DEFAULTS = {
@@ -2385,7 +2452,7 @@ def _run_startup_db_setup():
                 'akarik_sankalit_marks': ('_akarik_sankalit_unique_constraint',
                                  ('roll_no', 'standard', 'division', 'subject', 'term', 'department', 'academic_year')),
                 'subjects': ('_subject_unique_constraint',
-                                 ('name', 'standard', 'division', 'exam_type', 'department', 'academic_year')),
+                                 ('name', 'standard', 'division', 'exam_type', 'department', 'academic_year', 'teacher_username')),
             }
             with db.engine.connect() as _conn:
                 for _tbl, (_cname, _ccols) in _ay_tables.items():
@@ -6719,21 +6786,17 @@ def school_report_subjects():
             department = session.get('teacher_department', 'SCSHS')
             print(f"📚 Subject Management QUERY: standard='{class_name}', division='{division}', department='{department}'")
             
-            # Query all subjects for this class
-            all_subjects = Subject.query.filter_by(
-                standard=class_name,
-                division=division,
-                department=department,
-                is_active=True
-            ).order_by(Subject.id).all()
+            # Query all subjects for this class (per-teacher isolated for HSC_VOCATIONAL)
+            all_subjects = _query_scoped_subjects(class_name, division, department)
             print(f"📚 Primary query result: {len(all_subjects)} subjects")
             
             # Fallback: Also check for legacy subjects without department
-            if not all_subjects:
+            if not all_subjects and not _subject_teacher_scope(division):
                 all_subjects = Subject.query.filter(
                     Subject.standard == class_name,
                     Subject.division == division,
-                    Subject.is_active == True
+                    Subject.is_active == True,
+                    Subject.teacher_username == ''
                 ).filter(
                     (Subject.department == department) | (Subject.department == None) | (Subject.department == '')
                 ).order_by(Subject.id).all()
@@ -7715,16 +7778,13 @@ def school_reports_ahwal():
         }
         etype = etype_map.get(t_type, 'घटक चाचणी')
         try:
-            subs = Subject.query.filter_by(
-                standard=std, division=div,
-                exam_type=etype, department=dept, is_active=True
-            ).order_by(Subject.id).all()
+            if t_type == 'unit':
+                subs = _query_scoped_subjects(std, div, dept, exam_type_like='घटक चाचणी%')
+            else:
+                subs = _query_scoped_subjects(std, div, dept, exam_type=etype)
             if not subs and t_type in ['first', 'second']:
                 akarik_etype = f"अकारिक व संकलित - {etype}"
-                subs = Subject.query.filter_by(
-                    standard=std, division=div,
-                    exam_type=akarik_etype, department=dept, is_active=True
-                ).order_by(Subject.id).all()
+                subs = _query_scoped_subjects(std, div, dept, exam_type=akarik_etype)
             names = [s.name for s in subs]
             return _order_report_subjects(names)
         except Exception as ex:
@@ -15594,74 +15654,67 @@ def result_entry():
         try:
             teacher_dept = session.get('teacher_department', 'SCSHS')
             print(f"📚 Loading subjects for department: {teacher_dept}")
-            
+            own_rolls = _teacher_own_student_rolls(
+                student_standard, student_division, teacher_dept
+            )
+
+            def _saved_marks_subjects(model_cls):
+                q = model_cls.query.filter_by(
+                    standard=student_standard,
+                    division=student_division,
+                    department=teacher_dept
+                )
+                if own_rolls is not None:
+                    if not own_rolls:
+                        return []
+                    q = q.filter(model_cls.roll_no.in_(own_rolls))
+                return [s for (s,) in (q.with_entities(model_cls.subject).distinct().all() or []) if s]
+
             # प्रथम सत्र subjects (Subject Management + any subjects with saved marks for this class/dept/year)
-            first_subjects = Subject.query.filter_by(
-                standard=student_standard,
-                division=student_division,
-                exam_type='प्रथम सत्र',
-                department=teacher_dept,
-                is_active=True
-            ).all()
+            first_subjects = _query_scoped_subjects(
+                student_standard, student_division, teacher_dept, exam_type='प्रथम सत्र'
+            )
             first_term_subjects = [s.name for s in first_subjects] if first_subjects else []
-            saved_first_rows = FirstTermMarks.query.filter_by(
-                standard=student_standard,
-                division=student_division,
-                department=teacher_dept
-            ).with_entities(FirstTermMarks.subject).distinct().all()
-            for (subj_name,) in (saved_first_rows or []):
-                if subj_name and subj_name not in first_term_subjects:
+            for subj_name in _saved_marks_subjects(FirstTermMarks):
+                if subj_name not in first_term_subjects:
                     first_term_subjects.append(subj_name)
             
             # द्वितीय सत्र subjects (Subject Management + any subjects with saved marks for this class/dept/year)
-            second_subjects = Subject.query.filter_by(
-                standard=student_standard,
-                division=student_division,
-                exam_type='द्वितीय सत्र',
-                department=teacher_dept,
-                is_active=True
-            ).all()
+            second_subjects = _query_scoped_subjects(
+                student_standard, student_division, teacher_dept, exam_type='द्वितीय सत्र'
+            )
             second_term_subjects = [s.name for s in second_subjects] if second_subjects else []
-            saved_second_rows = SecondTermMarks.query.filter_by(
-                standard=student_standard,
-                division=student_division,
-                department=teacher_dept
-            ).with_entities(SecondTermMarks.subject).distinct().all()
-            for (subj_name,) in (saved_second_rows or []):
-                if subj_name and subj_name not in second_term_subjects:
+            for subj_name in _saved_marks_subjects(SecondTermMarks):
+                if subj_name not in second_term_subjects:
                     second_term_subjects.append(subj_name)
             
-            # घटक चाचणी subjects
-            ghatak_subjects_db = Subject.query.filter_by(
-                standard=student_standard,
-                division=student_division,
-                exam_type='घटक चाचणी',
-                department=teacher_dept,
-                is_active=True
-            ).all()
-            ghatak_subjects = [s.name for s in ghatak_subjects_db] if ghatak_subjects_db else []
+            # घटक चाचणी subjects (match 'घटक चाचणी', 'घटक चाचणी 1', 'घटक चाचणी 2', etc. + saved marks)
+            ghatak_subjects_db = _query_scoped_subjects(
+                student_standard, student_division, teacher_dept, exam_type_like='घटक चाचणी%'
+            )
+            ghatak_subjects = []
+            for s in ghatak_subjects_db:
+                if s.name and s.name not in ghatak_subjects:
+                    ghatak_subjects.append(s.name)
+            for subj_name in _saved_marks_subjects(GhatakMarks):
+                if subj_name not in ghatak_subjects:
+                    ghatak_subjects.append(subj_name)
             if teacher_dept == 'MES':
                 mes_unit_test_max_marks = _mes_unit_test_subject_max_marks_map(
                     student_standard, student_division)
             
             # अकारिक व संकलित - प्रथम सत्र subjects (for 5th-8th grades)
-            akarik_first_db = Subject.query.filter_by(
-                standard=student_standard,
-                division=student_division,
-                exam_type='अकारिक व संकलित - प्रथम सत्र',
-                department=teacher_dept,
-                is_active=True
-            ).all()
+            akarik_first_db = _query_scoped_subjects(
+                student_standard, student_division, teacher_dept,
+                exam_type='अकारिक व संकलित - प्रथम सत्र'
+            )
             akarik_first_subjects = [s.name for s in akarik_first_db] if akarik_first_db else []
             
             # अकारिक व संकलित - द्वितीय सत्र subjects (for 5th-8th grades)
-            akarik_second_db = Subject.query.filter_by(
-                standard=student_standard,
-                division=student_division,
-                exam_type='अकारिक व संकलित - द्वितीय सत्र',
-                department=teacher_dept,
-                is_active=True
-            ).all()
+            akarik_second_db = _query_scoped_subjects(
+                student_standard, student_division, teacher_dept,
+                exam_type='अकारिक व संकलित - द्वितीय सत्र'
+            )
             akarik_second_subjects = [s.name for s in akarik_second_db] if akarik_second_db else []
             
             print(f"📚 Loaded subjects for dept={teacher_dept} - First:{len(first_term_subjects)}, Second:{len(second_term_subjects)}, Ghatak:{len(ghatak_subjects)}, Akarik-First:{len(akarik_first_subjects)}, Akarik-Second:{len(akarik_second_subjects)}")
@@ -16898,15 +16951,17 @@ def save_subject():
                 standard = standard or teacher_class
                 division = division or 'A'
         
-        print(f"🎯 Adding subject: {subject_name} for {standard} {division} - {exam_type_marathi}, dept={department}")
+        teacher_scope = _subject_teacher_scope(division)
+        print(f"🎯 Adding subject: {subject_name} for {standard} {division} - {exam_type_marathi}, dept={department}, scope='{teacher_scope}'")
         
-        # 🔥 Check if subject already exists WITH department isolation (including soft-deleted)
+        # 🔥 Check if subject already exists WITH department + HSC_VOCATIONAL teacher isolation (including soft-deleted)
         existing_subject = Subject.query.filter_by(
             name=subject_name,
             standard=standard,
             division=division,
             exam_type=exam_type_marathi,
-            department=department
+            department=department,
+            teacher_username=teacher_scope
         ).first()
         
         if existing_subject:
@@ -16927,13 +16982,14 @@ def save_subject():
                     'error': f'हा विषय "{subject_name}" {standard} {division} - {exam_type_marathi} मध्ये आधीच अस्तित्वात आहे!'
                 }), 400
         
-        # 🔥 Create new subject with department isolation
+        # 🔥 Create new subject with department + HSC_VOCATIONAL teacher isolation
         new_subject = Subject(
             name=subject_name,
             standard=standard,
             division=division,
             exam_type=exam_type_marathi,
             department=department,
+            teacher_username=teacher_scope,
             is_active=True
         )
         
@@ -16998,33 +17054,26 @@ def get_subjects():
         
         print(f"DEBUG: Fetching subjects for {exam_type_marathi}, {standard} {division}, dept={department}")
         
-        # 🔥 Get subjects from database WITH department isolation
+        # 🔥 Get subjects from database WITH department + HSC_VOCATIONAL teacher isolation
         # For ghatak exam type, use LIKE to match all variations (घटक चाचणी 1, 2, 3, 4)
         if exam_type == 'ghatak':
-            subjects = Subject.query.filter(
-                Subject.standard == standard,
-                Subject.division == division,
-                Subject.exam_type.like('घटक चाचणी%'),
-                Subject.department == department,
-                Subject.is_active == True
-            ).all()
+            subjects = _query_scoped_subjects(
+                standard, division, department, exam_type_like='घटक चाचणी%'
+            )
         else:
-            subjects = Subject.query.filter_by(
-                standard=standard,
-                division=division,
-                exam_type=exam_type_marathi,
-                department=department,
-                is_active=True
-            ).all()
+            subjects = _query_scoped_subjects(
+                standard, division, department, exam_type=exam_type_marathi
+            )
         
         # Also try legacy subjects without department for backward compatibility
-        if not subjects:
+        if not subjects and not _subject_teacher_scope(division):
             if exam_type == 'ghatak':
                 subjects = Subject.query.filter(
                     Subject.standard == standard,
                     Subject.division == division,
                     Subject.exam_type.like('घटक चाचणी%'),
-                    Subject.is_active == True
+                    Subject.is_active == True,
+                    Subject.teacher_username == ''
                 ).filter(
                     (Subject.department == department) | (Subject.department == None) | (Subject.department == '') | (Subject.department == 'SCSHS')
                 ).all()
@@ -17033,7 +17082,8 @@ def get_subjects():
                     standard=standard,
                     division=division,
                     exam_type=exam_type_marathi,
-                    is_active=True
+                    is_active=True,
+                    teacher_username=''
                 ).filter(
                     (Subject.department == department) | (Subject.department == None) | (Subject.department == '') | (Subject.department == 'SCSHS')
                 ).all()
@@ -17045,21 +17095,26 @@ def get_subjects():
         for subject in subjects:
             if subject.name and subject.name not in subject_names:
                 subject_names.append(subject.name)
-        if exam_type == 'first':
-            saved_rows = FirstTermMarks.query.filter_by(
+        own_rolls = _teacher_own_student_rolls(standard, division, department)
+        marks_model = {
+            'first': FirstTermMarks,
+            'second': SecondTermMarks,
+            'ghatak': GhatakMarks,
+        }.get(exam_type)
+        if marks_model is not None:
+            saved_q = marks_model.query.filter_by(
                 standard=standard,
                 division=division,
                 department=department
-            ).with_entities(FirstTermMarks.subject).distinct().all()
-            for (s_name,) in (saved_rows or []):
-                if s_name and s_name not in subject_names:
-                    subject_names.append(s_name)
-        elif exam_type == 'second':
-            saved_rows = SecondTermMarks.query.filter_by(
-                standard=standard,
-                division=division,
-                department=department
-            ).with_entities(SecondTermMarks.subject).distinct().all()
+            )
+            if own_rolls is not None:
+                saved_rows = (
+                    saved_q.filter(marks_model.roll_no.in_(own_rolls))
+                    .with_entities(marks_model.subject).distinct().all()
+                    if own_rolls else []
+                )
+            else:
+                saved_rows = saved_q.with_entities(marks_model.subject).distinct().all()
             for (s_name,) in (saved_rows or []):
                 if s_name and s_name not in subject_names:
                     subject_names.append(s_name)
@@ -17193,25 +17248,28 @@ def edit_subject():
             'akarik_second': 'अकारिक व संकलित - द्वितीय सत्र'
         }.get(exam_type, exam_type)
         
-        print(f"DEBUG: Editing subject '{old_name}' to '{new_name}' for {exam_type_marathi}, {standard} {division}, dept={department}")
+        teacher_scope = _subject_teacher_scope(division)
+        print(f"DEBUG: Editing subject '{old_name}' to '{new_name}' for {exam_type_marathi}, {standard} {division}, dept={department}, scope='{teacher_scope}'")
         
-        # 🔥 Find the subject in database WITH department isolation
+        # 🔥 Find the subject in database WITH department + HSC_VOCATIONAL teacher isolation
         subject = Subject.query.filter_by(
             name=old_name,
             standard=standard,
             division=division,
             exam_type=exam_type_marathi,
             department=department,
+            teacher_username=teacher_scope,
             is_active=True
         ).first()
         
-        # Fallback for legacy subjects
-        if not subject:
+        # Fallback for legacy subjects (only for non-scoped classes)
+        if not subject and not teacher_scope:
             subject = Subject.query.filter_by(
                 name=old_name,
                 standard=standard,
                 division=division,
                 exam_type=exam_type_marathi,
+                teacher_username='',
                 is_active=True
             ).first()
         
@@ -17221,13 +17279,14 @@ def edit_subject():
                 'error': f'Subject "{old_name}" not found in database'
             }), 404
         
-        # 🔥 Check if new name already exists WITH department isolation
+        # 🔥 Check if new name already exists WITH department + teacher isolation
         existing_subject = Subject.query.filter_by(
             name=new_name,
             standard=standard,
             division=division,
             exam_type=exam_type_marathi,
             department=department,
+            teacher_username=teacher_scope,
             is_active=True
         ).first()
         
@@ -17287,7 +17346,8 @@ def delete_subject():
             'akarik_second': 'अकारिक व संकलित - द्वितीय सत्र'
         }.get(exam_type, exam_type)
         
-        print(f"DEBUG: Deleting subject '{subject_name}' for {exam_type_marathi}, {standard} {division}, dept={department}")
+        teacher_scope = _subject_teacher_scope(division)
+        print(f"DEBUG: Deleting subject '{subject_name}' for {exam_type_marathi}, {standard} {division}, dept={department}, scope='{teacher_scope}'")
         
         # Check if it's a default subject (cannot be deleted)
         default_subjects = get_default_subjects()
@@ -17297,23 +17357,41 @@ def delete_subject():
                 'error': f'Default subject "{subject_name}" cannot be deleted'
             }), 400
         
-        # 🔥 Find the subject in database WITH department isolation
+        # 🔥 Find the subject in database WITH department + HSC_VOCATIONAL teacher isolation
         subject = Subject.query.filter_by(
             name=subject_name,
             standard=standard,
             division=division,
             exam_type=exam_type_marathi,
             department=department,
+            teacher_username=teacher_scope,
             is_active=True
         ).first()
         
-        # Also try without department for backward compatibility
-        if not subject:
+        if not subject and teacher_scope:
+            shared_legacy = Subject.query.filter_by(
+                name=subject_name,
+                standard=standard,
+                division=division,
+                exam_type=exam_type_marathi,
+                department=department,
+                teacher_username='',
+                is_active=True
+            ).first()
+            if shared_legacy:
+                return jsonify({
+                    'success': False,
+                    'error': 'हा जुना सामायिक विषय आहे — इतर ट्रेडचे विषय सुरक्षित ठेवण्यासाठी हा थेट डिलीट करता येत नाही. कृपया नवीन विषय जोडा, त्यानंतर तुमची स्वतंत्र यादी तयार होईल.'
+                }), 400
+
+        # Also try without department for backward compatibility (non-scoped classes only)
+        if not subject and not teacher_scope:
             subject = Subject.query.filter_by(
                 name=subject_name,
                 standard=standard,
                 division=division,
                 exam_type=exam_type_marathi,
+                teacher_username='',
                 is_active=True
             ).filter(
                 (Subject.department == department) | (Subject.department == None) | (Subject.department == '')
@@ -17494,15 +17572,17 @@ def api_add_subject():
         if not subject_code:
             subject_code = subject_name[:3].upper()
         
-        print(f"🎯 Adding subject: {subject_name} ({subject_code}) for {standard} {division} - {exam_type}, dept={department}")
+        teacher_scope = _subject_teacher_scope(division)
+        print(f"🎯 Adding subject: {subject_name} ({subject_code}) for {standard} {division} - {exam_type}, dept={department}, scope='{teacher_scope}'")
         
-        # 🔥 Check if subject already exists for this class, exam type AND department (including soft-deleted)
+        # 🔥 Check if subject already exists for this class, exam type, department AND HSC_VOCATIONAL teacher (including soft-deleted)
         existing = Subject.query.filter_by(
             name=subject_name,
             standard=standard,
             division=division,
             exam_type=exam_type,
-            department=department
+            department=department,
+            teacher_username=teacher_scope
         ).first()
         
         if existing:
@@ -17532,7 +17612,7 @@ def api_add_subject():
                     'error': f'हा विषय {standard} {division} - {exam_type} साठी आधीच अस्तित्वात आहे!'
                 }), 409
         
-        # 🔥 Create new Subject with department isolation
+        # 🔥 Create new Subject with department + HSC_VOCATIONAL teacher isolation
         new_subject = Subject(
             name=subject_name,
             code=subject_code,
@@ -17541,6 +17621,7 @@ def api_add_subject():
             exam_type=exam_type,
             max_marks=max_marks,
             department=department,
+            teacher_username=teacher_scope,
             is_active=True,
             created_at=datetime.utcnow()
         )
