@@ -291,6 +291,9 @@ class StudentResultSmsTests(unittest.TestCase):
         self._teacher_session()
         exams = self.client.get("/api/student-result-sms/exams").get_json()["exams"]
         self.assertIn("घटक चाचणी 1", exams)
+        self.assertIn("घटक चाचणी 2", exams)
+        self.assertIn("घटक चाचणी 3", exams)
+        self.assertIn("घटक चाचणी 4", exams)
         with patch(
             "education_teacher_schedule.send_bulk_smsplans_sms",
             return_value={"ok": True},

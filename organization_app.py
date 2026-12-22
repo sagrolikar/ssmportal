@@ -17272,18 +17272,14 @@ def student_result_sms_exams():
         if not label:
             continue
         if label == 'घटक चाचणी':
-            test_rows = GhatakMarks.query.filter(
-                GhatakMarks.standard == context['standard'],
-                GhatakMarks.division == context['division'],
-                GhatakMarks.department == context['department'],
-                GhatakMarks.academic_year == str(cur_report_year()),
-            ).with_entities(GhatakMarks.test_no).distinct().all()
-            for (test_no,) in test_rows:
-                number = re.search(r'([1-4])\s*$', str(test_no or ''))
-                if number:
-                    choice = f'घटक चाचणी {number.group(1)}'
-                    if choice not in exam_types:
-                        exam_types.append(choice)
+            # Subject Management's generic घटक चाचणी entry applies to the
+            # numbered tests too. Offer all configured test slots even before
+            # marks exist, so teachers can select the exam and get clear
+            # missing-mark counts instead of silently losing exam options.
+            for number in range(1, 5):
+                choice = f'घटक चाचणी {number}'
+                if choice not in exam_types:
+                    exam_types.append(choice)
         elif label not in exam_types:
             exam_types.append(label)
     return jsonify({'success': True, 'enabled': True, 'exams': exam_types})
