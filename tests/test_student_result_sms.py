@@ -163,6 +163,15 @@ class StudentResultSmsTests(unittest.TestCase):
             )
             org.db.session.execute(
                 text("""
+                    DELETE FROM subjects
+                    WHERE name = '__sms_other_department_subject__'
+                      AND standard = :standard AND division = :division
+                      AND department = 'OTHER' AND academic_year = :year
+                """),
+                {"standard": self.standard, "division": self.division, "year": self.year},
+            )
+            org.db.session.execute(
+                text("""
                     DELETE FROM student_result_sms_settings
                     WHERE class_name = :class_name AND department = :department
                       AND academic_year = :year
@@ -202,10 +211,27 @@ class StudentResultSmsTests(unittest.TestCase):
             session["hello_ssm_admin_username"] = self.admin_username
 
     def test_exam_types_are_scoped_and_missing_mobile_is_reported(self):
+        with org.app.app_context():
+            org.db.session.add(org.Subject(
+                name="__sms_other_department_subject__",
+                standard=self.standard,
+                division=self.division,
+                exam_type="__other_department_exam_type__",
+                max_marks=50,
+                department="OTHER",
+                teacher_username=self.username,
+                academic_year=self.year,
+                is_active=True,
+            ))
+            org.db.session.commit()
         self._teacher_session()
         exams = self.client.get("/api/student-result-sms/exams")
         self.assertEqual(exams.status_code, 200)
-        self.assertEqual(exams.get_json()["exams"], [self.exam])
+        exam_list = exams.get_json()["exams"]
+        self.assertIn(self.exam, exam_list)
+        self.assertIn("घटक चाचणी 4", exam_list)
+        self.assertIn("अकारिक व संकलित - द्वितीय सत्र", exam_list)
+        self.assertNotIn("__other_department_exam_type__", exam_list)
 
         with patch(
             "education_teacher_schedule.send_bulk_smsplans_sms",
@@ -290,6 +316,19 @@ class StudentResultSmsTests(unittest.TestCase):
 
         self._teacher_session()
         exams = self.client.get("/api/student-result-sms/exams").get_json()["exams"]
+        self.assertEqual(
+            exams[:8],
+            [
+                "घटक चाचणी 1",
+                "घटक चाचणी 2",
+                "घटक चाचणी 3",
+                "घटक चाचणी 4",
+                "प्रथम सत्र",
+                "द्वितीय सत्र",
+                "अकारिक व संकलित - प्रथम सत्र",
+                "अकारिक व संकलित - द्वितीय सत्र",
+            ],
+        )
         self.assertIn("घटक चाचणी 1", exams)
         self.assertIn("घटक चाचणी 2", exams)
         self.assertIn("घटक चाचणी 3", exams)

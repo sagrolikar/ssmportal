@@ -17184,6 +17184,16 @@ def get_subjects():
         }), 500
 
 _STUDENT_RESULT_SMS_DEPARTMENTS = {'SCSHS', 'IZEST', 'SCSSV', 'JBS', 'MES', 'TCS', 'BBA'}
+_STUDENT_RESULT_SMS_SUBJECT_MANAGEMENT_EXAM_TYPES = (
+    'घटक चाचणी 1',
+    'घटक चाचणी 2',
+    'घटक चाचणी 3',
+    'घटक चाचणी 4',
+    'प्रथम सत्र',
+    'द्वितीय सत्र',
+    'अकारिक व संकलित - प्रथम सत्र',
+    'अकारिक व संकलित - द्वितीय सत्र',
+)
 
 
 def _student_result_sms_teacher_context():
@@ -17266,16 +17276,16 @@ def student_result_sms_exams():
         context['standard'], context['division'], context['department'],
         teacher_username=context['username'],
     )
-    exam_types = []
+    # Match the complete exam-type catalog shown in Subject Management. The
+    # SMS selector must not hide a type just because no subject row has yet
+    # been saved for that type in this class.
+    exam_types = list(_STUDENT_RESULT_SMS_SUBJECT_MANAGEMENT_EXAM_TYPES)
     for subject in subjects:
         label = str(subject.exam_type or '').strip()
         if not label:
             continue
         if label == 'घटक चाचणी':
-            # Subject Management's generic घटक चाचणी entry applies to the
-            # numbered tests too. Offer all configured test slots even before
-            # marks exist, so teachers can select the exam and get clear
-            # missing-mark counts instead of silently losing exam options.
+            # Subject Management's generic entry applies to the numbered tests.
             for number in range(1, 5):
                 choice = f'घटक चाचणी {number}'
                 if choice not in exam_types:
