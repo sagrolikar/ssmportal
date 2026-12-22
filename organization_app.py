@@ -10,6 +10,7 @@ import os
 import time
 import pandas as pd
 import openpyxl
+import math
 import threading
 import json
 import glob
@@ -1149,6 +1150,26 @@ class Subject(db.Model):
     __table_args__ = (
         db.UniqueConstraint('name', 'standard', 'division', 'exam_type', 'department', 'academic_year', 'teacher_username',
                            name='_subject_unique_constraint'),
+    )
+
+
+class StudentResultSmsSetting(db.Model):
+    """Per-department, per-class control for teacher result SMS."""
+    __tablename__ = 'student_result_sms_settings'
+
+    id = db.Column(db.Integer, primary_key=True)
+    department = db.Column(db.String(20), nullable=False, index=True)
+    class_name = db.Column(db.String(80), nullable=False)
+    academic_year = db.Column(db.String(20), nullable=False, default=cur_report_year, index=True)
+    is_enabled = db.Column(db.Boolean, nullable=False, default=True)
+    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    updated_by = db.Column(db.String(100), default='')
+
+    __table_args__ = (
+        db.UniqueConstraint(
+            'department', 'class_name', 'academic_year',
+            name='_student_result_sms_setting_unique',
+        ),
     )
 
 
@@ -17161,6 +17182,383 @@ def get_subjects():
             'success': False,
             'error': f'Failed to get subjects: {str(e)}'
         }), 500
+
+_STUDENT_RESULT_SMS_DEPARTMENTS = {'SCSHS', 'IZEST', 'SCSSV', 'JBS', 'MES', 'TCS', 'BBA'}
+
+
+def _student_result_sms_teacher_context():
+    """Return the logged-in teacher's department/class or None."""
+    if not session.get('teacher_logged_in') or not _session_teacher_assignment_authorized():
+        return None
+    department = str(session.get('teacher_department') or '').upper()
+    current_department = str(
+        session.get('logged_in_department') or session.get('user_department') or department
+    ).upper()
+    if department not in _STUDENT_RESULT_SMS_DEPARTMENTS or current_department != department:
+        return None
+    username = str(session.get('teacher_username') or '').strip()
+    teacher_class = str(session.get('teacher_class') or '').strip()
+    if not username or not teacher_class:
+        return None
+    standard, division = _report_class_parts(teacher_class)
+    return {
+        'department': department,
+        'username': username,
+        'class_name': _normalize_assigned_class_name(teacher_class),
+        'standard': standard,
+        'division': division,
+    }
+
+
+def _student_result_sms_admin_department():
+    """Resolve an authenticated department administrator for SMS controls."""
+    target = str(
+        session.get('admin_accessing_dept')
+        or session.get('logged_in_department')
+        or session.get('user_department')
+        or ''
+    ).upper()
+    if target not in _STUDENT_RESULT_SMS_DEPARTMENTS:
+        return None
+    user = current_user
+    authenticated = bool(getattr(user, 'is_authenticated', False))
+    role = str(getattr(user, 'role', '') or '').lower()
+    user_department = str(getattr(user, 'department', '') or '').upper()
+    if authenticated and role in {'admin', 'master_admin'}:
+        if user_department == target or user_department in {'ADMIN', 'SANTHA'}:
+            return target
+    if session.get('hello_ssm_admin_authenticated'):
+        username = str(session.get('hello_ssm_admin_username') or '').strip()
+        admin_user = OrganizationUser.query.filter_by(
+            username=username, is_active=True
+        ).first()
+        if admin_user:
+            admin_role = str(admin_user.role or '').lower()
+            admin_dept = str(admin_user.department or '').upper()
+            if (
+                admin_role in {'admin', 'master_admin'}
+                and (admin_dept == target or admin_dept in {'ADMIN', 'SANTHA'})
+            ):
+                return target
+    return None
+
+
+def _student_result_sms_setting(department, class_name):
+    return StudentResultSmsSetting.query.filter_by(
+        department=department,
+        class_name=class_name,
+        academic_year=cur_report_year(),
+    ).first()
+
+
+@app.route('/api/student-result-sms/exams')
+def student_result_sms_exams():
+    context = _student_result_sms_teacher_context()
+    if not context:
+        return jsonify({'success': False, 'message': 'शिक्षक प्रवेश आवश्यक आहे.'}), 403
+    setting = _student_result_sms_setting(context['department'], context['class_name'])
+    if setting and not setting.is_enabled:
+        return jsonify({
+            'success': True, 'enabled': False, 'exams': [],
+            'message': 'या वर्गासाठी प्रशासनाने SMS सुविधा बंद केली आहे.',
+        })
+    subjects = _query_scoped_subjects(
+        context['standard'], context['division'], context['department'],
+        teacher_username=context['username'],
+    )
+    exam_types = []
+    for subject in subjects:
+        label = str(subject.exam_type or '').strip()
+        if not label:
+            continue
+        if label == 'घटक चाचणी':
+            test_rows = GhatakMarks.query.filter(
+                GhatakMarks.standard == context['standard'],
+                GhatakMarks.division == context['division'],
+                GhatakMarks.department == context['department'],
+                GhatakMarks.academic_year == str(cur_report_year()),
+            ).with_entities(GhatakMarks.test_no).distinct().all()
+            for (test_no,) in test_rows:
+                number = re.search(r'([1-4])\s*$', str(test_no or ''))
+                if number:
+                    choice = f'घटक चाचणी {number.group(1)}'
+                    if choice not in exam_types:
+                        exam_types.append(choice)
+        elif label not in exam_types:
+            exam_types.append(label)
+    return jsonify({'success': True, 'enabled': True, 'exams': exam_types})
+
+
+@app.route('/api/student-result-sms/send', methods=['POST'])
+def student_result_sms_send():
+    context = _student_result_sms_teacher_context()
+    if not context:
+        return jsonify({'success': False, 'message': 'शिक्षक प्रवेश आवश्यक आहे.'}), 403
+    setting = _student_result_sms_setting(context['department'], context['class_name'])
+    if setting and not setting.is_enabled:
+        return jsonify({
+            'success': False,
+            'message': 'या वर्गासाठी प्रशासनाने SMS सुविधा बंद केली आहे.',
+        }), 403
+    payload = request.get_json(silent=True) or {}
+    exam_type = str(payload.get('exam_type') or '').strip()
+    selected_rolls = payload.get('roll_numbers')
+    if not exam_type or not isinstance(selected_rolls, list) or not selected_rolls:
+        return jsonify({
+            'success': False,
+            'message': 'परीक्षा निवडा आणि किमान एक विद्यार्थी निवडा.',
+        }), 400
+    selected_rolls = list(dict.fromkeys(
+        str(roll).strip() for roll in selected_rolls if str(roll).strip()
+    ))
+    if not selected_rolls or len(selected_rolls) > 250:
+        return jsonify({
+            'success': False,
+            'message': 'एकावेळी 1 ते 250 विद्यार्थ्यांची निवड करा.',
+        }), 400
+
+    configured_subjects = _query_scoped_subjects(
+        context['standard'], context['division'], context['department'],
+        exam_type=exam_type, teacher_username=context['username'],
+    )
+    if not configured_subjects and re.match(r'^घटक चाचणी\s+[1-4]$', exam_type):
+        configured_subjects = _query_scoped_subjects(
+            context['standard'], context['division'], context['department'],
+            exam_type='घटक चाचणी', teacher_username=context['username'],
+        )
+    configured_subjects = [
+        s for s in configured_subjects
+        if str(s.academic_year or '') == str(cur_report_year())
+    ]
+    if not configured_subjects:
+        return jsonify({
+            'success': False,
+            'message': 'या परीक्षेसाठी विषय व्यवस्थापनात विषय मिळाले नाहीत.',
+        }), 400
+
+    roster_record = _teacher_roster_record(
+        context['username'], context['class_name'], context['department']
+    )
+    try:
+        roster_rows = (
+            json.loads(roster_record.student_json_data)
+            if roster_record and roster_record.student_json_data else []
+        )
+    except (TypeError, ValueError):
+        roster_rows = []
+    roster = {
+        str(student.get('roll_no', student.get('roll_number', ''))).strip(): student
+        for student in _canonical_report_roster(roster_rows, context['department'])
+        if isinstance(student, dict)
+        and str(student.get('roll_no', student.get('roll_number', ''))).strip()
+    }
+    if not roster:
+        return jsonify({'success': False, 'message': 'या वर्गाची विद्यार्थी यादी मिळाली नाही.'}), 404
+
+    exam_lower = exam_type.casefold()
+    standard_num_match = re.match(r'\d+', context['standard'])
+    standard_num = int(standard_num_match.group()) if standard_num_match else 0
+    if 'घटक' in exam_type or 'चाचणी' in exam_type or 'unit test' in exam_lower:
+        number = re.search(r'([1-4])\s*$', exam_type)
+        if not number:
+            return jsonify({'success': False, 'message': 'घटक चाचणी क्रमांक ओळखता आला नाही.'}), 400
+        test_number = number.group(1)
+        test_aliases = {
+            f'चाचणी {test_number}', f'घटक चाचणी {test_number}',
+            f'Unit Test {test_number}',
+        }
+        entries = GhatakMarks.query.filter(
+            GhatakMarks.standard == context['standard'],
+            GhatakMarks.division == context['division'],
+            GhatakMarks.department == context['department'],
+            GhatakMarks.academic_year == str(cur_report_year()),
+            GhatakMarks.test_no.in_(test_aliases),
+        ).all()
+        marks_by_student = {}
+        for entry in entries:
+            marks_by_student.setdefault(str(entry.roll_no), {})[entry.subject] = entry.marks
+    elif 'द्वितीय' in exam_type or 'second' in exam_lower:
+        if standard_num <= 8:
+            entries = AkarikSankalitMarks.query.filter_by(
+                standard=context['standard'], division=context['division'],
+                department=context['department'], term='second',
+                academic_year=str(cur_report_year()),
+            ).all()
+            marks_by_student = {}
+            for entry in entries:
+                marks_by_student.setdefault(str(entry.roll_no), {})[entry.subject] = (
+                    (entry.akarik_total or 0) + (entry.sankalit_total1 or 0)
+                )
+        else:
+            entries = SecondTermMarks.query.filter_by(
+                standard=context['standard'], division=context['division'],
+                department=context['department'], academic_year=str(cur_report_year()),
+            ).all()
+            marks_by_student = {}
+            for entry in entries:
+                marks_by_student.setdefault(str(entry.roll_no), {})[entry.subject] = entry.marks
+    elif 'प्रथम' in exam_type or 'first' in exam_lower:
+        if standard_num <= 8:
+            entries = AkarikSankalitMarks.query.filter_by(
+                standard=context['standard'], division=context['division'],
+                department=context['department'], term='first',
+                academic_year=str(cur_report_year()),
+            ).all()
+            marks_by_student = {}
+            for entry in entries:
+                marks_by_student.setdefault(str(entry.roll_no), {})[entry.subject] = (
+                    (entry.akarik_total or 0) + (entry.sankalit_total1 or 0)
+                )
+        else:
+            entries = FirstTermMarks.query.filter_by(
+                standard=context['standard'], division=context['division'],
+                department=context['department'], academic_year=str(cur_report_year()),
+            ).all()
+            marks_by_student = {}
+            for entry in entries:
+                marks_by_student.setdefault(str(entry.roll_no), {})[entry.subject] = entry.marks
+    else:
+        return jsonify({
+            'success': False,
+            'message': 'या परीक्षा प्रकारासाठी निकाल गुणांची साठवण पद्धत उपलब्ध नाही.',
+        }), 400
+
+    from education_teacher_schedule import _normalize_sms_phone
+    from education_teacher_schedule import send_bulk_smsplans_sms as _send_result_sms
+    result = {'sent': 0, 'missing_mobile': 0, 'missing_marks': 0, 'failed': 0, 'not_in_class': 0}
+    for roll in selected_rolls:
+        student = roster.get(roll)
+        if not student:
+            result['not_in_class'] += 1
+            continue
+        mobile = _normalize_sms_phone(
+            student.get('mobile_number') or student.get('mobile') or student.get('phone')
+        )
+        if not mobile:
+            result['missing_mobile'] += 1
+            continue
+        raw_marks = marks_by_student.get(roll)
+        if not raw_marks:
+            result['missing_marks'] += 1
+            continue
+        earned = 0
+        max_total = 0
+        all_subject_marks_present = True
+        subject_failed = False
+        any_numeric_mark = False
+        for subject in configured_subjects:
+            maximum = int(subject.max_marks or 100)
+            max_total += maximum
+            mark = raw_marks.get(subject.name)
+            if mark is None or str(mark).strip().upper() == 'A':
+                all_subject_marks_present = False
+                continue
+            try:
+                mark_value = int(float(mark))
+            except (TypeError, ValueError):
+                all_subject_marks_present = False
+                continue
+            if mark_value < 0:
+                all_subject_marks_present = False
+                continue
+            any_numeric_mark = True
+            earned += mark_value
+            if mark_value < math.ceil(maximum * 0.35):
+                subject_failed = True
+        if not any_numeric_mark:
+            result['missing_marks'] += 1
+            continue
+        percentage = round((earned / max_total) * 100, 2) if max_total else 0
+        if not all_subject_marks_present:
+            outcome = 'निकाल अपूर्ण'
+        elif subject_failed or percentage < 35:
+            outcome = 'अनुत्तीर्ण'
+        else:
+            outcome = 'उत्तीर्ण'
+        student_name = str(
+            student.get('display_name') or student.get('marathi_name')
+            or student.get('name') or 'विद्यार्थी'
+        ).strip()
+        message = (
+            f'{student_name}, {context["class_name"]} {exam_type} निकाल: '
+            f'{earned}/{max_total} ({percentage}%). {outcome}.'
+        )
+        send_result = _send_result_sms(mobile, message)
+        if send_result.get('ok'):
+            result['sent'] += 1
+        else:
+            result['failed'] += 1
+
+    return jsonify({
+        'success': True,
+        'result': result,
+        'message': 'SMS सेवा स्वीकारलेली संख्या दाखवत आहे; मोबाईलवर पोहोचल्याची खात्री यामध्ये होत नाही.',
+    })
+
+
+@app.route('/api/student-result-sms/admin/classes')
+def student_result_sms_admin_classes():
+    department = _student_result_sms_admin_department()
+    if not department:
+        return jsonify({'success': False, 'message': 'विभाग प्रशासन प्रवेश आवश्यक आहे.'}), 403
+    rows = StudentData.query.filter_by(
+        department=department, academic_year=str(cur_report_year()), is_active=True
+    ).order_by(StudentData.class_name.asc(), StudentData.id.desc()).all()
+    class_names = list(dict.fromkeys(
+        _normalize_assigned_class_name(row.class_name)
+        for row in rows if row.class_name
+    ))
+    classes = []
+    for class_name in class_names:
+        setting = _student_result_sms_setting(department, class_name)
+        classes.append({
+            'class_name': class_name,
+            'enabled': setting.is_enabled if setting else True,
+        })
+    return jsonify({'success': True, 'department': department, 'classes': classes})
+
+
+@app.route('/api/student-result-sms/admin/setting', methods=['POST'])
+def student_result_sms_admin_setting():
+    department = _student_result_sms_admin_department()
+    if not department:
+        return jsonify({'success': False, 'message': 'विभाग प्रशासन प्रवेश आवश्यक आहे.'}), 403
+    payload = request.get_json(silent=True) or {}
+    class_name = _normalize_assigned_class_name(payload.get('class_name'))
+    enabled = payload.get('enabled')
+    if not class_name or not isinstance(enabled, bool):
+        return jsonify({'success': False, 'message': 'वर्ग निवडा आणि सुविधा स्थिती द्या.'}), 400
+    standard, division = _report_class_parts(class_name)
+    if not StudentData.query.filter_by(
+        department=department,
+        academic_year=str(cur_report_year()),
+        standard=standard,
+        division=division,
+        is_active=True,
+    ).first():
+        return jsonify({'success': False, 'message': 'निवडलेला वर्ग या विभागात उपलब्ध नाही.'}), 404
+    setting = _student_result_sms_setting(department, class_name)
+    if not setting:
+        setting = StudentResultSmsSetting(
+            department=department,
+            class_name=class_name,
+            academic_year=cur_report_year(),
+        )
+        db.session.add(setting)
+    setting.is_enabled = enabled
+    setting.updated_by = str(
+        session.get('hello_ssm_admin_username')
+        or getattr(current_user, 'username', '')
+        or ''
+    )[:100]
+    db.session.commit()
+    return jsonify({
+        'success': True,
+        'class_name': class_name,
+        'enabled': setting.is_enabled,
+        'message': 'SMS सुविधा सुरू केली.' if enabled else 'SMS सुविधा बंद केली.',
+    })
+
 
 def _mes_exam_type_labels_access_allowed():
     """Keep English exam-label settings restricted to authenticated MES teachers."""

@@ -198,6 +198,16 @@
                 </h5>
                 <div class="d-flex align-items-center gap-2">
                     <span class="badge bg-secondary">{{ students|length }} विद्यार्थी</span>
+                    {% if is_teacher_access %}
+                    <div class="d-flex align-items-center gap-2 flex-wrap" id="studentResultSmsControls">
+                        <select class="form-select form-select-sm" id="studentResultSmsExam" style="min-width:190px;" aria-label="परीक्षा प्रकार निवडा">
+                            <option value="">परीक्षा प्रकार निवडा</option>
+                        </select>
+                        <button type="button" class="btn btn-success btn-sm" id="studentResultSmsSendBtn" onclick="sendStudentResultSms()">
+                            <i class="fas fa-sms me-1"></i> SMS पाठवा
+                        </button>
+                    </div>
+                    {% endif %}
                     <div class="bulk-delete-controls" style="display: none;">
                         <button type="button" class="btn btn-danger btn-sm" id="bulkDeleteBtn">
                             <i class="fas fa-trash"></i> निवडलेले Delete करा (<span id="selectedCount">0</span>)
@@ -205,6 +215,9 @@
                     </div>
                 </div>
             </div>
+            {% if is_teacher_access %}
+            <div id="studentResultSmsNotice" class="small mb-2" role="status" aria-live="polite"></div>
+            {% endif %}
             {% if students %}
             <div class="table-responsive">
                 <table class="table table-hover">
@@ -388,7 +401,88 @@
         // Load students on page load
         document.addEventListener('DOMContentLoaded', function() {
             loadAllStudents();
+            loadStudentResultSmsExams();
         });
+
+        async function loadStudentResultSmsExams() {
+            const controls = document.getElementById('studentResultSmsControls');
+            if (!controls) return;
+            const select = document.getElementById('studentResultSmsExam');
+            const sendButton = document.getElementById('studentResultSmsSendBtn');
+            const notice = document.getElementById('studentResultSmsNotice');
+            try {
+                const response = await fetch('/api/student-result-sms/exams');
+                const data = await response.json();
+                if (!response.ok || !data.success) {
+                    controls.style.display = 'none';
+                    if (notice) notice.textContent = data.message || 'SMS परीक्षा प्रकार लोड करता आले नाही.';
+                    return;
+                }
+                if (data.enabled === false) {
+                    controls.style.display = 'none';
+                    if (notice) notice.textContent = data.message || 'या वर्गासाठी SMS सुविधा बंद आहे.';
+                    return;
+                }
+                (data.exams || []).forEach(function(exam) {
+                    const option = document.createElement('option');
+                    option.value = exam;
+                    option.textContent = exam;
+                    select.appendChild(option);
+                });
+                if (!data.exams || data.exams.length === 0) {
+                    sendButton.disabled = true;
+                    if (notice) notice.textContent = 'विषय व्यवस्थापनात या वर्गासाठी परीक्षा प्रकार उपलब्ध नाही.';
+                }
+            } catch (error) {
+                controls.style.display = 'none';
+                if (notice) notice.textContent = 'SMS सुविधा तपासता आली नाही. कृपया पुन्हा प्रयत्न करा.';
+            }
+        }
+
+        async function sendStudentResultSms() {
+            const selected = Array.from(document.querySelectorAll('.student-checkbox:checked'))
+                .map(function(checkbox) { return checkbox.value; });
+            const examType = document.getElementById('studentResultSmsExam')?.value || '';
+            const notice = document.getElementById('studentResultSmsNotice');
+            const button = document.getElementById('studentResultSmsSendBtn');
+            if (!selected.length) {
+                notice.textContent = 'SMS साठी किमान एक विद्यार्थी निवडा.';
+                notice.className = 'small mb-2 text-danger';
+                return;
+            }
+            if (!examType) {
+                notice.textContent = 'आधी परीक्षा प्रकार निवडा.';
+                notice.className = 'small mb-2 text-danger';
+                return;
+            }
+            if (!window.confirm(`${selected.length} निवडलेल्या विद्यार्थ्यांना ${examType} चा निकाल SMS पाठवायचा?`)) return;
+            button.disabled = true;
+            button.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i> पाठवत आहे...';
+            notice.textContent = '';
+            try {
+                const response = await fetch('/api/student-result-sms/send', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({exam_type: examType, roll_numbers: selected})
+                });
+                const data = await response.json();
+                if (!response.ok || !data.success) {
+                    notice.textContent = data.message || 'SMS पाठवता आला नाही.';
+                    notice.className = 'small mb-2 text-danger';
+                    return;
+                }
+                const r = data.result || {};
+                const summary = `SMS सेवेकडे पाठवले: ${r.sent || 0} | मोबाईल क्रमांक नाही: ${r.missing_mobile || 0} | निकाल गुण नाहीत: ${r.missing_marks || 0} | पाठवण्यात त्रुटी: ${r.failed || 0} | वर्गाबाहेरील निवड: ${r.not_in_class || 0}`;
+                notice.textContent = `${summary}. ${data.message || ''}`;
+                notice.className = 'small mb-2 ' + ((r.failed || r.missing_mobile || r.missing_marks || r.not_in_class) ? 'text-warning' : 'text-success');
+            } catch (error) {
+                notice.textContent = 'सर्व्हरशी जोडता आले नाही. पाठवण्याची स्थिती तपासा; लगेच पुन्हा पाठवू नका.';
+                notice.className = 'small mb-2 text-danger';
+            } finally {
+                button.disabled = false;
+                button.innerHTML = '<i class="fas fa-sms me-1"></i> SMS पाठवा';
+            }
+        }
         
         async function loadAllStudents() {
             try {

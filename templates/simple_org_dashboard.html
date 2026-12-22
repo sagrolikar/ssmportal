@@ -12526,6 +12526,202 @@
                                 </div>
                             </div>
                         </div>
+                        {% if department.code in ['SCSHS', 'IZEST', 'SCSSV', 'JBS', 'MES', 'TCS', 'BBA'] %}
+                        <div class="card mt-3 mb-3 border-info">
+                            <div class="card-header bg-info text-white py-2">
+                                <h6 class="mb-0"><i class="fas fa-sms me-2"></i>विद्यार्थी निकाल SMS</h6>
+                            </div>
+                            <div class="card-body">
+                                <ul class="nav nav-pills mb-3" role="tablist">
+                                    <li class="nav-item" role="presentation">
+                                        <button class="nav-link active" type="button" role="tab"
+                                                data-bs-toggle="pill" data-bs-target="#studentResultSmsAdminPane"
+                                                onclick="loadStudentResultSmsAdminClasses()">
+                                            <i class="fas fa-toggle-on me-1"></i>Send SMS
+                                        </button>
+                                    </li>
+                                </ul>
+                                <div class="tab-content">
+                                    <div class="tab-pane fade show active" id="studentResultSmsAdminPane" role="tabpanel">
+                                        <p class="small text-muted">वर्गनिहाय SMS सुविधा सुरू किंवा बंद करा. हे सेटिंग चालू शैक्षणिक वर्ष आणि या विभागापुरते लागू राहील.</p>
+                                        <div class="row g-2 align-items-end mb-3">
+                                            <div class="col-md-4">
+                                                <label class="form-label small" for="studentResultSmsAdminUsername">प्रशासन युजरनेम</label>
+                                                <input type="text" class="form-control form-control-sm" id="studentResultSmsAdminUsername" autocomplete="username">
+                                            </div>
+                                            <div class="col-md-4">
+                                                <label class="form-label small" for="studentResultSmsAdminPassword">प्रशासन पासवर्ड</label>
+                                                <input type="password" class="form-control form-control-sm" id="studentResultSmsAdminPassword" autocomplete="current-password">
+                                            </div>
+                                            <div class="col-md-4">
+                                                <button type="button" class="btn btn-outline-primary btn-sm w-100" onclick="studentResultSmsAdminLogin()">प्रशासन प्रवेश करा</button>
+                                            </div>
+                                        </div>
+                                        <div class="row g-2 align-items-end">
+                                            <div class="col-md-3">
+                                                <label class="form-label fw-bold" for="studentResultSmsAdminStandard">वर्ग</label>
+                                                <select class="form-select" id="studentResultSmsAdminStandard" onchange="loadStudentResultSmsAdminDivisions()">
+                                                    <option value="">वर्ग निवडा</option>
+                                                </select>
+                                            </div>
+                                            <div class="col-md-3">
+                                                <label class="form-label fw-bold" for="studentResultSmsAdminDivision">तुकडी</label>
+                                                <select class="form-select" id="studentResultSmsAdminDivision" onchange="updateStudentResultSmsAdminStatus()" disabled>
+                                                    <option value="">तुकडी निवडा</option>
+                                                </select>
+                                            </div>
+                                            <div class="col-md-3">
+                                                <div id="studentResultSmsAdminStatus" class="small mb-2">स्थिती तपासा</div>
+                                            </div>
+                                            <div class="col-md-3">
+                                                <button type="button" class="btn btn-outline-danger w-100" id="studentResultSmsAdminToggle" onclick="toggleStudentResultSmsForClass()" disabled>
+                                                    SMS बंद करा
+                                                </button>
+                                            </div>
+                                        </div>
+                                        <div id="studentResultSmsAdminMessage" class="small mt-2" role="status" aria-live="polite"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <script>
+                        var studentResultSmsAdminClasses = [];
+                        async function studentResultSmsAdminLogin() {
+                            var message = document.getElementById('studentResultSmsAdminMessage');
+                            var username = document.getElementById('studentResultSmsAdminUsername').value;
+                            var password = document.getElementById('studentResultSmsAdminPassword').value;
+                            try {
+                                var response = await fetch('/api/hello-ssm/admin-login', {
+                                    method: 'POST',
+                                    headers: {'Content-Type': 'application/json'},
+                                    credentials: 'same-origin',
+                                    body: JSON.stringify({username: username, password: password})
+                                });
+                                var data = await response.json();
+                                if (!response.ok || !data.success) {
+                                    message.className = 'small mt-2 text-danger';
+                                    message.textContent = data.error === 'too_many_attempts'
+                                        ? 'अनेक चुकीच्या प्रयत्नांमुळे प्रवेश तात्पुरता थांबवला आहे.'
+                                        : 'विभाग प्रशासनाचे योग्य युजरनेम आणि पासवर्ड टाका.';
+                                    return;
+                                }
+                                document.getElementById('studentResultSmsAdminPassword').value = '';
+                                message.className = 'small mt-2 text-success';
+                                message.textContent = 'प्रशासन प्रवेश यशस्वी.';
+                                await loadStudentResultSmsAdminClasses();
+                            } catch (error) {
+                                message.className = 'small mt-2 text-danger';
+                                message.textContent = 'प्रशासन प्रवेश तपासता आला नाही.';
+                            }
+                        }
+                        async function loadStudentResultSmsAdminClasses() {
+                            var message = document.getElementById('studentResultSmsAdminMessage');
+                            try {
+                                var response = await fetch('/api/student-result-sms/admin/classes');
+                                var data = await response.json();
+                                if (!response.ok || !data.success) {
+                                    message.className = 'small mt-2 text-danger';
+                                    message.textContent = data.message || 'विभाग प्रशासन प्रवेश आवश्यक आहे.';
+                                    return;
+                                }
+                                studentResultSmsAdminClasses = data.classes || [];
+                                var standards = [];
+                                studentResultSmsAdminClasses.forEach(function(item) {
+                                    var separator = item.class_name.indexOf(' ');
+                                    item.standard = separator < 0 ? item.class_name : item.class_name.slice(0, separator);
+                                    item.division = separator < 0 ? '' : item.class_name.slice(separator + 1);
+                                    if (item.standard && !standards.includes(item.standard)) standards.push(item.standard);
+                                });
+                                var select = document.getElementById('studentResultSmsAdminStandard');
+                                select.innerHTML = '<option value="">वर्ग निवडा</option>';
+                                standards.forEach(function(standard) {
+                                    var option = document.createElement('option');
+                                    option.value = standard;
+                                    option.textContent = standard;
+                                    select.appendChild(option);
+                                });
+                                loadStudentResultSmsAdminDivisions();
+                                message.className = 'small mt-2 text-muted';
+                                message.textContent = studentResultSmsAdminClasses.length
+                                    ? 'वर्ग निवडा; निवडलेल्या वर्गाची SMS स्थिती खाली दिसेल.'
+                                    : 'या विभागात सध्याच्या वर्षाची विद्यार्थी यादी असलेला वर्ग उपलब्ध नाही.';
+                                updateStudentResultSmsAdminStatus();
+                            } catch (error) {
+                                message.className = 'small mt-2 text-danger';
+                                message.textContent = 'वर्गांची माहिती मिळवता आली नाही.';
+                            }
+                        }
+                        function getSelectedStudentResultSmsAdminClass() {
+                            var standard = document.getElementById('studentResultSmsAdminStandard').value;
+                            var division = document.getElementById('studentResultSmsAdminDivision').value;
+                            return studentResultSmsAdminClasses.find(function(entry) {
+                                return entry.standard === standard && entry.division === division;
+                            });
+                        }
+                        function loadStudentResultSmsAdminDivisions() {
+                            var standard = document.getElementById('studentResultSmsAdminStandard').value;
+                            var divisionSelect = document.getElementById('studentResultSmsAdminDivision');
+                            var divisions = studentResultSmsAdminClasses.filter(function(entry) {
+                                return entry.standard === standard;
+                            });
+                            divisionSelect.innerHTML = '<option value="">तुकडी निवडा</option>';
+                            divisions.forEach(function(item) {
+                                var option = document.createElement('option');
+                                option.value = item.division;
+                                option.textContent = item.division || '—';
+                                divisionSelect.appendChild(option);
+                            });
+                            divisionSelect.disabled = divisions.length === 0;
+                            updateStudentResultSmsAdminStatus();
+                        }
+                        function updateStudentResultSmsAdminStatus() {
+                            var item = getSelectedStudentResultSmsAdminClass();
+                            var status = document.getElementById('studentResultSmsAdminStatus');
+                            var button = document.getElementById('studentResultSmsAdminToggle');
+                            if (!item) {
+                                status.textContent = 'वर्ग निवडा';
+                                status.className = 'small mb-2 text-muted';
+                                button.disabled = true;
+                                return;
+                            }
+                            status.textContent = item.enabled ? 'SMS सुविधा सुरू आहे' : 'SMS सुविधा बंद आहे';
+                            status.className = 'small mb-2 ' + (item.enabled ? 'text-success fw-bold' : 'text-danger fw-bold');
+                            button.disabled = false;
+                            button.textContent = item.enabled ? 'SMS बंद करा' : 'SMS सुरू करा';
+                            button.className = 'btn w-100 ' + (item.enabled ? 'btn-outline-danger' : 'btn-outline-success');
+                        }
+                        async function toggleStudentResultSmsForClass() {
+                            var item = getSelectedStudentResultSmsAdminClass();
+                            var className = item && item.class_name;
+                            var message = document.getElementById('studentResultSmsAdminMessage');
+                            var button = document.getElementById('studentResultSmsAdminToggle');
+                            if (!item || !className) return;
+                            button.disabled = true;
+                            try {
+                                var response = await fetch('/api/student-result-sms/admin/setting', {
+                                    method: 'POST',
+                                    headers: {'Content-Type': 'application/json'},
+                                    body: JSON.stringify({class_name: className, enabled: !item.enabled})
+                                });
+                                var data = await response.json();
+                                if (!response.ok || !data.success) {
+                                    message.className = 'small mt-2 text-danger';
+                                    message.textContent = data.message || 'SMS सुविधा बदलता आली नाही.';
+                                    button.disabled = false;
+                                    return;
+                                }
+                                item.enabled = data.enabled;
+                                updateStudentResultSmsAdminStatus();
+                                message.className = 'small mt-2 text-success';
+                                message.textContent = data.message;
+                            } catch (error) {
+                                message.className = 'small mt-2 text-danger';
+                                message.textContent = 'सेव्हरशी जोडता आले नाही.';
+                                button.disabled = false;
+                            }
+                        }
+                        </script>
+                        {% endif %}
                     </div>
                 </div>
                 {% endif %}
