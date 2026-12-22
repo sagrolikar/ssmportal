@@ -1165,7 +1165,7 @@ def _subject_teacher_scope(division, teacher_username=None):
 
 
 def _query_scoped_subjects(standard, division, department, exam_type=None,
-                           exam_type_like=None, teacher_username=None):
+                           exam_type_like=None, exam_types=None, teacher_username=None):
     """Query active Subject rows with HSC_VOCATIONAL per-teacher isolation."""
     scope = _subject_teacher_scope(division, teacher_username)
 
@@ -1179,6 +1179,8 @@ def _query_scoped_subjects(standard, division, department, exam_type=None,
         )
         if exam_type is not None:
             q = q.filter(Subject.exam_type == exam_type)
+        elif exam_types:
+            q = q.filter(Subject.exam_type.in_(exam_types))
         elif exam_type_like is not None:
             q = q.filter(Subject.exam_type.like(exam_type_like))
         return q.order_by(Subject.id).all()
@@ -8343,23 +8345,20 @@ def get_unit_test_marks():
             'chemistry': 'रसायनशास्त्र', 'biology': 'जीवशास्त्र',
         }
         
-        # 🔥 Load Subject Management subjects for smart matching (filtered by division)
+        # 🔥 Load Subject Management subjects for smart matching (filtered by division + HSC_VOCATIONAL teacher)
         sm_subjects = []
         try:
-            sm_entries = Subject.query.filter(
-                Subject.standard == standard,
-                Subject.division == division,
-                Subject.department == current_dept,
-                Subject.exam_type.like('घटक चाचणी%'),
-                Subject.is_active == True
-            ).order_by(Subject.id).all()
+            sm_entries = _query_scoped_subjects(
+                standard, division, current_dept, exam_type_like='घटक चाचणी%'
+            )
             sm_subjects = _order_report_subjects([s.name for s in sm_entries])
-            if not sm_subjects:
+            if not sm_subjects and not _subject_teacher_scope(division):
                 sm_entries = Subject.query.filter(
                     Subject.standard == standard,
                     Subject.department == current_dept,
                     Subject.exam_type.like('घटक चाचणी%'),
-                    Subject.is_active == True
+                    Subject.is_active == True,
+                    Subject.teacher_username == ''
                 ).order_by(Subject.id).all()
                 sm_subjects = _order_report_subjects([s.name for s in sm_entries])
             print(f"📋 Subject Management subjects for {standard} {division}: {sm_subjects}")
@@ -9024,24 +9023,16 @@ def get_class_marks_intelligent():
             
             # 🔥 SUBJECT MANAGEMENT FILTER: Only show subjects configured in Subject Management
             exam_type = 'प्रथम सत्र' if term == 'first' else 'द्वितीय सत्र'
-            configured_subjects = Subject.query.filter_by(
-                standard=standard,
-                division=division,
-                exam_type=exam_type,
-                department=current_dept,
-                is_active=True
-            ).all()
+            configured_subjects = _query_scoped_subjects(
+                standard, division, current_dept, exam_type=exam_type
+            )
             
             # 🔥 FALLBACK: Check "अकारिक व संकलित" variants if no subjects found
             if not configured_subjects:
                 akarik_exam_type = f"अकारिक व संकलित - {exam_type}"
-                configured_subjects = Subject.query.filter_by(
-                    standard=standard,
-                    division=division,
-                    exam_type=akarik_exam_type,
-                    department=current_dept,
-                    is_active=True
-                ).all()
+                configured_subjects = _query_scoped_subjects(
+                    standard, division, current_dept, exam_type=akarik_exam_type
+                )
                 if configured_subjects:
                     print(f"📋 Found subjects with अकारिक variant: {akarik_exam_type}")
             
@@ -9049,13 +9040,9 @@ def get_class_marks_intelligent():
             if configured_subjects:
                 # Also get subjects from the other variant and merge
                 akarik_exam_type = f"अकारिक व संकलित - {exam_type}"
-                other_subjects = Subject.query.filter_by(
-                    standard=standard,
-                    division=division,
-                    exam_type=akarik_exam_type,
-                    department=current_dept,
-                    is_active=True
-                ).all()
+                other_subjects = _query_scoped_subjects(
+                    standard, division, current_dept, exam_type=akarik_exam_type
+                )
                 all_configured = list(configured_subjects) + list(other_subjects)
                 
                 # Subject Management is configured - filter to only show those subjects
@@ -9454,13 +9441,9 @@ def get_class_marks_intelligent():
             
             # 🔥 SUBJECT MANAGEMENT FILTER: Only show subjects configured in Subject Management (9th-12th)
             exam_type = 'प्रथम सत्र' if term == 'first' else 'द्वितीय सत्र'
-            configured_subjects = Subject.query.filter_by(
-                standard=standard,
-                division=division,
-                exam_type=exam_type,
-                department=current_dept,
-                is_active=True
-            ).all()
+            configured_subjects = _query_scoped_subjects(
+                standard, division, current_dept, exam_type=exam_type
+            )
             
             if configured_subjects:
                 # Subject Management is configured - filter to only show those subjects
@@ -10083,16 +10066,11 @@ def _subject_management_order(names, standard, division, department,
     """Order existing labels by Subject.id, then append unmapped labels."""
     names = _order_report_subjects(names)
     try:
-        query = Subject.query.filter(
-            Subject.standard == standard,
-            Subject.division == division,
-            Subject.department == department,
-            Subject.is_active == True)
-        if exam_types:
-            query = query.filter(Subject.exam_type.in_(exam_types))
-        elif exam_prefix:
-            query = query.filter(Subject.exam_type.like(f'{exam_prefix}%'))
-        rows = query.order_by(Subject.id).all()
+        rows = _query_scoped_subjects(
+            standard, division, department,
+            exam_types=exam_types,
+            exam_type_like=f'{exam_prefix}%' if exam_prefix else None,
+        )
         configured = _order_report_subjects([row.name for row in rows])
         present = set(names)
         ordered = [name for name in configured if name in present]
@@ -11132,17 +11110,11 @@ def progress_report_card(roll_no):
             max_marks_per_subject = 100
             marks_data = None
         
-        # Query subjects from Subject Management WITH DEPARTMENT FILTER
+        # Query subjects from Subject Management WITH DEPARTMENT + HSC_VOCATIONAL TEACHER ISOLATION
         current_dept = session.get('teacher_department', 'SCSHS')
-        subject_list = Subject.query.filter(
-            and_(
-                Subject.standard == standard,  # Use exact standard (e.g., '6th')
-                Subject.division == division,
-                Subject.exam_type == exam_type_for_query,  # Use correct exam type
-                Subject.department == current_dept,  # 🔥 DEPARTMENT ISOLATION
-                Subject.is_active == True
-            )
-        ).order_by(Subject.id).all()  # Order by ID (creation order)
+        subject_list = _query_scoped_subjects(
+            standard, division, current_dept, exam_type=exam_type_for_query
+        )
         print(f"📚 Progress Card: Loaded {len(subject_list)} subjects for {standard} {division} {exam_type_for_query} (dept={current_dept})")
         
         subjects = []
@@ -11998,15 +11970,9 @@ def progress_report_card_both(roll_no):
 
     def build_subjects_for_term(marks_data, exam_type_for_query, standard, division, dept_code, uses_akarik):
         """Build subjects list for a given term using Subject Management and marks data"""
-        subject_list = Subject.query.filter(
-            and_(
-                Subject.standard == standard,
-                Subject.division == division,
-                Subject.exam_type == exam_type_for_query,
-                Subject.department == dept_code,
-                Subject.is_active == True
-            )
-        ).order_by(Subject.id).all()
+        subject_list = _query_scoped_subjects(
+            standard, division, dept_code, exam_type=exam_type_for_query
+        )
 
         subjects = []
         if not subject_list:
@@ -12252,12 +12218,9 @@ def class_progress_pdf():
             exam_type_q = f'अकारिक व संकलित - {"प्रथम" if term=="first" else "द्वितीय"} सत्र'
         else:
             exam_type_q = f'{"प्रथम" if term=="first" else "द्वितीय"} सत्र'
-        subjs = Subject.query.filter(
-            and_(Subject.standard==standard, Subject.division==division,
-                 Subject.exam_type==exam_type_q, Subject.department==dept_code,
-                 Subject.is_active==True)
-        ).order_by(Subject.id).all()
-        return subjs
+        return _query_scoped_subjects(
+            standard, division, dept_code, exam_type=exam_type_q
+        )
 
     first_subj_list  = get_subject_list_for_term('first')
     second_subj_list = get_subject_list_for_term('second')
@@ -13148,20 +13111,17 @@ def calculate_class_statistics_from_session(test_no='चाचणी 1'):
     # 🔥 SUBJECT MANAGEMENT FILTER: Only show configured subjects (if SM is configured)
     sm_ghatak = []
     try:
-        sm_ghatak = Subject.query.filter(
-            Subject.standard == standard,
-            Subject.division == division,
-            Subject.department == current_dept,
-            Subject.exam_type.like('घटक चाचणी%'),
-            Subject.is_active == True
-        ).order_by(Subject.id).all()
-        if not sm_ghatak:
+        sm_ghatak = _query_scoped_subjects(
+            standard, division, current_dept, exam_type_like='घटक चाचणी%'
+        )
+        if not sm_ghatak and not _subject_teacher_scope(division):
             # Try without division (for classes that configure without division)
             sm_ghatak = Subject.query.filter(
                 Subject.standard == standard,
                 Subject.department == current_dept,
                 Subject.exam_type.like('घटक चाचणी%'),
-                Subject.is_active == True
+                Subject.is_active == True,
+                Subject.teacher_username == ''
             ).order_by(Subject.id).all()
         if sm_ghatak:
             sm_subject_names = set(s.name for s in sm_ghatak)
@@ -13761,12 +13721,7 @@ def sankalit_combined_print():
 
     # Subject Management order controls columns; canonical keys remain for
     # calculations while configured labels are used only in the header.
-    _configured_rows = Subject.query.filter(
-        Subject.standard == standard,
-        Subject.division == division,
-        Subject.department == dept_code,
-        Subject.is_active == True
-    ).order_by(Subject.id).all()
+    _configured_rows = _query_scoped_subjects(standard, division, dept_code)
     _configured_keys = []
     _display_by_key = {}
     for _configured_row in _configured_rows:
@@ -18902,11 +18857,12 @@ def download_sms_sheet(class_name, division=None):
                         # 🔥 Get proper subject order from Subject Management
                         subject_order = []
                         try:
-                            configured_subjects = Subject.query.filter_by(
-                                standard=std_for_query,
-                                division=student_division if student_division else 'A',
-                                exam_type='घटक चाचणी'
-                            ).order_by(Subject.id).all()
+                            configured_subjects = _query_scoped_subjects(
+                                std_for_query,
+                                student_division if student_division else 'A',
+                                session.get('teacher_department', 'SCSHS'),
+                                exam_type_like='घटक चाचणी%'
+                            )
                             subject_order = [s.name for s in configured_subjects]
                             print(f"📚 Subject order from Subject Management: {subject_order}")
                         except:

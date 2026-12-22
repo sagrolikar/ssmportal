@@ -1,4 +1,5 @@
 import json
+import threading
 import unittest
 from sqlalchemy import text
 
@@ -8,6 +9,10 @@ import organization_app as org
 class HscVocationalSubjectIsolationTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
+        # Wait for organization_app's background DDL thread to finish before running DB tests
+        for th in threading.enumerate():
+            if th is not threading.current_thread() and th.is_alive() and th.daemon:
+                th.join(timeout=5.0)
         org.app.config["TESTING"] = True
         cls.client = org.app.test_client()
 
