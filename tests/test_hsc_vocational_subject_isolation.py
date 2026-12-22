@@ -202,6 +202,20 @@ class HscVocationalSubjectIsolationTests(unittest.TestCase):
         self.assertEqual(org._subject_teacher_scope("HSC_VOCATIONAL", "2554"), "")
         self.assertEqual(org._subject_teacher_scope("HSC_VOCATIONAL", self.mt_user), self.mt_user)
 
+    def test_hsc_vocational_space_class_name_normalizes_to_underscore(self):
+        self.assertEqual(
+            org._normalize_assigned_class_name("11th HSC VOCATIONAL"),
+            "11th HSC_VOCATIONAL",
+        )
+        self.assertEqual(
+            org._normalize_assigned_class_name("12th HSC VOCATIONAL"),
+            "12th HSC_VOCATIONAL",
+        )
+        self.assertEqual(
+            org._normalize_assigned_class_name("10th A"),
+            "10th A",
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

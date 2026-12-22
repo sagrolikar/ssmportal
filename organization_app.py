@@ -2105,6 +2105,44 @@ def _run_startup_db_setup():
             print(f"✅ Confirmed legacy teacher login retirement: {retired} account(s)")
         except Exception as retirement_error:
             print(f"❌ Confirmed teacher login retirement not applied: {retirement_error}")
+        # Safe, idempotent reconciliation for HSC Vocational class_assigned formatting
+        # ('HSC VOCATIONAL' -> 'HSC_VOCATIONAL') and renamed teacher roster ownership.
+        try:
+            from sqlalchemy import text as _htext
+            with db.engine.connect() as _hconn:
+                _hconn.execute(_htext(
+                    "UPDATE teacher_logins "
+                    "SET class_assigned = REPLACE(class_assigned, 'HSC VOCATIONAL', 'HSC_VOCATIONAL') "
+                    "WHERE class_assigned LIKE '%HSC VOCATIONAL%'"
+                ))
+                for _old_u, _new_u, _cls, _dpt in (
+                    ('ashokmcvc', 'pavanmcvc', '11th HSC_VOCATIONAL', 'SCSHS'),
+                    ('pradnyanandmcvc', 'mayurimcvc12', '12th HSC_VOCATIONAL', 'SCSHS'),
+                ):
+                    _old_exists = _hconn.execute(_htext(
+                        "SELECT 1 FROM teacher_logins WHERE username = :u LIMIT 1"
+                    ), {"u": _old_u}).first()
+                    _new_exists = _hconn.execute(_htext(
+                        "SELECT 1 FROM teacher_logins WHERE username = :u LIMIT 1"
+                    ), {"u": _new_u}).first()
+                    if not _old_exists and _new_exists:
+                        _hconn.execute(_htext(
+                            "UPDATE student_data AS sd SET teacher_username = :new_u "
+                            "WHERE sd.teacher_username = :old_u "
+                            "  AND sd.class_name = :cls "
+                            "  AND sd.department = :dpt "
+                            "  AND NOT EXISTS ("
+                            "    SELECT 1 FROM student_data AS sd2 "
+                            "    WHERE sd2.teacher_username = :new_u "
+                            "      AND sd2.class_name = sd.class_name "
+                            "      AND sd2.department = sd.department "
+                            "      AND sd2.academic_year = sd.academic_year"
+                            "  )"
+                        ), {"old_u": _old_u, "new_u": _new_u, "cls": _cls, "dpt": _dpt})
+                _hconn.commit()
+            print("✅ HSC Vocational teacher class/roster reconciliation ensured")
+        except Exception as _hsc_rec_err:
+            print(f"⚠️ HSC Vocational reconciliation skipped: {_hsc_rec_err}")
         try:
             from sqlalchemy import text as _text
             with db.engine.connect() as _conn:
@@ -3394,6 +3432,18 @@ def _display_index_to_storage_index(
     return ordered[display_id - 1].get('_storage_index')
 
 
+def _normalize_assigned_class_name(value):
+    """Canonicalize '11th HSC VOCATIONAL' -> '11th HSC_VOCATIONAL' while preserving other classes."""
+    raw = " ".join(str(value or "").split()).strip()
+    if not raw:
+        return ""
+    if " " in raw:
+        std, div = raw.split(" ", 1)
+        if "HSC" in div.upper() and "VOCATIONAL" in div.upper():
+            return f"{std} HSC_VOCATIONAL"
+    return raw
+
+
 def _teacher_class_assignment_authorized(teacher_id, teacher_class, dept):
     """Require the live TeacherLogin assignment, not potentially stale session data."""
     if teacher_id == '2554':
@@ -3405,8 +3455,8 @@ def _teacher_class_assignment_authorized(teacher_id, teacher_class, dept):
     ).first()
     return bool(
         assigned_login
-        and (assigned_login.class_assigned or '').strip()
-        == (teacher_class or '').strip()
+        and _normalize_assigned_class_name(assigned_login.class_assigned)
+        == _normalize_assigned_class_name(teacher_class)
     )
 
 
@@ -3428,14 +3478,17 @@ def _teacher_roster_record(teacher_id, teacher_class, dept):
             teacher_id, teacher_class, dept):
         return None
 
-    rows = StudentData.query.filter_by(
-        class_name=teacher_class,
-        department=dept,
-        academic_year=cur_report_year(),
-        is_active=True
+    norm_class = _normalize_assigned_class_name(teacher_class)
+    class_candidates = list({c for c in (teacher_class, norm_class) if c})
+    rows = StudentData.query.filter(
+        StudentData.class_name.in_(class_candidates),
+        StudentData.department == dept,
+        StudentData.academic_year == cur_report_year(),
+        StudentData.is_active == True
     ).all()
     if not rows:
         return None
+    teacher_class = norm_class or teacher_class
     confirmed_teacher_source = _CONFIRMED_HISTORICAL_TEACHER_ROSTER_SELECTIONS.get(
         (dept, teacher_class, cur_report_year(), teacher_id))
     confirmed_source = confirmed_teacher_source or _CONFIRMED_HISTORICAL_ROSTER_SELECTIONS.get(
@@ -22798,10 +22851,11 @@ def create_teacher_login():
             })
         
         # Create new teacher login with department
+        normalized_class = _normalize_assigned_class_name(data['class'])
         new_teacher = TeacherLogin(
-            teacher_id=f"{data['name'].replace(' ', '').lower()}_{data['class']}_teacher",
+            teacher_id=f"{data['name'].replace(' ', '').lower()}_{normalized_class}_teacher",
             name=data['name'],  # Fixed field name
-            class_assigned=data['class'],
+            class_assigned=normalized_class,
             username=data['username'],
             password=data['password'],
             subject=data.get('subject', 'सर्वसाधारण'),
@@ -22997,6 +23051,7 @@ def update_teacher_login():
                 })
         
         # Update teacher fields
+        old_username = teacher.username
         if data.get('name'):
             teacher.name = data['name']
         if data.get('username'):
@@ -23009,11 +23064,43 @@ def update_teacher_login():
             main_class = data.get('main_class', teacher.class_assigned.split(' ')[0] if teacher.class_assigned and ' ' in teacher.class_assigned else teacher.class_assigned or '6th')
             divisions = data.get('divisions', teacher.class_assigned.split(' ')[1] if teacher.class_assigned and ' ' in teacher.class_assigned else 'A')
             
-            # Combine class and division properly (e.g., "6th D", "5th A")
+            # Combine class and division properly (e.g., "6th D", "5th A", "11th HSC_VOCATIONAL")
             if divisions and divisions != '':
-                teacher.class_assigned = f"{main_class} {divisions}"
+                teacher.class_assigned = _normalize_assigned_class_name(f"{main_class} {divisions}")
             else:
-                teacher.class_assigned = main_class
+                teacher.class_assigned = _normalize_assigned_class_name(main_class)
+        elif teacher.class_assigned:
+            teacher.class_assigned = _normalize_assigned_class_name(teacher.class_assigned)
+
+        # If teacher username changed, preserve ownership of their existing StudentData and Subject rows
+        if old_username and teacher.username and teacher.username != old_username:
+            for sd_row in StudentData.query.filter_by(
+                teacher_username=old_username,
+                department=teacher.department
+            ).execution_options(include_all_years=True).all():
+                conflict = StudentData.query.filter_by(
+                    teacher_username=teacher.username,
+                    class_name=sd_row.class_name,
+                    department=sd_row.department,
+                    academic_year=sd_row.academic_year
+                ).execution_options(include_all_years=True).first()
+                if not conflict:
+                    sd_row.teacher_username = teacher.username
+            for subj_row in Subject.query.filter_by(
+                teacher_username=old_username,
+                department=teacher.department
+            ).execution_options(include_all_years=True).all():
+                s_conflict = Subject.query.filter_by(
+                    name=subj_row.name,
+                    standard=subj_row.standard,
+                    division=subj_row.division,
+                    exam_type=subj_row.exam_type,
+                    department=subj_row.department,
+                    academic_year=subj_row.academic_year,
+                    teacher_username=teacher.username
+                ).execution_options(include_all_years=True).first()
+                if not s_conflict:
+                    subj_row.teacher_username = teacher.username
         
         # Update timestamp (handle if field exists)
         if hasattr(teacher, 'updated_date'):
