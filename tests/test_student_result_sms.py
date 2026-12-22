@@ -222,12 +222,14 @@ class StudentResultSmsTests(unittest.TestCase):
         self.assertEqual(result["failed"], 0)
         sender.assert_called_once()
         self.assertIn("40/50", sender.call_args.args[1])
-        self.assertIn("विषयवार गुण:", sender.call_args.args[1])
-        self.assertIn("__sms_result_subject__ 40/50", sender.call_args.args[1])
-        self.assertIn("__sms_result_subject_two__ 45/50", sender.call_args.args[1])
-        self.assertIn("एकूण 85/100 गुण, 85.0%, उत्तीर्ण, प्रथम विभाग", sender.call_args.args[1])
-        self.assertIn("उत्तीर्ण", sender.call_args.args[1])
-        self.assertNotIn("विद्यार्थी Student One", sender.call_args.args[1])
+        self.assertIn("Dear Parents,\nName - One Student", sender.call_args.args[1])
+        self.assertIn(f"Exam {self.exam} year {self.year}", sender.call_args.args[1])
+        self.assertIn("Subjects - __sms_result_subject__ - 40/50; __sms_result_subject_two__ - 45/50", sender.call_args.args[1])
+        self.assertIn("Total Marks - 85/100", sender.call_args.args[1])
+        self.assertIn("Percentage- 85%", sender.call_args.args[1])
+        self.assertIn("Result- PASS - First Division", sender.call_args.args[1])
+        self.assertIn("__sms_result_subject__ - 40/50", sender.call_args.args[1])
+        self.assertIn("__sms_result_subject_two__ - 45/50", sender.call_args.args[1])
         self.assertTrue(sender.call_args.args[1].endswith("ssmportal.net"))
 
     def test_admin_can_disable_only_their_department_class(self):
@@ -300,7 +302,7 @@ class StudentResultSmsTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.get_json()["result"]["sent"], 1)
         self.assertIn("40/50", sender.call_args.args[1])
-        self.assertIn("विषयवार गुण: __sms_result_ghatak_subject__ 40/50", sender.call_args.args[1])
+        self.assertIn("Subjects - __sms_result_ghatak_subject__ - 40/50", sender.call_args.args[1])
         self.assertTrue(sender.call_args.args[1].endswith("ssmportal.net"))
 
     def test_teacher_student_list_renders_exam_dropdown_and_send_button(self):
