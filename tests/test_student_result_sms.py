@@ -198,7 +198,9 @@ class StudentResultSmsTests(unittest.TestCase):
         self.assertEqual(result["failed"], 0)
         sender.assert_called_once()
         self.assertIn("40/50", sender.call_args.args[1])
+        self.assertIn("परीक्षेचा निकाल: 40/50 गुण", sender.call_args.args[1])
         self.assertIn("उत्तीर्ण", sender.call_args.args[1])
+        self.assertTrue(sender.call_args.args[1].endswith("उत्तीर्ण.ssmportal.net"))
 
     def test_admin_can_disable_only_their_department_class(self):
         self._admin_session()
@@ -270,6 +272,7 @@ class StudentResultSmsTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.get_json()["result"]["sent"], 1)
         self.assertIn("40/50", sender.call_args.args[1])
+        self.assertTrue(sender.call_args.args[1].endswith("उत्तीर्ण.ssmportal.net"))
 
     def test_teacher_student_list_renders_exam_dropdown_and_send_button(self):
         self._teacher_session()

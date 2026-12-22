@@ -17480,8 +17480,9 @@ def student_result_sms_send():
             or student.get('name') or 'विद्यार्थी'
         ).strip()
         message = (
-            f'{student_name}, {context["class_name"]} {exam_type} निकाल: '
-            f'{earned}/{max_total} ({percentage}%). {outcome}.'
+            f'विद्यार्थी {student_name}, वर्ग {context["class_name"]}, '
+            f'{exam_type} परीक्षेचा निकाल: {earned}/{max_total} गुण '
+            f'({percentage}%). निकाल: {outcome}.ssmportal.net'
         )
         send_result = _send_result_sms(mobile, message)
         if send_result.get('ok'):
