@@ -25,7 +25,7 @@ class StudentResultSmsTests(unittest.TestCase):
         self.standard = "11th"
         self.division = "HSC_VOCATIONAL"
         self.class_name = "11th HSC_VOCATIONAL"
-        self.exam = "__SMS_RESULT_FIRST_TERM__"
+        self.exam = "प्रथम सत्र"
         self._cleanup()
         with org.app.app_context():
             org.db.session.add(org.TeacherLogin(
@@ -64,6 +64,17 @@ class StudentResultSmsTests(unittest.TestCase):
                 academic_year=self.year,
                 is_active=True,
             ))
+            org.db.session.add(org.Subject(
+                name="__sms_result_subject_two__",
+                standard=self.standard,
+                division=self.division,
+                exam_type=self.exam,
+                max_marks=50,
+                department=self.dept,
+                teacher_username=self.username,
+                academic_year=self.year,
+                is_active=True,
+            ))
             org.db.session.add(org.FirstTermMarks(
                 roll_no="SMS01",
                 name="Student One",
@@ -71,6 +82,16 @@ class StudentResultSmsTests(unittest.TestCase):
                 division=self.division,
                 subject="__sms_result_subject__",
                 marks=40,
+                department=self.dept,
+                academic_year=self.year,
+            ))
+            org.db.session.add(org.FirstTermMarks(
+                roll_no="SMS01",
+                name="Student One",
+                standard=self.standard,
+                division=self.division,
+                subject="__sms_result_subject_two__",
+                marks=45,
                 department=self.dept,
                 academic_year=self.year,
             ))
@@ -105,7 +126,7 @@ class StudentResultSmsTests(unittest.TestCase):
                     WHERE roll_no IN ('SMS01', 'SMS02')
                       AND standard = :standard AND division = :division
                       AND department = :department AND academic_year = :year
-                      AND subject = '__sms_result_subject__'
+                      AND subject IN ('__sms_result_subject__', '__sms_result_subject_two__')
                 """),
                 {
                     "standard": self.standard, "division": self.division,
@@ -128,7 +149,10 @@ class StudentResultSmsTests(unittest.TestCase):
             org.db.session.execute(
                 text("""
                     DELETE FROM subjects
-                    WHERE name IN ('__sms_result_subject__', '__sms_result_ghatak_subject__')
+                    WHERE name IN (
+                        '__sms_result_subject__', '__sms_result_subject_two__',
+                        '__sms_result_ghatak_subject__'
+                    )
                       AND standard = :standard AND division = :division
                       AND department = :department AND academic_year = :year
                 """),
@@ -198,9 +222,13 @@ class StudentResultSmsTests(unittest.TestCase):
         self.assertEqual(result["failed"], 0)
         sender.assert_called_once()
         self.assertIn("40/50", sender.call_args.args[1])
-        self.assertIn("परीक्षेचा निकाल: 40/50 गुण", sender.call_args.args[1])
+        self.assertIn("विषयवार गुण:", sender.call_args.args[1])
+        self.assertIn("__sms_result_subject__ 40/50", sender.call_args.args[1])
+        self.assertIn("__sms_result_subject_two__ 45/50", sender.call_args.args[1])
+        self.assertIn("एकूण 85/100 गुण, 85.0%, उत्तीर्ण, प्रथम विभाग", sender.call_args.args[1])
         self.assertIn("उत्तीर्ण", sender.call_args.args[1])
-        self.assertTrue(sender.call_args.args[1].endswith("उत्तीर्ण.ssmportal.net"))
+        self.assertNotIn("विद्यार्थी Student One", sender.call_args.args[1])
+        self.assertTrue(sender.call_args.args[1].endswith("ssmportal.net"))
 
     def test_admin_can_disable_only_their_department_class(self):
         self._admin_session()
@@ -272,7 +300,8 @@ class StudentResultSmsTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.get_json()["result"]["sent"], 1)
         self.assertIn("40/50", sender.call_args.args[1])
-        self.assertTrue(sender.call_args.args[1].endswith("उत्तीर्ण.ssmportal.net"))
+        self.assertIn("विषयवार गुण: __sms_result_ghatak_subject__ 40/50", sender.call_args.args[1])
+        self.assertTrue(sender.call_args.args[1].endswith("ssmportal.net"))
 
     def test_teacher_student_list_renders_exam_dropdown_and_send_button(self):
         self._teacher_session()

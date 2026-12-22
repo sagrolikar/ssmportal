@@ -17446,23 +17446,30 @@ def student_result_sms_send():
         all_subject_marks_present = True
         subject_failed = False
         any_numeric_mark = False
+        subject_result_parts = []
         for subject in configured_subjects:
             maximum = int(subject.max_marks or 100)
             max_total += maximum
             mark = raw_marks.get(subject.name)
             if mark is None or str(mark).strip().upper() == 'A':
                 all_subject_marks_present = False
+                subject_result_parts.append(
+                    f'{subject.name} {"A" if mark is not None else "गुण नोंद नाही"}/{maximum}'
+                )
                 continue
             try:
                 mark_value = int(float(mark))
             except (TypeError, ValueError):
                 all_subject_marks_present = False
+                subject_result_parts.append(f'{subject.name} गुण नोंद नाही/{maximum}')
                 continue
             if mark_value < 0:
                 all_subject_marks_present = False
+                subject_result_parts.append(f'{subject.name} A/{maximum}')
                 continue
             any_numeric_mark = True
             earned += mark_value
+            subject_result_parts.append(f'{subject.name} {mark_value}/{maximum}')
             if mark_value < math.ceil(maximum * 0.35):
                 subject_failed = True
         if not any_numeric_mark:
@@ -17471,18 +17478,35 @@ def student_result_sms_send():
         percentage = round((earned / max_total) * 100, 2) if max_total else 0
         if not all_subject_marks_present:
             outcome = 'निकाल अपूर्ण'
+            division_result = 'उपलब्ध नाही'
         elif subject_failed or percentage < 35:
             outcome = 'अनुत्तीर्ण'
+            if percentage >= 60:
+                division_result = 'प्रथम'
+            elif percentage >= 45:
+                division_result = 'द्वितीय'
+            elif percentage >= 33:
+                division_result = 'तृतीय'
+            else:
+                division_result = 'नाही'
         else:
             outcome = 'उत्तीर्ण'
-        student_name = str(
-            student.get('display_name') or student.get('marathi_name')
-            or student.get('name') or 'विद्यार्थी'
-        ).strip()
+            if percentage >= 60:
+                division_result = 'प्रथम'
+            elif percentage >= 45:
+                division_result = 'द्वितीय'
+            elif percentage >= 33:
+                division_result = 'तृतीय'
+            else:
+                division_result = 'नाही'
+        result_summary = (
+            f'एकूण {earned}/{max_total} गुण, {percentage}%, '
+            f'{outcome}, {division_result} विभाग'
+        )
+        subject_results = '; '.join(subject_result_parts) or 'गुण उपलब्ध नाहीत'
         message = (
-            f'विद्यार्थी {student_name}, वर्ग {context["class_name"]}, '
-            f'{exam_type} परीक्षेचा निकाल: {earned}/{max_total} गुण '
-            f'({percentage}%). निकाल: {outcome}.ssmportal.net'
+            f'वर्ग {context["class_name"]}, {exam_type} परीक्षेचा निकाल: '
+            f'{result_summary}. विषयवार गुण: {subject_results}.ssmportal.net'
         )
         send_result = _send_result_sms(mobile, message)
         if send_result.get('ok'):
