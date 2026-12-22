@@ -3630,6 +3630,7 @@
                 // Try to load first term marks using intelligent API (Progress Card for 1-8, गुण भरा for 9-12)
                 let savedMarks = {};
                 let subjects = [];
+                let subjectMaxMarksMap = {};
                 
                 try {
                     const marksResponse = await fetch(`/api/get-class-marks-intelligent?standard=${standard}&division=${division}&term=first`);
@@ -3637,6 +3638,7 @@
                         const marksData = await marksResponse.json();
                         console.log('📊 Loaded first term marks:', marksData);
                         console.log('📌 Data source:', marksData.source || 'unknown');
+                        subjectMaxMarksMap = (marksData && marksData.subject_max_marks) || {};
                         
                         if (marksData && marksData.marks_data) {
                             marksData.marks_data.forEach(studentData => {
@@ -3784,10 +3786,14 @@
                 let failedStudents = 0;
                 let absentStudents = 0;
                 
-                // Determine marks scheme based on class
+                // Determine marks scheme based on class + Subject Management per-subject max_marks
                 const isCollege = teacherClass.includes('COLLEGE');
                 const marksPerSubject = isCollege ? 50 : 100;
-                const passMarks = isCollege ? 18 : 35;
+                const getSubjectMaxMarks = (subj) => {
+                    const configured = Number(subjectMaxMarksMap[subj]);
+                    return (Number.isFinite(configured) && configured > 0) ? configured : marksPerSubject;
+                };
+                const getSubjectPassMarks = (subj) => Math.ceil(getSubjectMaxMarks(subj) * 0.35);
                 
                 students.forEach((student, index) => {
                     const studentMarks = savedMarks[student.roll] || {};
@@ -3804,24 +3810,26 @@
                     // Add marks for each subject
                     let totalMarks = 0;
                     let totalMaxMarks = 0;
-                    let hasFailed = false; // Track if any subject has marks < passMarks
+                    let hasFailed = false; // Track if any subject has marks < subject pass marks (35%)
                     let hasValidMarks = false; // Track if student has at least one valid mark
                     
                     subjects.forEach(subject => {
                         const mark = studentMarks[subject] || '-';
                         reportHTML += `<td>${mark}</td>`;
+                        const subjMax = getSubjectMaxMarks(subject);
+                        const subjPass = getSubjectPassMarks(subject);
                         
                         if (mark !== '-' && mark !== 'A') {
                             hasValidMarks = true; // Student appeared for at least one subject
                             const markValue = parseInt(mark) || 0;
                             totalMarks += markValue;
                             
-                            // Check if any subject has marks < passMarks (fail criteria)
-                            if (markValue < passMarks) {
+                            // Check if any subject has marks < subject pass marks (35% of configured max)
+                            if (markValue < subjPass) {
                                 hasFailed = true;
                             }
                         }
-                        totalMaxMarks += marksPerSubject;
+                        totalMaxMarks += subjMax;
                     });
                     
                     const percentage = totalMaxMarks > 0 ? ((totalMarks / totalMaxMarks) * 100).toFixed(2) : 0;
@@ -3896,7 +3904,7 @@
                         if (mark !== undefined && mark !== null && mark !== '-') {
                             totalMarks += parseInt(mark) || 0;
                         }
-                        totalMaxMarks += marksPerSubject; // Use dynamic marks (50 for COLLEGE, 100 for others)
+                        totalMaxMarks += getSubjectMaxMarks(subject);
                     });
                     
                     const percentage = totalMaxMarks > 0 ? ((totalMarks / totalMaxMarks) * 100) : 0;
@@ -4018,7 +4026,7 @@
                         if (mark !== undefined && mark !== null && mark !== '-' && mark !== 'A') {
                             appeared++;
                             const numMark = parseInt(mark);
-                            if (!isNaN(numMark) && numMark >= passMarks) pass++;
+                            if (!isNaN(numMark) && numMark >= getSubjectPassMarks(subject)) pass++;
                             else fail++;
                         } else {
                             absent++;
@@ -4162,6 +4170,7 @@
                 // Try to load second term marks using intelligent API (Progress Card for 1-8, गुण भरा for 9-12)
                 let savedMarks = {};
                 let subjects = [];
+                let subjectMaxMarksMap = {};
                 
                 try {
                     const marksResponse = await fetch(`/api/get-class-marks-intelligent?standard=${standard}&division=${division}&term=second`);
@@ -4169,6 +4178,7 @@
                         const marksData = await marksResponse.json();
                         console.log('📊 Loaded second term marks:', marksData);
                         console.log('📌 Data source:', marksData.source || 'unknown');
+                        subjectMaxMarksMap = (marksData && marksData.subject_max_marks) || {};
                         
                         if (marksData && marksData.marks_data) {
                             marksData.marks_data.forEach(studentData => {
@@ -4319,10 +4329,14 @@
                 let failedStudents = 0;
                 let absentStudents = 0;
                 
-                // Determine marks scheme based on class
+                // Determine marks scheme based on class + Subject Management per-subject max_marks
                 const isCollege = teacherClass.includes('COLLEGE');
                 const marksPerSubject = isCollege ? 50 : 100;
-                const passMarks = isCollege ? 18 : 35;
+                const getSubjectMaxMarks = (subj) => {
+                    const configured = Number(subjectMaxMarksMap[subj]);
+                    return (Number.isFinite(configured) && configured > 0) ? configured : marksPerSubject;
+                };
+                const getSubjectPassMarks = (subj) => Math.ceil(getSubjectMaxMarks(subj) * 0.35);
                 
                 students.forEach((student, index) => {
                     const studentMarks = savedMarks[student.roll] || {};
@@ -4339,24 +4353,26 @@
                     // Add marks for each subject
                     let totalMarks = 0;
                     let totalMaxMarks = 0;
-                    let hasFailed = false; // Track if any subject has marks < passMarks
+                    let hasFailed = false; // Track if any subject has marks < subject pass marks (35%)
                     let hasValidMarks = false; // Track if student has at least one valid mark
                     
                     subjects.forEach(subject => {
                         const mark = studentMarks[subject] || '-';
                         reportHTML += `<td>${mark}</td>`;
+                        const subjMax = getSubjectMaxMarks(subject);
+                        const subjPass = getSubjectPassMarks(subject);
                         
                         if (mark !== '-' && mark !== 'A') {
                             hasValidMarks = true; // Student appeared for at least one subject
                             const markValue = parseInt(mark) || 0;
                             totalMarks += markValue;
                             
-                            // Check if any subject has marks < passMarks (fail criteria)
-                            if (markValue < passMarks) {
+                            // Check if any subject has marks < subject pass marks (35% of configured max)
+                            if (markValue < subjPass) {
                                 hasFailed = true;
                             }
                         }
-                        totalMaxMarks += marksPerSubject;
+                        totalMaxMarks += subjMax;
                     });
                     
                     const percentage = totalMaxMarks > 0 ? ((totalMarks / totalMaxMarks) * 100).toFixed(2) : 0;
@@ -4441,7 +4457,7 @@
                         if (mark !== undefined && mark !== null && mark !== '-') {
                             totalMarks += parseInt(mark) || 0;
                         }
-                        totalMaxMarks += marksPerSubject; // Use dynamic marks (50 for COLLEGE, 100 for others)
+                        totalMaxMarks += getSubjectMaxMarks(subject);
                     });
                     
                     const percentage = totalMaxMarks > 0 ? ((totalMarks / totalMaxMarks) * 100) : 0;
@@ -4563,7 +4579,7 @@
                         if (mark !== undefined && mark !== null && mark !== '-' && mark !== 'A') {
                             appeared++;
                             const numMark = parseInt(mark);
-                            if (!isNaN(numMark) && numMark >= passMarks) pass++;
+                            if (!isNaN(numMark) && numMark >= getSubjectPassMarks(subject)) pass++;
                             else fail++;
                         } else {
                             absent++;

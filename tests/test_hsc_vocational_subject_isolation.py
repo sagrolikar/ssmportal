@@ -45,6 +45,11 @@ class HscVocationalSubjectIsolationTests(unittest.TestCase):
             )
             org.db.session.execute(
                 text(
+                    "DELETE FROM first_term_marks WHERE subject LIKE '__test_subj_%'"
+                )
+            )
+            org.db.session.execute(
+                text(
                     "DELETE FROM student_data WHERE teacher_username IN (:u1, :u2)"
                 ),
                 {"u1": self.mt_user, "u2": self.et_user},
@@ -215,6 +220,74 @@ class HscVocationalSubjectIsolationTests(unittest.TestCase):
             org._normalize_assigned_class_name("10th A"),
             "10th A",
         )
+
+    def test_first_term_intelligent_marks_returns_configured_subject_max_marks(self):
+        configured = {
+            "__test_subj_FA": (100, 50),
+            "__test_subj_FB": (100, 55),
+            "__test_subj_FC": (100, 50),
+            "__test_subj_ENG": (50, 18),
+            "__test_subj_MAR": (50, 18),
+            "__test_subj_GFC": (100, 40),
+        }
+        with org.app.app_context():
+            org.db.session.add(org.StudentData(
+                teacher_username=self.mt_user,
+                teacher_id=self.mt_user,
+                class_name="11th HSC_VOCATIONAL",
+                standard="11th",
+                division="HSC_VOCATIONAL",
+                department=self.dept,
+                file_name="mt_max_roster.xlsx",
+                student_json_data=json.dumps([{"roll_no": "MT01", "name": "Student MT"}]),
+                is_active=True,
+            ))
+            for subj_name, (max_m, obt_m) in configured.items():
+                org.db.session.add(org.Subject(
+                    name=subj_name,
+                    standard="11th",
+                    division="HSC_VOCATIONAL",
+                    exam_type="प्रथम सत्र",
+                    max_marks=max_m,
+                    department=self.dept,
+                    teacher_username=self.mt_user,
+                ))
+                org.db.session.add(org.FirstTermMarks(
+                    roll_no="MT01",
+                    name="Student MT",
+                    standard="11th",
+                    division="HSC_VOCATIONAL",
+                    subject=subj_name,
+                    marks=obt_m,
+                    department=self.dept,
+                ))
+            org.db.session.commit()
+
+        self._login(self.mt_user)
+        resp = self.client.get(
+            "/api/get-class-marks-intelligent?standard=11th&division=HSC_VOCATIONAL&term=first"
+        )
+        self.assertEqual(resp.status_code, 200)
+        payload = resp.get_json()
+        max_map = payload.get("subject_max_marks") or {}
+        for subj_name, (max_m, _obt_m) in configured.items():
+            self.assertEqual(max_map.get(subj_name), max_m)
+
+        # Verify 231/500 = 46.20% and 18/50 >= ceil(50*0.35)=18 -> PASS
+        total_obt = sum(v[1] for v in configured.values())
+        total_max = sum(max_map[k] for k in configured)
+        self.assertEqual(total_obt, 231)
+        self.assertEqual(total_max, 500)
+        self.assertAlmostEqual((total_obt / total_max) * 100.0, 46.2, places=2)
+        for subj_name, (_max_m, obt_m) in configured.items():
+            pass_threshold = -(-(max_map[subj_name] * 35) // 100)  # ceil(max * 0.35)
+            self.assertGreaterEqual(obt_m, pass_threshold)
+
+        with open("templates/school_reports_ahwal.html", "r", encoding="utf-8") as fh:
+            ahwal_html = fh.read()
+        self.assertIn("marksData.subject_max_marks", ahwal_html)
+        self.assertIn("getSubjectMaxMarks", ahwal_html)
+        self.assertIn("getSubjectPassMarks", ahwal_html)
 
 
 if __name__ == "__main__":

@@ -9241,7 +9241,17 @@ def get_class_marks_intelligent():
                     for student_data in marks_data:
                         if 'हिंदी/संस्कृत' in student_data:
                             student_data['हिंदी/संस्कृत/पूर्ण हिंदी'] = student_data.pop('हिंदी/संस्कृत')
-            return jsonify({'marks_data': marks_data, 'subjects': subjects_list, 'source': 'progress_card_combined'})
+            subject_max_marks = {
+                s.name: int(s.max_marks)
+                for s in (configured_subjects or [])
+                if getattr(s, 'name', None) and getattr(s, 'max_marks', None)
+            }
+            return jsonify({
+                'marks_data': marks_data,
+                'subjects': subjects_list,
+                'subject_max_marks': subject_max_marks,
+                'source': 'progress_card_combined',
+            })
             
         else:
             # Use FirstTermMarks/SecondTermMarks (गुण भरा) with automatic subject combination + DEPARTMENT FILTER
@@ -9594,9 +9604,19 @@ def get_class_marks_intelligent():
                 for student_data in marks_data:
                     if 'हिंदी/संस्कृत' in student_data:
                         student_data['हिंदी/संस्कृत/पूर्ण हिंदी'] = student_data.pop('हिंदी/संस्कृत')
+            subject_max_marks = {
+                s.name: int(s.max_marks)
+                for s in (configured_subjects or [])
+                if getattr(s, 'name', None) and getattr(s, 'max_marks', None)
+            }
             print(f"✅ Found {len(marks_data)} students from गुण भरा")
             print(f"📚 Combined subjects: {subjects_list}")
-            return jsonify({'marks_data': marks_data, 'subjects': subjects_list, 'source': 'gun_bhara_combined'})
+            return jsonify({
+                'marks_data': marks_data,
+                'subjects': subjects_list,
+                'subject_max_marks': subject_max_marks,
+                'source': 'gun_bhara_combined',
+            })
         
     except Exception as e:
         print(f"❌ Error in intelligent marks API: {e}")
