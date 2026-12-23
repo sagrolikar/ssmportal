@@ -6723,6 +6723,7 @@ def school_report_students():
                     'remarks': student.get('remarks', ''),
                     'admission_date': str(student.get('admission_date', '')),
                     'hostel': student.get('hostel', ''),
+                    'science_group_override': student.get('science_group_override', ''),
                     'custom_fields': student.get('custom_fields', {}),
                     'subjects': {'मराठी': 0, 'गणित': 0, 'विज्ञान': 0, 'इंग्रजी': 0, 'इतिहास': 0}  # Default empty marks
                 }
@@ -6778,7 +6779,9 @@ def school_report_students():
     # विद्यार्थी व्यवस्थापन, गुण व अहवाल — सर्वांसाठी एकच canonical roster.
     _sort_dept = teacher_dept or session.get('logged_in_department', 'SCSHS')
     filtered_students = _canonical_report_roster(filtered_students, _sort_dept)
-    from izest_science_roster import order_izest_science_roster
+    from izest_science_roster import is_izest_science_class, order_izest_science_roster
+    _is_izest_science = is_izest_science_class(
+        teacher_class, _sort_dept, cur_report_year())
     filtered_students = order_izest_science_roster(
         filtered_students, teacher_class, _sort_dept, cur_report_year())
     for s_ in filtered_students:
@@ -6817,7 +6820,73 @@ def school_report_students():
                                         session.get('teacher_department', 'SCSHS')))
     
     context['teacher_department'] = session.get('teacher_department', 'SCSHS')
+    context['is_izest_science_class'] = _is_izest_science
     return render_template('report_students.html', **context)
+
+
+@app.route('/api/izest-science/assign-group', methods=['POST'])
+def izest_science_assign_group():
+    """Assign GEN/CROP/IT group to an iZest Science student without altering roll identity."""
+    if not session.get('teacher_logged_in') or not _session_teacher_assignment_authorized():
+        return jsonify({'success': False, 'message': 'शिक्षक प्रवेश आवश्यक आहे.'}), 403
+    department = str(session.get('teacher_department') or '').strip().upper()
+    current_dept = str(
+        session.get('logged_in_department') or session.get('user_department') or department
+    ).strip().upper()
+    teacher_class = str(session.get('teacher_class') or '').strip()
+    teacher_username = str(session.get('teacher_username') or '').strip()
+    from izest_science_roster import VALID_SCIENCE_GROUPS, is_izest_science_class
+    if (
+        department != 'IZEST'
+        or current_dept != 'IZEST'
+        or not is_izest_science_class(teacher_class, department, cur_report_year())
+    ):
+        return jsonify({'success': False, 'message': 'ही सुविधा फक्त iZest Science वर्गासाठी आहे.'}), 403
+
+    payload = request.get_json(silent=True) or {}
+    target_roll = str(payload.get('roll_no') or '').strip()
+    group = str(payload.get('group') or '').strip().upper()
+    if not target_roll:
+        return jsonify({'success': False, 'message': 'विद्यार्थी ओळख मिळाली नाही.'}), 400
+    if group and group not in VALID_SCIENCE_GROUPS:
+        return jsonify({'success': False, 'message': 'फक्त GEN, CROP किंवा IT गट निवडा.'}), 400
+
+    roster_record = _teacher_roster_record(teacher_username, teacher_class, 'IZEST')
+    if not roster_record or not roster_record.student_json_data:
+        return jsonify({'success': False, 'message': 'वर्गाची विद्यार्थी यादी मिळाली नाही.'}), 404
+    try:
+        students = json.loads(roster_record.student_json_data)
+    except (TypeError, ValueError):
+        return jsonify({'success': False, 'message': 'विद्यार्थी यादी वाचता आली नाही.'}), 500
+
+    matches = [
+        idx for idx, st in enumerate(students)
+        if isinstance(st, dict)
+        and str(st.get('roll_no') or st.get('roll_number') or '').strip() == target_roll
+    ]
+    if len(matches) != 1:
+        return jsonify({'success': False, 'message': 'हा विद्यार्थी यादीत सापडला नाही.'}), 404
+
+    student = students[matches[0]]
+    locked = set(student.get('teacher_locked') or [])
+    if group:
+        student['science_group_override'] = group
+        locked.add('science_group_override')
+    else:
+        student.pop('science_group_override', None)
+        locked.discard('science_group_override')
+    student['teacher_locked'] = sorted(locked)
+    student['updated_date'] = datetime.now().isoformat()
+
+    try:
+        roster_record.student_json_data = json.dumps(students, ensure_ascii=False)
+        roster_record.upload_timestamp = datetime.utcnow()
+        db.session.commit()
+    except Exception:
+        db.session.rollback()
+        return jsonify({'success': False, 'message': 'गट जतन करता आला नाही.'}), 500
+
+    return jsonify({'success': True, 'group': group or 'गट तपासा'})
 
 @app.route('/school-reports/subjects')  
 def school_report_subjects():

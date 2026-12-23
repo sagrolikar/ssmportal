@@ -60,6 +60,9 @@ _GROUP_RANGES = {
     ),
 }
 
+VALID_SCIENCE_GROUPS = ('GEN', 'CROP', 'IT')
+_GROUP_ORDER = {label: idx for idx, label in enumerate(VALID_SCIENCE_GROUPS)}
+
 
 def _science_class_key(class_name):
     normalized = ' '.join(str(class_name or '').strip().upper().split())
@@ -70,6 +73,14 @@ def _science_class_key(class_name):
     if normalized == '12TH A':
         return '12th A'
     return None
+
+
+def is_izest_science_class(class_name, department, academic_year):
+    """Return True when the class uses iZest Science GEN/CROP/IT grouping."""
+    if str(department or '').strip().upper() != 'IZEST':
+        return False
+    class_key = _science_class_key(class_name)
+    return (class_key, str(academic_year or '')) in _ROLL_TO_SERIAL
 
 
 def _group_for_serial(class_key, serial):
@@ -84,8 +95,10 @@ def _group_for_serial(class_key, serial):
 def order_izest_science_roster(students, class_name, department, academic_year):
     """Return presentation rows in confirmed Excel group/serial order.
 
-    Rows with no unique crosswalk remain at the end under "गट तपासा"; no
-    student is omitted and original roll identity fields are left untouched.
+    Rows with a teacher-assigned ``science_group_override`` (GEN/CROP/IT) are
+    placed into that group without modifying stored roll identities. Rows with
+    neither a unique crosswalk nor an assigned group remain at the end under
+    "गट तपासा"; no student is omitted.
     """
     if str(department or '').strip().upper() != 'IZEST':
         return students
@@ -103,16 +116,30 @@ def order_izest_science_roster(students, class_name, department, academic_year):
         stored_roll = str(
             row.get('roll_no') or row.get('roll_number') or ''
         ).strip()
+        override_raw = str(row.get('science_group_override') or '').strip().upper()
+        override_group = override_raw if override_raw in _GROUP_ORDER else None
         serial = roll_to_serial.get(stored_roll)
-        group = _group_for_serial(class_key, serial)
-        row['science_excel_serial'] = serial
+        excel_group = _group_for_serial(class_key, serial)
+        group = override_group or excel_group
+        effective_serial = (
+            None if (override_group and override_group != excel_group) else serial
+        )
+        row['science_excel_serial'] = effective_serial
         row['science_group'] = group or 'गट तपासा'
         row['science_group_unmatched'] = group is None
-        row['display_roll'] = serial if serial is not None else '—'
+        row['science_group_manual'] = bool(override_group)
+        if effective_serial is not None:
+            row['display_roll'] = effective_serial
+        elif group and stored_roll:
+            row['display_roll'] = stored_roll
+        else:
+            row['display_roll'] = '—'
         ordered.append((original_index, row))
 
     ordered.sort(key=lambda item: (
         item[1]['science_group_unmatched'],
+        _GROUP_ORDER.get(item[1]['science_group'], 99),
+        item[1]['science_excel_serial'] is None,
         item[1]['science_excel_serial'] or 0,
         item[0],
     ))

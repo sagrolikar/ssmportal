@@ -265,7 +265,24 @@
                             <td>{{ student.display_roll or student.roll_number }}</td>
                             <td{% if student.is_hostel_row %} style="color:#a1560a;font-weight:600;"{% endif %}>{{ student.display_name or student.name }}</td>
                             <td>{{ student.standard }}</td>
-                            <td>{{ student.science_group or student.division }}</td>
+                            <td>
+                                {% if is_izest_science_class and is_teacher_access %}
+                                <select class="form-select form-select-sm izest-science-group-select"
+                                        style="min-width:110px;"
+                                        data-roll="{{ student.roll_no or student.roll_number }}"
+                                        aria-label="गट निवडा"
+                                        onchange="assignIzestScienceGroup(this)">
+                                    {% if student.science_group_unmatched %}
+                                    <option value="" selected>गट तपासा</option>
+                                    {% endif %}
+                                    <option value="GEN" {% if student.science_group == 'GEN' %}selected{% endif %}>GEN</option>
+                                    <option value="CROP" {% if student.science_group == 'CROP' %}selected{% endif %}>CROP</option>
+                                    <option value="IT" {% if student.science_group == 'IT' %}selected{% endif %}>IT</option>
+                                </select>
+                                {% else %}
+                                {{ student.science_group or student.division }}
+                                {% endif %}
+                            </td>
                             <td>{{ student.admission_number }}</td>
                             <td>{{ student.father_name or 'N/A' }}</td>
                             <td>{{ student.mobile_number or 'N/A' }}</td>
@@ -403,6 +420,31 @@
             loadAllStudents();
             loadStudentResultSmsExams();
         });
+
+        async function assignIzestScienceGroup(selectEl) {
+            if (!selectEl) return;
+            const rollNo = selectEl.getAttribute('data-roll') || '';
+            const group = selectEl.value || '';
+            if (!rollNo || !group) return;
+            selectEl.disabled = true;
+            try {
+                const response = await fetch('/api/izest-science/assign-group', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({roll_no: rollNo, group: group})
+                });
+                const data = await response.json();
+                if (!response.ok || !data.success) {
+                    alert(data.message || 'गट जतन करता आला नाही.');
+                    selectEl.disabled = false;
+                    return;
+                }
+                window.location.reload();
+            } catch (error) {
+                alert('गट जतन करताना अडचण आली. कृपया पुन्हा प्रयत्न करा.');
+                selectEl.disabled = false;
+            }
+        }
 
         async function loadStudentResultSmsExams() {
             const controls = document.getElementById('studentResultSmsControls');
