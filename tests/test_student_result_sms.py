@@ -294,17 +294,11 @@ class StudentResultSmsTests(unittest.TestCase):
                     total_students=1, is_active=True, academic_year=self.year,
                 ))
                 for subject_name, mark in subject_marks:
-                    org.db.session.add(org.Subject(
-                        name=subject_name, standard="5th", division=division,
-                        exam_type="प्रथम सत्र", max_marks=100,
-                        department="SCSHS", teacher_username="",
-                        academic_year=self.year, is_active=True,
-                    ))
-                    org.db.session.add(org.FirstTermMarks(
+                    org.db.session.add(org.AkarikSankalitMarks(
                         roll_no=roll, name="Joshi Martand shitalkumar",
                         standard="5th", division=division, subject=subject_name,
-                        marks=mark, department="SCSHS",
-                        academic_year=self.year,
+                        term="first", akarik_total=0, sankalit_total1=mark,
+                        department="SCSHS", academic_year=self.year,
                     ))
                 org.db.session.commit()
 
@@ -341,24 +335,13 @@ class StudentResultSmsTests(unittest.TestCase):
             with org.app.app_context():
                 org.db.session.execute(
                     text("""
-                        DELETE FROM first_term_marks
+                        DELETE FROM akarik_sankalit_marks
                         WHERE roll_no = :roll AND standard = '5th'
                           AND division = :division AND department = 'SCSHS'
                           AND academic_year = :year
-                          AND subject IN ('मराठी', 'हिंदी', 'इंग्रजी', 'गणित',
-                                          'विज्ञान', 'सा. शास्त्र', 'कला',
-                                          'कार्यानुभव', 'शा. शिक्षण')
+                          AND term = 'first'
                     """),
                     {"roll": roll, "year": self.year, "division": division},
-                )
-                org.db.session.execute(
-                    text("""
-                        DELETE FROM subjects
-                        WHERE department = 'SCSHS' AND standard = '5th'
-                          AND division = :division AND academic_year = :year
-                          AND teacher_username = ''
-                    """),
-                    {"year": self.year, "division": division},
                 )
                 org.db.session.execute(
                     text("DELETE FROM student_data WHERE teacher_username = :user"),

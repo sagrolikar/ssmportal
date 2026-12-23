@@ -6,6 +6,7 @@ from flask_login import LoginManager, UserMixin, login_user, login_required, log
 from werkzeug.security import generate_password_hash, check_password_hash
 from werkzeug.utils import secure_filename
 from datetime import datetime
+from types import SimpleNamespace
 import os
 import time
 import pandas as pd
@@ -17268,21 +17269,23 @@ _SCSHS_FIRST_TERM_SMS_SUBJECT_ALIASES = {
     'marathi': {'marathi', 'मराठी'},
     'hindi': {'hindi', 'हिंदी'},
     'english': {'english', 'इंग्रजी', 'इंग्लिश'},
-    'math': {'math', 'maths', 'mathematics', 'गणित'},
+    'math': {'math', 'maths', 'mathematics', 'mathmatics', 'गणित'},
     'science': {
         'science', 'evs', 'विज्ञान', 'परिसर अभ्यास', 'परिसर अभ्यास भाग १',
+        'परिसर अ.', 'परिसर अ', 'environmental studies',
         'विज्ञान/परिसर अ.१',
     },
     'social_science': {
         'social science', 'social studies', 'so.sci.', 'sosci',
         'समाजशास्त्र', 'सामाजिक शास्त्र', 'सामाजिक विज्ञान', 'सा. शास्त्र',
-        'सा.शास्त्र',
+        'सा.शास्त्र', 'इतिहास व भूगोल', 'इतिहास आणि भूगोल',
+        'history & geography', 'history and geography',
     },
-    'art': {'art', 'कला', 'चित्रकला'},
-    'work_experience': {'we', 'work experience', 'कार्यानुभव'},
+    'art': {'art', 'art & craft', 'कला', 'चित्रकला'},
+    'work_experience': {'we', 'work experience', 'कार्यानुभव', 'कार्यशिक्षण'},
     'physical_education': {
         'pe', 'physical education', 'phy. education', 'शारीरिक शिक्षण',
-        'शा. शिक्षण',
+        'शा. शिक्षण', 'sports',
     },
 }
 _SCSHS_FIRST_TERM_SMS_MAX_VARIABLE_LENGTH = 30
@@ -17455,6 +17458,10 @@ def student_result_sms_send():
         }), 403
     payload = request.get_json(silent=True) or {}
     exam_type = str(payload.get('exam_type') or '').strip()
+    is_scshs_first_term = (
+        context['department'] == 'SCSHS'
+        and exam_type.casefold() in {'प्रथम सत्र', 'first term exam', 'first term'}
+    )
     selected_rolls = payload.get('roll_numbers')
     if not exam_type or not isinstance(selected_rolls, list) or not selected_rolls:
         return jsonify({
@@ -17483,7 +17490,7 @@ def student_result_sms_send():
         s for s in configured_subjects
         if str(s.academic_year or '') == str(cur_report_year())
     ]
-    if not configured_subjects:
+    if not configured_subjects and not is_scshs_first_term:
         return jsonify({
             'success': False,
             'message': 'या परीक्षेसाठी विषय व्यवस्थापनात विषय मिळाले नाहीत.',
@@ -17575,6 +17582,31 @@ def student_result_sms_send():
             'success': False,
             'message': 'या परीक्षा प्रकारासाठी निकाल गुणांची साठवण पद्धत उपलब्ध नाही.',
         }), 400
+
+    if is_scshs_first_term:
+        # SCSHS progress reports can use saved first-term marks when Subject
+        # Management has no rows. Include those saved subject names so the
+        # approved fixed-label template can still map the class accurately.
+        known_subject_names = {str(subject.name) for subject in configured_subjects}
+        marks_subject_names = list(dict.fromkeys(
+            str(subject_name)
+            for student_marks in marks_by_student.values()
+            for subject_name in student_marks
+            if subject_name
+        ))
+        for subject_name in marks_subject_names:
+            if subject_name not in known_subject_names:
+                configured_subjects.append(SimpleNamespace(
+                    name=subject_name,
+                    max_marks=100,
+                    academic_year=str(cur_report_year()),
+                ))
+                known_subject_names.add(subject_name)
+        if not configured_subjects:
+            return jsonify({
+                'success': False,
+                'message': 'या प्रथम सत्रासाठी गुणनोंदीत विषय मिळाले नाहीत.',
+            }), 400
 
     from education_teacher_schedule import _normalize_sms_phone
     from education_teacher_schedule import send_bulk_smsplans_sms as _send_result_sms
@@ -17677,10 +17709,6 @@ def student_result_sms_send():
             or student.get('marathi_name') or student.get('name') or ''
         ).strip()
         percentage_text = f'{percentage:g}%'
-        is_scshs_first_term = (
-            context['department'] == 'SCSHS'
-            and exam_type.strip().casefold() in {'प्रथम सत्र', 'first term exam', 'first term'}
-        )
         if is_scshs_first_term:
             message = _scshs_first_term_sms_message(
                 student_name, configured_subjects, numeric_marks_by_subject,
