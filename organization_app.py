@@ -17519,10 +17519,10 @@ def student_result_sms_send():
     except (TypeError, ValueError):
         roster_rows = []
     roster = {
-        str(student.get('roll_no', student.get('roll_number', ''))).strip(): student
+        str(student.get('roll_no') or student.get('roll_number') or '').strip(): student
         for student in _canonical_report_roster(roster_rows, context['department'])
         if isinstance(student, dict)
-        and str(student.get('roll_no', student.get('roll_number', ''))).strip()
+        and str(student.get('roll_no') or student.get('roll_number') or '').strip()
     }
     if not roster:
         return jsonify({'success': False, 'message': 'या वर्गाची विद्यार्थी यादी मिळाली नाही.'}), 404
@@ -17566,9 +17566,12 @@ def student_result_sms_send():
                 academic_year=str(cur_report_year()),
             ).all()
             for entry in entries:
-                marks_by_student.setdefault(str(entry.roll_no), {})[entry.subject] = (
-                    (entry.akarik_total or 0) + (entry.sankalit_total1 or 0)
+                total_val = (
+                    entry.sankalit_total2
+                    if entry.sankalit_total2
+                    else ((entry.akarik_total or 0) + (entry.sankalit_total1 or 0))
                 )
+                marks_by_student.setdefault(str(entry.roll_no).strip(), {})[entry.subject] = total_val
     elif 'प्रथम' in exam_type or 'first' in exam_lower:
         is_akarik = 'अकारिक' in exam_type or 'akarik' in exam_lower
         marks_by_student = {}
@@ -17578,7 +17581,7 @@ def student_result_sms_send():
                 department=context['department'], academic_year=str(cur_report_year()),
             ).all()
             for entry in entries:
-                marks_by_student.setdefault(str(entry.roll_no), {})[entry.subject] = entry.marks
+                marks_by_student.setdefault(str(entry.roll_no).strip(), {})[entry.subject] = entry.marks
         if is_akarik or (not marks_by_student and standard_num <= 8):
             entries = AkarikSankalitMarks.query.filter_by(
                 standard=context['standard'], division=context['division'],
@@ -17586,9 +17589,12 @@ def student_result_sms_send():
                 academic_year=str(cur_report_year()),
             ).all()
             for entry in entries:
-                marks_by_student.setdefault(str(entry.roll_no), {})[entry.subject] = (
-                    (entry.akarik_total or 0) + (entry.sankalit_total1 or 0)
+                total_val = (
+                    entry.sankalit_total2
+                    if entry.sankalit_total2
+                    else ((entry.akarik_total or 0) + (entry.sankalit_total1 or 0))
                 )
+                marks_by_student.setdefault(str(entry.roll_no).strip(), {})[entry.subject] = total_val
     else:
         return jsonify({
             'success': False,
@@ -17609,10 +17615,19 @@ def student_result_sms_send():
         from report_summary_utils import is_parisar_part1_subject, is_parisar_part2_subject
         for subject_name in marks_subject_names:
             if subject_name not in known_subject_names:
-                if is_parisar_part1_subject(subject_name):
+                sname = str(subject_name or '').strip()
+                if is_parisar_part1_subject(sname):
                     default_max = 60
-                elif is_parisar_part2_subject(subject_name):
+                elif is_parisar_part2_subject(sname):
                     default_max = 40
+                elif (
+                    sname in ('इतिहास', 'इतिहास व नागरिकशास्त्र', 'इतिहास व राज्यशास्त्र', 'भूगोल')
+                    or any(tok in sname for tok in (
+                        'गणित भाग १', 'गणित भाग 1', 'गणित भाग २', 'गणित भाग 2',
+                        'विज्ञान भाग १', 'विज्ञान भाग 1', 'विज्ञान भाग २', 'विज्ञान भाग 2',
+                    ))
+                ):
+                    default_max = 50
                 else:
                     default_max = 100
                 configured_subjects.append(SimpleNamespace(
@@ -17626,47 +17641,78 @@ def student_result_sms_send():
                 'success': False,
                 'message': 'या प्रथम सत्रासाठी गुणनोंदीत विषय मिळाले नाहीत.',
             }), 400
-        if standard_num == 5:
-            # Match the 5th-class Mark Memo: combine परिसर अभ्यास १ (60) + परिसर अभ्यास २ (40)
-            # into सा. शास्त्र (100) so SMS So.Sci. matches the progress report.
-            p1_subj = next((s for s in configured_subjects if is_parisar_part1_subject(s.name)), None)
-            p2_subj = next((s for s in configured_subjects if is_parisar_part2_subject(s.name)), None)
-            has_sosci = any(
-                str(s.name or '').strip() in ('सा. शास्त्र', 'सा.शास्त्र', 'सामाजिक शास्त्र')
-                for s in configured_subjects
+        def _combine_sms_subject_pair(
+            subjects_list, marks_map, match_p1, match_p2, target_name,
+            existing_target_names, default_p1_max=50, default_p2_max=50,
+        ):
+            p1_subj = next((s for s in subjects_list if match_p1(s.name)), None)
+            p2_subj = next((s for s in subjects_list if match_p2(s.name)), None)
+            has_target = any(
+                str(s.name or '').strip() in existing_target_names
+                for s in subjects_list
             )
-            if p1_subj and p2_subj and not has_sosci:
-                combined_max = int(p1_subj.max_marks or 60) + int(p2_subj.max_marks or 40)
-                configured_subjects = [
-                    s for s in configured_subjects
-                    if s is not p1_subj and s is not p2_subj
-                ]
-                configured_subjects.append(SimpleNamespace(
-                    name='सा. शास्त्र',
-                    max_marks=combined_max,
-                    academic_year=str(cur_report_year()),
-                ))
-                for student_marks in marks_by_student.values():
-                    m1 = student_marks.get(p1_subj.name)
-                    m2 = student_marks.get(p2_subj.name)
-                    if (
-                        m1 is not None and m2 is not None
-                        and str(m1).strip().upper() != 'A'
-                        and str(m2).strip().upper() != 'A'
-                    ):
-                        try:
-                            v1, v2 = int(float(m1)), int(float(m2))
-                            if v1 >= 0 and v2 >= 0:
-                                student_marks['सा. शास्त्र'] = v1 + v2
-                            else:
-                                student_marks['सा. शास्त्र'] = 'A'
-                        except (TypeError, ValueError):
-                            pass
-                    elif (
-                        (m1 is not None and str(m1).strip().upper() == 'A')
-                        or (m2 is not None and str(m2).strip().upper() == 'A')
-                    ):
-                        student_marks['सा. शास्त्र'] = 'A'
+            if not (p1_subj and p2_subj and not has_target):
+                return subjects_list
+            combined_max = int(p1_subj.max_marks or default_p1_max) + int(p2_subj.max_marks or default_p2_max)
+            updated = [s for s in subjects_list if s is not p1_subj and s is not p2_subj]
+            updated.append(SimpleNamespace(
+                name=target_name,
+                max_marks=combined_max,
+                academic_year=str(cur_report_year()),
+            ))
+            for student_marks in marks_map.values():
+                m1 = student_marks.get(p1_subj.name)
+                m2 = student_marks.get(p2_subj.name)
+                if (
+                    m1 is not None and m2 is not None
+                    and str(m1).strip().upper() != 'A'
+                    and str(m2).strip().upper() != 'A'
+                ):
+                    try:
+                        v1, v2 = int(float(m1)), int(float(m2))
+                        if v1 >= 0 and v2 >= 0:
+                            student_marks[target_name] = v1 + v2
+                        else:
+                            student_marks[target_name] = 'A'
+                    except (TypeError, ValueError):
+                        pass
+                elif (
+                    (m1 is not None and str(m1).strip().upper() == 'A')
+                    or (m2 is not None and str(m2).strip().upper() == 'A')
+                ):
+                    student_marks[target_name] = 'A'
+            return updated
+
+        if standard_num == 5:
+            # Match 5th-class Mark Memo: परिसर अभ्यास १ (60) + परिसर अभ्यास २ (40) -> सा. शास्त्र (100)
+            configured_subjects = _combine_sms_subject_pair(
+                configured_subjects, marks_by_student,
+                is_parisar_part1_subject, is_parisar_part2_subject,
+                'सा. शास्त्र', ('सा. शास्त्र', 'सा.शास्त्र', 'सामाजिक शास्त्र'),
+                default_p1_max=60, default_p2_max=40,
+            )
+        elif 6 <= standard_num <= 10:
+            # Match 6th-10th Mark Memo: इतिहास + भूगोल -> सा. शास्त्र
+            configured_subjects = _combine_sms_subject_pair(
+                configured_subjects, marks_by_student,
+                lambda n: str(n or '').strip() in ('इतिहास', 'इतिहास व नागरिकशास्त्र', 'इतिहास व राज्यशास्त्र'),
+                lambda n: str(n or '').strip() == 'भूगोल',
+                'सा. शास्त्र', ('सा. शास्त्र', 'सा.शास्त्र', 'सामाजिक शास्त्र', 'इतिहास व भूगोल'),
+            )
+        if 9 <= standard_num <= 10:
+            # Match 9th-10th Mark Memo: गणित भाग १+२ -> गणित, विज्ञान भाग १+२ -> विज्ञान
+            configured_subjects = _combine_sms_subject_pair(
+                configured_subjects, marks_by_student,
+                lambda n: 'गणित भाग १' in str(n or '') or 'गणित भाग 1' in str(n or ''),
+                lambda n: 'गणित भाग २' in str(n or '') or 'गणित भाग 2' in str(n or ''),
+                'गणित', ('गणित', 'Mathematics', 'Math'),
+            )
+            configured_subjects = _combine_sms_subject_pair(
+                configured_subjects, marks_by_student,
+                lambda n: 'विज्ञान भाग १' in str(n or '') or 'विज्ञान भाग 1' in str(n or ''),
+                lambda n: 'विज्ञान भाग २' in str(n or '') or 'विज्ञान भाग 2' in str(n or ''),
+                'विज्ञान', ('विज्ञान', 'Science'),
+            )
 
     from education_teacher_schedule import _normalize_sms_phone
     from education_teacher_schedule import send_bulk_smsplans_sms as _send_result_sms
@@ -17686,6 +17732,11 @@ def student_result_sms_send():
             result['missing_mobile'] += 1
             continue
         raw_marks = marks_by_student.get(roll)
+        if not raw_marks and roll.isdigit():
+            raw_marks = (
+                marks_by_student.get(roll.zfill(3))
+                or marks_by_student.get(str(int(roll)))
+            )
         if not raw_marks:
             result['missing_marks'] += 1
             continue

@@ -474,6 +474,127 @@ class StudentResultSmsTests(unittest.TestCase):
                 )
                 org.db.session.commit()
 
+    def test_scshs_9th_combines_split_subjects_and_matches_padded_roll_without_mixup(self):
+        user = "__sms_result_scshs_9th_split__"
+        division = "Z9"
+        class_name = f"9th {division}"
+        try:
+            with org.app.app_context():
+                org.db.session.add(org.TeacherLogin(
+                    teacher_id=user, username=user, name="SCSHS 9th Test",
+                    class_assigned=class_name, password="not-used",
+                    department="SCSHS", is_active=True,
+                ))
+                org.db.session.add(org.StudentData(
+                    teacher_username=user, teacher_id=user,
+                    class_name=class_name, standard="9th", division=division,
+                    department="SCSHS", file_name="scshs_9th_split.json",
+                    student_json_data=json.dumps([
+                        {"roll_no": "1", "name": "Patil Aarav", "mobile_number": "9876543211"},
+                        {"roll_no": "2", "name": "Deshmukh Riya", "mobile_number": "9876543212"},
+                    ]),
+                    total_students=2, is_active=True, academic_year=self.year,
+                ))
+                subjects = [
+                    ("मराठी", 100), ("हिंदी", 100), ("इंग्रजी", 100),
+                    ("गणित भाग १", 50), ("गणित भाग २", 50),
+                    ("विज्ञान भाग १", 50), ("विज्ञान भाग २", 50),
+                    ("इतिहास", 50), ("भूगोल", 50),
+                ]
+                for subj_name, max_m in subjects:
+                    org.db.session.add(org.Subject(
+                        name=subj_name, standard="9th", division=division,
+                        exam_type="प्रथम सत्र", max_marks=max_m,
+                        department="SCSHS", teacher_username="",
+                        academic_year=self.year, is_active=True,
+                    ))
+                student_marks = {
+                    "001": {
+                        "मराठी": 80, "हिंदी": 81, "इंग्रजी": 82,
+                        "गणित भाग १": 40, "गणित भाग २": 45,
+                        "विज्ञान भाग १": 38, "विज्ञान भाग २": 42,
+                        "इतिहास": 44, "भूगोल": 46,
+                    },
+                    "002": {
+                        "मराठी": 70, "हिंदी": 71, "इंग्रजी": 72,
+                        "गणित भाग १": 30, "गणित भाग २": 35,
+                        "विज्ञान भाग १": 28, "विज्ञान भाग २": 32,
+                        "इतिहास": 34, "भूगोल": 36,
+                    },
+                }
+                for padded_roll, smap in student_marks.items():
+                    for subj_name, val in smap.items():
+                        org.db.session.add(org.FirstTermMarks(
+                            roll_no=padded_roll, name=f"Student {padded_roll}",
+                            standard="9th", division=division, subject=subj_name,
+                            marks=val, department="SCSHS", academic_year=self.year,
+                        ))
+                org.db.session.commit()
+
+            with self.client.session_transaction() as sess:
+                sess.clear()
+                sess["teacher_logged_in"] = True
+                sess["teacher_username"] = user
+                sess["teacher_class"] = class_name
+                sess["teacher_department"] = "SCSHS"
+                sess["logged_in_department"] = "SCSHS"
+                sess["user_department"] = "SCSHS"
+
+            with patch(
+                "education_teacher_schedule.send_bulk_smsplans_sms",
+                return_value={"ok": True},
+            ) as sender:
+                response = self.client.post(
+                    "/api/student-result-sms/send",
+                    json={"exam_type": "प्रथम सत्र", "roll_numbers": ["1", "2"]},
+                )
+
+            self.assertEqual(response.status_code, 200)
+            self.assertEqual(response.get_json()["result"]["sent"], 2)
+            self.assertEqual(sender.call_count, 2)
+            sent_by_mobile = {call.args[0]: call.args[1] for call in sender.call_args_list}
+            self.assertEqual(
+                sent_by_mobile["919876543211"],
+                "Dear Parents, Name - Aarav Patil First Term Exam Result "
+                "Marathi - 80 Hindi - 81 English - 82 Math - 85 Science - 80"
+                "So.Sci. -90Art- NA WE- NAPE- NATotal -  498/600"
+                "Percentage- 83% Result- pass  Thank you. SCSHSS",
+            )
+            self.assertEqual(
+                sent_by_mobile["919876543212"],
+                "Dear Parents, Name - Riya Deshmukh First Term Exam Result "
+                "Marathi - 70 Hindi - 71 English - 72 Math - 65 Science - 60"
+                "So.Sci. -70Art- NA WE- NAPE- NATotal -  408/600"
+                "Percentage- 68% Result- pass  Thank you. SCSHSS",
+            )
+        finally:
+            with org.app.app_context():
+                org.db.session.execute(
+                    text("""
+                        DELETE FROM first_term_marks
+                        WHERE standard = '9th' AND division = :division
+                          AND department = 'SCSHS' AND academic_year = :year
+                    """),
+                    {"year": self.year, "division": division},
+                )
+                org.db.session.execute(
+                    text("""
+                        DELETE FROM subjects
+                        WHERE standard = '9th' AND division = :division
+                          AND department = 'SCSHS' AND academic_year = :year
+                    """),
+                    {"year": self.year, "division": division},
+                )
+                org.db.session.execute(
+                    text("DELETE FROM student_data WHERE teacher_username = :user"),
+                    {"user": user},
+                )
+                org.db.session.execute(
+                    text("DELETE FROM teacher_logins WHERE username = :user"),
+                    {"user": user},
+                )
+                org.db.session.commit()
+
     def test_scshs_approved_template_rejects_failures_unmapped_subjects_and_long_names(self):
         subjects = [SimpleNamespace(name="मराठी")]
         marks = {"मराठी": "85"}
