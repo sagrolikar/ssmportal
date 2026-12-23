@@ -17453,45 +17453,45 @@ def student_result_sms_send():
         for entry in entries:
             marks_by_student.setdefault(str(entry.roll_no), {})[entry.subject] = entry.marks
     elif 'द्वितीय' in exam_type or 'second' in exam_lower:
-        if standard_num <= 8:
+        is_akarik = 'अकारिक' in exam_type or 'akarik' in exam_lower
+        marks_by_student = {}
+        if not is_akarik:
+            entries = SecondTermMarks.query.filter_by(
+                standard=context['standard'], division=context['division'],
+                department=context['department'], academic_year=str(cur_report_year()),
+            ).all()
+            for entry in entries:
+                marks_by_student.setdefault(str(entry.roll_no), {})[entry.subject] = entry.marks
+        if is_akarik or (not marks_by_student and standard_num <= 8):
             entries = AkarikSankalitMarks.query.filter_by(
                 standard=context['standard'], division=context['division'],
                 department=context['department'], term='second',
                 academic_year=str(cur_report_year()),
             ).all()
-            marks_by_student = {}
             for entry in entries:
                 marks_by_student.setdefault(str(entry.roll_no), {})[entry.subject] = (
                     (entry.akarik_total or 0) + (entry.sankalit_total1 or 0)
                 )
-        else:
-            entries = SecondTermMarks.query.filter_by(
+    elif 'प्रथम' in exam_type or 'first' in exam_lower:
+        is_akarik = 'अकारिक' in exam_type or 'akarik' in exam_lower
+        marks_by_student = {}
+        if not is_akarik:
+            entries = FirstTermMarks.query.filter_by(
                 standard=context['standard'], division=context['division'],
                 department=context['department'], academic_year=str(cur_report_year()),
             ).all()
-            marks_by_student = {}
             for entry in entries:
                 marks_by_student.setdefault(str(entry.roll_no), {})[entry.subject] = entry.marks
-    elif 'प्रथम' in exam_type or 'first' in exam_lower:
-        if standard_num <= 8:
+        if is_akarik or (not marks_by_student and standard_num <= 8):
             entries = AkarikSankalitMarks.query.filter_by(
                 standard=context['standard'], division=context['division'],
                 department=context['department'], term='first',
                 academic_year=str(cur_report_year()),
             ).all()
-            marks_by_student = {}
             for entry in entries:
                 marks_by_student.setdefault(str(entry.roll_no), {})[entry.subject] = (
                     (entry.akarik_total or 0) + (entry.sankalit_total1 or 0)
                 )
-        else:
-            entries = FirstTermMarks.query.filter_by(
-                standard=context['standard'], division=context['division'],
-                department=context['department'], academic_year=str(cur_report_year()),
-            ).all()
-            marks_by_student = {}
-            for entry in entries:
-                marks_by_student.setdefault(str(entry.roll_no), {})[entry.subject] = entry.marks
     else:
         return jsonify({
             'success': False,

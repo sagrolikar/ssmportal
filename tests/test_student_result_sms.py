@@ -355,6 +355,99 @@ class StudentResultSmsTests(unittest.TestCase):
         self.assertIn('id="studentResultSmsExam"', html)
         self.assertIn('id="studentResultSmsSendBtn"', html)
 
+    def test_primary_class_first_term_reads_first_term_marks_before_akarik(self):
+        mes_user = "__sms_mes_6a_teacher__"
+        try:
+            with org.app.app_context():
+                org.db.session.add(org.TeacherLogin(
+                    teacher_id=mes_user,
+                    username=mes_user,
+                    name="MES 6A Teacher",
+                    class_assigned="6th A",
+                    password="not-used",
+                    department="MES",
+                    is_active=True,
+                ))
+                org.db.session.add(org.StudentData(
+                    teacher_username=mes_user,
+                    teacher_id=mes_user,
+                    class_name="6th A",
+                    standard="6th",
+                    division="A",
+                    department="MES",
+                    file_name="mes_6a_sms_test.json",
+                    student_json_data=json.dumps([
+                        {"roll_no": "047", "name": "Martand Joshi", "mobile": "9923612554"},
+                    ]),
+                    total_students=1,
+                    is_active=True,
+                    academic_year=self.year,
+                ))
+                org.db.session.add(org.Subject(
+                    name="__mes_6a_english__",
+                    standard="6th",
+                    division="A",
+                    exam_type="प्रथम सत्र",
+                    max_marks=100,
+                    department="MES",
+                    teacher_username="",
+                    academic_year=self.year,
+                    is_active=True,
+                ))
+                org.db.session.add(org.FirstTermMarks(
+                    roll_no="047",
+                    name="Martand Joshi",
+                    standard="6th",
+                    division="A",
+                    subject="__mes_6a_english__",
+                    marks=85,
+                    department="MES",
+                    academic_year=self.year,
+                ))
+                org.db.session.commit()
+
+            with self.client.session_transaction() as sess:
+                sess.clear()
+                sess["teacher_logged_in"] = True
+                sess["teacher_username"] = mes_user
+                sess["teacher_class"] = "6th A"
+                sess["teacher_department"] = "MES"
+                sess["logged_in_department"] = "MES"
+                sess["user_department"] = "MES"
+
+            with patch(
+                "education_teacher_schedule.send_bulk_smsplans_sms",
+                return_value={"ok": True},
+            ) as sender:
+                res = self.client.post(
+                    "/api/student-result-sms/send",
+                    json={"exam_type": "प्रथम सत्र", "roll_numbers": ["047"]},
+                )
+            self.assertEqual(res.status_code, 200)
+            result = res.get_json()["result"]
+            self.assertEqual(result["sent"], 1)
+            self.assertEqual(result["missing_marks"], 0)
+            self.assertIn("__mes_6a_english__ - 85/100", sender.call_args.args[1])
+        finally:
+            with org.app.app_context():
+                org.db.session.execute(
+                    text("DELETE FROM first_term_marks WHERE department='MES' AND subject='__mes_6a_english__' AND academic_year=:y"),
+                    {"y": self.year},
+                )
+                org.db.session.execute(
+                    text("DELETE FROM subjects WHERE department='MES' AND name='__mes_6a_english__' AND academic_year=:y"),
+                    {"y": self.year},
+                )
+                org.db.session.execute(
+                    text("DELETE FROM student_data WHERE teacher_username=:u"),
+                    {"u": mes_user},
+                )
+                org.db.session.execute(
+                    text("DELETE FROM teacher_logins WHERE username=:u"),
+                    {"u": mes_user},
+                )
+                org.db.session.commit()
+
 
 if __name__ == "__main__":
     unittest.main()
