@@ -17603,7 +17603,7 @@ def student_result_sms_send():
             f'Percentage- {percentage_text}\n'
             f'Result- {result_text}\n'
             f'Thank you.\n'
-            f'ssmportal.net'
+            f'SANSKRITI SAMVARDHAN MANDAL'
         )
         send_result = _send_result_sms(mobile, message)
         if send_result.get('ok'):

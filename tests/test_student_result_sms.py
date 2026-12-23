@@ -254,9 +254,9 @@ class StudentResultSmsTests(unittest.TestCase):
         self.assertIn("Total Marks - 85/100", sender.call_args.args[1])
         self.assertIn("Percentage- 85%", sender.call_args.args[1])
         self.assertIn("Result- PASS - First Division", sender.call_args.args[1])
+        self.assertTrue(sender.call_args.args[1].endswith("Thank you.\nSANSKRITI SAMVARDHAN MANDAL"))
         self.assertIn("__sms_result_subject__ - 40/50", sender.call_args.args[1])
         self.assertIn("__sms_result_subject_two__ - 45/50", sender.call_args.args[1])
-        self.assertTrue(sender.call_args.args[1].endswith("ssmportal.net"))
 
     def test_admin_can_disable_only_their_department_class(self):
         self._admin_session()
@@ -345,7 +345,7 @@ class StudentResultSmsTests(unittest.TestCase):
         self.assertEqual(response.get_json()["result"]["sent"], 1)
         self.assertIn("40/50", sender.call_args.args[1])
         self.assertIn("Subjects - __sms_result_ghatak_subject__ - 40/50", sender.call_args.args[1])
-        self.assertTrue(sender.call_args.args[1].endswith("ssmportal.net"))
+        self.assertTrue(sender.call_args.args[1].endswith("SANSKRITI SAMVARDHAN MANDAL"))
 
     def test_teacher_student_list_renders_exam_dropdown_and_send_button(self):
         self._teacher_session()
