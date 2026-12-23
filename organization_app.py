@@ -17460,7 +17460,12 @@ def student_result_sms_send():
     exam_type = str(payload.get('exam_type') or '').strip()
     is_scshs_first_term = (
         context['department'] == 'SCSHS'
-        and exam_type.casefold() in {'प्रथम सत्र', 'first term exam', 'first term'}
+        and exam_type.casefold() in {
+            'प्रथम सत्र',
+            'अकारिक व संकलित - प्रथम सत्र',
+            'first term exam',
+            'first term',
+        }
     )
     selected_rolls = payload.get('roll_numbers')
     if not exam_type or not isinstance(selected_rolls, list) or not selected_rolls:

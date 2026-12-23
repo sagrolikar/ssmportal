@@ -317,7 +317,10 @@ class StudentResultSmsTests(unittest.TestCase):
             ) as sender:
                 response = self.client.post(
                     "/api/student-result-sms/send",
-                    json={"exam_type": "प्रथम सत्र", "roll_numbers": [roll]},
+                    json={
+                        "exam_type": "अकारिक व संकलित - प्रथम सत्र",
+                        "roll_numbers": [roll],
+                    },
                 )
 
             self.assertEqual(response.status_code, 200)
