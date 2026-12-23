@@ -330,9 +330,10 @@ class StudentResultSmsTests(unittest.TestCase):
             self.assertEqual(
                 sender.call_args.args[1],
                 "Dear Parents, Name - shitalkumar Joshi Martand First Term Exam Result "
-                "Marathi - 85 Hindi - 97 English - 83 Math - 77 Science - 91"
-                "So.Sci. -93Art- 88 WE- 90PE- 95Total -  799/900"
-                "Percentage- 88.78% Result- pass  Thank you. SCSHSS",
+                "Marathi - 85 Hindi - 97 English - 83 Math - 77 Science - 91 "
+                "So.Sci. - 93 Art- 88 WE- 90 PE- 95 Total - 799/900 "
+                "Percentage- 88.78% Result- PASS - First Division "
+                "Thank you. Shri Chhatrapati Shivaji High School Sharadanagar Sagroli",
             )
         finally:
             with org.app.app_context():
@@ -445,9 +446,10 @@ class StudentResultSmsTests(unittest.TestCase):
             self.assertEqual(
                 sender.call_args.args[1],
                 "Dear Parents, Name - Gudappe Aryan Bhagwan First Term Exam Result "
-                "Marathi - 89 Hindi - 92 English - 97 Math - 92 Science - NA"
-                "So.Sci. -86Art- 92 WE- 93PE- 96Total -  737/800"
-                "Percentage- 92.12% Result- pass  Thank you. SCSHSS",
+                "Marathi - 89 Hindi - 92 English - 97 Math - 92 Science - NA "
+                "So.Sci. - 86 Art- 92 WE- 93 PE- 96 Total - 737/800 "
+                "Percentage- 92.12% Result- PASS - First Division "
+                "Thank you. Shri Chhatrapati Shivaji High School Sharadanagar Sagroli",
             )
         finally:
             with org.app.app_context():
@@ -556,16 +558,18 @@ class StudentResultSmsTests(unittest.TestCase):
             self.assertEqual(
                 sent_by_mobile["919876543211"],
                 "Dear Parents, Name - Aarav Patil First Term Exam Result "
-                "Marathi - 80 Hindi - 81 English - 82 Math - 85 Science - 80"
-                "So.Sci. -90Art- NA WE- NAPE- NATotal -  498/600"
-                "Percentage- 83% Result- pass  Thank you. SCSHSS",
+                "Marathi - 80 Hindi - 81 English - 82 Math - 85 Science - 80 "
+                "So.Sci. - 90 Art- NA WE- NA PE- NA Total - 498/600 "
+                "Percentage- 83% Result- PASS - First Division "
+                "Thank you. Shri Chhatrapati Shivaji High School Sharadanagar Sagroli",
             )
             self.assertEqual(
                 sent_by_mobile["919876543212"],
                 "Dear Parents, Name - Riya Deshmukh First Term Exam Result "
-                "Marathi - 70 Hindi - 71 English - 72 Math - 65 Science - 60"
-                "So.Sci. -70Art- NA WE- NAPE- NATotal -  408/600"
-                "Percentage- 68% Result- pass  Thank you. SCSHSS",
+                "Marathi - 70 Hindi - 71 English - 72 Math - 65 Science - 60 "
+                "So.Sci. - 70 Art- NA WE- NA PE- NA Total - 408/600 "
+                "Percentage- 68% Result- PASS - First Division "
+                "Thank you. Shri Chhatrapati Shivaji High School Sharadanagar Sagroli",
             )
         finally:
             with org.app.app_context():
@@ -595,11 +599,107 @@ class StudentResultSmsTests(unittest.TestCase):
                 )
                 org.db.session.commit()
 
+    def test_scshs_10th_matches_two_digit_roll_and_sends_fail_result_via_168230(self):
+        user = "__sms_result_scshs_10th_fail__"
+        division = "Z10"
+        class_name = f"10th {division}"
+        try:
+            with org.app.app_context():
+                org.db.session.add(org.TeacherLogin(
+                    teacher_id=user, username=user, name="SCSHS 10th Test",
+                    class_assigned=class_name, password="not-used",
+                    department="SCSHS", is_active=True,
+                ))
+                org.db.session.add(org.StudentData(
+                    teacher_username=user, teacher_id=user,
+                    class_name=class_name, standard="10th", division=division,
+                    department="SCSHS", file_name="scshs_10th_fail.json",
+                    student_json_data=json.dumps([
+                        {"roll_no": "1", "name": "Ambe Shivshankar", "mobile_number": "9923612554"},
+                    ]),
+                    total_students=1, is_active=True, academic_year=self.year,
+                ))
+                for subj_name, max_m, val in (
+                    ("मराठी", 100, 8), ("हिंदी", 100, 8), ("इंग्लिश", 100, 16),
+                    ("गणित भाग १", 50, 11), ("गणित भाग २", 50, 11),
+                    ("विज्ञान भाग १", 50, 13), ("विज्ञान भाग २", 50, 13),
+                    ("इतिहास", 50, 19), ("भूगोल", 50, 22),
+                ):
+                    org.db.session.add(org.Subject(
+                        name=subj_name, standard="10th", division=division,
+                        exam_type="प्रथम सत्र", max_marks=max_m,
+                        department="SCSHS", teacher_username="",
+                        academic_year=self.year, is_active=True,
+                    ))
+                    org.db.session.add(org.FirstTermMarks(
+                        roll_no="01", name="Ambe Shivshankar",
+                        standard="10th", division=division, subject=subj_name,
+                        marks=val, department="SCSHS", academic_year=self.year,
+                    ))
+                org.db.session.commit()
+
+            with self.client.session_transaction() as sess:
+                sess.clear()
+                sess["teacher_logged_in"] = True
+                sess["teacher_username"] = user
+                sess["teacher_class"] = class_name
+                sess["teacher_department"] = "SCSHS"
+                sess["logged_in_department"] = "SCSHS"
+                sess["user_department"] = "SCSHS"
+
+            with patch(
+                "education_teacher_schedule.send_bulk_smsplans_sms",
+                return_value={"ok": True},
+            ) as sender:
+                response = self.client.post(
+                    "/api/student-result-sms/send",
+                    json={"exam_type": "प्रथम सत्र", "roll_numbers": ["1"]},
+                )
+
+            self.assertEqual(response.status_code, 200)
+            self.assertEqual(response.get_json()["result"]["sent"], 1)
+            sender.assert_called_once()
+            self.assertEqual(
+                sender.call_args.args[1],
+                "Dear Parents, Name - Shivshankar Ambe First Term Exam Result "
+                "Marathi - 8 Hindi - 8 English - 16 Math - 22 Science - 26 "
+                "So.Sci. - 41 Art- NA WE- NA PE- NA Total - 121/600 "
+                "Percentage- 20.17% Result- FAIL "
+                "Thank you. Shri Chhatrapati Shivaji High School Sharadanagar Sagroli",
+            )
+        finally:
+            with org.app.app_context():
+                org.db.session.execute(
+                    text("""
+                        DELETE FROM first_term_marks
+                        WHERE standard = '10th' AND division = :division
+                          AND department = 'SCSHS' AND academic_year = :year
+                    """),
+                    {"year": self.year, "division": division},
+                )
+                org.db.session.execute(
+                    text("""
+                        DELETE FROM subjects
+                        WHERE standard = '10th' AND division = :division
+                          AND department = 'SCSHS' AND academic_year = :year
+                    """),
+                    {"year": self.year, "division": division},
+                )
+                org.db.session.execute(
+                    text("DELETE FROM student_data WHERE teacher_username = :user"),
+                    {"user": user},
+                )
+                org.db.session.execute(
+                    text("DELETE FROM teacher_logins WHERE username = :user"),
+                    {"user": user},
+                )
+                org.db.session.commit()
+
     def test_scshs_approved_template_rejects_failures_unmapped_subjects_and_long_names(self):
         subjects = [SimpleNamespace(name="मराठी")]
         marks = {"मराठी": "85"}
         self.assertIsNone(org._scshs_first_term_sms_message(
-            "Student One", subjects, marks, 85, 100, 85, "FAIL",
+            "Student One", subjects, marks, 85, 100, 85, "INCOMPLETE - some subject marks are missing",
         ))
         self.assertIsNone(org._scshs_first_term_sms_message(
             "Student One", [SimpleNamespace(name="संस्कृत")], marks,
@@ -642,7 +742,7 @@ class StudentResultSmsTests(unittest.TestCase):
     def test_generic_ghatak_subject_offers_saved_test_numbers(self):
         with org.app.app_context():
             org.db.session.add(org.Subject(
-                name="__sms_result_ghatak_subject__",
+                name="मराठी",
                 standard=self.standard,
                 division=self.division,
                 exam_type="घटक चाचणी",
@@ -658,7 +758,7 @@ class StudentResultSmsTests(unittest.TestCase):
                 standard=self.standard,
                 division=self.division,
                 test_no="चाचणी 1",
-                subject="__sms_result_ghatak_subject__",
+                subject="मराठी",
                 marks=40,
                 department=self.dept,
                 academic_year=self.year,
@@ -694,9 +794,13 @@ class StudentResultSmsTests(unittest.TestCase):
             )
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.get_json()["result"]["sent"], 1)
-        self.assertIn("40/50", sender.call_args.args[1])
-        self.assertIn("Subjects - __sms_result_ghatak_subject__ - 40/50", sender.call_args.args[1])
-        self.assertTrue(sender.call_args.args[1].endswith("SANSKRITI SAMVARDHAN MANDAL"))
+        self.assertIn("Unit Test 1 Exam Result Marathi - 40", sender.call_args.args[1])
+        self.assertIn("Total - 40/50", sender.call_args.args[1])
+        self.assertTrue(
+            sender.call_args.args[1].endswith(
+                "Thank you. Shri Chhatrapati Shivaji High School Sharadanagar Sagroli"
+            )
+        )
 
     def test_teacher_student_list_renders_exam_dropdown_and_send_button(self):
         self._teacher_session()

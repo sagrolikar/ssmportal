@@ -17298,13 +17298,46 @@ _SCSHS_FIRST_TERM_SMS_SUBJECT_ALIASES = {
 _SCSHS_FIRST_TERM_SMS_MAX_VARIABLE_LENGTH = 30
 
 
+def _scshs_sms_exam_label(exam_type):
+    """Map SCSHS exam dropdown values to short English labels for template 168230."""
+    raw = str(exam_type or '').strip()
+    lowered = raw.casefold()
+    if lowered in {
+        'प्रथम सत्र',
+        'अकारिक व संकलित - प्रथम सत्र',
+        'first term exam',
+        'first term',
+    }:
+        return 'First Term'
+    if lowered in {
+        'द्वितीय सत्र',
+        'अकारिक व संकलित - द्वितीय सत्र',
+        'second term exam',
+        'second term',
+    }:
+        return 'Second Term'
+    unit_match = re.match(r'^(?:घटक\s*चाचणी|चाचणी|unit\s*test)\s*([1-4])$', raw, re.IGNORECASE)
+    if unit_match:
+        return f'Unit Test {unit_match.group(1)}'
+    return None
+
+
 def _scshs_first_term_sms_message(
     student_name, configured_subjects, numeric_marks_by_subject,
-    earned, max_total, percentage, result_text,
+    earned, max_total, percentage, result_text, exam_label='First Term',
 ):
-    """Format only the approved SCSHS First Term DLT template."""
+    """Format only the approved SCSHS ALL EXAM RESULT DLT template (168230)."""
     student_name = str(student_name or '').strip()
-    if not student_name or not str(result_text).startswith('PASS -'):
+    exam_label = str(exam_label or '').strip()
+    result_str = str(result_text or '').strip()
+    if not student_name or not exam_label:
+        return None
+    if result_str.startswith('PASS'):
+        result_label = result_str
+    elif result_str.startswith('FAIL'):
+        result_label = 'FAIL'
+    else:
+        # Never send incomplete or unknown results.
         return None
 
     def normalized_subject(value):
@@ -17331,9 +17364,11 @@ def _scshs_first_term_sms_message(
 
     values = {
         'name': student_name,
+        'exam': exam_label,
         **slot_values,
         'total': f'{earned}/{max_total}',
         'percentage': f'{percentage:g}%',
+        'result': result_label,
     }
     if any(
         len(str(value)) > _SCSHS_FIRST_TERM_SMS_MAX_VARIABLE_LENGTH
@@ -17341,15 +17376,16 @@ def _scshs_first_term_sms_message(
     ):
         return None
 
-    # Keep spacing and punctuation aligned with the approved SCSHSS template.
+    # Keep spacing and punctuation aligned with approved SCSHS template 168230.
     return (
-        f"Dear Parents, Name - {values['name']} First Term Exam Result "
+        f"Dear Parents, Name - {values['name']} {values['exam']} Exam Result "
         f"Marathi - {values['marathi']} Hindi - {values['hindi']} "
         f"English - {values['english']} Math - {values['math']} "
-        f"Science - {values['science']}So.Sci. -{values['social_science']}"
-        f"Art- {values['art']} WE- {values['work_experience']}"
-        f"PE- {values['physical_education']}Total -  {values['total']}"
-        f"Percentage- {values['percentage']} Result- pass  Thank you. SCSHSS"
+        f"Science - {values['science']} So.Sci. - {values['social_science']} "
+        f"Art- {values['art']} WE- {values['work_experience']} "
+        f"PE- {values['physical_education']} Total - {values['total']} "
+        f"Percentage- {values['percentage']} Result- {values['result']} "
+        f"Thank you. Shri Chhatrapati Shivaji High School Sharadanagar Sagroli"
     )
 
 
@@ -17465,15 +17501,12 @@ def student_result_sms_send():
         }), 403
     payload = request.get_json(silent=True) or {}
     exam_type = str(payload.get('exam_type') or '').strip()
-    is_scshs_first_term = (
-        context['department'] == 'SCSHS'
-        and exam_type.casefold() in {
-            'प्रथम सत्र',
-            'अकारिक व संकलित - प्रथम सत्र',
-            'first term exam',
-            'first term',
-        }
+    scshs_exam_label = (
+        _scshs_sms_exam_label(exam_type)
+        if context['department'] == 'SCSHS'
+        else None
     )
+    is_scshs_approved_template = bool(scshs_exam_label)
     selected_rolls = payload.get('roll_numbers')
     if not exam_type or not isinstance(selected_rolls, list) or not selected_rolls:
         return jsonify({
@@ -17502,7 +17535,7 @@ def student_result_sms_send():
         s for s in configured_subjects
         if str(s.academic_year or '') == str(cur_report_year())
     ]
-    if not configured_subjects and not is_scshs_first_term:
+    if not configured_subjects and not is_scshs_approved_template:
         return jsonify({
             'success': False,
             'message': 'या परीक्षेसाठी विषय व्यवस्थापनात विषय मिळाले नाहीत.',
@@ -17601,27 +17634,28 @@ def student_result_sms_send():
             'message': 'या परीक्षा प्रकारासाठी निकाल गुणांची साठवण पद्धत उपलब्ध नाही.',
         }), 400
 
-    if is_scshs_first_term:
-        # SCSHS progress reports can use saved first-term marks when Subject
-        # Management has no rows. Include those saved subject names so the
-        # approved fixed-label template can still map the class accurately.
-        known_subject_names = {str(subject.name) for subject in configured_subjects}
-        marks_subject_names = list(dict.fromkeys(
-            str(subject_name)
-            for student_marks in marks_by_student.values()
-            for subject_name in student_marks
-            if subject_name
-        ))
+    if is_scshs_approved_template:
         from report_summary_utils import is_parisar_part1_subject, is_parisar_part2_subject
-        for subject_name in marks_subject_names:
-            if subject_name not in known_subject_names:
+        if not configured_subjects:
+            # SCSHS progress reports can use saved marks when Subject Management
+            # has no rows. Only fall back when Subject Management is empty so
+            # stray alternate-language mark rows never create duplicate slots.
+            marks_subject_names = list(dict.fromkeys(
+                str(subject_name)
+                for student_marks in marks_by_student.values()
+                for subject_name in student_marks
+                if subject_name
+            ))
+            for subject_name in marks_subject_names:
                 sname = str(subject_name or '').strip()
+                slower = sname.casefold()
                 if is_parisar_part1_subject(sname):
                     default_max = 60
                 elif is_parisar_part2_subject(sname):
                     default_max = 40
                 elif (
                     sname in ('इतिहास', 'इतिहास व नागरिकशास्त्र', 'इतिहास व राज्यशास्त्र', 'भूगोल')
+                    or slower in ('history', 'geography')
                     or any(tok in sname for tok in (
                         'गणित भाग १', 'गणित भाग 1', 'गणित भाग २', 'गणित भाग 2',
                         'विज्ञान भाग १', 'विज्ञान भाग 1', 'विज्ञान भाग २', 'विज्ञान भाग 2',
@@ -17635,11 +17669,10 @@ def student_result_sms_send():
                     max_marks=default_max,
                     academic_year=str(cur_report_year()),
                 ))
-                known_subject_names.add(subject_name)
         if not configured_subjects:
             return jsonify({
                 'success': False,
-                'message': 'या प्रथम सत्रासाठी गुणनोंदीत विषय मिळाले नाहीत.',
+                'message': 'या परीक्षेसाठी गुणनोंदीत विषय मिळाले नाहीत.',
             }), 400
         def _combine_sms_subject_pair(
             subjects_list, marks_map, match_p1, match_p2, target_name,
@@ -17692,11 +17725,17 @@ def student_result_sms_send():
                 default_p1_max=60, default_p2_max=40,
             )
         elif 6 <= standard_num <= 10:
-            # Match 6th-10th Mark Memo: इतिहास + भूगोल -> सा. शास्त्र
+            # Match 6th-10th Mark Memo: इतिहास + भूगोल / History + Geography -> सा. शास्त्र
             configured_subjects = _combine_sms_subject_pair(
                 configured_subjects, marks_by_student,
-                lambda n: str(n or '').strip() in ('इतिहास', 'इतिहास व नागरिकशास्त्र', 'इतिहास व राज्यशास्त्र'),
-                lambda n: str(n or '').strip() == 'भूगोल',
+                lambda n: (
+                    str(n or '').strip() in ('इतिहास', 'इतिहास व नागरिकशास्त्र', 'इतिहास व राज्यशास्त्र')
+                    or str(n or '').strip().casefold() == 'history'
+                ),
+                lambda n: (
+                    str(n or '').strip() == 'भूगोल'
+                    or str(n or '').strip().casefold() == 'geography'
+                ),
                 'सा. शास्त्र', ('सा. शास्त्र', 'सा.शास्त्र', 'सामाजिक शास्त्र', 'इतिहास व भूगोल'),
             )
         if 9 <= standard_num <= 10:
@@ -17733,9 +17772,11 @@ def student_result_sms_send():
             continue
         raw_marks = marks_by_student.get(roll)
         if not raw_marks and roll.isdigit():
+            roll_int = str(int(roll))
             raw_marks = (
-                marks_by_student.get(roll.zfill(3))
-                or marks_by_student.get(str(int(roll)))
+                marks_by_student.get(roll_int)
+                or marks_by_student.get(roll_int.zfill(2))
+                or marks_by_student.get(roll_int.zfill(3))
             )
         if not raw_marks:
             result['missing_marks'] += 1
@@ -17820,10 +17861,11 @@ def student_result_sms_send():
             or student.get('marathi_name') or student.get('name') or ''
         ).strip()
         percentage_text = f'{percentage:g}%'
-        if is_scshs_first_term:
+        if is_scshs_approved_template:
             message = _scshs_first_term_sms_message(
                 student_name, configured_subjects, numeric_marks_by_subject,
                 earned, max_total, percentage, result_text,
+                exam_label=scshs_exam_label,
             )
             if message is None:
                 result['template_mismatch'] += 1
