@@ -17315,7 +17315,7 @@ def _scshs_first_term_sms_message(
         for name in names:
             aliases[normalized_subject(name)] = slot
 
-    slot_values = {slot: '-' for slot in _SCSHS_FIRST_TERM_SMS_SUBJECT_ALIASES}
+    slot_values = {slot: 'NA' for slot in _SCSHS_FIRST_TERM_SMS_SUBJECT_ALIASES}
     configured_slots = set()
     for subject in configured_subjects:
         slot = aliases.get(normalized_subject(subject.name))
@@ -17626,6 +17626,47 @@ def student_result_sms_send():
                 'success': False,
                 'message': 'या प्रथम सत्रासाठी गुणनोंदीत विषय मिळाले नाहीत.',
             }), 400
+        if standard_num == 5:
+            # Match the 5th-class Mark Memo: combine परिसर अभ्यास १ (60) + परिसर अभ्यास २ (40)
+            # into सा. शास्त्र (100) so SMS So.Sci. matches the progress report.
+            p1_subj = next((s for s in configured_subjects if is_parisar_part1_subject(s.name)), None)
+            p2_subj = next((s for s in configured_subjects if is_parisar_part2_subject(s.name)), None)
+            has_sosci = any(
+                str(s.name or '').strip() in ('सा. शास्त्र', 'सा.शास्त्र', 'सामाजिक शास्त्र')
+                for s in configured_subjects
+            )
+            if p1_subj and p2_subj and not has_sosci:
+                combined_max = int(p1_subj.max_marks or 60) + int(p2_subj.max_marks or 40)
+                configured_subjects = [
+                    s for s in configured_subjects
+                    if s is not p1_subj and s is not p2_subj
+                ]
+                configured_subjects.append(SimpleNamespace(
+                    name='सा. शास्त्र',
+                    max_marks=combined_max,
+                    academic_year=str(cur_report_year()),
+                ))
+                for student_marks in marks_by_student.values():
+                    m1 = student_marks.get(p1_subj.name)
+                    m2 = student_marks.get(p2_subj.name)
+                    if (
+                        m1 is not None and m2 is not None
+                        and str(m1).strip().upper() != 'A'
+                        and str(m2).strip().upper() != 'A'
+                    ):
+                        try:
+                            v1, v2 = int(float(m1)), int(float(m2))
+                            if v1 >= 0 and v2 >= 0:
+                                student_marks['सा. शास्त्र'] = v1 + v2
+                            else:
+                                student_marks['सा. शास्त्र'] = 'A'
+                        except (TypeError, ValueError):
+                            pass
+                    elif (
+                        (m1 is not None and str(m1).strip().upper() == 'A')
+                        or (m2 is not None and str(m2).strip().upper() == 'A')
+                    ):
+                        student_marks['सा. शास्त्र'] = 'A'
 
     from education_teacher_schedule import _normalize_sms_phone
     from education_teacher_schedule import send_bulk_smsplans_sms as _send_result_sms

@@ -356,40 +356,123 @@ class StudentResultSmsTests(unittest.TestCase):
                 )
                 org.db.session.commit()
 
-    def test_scshs_approved_template_maps_parisar_1_and_2_with_60_40_max(self):
-        subjects = [
-            SimpleNamespace(name="मराठी", max_marks=100),
-            SimpleNamespace(name="हिंदी", max_marks=100),
-            SimpleNamespace(name="इंग्लिश", max_marks=100),
-            SimpleNamespace(name="गणित", max_marks=100),
-            SimpleNamespace(name="कला", max_marks=100),
-            SimpleNamespace(name="कार्यानुभव", max_marks=100),
-            SimpleNamespace(name="शारीरिक शिक्षण", max_marks=100),
-            SimpleNamespace(name="परिसर अभ्यास १", max_marks=60),
-            SimpleNamespace(name="परिसर अभ्यास २", max_marks=40),
-        ]
-        marks = {
-            "मराठी": "89",
-            "हिंदी": "92",
-            "इंग्लिश": "97",
-            "गणित": "92",
-            "कला": "92",
-            "कार्यानुभव": "93",
-            "शारीरिक शिक्षण": "96",
-            "परिसर अभ्यास १": "56",
-            "परिसर अभ्यास २": "30",
-        }
-        msg = org._scshs_first_term_sms_message(
-            "Aryan Bhagwan Gudappe", subjects, marks,
-            737, 800, 92.12, "PASS - First Division",
-        )
-        self.assertEqual(
-            msg,
-            "Dear Parents, Name - Aryan Bhagwan Gudappe First Term Exam Result "
-            "Marathi - 89 Hindi - 92 English - 97 Math - 92 Science - 56"
-            "So.Sci. -30Art- 92 WE- 93PE- 96Total -  737/800"
-            "Percentage- 92.12% Result- pass  Thank you. SCSHSS",
-        )
+    def test_scshs_5th_combines_parisar_1_and_2_into_so_sci_matching_mark_memo(self):
+        user = "__sms_result_scshs_5th_parisar__"
+        division = "Z8"
+        class_name = f"5th {division}"
+        roll = "SMS5P1"
+        try:
+            with org.app.app_context():
+                org.db.session.add(org.TeacherLogin(
+                    teacher_id=user,
+                    username=user,
+                    name="SCSHS 5th Parisar Test",
+                    class_assigned=class_name,
+                    password="not-used",
+                    department="SCSHS",
+                    is_active=True,
+                ))
+                org.db.session.add(org.StudentData(
+                    teacher_username=user,
+                    teacher_id=user,
+                    class_name=class_name,
+                    standard="5th",
+                    division=division,
+                    department="SCSHS",
+                    file_name="scshs_5th_parisar_test.json",
+                    student_json_data=json.dumps([
+                        {
+                            "roll_no": roll,
+                            "name": "Aryan Bhagwan Gudappe",
+                            "mobile_number": "9876543210",
+                        },
+                    ]),
+                    total_students=1,
+                    is_active=True,
+                    academic_year=self.year,
+                ))
+                for name, max_marks, mark in (
+                    ("मराठी", 100, 89),
+                    ("हिंदी", 100, 92),
+                    ("इंग्लिश", 100, 97),
+                    ("गणित", 100, 92),
+                    ("कला", 100, 92),
+                    ("कार्यानुभव", 100, 93),
+                    ("शारीरिक शिक्षण", 100, 96),
+                    ("परिसर अभ्यास १", 60, 56),
+                    ("परिसर अभ्यास २", 40, 30),
+                ):
+                    org.db.session.add(org.Subject(
+                        name=name, standard="5th", division=division,
+                        exam_type="अकारिक व संकलित - प्रथम सत्र",
+                        max_marks=max_marks, department="SCSHS",
+                        teacher_username=user, academic_year=self.year,
+                        is_active=True,
+                    ))
+                    org.db.session.add(org.AkarikSankalitMarks(
+                        roll_no=roll, name="Aryan Bhagwan Gudappe",
+                        standard="5th", division=division, subject=name,
+                        term="first", akarik_total=0, sankalit_total1=mark,
+                        department="SCSHS", academic_year=self.year,
+                    ))
+                org.db.session.commit()
+
+            with self.client.session_transaction() as sess:
+                sess.clear()
+                sess["teacher_logged_in"] = True
+                sess["teacher_username"] = user
+                sess["teacher_class"] = class_name
+                sess["teacher_department"] = "SCSHS"
+                sess["logged_in_department"] = "SCSHS"
+                sess["user_department"] = "SCSHS"
+
+            with patch(
+                "education_teacher_schedule.send_bulk_smsplans_sms",
+                return_value={"ok": True},
+            ) as sender:
+                response = self.client.post(
+                    "/api/student-result-sms/send",
+                    json={
+                        "exam_type": "अकारिक व संकलित - प्रथम सत्र",
+                        "roll_numbers": [roll],
+                    },
+                )
+
+            self.assertEqual(response.status_code, 200)
+            self.assertEqual(response.get_json()["result"]["sent"], 1)
+            self.assertEqual(response.get_json()["result"]["template_mismatch"], 0)
+            sender.assert_called_once()
+            self.assertEqual(
+                sender.call_args.args[1],
+                "Dear Parents, Name - Gudappe Aryan Bhagwan First Term Exam Result "
+                "Marathi - 89 Hindi - 92 English - 97 Math - 92 Science - NA"
+                "So.Sci. -86Art- 92 WE- 93PE- 96Total -  737/800"
+                "Percentage- 92.12% Result- pass  Thank you. SCSHSS",
+            )
+        finally:
+            with org.app.app_context():
+                org.db.session.execute(
+                    text("""
+                        DELETE FROM akarik_sankalit_marks
+                        WHERE roll_no = :roll AND standard = '5th'
+                          AND division = :division AND department = 'SCSHS'
+                          AND academic_year = :year AND term = 'first'
+                    """),
+                    {"roll": roll, "year": self.year, "division": division},
+                )
+                org.db.session.execute(
+                    text("DELETE FROM subjects WHERE teacher_username = :user"),
+                    {"user": user},
+                )
+                org.db.session.execute(
+                    text("DELETE FROM student_data WHERE teacher_username = :user"),
+                    {"user": user},
+                )
+                org.db.session.execute(
+                    text("DELETE FROM teacher_logins WHERE username = :user"),
+                    {"user": user},
+                )
+                org.db.session.commit()
 
     def test_scshs_approved_template_rejects_failures_unmapped_subjects_and_long_names(self):
         subjects = [SimpleNamespace(name="मराठी")]
