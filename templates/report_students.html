@@ -514,9 +514,9 @@
                     return;
                 }
                 const r = data.result || {};
-                const summary = `SMS सेवेकडे पाठवले: ${r.sent || 0} | मोबाईल क्रमांक नाही: ${r.missing_mobile || 0} | निकाल गुण नाहीत: ${r.missing_marks || 0} | पाठवण्यात त्रुटी: ${r.failed || 0} | वर्गाबाहेरील निवड: ${r.not_in_class || 0}`;
+                const summary = `SMS सेवेकडे पाठवले: ${r.sent || 0} | मोबाईल क्रमांक नाही: ${r.missing_mobile || 0} | निकाल गुण नाहीत: ${r.missing_marks || 0} | मंजूर template शी न जुळलेले: ${r.template_mismatch || 0} | पाठवण्यात त्रुटी: ${r.failed || 0} | वर्गाबाहेरील निवड: ${r.not_in_class || 0}`;
                 notice.textContent = `${summary}. ${data.message || ''}`;
-                notice.className = 'small mb-2 ' + ((r.failed || r.missing_mobile || r.missing_marks || r.not_in_class) ? 'text-warning' : 'text-success');
+                notice.className = 'small mb-2 ' + ((r.failed || r.missing_mobile || r.missing_marks || r.template_mismatch || r.not_in_class) ? 'text-warning' : 'text-success');
             } catch (error) {
                 notice.textContent = 'सर्व्हरशी जोडता आले नाही. पाठवण्याची स्थिती तपासा; लगेच पुन्हा पाठवू नका.';
                 notice.className = 'small mb-2 text-danger';

@@ -1,6 +1,7 @@
 import json
 import threading
 import unittest
+from types import SimpleNamespace
 from unittest.mock import patch
 
 from sqlalchemy import text
@@ -25,7 +26,7 @@ class StudentResultSmsTests(unittest.TestCase):
         self.standard = "11th"
         self.division = "HSC_VOCATIONAL"
         self.class_name = "11th HSC_VOCATIONAL"
-        self.exam = "प्रथम सत्र"
+        self.exam = "प्रथम सत्र परीक्षण"
         self._cleanup()
         with org.app.app_context():
             org.db.session.add(org.TeacherLogin(
@@ -257,6 +258,131 @@ class StudentResultSmsTests(unittest.TestCase):
         self.assertTrue(sender.call_args.args[1].endswith("Thank you.\nSANSKRITI SAMVARDHAN MANDAL"))
         self.assertIn("__sms_result_subject__ - 40/50", sender.call_args.args[1])
         self.assertIn("__sms_result_subject_two__ - 45/50", sender.call_args.args[1])
+
+    def test_scshs_first_term_uses_approved_template_for_one_passing_student(self):
+        user = "__sms_scshs_first_term_teacher__"
+        roll = "SMS-SCSHS-001"
+        division = "SMS_TEST"
+        class_name = f"5th {division}"
+        subject_marks = [
+            ("मराठी", 85),
+            ("हिंदी", 97),
+            ("इंग्रजी", 83),
+            ("गणित", 77),
+            ("विज्ञान", 91),
+            ("सा. शास्त्र", 93),
+            ("कला", 88),
+            ("कार्यानुभव", 90),
+            ("शा. शिक्षण", 95),
+        ]
+        try:
+            with org.app.app_context():
+                org.db.session.add(org.TeacherLogin(
+                    teacher_id=user, username=user, name="SCSHS SMS Test",
+                    class_assigned=class_name, password="not-used",
+                    department="SCSHS", is_active=True,
+                ))
+                org.db.session.add(org.StudentData(
+                    teacher_username=user, teacher_id=user,
+                    class_name=class_name, standard="5th", division=division,
+                    department="SCSHS", file_name="scshs_sms_test.json",
+                    student_json_data=json.dumps([{
+                        "roll_no": roll,
+                        "name": "Joshi Martand shitalkumar",
+                        "mobile": "9876543210",
+                    }]),
+                    total_students=1, is_active=True, academic_year=self.year,
+                ))
+                for subject_name, mark in subject_marks:
+                    org.db.session.add(org.Subject(
+                        name=subject_name, standard="5th", division=division,
+                        exam_type="प्रथम सत्र", max_marks=100,
+                        department="SCSHS", teacher_username="",
+                        academic_year=self.year, is_active=True,
+                    ))
+                    org.db.session.add(org.FirstTermMarks(
+                        roll_no=roll, name="Joshi Martand shitalkumar",
+                        standard="5th", division=division, subject=subject_name,
+                        marks=mark, department="SCSHS",
+                        academic_year=self.year,
+                    ))
+                org.db.session.commit()
+
+            with self.client.session_transaction() as sess:
+                sess.clear()
+                sess["teacher_logged_in"] = True
+                sess["teacher_username"] = user
+                sess["teacher_class"] = class_name
+                sess["teacher_department"] = "SCSHS"
+                sess["logged_in_department"] = "SCSHS"
+                sess["user_department"] = "SCSHS"
+
+            with patch(
+                "education_teacher_schedule.send_bulk_smsplans_sms",
+                return_value={"ok": True},
+            ) as sender:
+                response = self.client.post(
+                    "/api/student-result-sms/send",
+                    json={"exam_type": "प्रथम सत्र", "roll_numbers": [roll]},
+                )
+
+            self.assertEqual(response.status_code, 200)
+            self.assertEqual(response.get_json()["result"]["sent"], 1)
+            self.assertEqual(response.get_json()["result"]["template_mismatch"], 0)
+            sender.assert_called_once()
+            self.assertEqual(
+                sender.call_args.args[1],
+                "Dear Parents, Name - shitalkumar Joshi Martand First Term Exam Result "
+                "Marathi - 85 Hindi - 97 English - 83 Math - 77 Science - 91"
+                "So.Sci. -93Art- 88 WE- 90PE- 95Total -  799/900"
+                "Percentage- 88.78% Result- pass  Thank you. SCSHSS",
+            )
+        finally:
+            with org.app.app_context():
+                org.db.session.execute(
+                    text("""
+                        DELETE FROM first_term_marks
+                        WHERE roll_no = :roll AND standard = '5th'
+                          AND division = :division AND department = 'SCSHS'
+                          AND academic_year = :year
+                          AND subject IN ('मराठी', 'हिंदी', 'इंग्रजी', 'गणित',
+                                          'विज्ञान', 'सा. शास्त्र', 'कला',
+                                          'कार्यानुभव', 'शा. शिक्षण')
+                    """),
+                    {"roll": roll, "year": self.year, "division": division},
+                )
+                org.db.session.execute(
+                    text("""
+                        DELETE FROM subjects
+                        WHERE department = 'SCSHS' AND standard = '5th'
+                          AND division = :division AND academic_year = :year
+                          AND teacher_username = ''
+                    """),
+                    {"year": self.year, "division": division},
+                )
+                org.db.session.execute(
+                    text("DELETE FROM student_data WHERE teacher_username = :user"),
+                    {"user": user},
+                )
+                org.db.session.execute(
+                    text("DELETE FROM teacher_logins WHERE username = :user"),
+                    {"user": user},
+                )
+                org.db.session.commit()
+
+    def test_scshs_approved_template_rejects_failures_unmapped_subjects_and_long_names(self):
+        subjects = [SimpleNamespace(name="मराठी")]
+        marks = {"मराठी": "85"}
+        self.assertIsNone(org._scshs_first_term_sms_message(
+            "Student One", subjects, marks, 85, 100, 85, "FAIL",
+        ))
+        self.assertIsNone(org._scshs_first_term_sms_message(
+            "Student One", [SimpleNamespace(name="संस्कृत")], marks,
+            85, 100, 85, "PASS - First Division",
+        ))
+        self.assertIsNone(org._scshs_first_term_sms_message(
+            "A" * 31, subjects, marks, 85, 100, 85, "PASS - First Division",
+        ))
 
     def test_admin_can_disable_only_their_department_class(self):
         self._admin_session()

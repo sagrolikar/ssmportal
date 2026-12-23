@@ -33,5 +33,6 @@
 - [Hello SSM access scope](hello-ssm-access.md) — Cross-school student and academic-progress questions are for selected authorized officers, not all staff.
 - [SCSHS timetable upload format](scshs-timetable-format.md) — Keep one teacher/class/subject per row, Monday–Saturday period lists, and period-specific times in Class Timing.
 - [SCSHSS substitute SMS](scsshs-substitute-sms.md) — BulkSMSPlans DLT notices must match approved text; “Completed” means provider processing, not handset delivery.
+- [Student result SMS templates](student-result-sms.md) — approved DLT bodies differ by department and exam; preserve exact wording and guard fixed-result templates.
 - [SCSSV Excel identity matching](scssv-excel-import.md) — Existing duplicate Aadhaar values may update only through distinct matching rolls; new duplicate identities remain blocked.
 - [iZest science roster matching](izest-science-rosters.md) — Apply Excel groups only to confident unique matches; keep unresolved students separate and preserve stored identities.

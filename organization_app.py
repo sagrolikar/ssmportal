@@ -17264,6 +17264,84 @@ _STUDENT_RESULT_SMS_SUBJECT_MANAGEMENT_EXAM_TYPES = (
     'अकारिक व संकलित - द्वितीय सत्र',
 )
 
+_SCSHS_FIRST_TERM_SMS_SUBJECT_ALIASES = {
+    'marathi': {'marathi', 'मराठी'},
+    'hindi': {'hindi', 'हिंदी'},
+    'english': {'english', 'इंग्रजी', 'इंग्लिश'},
+    'math': {'math', 'maths', 'mathematics', 'गणित'},
+    'science': {
+        'science', 'evs', 'विज्ञान', 'परिसर अभ्यास', 'परिसर अभ्यास भाग १',
+        'विज्ञान/परिसर अ.१',
+    },
+    'social_science': {
+        'social science', 'social studies', 'so.sci.', 'sosci',
+        'समाजशास्त्र', 'सामाजिक शास्त्र', 'सामाजिक विज्ञान', 'सा. शास्त्र',
+        'सा.शास्त्र',
+    },
+    'art': {'art', 'कला', 'चित्रकला'},
+    'work_experience': {'we', 'work experience', 'कार्यानुभव'},
+    'physical_education': {
+        'pe', 'physical education', 'phy. education', 'शारीरिक शिक्षण',
+        'शा. शिक्षण',
+    },
+}
+_SCSHS_FIRST_TERM_SMS_MAX_VARIABLE_LENGTH = 30
+
+
+def _scshs_first_term_sms_message(
+    student_name, configured_subjects, numeric_marks_by_subject,
+    earned, max_total, percentage, result_text,
+):
+    """Format only the approved SCSHS First Term DLT template."""
+    student_name = str(student_name or '').strip()
+    if not student_name or not str(result_text).startswith('PASS -'):
+        return None
+
+    def normalized_subject(value):
+        return re.sub(r'[^a-z0-9\u0900-\u097f]+', '', str(value or '').casefold())
+
+    aliases = {}
+    for slot, names in _SCSHS_FIRST_TERM_SMS_SUBJECT_ALIASES.items():
+        for name in names:
+            aliases[normalized_subject(name)] = slot
+
+    slot_values = {slot: '-' for slot in _SCSHS_FIRST_TERM_SMS_SUBJECT_ALIASES}
+    configured_slots = set()
+    for subject in configured_subjects:
+        slot = aliases.get(normalized_subject(subject.name))
+        if not slot or slot in configured_slots:
+            # Never send if a configured subject cannot be represented exactly
+            # by this fixed, already-approved template.
+            return None
+        configured_slots.add(slot)
+        mark_value = numeric_marks_by_subject.get(subject.name)
+        if mark_value is None:
+            return None
+        slot_values[slot] = mark_value
+
+    values = {
+        'name': student_name,
+        **slot_values,
+        'total': f'{earned}/{max_total}',
+        'percentage': f'{percentage:g}%',
+    }
+    if any(
+        len(str(value)) > _SCSHS_FIRST_TERM_SMS_MAX_VARIABLE_LENGTH
+        for value in values.values()
+    ):
+        return None
+
+    # Keep spacing and punctuation aligned with the approved SCSHSS template.
+    return (
+        f"Dear Parents, Name - {values['name']} First Term Exam Result "
+        f"Marathi - {values['marathi']} Hindi - {values['hindi']} "
+        f"English - {values['english']} Math - {values['math']} "
+        f"Science - {values['science']}So.Sci. -{values['social_science']}"
+        f"Art- {values['art']} WE- {values['work_experience']}"
+        f"PE- {values['physical_education']}Total -  {values['total']}"
+        f"Percentage- {values['percentage']} Result- pass  Thank you. SCSHSS"
+    )
+
 
 def _student_result_sms_teacher_context():
     """Return the logged-in teacher's department/class or None."""
@@ -17500,7 +17578,10 @@ def student_result_sms_send():
 
     from education_teacher_schedule import _normalize_sms_phone
     from education_teacher_schedule import send_bulk_smsplans_sms as _send_result_sms
-    result = {'sent': 0, 'missing_mobile': 0, 'missing_marks': 0, 'failed': 0, 'not_in_class': 0}
+    result = {
+        'sent': 0, 'missing_mobile': 0, 'missing_marks': 0, 'failed': 0,
+        'not_in_class': 0, 'template_mismatch': 0,
+    }
     for roll in selected_rolls:
         student = roster.get(roll)
         if not student:
@@ -17522,6 +17603,7 @@ def student_result_sms_send():
         subject_failed = False
         any_numeric_mark = False
         subject_result_parts = []
+        numeric_marks_by_subject = {}
         for subject in configured_subjects:
             maximum = int(subject.max_marks or 100)
             max_total += maximum
@@ -17544,6 +17626,7 @@ def student_result_sms_send():
                 continue
             any_numeric_mark = True
             earned += mark_value
+            numeric_marks_by_subject[subject.name] = str(mark_value)
             subject_result_parts.append(f'{subject.name} - {mark_value}/{maximum}')
             if mark_value < math.ceil(maximum * 0.35):
                 subject_failed = True
@@ -17594,17 +17677,30 @@ def student_result_sms_send():
             or student.get('marathi_name') or student.get('name') or ''
         ).strip()
         percentage_text = f'{percentage:g}%'
-        message = (
-            f'Dear Parents,\n'
-            f'Name - {student_name}\n'
-            f'Exam {exam_type} year {cur_report_year()}\n'
-            f'Subjects - {subject_results}\n'
-            f'Total Marks - {earned}/{max_total}\n'
-            f'Percentage- {percentage_text}\n'
-            f'Result- {result_text}\n'
-            f'Thank you.\n'
-            f'SANSKRITI SAMVARDHAN MANDAL'
+        is_scshs_first_term = (
+            context['department'] == 'SCSHS'
+            and exam_type.strip().casefold() in {'प्रथम सत्र', 'first term exam', 'first term'}
         )
+        if is_scshs_first_term:
+            message = _scshs_first_term_sms_message(
+                student_name, configured_subjects, numeric_marks_by_subject,
+                earned, max_total, percentage, result_text,
+            )
+            if message is None:
+                result['template_mismatch'] += 1
+                continue
+        else:
+            message = (
+                f'Dear Parents,\n'
+                f'Name - {student_name}\n'
+                f'Exam {exam_type} year {cur_report_year()}\n'
+                f'Subjects - {subject_results}\n'
+                f'Total Marks - {earned}/{max_total}\n'
+                f'Percentage- {percentage_text}\n'
+                f'Result- {result_text}\n'
+                f'Thank you.\n'
+                f'SANSKRITI SAMVARDHAN MANDAL'
+            )
         send_result = _send_result_sms(mobile, message)
         if send_result.get('ok'):
             result['sent'] += 1
