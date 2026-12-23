@@ -356,6 +356,41 @@ class StudentResultSmsTests(unittest.TestCase):
                 )
                 org.db.session.commit()
 
+    def test_scshs_approved_template_maps_parisar_1_and_2_with_60_40_max(self):
+        subjects = [
+            SimpleNamespace(name="मराठी", max_marks=100),
+            SimpleNamespace(name="हिंदी", max_marks=100),
+            SimpleNamespace(name="इंग्लिश", max_marks=100),
+            SimpleNamespace(name="गणित", max_marks=100),
+            SimpleNamespace(name="कला", max_marks=100),
+            SimpleNamespace(name="कार्यानुभव", max_marks=100),
+            SimpleNamespace(name="शारीरिक शिक्षण", max_marks=100),
+            SimpleNamespace(name="परिसर अभ्यास १", max_marks=60),
+            SimpleNamespace(name="परिसर अभ्यास २", max_marks=40),
+        ]
+        marks = {
+            "मराठी": "89",
+            "हिंदी": "92",
+            "इंग्लिश": "97",
+            "गणित": "92",
+            "कला": "92",
+            "कार्यानुभव": "93",
+            "शारीरिक शिक्षण": "96",
+            "परिसर अभ्यास १": "56",
+            "परिसर अभ्यास २": "30",
+        }
+        msg = org._scshs_first_term_sms_message(
+            "Aryan Bhagwan Gudappe", subjects, marks,
+            737, 800, 92.12, "PASS - First Division",
+        )
+        self.assertEqual(
+            msg,
+            "Dear Parents, Name - Aryan Bhagwan Gudappe First Term Exam Result "
+            "Marathi - 89 Hindi - 92 English - 97 Math - 92 Science - 56"
+            "So.Sci. -30Art- 92 WE- 93PE- 96Total -  737/800"
+            "Percentage- 92.12% Result- pass  Thank you. SCSHSS",
+        )
+
     def test_scshs_approved_template_rejects_failures_unmapped_subjects_and_long_names(self):
         subjects = [SimpleNamespace(name="मराठी")]
         marks = {"मराठी": "85"}

@@ -17267,16 +17267,23 @@ _STUDENT_RESULT_SMS_SUBJECT_MANAGEMENT_EXAM_TYPES = (
 
 _SCSHS_FIRST_TERM_SMS_SUBJECT_ALIASES = {
     'marathi': {'marathi', 'मराठी'},
-    'hindi': {'hindi', 'हिंदी'},
+    'hindi': {'hindi', 'हिंदी', 'हिंदी/संस्कृत', 'हिंदी / संस्कृत', 'पूर्ण हिंदी'},
     'english': {'english', 'इंग्रजी', 'इंग्लिश'},
     'math': {'math', 'maths', 'mathematics', 'mathmatics', 'गणित'},
     'science': {
-        'science', 'evs', 'विज्ञान', 'परिसर अभ्यास', 'परिसर अभ्यास भाग १',
-        'परिसर अ.', 'परिसर अ', 'environmental studies',
-        'विज्ञान/परिसर अ.१',
+        'science', 'evs', 'evs 1', 'evs-1', 'evs i', 'evs-i',
+        'विज्ञान', 'परिसर अभ्यास', 'परिसर अभ्यास १', 'परिसर अभ्यास 1',
+        'परिसर अभ्यास भाग १', 'परिसर अभ्यास भाग 1',
+        'परिसर अ.', 'परिसर अ', 'परिसर अ.१', 'परिसर अ. 1',
+        'पर्यावरण अ.१', 'पर्यावरण अ. 1',
+        'environmental studies', 'विज्ञान/परिसर अ.१',
     },
     'social_science': {
         'social science', 'social studies', 'so.sci.', 'sosci',
+        'evs 2', 'evs-2', 'evs ii', 'evs-ii',
+        'परिसर अभ्यास २', 'परिसर अभ्यास 2',
+        'परिसर अभ्यास भाग २', 'परिसर अभ्यास भाग 2',
+        'परिसर अ.२', 'परिसर अ. 2', 'पर्यावरण अ.२', 'पर्यावरण अ. 2',
         'समाजशास्त्र', 'सामाजिक शास्त्र', 'सामाजिक विज्ञान', 'सा. शास्त्र',
         'सा.शास्त्र', 'इतिहास व भूगोल', 'इतिहास आणि भूगोल',
         'history & geography', 'history and geography',
@@ -17599,11 +17606,18 @@ def student_result_sms_send():
             for subject_name in student_marks
             if subject_name
         ))
+        from report_summary_utils import is_parisar_part1_subject, is_parisar_part2_subject
         for subject_name in marks_subject_names:
             if subject_name not in known_subject_names:
+                if is_parisar_part1_subject(subject_name):
+                    default_max = 60
+                elif is_parisar_part2_subject(subject_name):
+                    default_max = 40
+                else:
+                    default_max = 100
                 configured_subjects.append(SimpleNamespace(
                     name=subject_name,
-                    max_marks=100,
+                    max_marks=default_max,
                     academic_year=str(cur_report_year()),
                 ))
                 known_subject_names.add(subject_name)
