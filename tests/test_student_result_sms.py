@@ -140,7 +140,7 @@ class StudentResultSmsTests(unittest.TestCase):
                     WHERE roll_no IN ('SMS01', 'SMS02')
                       AND standard = :standard AND division = :division
                       AND department = :department AND academic_year = :year
-                      AND subject = '__sms_result_ghatak_subject__'
+                      AND subject IN ('__sms_result_ghatak_subject__', 'मराठी')
                 """),
                 {
                     "standard": self.standard, "division": self.division,
@@ -150,9 +150,12 @@ class StudentResultSmsTests(unittest.TestCase):
             org.db.session.execute(
                 text("""
                     DELETE FROM subjects
-                    WHERE name IN (
-                        '__sms_result_subject__', '__sms_result_subject_two__',
-                        '__sms_result_ghatak_subject__'
+                    WHERE (
+                        name IN (
+                            '__sms_result_subject__', '__sms_result_subject_two__',
+                            '__sms_result_ghatak_subject__'
+                        )
+                        OR teacher_username = :username
                     )
                       AND standard = :standard AND division = :division
                       AND department = :department AND academic_year = :year
@@ -160,6 +163,7 @@ class StudentResultSmsTests(unittest.TestCase):
                 {
                     "standard": self.standard, "division": self.division,
                     "department": self.dept, "year": self.year,
+                    "username": self.username,
                 },
             )
             org.db.session.execute(
@@ -666,6 +670,126 @@ class StudentResultSmsTests(unittest.TestCase):
                 "So.Sci. - 41 Art- NA WE- NA PE- NA Total - 121/600 "
                 "Percentage- 20.17% Result- FAIL "
                 "Thank you. Shri Chhatrapati Shivaji High School Sharadanagar Sagroli",
+            )
+        finally:
+            with org.app.app_context():
+                org.db.session.execute(
+                    text("""
+                        DELETE FROM first_term_marks
+                        WHERE standard = '10th' AND division = :division
+                          AND department = 'SCSHS' AND academic_year = :year
+                    """),
+                    {"year": self.year, "division": division},
+                )
+                org.db.session.execute(
+                    text("""
+                        DELETE FROM subjects
+                        WHERE standard = '10th' AND division = :division
+                          AND department = 'SCSHS' AND academic_year = :year
+                    """),
+                    {"year": self.year, "division": division},
+                )
+                org.db.session.execute(
+                    text("DELETE FROM student_data WHERE teacher_username = :user"),
+                    {"user": user},
+                )
+                org.db.session.execute(
+                    text("DELETE FROM teacher_logins WHERE username = :user"),
+                    {"user": user},
+                )
+                org.db.session.commit()
+
+    def test_scshs_10th_sanskrit_and_joint_hindi_uses_approved_template_128127(self):
+        user = "__sms_result_scshs_10th_sanskrit__"
+        division = "Z11"
+        class_name = f"10th {division}"
+        try:
+            with org.app.app_context():
+                org.db.session.add(org.TeacherLogin(
+                    teacher_id=user, username=user, name="SCSHS 10th Sanskrit Test",
+                    class_assigned=class_name, password="not-used",
+                    department="SCSHS", is_active=True,
+                ))
+                org.db.session.add(org.StudentData(
+                    teacher_username=user, teacher_id=user,
+                    class_name=class_name, standard="10th", division=division,
+                    department="SCSHS", file_name="scshs_10th_sanskrit.json",
+                    student_json_data=json.dumps([
+                        {"roll_no": "1", "name": "Kulkarni Om", "mobile_number": "9876543221"},
+                        {"roll_no": "2", "name": "Jadhav Sara", "mobile_number": "9876543222"},
+                    ]),
+                    total_students=2, is_active=True, academic_year=self.year,
+                ))
+                for subj_name, max_m in (
+                    ("मराठी", 100), ("हिंदी", 50), ("संस्कृत", 50), ("पूर्ण हिंदी", 100),
+                    ("इंग्लिश", 100),
+                    ("गणित भाग १", 50), ("गणित भाग २", 50),
+                    ("विज्ञान भाग १", 50), ("विज्ञान भाग २", 50),
+                    ("इतिहास", 50), ("भूगोल", 50),
+                ):
+                    org.db.session.add(org.Subject(
+                        name=subj_name, standard="10th", division=division,
+                        exam_type="प्रथम सत्र", max_marks=max_m,
+                        department="SCSHS", teacher_username="",
+                        academic_year=self.year, is_active=True,
+                    ))
+                marks_rows = {
+                    "01": {
+                        "मराठी": 85, "हिंदी": 40, "संस्कृत": 45, "इंग्लिश": 80,
+                        "गणित भाग १": 42, "गणित भाग २": 43,
+                        "विज्ञान भाग १": 40, "विज्ञान भाग २": 44,
+                        "इतिहास": 41, "भूगोल": 42,
+                    },
+                    "02": {
+                        "मराठी": 75, "पूर्ण हिंदी": 78, "इंग्लिश": 74,
+                        "गणित भाग १": 35, "गणित भाग २": 37,
+                        "विज्ञान भाग १": 36, "विज्ञान भाग २": 38,
+                        "इतिहास": 39, "भूगोल": 40,
+                    },
+                }
+                for roll_key, smap in marks_rows.items():
+                    for subj_name, val in smap.items():
+                        org.db.session.add(org.FirstTermMarks(
+                            roll_no=roll_key, name=f"Student {roll_key}",
+                            standard="10th", division=division, subject=subj_name,
+                            marks=val, department="SCSHS", academic_year=self.year,
+                        ))
+                org.db.session.commit()
+
+            with self.client.session_transaction() as sess:
+                sess.clear()
+                sess["teacher_logged_in"] = True
+                sess["teacher_username"] = user
+                sess["teacher_class"] = class_name
+                sess["teacher_department"] = "SCSHS"
+                sess["logged_in_department"] = "SCSHS"
+                sess["user_department"] = "SCSHS"
+
+            with patch(
+                "education_teacher_schedule.send_bulk_smsplans_sms",
+                return_value={"ok": True},
+            ) as sender:
+                response = self.client.post(
+                    "/api/student-result-sms/send",
+                    json={"exam_type": "प्रथम सत्र", "roll_numbers": ["1", "2"]},
+                )
+
+            self.assertEqual(response.status_code, 200)
+            self.assertEqual(response.get_json()["result"]["sent"], 2)
+            sent_by_mobile = {call.args[0]: call.args[1] for call in sender.call_args_list}
+            self.assertEqual(
+                sent_by_mobile["919876543221"],
+                "Dear Parents, Name - Om Kulkarni First Term Exam Result "
+                "Marathi - 85 Hindi/Sanskrtu- 85 English - 80 Math- 85 "
+                "Science- 84 So.Sci. - 83 Total- 502/600 Percentage - 83.67% "
+                "Result - PASS - First Division Thank you. SCSHSS",
+            )
+            self.assertEqual(
+                sent_by_mobile["919876543222"],
+                "Dear Parents, Name - Sara Jadhav First Term Exam Result "
+                "Marathi - 75 Hindi/Sanskrtu- 78 English - 74 Math- 72 "
+                "Science- 74 So.Sci. - 79 Total- 452/600 Percentage - 75.33% "
+                "Result - PASS - First Division Thank you. SCSHSS",
             )
         finally:
             with org.app.app_context():

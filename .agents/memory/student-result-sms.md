@@ -5,7 +5,7 @@ description: Approved DLT templates vary by department and exam type for student
 
 Result SMS templates are approved separately by department and exam type (including unit tests, first term, and second term). Do not send one department's approved wording for another department or exam.
 
-SCSHS uses its approved `ALL EXAM RESULT` template (168230), which is exclusive to SCSHS and supports all exams (First Term, Second Term, Unit Test 1–4) and both PASS and FAIL results (`Result- {#var#}`). It has fixed subject labels for Marathi, Hindi, English, Math, Science, So.Sci., Art, WE, and PE (unused subjects render as `NA`), ending with `Thank you. Shri Chhatrapati Shivaji High School Sharadanagar Sagroli`. Do not send incomplete/absent results or classes whose subjects (such as Sanskrit-only or V1/V3 vocational) cannot be mapped cleanly to those labels.
+SCSHS uses its approved `ALL EXAM RESULT` template (168230) for standard 9-subject classes (exclusive to SCSHS; supports First Term, Second Term, Unit Test 1–4, PASS and FAIL; unused slots render as `NA`), and approved template 128127 (`10th Class Exam Result`, with exact wording `Hindi/Sanskrtu-`) for 9th–10th Sanskrit / joint Hindi+Sanskrit / Purna Hindi classes on First Term. Do not send incomplete/absent results or classes whose subjects (8th Sanskrit with Art/WE/PE, or V1/V3 vocational) cannot be mapped cleanly to an approved template.
 
 **Why:** the user confirmed that each department and exam type has a distinct approved BulkSMSPlans template; changing the fixed text after approval may require reapproval.
 

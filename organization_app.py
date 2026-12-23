@@ -17389,6 +17389,77 @@ def _scshs_first_term_sms_message(
     )
 
 
+def _scshs_sanskrit_first_term_sms_message(
+    student_name, configured_subjects, numeric_marks_by_subject,
+    earned, max_total, percentage, result_text,
+):
+    """Format approved SCSHS template 128127 (9th/10th Sanskrit/Hindi-Sanskrit First Term)."""
+    student_name = str(student_name or '').strip()
+    result_str = str(result_text or '').strip()
+    if not student_name:
+        return None
+    if result_str.startswith('PASS'):
+        result_label = result_str
+    elif result_str.startswith('FAIL'):
+        result_label = 'FAIL'
+    else:
+        return None
+
+    def normalized_subject(value):
+        return re.sub(r'[^a-z0-9\u0900-\u097f]+', '', str(value or '').casefold())
+
+    six_slot_aliases = {
+        'marathi': _SCSHS_FIRST_TERM_SMS_SUBJECT_ALIASES['marathi'],
+        'hindi_sanskrit': {
+            'hindi', 'हिंदी', 'sanskrit', 'संस्कृत',
+            'हिंदी/संस्कृत', 'हिंदी / संस्कृत', 'पूर्ण हिंदी',
+        },
+        'english': _SCSHS_FIRST_TERM_SMS_SUBJECT_ALIASES['english'],
+        'math': _SCSHS_FIRST_TERM_SMS_SUBJECT_ALIASES['math'],
+        'science': _SCSHS_FIRST_TERM_SMS_SUBJECT_ALIASES['science'],
+        'social_science': _SCSHS_FIRST_TERM_SMS_SUBJECT_ALIASES['social_science'],
+    }
+    aliases = {}
+    for slot, names in six_slot_aliases.items():
+        for name in names:
+            aliases[normalized_subject(name)] = slot
+
+    slot_values = {slot: 'NA' for slot in six_slot_aliases}
+    configured_slots = set()
+    for subject in configured_subjects:
+        slot = aliases.get(normalized_subject(subject.name))
+        if not slot or slot in configured_slots:
+            return None
+        configured_slots.add(slot)
+        mark_value = numeric_marks_by_subject.get(subject.name)
+        if mark_value is None:
+            return None
+        slot_values[slot] = mark_value
+
+    values = {
+        'name': student_name,
+        **slot_values,
+        'total': f'{earned}/{max_total}',
+        'percentage': f'{percentage:g}%',
+        'result': result_label,
+    }
+    if any(
+        len(str(value)) > _SCSHS_FIRST_TERM_SMS_MAX_VARIABLE_LENGTH
+        for value in values.values()
+    ):
+        return None
+
+    # Exact approved wording for SCSHS template 128127 (including 'Hindi/Sanskrtu-').
+    return (
+        f"Dear Parents, Name - {values['name']} First Term Exam Result "
+        f"Marathi - {values['marathi']} Hindi/Sanskrtu- {values['hindi_sanskrit']} "
+        f"English - {values['english']} Math- {values['math']} "
+        f"Science- {values['science']} So.Sci. - {values['social_science']} "
+        f"Total- {values['total']} Percentage - {values['percentage']} "
+        f"Result - {values['result']} Thank you. SCSHSS"
+    )
+
+
 def _student_result_sms_teacher_context():
     """Return the logged-in teacher's department/class or None."""
     if not session.get('teacher_logged_in') or not _session_teacher_assignment_authorized():
@@ -17738,6 +17809,65 @@ def student_result_sms_send():
                 ),
                 'सा. शास्त्र', ('सा. शास्त्र', 'सा.शास्त्र', 'सामाजिक शास्त्र', 'इतिहास व भूगोल'),
             )
+        use_scshs_sanskrit_128127 = False
+        if 9 <= standard_num <= 10 and scshs_exam_label == 'First Term':
+            # Match 9th-10th Mark Memo for Sanskrit / Hindi+Sanskrit / Purna Hindi classes
+            # and route them to approved template 128127.
+            sanskrit_subj = next(
+                (s for s in configured_subjects if str(s.name or '').strip().casefold() in ('संस्कृत', 'sanskrit')),
+                None,
+            )
+            if sanskrit_subj is not None:
+                use_scshs_sanskrit_128127 = True
+                hindi_subj = next(
+                    (s for s in configured_subjects if str(s.name or '').strip().casefold() in ('हिंदी', 'hindi')),
+                    None,
+                )
+                purna_hindi_subj = next(
+                    (s for s in configured_subjects if str(s.name or '').strip() == 'पूर्ण हिंदी'),
+                    None,
+                )
+                hs_group = [s for s in (hindi_subj, sanskrit_subj, purna_hindi_subj) if s is not None]
+                if len(hs_group) > 1:
+                    configured_subjects = [s for s in configured_subjects if s not in hs_group]
+                    configured_subjects.append(SimpleNamespace(
+                        name='हिंदी/संस्कृत',
+                        max_marks=100,
+                        academic_year=str(cur_report_year()),
+                    ))
+                    for student_marks in marks_by_student.values():
+                        def _valid_num(val):
+                            if val is None or str(val).strip().upper() == 'A':
+                                return None
+                            try:
+                                num = int(float(val))
+                                return num if num >= 0 else None
+                            except (TypeError, ValueError):
+                                return None
+
+                        def _is_absent(val):
+                            if val is None:
+                                return False
+                            if str(val).strip().upper() == 'A':
+                                return True
+                            try:
+                                return int(float(val)) < 0
+                            except (TypeError, ValueError):
+                                return False
+
+                        raw_h = student_marks.get(hindi_subj.name) if hindi_subj else None
+                        raw_s = student_marks.get(sanskrit_subj.name)
+                        raw_ph = student_marks.get(purna_hindi_subj.name) if purna_hindi_subj else None
+                        v_h, v_s, v_ph = _valid_num(raw_h), _valid_num(raw_s), _valid_num(raw_ph)
+                        if v_ph is not None and not (v_h is not None and v_s is not None):
+                            student_marks['हिंदी/संस्कृत'] = v_ph
+                        elif v_h is not None and v_s is not None:
+                            student_marks['हिंदी/संस्कृत'] = v_h + v_s
+                        elif v_s is not None and int(sanskrit_subj.max_marks or 100) >= 100:
+                            student_marks['हिंदी/संस्कृत'] = v_s
+                        elif any(_is_absent(x) for x in (raw_h, raw_s, raw_ph)):
+                            student_marks['हिंदी/संस्कृत'] = 'A'
+
         if 9 <= standard_num <= 10:
             # Match 9th-10th Mark Memo: गणित भाग १+२ -> गणित, विज्ञान भाग १+२ -> विज्ञान
             configured_subjects = _combine_sms_subject_pair(
@@ -17862,11 +17992,17 @@ def student_result_sms_send():
         ).strip()
         percentage_text = f'{percentage:g}%'
         if is_scshs_approved_template:
-            message = _scshs_first_term_sms_message(
-                student_name, configured_subjects, numeric_marks_by_subject,
-                earned, max_total, percentage, result_text,
-                exam_label=scshs_exam_label,
-            )
+            if use_scshs_sanskrit_128127:
+                message = _scshs_sanskrit_first_term_sms_message(
+                    student_name, configured_subjects, numeric_marks_by_subject,
+                    earned, max_total, percentage, result_text,
+                )
+            else:
+                message = _scshs_first_term_sms_message(
+                    student_name, configured_subjects, numeric_marks_by_subject,
+                    earned, max_total, percentage, result_text,
+                    exam_label=scshs_exam_label,
+                )
             if message is None:
                 result['template_mismatch'] += 1
                 continue
