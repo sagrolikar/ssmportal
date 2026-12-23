@@ -17460,6 +17460,74 @@ def _scshs_sanskrit_first_term_sms_message(
     )
 
 
+def _scshs_technical_first_term_sms_message(
+    student_name, configured_subjects, numeric_marks_by_subject,
+    earned, max_total, percentage, result_text,
+):
+    """Format approved SCSHS template 128128 (9th/10th Technical V1/V3 First Term)."""
+    student_name = str(student_name or '').strip()
+    result_str = str(result_text or '').strip()
+    if not student_name:
+        return None
+    if result_str.startswith('PASS'):
+        result_label = result_str
+    elif result_str.startswith('FAIL'):
+        result_label = 'FAIL'
+    else:
+        return None
+
+    def normalized_subject(value):
+        return re.sub(r'[^a-z0-9\u0900-\u097f]+', '', str(value or '').casefold())
+
+    tech_slot_aliases = {
+        'marathi': _SCSHS_FIRST_TERM_SMS_SUBJECT_ALIASES['marathi'],
+        'hindi': _SCSHS_FIRST_TERM_SMS_SUBJECT_ALIASES['hindi'],
+        'english': _SCSHS_FIRST_TERM_SMS_SUBJECT_ALIASES['english'],
+        'math': _SCSHS_FIRST_TERM_SMS_SUBJECT_ALIASES['math'],
+        'science': _SCSHS_FIRST_TERM_SMS_SUBJECT_ALIASES['science'],
+        'tech': {'tech', 'technical', 'vocational', 'v1', 'v3', 'msfc(v1)', 'msfc(v3)'},
+    }
+    aliases = {}
+    for slot, names in tech_slot_aliases.items():
+        for name in names:
+            aliases[normalized_subject(name)] = slot
+
+    slot_values = {slot: 'NA' for slot in tech_slot_aliases}
+    configured_slots = set()
+    for subject in configured_subjects:
+        slot = aliases.get(normalized_subject(subject.name))
+        if not slot or slot in configured_slots:
+            return None
+        configured_slots.add(slot)
+        mark_value = numeric_marks_by_subject.get(subject.name)
+        if mark_value is None:
+            return None
+        slot_values[slot] = mark_value
+
+    values = {
+        'name': student_name,
+        **slot_values,
+        'total': f'{earned}/{max_total}',
+        'percentage': f'{percentage:g}%',
+        'result': result_label,
+    }
+    if any(
+        len(str(value)) > _SCSHS_FIRST_TERM_SMS_MAX_VARIABLE_LENGTH
+        for value in values.values()
+    ):
+        return None
+
+    # Exact approved wording for SCSHS template 128128 ('Tech {#var#}' and 'Thank you SCSHSS').
+    return (
+        f"Dear Parents, Name - {values['name']} First Term Exam Result "
+        f"Marathi - {values['marathi']} Hindi- {values['hindi']} "
+        f"English - {values['english']} Math- {values['math']} "
+        f"Science- {values['science']} Tech {values['tech']} "
+        f"Total- {values['total']} Percentage - {values['percentage']} "
+        f"Result - {values['result']} Thank you SCSHSS"
+    )
+
+
 def _student_result_sms_teacher_context():
     """Return the logged-in teacher's department/class or None."""
     if not session.get('teacher_logged_in') or not _session_teacher_assignment_authorized():
@@ -17868,6 +17936,25 @@ def student_result_sms_send():
                         elif any(_is_absent(x) for x in (raw_h, raw_s, raw_ph)):
                             student_marks['हिंदी/संस्कृत'] = 'A'
 
+        use_scshs_technical_128128 = False
+        if 9 <= standard_num <= 10 and scshs_exam_label == 'First Term':
+            # Match 9th-10th Vocational (V1/V3) Mark Memo: लेखी (30) + प्रात्यक्षिक (70) -> Tech (100)
+            def _is_scshs_voc_base(name):
+                low = str(name or '').casefold()
+                return any(tok in low for tok in ('v 1', 'v1', 'v 3', 'v3', 'मल्टीस्किल', 'इलेक्ट्रीकल'))
+
+            configured_subjects = _combine_sms_subject_pair(
+                configured_subjects, marks_by_student,
+                lambda n: _is_scshs_voc_base(n) and 'लेखी' in str(n or ''),
+                lambda n: _is_scshs_voc_base(n) and any(
+                    tok in str(n or '') for tok in ('प्रत्याक्षिक', 'प्रात्याक्षिक', 'प्रात्यक्षिक')
+                ),
+                'Tech', ('Tech', 'tech'),
+                default_p1_max=30, default_p2_max=70,
+            )
+            if any(str(s.name or '').strip().casefold() == 'tech' for s in configured_subjects):
+                use_scshs_technical_128128 = True
+
         if 9 <= standard_num <= 10:
             # Match 9th-10th Mark Memo: गणित भाग १+२ -> गणित, विज्ञान भाग १+२ -> विज्ञान
             configured_subjects = _combine_sms_subject_pair(
@@ -17994,6 +18081,11 @@ def student_result_sms_send():
         if is_scshs_approved_template:
             if use_scshs_sanskrit_128127:
                 message = _scshs_sanskrit_first_term_sms_message(
+                    student_name, configured_subjects, numeric_marks_by_subject,
+                    earned, max_total, percentage, result_text,
+                )
+            elif use_scshs_technical_128128:
+                message = _scshs_technical_first_term_sms_message(
                     student_name, configured_subjects, numeric_marks_by_subject,
                     earned, max_total, percentage, result_text,
                 )
