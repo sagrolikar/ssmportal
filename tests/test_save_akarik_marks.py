@@ -75,6 +75,7 @@ class SaveAkarikMarksTests(unittest.TestCase):
             'datetime': datetime,
             'db': db,
             'AkarikSankalitMarks': AkarikMarkFixture,
+            '_other_students_marks_error': lambda pairs: None,
         }
         exec(compile(ast.Module(body=[fn], type_ignores=[]), 'organization_app.py', 'exec'), ns)
         self.app.add_url_rule('/api/save-akarik-marks', view_func=ns['save_akarik_marks'], methods=['POST'])

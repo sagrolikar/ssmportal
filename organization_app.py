@@ -16,6 +16,9 @@ import threading
 import json
 import glob
 import re
+from marks_roll_follow import (
+    belongs_to_another_student, register_marks_aadhaar_stamp,
+    register_marks_follow_roster, student_aadhaar_for)
 from unit_test_identity import (
     roster_key as unit_roster_key, unit_marks_identity, prepare_unit_marks_save,
 )
@@ -1038,6 +1041,7 @@ class GhatakMarks(db.Model):
     department = db.Column(db.String(20), nullable=False, default='SCSHS')
     saved_at = db.Column(db.DateTime, default=datetime.utcnow)
     
+    student_aadhaar = db.Column(db.String(12))  # student identity (FeeDesk)
     academic_year = db.Column(db.String(20), nullable=False, default=cur_report_year, server_default='2025-26', index=True)
 
     __table_args__ = (
@@ -1060,6 +1064,7 @@ class FirstTermMarks(db.Model):
     department = db.Column(db.String(20), nullable=False, default='SCSHS')
     saved_at = db.Column(db.DateTime, default=datetime.utcnow)
     
+    student_aadhaar = db.Column(db.String(12))  # student identity (FeeDesk)
     academic_year = db.Column(db.String(20), nullable=False, default=cur_report_year, server_default='2025-26', index=True)
 
     __table_args__ = (
@@ -1082,6 +1087,7 @@ class SecondTermMarks(db.Model):
     department = db.Column(db.String(20), nullable=False, default='SCSHS')
     saved_at = db.Column(db.DateTime, default=datetime.utcnow)
     
+    student_aadhaar = db.Column(db.String(12))  # student identity (FeeDesk)
     academic_year = db.Column(db.String(20), nullable=False, default=cur_report_year, server_default='2025-26', index=True)
 
     __table_args__ = (
@@ -1124,6 +1130,7 @@ class AkarikSankalitMarks(db.Model):
     
     saved_at = db.Column(db.DateTime, default=datetime.utcnow)
     
+    student_aadhaar = db.Column(db.String(12))  # student identity (FeeDesk)
     academic_year = db.Column(db.String(20), nullable=False, default=cur_report_year, server_default='2025-26', index=True)
 
     __table_args__ = (
@@ -2552,6 +2559,18 @@ def _run_startup_db_setup():
             print("✅ academic-year columns + per-year unique constraints ensured")
         except Exception as _ay_mig_err:
             print(f"⚠️  academic-year migration skipped: {_ay_mig_err}")
+
+        try:
+            # गुणांसोबत विद्यार्थ्याचा आधार (फक्त नवीन column; डेटा बदलत नाही)
+            with db.engine.connect() as _conn:
+                for _tbl in ('ghatak_marks', 'first_term_marks',
+                             'second_term_marks', 'akarik_sankalit_marks'):
+                    _conn.execute(_text(
+                        f"ALTER TABLE {_tbl} ADD COLUMN IF NOT EXISTS "
+                        "student_aadhaar VARCHAR(12)"))
+                _conn.commit()
+        except Exception as _sa_mig_err:
+            print(f"⚠️  marks aadhaar column migration skipped: {_sa_mig_err}")
 
         try:
             # hostel_students: वर्षनिहाय यादीसाठी academic_year (जुने rows = 2026-27)
@@ -16297,6 +16316,34 @@ def get_students_api():
     print(f"✅ API Response: Returning {len(filtered_students)} students for {standard} {division}")
     return jsonify(filtered_students)
 
+register_marks_follow_roster(_SA_Session, StudentData, _report_class_parts)
+register_marks_aadhaar_stamp(
+    _SA_Session, StudentData,
+    (GhatakMarks, FirstTermMarks, SecondTermMarks, AkarikSankalitMarks),
+    _report_class_parts)
+
+
+def _other_students_marks_error(pairs):
+    """pairs: (saved_row, incoming_name, roll). Message if any row is not theirs."""
+    record = _teacher_roster_record(
+        session.get('teacher_username', ''), session.get('teacher_class', ''),
+        session.get('teacher_department', 'SCSHS'))
+    roster = []
+    if record and record.student_json_data:
+        roster = _canonical_report_roster(
+            json.loads(record.student_json_data), record.department)
+    conflicts = [
+        f'रोल {roll}: {row.name}' for row, incoming, roll in pairs
+        if belongs_to_another_student(
+            row.name, incoming, roster, row.student_aadhaar,
+            student_aadhaar_for(roll, incoming, roster))]
+    if not conflicts:
+        return None
+    return ('या रोल नंबरवर दुसऱ्या विद्यार्थ्याचे गुण आधीच आहेत ('
+            + ', '.join(dict.fromkeys(conflicts[:5]))
+            + '). कोणतेही गुण बदलले नाहीत. कृपया संगणक विभागाला कळवा.')
+
+
 @app.route('/api/save-first-term-marks', methods=['POST']) 
 def save_first_term_marks():
     """Save प्रथम सत्र marks to database - PERMANENT STORAGE"""
@@ -16333,6 +16380,20 @@ def save_first_term_marks():
         # No blocking for existing marks - teachers can add marks incrementally
         
         # Save only students with manually entered marks (avoid bulk saves)
+        pairs = []
+        for student in marks_data:
+            if student.get('marks') in (None, ''):
+                continue
+            row = FirstTermMarks.query.filter_by(
+                roll_no=str(student.get('roll_no', '')), standard=standard,
+                division=division, subject=subject, department=current_dept
+            ).first()
+            if row:
+                pairs.append((row, student.get('name'), row.roll_no))
+        conflict = _other_students_marks_error(pairs)
+        if conflict:
+            return jsonify(success=False, message=conflict), 409
+
         saved_count = 0
         for student in marks_data:
             marks_value = student.get('marks')
@@ -16440,6 +16501,20 @@ def save_second_term_marks():
         # No blocking for existing marks - teachers can add marks incrementally
         
         # Save only students with manually entered marks (avoid bulk saves)
+        pairs = []
+        for student in marks_data:
+            if student.get('marks') in (None, ''):
+                continue
+            row = SecondTermMarks.query.filter_by(
+                roll_no=str(student.get('roll_no', '')), standard=standard,
+                division=division, subject=subject, department=current_dept
+            ).first()
+            if row:
+                pairs.append((row, student.get('name'), row.roll_no))
+        conflict = _other_students_marks_error(pairs)
+        if conflict:
+            return jsonify(success=False, message=conflict), 409
+
         saved_count = 0
         for student in marks_data:
             marks_value = student.get('marks')
@@ -19852,6 +19927,8 @@ def bulk_update_students_excel():
             for header, field in header_map.items():
                 if field == 'roll_no':
                     continue  # match key, never overwrite
+                if field == 'aadhar' and str(st.get('aadhar') or '').strip():
+                    continue  # identity from FeeDesk, never overwritten
                 col = df_cols.get(header)
                 if col is None:
                     continue
@@ -36919,6 +36996,18 @@ def save_akarik_marks():
                 continue
             key = (roll_no, standard, division, mark_data['subject'], mark_data['term'])
             deduped_entries[key] = mark_data
+
+        pairs = []
+        for (roll_no, standard, division, subject_name, term_name), mark_data in deduped_entries.items():
+            row = AkarikSankalitMarks.query.filter_by(
+                roll_no=roll_no, standard=standard, division=division,
+                subject=subject_name, term=term_name, department=current_dept
+            ).first()
+            if row:
+                pairs.append((row, mark_data.get('name'), roll_no))
+        conflict = _other_students_marks_error(pairs)
+        if conflict:
+            return jsonify(success=False, error=conflict), 409
 
         saved_count = 0
         for (roll_no, standard, division, subject_name, term_name), mark_data in deduped_entries.items():
