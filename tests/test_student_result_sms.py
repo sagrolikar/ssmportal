@@ -819,6 +819,111 @@ class StudentResultSmsTests(unittest.TestCase):
                 )
                 org.db.session.commit()
 
+    def test_scshs_8th_c_uses_approved_template_200572(self):
+        user = "__sms_result_scshs_8th_c__"
+        division = "C"
+        # Unused year: cleanup can never touch real 8th C development data.
+        self.year = "2029-30"
+        class_name = f"8th {division}"
+        try:
+            with org.app.app_context():
+                org.db.session.add(org.TeacherLogin(
+                    teacher_id=user, username=user, name="SCSHS 8th Sanskrit Test",
+                    class_assigned=class_name, password="not-used",
+                    department="SCSHS", is_active=True,
+                ))
+                org.db.session.add(org.StudentData(
+                    teacher_username=user, teacher_id=user,
+                    class_name=class_name, standard="8th", division=division,
+                    department="SCSHS", file_name="scshs_8th_sanskrit.json",
+                    student_json_data=json.dumps([
+                        {"roll_no": "1", "name": "Kulkarni Om", "mobile_number": "9876543221"},
+                        {"roll_no": "2", "name": "Jadhav Sara", "mobile_number": "9876543222"},
+                    ]),
+                    total_students=2, is_active=True, academic_year=self.year,
+                ))
+                marks = {
+                    "मराठी": 85, "हिंदी": 40, "संस्कृत": 45, "इंग्लिश": 80, "गणित": 85,
+                    "विज्ञान": 84, "इतिहास": 50, "भूगोल": 33, "कला": 90,
+                    "कार्यानुभव": 91, "शारीरिक शिक्षण": 92,
+                }
+                for subj_name, val in marks.items():
+                    max_m = {"हिंदी": 50, "संस्कृत": 50, "इतिहास": 60, "भूगोल": 40}.get(subj_name, 100)
+                    org.db.session.add(org.Subject(
+                        name=subj_name, standard="8th", division=division,
+                        exam_type="अकारिक व संकलित - प्रथम सत्र", max_marks=max_m,
+                        department="SCSHS", teacher_username="",
+                        academic_year=self.year, is_active=True,
+                    ))
+                    org.db.session.add(org.AkarikSankalitMarks(
+                        roll_no="1", name="Kulkarni Om", standard="8th", division=division,
+                        subject=subj_name, term="first", sankalit_total2=val,
+                        department="SCSHS", academic_year=self.year,
+                    ))
+                org.db.session.add(org.Subject(
+                    name="पूर्ण हिंदी", standard="8th", division=division,
+                    exam_type="अकारिक व संकलित - प्रथम सत्र", max_marks=100,
+                    department="SCSHS", teacher_username="",
+                    academic_year=self.year, is_active=True,
+                ))
+                org.db.session.commit()
+
+            with self.client.session_transaction() as sess:
+                sess.clear()
+                sess["report_year"] = self.year
+                sess["teacher_logged_in"] = True
+                sess["teacher_username"] = user
+                sess["teacher_class"] = class_name
+                sess["teacher_department"] = "SCSHS"
+                sess["logged_in_department"] = "SCSHS"
+                sess["user_department"] = "SCSHS"
+
+            with patch(
+                "education_teacher_schedule.send_bulk_smsplans_sms",
+                return_value={"ok": True},
+            ) as sender:
+                response = self.client.post(
+                    "/api/student-result-sms/send",
+                    json={"exam_type": "अकारिक व संकलित - प्रथम सत्र", "roll_numbers": ["1"]},
+                )
+
+            self.assertEqual(response.get_json()["result"]["sent"], 1)
+            self.assertEqual(
+                sender.call_args.args[1],
+                "Dear Parents,\nName - Om Kulkarni\nFirst Term Exam Result\n"
+                "Marathi - 85\nHindi/Sanskrit - 85\nEnglish - 80\nMath - 85\n"
+                "Science - 84\nSo.Sci. - 83\nArt- 90\nWE- 91\nPE- 92\n"
+                "Total - 775/900\nPercentage- 86.11%\n"
+                "Result - PASS - First Division\nSanskriti Samvardhan Mandal",
+            )
+        finally:
+            with org.app.app_context():
+                org.db.session.execute(
+                    text("""
+                        DELETE FROM akarik_sankalit_marks
+                        WHERE standard = '8th' AND division = :division
+                          AND department = 'SCSHS' AND academic_year = :year
+                    """),
+                    {"year": self.year, "division": division},
+                )
+                org.db.session.execute(
+                    text("""
+                        DELETE FROM subjects
+                        WHERE standard = '8th' AND division = :division
+                          AND department = 'SCSHS' AND academic_year = :year
+                    """),
+                    {"year": self.year, "division": division},
+                )
+                org.db.session.execute(
+                    text("DELETE FROM student_data WHERE teacher_username = :user"),
+                    {"user": user},
+                )
+                org.db.session.execute(
+                    text("DELETE FROM teacher_logins WHERE username = :user"),
+                    {"user": user},
+                )
+                org.db.session.commit()
+
     def test_scshs_10th_vocational_v1_uses_approved_template_128128(self):
         user = "__sms_result_scshs_10th_voc__"
         division = "Z12"

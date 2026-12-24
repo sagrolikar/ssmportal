@@ -17460,6 +17460,66 @@ def _scssv_science_sms_message(
     )
 
 
+def _scshs_8th_ac_first_term_sms_message(
+    student_name, configured_subjects, numeric_marks_by_subject,
+    earned, max_total, percentage, result_text,
+):
+    """Format approved SCSHS template 200572 (8th A/C First Term)."""
+    student_name = str(student_name or '').strip()
+    result_str = str(result_text or '').strip()
+    if not student_name:
+        return None
+    if result_str.startswith('PASS'):
+        result_label = result_str
+    elif result_str.startswith('FAIL'):
+        result_label = 'FAIL'
+    else:
+        return None
+
+    def normalized_subject(value):
+        return re.sub(r'[^a-z0-9\u0900-\u097f]+', '', str(value or '').casefold())
+
+    aliases = {
+        normalized_subject(name): slot
+        for slot, names in _SCSHS_FIRST_TERM_SMS_SUBJECT_ALIASES.items()
+        for name in names
+    }
+    # The template has one Hindi/Sanskrit line (8th A: Sanskrit only).
+    for name in ('संस्कृत', 'sanskrit', 'हिंदी/संस्कृत'):
+        aliases[normalized_subject(name)] = 'hindi'
+
+    marks = {}
+    for subject in configured_subjects:
+        slot = aliases.get(normalized_subject(subject.name))
+        mark_value = numeric_marks_by_subject.get(subject.name)
+        if not slot or slot in marks or mark_value is None:
+            return None
+        marks[slot] = mark_value
+    if len(marks) != len(_SCSHS_FIRST_TERM_SMS_SUBJECT_ALIASES):
+        return None
+    if len(student_name) > _SCSHS_FIRST_TERM_SMS_MAX_VARIABLE_LENGTH:
+        return None
+
+    return (
+        f"Dear Parents,\n"
+        f"Name - {student_name}\n"
+        f"First Term Exam Result\n"
+        f"Marathi - {marks['marathi']}\n"
+        f"Hindi/Sanskrit - {marks['hindi']}\n"
+        f"English - {marks['english']}\n"
+        f"Math - {marks['math']}\n"
+        f"Science - {marks['science']}\n"
+        f"So.Sci. - {marks['social_science']}\n"
+        f"Art- {marks['art']}\n"
+        f"WE- {marks['work_experience']}\n"
+        f"PE- {marks['physical_education']}\n"
+        f"Total - {earned}/{max_total}\n"
+        f"Percentage- {percentage:g}%\n"
+        f"Result - {result_label}\n"
+        f"Sanskriti Samvardhan Mandal"
+    )
+
+
 def _scshs_sanskrit_first_term_sms_message(
     student_name, configured_subjects, numeric_marks_by_subject,
     earned, max_total, percentage, result_text,
@@ -17954,7 +18014,15 @@ def student_result_sms_send():
                 'सा. शास्त्र', ('सा. शास्त्र', 'सा.शास्त्र', 'सामाजिक शास्त्र', 'इतिहास व भूगोल'),
             )
         use_scshs_sanskrit_128127 = False
-        if 9 <= standard_num <= 10 and scshs_exam_label == 'First Term':
+        use_scshs_8th_ac_200572 = (
+            standard_num == 8
+            and str(context['division']).upper() in ('A', 'C')
+            and scshs_exam_label == 'First Term'
+        )
+        if (
+            (9 <= standard_num <= 10 and scshs_exam_label == 'First Term')
+            or use_scshs_8th_ac_200572
+        ):
             # Match 9th-10th Mark Memo for Sanskrit / Hindi+Sanskrit / Purna Hindi classes
             # and route them to approved template 128127.
             sanskrit_subj = next(
@@ -18163,7 +18231,12 @@ def student_result_sms_send():
                 result['template_mismatch'] += 1
                 continue
         elif is_scshs_approved_template:
-            if use_scshs_sanskrit_128127:
+            if use_scshs_8th_ac_200572:
+                message = _scshs_8th_ac_first_term_sms_message(
+                    student_name, configured_subjects, numeric_marks_by_subject,
+                    earned, max_total, percentage, result_text,
+                )
+            elif use_scshs_sanskrit_128127:
                 message = _scshs_sanskrit_first_term_sms_message(
                     student_name, configured_subjects, numeric_marks_by_subject,
                     earned, max_total, percentage, result_text,
