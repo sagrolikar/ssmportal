@@ -7,7 +7,7 @@ from marks_roll_follow import (MARKS_TABLES, apply_changes,
                                belongs_to_another_student, plan_changes,
                                repair_orphaned_marks,
                                covered_by, give_new_students_free_rolls,
-                               saved_work_checker)
+                               saved_work_checker, assign_vocational_boxes)
 
 
 def student(roll, name):
@@ -22,8 +22,8 @@ class MarksFollowRosterTests(unittest.TestCase):
                 f'CREATE TABLE {table} (id INTEGER PRIMARY KEY, roll_no TEXT, name TEXT,'
                 ' test_no TEXT, subject TEXT, term TEXT, standard TEXT, division TEXT,'
                 ' department TEXT, academic_year TEXT, marks INTEGER, student_aadhaar TEXT,'
-                ' previous_roll_no TEXT, saved_at TEXT,'
-                ' UNIQUE(roll_no, subject, department))'))
+                ' previous_roll_no TEXT, saved_at TEXT, marks_box TEXT DEFAULT \'\','
+                ' UNIQUE(roll_no, subject, department, marks_box))'))
 
     def add(self, roll, name, marks, department='SCSSV'):
         self.db.execute(text(
@@ -113,6 +113,31 @@ class MarksFollowRosterTests(unittest.TestCase):
         self.save(old, new)
         self.assertEqual(self.db.execute(text(
             'SELECT student_aadhaar FROM first_term_marks')).scalar(), '444455556666')
+
+    def test_each_vocational_trade_gets_its_own_box(self):
+        self.db.execute(text(
+            'CREATE TABLE teacher_logins (username TEXT, department TEXT, is_active INTEGER)'))
+        self.db.execute(text(
+            'CREATE TABLE student_data (department TEXT, class_name TEXT,'
+            ' teacher_username TEXT, student_json_data TEXT, academic_year TEXT,'
+            ' is_active INTEGER)'))
+        for user, name in (('a', 'Asha Ram Patil'), ('b', 'Meena Sham Kale')):
+            self.db.execute(text("INSERT INTO teacher_logins VALUES (:u,'SCSHS',1)"), {'u': user})
+            self.db.execute(text(
+                "INSERT INTO student_data VALUES ('SCSHS','11th HSC_VOCATIONAL',:u,:j,'2026-27',1)"),
+                {'u': user, 'j': json.dumps([student('1', name)])})
+        insert = text(
+            'INSERT INTO first_term_marks (roll_no,name,subject,standard,division,department,'
+            "academic_year,marks,marks_box) VALUES ('1',:n,'English','11th','HSC_VOCATIONAL',"
+            "'SCSHS','2026-27',:m,:b)")
+        self.db.execute(insert, dict(n='Asha Ram Patil', m=40, b=''))
+        self.assertEqual(assign_vocational_boxes(self.db, '2026-27'), 1)
+        # Same roll and subject in another trade is a separate entry.
+        self.db.execute(insert, dict(n='Meena Sham Kale', m=55, b='b'))
+        self.assertEqual(
+            [tuple(r) for r in self.db.execute(text(
+                'SELECT marks_box, marks FROM first_term_marks ORDER BY id'))],
+            [('a', 40), ('b', 55)])
 
     def test_save_guard(self):
         self.assertTrue(belongs_to_another_student('Meena Sham Kale', 'Asha Ram Patil'))

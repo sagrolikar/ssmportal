@@ -20,7 +20,9 @@ from marks_roll_follow import (
     belongs_to_another_student, register_marks_aadhaar_stamp,
     register_marks_follow_roster, repair_orphaned_marks,
     student_aadhaar_for, saved_work_checker, covered_by,
-    give_new_students_free_rolls, SYNC_KEEPS_EXISTING)
+    give_new_students_free_rolls, SYNC_KEEPS_EXISTING,
+    register_vocational_marks_scope, register_box_follows_username,
+    assign_vocational_boxes, current_marks_box)
 from unit_test_identity import (
     roster_key as unit_roster_key, unit_marks_identity, prepare_unit_marks_save,
 )
@@ -1045,10 +1047,11 @@ class GhatakMarks(db.Model):
     
     student_aadhaar = db.Column(db.String(12))  # student identity (FeeDesk)
     previous_roll_no = db.Column(db.String(100))  # before the roll repair
+    marks_box = db.Column(db.String(80), nullable=False, default='', server_default='')  # vocational trade
     academic_year = db.Column(db.String(20), nullable=False, default=cur_report_year, server_default='2025-26', index=True)
 
     __table_args__ = (
-        db.UniqueConstraint('roll_no', 'standard', 'division', 'test_no', 'subject', 'department', 'academic_year',
+        db.UniqueConstraint('roll_no', 'standard', 'division', 'test_no', 'subject', 'department', 'academic_year', 'marks_box',
                            name='_ghatak_unique_constraint'),
     )
 
@@ -1069,10 +1072,11 @@ class FirstTermMarks(db.Model):
     
     student_aadhaar = db.Column(db.String(12))  # student identity (FeeDesk)
     previous_roll_no = db.Column(db.String(100))  # before the roll repair
+    marks_box = db.Column(db.String(80), nullable=False, default='', server_default='')  # vocational trade
     academic_year = db.Column(db.String(20), nullable=False, default=cur_report_year, server_default='2025-26', index=True)
 
     __table_args__ = (
-        db.UniqueConstraint('roll_no', 'standard', 'division', 'subject', 'department', 'academic_year',
+        db.UniqueConstraint('roll_no', 'standard', 'division', 'subject', 'department', 'academic_year', 'marks_box',
                            name='_first_term_unique_constraint'),
     )
 
@@ -1093,10 +1097,11 @@ class SecondTermMarks(db.Model):
     
     student_aadhaar = db.Column(db.String(12))  # student identity (FeeDesk)
     previous_roll_no = db.Column(db.String(100))  # before the roll repair
+    marks_box = db.Column(db.String(80), nullable=False, default='', server_default='')  # vocational trade
     academic_year = db.Column(db.String(20), nullable=False, default=cur_report_year, server_default='2025-26', index=True)
 
     __table_args__ = (
-        db.UniqueConstraint('roll_no', 'standard', 'division', 'subject', 'department', 'academic_year',
+        db.UniqueConstraint('roll_no', 'standard', 'division', 'subject', 'department', 'academic_year', 'marks_box',
                            name='_second_term_unique_constraint'),
     )
 
@@ -1137,10 +1142,11 @@ class AkarikSankalitMarks(db.Model):
     
     student_aadhaar = db.Column(db.String(12))  # student identity (FeeDesk)
     previous_roll_no = db.Column(db.String(100))  # before the roll repair
+    marks_box = db.Column(db.String(80), nullable=False, default='', server_default='')  # vocational trade
     academic_year = db.Column(db.String(20), nullable=False, default=cur_report_year, server_default='2025-26', index=True)
 
     __table_args__ = (
-        db.UniqueConstraint('roll_no', 'standard', 'division', 'subject', 'term', 'department', 'academic_year',
+        db.UniqueConstraint('roll_no', 'standard', 'division', 'subject', 'term', 'department', 'academic_year', 'marks_box',
                            name='_akarik_sankalit_unique_constraint'),
     )
 
@@ -2578,6 +2584,28 @@ def _run_startup_db_setup():
                         f"ALTER TABLE {_tbl} ADD COLUMN IF NOT EXISTS "
                         "previous_roll_no VARCHAR(100)"))
                 _conn.commit()
+            # Vocational: प्रत्येक ट्रेडचा स्वतंत्र गुण-बॉक्स (गुण बदलत/काढत नाही)
+            with db.engine.begin() as _conn:
+                _conn.execute(_text("SELECT pg_advisory_xact_lock(918273647)"))
+                for _tbl, _cname, _cols in (
+                    ('ghatak_marks', '_ghatak_unique_constraint', 'test_no, subject'),
+                    ('first_term_marks', '_first_term_unique_constraint', 'subject'),
+                    ('second_term_marks', '_second_term_unique_constraint', 'subject'),
+                    ('akarik_sankalit_marks', '_akarik_sankalit_unique_constraint', 'subject, term'),
+                ):
+                    _conn.execute(_text(
+                        f"ALTER TABLE {_tbl} ADD COLUMN IF NOT EXISTS "
+                        "marks_box VARCHAR(80) NOT NULL DEFAULT ''"))
+                    if not _conn.execute(_text(
+                            "SELECT COUNT(*) FROM information_schema.constraint_column_usage "
+                            "WHERE constraint_name=:c AND column_name='marks_box'"),
+                            {"c": _cname}).scalar():
+                        _conn.execute(_text(f"ALTER TABLE {_tbl} DROP CONSTRAINT IF EXISTS {_cname}"))
+                        _conn.execute(_text(
+                            f"ALTER TABLE {_tbl} ADD CONSTRAINT {_cname} UNIQUE (roll_no, standard, "
+                            f"division, {_cols}, department, academic_year, marks_box)"))
+                _boxed = assign_vocational_boxes(_conn, DEFAULT_REPORT_YEAR)
+            print(f"✅ vocational marks boxes: {_boxed} rows assigned")
             # जुन्या रोलवर राहिलेले गुण सध्याच्या रोलवर (एकाच transaction मध्ये)
             with db.engine.begin() as _conn:
                 _conn.execute(_text("SELECT pg_advisory_xact_lock(918273646)"))
@@ -3449,6 +3477,12 @@ def _resolve_marks_entries_to_roster(marks_entries, canonical_roster):
                 _student_name_identity_key(mark_entry.name), {})
             if len(matches) == 1:
                 info = next(iter(matches.values()))
+        # Merged (non-trade-teacher) views: another trade's student with the
+        # same roll must never take this row.
+        if (info and getattr(mark_entry, 'marks_box', '')
+                and not current_marks_box()
+                and belongs_to_another_student(mark_entry.name, info['name'])):
+            info = None
         if not info:
             continue
         resolved_info[mark_roll] = info
@@ -16335,6 +16369,10 @@ register_marks_aadhaar_stamp(
     _SA_Session, StudentData,
     (GhatakMarks, FirstTermMarks, SecondTermMarks, AkarikSankalitMarks),
     _report_class_parts)
+register_vocational_marks_scope(
+    _SA_Session,
+    (GhatakMarks, FirstTermMarks, SecondTermMarks, AkarikSankalitMarks))
+register_box_follows_username(_SA_Session, TeacherLogin)
 
 
 def _other_students_marks_error(pairs):

@@ -13,10 +13,10 @@ from sqlalchemy import text
 from unit_test_identity import name_key
 
 MARKS_TABLES = {
-    'ghatak_marks': ('test_no', 'subject'),
-    'first_term_marks': ('subject',),
-    'second_term_marks': ('subject',),
-    'akarik_sankalit_marks': ('subject', 'term'),
+    'ghatak_marks': ('test_no', 'subject', 'marks_box'),
+    'first_term_marks': ('subject', 'marks_box'),
+    'second_term_marks': ('subject', 'marks_box'),
+    'akarik_sankalit_marks': ('subject', 'term', 'marks_box'),
 }
 _NAME_FIELDS = ('marathi_name', 'english_name', 'name')
 
@@ -115,7 +115,8 @@ def plan_changes(old_students, new_students):
     return changes
 
 
-def apply_changes(connection, changes, department, standard, division, year):
+def apply_changes(connection, changes, department, standard, division, year,
+                  box=''):
     """Move (and rename) matching marks. Handles swapped roll numbers."""
     scope = {'department': department, 'standard': standard,
              'division': division, 'year': year}
@@ -128,7 +129,10 @@ def apply_changes(connection, changes, department, standard, division, year):
             f"WHERE {where}"), scope)]
         moves = {}
         for change in changes:
-            for row in rows:
+            # A trade's roster only ever moves that trade's marks.
+            scoped = [r for r in rows if division != VOCATIONAL
+                      or r['marks_box'] in (box, '')]
+            for row in scoped:
                 key = name_key(row['name'])
                 corrected = bool(change['old_aadhaar']) and (
                     row['student_aadhaar'] == change['old_aadhaar'])
@@ -189,7 +193,8 @@ def register_marks_follow_roster(session_class, student_data_model, class_parts)
             if changes:
                 standard, division = class_parts(record.class_name)
                 apply_changes(connection, changes, record.department,
-                              standard, division, record.academic_year)
+                              standard, division, record.academic_year,
+                              record.teacher_username)
 
 
 REPAIR_CUTOFF = '2026-12-26'
@@ -333,7 +338,10 @@ def register_marks_aadhaar_stamp(session_class, student_data_model,
             if not isinstance(row, marks_models) or row.student_aadhaar:
                 continue
             year = row.academic_year or marks_models[0].academic_year.default.arg(None)
-            key = (row.department or 'SCSHS', row.standard, row.division, year)
+            if row.marks_box is None:
+                row.marks_box = current_marks_box(row.division)
+            box = row.marks_box
+            key = (row.department or 'SCSHS', row.standard, row.division, year, box)
             if key not in rosters:
                 students = []
                 with session.no_autoflush:
@@ -342,7 +350,8 @@ def register_marks_aadhaar_stamp(session_class, student_data_model,
                         student_data_model.academic_year == year,
                         student_data_model.is_active == True).all()
                 for record in records:
-                    if class_parts(record.class_name) == (row.standard, row.division):
+                    if (class_parts(record.class_name) == (row.standard, row.division)
+                            and (not box or record.teacher_username == box)):
                         try:
                             students += json.loads(record.student_json_data or '[]')
                         except ValueError:
@@ -439,3 +448,118 @@ def give_new_students_free_rolls(students, first_new):
             student['roll_no'] = str(highest)
             roll = str(highest)
         used.add(roll)
+
+
+# ── HSC Vocational: each trade (teacher login) has its own marks box ──────
+VOCATIONAL = 'HSC_VOCATIONAL'
+BOXES_SINCE_YEAR = '2026-27'  # older years were never separated
+
+
+def current_marks_box(division=VOCATIONAL):
+    """The logged-in trade teacher's box, or '' for everyone else."""
+    from flask import has_request_context, session
+    if division != VOCATIONAL or not has_request_context():
+        return ''
+    class_name = str(session.get('teacher_class') or '').upper()
+    username = str(session.get('teacher_username') or '').strip()
+    if 'VOCATIONAL' not in class_name or username == '2554':
+        return ''
+    return username
+
+
+def register_vocational_marks_scope(session_class, marks_models):
+    """A trade teacher reads, updates and deletes only that trade's marks."""
+    from sqlalchemy import event, or_
+    from sqlalchemy.orm import with_loader_criteria
+
+    @event.listens_for(session_class, 'do_orm_execute')
+    def _scope(state):
+        if state.is_column_load or state.is_relationship_load:
+            return
+        if not (state.is_select or state.is_update or state.is_delete):
+            return
+        box = current_marks_box()
+        if not box:
+            return
+        state.statement = state.statement.options(*[
+            with_loader_criteria(model, or_(
+                model.division != VOCATIONAL,
+                model.marks_box == box,
+                # Not yet assigned: stays visible so nothing seems to vanish.
+                model.marks_box == '',
+                model.academic_year < BOXES_SINCE_YEAR), include_aliases=True)
+            for model in marks_models])
+
+
+def assign_vocational_boxes(connection, year, department='SCSHS'):
+    """Put unboxed marks in their trade's box when exactly one trade fits.
+
+    Only marks_box changes. A box whose teacher login no longer exists is
+    re-assigned the same way. Uncertain rows are left exactly as they are.
+    """
+    active = {row[0] for row in connection.execute(text(
+        'SELECT username FROM teacher_logins WHERE is_active AND department=:d'),
+        {'d': department})}
+    rosters = {}
+    for class_name, username, data in connection.execute(text(
+            'SELECT class_name, teacher_username, student_json_data FROM student_data '
+            'WHERE department=:d AND academic_year=:y AND is_active'),
+            {'d': department, 'y': year}):
+        standard, division = _class_parts(class_name)
+        if division == VOCATIONAL and username in active:
+            rosters.setdefault((standard, username), []).extend(
+                json.loads(data or '[]'))
+    assigned = 0
+    for table, extra in MARKS_TABLES.items():
+        rows = [dict(row._mapping) for row in connection.execute(text(
+            f"SELECT id, roll_no, name, student_aadhaar, standard, "
+            f"{', '.join(extra)} FROM {table} WHERE department=:d "
+            "AND division=:v AND academic_year=:y"),
+            {'d': department, 'v': VOCATIONAL, 'y': year})]
+        taken = {(r['standard'], r['roll_no'], r['marks_box'])
+                 + tuple(r[c] for c in extra[:-1]) for r in rows}
+        for row in rows:
+            if row['marks_box'] in active:
+                continue
+            owners = {
+                username for (standard, username), students in rosters.items()
+                if standard == row['standard'] and any(
+                    (row['student_aadhaar']
+                     and aadhaar_of(s) == row['student_aadhaar'])
+                    or name_key(row['name']) in _names(s)
+                    for s in students if isinstance(s, dict))}
+            if len(owners) != 1:
+                continue
+            box = next(iter(owners))
+            slot = (row['standard'], row['roll_no'], box) + tuple(
+                row[c] for c in extra[:-1])
+            if slot in taken:
+                continue
+            taken.add(slot)
+            connection.execute(
+                text(f'UPDATE {table} SET marks_box=:box WHERE id=:id'),
+                {'box': box, 'id': row['id']})
+            assigned += 1
+    return assigned
+
+
+def register_box_follows_username(session_class, teacher_model):
+    """Renaming a teacher login keeps that trade's marks with the teacher."""
+    from sqlalchemy import event, inspect
+
+    @event.listens_for(session_class, 'before_flush')
+    def _rename(session, _context, _instances):
+        for teacher in list(session.dirty):
+            if not isinstance(teacher, teacher_model):
+                continue
+            if not inspect(teacher).attrs.username.history.has_changes():
+                continue
+            connection = session.connection()
+            old = connection.execute(text(
+                'SELECT username FROM teacher_logins WHERE id=:id'),
+                {'id': teacher.id}).scalar()
+            if old and old != teacher.username:
+                for table in MARKS_TABLES:
+                    connection.execute(text(
+                        f'UPDATE {table} SET marks_box=:new WHERE marks_box=:old'),
+                        {'new': teacher.username, 'old': old})
