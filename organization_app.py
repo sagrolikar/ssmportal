@@ -2127,6 +2127,13 @@ def _run_startup_db_setup():
             print(f"✅ Confirmed legacy teacher login retirement: {retired} account(s)")
         except Exception as retirement_error:
             print(f"❌ Confirmed teacher login retirement not applied: {retirement_error}")
+        # Explicitly approved marks roll correction (SCSHS 7th B, 2026-27 only).
+        try:
+            from anjali_7b_roll_correction import apply_roll_correction
+            moved, skipped = apply_roll_correction(db.engine)
+            print(f"✅ 7th B roll correction: moved={len(moved)} skipped={skipped}")
+        except Exception as roll_correction_error:
+            print(f"❌ 7th B roll correction not applied: {roll_correction_error}")
         # Safe, idempotent reconciliation for HSC Vocational class_assigned formatting
         # ('HSC VOCATIONAL' -> 'HSC_VOCATIONAL') and renamed teacher roster ownership.
         try:
