@@ -17433,7 +17433,7 @@ def _scssv_science_sms_message(
     if len(student_name) > 40:
         return None
 
-    # The variable before SSMSAG has no result data; "-" adds no wording.
+    # The variable before SSMSAG carries the school name chosen by the user.
     return (
         f"Dear Parents,\n"
         f"Name - {student_name}\n"
@@ -17448,7 +17448,7 @@ def _scssv_science_sms_message(
         f"Percentage- {percentage:g}%\n"
         f"Result- {result_label}\n"
         f"Thank you.\n"
-        f"-\n"
+        f"Sainiki Vidyalay Sagroli\n"
         f"SSMSAG"
     )
 

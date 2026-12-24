@@ -5,7 +5,7 @@ description: Approved DLT templates vary by department and exam type for student
 
 Result SMS templates are approved separately by department and exam type (including unit tests, first term, and second term). Do not send one department's approved wording for another department or exam.
 
-SCSSV 11th/12th SCIENCE uses its approved template 186181 (all exam types; ends `SSMSAG`). The user wants no wording added beyond the approved text, so the data-less variable before `SSMSAG` is filled with `-` (handset delivery not yet confirmed).
+SCSSV 11th/12th SCIENCE uses its approved template 186181 (all exam types; ends `SSMSAG`). The variable before `SSMSAG` is filled with `Sainiki Vidyalay Sagroli`, as the user chose (handset delivery not yet confirmed).
 
 SCSHS uses three approved SCSHS-only templates: `ALL EXAM RESULT` (168230) for standard 9-subject classes across all exams (PASS/FAIL; unused slots render as `NA`), `10th Class Exam Result` (128127, exact wording `Hindi/Sanskrtu-`) for 9th–10th Sanskrit / joint Hindi+Sanskrit / Purna Hindi classes on First Term, and `10th Class - Technical Exam Result` (128128, exact wording `Tech {#var#}` and `Thank you SCSHSS`) for 9th–10th V1/V3 vocational classes on First Term. Do not send incomplete/absent results or classes whose subjects (8th A/C Sanskrit with Art/WE/PE) cannot be mapped cleanly to an approved template.
 

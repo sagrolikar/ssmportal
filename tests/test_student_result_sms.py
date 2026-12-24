@@ -927,7 +927,7 @@ class StudentResultSmsTests(unittest.TestCase):
             "Dear Parents,\nName - Demo Student\nExam Result\nEnglish- 40\n"
             "Physics - 41\nChemistry - 42\nMaths - 43\nBiology - 44\nGK - 45\n"
             "Total Marks - 255/300\nPercentage- 85%\nResult- PASS - First Division\n"
-            "Thank you.\n-\nSSMSAG",
+            "Thank you.\nSainiki Vidyalay Sagroli\nSSMSAG",
         )
         self.assertIsNone(org._scssv_science_sms_message("A" * 41, *args))
         self.assertIsNone(org._scssv_science_sms_message(
@@ -1001,7 +1001,7 @@ class StudentResultSmsTests(unittest.TestCase):
                 message = sent[f"919876543{roll}"]
                 self.assertIn(f"Physics - {mark}\n", message)
                 self.assertIn(f"Total Marks - {mark * 6}/300\n", message)
-                self.assertTrue(message.endswith("Thank you.\n-\nSSMSAG"))
+                self.assertTrue(message.endswith("Thank you.\nSainiki Vidyalay Sagroli\nSSMSAG"))
         finally:
             with org.app.app_context():
                 org.db.session.execute(text(marks_filter), {"year": year})
