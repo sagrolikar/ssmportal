@@ -107,16 +107,16 @@
                         <i class="fas fa-lock"></i> नवा विद्यार्थी
                     </button>
                     {% elif is_teacher_access and allow_manual_upload %}
-                    <a href="{{ url_for('upload_students') }}" class="btn btn-success me-2">
-                        <i class="fas fa-file-excel"></i> Excel Upload
-                    </a>
+                    <button class="btn btn-secondary me-2" type="button" disabled title="Excel Upload बंद केले आहे">
+                        <i class="fas fa-lock"></i> Excel Upload
+                    </button>
                     <button class="btn btn-secondary" type="button" disabled title="विद्यार्थी आता FeeDesk मधून येतात">
                         <i class="fas fa-lock"></i> नवा विद्यार्थी
                     </button>
                     {% else %}
-                    <a href="{{ url_for('upload_students') }}" class="btn btn-success me-2">
-                        <i class="fas fa-file-excel"></i> Excel Upload
-                    </a>
+                    <button class="btn btn-secondary me-2" type="button" disabled title="Excel Upload बंद केले आहे">
+                        <i class="fas fa-lock"></i> Excel Upload
+                    </button>
                     <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addStudentModal">
                         <i class="fas fa-plus"></i> नवा विद्यार्थी
                     </button>
@@ -137,15 +137,6 @@
                     </div>
                 </div>
                 <div class="col-md-6 text-end">
-                    <input type="file" id="bulkUpdateFile" accept=".xlsx,.xls" style="display:none" onchange="uploadBulkUpdate(this)">
-                    {% if is_teacher_access and teacher_department|upper == 'SCSSV' %}
-                    <a class="btn btn-outline-success me-2" href="{{ url_for('download_scssv_student_template') }}">
-                        <i class="fas fa-file-download"></i> विद्यार्थी Template
-                    </a>
-                    {% endif %}
-                    <button class="btn btn-success me-2" onclick="document.getElementById('bulkUpdateFile').click()" title="Download केलेली sheet भरून पुन्हा upload करा — सर्व फील्ड एकदम अपडेट होतील">
-                        <i class="fas fa-upload"></i> Excel Upload (Update)
-                    </button>
                     <button class="btn btn-primary me-2" onclick="downloadStudentData()">
                         <i class="fas fa-download"></i> Excel Download
                     </button>
@@ -156,35 +147,11 @@
             </div>
             
             <div class="mt-3">
-                {% if is_teacher_access and teacher_department|upper == 'SCSSV' %}
-                <div class="alert alert-info mb-0">
-                    <i class="fas fa-info-circle"></i>
-                    <strong>SCSSV Excel माहिती:</strong> Template भरून <strong>Excel Upload (Update)</strong> वापरा.
-                    नवीन विद्यार्थ्यांसाठी रोल नंबर, नाव आणि 12 अंकी आधार क्रमांक आवश्यक आहेत.
-                    आधार क्रमांक जुळल्यास FeeDesk sync त्याच विद्यार्थ्याची नोंद update करेल.
-                </div>
-                {% elif is_teacher_access and allow_manual_upload %}
-                <div class="alert alert-info mb-0">
-                    <i class="fas fa-info-circle"></i>
-                    <strong>सूचना:</strong> या वर्गाची माहिती अजून FeeDesk मधून आलेली नाही,
-                    त्यामुळे तात्पुरतं <strong>Excel Upload</strong> चालू आहे.
-                    FeeDesk मधून विद्यार्थी आल्यावर upload पुन्हा बंद होईल.
-                </div>
-                {% elif is_teacher_access %}
                 <div class="alert alert-warning mb-0">
                     <i class="fas fa-lock"></i>
-                    <strong>सूचना:</strong> विद्यार्थ्यांची माहिती आता थेट <strong>FeeDesk</strong> मधून येते.
-                    त्यामुळे इथे Excel Upload व नवा विद्यार्थी बंद केले आहेत (data double होऊ नये म्हणून).
-                    बदल FeeDesk मध्ये करा.
+                    <strong>सूचना:</strong> Excel ने विद्यार्थी Upload / Update करणे बंद केले आहे.
+                    Excel Download सुरू आहे.
                 </div>
-                {% else %}
-                <div class="alert alert-info mb-0">
-                    <i class="fas fa-info-circle"></i>
-                    <strong>Excel Upload:</strong> नवीन विद्यार्थी data import करण्यासाठी 
-                    <a href="{{ url_for('upload_students') }}" class="alert-link fw-bold">Excel Upload</a> 
-                    वापरा!
-                </div>
-                {% endif %}
             </div>
         </div>
 

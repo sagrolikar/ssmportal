@@ -19537,6 +19537,18 @@ def _feedesk_scssv_aadhaar_match(incoming_student, existing_students):
     return matches[0] if matches else None
 
 
+# Owner's instruction (Dec 2026): Excel student upload/update stays closed for
+# every teacher login because it caused roster mix-ups.
+@app.before_request
+def block_teacher_student_excel_upload():
+    message = 'Excel ने विद्यार्थी Upload / Update करणे बंद केले आहे.'
+    if request.endpoint == 'bulk_update_students_excel':
+        return jsonify(success=False, message=message), 403
+    if request.endpoint == 'upload_students':
+        flash(message, 'warning')
+        return redirect('/school-reports/students')
+
+
 @app.route('/school-reports/bulk-update-students', methods=['POST'])
 def bulk_update_students_excel():
     """Bulk-update student fields from Excel; SCSSV also allows Aadhaar-safe additions."""
