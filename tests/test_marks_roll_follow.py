@@ -1,9 +1,13 @@
+import json
 import unittest
 
 from sqlalchemy import create_engine, text
 
 from marks_roll_follow import (MARKS_TABLES, apply_changes,
-                               belongs_to_another_student, plan_changes)
+                               belongs_to_another_student, plan_changes,
+                               repair_orphaned_marks,
+                               covered_by, give_new_students_free_rolls,
+                               saved_work_checker)
 
 
 def student(roll, name):
@@ -18,6 +22,7 @@ class MarksFollowRosterTests(unittest.TestCase):
                 f'CREATE TABLE {table} (id INTEGER PRIMARY KEY, roll_no TEXT, name TEXT,'
                 ' test_no TEXT, subject TEXT, term TEXT, standard TEXT, division TEXT,'
                 ' department TEXT, academic_year TEXT, marks INTEGER, student_aadhaar TEXT,'
+                ' previous_roll_no TEXT, saved_at TEXT,'
                 ' UNIQUE(roll_no, subject, department))'))
 
     def add(self, roll, name, marks, department='SCSSV'):
@@ -64,6 +69,50 @@ class MarksFollowRosterTests(unittest.TestCase):
         self.assertEqual(plan_changes(old, [dict(old[0], roll_no='9', aadhar='999922223333')]), [])
         self.assertTrue(belongs_to_another_student(
             'Asha Ram Patil', 'Asha Ram Patil', (), '111122223333', '999922223333'))
+
+    def test_repair_moves_only_certain_rows_and_loses_nothing(self):
+        self.db.execute(text(
+            'CREATE TABLE student_data (department TEXT, class_name TEXT,'
+            ' student_json_data TEXT, academic_year TEXT, is_active INTEGER)'))
+        roster = [student('01', 'Asha Ram Patil'), student('02', 'Meena Sham Kale'),
+                  student('03', 'Ravi Dev More')]
+        self.db.execute(text(
+            "INSERT INTO student_data VALUES ('SCSSV','11th SCIENCE',:j,'2026-27',1)"),
+            {'j': json.dumps(roster)})
+        self.add('418', 'Patil Asha Ram', 71)   # certain: moves to 01
+        self.add('419', 'Kale Meena Sham', 82)  # 02 already has a newer entry
+        self.add('02', 'Meena Sham Kale', 90)
+        self.add('420', 'Unknown Person Name', 33)  # no match: stays
+        self.db.execute(text("UPDATE first_term_marks SET saved_at='2026-12-19'"))
+        query = 'SELECT id, marks, name FROM first_term_marks ORDER BY id'
+        before = list(self.db.execute(text(query)))
+        self.assertEqual(sum(repair_orphaned_marks(self.db, '2026-27').values()), 1)
+        self.assertEqual(before, list(self.db.execute(text(query))))
+        self.assertEqual(
+            [tuple(r) for r in self.db.execute(text(
+                'SELECT roll_no, previous_roll_no FROM first_term_marks ORDER BY id'))],
+            [('01', '418'), ('419', None), ('02', None), ('420', None)])
+        self.assertEqual(repair_orphaned_marks(self.db, '2026-27'), {})
+
+    def test_sync_protection(self):
+        self.add('1', 'Asha Ram Patil', 71)
+        has_work = saved_work_checker(self.db, '2026-27')
+        self.assertTrue(has_work(student('9', 'Patil Asha Ram'), 'SCSSV', '11th SCIENCE'))
+        self.assertFalse(has_work(student('2', 'New Child Name'), 'SCSSV', '11th SCIENCE'))
+        self.assertTrue(covered_by(student('01', 'Asha Ram Patil'),
+                                   [student('1', 'Patil Asha Ram')]))
+        rows = [student('1', 'Asha Ram Patil'), student('1', 'New Child Name')]
+        give_new_students_free_rolls(rows, 1)
+        self.assertEqual([r['roll_no'] for r in rows], ['1', '2'])
+
+    def test_corrected_aadhaar_follows_the_marks(self):
+        old = [dict(student('1', 'Asha Ram Patil'), aadhar='111122223333')]
+        new = [dict(old[0], aadhar='444455556666')]
+        self.add('1', 'Asha Ram Patil', 71)
+        self.db.execute(text("UPDATE first_term_marks SET student_aadhaar='111122223333'"))
+        self.save(old, new)
+        self.assertEqual(self.db.execute(text(
+            'SELECT student_aadhaar FROM first_term_marks')).scalar(), '444455556666')
 
     def test_save_guard(self):
         self.assertTrue(belongs_to_another_student('Meena Sham Kale', 'Asha Ram Patil'))

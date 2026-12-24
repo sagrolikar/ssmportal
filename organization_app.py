@@ -18,7 +18,9 @@ import glob
 import re
 from marks_roll_follow import (
     belongs_to_another_student, register_marks_aadhaar_stamp,
-    register_marks_follow_roster, student_aadhaar_for)
+    register_marks_follow_roster, repair_orphaned_marks,
+    student_aadhaar_for, saved_work_checker, covered_by,
+    give_new_students_free_rolls, SYNC_KEEPS_EXISTING)
 from unit_test_identity import (
     roster_key as unit_roster_key, unit_marks_identity, prepare_unit_marks_save,
 )
@@ -1042,6 +1044,7 @@ class GhatakMarks(db.Model):
     saved_at = db.Column(db.DateTime, default=datetime.utcnow)
     
     student_aadhaar = db.Column(db.String(12))  # student identity (FeeDesk)
+    previous_roll_no = db.Column(db.String(100))  # before the roll repair
     academic_year = db.Column(db.String(20), nullable=False, default=cur_report_year, server_default='2025-26', index=True)
 
     __table_args__ = (
@@ -1065,6 +1068,7 @@ class FirstTermMarks(db.Model):
     saved_at = db.Column(db.DateTime, default=datetime.utcnow)
     
     student_aadhaar = db.Column(db.String(12))  # student identity (FeeDesk)
+    previous_roll_no = db.Column(db.String(100))  # before the roll repair
     academic_year = db.Column(db.String(20), nullable=False, default=cur_report_year, server_default='2025-26', index=True)
 
     __table_args__ = (
@@ -1088,6 +1092,7 @@ class SecondTermMarks(db.Model):
     saved_at = db.Column(db.DateTime, default=datetime.utcnow)
     
     student_aadhaar = db.Column(db.String(12))  # student identity (FeeDesk)
+    previous_roll_no = db.Column(db.String(100))  # before the roll repair
     academic_year = db.Column(db.String(20), nullable=False, default=cur_report_year, server_default='2025-26', index=True)
 
     __table_args__ = (
@@ -1131,6 +1136,7 @@ class AkarikSankalitMarks(db.Model):
     saved_at = db.Column(db.DateTime, default=datetime.utcnow)
     
     student_aadhaar = db.Column(db.String(12))  # student identity (FeeDesk)
+    previous_roll_no = db.Column(db.String(100))  # before the roll repair
     academic_year = db.Column(db.String(20), nullable=False, default=cur_report_year, server_default='2025-26', index=True)
 
     __table_args__ = (
@@ -2568,7 +2574,15 @@ def _run_startup_db_setup():
                     _conn.execute(_text(
                         f"ALTER TABLE {_tbl} ADD COLUMN IF NOT EXISTS "
                         "student_aadhaar VARCHAR(12)"))
+                    _conn.execute(_text(
+                        f"ALTER TABLE {_tbl} ADD COLUMN IF NOT EXISTS "
+                        "previous_roll_no VARCHAR(100)"))
                 _conn.commit()
+            # जुन्या रोलवर राहिलेले गुण सध्याच्या रोलवर (एकाच transaction मध्ये)
+            with db.engine.begin() as _conn:
+                _conn.execute(_text("SELECT pg_advisory_xact_lock(918273646)"))
+                _moved = repair_orphaned_marks(_conn, DEFAULT_REPORT_YEAR)
+            print(f"✅ marks roll repair: {sum(_moved.values())} rows moved")
         except Exception as _sa_mig_err:
             print(f"⚠️  marks aadhaar column migration skipped: {_sa_mig_err}")
 
@@ -27230,6 +27244,10 @@ def feedesk_sync():
                 if fk not in cur:
                     cur[fk] = fv
                 continue
+            # आधीचा रोल नंबर व नाव sync कधीही बदलत नाही (फक्त रिकामे भरतो)
+            if (fk in SYNC_KEEPS_EXISTING and str(cur.get(fk) or '').strip()
+                    and not (fk != 'roll_no' and _cur_was_shifted_placeholder)):
+                continue
             if fk in ('marathi_name', 'father_name_marathi', 'mother_name_marathi'):
                 if _is_dev(cur.get(fk)) and not _is_dev(fv):
                     if not (fk == 'marathi_name' and _cur_was_shifted_placeholder):
@@ -27243,6 +27261,7 @@ def feedesk_sync():
     students_added = 0
     students_updated = 0
     students_merged = 0
+    has_saved_work = saved_work_checker(db.session.connection(), year)
     for (target_dept, teacher_username, class_name), new_students in student_buckets.items():
         rec = StudentData.query.filter_by(
             teacher_username=teacher_username, class_name=class_name,
@@ -27288,6 +27307,7 @@ def feedesk_sync():
                             return mob_c[0]
             return None
 
+        original = list(existing)
         touched = set()
         for ns in new_students:
             m = _find_match(ns)
@@ -27392,10 +27412,17 @@ def feedesk_sync():
                     existing[keeper][fk] = fv
             removed.add(loser)
             students_merged += 1
+        give_new_students_free_rolls(existing, len(original))
         if removed:
             existing = [d for i, d in enumerate(existing) if i not in removed]
         existing, _placeholder_merged = _feedesk_dedupe_shifted_placeholders(existing)
         students_merged += _placeholder_merged
+        # गुण/शिक्षकाने भरलेली माहिती असलेला आधीचा विद्यार्थी कधीही काढू नये
+        kept_ids = {id(d) for d in existing}
+        existing += [
+            d for d in original
+            if id(d) not in kept_ids and has_saved_work(d, target_dept, class_name)
+            and not covered_by(d, existing)]
 
         std_part = class_name.split(' ')[0] if class_name else ''
         div_part = class_name.split(' ')[1] if ' ' in class_name else 'A'
@@ -27473,7 +27500,9 @@ def feedesk_sync():
                     # काढा फक्त जेव्हा: कुठलीतरी ओळख दुसऱ्या वर्गाकडे निर्देश करते
                     # आणि एकही ओळख या वर्गाकडे नाही (सुरक्षितता).
                     if (hits and str(d.get('source') or '') == 'feedesk'
-                            and (other.department, other.class_name) not in hits):
+                            and (other.department, other.class_name) not in hits
+                            and not has_saved_work(
+                                d, other.department, other.class_name)):
                         moved_removed += 1
                         changed = True
                         app.logger.info("feedesk-sync cleanup: '%s' removed from %s/%s (now in %s/%s)",
@@ -27528,7 +27557,9 @@ def feedesk_sync():
                 for d in lst:
                     ks = _dict_identities(d) if isinstance(d, dict) else []
                     if (ks and str(d.get('source') or '') == 'feedesk'
-                            and not any(k in all_sync_idents for k in ks)):
+                            and not any(k in all_sync_idents for k in ks)
+                            and not has_saved_work(
+                                d, other.department, other.class_name)):
                         left_removed += 1
                         changed = True
                         app.logger.info("feedesk-sync cleanup: '%s' (%s) no longer in FeeDesk — removed (TC/left)",

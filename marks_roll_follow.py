@@ -82,17 +82,32 @@ def plan_changes(old_students, new_students):
                 if old_pos not in matched and new_pos not in matched.values():
                     matched[old_pos] = new_pos
 
+    # FeeDesk corrected a student's Aadhaar: same roll and same name.
+    for old_pos, old in enumerate(old_students):
+        for new_pos, new in enumerate(new_students):
+            if (old_pos not in matched and new_pos not in matched.values()
+                    and aadhaar_of(old) and aadhaar_of(new)
+                    and aadhaar_of(old) != aadhaar_of(new)
+                    and _norm_roll(_roll(old)) == _norm_roll(_roll(new))
+                    and _names(old) == _names(new)):
+                matched[old_pos] = new_pos
+
     changes = []
     for old_pos, new_pos in matched.items():
         old, new = old_students[old_pos], new_students[new_pos]
         old_roll, new_roll = _roll(old), _roll(new)
         renamed = any(
             str(old.get(f) or '') != str(new.get(f) or '') for f in _NAME_FIELDS)
-        if old_roll and new_roll and (old_roll != new_roll or renamed):
+        previous = aadhaar_of(old)
+        corrected = bool(previous and aadhaar_of(new) and previous != aadhaar_of(new))
+        if old_roll and new_roll and (old_roll != new_roll or renamed or corrected):
             changes.append({
                 'old_roll': old_roll, 'new_roll': new_roll,
-                'aadhaar': next(iter({aadhaar_of(old), aadhaar_of(new)}
-                                     & reliable), ''),
+                'aadhaar': (
+                    aadhaar_of(new)
+                    if corrected and aadhaar_of(new) in _unique_aadhaars(new_students)
+                    else next(iter({aadhaar_of(new), aadhaar_of(old)} & reliable), '')),
+                'old_aadhaar': previous if corrected else '',
                 'old_names': _names(old),
                 'new_names': [str(new.get(f) or '').strip() for f in _NAME_FIELDS],
                 'new_keys': _names(new),
@@ -115,7 +130,9 @@ def apply_changes(connection, changes, department, standard, division, year):
         for change in changes:
             for row in rows:
                 key = name_key(row['name'])
-                if row['student_aadhaar']:
+                corrected = bool(change['old_aadhaar']) and (
+                    row['student_aadhaar'] == change['old_aadhaar'])
+                if row['student_aadhaar'] and not corrected:
                     if row['student_aadhaar'] != change['aadhaar']:
                         continue
                 elif (_norm_roll(row['roll_no']) != _norm_roll(change['old_roll'])
@@ -128,27 +145,13 @@ def apply_changes(connection, changes, department, standard, division, year):
                 roll = row['roll_no']
                 if _norm_roll(change['new_roll']) != _norm_roll(roll):
                     roll = change['new_roll']
-                number = row['student_aadhaar'] or change['aadhaar'] or None
+                number = ((None if corrected else row['student_aadhaar'])
+                          or change['aadhaar'] or None)
                 if (roll, name, number) != (
                         row['roll_no'], row['name'], row['student_aadhaar']):
                     moves[row['id']] = (row, roll, name, number)
 
-        # Never collide with a row that is staying where it is.
-        def slot(row, roll):
-            return (str(roll),) + tuple(row[column] for column in extra)
-
-        while True:
-            staying = {slot(r, r['roll_no']) for r in rows if r['id'] not in moves}
-            taken, blocked = set(), []
-            for row_id, (row, roll, _name, _number) in moves.items():
-                target = slot(row, roll)
-                if target in staying or target in taken:
-                    blocked.append(row_id)
-                taken.add(target)
-            if not blocked:
-                break
-            for row_id in blocked:
-                del moves[row_id]
+        _drop_collisions(rows, extra, moves)
 
         for row_id in moves:
             connection.execute(text(f"UPDATE {table} SET roll_no=:roll WHERE id=:id"),
@@ -187,6 +190,124 @@ def register_marks_follow_roster(session_class, student_data_model, class_parts)
                 standard, division = class_parts(record.class_name)
                 apply_changes(connection, changes, record.department,
                               standard, division, record.academic_year)
+
+
+REPAIR_CUTOFF = '2026-12-26'
+
+
+def plan_repair(rows, extra, students):
+    """Moves for marks left on an old roll. Only exact, unambiguous full names."""
+    students = [s for s in students if isinstance(s, dict)]
+    reliable = _unique_aadhaars(students)
+    by_name, roll_owners = {}, {}
+    for student in students:
+        roll = _norm_roll(_roll(student))
+        for key in _names(student):
+            by_name.setdefault(key, []).append(student)
+            roll_owners.setdefault(roll, []).append(_names(student))
+
+    moves = {}
+    for row in rows:
+        found = by_name.get(name_key(row['name']), [])
+        rolls = {_norm_roll(_roll(s)) for s in found}
+        numbers = {aadhaar_of(s) for s in found} - {''}
+        if len(rolls) != 1 or '' in rolls or len(numbers) > 1:
+            continue
+        roll = next(iter(rolls))
+        # The destination roll must belong to this one student only.
+        if any(not (names & _names(found[0])) for names in roll_owners[roll]):
+            continue
+        if _norm_roll(row['roll_no']) == roll or row.get('previous_roll_no'):
+            continue
+        number = next(iter(numbers), '')
+        if row['student_aadhaar'] and row['student_aadhaar'] != number:
+            continue
+        number = row['student_aadhaar'] or (number if number in reliable else None)
+        moves[row['id']] = (row, _roll(found[0]), row['name'], number)
+    _drop_collisions(rows, extra, moves)
+    return moves
+
+
+def _drop_collisions(rows, extra, moves):
+    """Never move onto a row that is staying where it is."""
+    def slot(row, roll):
+        return (str(roll),) + tuple(row[column] for column in extra)
+
+    while True:
+        staying = {slot(r, r['roll_no']) for r in rows if r['id'] not in moves}
+        taken, blocked = set(), []
+        for row_id, (row, roll, _name, _number) in moves.items():
+            target = slot(row, roll)
+            if target in staying or target in taken:
+                blocked.append(row_id)
+            taken.add(target)
+        if not blocked:
+            return
+        for row_id in blocked:
+            del moves[row_id]
+
+
+def _class_parts(class_name):
+    standard, _, division = str(class_name or '').strip().partition(' ')
+    division = division.strip() or 'A'
+    if division.replace(' ', '_').upper() == 'HSC_VOCATIONAL':
+        division = 'HSC_VOCATIONAL'
+    return standard or '5th', division
+
+
+def repair_orphaned_marks(connection, year, class_parts=_class_parts):
+    """One-time, reversible: move marks to the student's current roll.
+
+    Changes only roll_no/student_aadhaar, keeps the old roll in
+    previous_roll_no, and never touches marks saved after the cutoff.
+    HSC Vocational is excluded because its trades share roll numbers.
+    """
+    classes = {}
+    for department, class_name, data in connection.execute(text(
+            'SELECT department, class_name, student_json_data FROM student_data '
+            'WHERE academic_year=:year AND is_active'), {'year': year}):
+        standard, division = class_parts(class_name)
+        if division == 'HSC_VOCATIONAL':
+            continue
+        try:
+            classes.setdefault((department, standard, division), []).extend(
+                json.loads(data or '[]'))
+        except ValueError:
+            continue
+    totals = {}
+    for (department, standard, division), students in classes.items():
+        for table, extra in MARKS_TABLES.items():
+            rows = [dict(row._mapping) for row in connection.execute(text(
+                f"SELECT id, roll_no, name, student_aadhaar, previous_roll_no, "
+                f"{', '.join(extra)} FROM {table} WHERE department=:department "
+                "AND standard=:standard AND division=:division "
+                "AND academic_year=:year AND saved_at < :cutoff"),
+                {'department': department, 'standard': standard,
+                 'division': division, 'year': year, 'cutoff': REPAIR_CUTOFF})]
+            # Newer rows still occupy their slots, so include them as fixed.
+            newer = [dict(row._mapping) for row in connection.execute(text(
+                f"SELECT id, roll_no, {', '.join(extra)} FROM {table} WHERE "
+                "department=:department AND standard=:standard "
+                "AND division=:division AND academic_year=:year "
+                "AND saved_at >= :cutoff"),
+                {'department': department, 'standard': standard,
+                 'division': division, 'year': year, 'cutoff': REPAIR_CUTOFF})]
+            moves = plan_repair(rows, extra, students)
+            _drop_collisions(rows + newer, extra, moves)
+            if not moves:
+                continue
+            for row_id, (row, _new, _name, _number) in moves.items():
+                connection.execute(text(
+                    f"UPDATE {table} SET previous_roll_no=:old, roll_no=:temp "
+                    "WHERE id=:id"),
+                    {'old': row['roll_no'], 'temp': f'~mv{row_id}', 'id': row_id})
+            for row_id, (_row, roll, _name, number) in moves.items():
+                connection.execute(text(
+                    f"UPDATE {table} SET roll_no=:roll, student_aadhaar=:number "
+                    "WHERE id=:id"),
+                    {'roll': roll, 'number': number, 'id': row_id})
+            totals[(department, standard, division, table)] = len(moves)
+    return totals
 
 
 def student_aadhaar_for(roll, name, students):
@@ -263,3 +384,58 @@ def belongs_to_another_student(saved_name, incoming_name, roster=(),
     if any(_script(saved_name) == _script(v) for v in variants):
         return True
     return any(name_key(saved_name) == name_key(n) for n in others)
+
+
+# ── FeeDesk sync protection ────────────────────────────────────────────
+SYNC_KEEPS_EXISTING = ('roll_no', 'marathi_name', 'english_name')
+
+
+def saved_work_checker(connection, year, class_parts=_class_parts):
+    """has_work(student, department, class_name): marks or teacher edits exist."""
+    cache = {}
+
+    def has_work(student, department, class_name):
+        if student.get('teacher_locked'):
+            return True
+        standard, division = class_parts(class_name)
+        key = (department, standard, division)
+        if key not in cache:
+            rows = []
+            for table in MARKS_TABLES:
+                rows += connection.execute(text(
+                    f"SELECT roll_no, name, student_aadhaar FROM {table} "
+                    "WHERE department=:d AND standard=:s AND division=:v "
+                    "AND academic_year=:y"),
+                    {'d': department, 's': standard, 'v': division, 'y': year})
+            cache[key] = [tuple(row) for row in rows]
+        number, names = aadhaar_of(student), _names(student)
+        return any(
+            (number and saved == number)
+            or name_key(name) in names
+            for _roll_no, name, saved in cache[key])
+
+    return has_work
+
+
+def covered_by(student, others):
+    """True when another entry holds the same roll and name (a real duplicate)."""
+    return any(
+        other is not student
+        and _norm_roll(_roll(other)) == _norm_roll(_roll(student))
+        and _names(other) & _names(student)
+        for other in others)
+
+
+def give_new_students_free_rolls(students, first_new):
+    """A newly synced student must not reuse an existing student's roll."""
+    used = {_norm_roll(_roll(s)) for s in students[:first_new]}
+    numbers = [int(_norm_roll(_roll(s))) for s in students
+               if _norm_roll(_roll(s)).isdigit()]
+    highest = max(numbers, default=0)
+    for student in students[first_new:]:
+        roll = _norm_roll(_roll(student))
+        if roll and roll in used:
+            highest += 1
+            student['roll_no'] = str(highest)
+            roll = str(highest)
+        used.add(roll)
