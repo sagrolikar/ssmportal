@@ -33222,6 +33222,10 @@ Check browser console for detailed logs.`);
                                 <th>${english ? 'Class' : 'वर्ग'}</th>
                                 <th>${english ? 'Class Teacher / Mobile' : 'वर्ग शिक्षक / मोबाईल'}</th>
                                 <th>Student Data</th>
+                                <th title="${english ? 'Counts of completed form fields; fee fields are excluded.' : 'भरलेल्या फॉर्म फील्डची संख्या; फी-संबंधित फील्ड वगळली आहेत.'}">
+                                    ${english ? 'Student Info Update' : 'विद्यार्थी माहिती अपडेट'}
+                                    <br><small>${english ? '(fees excluded)' : '(फी वगळून)'}</small>
+                                </th>
                                 ${ghatakTests.map(testNo => `<th>${english ? 'Unit Test' : 'घटक चाचणी'} ${testNo}</th>`).join('')}
                                 <th>${english ? 'First Term' : 'प्रथम सत्र'}</th>
                                 <th>${english ? 'Second Term' : 'द्वितीय सत्र'}</th>
@@ -33233,6 +33237,32 @@ Check browser console for detailed logs.`);
             allClasses.forEach(className => {
                 const studentCount = Number(studentData?.class_counts?.[className] || 0);
                 const hasStudents = (studentData?.classes?.includes(className) || false) && studentCount > 0;
+                const profileInfo = studentData?.student_profile_completion?.[className] || {};
+                const profileSections = Array.isArray(profileInfo.sections) ? profileInfo.sections : [];
+                const profileSectionLabels = profileSections.map(section => {
+                    const sectionName = String(section.name || '');
+                    const translated = english ? ({
+                        'मूलभूत माहिती': 'Basic',
+                        'नावे': 'Names',
+                        'वैयक्तिक माहिती': 'Personal',
+                        'पत्ता माहिती': 'Address',
+                        'श्रेणी माहिती': 'Category',
+                        'बँक माहिती': 'Bank',
+                        'अतिरिक्त माहिती': 'Additional'
+                    }[sectionName] || sectionName) : sectionName;
+                    return `${escapeHtml(translated)} ${Number(section.filled_fields || 0)}/${Number(section.total_fields || 0)}`;
+                }).join(' · ');
+                const incompleteProfileSections = Array.isArray(profileInfo.incomplete_sections)
+                    ? profileInfo.incomplete_sections.map(sectionName => english ? ({
+                        'मूलभूत माहिती': 'Basic',
+                        'नावे': 'Names',
+                        'वैयक्तिक माहिती': 'Personal',
+                        'पत्ता माहिती': 'Address',
+                        'श्रेणी माहिती': 'Category',
+                        'बँक माहिती': 'Bank',
+                        'अतिरिक्त माहिती': 'Additional'
+                    }[sectionName] || sectionName) : sectionName)
+                    : [];
                 const ghatakStatuses = ghatakTests.map(testNo =>
                     (ghatakByTest[String(testNo)] || []).includes(className)
                 );
@@ -33310,6 +33340,19 @@ Check browser console for detailed logs.`);
                                 ${hasStudents ? (english ? '✅ Available' : '✅ उपलब्ध') : (english ? '❌ No' : '❌ नाही')}
                             </span>
                             ${hasStudents ? `<br><small class="text-muted">${studentCount} ${english ? 'students' : 'विद्यार्थी'}</small>` : ''}
+                        </td>
+                        <td style="min-width: 245px; max-width: 340px;">
+                            ${Number(profileInfo.students || 0) > 0
+                                ? `<span class="badge ${Number(profileInfo.percent || 0) >= 100 ? 'bg-success' : Number(profileInfo.percent || 0) >= 75 ? 'bg-warning text-dark' : 'bg-danger'}">
+                                       ${Number(profileInfo.percent || 0)}% ${english ? 'complete' : 'पूर्ण'}
+                                   </span>
+                                   <br><small class="text-muted" style="line-height:1.35; white-space:normal;">
+                                       ${profileSectionLabels}
+                                   </small>
+                                   ${incompleteProfileSections.length
+                                       ? `<br><small class="text-danger" style="line-height:1.25;">${english ? 'Incomplete: ' : 'अपूर्ण: '}${incompleteProfileSections.map(escapeHtml).join(', ')}</small>`
+                                       : `<br><small class="text-success">${english ? 'All sections complete' : 'सर्व विभाग पूर्ण'}</small>`}`
+                                : `<small class="text-muted">${english ? 'No profile data' : 'माहिती उपलब्ध नाही'}</small>`}
                         </td>
                         ${ghatakStatusCells}
                         <td title="${escapeHtml([firstTermInfo.details, firstTermInfo.incompleteDetails].filter(Boolean).join(' · '))}">

@@ -37,3 +37,4 @@
 - [SCSSV Excel identity matching](scssv-excel-import.md) — Existing duplicate Aadhaar values may update only through distinct matching rolls; new duplicate identities remain blocked.
 - [iZest science roster matching](izest-science-rosters.md) — Apply Excel groups only to confident unique matches; keep unresolved students separate and preserve stored identities.
 - [Roll renumbering orphans marks](marks-roll-renumbering.md) — blank marks usually mean old roll numbers; match by name, check every exam table, don't re-enter.
+- [Student profile completion report](student-profile-completion.md) — All Class Room summarizes seven edit-form frames with aggregate counts only; exclude fee fields.

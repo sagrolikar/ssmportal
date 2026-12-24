@@ -24837,6 +24837,203 @@ def _class_room_active_roster_counts(department, academic_year, expected_classes
     return counts
 
 
+def _student_profile_completion(students):
+    """Summarize edit-form field completion without returning student data."""
+    import re
+
+    sections = [
+        ('मूलभूत माहिती', (
+            'roll_no', 'class', 'division', 'gr_no', 'student_id',
+            'admission_date', 'academic_year', 'hostel', 'is_rte',
+        )),
+        ('नावे', (
+            'marathi_name', 'english_name', 'father_name_marathi',
+            'father_name_english', 'mother_name_marathi', 'mother_name_english',
+        )),
+        ('वैयक्तिक माहिती', (
+            'date_of_birth', 'gender', 'mobile', 'email_id', 'aadhar',
+        )),
+        ('पत्ता माहिती', (
+            'address', 'village', 'taluka', 'district', 'pin_code',
+        )),
+        ('श्रेणी माहिती', ('caste', 'sub_caste', 'religion', 'category')),
+        ('बँक माहिती', ('bank_name', 'account_no', 'ifsc')),
+        ('अतिरिक्त माहिती', ('previous_school', 'remarks')),
+    ]
+    blank_values = {'-', 'निवडा', 'select', 'null', 'none', 'undefined', 'n/a'}
+
+    def nonblank(value):
+        if value is None:
+            return False
+        text_value = str(value).strip()
+        return bool(text_value) and text_value.casefold() not in blank_values
+
+    def devanagari(value):
+        return bool(re.search(r'[\u0900-\u097f]', str(value or '')))
+
+    def profile_value(student, field):
+        if field == 'roll_no':
+            return student.get('roll_no') or student.get('roll_number')
+        if field == 'class':
+            return student.get('class') or student.get('standard')
+        if field == 'division':
+            return student.get('division')
+        if field == 'gr_no':
+            return student.get('gr_no') or student.get('admission_number')
+        if field == 'marathi_name':
+            raw_marathi = student.get('marathi_name') or student.get('name')
+            raw_english = student.get('english_name') or student.get('name')
+            return raw_marathi if devanagari(raw_marathi) else (
+                raw_english if devanagari(raw_english) else ''
+            )
+        if field == 'english_name':
+            raw_english = student.get('english_name') or student.get('name')
+            raw_marathi = student.get('marathi_name') or student.get('name')
+            return raw_english if raw_english and not devanagari(raw_english) else (
+                raw_marathi if raw_marathi and not devanagari(raw_marathi) else ''
+            )
+        if field in ('father_name_marathi', 'mother_name_marathi'):
+            parent = 'father' if field.startswith('father') else 'mother'
+            value = student.get(field) or student.get(f'{parent}_name')
+            return value if devanagari(value) else ''
+        if field in ('father_name_english', 'mother_name_english'):
+            parent = 'father' if field.startswith('father') else 'mother'
+            value = student.get(field) or student.get(f'{parent}_name')
+            return value if value and not devanagari(value) else ''
+        if field == 'remarks':
+            value = student.get('remarks')
+            if str(value or '').strip().casefold().startswith('फी प्रकार:'):
+                return ''
+            return value
+        aliases = {
+            'date_of_birth': ('date_of_birth', 'dob'),
+            'mobile': ('mobile', 'mobile_number', 'phone'),
+            'hostel': ('hostel', 'hostel_name'),
+        }
+        for key in aliases.get(field, (field,)):
+            if nonblank(student.get(key)):
+                return student.get(key)
+        return ''
+
+    clean_students = [row for row in (students or []) if isinstance(row, dict)]
+    section_counts = []
+    filled_total = 0
+    field_total = 0
+    incomplete_sections = []
+    for label, fields in sections:
+        filled = 0
+        expected = len(fields) * len(clean_students)
+        for student in clean_students:
+            for field in fields:
+                if nonblank(profile_value(student, field)):
+                    filled += 1
+        if label == 'वैयक्तिक माहिती':
+            for student in clean_students:
+                custom = student.get('custom_fields')
+                if isinstance(custom, dict):
+                    non_fee_fields = {
+                        key: value for key, value in custom.items()
+                        if not any(token in str(key).casefold() for token in ('fee', 'फी', 'शुल्क'))
+                    }
+                    expected += len(non_fee_fields)
+                    filled += sum(1 for value in non_fee_fields.values() if nonblank(value))
+        filled_total += filled
+        field_total += expected
+        section_counts.append({
+            'name': label,
+            'filled_fields': filled,
+            'total_fields': expected,
+            'percent': round((filled / expected) * 100) if expected else 0,
+        })
+        if expected and filled < expected:
+            incomplete_sections.append(label)
+
+    return {
+        'students': len(clean_students),
+        'filled_fields': filled_total,
+        'total_fields': field_total,
+        'percent': round((filled_total / field_total) * 100) if field_total else 0,
+        'sections': section_counts,
+        'incomplete_sections': incomplete_sections,
+    }
+
+
+def _class_room_profile_completion(department, academic_year, expected_classes, batch_meta):
+    """Return per-class aggregate profile completeness for selected rosters."""
+    import json
+
+    records = StudentData.query.filter_by(
+        department=department, academic_year=academic_year, is_active=True
+    ).execution_options(include_all_years=True).all()
+    active_logins = TeacherLogin.query.filter_by(
+        department=department, is_active=True
+    ).all()
+    grouped = {}
+    roster_classes = set(expected_classes) | {
+        meta['base_class'] for meta in (batch_meta or {}).values()
+    }
+    for record in records:
+        class_name = ' '.join(str(getattr(record, 'class_name', '') or '').split())
+        if class_name in roster_classes:
+            grouped.setdefault(class_name, []).append(record)
+
+    selected = {}
+    for class_name, rows in grouped.items():
+        owners = {
+            str(getattr(login, 'username', '') or '').strip()
+            for login in active_logins
+            if class_name in _class_room_expand_assignments(login.class_assigned)
+        }
+        owned = [
+            row for row in rows
+            if str(getattr(row, 'teacher_username', '') or '').strip() in owners
+        ]
+        feedesk = [
+            row for row in rows
+            if str(getattr(row, 'file_name', '') or '').startswith('feedesk_')
+        ]
+        pool = owned or feedesk or rows
+        non_empty = [row for row in pool if int(getattr(row, 'total_students', 0) or 0) > 0]
+        if non_empty:
+            selected[class_name] = max(
+                non_empty,
+                key=lambda row: (
+                    getattr(row, 'last_updated', None) or datetime.min,
+                    int(getattr(row, 'total_students', 0) or 0),
+                    int(getattr(row, 'id', 0) or 0),
+                ),
+            )
+
+    for row_key, meta in (batch_meta or {}).items():
+        candidates = [
+            row for row in grouped.get(meta['base_class'], [])
+            if str(getattr(row, 'teacher_username', '') or '').strip() == meta['username']
+            and int(getattr(row, 'total_students', 0) or 0) > 0
+        ]
+        if candidates:
+            selected[row_key] = max(
+                candidates,
+                key=lambda row: (
+                    getattr(row, 'last_updated', None) or datetime.min,
+                    int(getattr(row, 'total_students', 0) or 0),
+                    int(getattr(row, 'id', 0) or 0),
+                ),
+            )
+
+    result = {}
+    for class_name in expected_classes:
+        record = selected.get(class_name)
+        if not record:
+            result[class_name] = _student_profile_completion([])
+            continue
+        try:
+            students = json.loads(getattr(record, 'student_json_data', None) or '[]')
+        except (TypeError, ValueError):
+            students = []
+        result[class_name] = _student_profile_completion(students)
+    return result
+
+
 def _class_room_akarik_has_marks(row):
     """Ignore all-zero AkarikSankalitMarks rows that have no entered marks."""
     fields = (
@@ -25080,6 +25277,9 @@ def check_class_student_data():
         counts = _class_room_active_roster_counts(current_dept, year, non_voc_classes)
         voc_counts, _ = _class_room_vocational_rosters(current_dept, year, batch_meta)
         counts.update(voc_counts)
+        profile_completion = _class_room_profile_completion(
+            current_dept, year, expected_classes, batch_meta
+        )
         class_teachers = _class_room_teacher_contacts(current_dept, non_voc_classes)
         for row_key, meta in batch_meta.items():
             login = meta['login']
@@ -25093,6 +25293,7 @@ def check_class_student_data():
             'success': True, 'department': current_dept, 'academic_year': year,
             'expected_classes': expected_classes, 'classes': classes_with_data,
             'class_counts': counts, 'total_classes_with_data': len(classes_with_data),
+            'student_profile_completion': profile_completion,
             'class_teachers': class_teachers,
             'source': 'department_year_database',
         })

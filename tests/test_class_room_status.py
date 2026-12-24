@@ -168,6 +168,8 @@ class ClassRoomStatusTests(unittest.TestCase):
                 "_class_room_session_department",
                 "_class_room_selected_year",
                 "_class_room_active_roster_counts",
+                "_student_profile_completion",
+                "_class_room_profile_completion",
                 "_class_room_vocational_trade_label",
                 "_class_room_expand_vocational_rows",
                 "_class_room_vocational_rosters",
@@ -244,6 +246,8 @@ class ClassRoomStatusTests(unittest.TestCase):
                 "_class_room_configured_test_numbers",
                 "_class_room_selected_year",
                 "_class_room_active_roster_counts",
+                "_student_profile_completion",
+                "_class_room_profile_completion",
                 "_class_room_vocational_trade_label",
                 "_class_room_expand_vocational_rows",
                 "_class_room_vocational_rosters",
@@ -329,6 +333,8 @@ class ClassRoomStatusTests(unittest.TestCase):
                 "_class_room_configured_test_numbers",
                 "_class_room_selected_year",
                 "_class_room_active_roster_counts",
+                "_student_profile_completion",
+                "_class_room_profile_completion",
                 "_class_room_vocational_trade_label",
                 "_class_room_expand_vocational_rows",
                 "_class_room_vocational_rosters",
@@ -378,6 +384,10 @@ class ClassRoomStatusTests(unittest.TestCase):
         self.assertIn("Array.from({ length: 18 }", template)
         self.assertIn("const defaultClassRoomYear = '2026-27'", template)
         self.assertIn("fetch(`/api/check-class-marks-data${yearQuery}`)", template)
+        self.assertIn("विद्यार्थी माहिती अपडेट", template)
+        self.assertIn("student_profile_completion", template)
+        self.assertIn("अपूर्ण:", template)
+        self.assertIn("(फी वगळून)", template)
         self.assertIn("ghatakTests.map(testNo => `<th>${english ? 'Unit Test' : 'घटक चाचणी'} ${testNo}</th>`)", template)
         self.assertIn('href="tel:${tel}"', template)
         self.assertIn("class_teachers", template)
@@ -456,6 +466,8 @@ class ClassRoomStatusTests(unittest.TestCase):
                 "_class_room_configured_test_numbers",
                 "_class_room_selected_year",
                 "_class_room_active_roster_counts",
+                "_student_profile_completion",
+                "_class_room_profile_completion",
                 "_class_room_vocational_trade_label",
                 "_class_room_expand_vocational_rows",
                 "_class_room_vocational_rosters",

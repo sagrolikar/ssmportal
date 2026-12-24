@@ -36,6 +36,8 @@ def load_dashboard_routes():
         "_class_room_authorized_classes",
         "_class_room_selected_year",
         "_class_room_active_roster_counts",
+        "_student_profile_completion",
+        "_class_room_profile_completion",
         "_class_room_vocational_trade_label",
         "_class_room_expand_vocational_rows",
         "_class_room_vocational_rosters",
@@ -72,7 +74,13 @@ def load_dashboard_routes():
     ]
     student_rows = [
         SimpleNamespace(department="SCSSV", academic_year="2026-27", is_active=True,
-                        class_name="5th A", total_students=43),
+                        class_name="5th A", total_students=43,
+                        student_json_data='[{"roll_no":"1","class":"5th","division":"A",'
+                                          '"marathi_name":"विद्यार्थी नाव",'
+                                          '"english_name":"Student Name",'
+                                          '"mobile":"9876543210"}]',
+                        last_updated=None, id=1, file_name="students.json",
+                        teacher_username="teacher1"),
         SimpleNamespace(department="SCSHS", academic_year="2026-27", is_active=True,
                         class_name="6th B", total_students=29),
         SimpleNamespace(department="SCSSV", academic_year="2025-26", is_active=True,
@@ -190,6 +198,11 @@ class AllClassRoomDepartmentScopeTests(unittest.TestCase):
         payload = self.client.get("/students").get_json()
         self.assertEqual(payload["classes"], ["5th A"])
         self.assertEqual(payload["class_counts"], {"5th A": 43})
+        profile = payload["student_profile_completion"]["5th A"]
+        self.assertEqual(profile["students"], 1)
+        self.assertGreater(profile["percent"], 0)
+        self.assertEqual(len(profile["sections"]), 7)
+        self.assertNotIn("विद्यार्थी नाव", repr(profile))
         self.assertEqual(payload["department"], "SCSSV")
         self.assertEqual(payload["academic_year"], "2026-27")
 
