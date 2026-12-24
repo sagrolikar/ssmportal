@@ -915,6 +915,104 @@ class StudentResultSmsTests(unittest.TestCase):
                 )
                 org.db.session.commit()
 
+    def test_scssv_science_template_186181_exact_text_and_guards(self):
+        marks = {
+            "English": "40", "Physics": "41", "Chemestry": "42",
+            "Mathematics": "43", "Biology": "44", "General knowladge": "45",
+        }
+        subjects = [SimpleNamespace(name=name) for name in marks]
+        args = (subjects, marks, 255, 300, 85.0, "PASS - First Division")
+        self.assertEqual(
+            org._scssv_science_sms_message("Demo Student", *args),
+            "Dear Parents,\nName - Demo Student\nExam Result\nEnglish- 40\n"
+            "Physics - 41\nChemistry - 42\nMaths - 43\nBiology - 44\nGK - 45\n"
+            "Total Marks - 255/300\nPercentage- 85%\nResult- PASS - First Division\n"
+            "Thank you.\n-\nSSMSAG",
+        )
+        self.assertIsNone(org._scssv_science_sms_message("A" * 41, *args))
+        self.assertIsNone(org._scssv_science_sms_message(
+            "Demo Student", subjects[:5], marks, 210, 250, 84.0, "PASS - First Division",
+        ))
+        self.assertIsNone(org._scssv_science_sms_message(
+            "Demo Student", subjects, marks, 255, 300, 85.0, "INCOMPLETE",
+        ))
+
+    def test_scssv_11th_science_route_uses_each_students_own_marks(self):
+        user, division = "__sms_result_scssv_science__", "SCIENCE"
+        year = self.year
+        names = ("English", "Physics", "Chemestry", "Mathematics", "Biology", "General Knowladge")
+        rolls = {"901": 40, "902": 30}
+        marks_filter = (
+            "DELETE FROM first_term_marks WHERE department='SCSSV' AND standard='11th' "
+            "AND division='SCIENCE' AND academic_year=:year AND roll_no IN ('901','902')"
+        )
+        with org.app.app_context():
+            if org.Subject.query.filter_by(
+                department="SCSSV", standard="11th", division=division, academic_year=year,
+            ).count():
+                self.skipTest("development data already has these subjects")
+        try:
+            with org.app.app_context():
+                org.db.session.add(org.TeacherLogin(
+                    teacher_id=user, username=user, name="SCSSV SMS Test",
+                    class_assigned="11th SCIENCE", password="not-used",
+                    department="SCSSV", is_active=True,
+                ))
+                org.db.session.add(org.StudentData(
+                    teacher_username=user, teacher_id=user, class_name="11th SCIENCE",
+                    standard="11th", division=division, department="SCSSV",
+                    file_name="scssv_sms.json", total_students=2, is_active=True,
+                    academic_year=year,
+                    student_json_data=json.dumps([
+                        {"roll_no": roll, "name": f"Demo {roll}", "mobile": f"9876543{roll}"}
+                        for roll in rolls
+                    ]),
+                ))
+                for name in names:
+                    org.db.session.add(org.Subject(
+                        name=name, standard="11th", division=division, exam_type="प्रथम सत्र",
+                        max_marks=50, department="SCSSV", teacher_username="",
+                        academic_year=year, is_active=True,
+                    ))
+                    for roll, mark in rolls.items():
+                        org.db.session.add(org.FirstTermMarks(
+                            roll_no=roll, name=f"Demo {roll}", standard="11th",
+                            division=division, subject=name, marks=mark,
+                            department="SCSSV", academic_year=year,
+                        ))
+                org.db.session.commit()
+            with self.client.session_transaction() as sess:
+                sess.clear()
+                sess.update({
+                    "teacher_logged_in": True, "teacher_username": user,
+                    "teacher_class": "11th SCIENCE", "teacher_department": "SCSSV",
+                    "logged_in_department": "SCSSV", "user_department": "SCSSV",
+                })
+            with patch(
+                "education_teacher_schedule.send_bulk_smsplans_sms", return_value={"ok": True},
+            ) as sender:
+                response = self.client.post(
+                    "/api/student-result-sms/send",
+                    json={"exam_type": "प्रथम सत्र", "roll_numbers": list(rolls)},
+                )
+            self.assertEqual(response.get_json()["result"]["sent"], 2)
+            sent = {c.args[0]: c.args[1] for c in sender.call_args_list}
+            for roll, mark in rolls.items():
+                message = sent[f"919876543{roll}"]
+                self.assertIn(f"Physics - {mark}\n", message)
+                self.assertIn(f"Total Marks - {mark * 6}/300\n", message)
+                self.assertTrue(message.endswith("Thank you.\n-\nSSMSAG"))
+        finally:
+            with org.app.app_context():
+                org.db.session.execute(text(marks_filter), {"year": year})
+                org.db.session.execute(text(
+                    "DELETE FROM subjects WHERE department='SCSSV' AND standard='11th' "
+                    "AND division='SCIENCE' AND academic_year=:year"), {"year": year})
+                for table, column in (("student_data", "teacher_username"), ("teacher_logins", "username")):
+                    org.db.session.execute(
+                        text(f"DELETE FROM {table} WHERE {column} = :user"), {"user": user})
+                org.db.session.commit()
+
     def test_scshs_approved_template_rejects_failures_unmapped_subjects_and_long_names(self):
         subjects = [SimpleNamespace(name="मराठी")]
         marks = {"मराठी": "85"}

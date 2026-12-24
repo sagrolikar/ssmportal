@@ -17389,6 +17389,70 @@ def _scshs_first_term_sms_message(
     )
 
 
+_SCSSV_SCIENCE_SMS_SUBJECTS = {
+    'english': {'english'},
+    'physics': {'physics'},
+    'chemistry': {'chemistry', 'chemestry', 'chemisrty'},
+    'maths': {'maths', 'mathematics'},
+    'biology': {'biology'},
+    'gk': {'gk', 'general knowledge', 'general knowladge'},
+}
+
+
+def _scssv_science_sms_message(
+    student_name, configured_subjects, numeric_marks_by_subject,
+    earned, max_total, percentage, result_text,
+):
+    """Format approved SCSSV 11th/12th template 186181 without adding any words."""
+    student_name = str(student_name or '').strip()
+    result_str = str(result_text or '').strip()
+    if not student_name:
+        return None
+    if result_str.startswith('PASS'):
+        result_label = result_str
+    elif result_str.startswith('FAIL'):
+        result_label = 'FAIL'
+    else:
+        return None
+
+    marks = {}
+    for subject in configured_subjects:
+        name = str(subject.name or '').strip().casefold()
+        slot = next(
+            (key for key, names in _SCSSV_SCIENCE_SMS_SUBJECTS.items() if name in names),
+            None,
+        )
+        mark_value = numeric_marks_by_subject.get(subject.name)
+        if not slot or slot in marks or mark_value is None:
+            return None
+        marks[slot] = mark_value
+    if len(marks) != len(_SCSSV_SCIENCE_SMS_SUBJECTS):
+        return None
+
+    # The provider allows 40 characters in one variable.
+    if len(student_name) > 40:
+        return None
+
+    # The variable before SSMSAG has no result data; "-" adds no wording.
+    return (
+        f"Dear Parents,\n"
+        f"Name - {student_name}\n"
+        f"Exam Result\n"
+        f"English- {marks['english']}\n"
+        f"Physics - {marks['physics']}\n"
+        f"Chemistry - {marks['chemistry']}\n"
+        f"Maths - {marks['maths']}\n"
+        f"Biology - {marks['biology']}\n"
+        f"GK - {marks['gk']}\n"
+        f"Total Marks - {earned}/{max_total}\n"
+        f"Percentage- {percentage:g}%\n"
+        f"Result- {result_label}\n"
+        f"Thank you.\n"
+        f"-\n"
+        f"SSMSAG"
+    )
+
+
 def _scshs_sanskrit_first_term_sms_message(
     student_name, configured_subjects, numeric_marks_by_subject,
     earned, max_total, percentage, result_text,
@@ -17646,6 +17710,11 @@ def student_result_sms_send():
         else None
     )
     is_scshs_approved_template = bool(scshs_exam_label)
+    is_scssv_science_template = (
+        context['department'] == 'SCSSV'
+        and context['standard'] in ('11th', '12th')
+        and str(context['division']).upper() == 'SCIENCE'
+    )
     selected_rolls = payload.get('roll_numbers')
     if not exam_type or not isinstance(selected_rolls, list) or not selected_rolls:
         return jsonify({
@@ -18078,7 +18147,15 @@ def student_result_sms_send():
             or student.get('marathi_name') or student.get('name') or ''
         ).strip()
         percentage_text = f'{percentage:g}%'
-        if is_scshs_approved_template:
+        if is_scssv_science_template:
+            message = _scssv_science_sms_message(
+                student_name, configured_subjects, numeric_marks_by_subject,
+                earned, max_total, percentage, result_text,
+            )
+            if message is None:
+                result['template_mismatch'] += 1
+                continue
+        elif is_scshs_approved_template:
             if use_scshs_sanskrit_128127:
                 message = _scshs_sanskrit_first_term_sms_message(
                     student_name, configured_subjects, numeric_marks_by_subject,
