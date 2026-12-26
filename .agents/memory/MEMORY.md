@@ -39,3 +39,4 @@
 - [Roll renumbering orphans marks](marks-roll-renumbering.md) — blank marks usually mean old roll numbers; match by name, check every exam table, don't re-enter.
 - [Student profile completion report](student-profile-completion.md) — All Class Room summarizes seven edit-form frames with aggregate counts only; exclude fee fields.
 - [Student data safety](student-data-safety.md) — Aadhaar is identity; sync/edit/upload must never lose students or marks; snapshot before data releases.
+- [Utkarsh dashboard navigation](utkarsh-dashboard-navigation.md) — keep one main-page entry for department management; show Stock and HR only as tabs inside the UAC dashboard.
