@@ -36488,6 +36488,9 @@ def uvk_dashboard():
 def uac_dashboard():
     """Direct dashboard access"""
     session['logged_in_department'] = 'UAC'
+    open_tab = request.args.get('open_tab', '')
+    if open_tab not in ('stock', 'hr'):
+        open_tab = ''
     
     department = Department.query.filter_by(code='UAC', is_active=True).first()
     if not department:
@@ -36525,7 +36528,8 @@ def uac_dashboard():
                          stats=stats,
                          today=today,
                          logged_in_department='UAC',
-                         stock_items=stock_items)
+                         stock_items=stock_items,
+                         open_tab=open_tab)
 
 
 @app.route('/vsc-dashboard')

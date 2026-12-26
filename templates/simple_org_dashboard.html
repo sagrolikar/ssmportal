@@ -50703,4 +50703,45 @@ document.addEventListener('DOMContentLoaded', function () {
 });
 </script>
 
+{% if department.code == 'UAC' and open_tab|default('') in ['stock', 'hr'] %}
+<script>
+(() => {
+    const requestedModule = {{ open_tab|tojson }};
+    const activateRequestedModule = function () {
+        window.setTimeout(function () {
+        const tabButton = document.getElementById(
+            requestedModule === 'hr' ? 'hr-module-tab' : 'stock-tab'
+        );
+        const pane = document.getElementById(
+            requestedModule === 'hr' ? 'hr-content' : 'stock'
+        );
+        const navContainer = tabButton && tabButton.closest('.tab-scroll-container');
+        const tabContent = navContainer && navContainer.parentElement.querySelector(':scope > .tab-content');
+        if (!tabButton || !pane || !navContainer || !tabContent) return;
+
+        navContainer.querySelectorAll('.nav-link').forEach(function (tab) {
+            tab.classList.remove('active');
+            tab.setAttribute('aria-selected', 'false');
+        });
+        tabContent.querySelectorAll(':scope > .tab-pane').forEach(function (tabPane) {
+            tabPane.classList.remove('active', 'show');
+        });
+        tabButton.classList.add('active');
+        tabButton.setAttribute('aria-selected', 'true');
+        pane.classList.add('active', 'show');
+
+        if (requestedModule === 'hr' && typeof window.hrEnter === 'function') {
+            window.hrEnter('hrRoot', 'dept');
+        }
+        }, 1500);
+    };
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', activateRequestedModule, { once: true });
+    } else {
+        activateRequestedModule();
+    }
+})();
+</script>
+{% endif %}
+
 </html>
