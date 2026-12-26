@@ -19681,12 +19681,13 @@
             if(!root) return;
             const isAdmin = (mode === 'admin');
             const isEnvStockDepartment = hrEffDept() === 'ENV';
+            const showPersonalSubDept = isEnvStockDepartment || hrEffDept() === 'UAC';
             window._hrIsAdmin = isAdmin;
             const deptFieldHtml = isAdmin
                 ? `<div class="mb-3"><label class="form-label">विभाग/शाळा *</label><select class="form-control" id="hrDepartment" required onchange="try{hrLoadCreateFormOptions();}catch(e){}"><option value="">निवडा</option>${deptOptions('')}</select></div>`
                 : `<input type="hidden" id="hrDepartment" value="${hrEffDept()}"><div class="mb-3"><label class="form-label">विभाग/शाळा</label><input type="text" class="form-control" value="${esc(deptLabel(hrEffDept()))}" readonly></div>`;
-            const envPersonalSubDeptHtml = isEnvStockDepartment
-                ? `<div class="col-md-6"><div class="mb-3"><label class="form-label fw-semibold">उपविभाग / Sub-Department</label><div class="input-group"><select class="form-select" id="hrCreSubUnit"><option value="">निवडा / Select</option></select><button class="btn btn-outline-success" type="button" onclick="hrCreAddSubUnit()" title="स्टॉक विभागात नवीन उपविभाग जोडा"><i class="fas fa-plus"></i></button></div><small class="text-muted">पर्यावरण स्टॉकमध्ये नोंदवलेले उपविभाग येथे निवडा.</small></div></div>`
+            const personalSubDeptHtml = showPersonalSubDept
+                ? `<div class="col-md-6"><div class="mb-3"><label class="form-label fw-semibold">उपविभाग / Sub-Department</label><div class="input-group"><select class="form-select" id="hrCreSubUnit"><option value="">निवडा / Select</option></select><button class="btn btn-outline-success" type="button" onclick="hrCreAddSubUnit()" title="${isEnvStockDepartment ? 'स्टॉक विभागात नवीन उपविभाग जोडा' : 'HR यादीत नवीन उपविभाग जोडा'}"><i class="fas fa-plus"></i></button></div><small class="text-muted">${isEnvStockDepartment ? 'पर्यावरण स्टॉकमध्ये नोंदवलेले उपविभाग येथे निवडा.' : 'उत्कर्ष HR उपविभाग यादीतून निवडा किंवा नवीन नाव जोडा.'}</small></div></div>`
                 : '';
 
             const adminFilterHtml = isAdmin
@@ -19848,7 +19849,7 @@
                                         <div class="col-md-4"><div class="mb-3"><label class="form-label fw-semibold">मधले नाव / Middle Name</label><input type="text" class="form-control" id="hrMiddleName" placeholder="ENGLISH ONLY" oninput="hrEngUpper(this)"></div></div>
                                         <div class="col-md-4"><div class="mb-3"><label class="form-label fw-semibold">आडनाव / Last Name *</label><input type="text" class="form-control" id="hrLastName" placeholder="ENGLISH ONLY" oninput="hrEngUpper(this)" required></div></div>
                                         <div class="col-md-6">${deptFieldHtml}</div>
-                                        ${envPersonalSubDeptHtml}
+                                        ${personalSubDeptHtml}
                                         <div class="col-md-6"><div class="mb-3"><label class="form-label fw-semibold">लिंग / Gender *</label><select class="form-control" id="hrGender" required><option value="">निवडा / Select</option><option value="Male">पुरुष / Male</option><option value="Female">स्त्री / Female</option><option value="Other">इतर / Other</option></select></div></div>
                                         <div class="col-md-6"><div class="mb-3"><label class="form-label fw-semibold">जन्मतारीख / DOB *</label><input type="date" class="form-control" id="hrDob" required onchange="hrCalcRetire()"><small id="hrDobMsg" class="text-danger" style="display:none;"></small></div></div>
                                         <div class="col-md-6"><div class="mb-3"><label class="form-label fw-semibold">सेवानिवृत्ती दिनांक (वय ६० वर्षे) / Retirement</label><input type="date" class="form-control bg-light" id="hrRetire" readonly tabindex="-1"></div></div>
@@ -19868,7 +19869,7 @@
                             <div class="hr-sec-head" style="display:flex;align-items:center;gap:8px;margin:6px 0 14px;padding:8px 12px;border-left:5px solid #11998e;background:#e7f7f4;border-radius:6px;"><i class="fas fa-briefcase" style="color:#11998e;"></i><strong style="color:#0c7268;">नोकरी माहिती / Employment Information</strong></div>
                             <div class="row">
                                 <div class="col-md-4"><div class="mb-3"><label class="form-label fw-semibold">युनिट / स्थान / Unit / Location</label>${isAdmin ? `<input type="text" class="form-control" id="hrCreUnit">` : `<input type="text" class="form-control bg-light" id="hrCreUnit" value="${esc(deptLabel(hrEffDept()))}" readonly tabindex="-1"><small class="text-muted">तुमच्या login प्रमाणे आपोआप</small>`}</div></div>
-                                ${isEnvStockDepartment ? '' : `<div class="col-md-4"><div class="mb-3"><label class="form-label fw-semibold">उपयुनिट / Sub Unit</label><div class="input-group"><select class="form-control" id="hrCreSubUnit"><option value="">निवडा / Select</option></select><button class="btn btn-outline-success" type="button" onclick="hrCreAddSubUnit()" title="नवीन उपयुनिट जोडा / Add"><i class="fas fa-plus"></i></button></div></div></div>`}
+                                ${showPersonalSubDept ? '' : `<div class="col-md-4"><div class="mb-3"><label class="form-label fw-semibold">उपयुनिट / Sub Unit</label><div class="input-group"><select class="form-control" id="hrCreSubUnit"><option value="">निवडा / Select</option></select><button class="btn btn-outline-success" type="button" onclick="hrCreAddSubUnit()" title="नवीन उपयुनिट जोडा / Add"><i class="fas fa-plus"></i></button></div></div></div>`}
                                 <div class="col-md-4"><div class="mb-3"><label class="form-label fw-semibold">पदनाम / Designation</label><div class="input-group"><select class="form-control" id="hrCreDesignation"><option value="">निवडा / Select</option></select><button class="btn btn-outline-success" type="button" onclick="hrCreAddDesignation()" title="नवीन पदनाम जोडा / Add"><i class="fas fa-plus"></i></button></div></div></div>
                                 <div class="col-md-4"><div class="mb-3"><label class="form-label fw-semibold">नोकरीचा प्रकार / Employment Type</label><div class="input-group"><select class="form-control" id="hrCreEmpType"><option value="">निवडा / Select</option></select><button class="btn btn-outline-success" type="button" onclick="hrCreAddEmpType()" title="नवीन प्रकार जोडा / Add"><i class="fas fa-plus"></i></button></div></div></div>
                                 <div class="col-md-4"><div class="mb-3"><label class="form-label fw-semibold">रुजू दिनांक / Date of Joining (DOJ)</label><input type="date" class="form-control" id="hrCreDoj"></div></div>
@@ -21445,7 +21446,10 @@
         window.hrCreAddSubUnit = function(){
             const dept = hrCreFormDept();
             if(!dept){ alert('प्रथम विभाग निवडा'); return; }
-            const name=(prompt(dept === 'ENV' ? 'नवीन पर्यावरण उपविभागाचे नाव टाका:' : 'नवीन उपयुनिट / New Sub Unit:')||'').trim();
+            const promptLabel = dept === 'ENV'
+                ? 'नवीन पर्यावरण उपविभागाचे नाव टाका:'
+                : (dept === 'UAC' ? 'नवीन HR उपविभागाचे नाव टाका:' : 'नवीन उपयुनिट / New Sub Unit:');
+            const name=(prompt(promptLabel)||'').trim();
             if(!name) return;
             const envStockManaged = dept === 'ENV';
             const url = envStockManaged ? '/api/env/stock/sub-departments' : '/api/hr/add-sub-department';
