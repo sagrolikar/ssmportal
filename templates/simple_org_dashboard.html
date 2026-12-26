@@ -19589,6 +19589,7 @@
             {code:'SCSHS', label:'श्री छत्रपति शिवाजी हायस्कूल'},
             {code:'SCSSV', label:'श्री छत्रपति शाहू सैनिक विद्यालय'},
             {code:'JBS', label:'श्री छत्रपति शिवाजी जुनियर बेसिक स्कूल'},
+            {code:'ENV', label:'पर्यावरण व ग्रामीण विकास विभाग'},
             {code:'MES', label:'मिलिनियम स्कूल'},
             {code:'TCS', label:'कन्सेप्ट स्कूल'},
             {code:'BBA', label:'बीबीए कॉलेज'},
@@ -19671,6 +19672,7 @@
             const root = document.getElementById(rootId);
             if(!root) return;
             const isAdmin = (mode === 'admin');
+            const isEnvStockDepartment = hrEffDept() === 'ENV';
             window._hrIsAdmin = isAdmin;
             const deptFieldHtml = isAdmin
                 ? `<div class="mb-3"><label class="form-label">विभाग/शाळा *</label><select class="form-control" id="hrDepartment" required onchange="try{hrLoadCreateFormOptions();}catch(e){}"><option value="">निवडा</option>${deptOptions('')}</select></div>`
@@ -19854,7 +19856,7 @@
                             <div class="hr-sec-head" style="display:flex;align-items:center;gap:8px;margin:6px 0 14px;padding:8px 12px;border-left:5px solid #11998e;background:#e7f7f4;border-radius:6px;"><i class="fas fa-briefcase" style="color:#11998e;"></i><strong style="color:#0c7268;">नोकरी माहिती / Employment Information</strong></div>
                             <div class="row">
                                 <div class="col-md-4"><div class="mb-3"><label class="form-label fw-semibold">युनिट / स्थान / Unit / Location</label>${isAdmin ? `<input type="text" class="form-control" id="hrCreUnit">` : `<input type="text" class="form-control bg-light" id="hrCreUnit" value="${esc(deptLabel(hrEffDept()))}" readonly tabindex="-1"><small class="text-muted">तुमच्या login प्रमाणे आपोआप</small>`}</div></div>
-                                <div class="col-md-4"><div class="mb-3"><label class="form-label fw-semibold">उपयुनिट / Sub Unit</label><div class="input-group"><select class="form-control" id="hrCreSubUnit"><option value="">निवडा / Select</option></select><button class="btn btn-outline-success" type="button" onclick="hrCreAddSubUnit()" title="नवीन उपयुनिट जोडा / Add"><i class="fas fa-plus"></i></button></div></div></div>
+                                <div class="col-md-4"><div class="mb-3"><label class="form-label fw-semibold">${isEnvStockDepartment ? 'स्टॉक विभाग' : 'उपयुनिट'} / Sub Unit</label><div class="input-group"><select class="form-control" id="hrCreSubUnit"><option value="">निवडा / Select</option></select>${isEnvStockDepartment ? '' : `<button class="btn btn-outline-success" type="button" onclick="hrCreAddSubUnit()" title="नवीन उपयुनिट जोडा / Add"><i class="fas fa-plus"></i></button>`}</div>${isEnvStockDepartment ? '<small class="text-muted">यादी स्टॉक टॅबमधील पर्यावरण विभागांमधून घेतली जाते.</small>' : ''}</div></div>
                                 <div class="col-md-4"><div class="mb-3"><label class="form-label fw-semibold">पदनाम / Designation</label><div class="input-group"><select class="form-control" id="hrCreDesignation"><option value="">निवडा / Select</option></select><button class="btn btn-outline-success" type="button" onclick="hrCreAddDesignation()" title="नवीन पदनाम जोडा / Add"><i class="fas fa-plus"></i></button></div></div></div>
                                 <div class="col-md-4"><div class="mb-3"><label class="form-label fw-semibold">नोकरीचा प्रकार / Employment Type</label><div class="input-group"><select class="form-control" id="hrCreEmpType"><option value="">निवडा / Select</option></select><button class="btn btn-outline-success" type="button" onclick="hrCreAddEmpType()" title="नवीन प्रकार जोडा / Add"><i class="fas fa-plus"></i></button></div></div></div>
                                 <div class="col-md-4"><div class="mb-3"><label class="form-label fw-semibold">रुजू दिनांक / Date of Joining (DOJ)</label><input type="date" class="form-control" id="hrCreDoj"></div></div>
@@ -19915,12 +19917,13 @@
                                 <div class="hr-sec-head" style="display:flex;align-items:center;gap:8px;margin:6px 0 14px;padding:8px 12px;border-left:5px solid #11998e;background:#e7f7f4;border-radius:6px;"><i class="fas fa-briefcase" style="color:#11998e;"></i><strong style="color:#0c7268;">नोकरी माहिती / Employment Information</strong></div>
                                 <div class="row">
                                     <div class="col-md-4"><div class="mb-3"><label class="form-label fw-semibold">युनिट / स्थान / Unit / Location</label>${isAdmin ? `<input type="text" class="form-control" id="hrUnit">` : `<input type="text" class="form-control bg-light" id="hrUnit" readonly tabindex="-1"><small class="text-muted">तुमच्या login प्रमाणे आपोआप</small>`}</div></div>
-                                    <div class="col-md-4"><div class="mb-3"><label class="form-label fw-semibold">उपविभाग / Sub-Department</label>
+                                    <div class="col-md-4"><div class="mb-3"><label class="form-label fw-semibold">${isEnvStockDepartment ? 'स्टॉक विभाग' : 'उपविभाग'} / Sub-Department</label>
                                         <div class="input-group">
                                             <select class="form-select" id="hrSubDept" onchange="this.dataset.subdeptTouched='1'"><option value="">-- निवडा / Select --</option></select>
-                                            <button class="btn btn-outline-success" type="button" onclick="hrAddSubDept()" title="नवीन उपविभाग जोडा / Add"><i class="fas fa-plus"></i></button>
-                                            <button class="btn btn-outline-danger" type="button" onclick="hrDeleteSubDept()" title="निवडलेला उपविभाग delete करा / Delete"><i class="fas fa-trash"></i></button>
+                                            ${isEnvStockDepartment ? '' : `<button class="btn btn-outline-success" type="button" onclick="hrAddSubDept()" title="नवीन उपविभाग जोडा / Add"><i class="fas fa-plus"></i></button>
+                                            <button class="btn btn-outline-danger" type="button" onclick="hrDeleteSubDept()" title="निवडलेला उपविभाग delete करा / Delete"><i class="fas fa-trash"></i></button>`}
                                         </div>
+                                        ${isEnvStockDepartment ? '<small class="text-muted">यादी स्टॉक टॅबमधील पर्यावरण विभागांशी जुळते.</small>' : ''}
                                     </div></div>
                                     <div class="col-md-4"><div class="mb-3"><label class="form-label fw-semibold">पदनाम / Designation</label>
                                         <div class="input-group">
@@ -20910,6 +20913,9 @@
                     const sid = (sd.id!=null) ? sd.id : '';
                     if(nm) html += '<option value="'+esc(nm)+'" data-id="'+esc(String(sid))+'">'+esc(nm)+'</option>';
                 });
+                if(deptCode === 'ENV' && selectedVal && !list.some(sd=>(sd.sub_department_name||sd.name||'')===selectedVal)){
+                    html += '<option value="'+esc(selectedVal)+'">'+esc(selectedVal)+' (मागील नोंद)</option>';
+                }
                 sel.innerHTML = html;
                 // Do not clobber a value the user changed while this request was in flight.
                 if(selectedVal && !(userTouched && sel.dataset.subdeptTouched==='1')){ sel.value = selectedVal; }

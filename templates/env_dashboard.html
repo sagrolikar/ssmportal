@@ -197,6 +197,11 @@
                     <i class="fas fa-boxes-stacked"></i> स्टॉक रेकॉर्ड
                 </button>
             </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="env-hr-tab" data-bs-toggle="tab" data-bs-target="#env-human-resources" type="button" onclick="envLoadHumanResources()">
+                    <i class="fas fa-users-cog"></i> मानव संसाधन
+                </button>
+            </li>
         </ul>
 
         <!-- Tab Content -->
@@ -501,6 +506,16 @@
                     </div>
                 </div>
             </div>
+
+            <div class="tab-pane fade" id="env-human-resources" role="tabpanel">
+                <h3><i class="fas fa-users-cog text-success"></i> मानव संसाधन व्यवस्थापन</h3>
+                <p class="text-muted">कर्मचारी नोंदणीसाठी ENV विभागाचा HR फॉर्म. कर्मचारी उपविभागांची यादी स्टॉक टॅबमधील ENV विभागांशी जुळते.</p>
+                <div id="envHrLoading" class="alert alert-info">
+                    <i class="fas fa-spinner fa-spin me-2"></i>मानव संसाधन विभाग लोड होत आहे...
+                </div>
+                <div id="envHrError" class="alert alert-danger" style="display:none;" role="alert"></div>
+                <iframe id="envHrFrame" title="पर्यावरण विभाग मानव संसाधन" style="display:none;width:100%;height:1100px;border:0;border-radius:10px;background:#fff;"></iframe>
+            </div>
         </div>
 
         <!-- Download Section -->
@@ -641,6 +656,71 @@
             return String(value == null ? '' : value).replace(/[&<>"']/g, char => ({
                 '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
             })[char]);
+        }
+
+        function envPrepareHumanResourcesFrame(frame) {
+            const doc = frame.contentDocument;
+            if (!doc) throw new Error('HR पान उघडता आले नाही.');
+            const hrTab = doc.getElementById('hr-module-tab');
+            const hrPane = doc.getElementById('hr-content');
+            if (!hrTab || !hrPane) throw new Error('मानव संसाधन टॅब लोड झाला नाही.');
+
+            hrTab.click();
+            setTimeout(function() {
+                const tabList = hrTab.closest('ul');
+                if (tabList) tabList.querySelectorAll('.nav-link').forEach(link => link.classList.remove('active'));
+                hrTab.classList.add('active');
+                const tabContent = hrPane.parentElement;
+                if (tabContent) {
+                    Array.from(tabContent.children).forEach(pane => {
+                        if (pane.classList.contains('tab-pane')) pane.classList.remove('show', 'active');
+                    });
+                    hrPane.classList.add('show', 'active');
+                }
+            }, 100);
+            let node = hrPane;
+            while (node && node !== doc.body) {
+                const parent = node.parentElement;
+                if (!parent) break;
+                Array.from(parent.children).forEach(sibling => {
+                    if (sibling !== node && sibling.tagName !== 'SCRIPT' && sibling.tagName !== 'STYLE') {
+                        sibling.style.setProperty('display', 'none', 'important');
+                    }
+                });
+                node = parent;
+            }
+            // The shared dashboard has legacy tab cleanup timers that may remove
+            // the outer active classes. This isolated iframe must keep HR visible.
+            hrPane.style.setProperty('display', 'block', 'important');
+            hrPane.style.setProperty('opacity', '1', 'important');
+            doc.body.style.background = '#f4f7fb';
+            doc.body.style.margin = '0';
+            frame.style.display = 'block';
+            document.getElementById('envHrLoading').style.display = 'none';
+        }
+
+        function envLoadHumanResources() {
+            const frame = document.getElementById('envHrFrame');
+            const loading = document.getElementById('envHrLoading');
+            const error = document.getElementById('envHrError');
+            if (!frame || frame.dataset.started === '1') return;
+            frame.dataset.started = '1';
+            error.style.display = 'none';
+            frame.onload = function() {
+                try {
+                    envPrepareHumanResourcesFrame(frame);
+                } catch (e) {
+                    loading.style.display = 'none';
+                    error.textContent = e.message || 'मानव संसाधन विभाग उघडता आला नाही.';
+                    error.style.display = 'block';
+                }
+            };
+            setTimeout(function() {
+                // Wait for Bootstrap to reveal this tab before starting the
+                // iframe navigation; some browsers defer loads inside hidden tabs.
+                frame.style.display = 'block';
+                frame.src = '/dashboard?dept=ENV';
+            }, 100);
         }
 
         function envLoadStockSubDepartments(selectedName) {

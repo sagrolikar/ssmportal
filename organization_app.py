@@ -31597,13 +31597,34 @@ def hr_dashboard():
 
 @app.route('/api/hr/sub-departments/<dept_code>', methods=['GET'])
 def hr_get_sub_departments(dept_code):
-    """HR pay-bill उपविभाग list — reads ONLY the separate hr_sub_departments table."""
+    """Return HR sub-departments, using ENV stock's live list for ENV employees."""
     try:
         caller_dept, is_admin = _hr_caller_context()
         if not is_admin:
             if not caller_dept:
                 return jsonify({'success': False, 'error': 'अधिकृत प्रवेश नाही'}), 403
             dept_code = caller_dept  # non-admin can only see their own department
+        if (dept_code or '').strip().upper() == 'ENV':
+            # The user requested ENV HR employee groups to match the ENV stock
+            # tab exactly. Keep all other departments' HR lists independent.
+            from sqlalchemy import text
+            rows = db.session.execute(text("""
+                SELECT name FROM (
+                    SELECT sub_department_name AS name
+                    FROM sub_departments
+                    WHERE department_code = 'ENV'
+                    UNION
+                    SELECT DISTINCT sub_department AS name
+                    FROM stock_items
+                    WHERE department = 'ENV'
+                      AND sub_department IS NOT NULL
+                      AND sub_department <> ''
+                ) env_sub_departments
+                ORDER BY name
+            """)).fetchall()
+            sub_depts = [{'id': None, 'department_code': 'ENV',
+                          'sub_department_name': row[0]} for row in rows]
+            return jsonify({'success': True, 'sub_departments': sub_depts})
         rows = HRSubDepartment.query.filter_by(department_code=dept_code)\
             .order_by(HRSubDepartment.sub_department_name).all()
         sub_depts = [{'id': r.id, 'department_code': r.department_code,
@@ -31626,6 +31647,11 @@ def hr_add_sub_department():
             if not caller_dept:
                 return jsonify({'success': False, 'error': 'अधिकृत प्रवेश नाही'}), 403
             dept_code = caller_dept  # non-admin can only add to their own department
+        if (dept_code or '').strip().upper() == 'ENV':
+            return jsonify({
+                'success': False,
+                'error': 'पर्यावरण विभागांची नावे स्टॉक टॅबमध्ये व्यवस्थापित करा.'
+            }), 409
         if not dept_code or not sub_dept_name:
             return jsonify({'success': False, 'error': 'विभाग व उपविभाग नाव आवश्यक आहे'}), 400
         existing = HRSubDepartment.query.filter_by(
@@ -31650,6 +31676,11 @@ def hr_delete_sub_department(sub_dept_id):
         sd = HRSubDepartment.query.get(sub_dept_id)
         if not sd:
             return jsonify({'success': False, 'error': 'उपविभाग सापडला नाही'}), 404
+        if (sd.department_code or '').strip().upper() == 'ENV':
+            return jsonify({
+                'success': False,
+                'error': 'पर्यावरण विभागांची नावे स्टॉक टॅबमध्ये व्यवस्थापित करा.'
+            }), 409
         if not is_admin and sd.department_code != caller_dept:
             return jsonify({'success': False, 'error': 'अधिकृत प्रवेश नाही'}), 403
         db.session.delete(sd)
@@ -37378,6 +37409,7 @@ _HR_DEPT_DISPLAY = {
     'JBS': 'श्री छत्रपती शिवाजी जुनियर बेसिक स्कूल',
     'SCSSV': 'राजर्षी श्री छत्रपती शाहू सैनिकी विद्यालय',
     'SCSHS': 'श्री छत्रपती शिवाजी हायस्कूल व ज्युनिअर कॉलेज',
+    'ENV': 'पर्यावरण व ग्रामीण विकास विभाग',
     'VASTIGRUHA': 'वसतीगृह विभाग',
 }
 
