@@ -19677,6 +19677,9 @@
             const deptFieldHtml = isAdmin
                 ? `<div class="mb-3"><label class="form-label">विभाग/शाळा *</label><select class="form-control" id="hrDepartment" required onchange="try{hrLoadCreateFormOptions();}catch(e){}"><option value="">निवडा</option>${deptOptions('')}</select></div>`
                 : `<input type="hidden" id="hrDepartment" value="${hrEffDept()}"><div class="mb-3"><label class="form-label">विभाग/शाळा</label><input type="text" class="form-control" value="${esc(deptLabel(hrEffDept()))}" readonly></div>`;
+            const envPersonalSubDeptHtml = isEnvStockDepartment
+                ? `<div class="col-md-6"><div class="mb-3"><label class="form-label fw-semibold">उपविभाग / Sub-Department</label><div class="input-group"><select class="form-select" id="hrCreSubUnit"><option value="">निवडा / Select</option></select><button class="btn btn-outline-success" type="button" onclick="hrCreAddSubUnit()" title="स्टॉक विभागात नवीन उपविभाग जोडा"><i class="fas fa-plus"></i></button></div><small class="text-muted">पर्यावरण स्टॉकमध्ये नोंदवलेले उपविभाग येथे निवडा.</small></div></div>`
+                : '';
 
             const adminFilterHtml = isAdmin
                 ? `<div class="d-flex align-items-center gap-2 mb-3 flex-wrap">
@@ -19837,6 +19840,7 @@
                                         <div class="col-md-4"><div class="mb-3"><label class="form-label fw-semibold">मधले नाव / Middle Name</label><input type="text" class="form-control" id="hrMiddleName" placeholder="ENGLISH ONLY" oninput="hrEngUpper(this)"></div></div>
                                         <div class="col-md-4"><div class="mb-3"><label class="form-label fw-semibold">आडनाव / Last Name *</label><input type="text" class="form-control" id="hrLastName" placeholder="ENGLISH ONLY" oninput="hrEngUpper(this)" required></div></div>
                                         <div class="col-md-6">${deptFieldHtml}</div>
+                                        ${envPersonalSubDeptHtml}
                                         <div class="col-md-6"><div class="mb-3"><label class="form-label fw-semibold">लिंग / Gender *</label><select class="form-control" id="hrGender" required><option value="">निवडा / Select</option><option value="Male">पुरुष / Male</option><option value="Female">स्त्री / Female</option><option value="Other">इतर / Other</option></select></div></div>
                                         <div class="col-md-6"><div class="mb-3"><label class="form-label fw-semibold">जन्मतारीख / DOB *</label><input type="date" class="form-control" id="hrDob" required onchange="hrCalcRetire()"><small id="hrDobMsg" class="text-danger" style="display:none;"></small></div></div>
                                         <div class="col-md-6"><div class="mb-3"><label class="form-label fw-semibold">सेवानिवृत्ती दिनांक (वय ६० वर्षे) / Retirement</label><input type="date" class="form-control bg-light" id="hrRetire" readonly tabindex="-1"></div></div>
@@ -19856,7 +19860,7 @@
                             <div class="hr-sec-head" style="display:flex;align-items:center;gap:8px;margin:6px 0 14px;padding:8px 12px;border-left:5px solid #11998e;background:#e7f7f4;border-radius:6px;"><i class="fas fa-briefcase" style="color:#11998e;"></i><strong style="color:#0c7268;">नोकरी माहिती / Employment Information</strong></div>
                             <div class="row">
                                 <div class="col-md-4"><div class="mb-3"><label class="form-label fw-semibold">युनिट / स्थान / Unit / Location</label>${isAdmin ? `<input type="text" class="form-control" id="hrCreUnit">` : `<input type="text" class="form-control bg-light" id="hrCreUnit" value="${esc(deptLabel(hrEffDept()))}" readonly tabindex="-1"><small class="text-muted">तुमच्या login प्रमाणे आपोआप</small>`}</div></div>
-                                <div class="col-md-4"><div class="mb-3"><label class="form-label fw-semibold">${isEnvStockDepartment ? 'स्टॉक विभाग' : 'उपयुनिट'} / Sub Unit</label><div class="input-group"><select class="form-control" id="hrCreSubUnit"><option value="">निवडा / Select</option></select>${isEnvStockDepartment ? '' : `<button class="btn btn-outline-success" type="button" onclick="hrCreAddSubUnit()" title="नवीन उपयुनिट जोडा / Add"><i class="fas fa-plus"></i></button>`}</div>${isEnvStockDepartment ? '<small class="text-muted">यादी स्टॉक टॅबमधील पर्यावरण विभागांमधून घेतली जाते.</small>' : ''}</div></div>
+                                ${isEnvStockDepartment ? '' : `<div class="col-md-4"><div class="mb-3"><label class="form-label fw-semibold">उपयुनिट / Sub Unit</label><div class="input-group"><select class="form-control" id="hrCreSubUnit"><option value="">निवडा / Select</option></select><button class="btn btn-outline-success" type="button" onclick="hrCreAddSubUnit()" title="नवीन उपयुनिट जोडा / Add"><i class="fas fa-plus"></i></button></div></div></div>`}
                                 <div class="col-md-4"><div class="mb-3"><label class="form-label fw-semibold">पदनाम / Designation</label><div class="input-group"><select class="form-control" id="hrCreDesignation"><option value="">निवडा / Select</option></select><button class="btn btn-outline-success" type="button" onclick="hrCreAddDesignation()" title="नवीन पदनाम जोडा / Add"><i class="fas fa-plus"></i></button></div></div></div>
                                 <div class="col-md-4"><div class="mb-3"><label class="form-label fw-semibold">नोकरीचा प्रकार / Employment Type</label><div class="input-group"><select class="form-control" id="hrCreEmpType"><option value="">निवडा / Select</option></select><button class="btn btn-outline-success" type="button" onclick="hrCreAddEmpType()" title="नवीन प्रकार जोडा / Add"><i class="fas fa-plus"></i></button></div></div></div>
                                 <div class="col-md-4"><div class="mb-3"><label class="form-label fw-semibold">रुजू दिनांक / Date of Joining (DOJ)</label><input type="date" class="form-control" id="hrCreDoj"></div></div>
@@ -21390,13 +21394,13 @@
             const el=document.getElementById('hrDepartment');
             return (el && el.value) ? el.value : hrEffDept();
         };
-        window.hrLoadCreateFormOptions = function(keepDesig, keepType){
+        window.hrLoadCreateFormOptions = function(keepDesig, keepType, keepSubUnit){
             const dept = hrCreFormDept();
             if(!dept) return;
             // उपयुनिट
             const su=document.getElementById('hrCreSubUnit');
             if(su){
-                const cur = keepDesig!==undefined ? su.value : su.value;
+                const cur = keepSubUnit || su.value;
                 fetch('/api/hr/sub-departments/'+encodeURIComponent(dept)).then(r=>r.json()).then(d=>{
                     let h='<option value="">निवडा / Select</option>';
                     ((d&&d.sub_departments)||[]).forEach(s=>{ h+='<option value="'+esc(s.sub_department_name)+'">'+esc(s.sub_department_name)+'</option>'; });
@@ -21433,16 +21437,22 @@
         window.hrCreAddSubUnit = function(){
             const dept = hrCreFormDept();
             if(!dept){ alert('प्रथम विभाग निवडा'); return; }
-            const name=(prompt('नवीन उपयुनिट / New Sub Unit:')||'').trim();
+            const name=(prompt(dept === 'ENV' ? 'नवीन पर्यावरण उपविभागाचे नाव टाका:' : 'नवीन उपयुनिट / New Sub Unit:')||'').trim();
             if(!name) return;
-            fetch('/api/hr/add-sub-department',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({department_code:dept,sub_department_name:name})})
-                .then(r=>r.json()).then(d=>{
-                    if(d.success||/(आधीच)/.test(d.error||'')){
-                        hrLoadCreateFormOptions();
-                        setTimeout(function(){ const su=document.getElementById('hrCreSubUnit'); if(su){ su.value=name; } },600);
+            const envStockManaged = dept === 'ENV';
+            const url = envStockManaged ? '/api/env/stock/sub-departments' : '/api/hr/add-sub-department';
+            const payload = envStockManaged ? {name:name} : {department_code:dept,sub_department_name:name};
+            fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)})
+                .then(async response=>{
+                    const d=await response.json();
+                    if(!response.ok || !d.success) throw new Error(d.message || d.error || 'उपविभाग जोडता आला नाही');
+                    hrLoadCreateFormOptions(undefined, undefined, name);
+                    if(envStockManaged && window.parent !== window &&
+                       typeof window.parent.envLoadStockSubDepartments === 'function'){
+                        window.parent.envLoadStockSubDepartments(name);
                     }
-                    if(!d.success) alert(d.error||'त्रुटी');
-                }).catch(()=>alert('जोडता आले नाही'));
+                    alert(envStockManaged ? 'उपविभाग स्टॉकमध्ये जतन झाला आणि निवडला.' : (d.message||'उपयुनिट जोडले'));
+                }).catch(error=>alert(error.message||'जोडता आले नाही'));
         };
         window.hrCreAddDesignation = function(){
             const dept = hrCreFormDept();
