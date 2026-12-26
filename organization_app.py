@@ -36488,9 +36488,9 @@ def uvk_dashboard():
 def uac_dashboard():
     """Direct dashboard access"""
     session['logged_in_department'] = 'UAC'
-    open_tab = request.args.get('open_tab', '')
+    open_tab = request.args.get('open_tab', 'stock')
     if open_tab not in ('stock', 'hr'):
-        open_tab = ''
+        open_tab = 'stock'
     
     department = Department.query.filter_by(code='UAC', is_active=True).first()
     if not department:
