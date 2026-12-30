@@ -13,6 +13,7 @@ from descriptive_notes_utils import (
     DESCRIPTIVE_NOTE_SUBJECTS,
     build_descriptive_note_template,
     descriptive_note_identity_key,
+    descriptive_note_subject_bank_candidates,
     normalize_descriptive_note_items,
     normalize_descriptive_note_sentences,
     parse_descriptive_note_workbook,
@@ -121,6 +122,7 @@ class DescriptiveNoteApiTests(unittest.TestCase):
                 is_active=True, name='विज्ञान',
             ),
         ])
+        self.subject_model = Subject
         globals_ = {
             'session': session,
             'request': request,
@@ -144,6 +146,7 @@ class DescriptiveNoteApiTests(unittest.TestCase):
             'build_descriptive_note_template': build_descriptive_note_template,
             'parse_descriptive_note_workbook': parse_descriptive_note_workbook,
             'descriptive_note_identity_key': descriptive_note_identity_key,
+            'descriptive_note_subject_bank_candidates': descriptive_note_subject_bank_candidates,
             '_is_replit_development_preview': lambda: True,
             '_report_class_parts': lambda value: tuple(
                 (str(value).split(' ', 1) + ['A'])[:2]
@@ -328,6 +331,31 @@ class DescriptiveNoteApiTests(unittest.TestCase):
             '/api/school-reports/varnanatmak-nondi/settings'
         ).get_json()['subjects']
         self.assertEqual(other_year['पर्यावरण अभ्यास'], [])
+
+    def test_english_subject_label_can_use_existing_marathi_sentence_bank(self):
+        self.login_as(class_name='7th A')
+        for subject_name in ('science', 'विज्ञान'):
+            self.subject_model.query.rows.append(type(
+                'SubjectRow', (), {
+                    'standard': '7th',
+                    'division': 'A',
+                    'department': 'SCSHS',
+                    'is_active': True,
+                    'name': subject_name,
+                })())
+        sentence = 'विज्ञानातील संकल्पना समजून घेतो.'
+        self.note_sets.query.rows.append(self.note_sets(
+            department='SCSHS',
+            academic_year='2026-27',
+            subject='विज्ञान',
+            sentences_json=json.dumps([sentence], ensure_ascii=False),
+        ))
+
+        response = self.client.get('/api/school-reports/varnanatmak-nondi/settings')
+        self.assertEqual(response.status_code, 200)
+        subjects = response.get_json()['subjects']
+        self.assertEqual(subjects['science'], [sentence])
+        self.assertEqual(subjects['विज्ञान'], [sentence])
 
     def test_saving_fewer_or_zero_sentences_keeps_removals_from_reappearing(self):
         self.login_as()

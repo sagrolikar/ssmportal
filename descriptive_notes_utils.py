@@ -114,6 +114,37 @@ DESCRIPTIVE_NOTE_SUBJECTS = (
     'परिसर अभ्यास / विज्ञान',
 )
 
+_DESCRIPTIVE_NOTE_SUBJECT_BANK_ALIASES = {
+    'english': ('इंग्लिश', 'इंग्रजी'),
+    'इंग्रजी': ('इंग्लिश',),
+    'इंग्लिश': ('इंग्रजी',),
+    'marathi': ('मराठी',),
+    'hindi': ('हिंदी',),
+    'mathematics': ('गणित',),
+    'maths': ('गणित',),
+    'math': ('गणित',),
+    'science': ('विज्ञान',),
+    'history': ('इतिहास',),
+    'geography': ('भूगोल',),
+    'sanskrit': ('संस्कृत',),
+    'art': ('कला',),
+    'work experience': ('कार्यानुभव',),
+    'physical education': ('शारीरिक शिक्षण',),
+    'phy. education': ('शारीरिक शिक्षण',),
+    'pe': ('शारीरिक शिक्षण',),
+}
+
+
+def descriptive_note_subject_bank_candidates(subject):
+    """Return exact-first shared-bank aliases for common English/Marathi labels."""
+    exact = unicodedata.normalize('NFKC', str(subject or '')).strip()
+    normalized = re.sub(r'\s+', ' ', exact).casefold()
+    candidates = [exact] if exact else []
+    for alias in _DESCRIPTIVE_NOTE_SUBJECT_BANK_ALIASES.get(normalized, ()):
+        if alias not in candidates:
+            candidates.append(alias)
+    return candidates
+
 
 def normalize_descriptive_note_sentences(values):
     """Validate and deduplicate reusable sentences without truncation."""

@@ -32,6 +32,7 @@ from descriptive_notes_utils import (
     adapt_descriptive_sentence_for_gender,
     build_descriptive_note_template,
     build_descriptive_note_students,
+    descriptive_note_subject_bank_candidates,
     ensure_descriptive_student_note_schema,
     descriptive_note_identity_key,
     normalize_descriptive_note_items,
@@ -22487,15 +22488,38 @@ def descriptive_note_settings_api():
             department=scope['department'],
             academic_year=scope['academic_year'],
         ).all()
+        saved_subjects = {}
         for row in rows:
-            if row.subject not in subjects:
-                continue
             try:
-                subjects[row.subject] = normalize_descriptive_note_sentences(
+                saved_subjects[row.subject] = normalize_descriptive_note_sentences(
                     json.loads(row.sentences_json or '[]')
                 )
             except (TypeError, ValueError):
-                subjects[row.subject] = []
+                saved_subjects[row.subject] = []
+        for subject in ordered_subjects:
+            if subject in saved_subjects:
+                subjects[subject] = saved_subjects[subject]
+                continue
+            casefold_matches = [
+                bank_sentences for bank_subject, bank_sentences
+                in saved_subjects.items()
+                if bank_subject.strip().casefold() == subject.strip().casefold()
+            ]
+            if len(casefold_matches) == 1:
+                subjects[subject] = casefold_matches[0]
+                continue
+            for candidate in descriptive_note_subject_bank_candidates(subject)[1:]:
+                if candidate in saved_subjects:
+                    subjects[subject] = saved_subjects[candidate]
+                    break
+                casefold_matches = [
+                    bank_sentences for bank_subject, bank_sentences
+                    in saved_subjects.items()
+                    if bank_subject.strip().casefold() == candidate.strip().casefold()
+                ]
+                if len(casefold_matches) == 1:
+                    subjects[subject] = casefold_matches[0]
+                    break
         return jsonify({
             'success': True,
             'academic_year': scope['academic_year'],

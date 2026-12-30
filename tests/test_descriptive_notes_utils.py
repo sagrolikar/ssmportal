@@ -5,6 +5,7 @@ from descriptive_notes_utils import (
     adapt_descriptive_sentence_for_gender,
     build_descriptive_note_template,
     build_descriptive_note_students,
+    descriptive_note_subject_bank_candidates,
     ensure_descriptive_student_note_schema,
     normalize_descriptive_note_items,
     normalize_descriptive_note_sentences,
@@ -13,6 +14,16 @@ from descriptive_notes_utils import (
 
 
 class DescriptiveNoteValidationTests(unittest.TestCase):
+    def test_common_english_subjects_resolve_to_existing_marathi_sentence_banks(self):
+        self.assertEqual(
+            descriptive_note_subject_bank_candidates('SCIENCE'),
+            ['SCIENCE', 'विज्ञान'],
+        )
+        self.assertEqual(
+            descriptive_note_subject_bank_candidates('Maths'),
+            ['Maths', 'गणित'],
+        )
+
     def test_gender_adaptation_handles_marathi_hindi_english_and_unknown(self):
         self.assertEqual(
             adapt_descriptive_sentence_for_gender('तो वाचन करतो.', 'Female'),
