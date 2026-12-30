@@ -3512,6 +3512,26 @@ def _resolve_marks_entries_to_roster(marks_entries, canonical_roster):
     )
 
 
+def _progress_report_marks_by_roster(marks_entries, canonical_roster, mark_value):
+    """Build class progress-card marks keyed to current roster identity.
+
+    Marks stay read-only; a unique student name may reconnect an older stored
+    roll to the current roster, but ambiguous identities are not reassigned.
+    """
+    selected_entries, resolved_info = _resolve_marks_entries_to_roster(
+        marks_entries, canonical_roster)
+    by_roster = {}
+    for entry in selected_entries:
+        info = resolved_info.get(str(entry.roll_no))
+        if not info:
+            continue
+        subject = str(getattr(entry, 'subject', '') or '').strip()
+        if not subject:
+            continue
+        by_roster.setdefault(info['roster_key'], {})[subject] = mark_value(entry)
+    return by_roster
+
+
 def _display_index_to_storage_index(
         students, display_id, dept=None, class_name=None, academic_year=None):
     """Map a visible roster row to its original stored record index.
@@ -12407,13 +12427,17 @@ def progress_report_card_both(roll_no):
 @app.route('/school-reports/class-progress-pdf')
 def class_progress_pdf():
     """Generate bulk PDF of all students' progress cards (both terms) for a class"""
-    import json, glob as _glob, traceback
+    import json, os, traceback
     from sqlalchemy import and_
     from flask import make_response
     
     teacher_class = request.args.get('class') or session.get('teacher_class', '')
     if not teacher_class or ' ' not in teacher_class:
         return "वर्ग माहिती नाही", 400
+    if (session.get('teacher_username') != '2554'
+            and _normalize_assigned_class_name(teacher_class)
+            != _normalize_assigned_class_name(session.get('teacher_class'))):
+        return "या वर्गाचा अहवाल पाहण्याची परवानगी नाही.", 403
     
     class_parts   = teacher_class.split(' ')
     standard      = class_parts[0]
@@ -12428,22 +12452,26 @@ def class_progress_pdf():
     
     # ── Load all students ──────────────────────────────────────────────────────
     teacher_id   = session.get('teacher_username', '')
-    teacher_files = _glob.glob(f'teacher_data/{teacher_id}_*.json') if teacher_id else []
     all_students_raw = []
-    if teacher_files:
+    try:
+        db_rec = _teacher_roster_record(teacher_id, teacher_class, dept_code)
+        if db_rec and db_rec.student_json_data:
+            parsed_roster = json.loads(db_rec.student_json_data)
+            if isinstance(parsed_roster, list):
+                all_students_raw = parsed_roster
+    except Exception as ex:
+        print(f"⚠️ Unable to load assigned class roster from database: {ex}")
+    # Preserve the legacy roster fallback only for its own class and legacy year.
+    if not all_students_raw and cur_report_year() == LEGACY_REPORT_YEAR and teacher_id:
+        legacy_roster_path = os.path.join(
+            'teacher_data',
+            f"{teacher_id}_{teacher_class.replace(' ', '_')}.json")
         try:
-            with open(teacher_files[0], 'r', encoding='utf-8') as f:
-                all_students_raw = json.load(f)
-        except:
-            pass
-    if not all_students_raw:
-        try:
-            class_name_search = f"{standard} {division}"
-            db_rec = _teacher_roster_record(
-                teacher_id, class_name_search, dept_code)
-            if db_rec and db_rec.student_json_data:
-                all_students_raw = json.loads(db_rec.student_json_data)
-        except:
+            with open(legacy_roster_path, 'r', encoding='utf-8') as f:
+                parsed_roster = json.load(f)
+            if isinstance(parsed_roster, list):
+                all_students_raw = parsed_roster
+        except (OSError, ValueError, TypeError):
             pass
     if not all_students_raw:
         return "विद्यार्थी डेटा सापडला नाही. कृपया प्रथम यादी upload करा.", 404
@@ -12496,7 +12524,7 @@ def class_progress_pdf():
 
     # ── Batch-load marks for the whole class ──────────────────────────────────
     def batch_load_marks(term):
-        """Returns {roll_no(str): {subject: value_or_dict}}
+        """Returns {current_roster_key: {subject: value_or_dict}}
            For akarik: value = {'marks': int, 'grade': str}
            For 9-12th: value = int or 'A'
         """
@@ -12509,13 +12537,13 @@ def class_progress_pdf():
                          AkarikSankalitMarks.term==term,
                          AkarikSankalitMarks.department==dept_code)
                 ).all()
-                for r in records:
-                    roll = str(r.roll_no)
-                    if roll not in result: result[roll] = {}
-                    result[roll][r.subject] = {
-                        'marks': r.sankalit_total2 or 0,
-                        'grade': r.grade or ''
+                result = _progress_report_marks_by_roster(
+                    records, all_students_raw,
+                    lambda row: {
+                        'marks': row.sankalit_total2 or 0,
+                        'grade': row.grade or ''
                     }
+                )
             else:
                 if term == 'first':
                     records = FirstTermMarks.query.filter(
@@ -12525,12 +12553,10 @@ def class_progress_pdf():
                     records = SecondTermMarks.query.filter(
                         and_(SecondTermMarks.standard==standard, SecondTermMarks.division==division,
                              SecondTermMarks.department==dept_code)).all()
-                for r in records:
-                    # Stored roll identity is exact; leading zeros are meaningful.
-                    roll = str(r.roll_no)
-                    if roll not in result: result[roll] = {}
-                    mv = 'A' if r.marks == -1 else r.marks
-                    result[roll][r.subject] = mv
+                result = _progress_report_marks_by_roster(
+                    records, all_students_raw,
+                    lambda row: ('A' if row.marks == -1 else row.marks)
+                )
         except Exception as ex:
             print(f"❌ batch_load_marks error: {ex}")
         return result
@@ -13059,10 +13085,11 @@ def class_progress_pdf():
     import traceback as _tb_mod
     all_pairs = []
     try:
-     for raw in all_students_raw:
+     for roster_index, raw in enumerate(all_students_raw):
         roll_no_raw = str(raw.get('roll_no', '')).strip()
         if not roll_no_raw: continue
         roll_no = roll_no_raw
+        roster_key = f"{roll_no}::{raw.get('_storage_index', roster_index)}"
 
         # Helper: strip whitespace — raw values often have leading spaces (truthy but blank-looking)
         def _s(v): return str(v or '').strip()
@@ -13095,7 +13122,7 @@ def class_progress_pdf():
         }
         
         # First term
-        ft_marks   = first_marks_all.get(roll_no, {})
+        ft_marks   = first_marks_all.get(roster_key, {})
         ft_subjs   = build_subjects(ft_marks, first_subj_list)
         ft_total, ft_max, ft_pct, ft_pf, ft_div = compute_result(ft_subjs) if ft_subjs else (0,0,0,'N/A','N/A')
         student_first = dict(common, subjects=ft_subjs, exam_type='प्रथम सत्र परीक्षा',
@@ -13104,7 +13131,7 @@ def class_progress_pdf():
                              grade=get_grade(ft_pct, 100))
 
         # Second term
-        st_marks   = second_marks_all.get(roll_no, {})
+        st_marks   = second_marks_all.get(roster_key, {})
 
         # 9th class: average first+second term (same as individual progress-report card)
         # Also use प्रथम सत्र subject list if द्वितीय सत्र not configured

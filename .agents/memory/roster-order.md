@@ -135,3 +135,14 @@ ranking skipped a number after tied second-place students.
 **How to apply:** Keep all tied students, their totals and percentages;
 continue long lists on signed pages. Do not invent a third score level when
 fewer than three distinct complete results exist.
+
+For classes 1–8, first- and second-term report marks must come only from
+AkarikSankalitMarks (आकारिक व संकलित). FirstTermMarks is the source for class 9
+and above; never use it as a fallback for classes 1–8.
+
+**Why:** The user explicitly said this source rule must not change; mixing
+regular first-term marks into the Akarik report would misrepresent the assessment.
+
+**How to apply:** If a class 1–8 report lacks marks, investigate the Akarik save
+path, stored identities and report query. Do not bridge another marks table into
+the report or create a class-specific display format.

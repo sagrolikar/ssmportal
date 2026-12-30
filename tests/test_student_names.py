@@ -48,13 +48,15 @@ class StudentNameTests(unittest.TestCase):
             '_surname_first', '_first_name_first', '_strip_ku_jbs',
             '_scssv_display_name', '_report_disp_name', '_student_is_hostel', '_student_report_sort_key',
             '_canonical_report_roster', '_student_name_identity_key',
-            '_resolve_marks_entries_to_roster', '_display_index_to_storage_index',
+            '_resolve_marks_entries_to_roster', '_progress_report_marks_by_roster',
+            '_display_index_to_storage_index',
         }
         functions = [node for node in ast.parse(source).body
                      if isinstance(node, ast.FunctionDef) and node.name in names]
         namespace = {
             '_KU_RE': re.compile(r'(?:(?<=\s)|^)कु\.?(?=\s|$)'),
             '_recover_shifted_excel_student_name': lambda _student: '',
+            'cur_report_year': lambda: '2026-27',
         }
         exec(compile(ast.Module(body=functions, type_ignores=[]),
                      'organization_app.py', 'exec'), namespace)
@@ -79,10 +81,14 @@ class StudentNameTests(unittest.TestCase):
             self.assertEqual(resolved, [mark])
             self.assertEqual(info['001']['roster_key'], '001::0')
             self.assertEqual(mark.marks, 17)
-            self.assertEqual(student, original)
-            # Reusing an already canonical row must not rotate it again.
-            again = namespace['_canonical_report_roster'](roster, 'MES')
-            self.assertEqual(again[0]['_report_name'], roster[0]['_report_name'])
+        self.assertEqual(
+            namespace['_progress_report_marks_by_roster'](
+                [mark], roster, lambda row: row.marks),
+            {'001::0': {'मराठी': 17}})
+        self.assertEqual(student, original)
+        # Reusing an already canonical row must not rotate it again.
+        again = namespace['_canonical_report_roster'](roster, 'MES')
+        self.assertEqual(again[0]['_report_name'], roster[0]['_report_name'])
         students = [
             dict(roll_no='22', english_name='Zade Asha Kiran',
                  father_name_english='Zade Kiran Madhav'),
@@ -178,7 +184,7 @@ class StudentNameTests(unittest.TestCase):
             '_surname_first', '_first_name_first', '_strip_ku_jbs',
             '_scssv_display_name', '_report_disp_name', '_student_is_hostel', '_student_report_sort_key',
             '_canonical_report_roster', '_student_name_identity_key',
-            '_resolve_marks_entries_to_roster',
+            '_resolve_marks_entries_to_roster', '_progress_report_marks_by_roster',
         }
         functions = [node for node in ast.parse(source).body
                      if isinstance(node, ast.FunctionDef) and node.name in names]
@@ -201,6 +207,10 @@ class StudentNameTests(unittest.TestCase):
 
         self.assertEqual(resolved, [saved_mark])
         self.assertEqual(info['30']['roll_no'], '245')
+        self.assertEqual(
+            namespace['_progress_report_marks_by_roster'](
+                [saved_mark], roster, lambda row: row.marks),
+            {'245::1': {'Marathi': 12}})
         self.assertEqual(saved_mark.marks, 12)
 
     def test_exact_roll_is_kept_when_mark_name_has_no_unique_roster_match(self):
