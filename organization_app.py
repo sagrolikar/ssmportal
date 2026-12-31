@@ -4923,7 +4923,21 @@ def _review_admin_is_authorized():
 
 
 def _review_department_catalog():
-    """Merge configured report groups with saved departments, without changing either."""
+    """Merge configured groups, project cards, and saved departments read-only."""
+    code_aliases = {
+        'GHM': 'GUESTHOUSE',
+        'VSC': 'VEDA',
+        'UVK': 'UDYAMITA',
+    }
+    review_overrides = {
+        'ENV': ('संस्था प्रकल्प', 'पर्यावरण व ग्रामीण विकास'),
+        'GUESTHOUSE': ('संस्था प्रकल्प', 'गेस्ट हाऊस मॅनेजमेंट'),
+        'KVK': ('संस्था प्रकल्प', 'कृषी विज्ञान केंद्र (KVK)'),
+        'NIDHI': ('संस्था प्रकल्प', 'निधी संकलन विभाग'),
+        'UDYAMITA': ('संस्था प्रकल्प', 'उद्यमिता लर्निंग सेंटर'),
+        'UTKARSH': ('संस्था प्रकल्प', 'उत्कर्ष ऍग्रो कंपनी'),
+        'VEDA': ('संस्था प्रकल्प', 'वेदायन सायन्स सेंटर'),
+    }
     catalog = {}
     ordered_codes = []
     for group_name, departments in DEPT_GROUPS.items():
@@ -4939,12 +4953,13 @@ def _review_department_catalog():
 
     try:
         for department in Department.query.order_by(Department.code).all():
-            code = str(department.code or '').strip()
-            if not code:
+            raw_code = str(department.code or '').strip()
+            if not raw_code:
                 continue
+            code = code_aliases.get(raw_code.upper(), raw_code)
             entry = catalog.get(code)
             if not entry:
-                group_name, _ = _resolve_dept_meta(code)
+                group_name, _ = _resolve_dept_meta(raw_code)
                 entry = {
                     'code': code,
                     'name': department.marathi_name or department.name or code,
@@ -4955,12 +4970,33 @@ def _review_department_catalog():
                 catalog[code] = entry
                 ordered_codes.append(code)
             entry['is_active'] = bool(department.is_active)
+            entry['aliases'].add(raw_code.lower())
             for alias in (department.name, department.marathi_name):
                 if alias:
                     entry['aliases'].add(str(alias).strip().lower())
     except Exception:
         db.session.rollback()
         app.logger.exception("Could not load the saved department list for review")
+
+    # The homepage exposes these as संस्था प्रकल्प cards, including several
+    # direct-access dashboards that are not part of the login-report groups.
+    # Add them without changing the portal's existing department taxonomy.
+    for code, (group_name, display_name) in review_overrides.items():
+        if code not in catalog:
+            catalog[code] = {
+                'code': code,
+                'name': display_name,
+                'group': group_name,
+                'is_active': None,
+                'aliases': {code.lower()},
+            }
+            ordered_codes.append(code)
+        else:
+            catalog[code]['group'] = group_name
+            catalog[code]['name'] = display_name
+        for alias, canonical in code_aliases.items():
+            if canonical == code:
+                catalog[code]['aliases'].add(alias.lower())
 
     return [catalog[code] for code in ordered_codes if code in catalog]
 
@@ -5103,11 +5139,6 @@ def _build_admin_review_dashboard(year_value=None, month_value='all'):
             tab_count = 0
             for source in tab['sources']:
                 tab_count += source_counts.get(source, {}).get(code, 0)
-            # Broad shared modules are shown only where this period actually
-            # has a dated entry, avoiding a misleading list of irrelevant
-            # zero-count tabs for departments that do not use that module.
-            if allowed_departments is None and tab_count == 0:
-                continue
             tabs.append({
                 'key': tab['key'],
                 'label': tab['label'],
@@ -5118,7 +5149,7 @@ def _build_admin_review_dashboard(year_value=None, month_value='all'):
         for tab_item in tabs:
             tab_item['share_percent'] = (
                 round(tab_item['count'] * 100.0 / record_count, 1)
-                if record_count else None
+                if record_count else 0.0
             )
         groups.append({
             'code': code,
@@ -5157,14 +5188,9 @@ def _build_admin_review_dashboard(year_value=None, month_value='all'):
             ),
         },
         'department_group_order': list(DEPT_GROUPS.keys()),
-        # The page is an activity review. Keep the catalog-wide department
-        # count in the summary, but omit department cards with no records for
-        # this period so the report does not look like a wall of empty panels.
-        'departments': [
-            department for department in groups
-            if department['record_count'] > 0
-            or department['group'] == 'संस्था मध्यवर्ती कार्यालय'
-        ],
+        # Keep every known department and applicable shared tab visible.
+        # A zero count is useful in the management review and is rendered as 0%.
+        'departments': groups,
     }
 
 
