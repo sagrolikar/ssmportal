@@ -4671,6 +4671,467 @@ def api_login_report():
     except Exception as e:
         return jsonify({'success': False, 'error': str(e)}), 500
 
+
+# Read-only, date-filtered data-entry summary for the SANTHA management review.
+# This intentionally counts only dated records already stored by the portal;
+# it does not claim that a record count is a tab-visit or staff-usage metric.
+_REVIEW_TAB_SOURCES = [
+    {
+        'key': 'student_information',
+        'label': 'विद्यार्थी माहिती',
+        'departments': {'SCSHS', 'SCSSV', 'JBS', 'MES', 'IZEST', 'BBA', 'TCS'},
+        'sources': [('student_data', 'department', 'upload_timestamp')],
+    },
+    {
+        'key': 'marks_reports',
+        'label': 'गुण व शैक्षणिक अहवाल',
+        'departments': {'SCSHS', 'SCSSV', 'JBS', 'MES', 'IZEST', 'BBA', 'TCS'},
+        'sources': [
+            ('ghatak_marks', 'department', 'saved_at'),
+            ('first_term_marks', 'department', 'saved_at'),
+            ('second_term_marks', 'department', 'saved_at'),
+            ('akarik_sankalit_marks', 'department', 'saved_at'),
+        ],
+    },
+    {
+        'key': 'subjects_profiles',
+        'label': 'विषय व वर्ग माहिती',
+        'departments': {'SCSHS', 'SCSSV', 'JBS', 'MES', 'IZEST', 'BBA', 'TCS'},
+        'sources': [
+            ('subjects', 'department', 'created_at'),
+            ('class_profiles', 'department', 'updated_at'),
+            ('descriptive_note_sets', 'department', 'updated_at'),
+            ('descriptive_subject_note_sets', 'department', 'updated_at'),
+            ('descriptive_student_notes', 'department', 'updated_at'),
+            ('descriptive_student_term_notes', 'department', 'updated_at'),
+        ],
+    },
+    {
+        'key': 'timetable',
+        'label': 'वेळापत्रक व बदली',
+        'departments': {'SCSHS', 'SCSSV', 'JBS', 'MES', 'IZEST', 'BBA', 'TCS'},
+        'sources': [
+            ('teacher_schedule_uploads', 'department', 'created_at'),
+            ('teacher_substitutions', 'department', 'created_at'),
+        ],
+    },
+    {
+        'key': 'announcements',
+        'label': 'सूचना व परीक्षा नियोजन',
+        'departments': {'SCSHS', 'SCSSV', 'JBS', 'MES', 'IZEST', 'BBA', 'TCS'},
+        'sources': [
+            ('announcements', 'department_code', 'created_at'),
+            ('education_exam_schedules', 'department_code', 'created_at'),
+        ],
+    },
+    {
+        'key': 'hr',
+        'label': 'कर्मचारी व HR',
+        'departments': None,
+        'sources': [
+            ('hr_employees', 'department', 'created_date'),
+            ('hr_employee_attendance', 'department', 'created_date'),
+            ('hr_vacancy_requirements', 'department', 'created_date'),
+            ('hr_paybill_submissions', 'department', 'submitted_date'),
+            ('hr_sub_departments', 'department_code', 'created_at'),
+            ('hr_custom_fields', 'department', 'created_date'),
+        ],
+    },
+    {
+        'key': 'demand_purchase',
+        'label': 'मागणी व खरेदी',
+        'departments': None,
+        'sources': [
+            ('demand_requests', 'department', 'created_at'),
+            ('purchase_orders', 'department', 'created_at'),
+        ],
+    },
+    {
+        'key': 'stock',
+        'label': 'साठा व खरेदी नोंदी',
+        'departments': None,
+        'sources': [
+            ('stock_items', 'department', 'purchase_date'),
+            ('department_stock_status', 'department', 'last_upload_date'),
+        ],
+    },
+    {
+        'key': 'social_media',
+        'label': 'सोशल मीडिया',
+        'departments': None,
+        'sources': [('social_media_posts', 'department_code', 'submission_date')],
+    },
+    {
+        'key': 'coordination',
+        'label': 'समन्वय व बैठकीचे विषय',
+        'departments': None,
+        'sources': [('coordination_topics', 'department_code', 'created_at')],
+    },
+    {
+        'key': 'skill_development',
+        'label': 'कौशल्य विकास',
+        'departments': None,
+        'sources': [
+            ('skill_courses', 'department', 'created_at'),
+            ('skill_students', 'department', 'created_at'),
+            ('skill_trainers', 'department', 'created_at'),
+            ('skill_attendance', 'department', 'created_at'),
+            ('skill_class_records', 'department', 'created_at'),
+            ('skill_trainer_attendance', 'department', 'created_at'),
+        ],
+    },
+    {
+        'key': 'hostel',
+        'label': 'वसतिगृह',
+        'departments': {'SANTHA'},
+        'sources': [
+            # SANTHA centrally administers the FeeDesk hostel roster and these
+            # linked hostel modules; no student or hostel rows leave this view.
+            ('hostel_students', None, 'created_at'),
+            ('hostel_rooms', None, 'created_at'),
+            ('hostel_rectors', None, 'created_at'),
+            ('hostel_complaints', None, 'created_at'),
+            ('hostel_notices', None, 'created_at'),
+            ('hostel_attendance', None, 'created_at'),
+            ('hostel_room_assign', None, 'created_at'),
+            ('hostel_leaves', None, 'created_at'),
+            ('hostel_health', None, 'created_at'),
+        ],
+    },
+    {
+        'key': 'library',
+        'label': 'ग्रंथालय',
+        'departments': None,
+        'sources': [
+            ('library_books', 'department', 'created_at'),
+            ('library_staff', 'department', 'created_at'),
+            ('library_transactions', 'department', 'created_at'),
+        ],
+    },
+    {
+        'key': 'health',
+        'label': 'आरोग्य सेवा',
+        'departments': {'health'},
+        'sources': [
+            ('prescriptions', 'department', 'created_at'),
+            ('health_billing_records', None, 'created_at'),
+        ],
+    },
+    {
+        'key': 'alumni',
+        'label': 'माजी विद्यार्थी',
+        'departments': {'SCSHS', 'SCSSV', 'JBS', 'MES', 'IZEST', 'BBA', 'TCS'},
+        'sources': [('alumni', 'department', 'registration_date')],
+    },
+    {
+        'key': 'udyamita',
+        'label': 'उद्यमिता उपक्रम',
+        'departments': {'UDYAMITA'},
+        'sources': [('udyamita_batches', 'department_code', 'created_at')],
+    },
+    {
+        'key': 'kvk',
+        'label': 'KVK उत्पादन व विक्री',
+        'departments': {'KVK'},
+        'sources': [
+            ('kvk_units', None, 'created_at'),
+            ('kvk_products', None, 'created_at'),
+            ('kvk_banks', None, 'created_at'),
+            ('kvk_locations', None, 'created_at'),
+            ('kvk_custom_fields', None, 'created_at'),
+            ('kvk_bills', None, 'created_at'),
+            ('kvk_production_batches', None, 'created_at'),
+            ('kvk_prod_dispatches', None, 'created_at'),
+            ('kvk_store_movements', None, 'created_at'),
+        ],
+    },
+    {
+        'key': 'utkarsh',
+        'label': 'उत्कर्ष उत्पादन व विक्री',
+        'departments': {'UTKARSH'},
+        'sources': [
+            ('utkarsh_production', None, 'created_at'),
+            ('utkarsh_canteen_bills', None, 'created_at'),
+            ('utkarsh_customers', None, 'created_at'),
+            ('utkarsh_sales', None, 'created_at'),
+        ],
+    },
+]
+
+
+def _review_admin_is_authorized():
+    """Require the same server-side admin session used by the SANTHA admin panel."""
+    if not session.get('hello_ssm_admin_authenticated'):
+        return False
+    username = str(session.get('hello_ssm_admin_username') or '').strip()
+    if not username:
+        return False
+    admin_user = OrganizationUser.query.filter_by(
+        username=username, is_active=True
+    ).first()
+    if not admin_user:
+        return False
+    role = str(admin_user.role or '').lower()
+    department = str(admin_user.department or '').upper()
+    return role == 'admin' or (
+        department == 'SANTHA' and role == 'coordinator'
+    )
+
+
+def _review_department_catalog():
+    """Merge configured report groups with saved departments, without changing either."""
+    catalog = {}
+    ordered_codes = []
+    for group_name, departments in DEPT_GROUPS.items():
+        for code, display_name in departments.items():
+            catalog[code] = {
+                'code': code,
+                'name': display_name,
+                'group': group_name,
+                'is_active': None,
+                'aliases': {str(code).strip().lower(), str(display_name).strip().lower()},
+            }
+            ordered_codes.append(code)
+
+    try:
+        for department in Department.query.order_by(Department.code).all():
+            code = str(department.code or '').strip()
+            if not code:
+                continue
+            entry = catalog.get(code)
+            if not entry:
+                group_name, _ = _resolve_dept_meta(code)
+                entry = {
+                    'code': code,
+                    'name': department.marathi_name or department.name or code,
+                    'group': group_name,
+                    'is_active': None,
+                    'aliases': {code.lower()},
+                }
+                catalog[code] = entry
+                ordered_codes.append(code)
+            entry['is_active'] = bool(department.is_active)
+            for alias in (department.name, department.marathi_name):
+                if alias:
+                    entry['aliases'].add(str(alias).strip().lower())
+    except Exception:
+        db.session.rollback()
+        app.logger.exception("Could not load the saved department list for review")
+
+    return [catalog[code] for code in ordered_codes if code in catalog]
+
+
+def _review_period(year_value, month_value):
+    """Validate the selected calendar year/month and return inclusive start/exclusive end."""
+    from datetime import datetime as _datetime
+    try:
+        year = int(year_value)
+    except (TypeError, ValueError):
+        year = datetime.now().year
+    if year < 2000 or year > 2100:
+        year = datetime.now().year
+
+    month = None
+    if str(month_value or 'all').lower() != 'all':
+        try:
+            parsed_month = int(month_value)
+            if 1 <= parsed_month <= 12:
+                month = parsed_month
+        except (TypeError, ValueError):
+            month = None
+
+    start = _datetime(year, month or 1, 1)
+    if month:
+        end = _datetime(year + (1 if month == 12 else 0), 1 if month == 12 else month + 1, 1)
+    else:
+        end = _datetime(year + 1, 1, 1)
+    return year, month, start, end
+
+
+def _review_period_table_counts(inspector, year_start, year_end, departments):
+    """Aggregate each dated source once, returning only grouped counts and department codes."""
+    from sqlalchemy import text as _sql_text
+
+    source_specs = {}
+    fixed_owners = {}
+    for tab in _REVIEW_TAB_SOURCES:
+        for source in tab['sources']:
+            source_specs[source] = source
+            if source[1] is None and tab['departments'] and len(tab['departments']) == 1:
+                fixed_owners[source] = next(iter(tab['departments']))
+
+    alias_to_code = {}
+    for department in departments:
+        for alias in department['aliases']:
+            alias_to_code[alias] = department['code']
+
+    counts = {source: {} for source in source_specs}
+    columns_by_table = {}
+    for table_name, department_column, date_column in source_specs:
+        try:
+            if table_name not in columns_by_table:
+                columns_by_table[table_name] = {
+                    column['name'] for column in inspector.get_columns(table_name)
+                }
+            columns = columns_by_table[table_name]
+        except Exception:
+            columns_by_table[table_name] = set()
+            continue
+        if date_column not in columns or (
+            department_column and department_column not in columns
+        ):
+            continue
+
+        table_sql = '"' + table_name.replace('"', '""') + '"'
+        date_sql = '"' + date_column.replace('"', '""') + '"'
+        where_sql = f'{date_sql} >= :period_start AND {date_sql} < :period_end'
+        params = {'period_start': year_start, 'period_end': year_end}
+        try:
+            if department_column:
+                dept_sql = '"' + department_column.replace('"', '""') + '"'
+                normalized_dept = f'LOWER(TRIM(CAST({dept_sql} AS TEXT)))'
+                rows = db.session.execute(
+                    _sql_text(
+                        f'SELECT {normalized_dept} AS dept_value, COUNT(*) '
+                        f'FROM {table_sql} WHERE {where_sql} '
+                        f'GROUP BY {normalized_dept}'
+                    ),
+                    params,
+                ).fetchall()
+                for row in rows:
+                    code = alias_to_code.get(str(row[0] or '').strip().lower())
+                    if code:
+                        counts[(table_name, department_column, date_column)][code] = (
+                            counts[(table_name, department_column, date_column)].get(code, 0)
+                            + int(row[1] or 0)
+                        )
+            else:
+                owner = fixed_owners.get((table_name, department_column, date_column))
+                if not owner:
+                    continue
+                total = db.session.execute(
+                    _sql_text(
+                        f'SELECT COUNT(*) FROM {table_sql} WHERE {where_sql}'
+                    ),
+                    params,
+                ).scalar()
+                counts[(table_name, department_column, date_column)][owner] = int(total or 0)
+        except Exception:
+            db.session.rollback()
+            app.logger.exception("Review metrics could not count optional table %s", table_name)
+    return counts
+
+
+def _build_admin_review_dashboard(year_value=None, month_value='all'):
+    """Build a department-safe, aggregate-only snapshot from dated records."""
+    from sqlalchemy import inspect as _sql_inspect
+
+    year, month, start, end = _review_period(year_value, month_value)
+    inspector = _sql_inspect(db.engine)
+    departments = _review_department_catalog()
+    source_counts = _review_period_table_counts(inspector, start, end, departments)
+    groups = []
+    for department in departments:
+        code = department['code']
+        tabs = []
+        record_count = 0
+        for tab in _REVIEW_TAB_SOURCES:
+            allowed_departments = tab['departments']
+            if allowed_departments is not None and code not in allowed_departments:
+                continue
+            tab_count = 0
+            for source in tab['sources']:
+                tab_count += source_counts.get(source, {}).get(code, 0)
+            # Broad shared modules are shown only where this period actually
+            # has a dated entry, avoiding a misleading list of irrelevant
+            # zero-count tabs for departments that do not use that module.
+            if allowed_departments is None and tab_count == 0:
+                continue
+            tabs.append({
+                'key': tab['key'],
+                'label': tab['label'],
+                'count': tab_count,
+            })
+            record_count += tab_count
+
+        for tab_item in tabs:
+            tab_item['share_percent'] = (
+                round(tab_item['count'] * 100.0 / record_count, 1)
+                if record_count else None
+            )
+        groups.append({
+            'code': code,
+            'name': department['name'],
+            'group': department['group'],
+            'is_active': department['is_active'],
+            'record_count': record_count,
+            'tabs': tabs,
+        })
+
+    month_name = (
+        ['जानेवारी', 'फेब्रुवारी', 'मार्च', 'एप्रिल', 'मे', 'जून',
+         'जुलै', 'ऑगस्ट', 'सप्टेंबर', 'ऑक्टोबर', 'नोव्हेंबर', 'डिसेंबर'][month - 1]
+        if month else 'पूर्ण वर्ष'
+    )
+    record_total = sum(dept['record_count'] for dept in groups)
+    return {
+        'success': True,
+        'period': {
+            'year': year,
+            'month': month,
+            'label': f'{month_name} {year}',
+        },
+        'summary': {
+            'department_count': len(groups),
+            'active_departments': sum(
+                1 for department in departments if department['is_active'] is True
+            ),
+            'department_status_known': sum(
+                1 for department in departments if department['is_active'] is not None
+            ),
+            'record_count': record_total,
+            'departments_with_records': sum(1 for dept in groups if dept['record_count']),
+            'tabs_with_records': sum(
+                1 for dept in groups for tab in dept['tabs'] if tab['count']
+            ),
+        },
+        'departments': groups,
+    }
+
+
+@app.route('/admin/review-dashboard', methods=['GET'])
+def admin_review_dashboard():
+    if not _review_admin_is_authorized():
+        abort(403)
+    year, month, _, _ = _review_period(
+        request.args.get('year'), request.args.get('month', str(datetime.now().month))
+    )
+    return render_template(
+        'admin_review_dashboard.html',
+        review_year=year,
+        review_month=str(month) if month else 'all',
+        current_year=datetime.now().year,
+    )
+
+
+@app.route('/api/admin/review-dashboard', methods=['GET'])
+def api_admin_review_dashboard():
+    if not _review_admin_is_authorized():
+        return jsonify({'success': False, 'error': 'unauthorized'}), 401
+    try:
+        payload = _build_admin_review_dashboard(
+            request.args.get('year'),
+            request.args.get('month', str(datetime.now().month)),
+        )
+        return jsonify(payload)
+    except Exception:
+        app.logger.exception("Admin review dashboard data could not be loaded")
+        return jsonify({
+            'success': False,
+            'error': 'आढावा माहिती लोड करता आली नाही.',
+        }), 500
+
+
 @app.route('/dashboard')
 def dashboard():
     """User dashboard based on department - with controlled direct access"""
