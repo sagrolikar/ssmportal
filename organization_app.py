@@ -4743,7 +4743,7 @@ _REVIEW_TAB_SOURCES = [
         'departments': None,
         'sources': [
             ('demand_requests', 'department', 'created_at'),
-            ('purchase_orders', 'department', 'created_at'),
+            ('purchase_orders', 'department', 'order_date'),
         ],
     },
     {
@@ -4751,7 +4751,10 @@ _REVIEW_TAB_SOURCES = [
         'label': 'साठा व खरेदी नोंदी',
         'departments': None,
         'sources': [
-            ('stock_items', 'department', 'purchase_date'),
+            # Purchase dates can be old or blank in an imported warehouse
+            # sheet. The dashboard is measuring portal activity, so use the
+            # date the inventory was uploaded to the portal.
+            ('stock_items', 'department', 'uploaded_at'),
             ('department_stock_status', 'department', 'last_upload_date'),
         ],
     },
@@ -4775,9 +4778,9 @@ _REVIEW_TAB_SOURCES = [
             ('skill_courses', 'department', 'created_at'),
             ('skill_students', 'department', 'created_at'),
             ('skill_trainers', 'department', 'created_at'),
-            ('skill_attendance', 'department', 'created_at'),
-            ('skill_class_records', 'department', 'created_at'),
-            ('skill_trainer_attendance', 'department', 'created_at'),
+            ('skill_attendance', 'department', 'att_date'),
+            ('skill_class_records', 'department', 'record_date'),
+            ('skill_trainer_attendance', 'department', 'att_date'),
         ],
     },
     {
@@ -4792,10 +4795,10 @@ _REVIEW_TAB_SOURCES = [
             ('hostel_rectors', None, 'created_at'),
             ('hostel_complaints', None, 'created_at'),
             ('hostel_notices', None, 'created_at'),
-            ('hostel_attendance', None, 'created_at'),
+            ('hostel_attendance', None, 'date'),
             ('hostel_room_assign', None, 'created_at'),
             ('hostel_leaves', None, 'created_at'),
-            ('hostel_health', None, 'created_at'),
+            ('hostel_health', None, 'date'),
         ],
     },
     {
@@ -4805,7 +4808,7 @@ _REVIEW_TAB_SOURCES = [
         'sources': [
             ('library_books', 'department', 'created_at'),
             ('library_staff', 'department', 'created_at'),
-            ('library_transactions', 'department', 'created_at'),
+            ('library_transactions', 'department', 'issue_date'),
         ],
     },
     {
@@ -4984,8 +4987,18 @@ def _review_period_table_counts(inspector, year_start, year_end, departments):
 
         table_sql = '"' + table_name.replace('"', '""') + '"'
         date_sql = '"' + date_column.replace('"', '""') + '"'
-        where_sql = f'{date_sql} >= :period_start AND {date_sql} < :period_end'
-        params = {'period_start': year_start, 'period_end': year_end}
+        # Several operational dates are stored as ISO date strings instead of
+        # SQL DATE columns. Compare their first 10 ISO characters uniformly so
+        # both those fields and native DATE/TIMESTAMP fields include the first
+        # day of the selected period.
+        where_sql = (
+            f'SUBSTR(CAST({date_sql} AS TEXT), 1, 10) >= :period_start '
+            f'AND SUBSTR(CAST({date_sql} AS TEXT), 1, 10) < :period_end'
+        )
+        params = {
+            'period_start': year_start.strftime('%Y-%m-%d'),
+            'period_end': year_end.strftime('%Y-%m-%d'),
+        }
         try:
             if department_column:
                 dept_sql = '"' + department_column.replace('"', '""') + '"'
@@ -5095,7 +5108,10 @@ def _build_admin_review_dashboard(year_value=None, month_value='all'):
                 1 for dept in groups for tab in dept['tabs'] if tab['count']
             ),
         },
-        'departments': groups,
+        # The page is an activity review. Keep the catalog-wide department
+        # count in the summary, but omit department cards with no records for
+        # this period so the report does not look like a wall of empty panels.
+        'departments': [department for department in groups if department['record_count'] > 0],
     }
 
 

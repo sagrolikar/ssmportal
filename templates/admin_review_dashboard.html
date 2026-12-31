@@ -35,7 +35,7 @@
         var(--canvas);
       color: var(--ink);
       font-family: var(--font-body);
-      font-size: 14px;
+      font-size: 15px;
     }
     button, select { font: inherit; }
     .page-shell { min-height: 100dvh; display: flex; flex-direction: column; }
@@ -105,28 +105,28 @@
       display: flex; align-items: flex-start; gap: 10px;
     }
     .notice i { color: #9a6d22; margin-top: 2px; }
-    .dept-list { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 13px; }
+    .dept-list { display: grid; grid-template-columns: 1fr; gap: 16px; }
     .dept-card {
       background: var(--paper); border: 1px solid var(--line); border-radius: 13px;
-      padding: 17px 18px 16px; min-width: 0; animation: rise-in .35s both;
+      padding: 22px 24px 20px; min-width: 0; animation: rise-in .35s both;
     }
-    .dept-card-header { display: flex; align-items: flex-start; gap: 12px; padding-bottom: 13px; border-bottom: 1px solid #e8ede8; }
+    .dept-card-header { display: flex; align-items: flex-start; gap: 15px; padding-bottom: 16px; border-bottom: 1px solid #e8ede8; }
     .dept-index {
-      flex: 0 0 32px; height: 32px; border-radius: 9px; background: var(--pine-soft);
-      color: var(--pine); display: grid; place-items: center; font: 800 11px var(--font-display);
+      flex: 0 0 40px; height: 40px; border-radius: 10px; background: var(--pine-soft);
+      color: var(--pine); display: grid; place-items: center; font: 800 13px var(--font-display);
     }
     .dept-meta { min-width: 0; flex: 1; }
-    .dept-name { font: 700 15px/1.35 var(--font-display); color: var(--pine-deep); overflow-wrap: anywhere; }
-    .dept-group { color: #88958f; font-size: 10px; margin-top: 3px; letter-spacing: .04em; }
-    .record-pill { border-radius: 999px; background: #f4f3e9; color: #78602d; padding: 5px 9px; font-size: 10px; font-weight: 700; white-space: nowrap; }
-    .tab-chart { padding-top: 13px; }
-    .tab-row { display: grid; grid-template-columns: minmax(90px, 1.08fr) minmax(50px, 1.45fr) minmax(58px, auto); align-items: center; gap: 9px; min-height: 27px; }
-    .tab-label { font-size: 11px; color: #51645e; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .bar-track { height: 7px; background: #edf1ed; border-radius: 99px; overflow: hidden; }
+    .dept-name { font: 700 20px/1.4 var(--font-display); color: var(--pine-deep); overflow-wrap: anywhere; }
+    .dept-group { color: #74837d; font-size: 12px; margin-top: 4px; letter-spacing: .02em; }
+    .record-pill { border-radius: 999px; background: #f4f3e9; color: #78602d; padding: 7px 11px; font-size: 13px; font-weight: 700; white-space: nowrap; }
+    .tab-chart { padding-top: 16px; }
+    .tab-row { display: grid; grid-template-columns: minmax(210px, 1fr) minmax(120px, 2.4fr) minmax(118px, auto); align-items: center; gap: 16px; min-height: 44px; }
+    .tab-label { font-size: 15px; line-height: 1.45; color: #344b43; overflow-wrap: anywhere; }
+    .bar-track { height: 12px; background: #edf1ed; border-radius: 99px; overflow: hidden; }
     .bar-fill { height: 100%; background: var(--pine); border-radius: inherit; transform-origin: left; animation: bar-grow .7s cubic-bezier(.2,.7,.2,1) both; }
-    .tab-value { color: #52655e; text-align: right; font-size: 10px; font-variant-numeric: tabular-nums; white-space: nowrap; }
-    .tab-value strong { color: var(--ink); font-size: 11px; }
-    .no-tabs { color: #87938d; font-size: 11px; padding: 14px 0 2px; }
+    .tab-value { color: #52655e; text-align: right; font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .tab-value strong { color: var(--ink); font-size: 15px; }
+    .no-tabs { color: #87938d; font-size: 13px; padding: 14px 0 2px; }
     .state-box { background: var(--paper); border: 1px solid var(--line); border-radius: 13px; padding: 36px 20px; text-align: center; }
     .state-icon { width: 42px; height: 42px; border-radius: 13px; margin: 0 auto 12px; display: grid; place-items: center; background: var(--pine-soft); color: var(--pine); }
     .state-box h3 { font: 700 16px var(--font-display); margin: 0 0 5px; color: var(--pine-deep); }
@@ -159,9 +159,12 @@
       .kpi { min-height: 88px; padding: 14px 13px; }
       .kpi-value { font-size: 25px; margin-top: 7px; }
       .section-head { align-items: flex-start; flex-direction: column; gap: 5px; }
-      .dept-card { padding: 14px 13px; }
-      .tab-row { grid-template-columns: minmax(74px, .95fr) minmax(35px, 1fr) minmax(69px, auto); gap: 7px; }
-      .tab-label { font-size: 10px; }
+      .dept-card { padding: 16px 14px; }
+      .dept-name { font-size: 17px; }
+      .tab-row { grid-template-columns: minmax(92px, 1fr) minmax(38px, 1.1fr) minmax(76px, auto); gap: 9px; }
+      .tab-label { font-size: 12px; }
+      .tab-value, .tab-value strong { font-size: 12px; }
+      .bar-track { height: 9px; }
       .footer-note { flex-direction: column; }
       .footer-note span:last-child { text-align: left; }
     }
@@ -215,7 +218,7 @@
       </form>
 
       <section class="kpi-grid" aria-label="कालावधीचा सारांश" id="summary-grid">
-        <article class="kpi"><div class="kpi-label">एकूण विभाग</div><div class="kpi-value" id="kpi-departments">—</div></article>
+        <article class="kpi"><div class="kpi-label">नोंदी असलेले विभाग</div><div class="kpi-value" id="kpi-departments">—</div></article>
         <article class="kpi"><div class="kpi-label">सक्रिय मुख्य विभाग / स्थिती नोंद</div><div class="kpi-value" id="kpi-active">—</div></article>
         <article class="kpi"><div class="kpi-label">निवडलेल्या काळातील नोंदी</div><div class="kpi-value" id="kpi-records">—</div></article>
         <article class="kpi"><div class="kpi-label">नोंदी असलेले मुख्य टॅब</div><div class="kpi-value" id="kpi-tabs">—</div></article>
@@ -291,7 +294,7 @@
       }
       function safeCount(value) {
         var number = Number(value);
-        return Number.isFinite(number) ? number.toLocaleString("mr-IN") : "—";
+        return Number.isFinite(number) ? number.toLocaleString("en-IN") : "—";
       }
       function showError(message) {
         hideStates();
@@ -363,7 +366,7 @@
             countStrong.textContent = safeCount(tab.count);
             var share = tab.share_percent === null || tab.share_percent === undefined || !Number.isFinite(Number(tab.share_percent))
               ? "—"
-              : Number(tab.share_percent).toLocaleString("mr-IN", { maximumFractionDigits: 1 }) + "%";
+              : Number(tab.share_percent).toLocaleString("en-IN", { maximumFractionDigits: 1 }) + "%";
             value.append(countStrong, document.createTextNode(" · " + share));
             row.append(label, track, value);
             chart.appendChild(row);
@@ -380,7 +383,7 @@
           return;
         }
         var summary = data.summary;
-        setText("kpi-departments", safeCount(summary.department_count));
+        setText("kpi-departments", safeCount(summary.departments_with_records));
         setText("kpi-records", safeCount(summary.record_count));
         setText("kpi-active", safeCount(summary.active_departments) + " / " + safeCount(summary.department_status_known));
         setText("kpi-tabs", safeCount(summary.tabs_with_records));
@@ -388,7 +391,7 @@
 
         if (data.departments.length === 0) {
           emptyState.hidden = false;
-          resultCount.textContent = "० विभाग";
+          resultCount.textContent = "0 विभाग";
           return;
         }
         var maxCount = 0;
@@ -403,7 +406,7 @@
           fragment.appendChild(createDepartmentCard(department, index, maxCount));
         });
         departmentList.appendChild(fragment);
-        resultCount.textContent = data.departments.length.toLocaleString("mr-IN") + " विभाग";
+        resultCount.textContent = data.departments.length.toLocaleString("en-IN") + " विभाग";
       }
       async function loadReport() {
         hideStates();
