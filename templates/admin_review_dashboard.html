@@ -105,7 +105,24 @@
       display: flex; align-items: flex-start; gap: 10px;
     }
     .notice i { color: #9a6d22; margin-top: 2px; }
-    .dept-list { display: grid; grid-template-columns: 1fr; gap: 16px; }
+    .dept-list { display: grid; grid-template-columns: 1fr; gap: 19px; }
+    .group-section {
+      background: #eaf0eb; border: 1px solid #d6e1d9; border-radius: 17px;
+      padding: 18px; min-width: 0;
+    }
+    .group-heading {
+      display: flex; align-items: center; gap: 12px; margin: 0 0 14px;
+      color: var(--pine-deep); font: 800 21px/1.35 var(--font-display);
+    }
+    .group-number {
+      width: 38px; height: 38px; flex: 0 0 38px; display: grid; place-items: center;
+      border-radius: 11px; color: #fff; background: var(--pine); font: 800 13px var(--font-display);
+    }
+    .group-dept-list { display: grid; grid-template-columns: 1fr; gap: 13px; }
+    .group-empty {
+      padding: 18px; border-radius: 12px; background: var(--paper); color: var(--muted);
+      font-size: 14px;
+    }
     .dept-card {
       background: var(--paper); border: 1px solid var(--line); border-radius: 13px;
       padding: 22px 24px 20px; min-width: 0; animation: rise-in .35s both;
@@ -119,13 +136,28 @@
     .dept-name { font: 700 20px/1.4 var(--font-display); color: var(--pine-deep); overflow-wrap: anywhere; }
     .dept-group { color: #74837d; font-size: 12px; margin-top: 4px; letter-spacing: .02em; }
     .record-pill { border-radius: 999px; background: #f4f3e9; color: #78602d; padding: 7px 11px; font-size: 13px; font-weight: 700; white-space: nowrap; }
-    .tab-chart { padding-top: 16px; }
-    .tab-row { display: grid; grid-template-columns: minmax(210px, 1fr) minmax(120px, 2.4fr) minmax(118px, auto); align-items: center; gap: 16px; min-height: 44px; }
-    .tab-label { font-size: 15px; line-height: 1.45; color: #344b43; overflow-wrap: anywhere; }
-    .bar-track { height: 12px; background: #edf1ed; border-radius: 99px; overflow: hidden; }
-    .bar-fill { height: 100%; background: var(--pine); border-radius: inherit; transform-origin: left; animation: bar-grow .7s cubic-bezier(.2,.7,.2,1) both; }
-    .tab-value { color: #52655e; text-align: right; font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; }
-    .tab-value strong { color: var(--ink); font-size: 15px; }
+    .tab-chart {
+      padding-top: 17px; display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+      align-items: end; gap: 15px; overflow-x: auto;
+    }
+    .chart-column {
+      min-width: 0; text-align: center; padding: 10px 9px 12px; border: 1px solid #e7ede8;
+      border-radius: 12px; background: #fff; display: flex; flex-direction: column; align-items: center;
+    }
+    .chart-stage {
+      height: 205px; width: min(100%, 112px); display: flex; align-items: flex-end;
+      justify-content: center; padding: 0 12px; background: #f2f5f1; border-radius: 12px 12px 7px 7px;
+    }
+    .chart-bar {
+      width: 100%; min-height: 0; border-radius: 10px 10px 3px 3px;
+      box-shadow: 0 5px 12px rgba(24, 51, 47, .12); transition: height .35s ease;
+    }
+    .tab-label {
+      width: 100%; min-height: 43px; display: grid; place-items: center; margin-top: 11px;
+      font-size: 14px; line-height: 1.4; font-weight: 700; color: #344b43; overflow-wrap: anywhere;
+    }
+    .tab-percent { font: 800 20px/1.2 var(--font-display); font-variant-numeric: tabular-nums; margin-top: 4px; }
+    .tab-count { color: #62716b; font-size: 13px; font-variant-numeric: tabular-nums; margin-top: 4px; }
     .no-tabs { color: #87938d; font-size: 13px; padding: 14px 0 2px; }
     .state-box { background: var(--paper); border: 1px solid var(--line); border-radius: 13px; padding: 36px 20px; text-align: center; }
     .state-icon { width: 42px; height: 42px; border-radius: 13px; margin: 0 auto 12px; display: grid; place-items: center; background: var(--pine-soft); color: var(--pine); }
@@ -142,7 +174,6 @@
     @keyframes shimmer { to { background-position: -220% 0; } }
     @media (max-width: 860px) {
       .kpi-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
-      .dept-list { grid-template-columns: 1fr; }
       .heading-row { align-items: flex-start; }
     }
     @media (max-width: 560px) {
@@ -161,10 +192,13 @@
       .section-head { align-items: flex-start; flex-direction: column; gap: 5px; }
       .dept-card { padding: 16px 14px; }
       .dept-name { font-size: 17px; }
-      .tab-row { grid-template-columns: minmax(92px, 1fr) minmax(38px, 1.1fr) minmax(76px, auto); gap: 9px; }
+      .group-section { padding: 12px; }
+      .group-heading { font-size: 18px; }
+      .tab-chart { grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 9px; }
+      .chart-stage { height: 170px; width: min(100%, 94px); }
       .tab-label { font-size: 12px; }
-      .tab-value, .tab-value strong { font-size: 12px; }
-      .bar-track { height: 9px; }
+      .tab-percent { font-size: 17px; }
+      .tab-count { font-size: 12px; }
       .footer-note { flex-direction: column; }
       .footer-note span:last-child { text-align: left; }
     }
@@ -228,13 +262,13 @@
         <div class="section-head">
           <div>
             <h2 id="departments-title">विभागनिहाय तपशील</h2>
-            <p class="section-caption">नोंद घेतलेल्या मुख्य टॅबमधील कामांची संख्या</p>
+            <p class="section-caption">तीन मुख्य विभाग गट; प्रत्येक विभागातील टॅब उभ्या स्तंभांत</p>
           </div>
           <div class="sort-note" id="result-count" aria-live="polite"></div>
         </div>
         <div class="notice">
           <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
-          <div><strong>हा तपशील कसा वाचावा:</strong> पट्टीची लांबी नोंदींची संख्या दर्शवते. प्रत्येक संख्येजवळील टक्केवारी म्हणजे निवडलेल्या कालावधीत त्या विभागाच्या मोजलेल्या नोंदींमधील संबंधित टॅबचा वाटा. ही टॅबला दिलेल्या भेटींची किंवा कर्मचारी वापराची मोजणी नाही. फक्त दिनांक असलेल्या व या अहवालात जोडलेल्या नोंदी मोजल्या आहेत.</div>
+          <div><strong>हा तपशील कसा वाचावा:</strong> स्तंभाची उंची आणि खालील टक्केवारी निवडलेल्या काळातील त्या विभागाच्या नोंदींमध्ये संबंधित टॅबचा वाटा दाखवतात. टक्केवारीखालील संख्या त्या टॅबच्या नोंदी आहेत. ही टॅबला दिलेल्या भेटींची किंवा कर्मचारी वापराची मोजणी नाही; फक्त दिनांक असलेल्या व या अहवालात जोडलेल्या नोंदी मोजल्या आहेत.</div>
         </div>
         <div class="dept-list" id="department-list" aria-live="polite" aria-busy="false"></div>
         <div class="state-box" id="loading-state" role="status">
@@ -303,7 +337,11 @@
         errorState.hidden = false;
         resultCount.textContent = "";
       }
-      function createDepartmentCard(department, index, maxCount) {
+      var chartColors = [
+        "#1769aa", "#139a8a", "#d47705", "#6256c7", "#c43c5a",
+        "#4d7c0f", "#a34b9b", "#087e8b", "#b45309", "#3659b8"
+      ];
+      function createDepartmentCard(department, index) {
         var card = document.createElement("article");
         card.className = "dept-card";
         card.style.animationDelay = Math.min(index * 45, 360) + "ms";
@@ -344,36 +382,69 @@
           noTabs.textContent = "या कालावधीत मुख्य टॅबच्या नोंदी नाहीत.";
           chart.appendChild(noTabs);
         } else {
-          tabs.forEach(function (tab) {
-            var row = document.createElement("div");
-            row.className = "tab-row";
+          tabs.forEach(function (tab, tabIndex) {
+            var color = chartColors[tabIndex % chartColors.length];
+            var column = document.createElement("div");
+            column.className = "chart-column";
+            var stage = document.createElement("div");
+            stage.className = "chart-stage";
+            stage.setAttribute("role", "img");
             var label = document.createElement("div");
             label.className = "tab-label";
             label.textContent = tab.label || tab.key || "नाव नसलेला टॅब";
             label.title = label.textContent;
-            var track = document.createElement("div");
-            track.className = "bar-track";
-            track.setAttribute("aria-hidden", "true");
-            var fill = document.createElement("div");
-            fill.className = "bar-fill";
-            var count = Number(tab.count);
-            var width = Number.isFinite(count) && maxCount > 0 ? Math.max(count > 0 ? 1.5 : 0, count / maxCount * 100) : 0;
-            fill.style.width = Math.min(width, 100) + "%";
-            track.appendChild(fill);
-            var value = document.createElement("div");
-            value.className = "tab-value";
-            var countStrong = document.createElement("strong");
-            countStrong.textContent = safeCount(tab.count);
-            var share = tab.share_percent === null || tab.share_percent === undefined || !Number.isFinite(Number(tab.share_percent))
-              ? "—"
-              : Number(tab.share_percent).toLocaleString("en-IN", { maximumFractionDigits: 1 }) + "%";
-            value.append(countStrong, document.createTextNode(" · " + share));
-            row.append(label, track, value);
-            chart.appendChild(row);
+            var shareValue = tab.share_percent === null || tab.share_percent === undefined || !Number.isFinite(Number(tab.share_percent))
+              ? 0
+              : Math.max(0, Math.min(100, Number(tab.share_percent)));
+            var bar = document.createElement("div");
+            bar.className = "chart-bar";
+            bar.style.height = shareValue + "%";
+            bar.style.backgroundColor = color;
+            stage.setAttribute("aria-label", label.textContent + ": " +
+              shareValue.toLocaleString("en-IN", { maximumFractionDigits: 1 }) + "%");
+            stage.appendChild(bar);
+
+            var percent = document.createElement("div");
+            percent.className = "tab-percent";
+            percent.style.color = color;
+            percent.textContent = shareValue.toLocaleString("en-IN", { maximumFractionDigits: 1 }) + "%";
+            var count = document.createElement("div");
+            count.className = "tab-count";
+            count.textContent = safeCount(tab.count) + " नोंदी";
+            column.append(stage, label, percent, count);
+            chart.appendChild(column);
           });
         }
         card.appendChild(chart);
         return card;
+      }
+      function createGroupSection(groupName, departments, groupIndex) {
+        var section = document.createElement("section");
+        section.className = "group-section";
+        section.setAttribute("aria-label", groupName);
+        var heading = document.createElement("h3");
+        heading.className = "group-heading";
+        var number = document.createElement("span");
+        number.className = "group-number";
+        number.textContent = String(groupIndex + 1).padStart(2, "0");
+        var title = document.createElement("span");
+        title.textContent = groupName;
+        heading.append(number, title);
+        section.appendChild(heading);
+        var list = document.createElement("div");
+        list.className = "group-dept-list";
+        if (!departments.length) {
+          var empty = document.createElement("div");
+          empty.className = "group-empty";
+          empty.textContent = "या कालावधीत या मुख्य गटातील विभागांच्या नोंदी उपलब्ध नाहीत.";
+          list.appendChild(empty);
+        } else {
+          departments.forEach(function (department, index) {
+            list.appendChild(createDepartmentCard(department, index));
+          });
+        }
+        section.appendChild(list);
+        return section;
       }
       function render(data) {
         hideStates();
@@ -389,21 +460,25 @@
         setText("kpi-tabs", safeCount(summary.tabs_with_records));
         setText("period-label", data.period && data.period.label ? data.period.label : yearSelect.value);
 
-        if (data.departments.length === 0) {
-          emptyState.hidden = false;
-          resultCount.textContent = "0 विभाग";
-          return;
-        }
-        var maxCount = 0;
+        var departmentsByGroup = new Map();
         data.departments.forEach(function (department) {
-          (Array.isArray(department.tabs) ? department.tabs : []).forEach(function (tab) {
-            var count = Number(tab.count);
-            if (Number.isFinite(count) && count > maxCount) maxCount = count;
-          });
+          var groupName = department.group || "इतर";
+          if (!departmentsByGroup.has(groupName)) departmentsByGroup.set(groupName, []);
+          departmentsByGroup.get(groupName).push(department);
+        });
+        var groupOrder = Array.isArray(data.department_group_order)
+          ? data.department_group_order.slice()
+          : [];
+        departmentsByGroup.forEach(function (_, groupName) {
+          if (groupOrder.indexOf(groupName) === -1) groupOrder.push(groupName);
         });
         var fragment = document.createDocumentFragment();
-        data.departments.forEach(function (department, index) {
-          fragment.appendChild(createDepartmentCard(department, index, maxCount));
+        groupOrder.forEach(function (groupName, index) {
+          fragment.appendChild(createGroupSection(
+            groupName,
+            departmentsByGroup.get(groupName) || [],
+            index
+          ));
         });
         departmentList.appendChild(fragment);
         resultCount.textContent = data.departments.length.toLocaleString("en-IN") + " विभाग";

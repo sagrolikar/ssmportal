@@ -5108,6 +5108,7 @@ def _build_admin_review_dashboard(year_value=None, month_value='all'):
                 1 for dept in groups for tab in dept['tabs'] if tab['count']
             ),
         },
+        'department_group_order': list(DEPT_GROUPS.keys()),
         # The page is an activity review. Keep the catalog-wide department
         # count in the summary, but omit department cards with no records for
         # this period so the report does not look like a wall of empty panels.
