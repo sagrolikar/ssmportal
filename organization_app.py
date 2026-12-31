@@ -39123,6 +39123,111 @@ def hr_list_vacancy_requirements():
         return jsonify({'success': False, 'error': str(e)}), 500
 
 
+def _build_hr_vacancy_processing_excel(rows, department):
+    """Build an in-memory, print-ready workbook for selected Central HR rows."""
+    from io import BytesIO
+    from openpyxl.styles import Alignment, Font, PatternFill
+    from openpyxl.utils import get_column_letter
+
+    workbook = openpyxl.Workbook()
+    sheet = workbook.active
+    sheet.title = 'मुलाखत प्रक्रिया'
+    headers = [
+        'अ.क्र.', 'विभाग', 'उमेदवाराचे नाव', 'पद', 'मार्क', 'मुलाखत दिनांक',
+        'वेळ', 'स्थळ / ठिकाण', 'मुलाखत घेणारे', 'प्रकार', 'निकाल',
+        'इतर माहिती', 'Remarks'
+    ]
+    sheet.merge_cells(start_row=1, start_column=1, end_row=1, end_column=len(headers))
+    sheet.cell(1, 1, 'संस्कृती संवर्धन मंडळ — Central HR मुलाखत प्रक्रिया अहवाल')
+    sheet.cell(1, 1).font = Font(name='Noto Sans Devanagari', size=15, bold=True, color='FFFFFF')
+    sheet.cell(1, 1).fill = PatternFill('solid', fgColor='174A78')
+    sheet.cell(1, 1).alignment = Alignment(horizontal='center', vertical='center')
+    sheet.row_dimensions[1].height = 28
+
+    filter_label = 'सर्व विभाग' if not department or department.upper() == 'ALL' else department
+    sheet.merge_cells(start_row=2, start_column=1, end_row=2, end_column=len(headers))
+    sheet.cell(2, 1, f'विभाग: {filter_label} | नोंदी: {len(rows)} | दिनांक: {datetime.now().strftime("%d-%m-%Y")}')
+    sheet.cell(2, 1).font = Font(name='Noto Sans Devanagari', size=10, italic=True, color='404040')
+    sheet.cell(2, 1).alignment = Alignment(horizontal='center')
+
+    header_row = 4
+    for col, header in enumerate(headers, start=1):
+        cell = sheet.cell(header_row, col, header)
+        cell.font = Font(name='Noto Sans Devanagari', bold=True, color='FFFFFF')
+        cell.fill = PatternFill('solid', fgColor='26734D')
+        cell.alignment = Alignment(horizontal='center', vertical='center', wrap_text=True)
+
+    for index, row in enumerate(rows, start=1):
+        values = [
+            index, row.department or '', row.candidate_name or '',
+            row.candidate_position or row.designation or '', row.interview_marks or '',
+            row.interview_date or '', row.interview_time or '', row.interview_location or '',
+            row.interviewer_name or '', row.interview_type or '', row.selection_status or '',
+            row.interview_other_info or '', row.interview_remarks or ''
+        ]
+        for col, value in enumerate(values, start=1):
+            cell = sheet.cell(header_row + index, col, value)
+            cell.font = Font(name='Noto Sans Devanagari', size=10)
+            cell.alignment = Alignment(vertical='top', wrap_text=True)
+            if index % 2 == 0:
+                cell.fill = PatternFill('solid', fgColor='F1F5F9')
+
+    widths = [7, 18, 24, 24, 12, 16, 12, 24, 22, 18, 18, 32, 32]
+    for col, width in enumerate(widths, start=1):
+        sheet.column_dimensions[get_column_letter(col)].width = width
+    sheet.freeze_panes = 'A5'
+    sheet.auto_filter.ref = f'A{header_row}:M{header_row + len(rows)}'
+    sheet.sheet_properties.pageSetUpPr.fitToPage = True
+    sheet.page_setup.orientation = 'landscape'
+    sheet.page_setup.fitToWidth = 1
+    sheet.page_setup.fitToHeight = 0
+    sheet.print_title_rows = '1:4'
+
+    output = BytesIO()
+    workbook.save(output)
+    output.seek(0)
+    return output
+
+
+@app.route('/api/hr/vacancy-requirements/export', methods=['GET'])
+def hr_export_vacancy_processing():
+    """Download Central HR interview processing rows as a department-filtered Excel file."""
+    try:
+        _, is_admin = _hr_caller_context()
+        if not is_admin:
+            return jsonify({'success': False, 'error': 'फक्त Central HR Excel डाउनलोड करू शकते'}), 403
+
+        department = (request.args.get('department') or 'ALL').strip()
+        query = HRVacancyRequirement.query.filter_by(status='interview_submitted')
+        if department and department.upper() != 'ALL':
+            query = query.filter_by(department=department)
+
+        raw_ids = (request.args.get('ids') or '').strip()
+        if raw_ids:
+            try:
+                selected_ids = list(dict.fromkeys(int(value) for value in raw_ids.split(',') if value.strip()))
+            except (TypeError, ValueError):
+                return jsonify({'success': False, 'error': 'निवडलेल्या नोंदी योग्य नाहीत'}), 400
+            if not selected_ids:
+                return jsonify({'success': False, 'error': 'किमान एक नोंद निवडा'}), 400
+            query = query.filter(HRVacancyRequirement.id.in_(selected_ids))
+
+        rows = query.order_by(HRVacancyRequirement.department.asc(), HRVacancyRequirement.id.desc()).all()
+        if not rows:
+            return jsonify({'success': False, 'error': 'डाउनलोडसाठी नोंदी उपलब्ध नाहीत'}), 404
+
+        output = _build_hr_vacancy_processing_excel(rows, department)
+        filename = f'central_hr_interview_processing_{datetime.now().strftime("%Y%m%d")}.xlsx'
+        return send_file(
+            output,
+            as_attachment=True,
+            download_name=filename,
+            mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+        )
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
 @app.route('/api/hr/vacancy-requirements', methods=['POST'])
 def hr_create_vacancy_requirement():
     """Create a department requirement; Central HR must pre-approve it."""
