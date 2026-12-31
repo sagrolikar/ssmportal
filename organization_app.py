@@ -3533,6 +3533,18 @@ def _progress_report_marks_by_roster(marks_entries, canonical_roster, mark_value
     return by_roster
 
 
+def _progress_report_should_show_subject(department, marks_data, subject_name):
+    """Keep unentered subjects out of iZest term reports without hiding zero marks."""
+    if department != 'IZEST':
+        return True
+    if not isinstance(marks_data, dict) or subject_name not in marks_data:
+        return False
+    value = marks_data[subject_name]
+    if isinstance(value, dict):
+        value = value.get('marks')
+    return value is not None and value != ''
+
+
 def _display_index_to_storage_index(
         students, display_id, dept=None, class_name=None, academic_year=None):
     """Map a visible roster row to its original stored record index.
@@ -11423,6 +11435,9 @@ def progress_report_card(roll_no):
             
             for subject_obj in subject_list:
                 subject_name = subject_obj.name
+                if not _progress_report_should_show_subject(
+                        current_dept, marks_data, subject_name):
+                    continue
                 subject_max_marks = subject_obj.max_marks  # Use actual max marks from Subject Management
                 
                 # Get marks from database - for 5th-8th अकारिक, marks_data contains {marks, grade}
