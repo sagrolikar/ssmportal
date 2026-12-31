@@ -137,27 +137,28 @@
     .dept-group { color: #74837d; font-size: 12px; margin-top: 4px; letter-spacing: .02em; }
     .record-pill { border-radius: 999px; background: #f4f3e9; color: #78602d; padding: 7px 11px; font-size: 13px; font-weight: 700; white-space: nowrap; }
     .tab-chart {
-      padding-top: 17px; display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
-      align-items: end; gap: 15px; overflow-x: auto;
+      padding: 17px 0 2px; display: flex; flex-wrap: nowrap; align-items: stretch;
+      justify-content: flex-start; gap: 12px; overflow-x: auto;
     }
     .chart-column {
-      min-width: 0; text-align: center; padding: 10px 9px 12px; border: 1px solid #e7ede8;
+      flex: 1 1 120px; min-width: 96px; max-width: 150px; text-align: center;
+      padding: 8px 7px 8px; border: 1px solid #e7ede8;
       border-radius: 12px; background: #fff; display: flex; flex-direction: column; align-items: center;
     }
     .chart-stage {
-      height: 205px; width: min(100%, 112px); display: flex; align-items: flex-end;
-      justify-content: center; padding: 0 12px; background: #f2f5f1; border-radius: 12px 12px 7px 7px;
+      height: 150px; width: min(100%, 78px); flex: 0 0 150px; display: flex; align-items: flex-end;
+      justify-content: center; padding: 0 8px; background: #f2f5f1; border-radius: 10px 10px 6px 6px;
     }
     .chart-bar {
       width: 100%; min-height: 0; border-radius: 10px 10px 3px 3px;
       box-shadow: 0 5px 12px rgba(24, 51, 47, .12); transition: height .35s ease;
     }
     .tab-label {
-      width: 100%; min-height: 43px; display: grid; place-items: center; margin-top: 11px;
-      font-size: 14px; line-height: 1.4; font-weight: 700; color: #344b43; overflow-wrap: anywhere;
+      width: 100%; min-height: 36px; display: grid; place-items: center; margin-top: 8px;
+      font-size: 12px; line-height: 1.35; font-weight: 700; color: #344b43; overflow-wrap: anywhere;
     }
-    .tab-percent { font: 800 20px/1.2 var(--font-display); font-variant-numeric: tabular-nums; margin-top: 4px; }
-    .tab-count { color: #62716b; font-size: 13px; font-variant-numeric: tabular-nums; margin-top: 4px; }
+    .tab-percent { font: 800 17px/1.2 var(--font-display); font-variant-numeric: tabular-nums; margin-top: 3px; }
+    .tab-count { color: #62716b; font-size: 11px; font-variant-numeric: tabular-nums; margin-top: 3px; }
     .no-tabs { color: #87938d; font-size: 13px; padding: 14px 0 2px; }
     .state-box { background: var(--paper); border: 1px solid var(--line); border-radius: 13px; padding: 36px 20px; text-align: center; }
     .state-icon { width: 42px; height: 42px; border-radius: 13px; margin: 0 auto 12px; display: grid; place-items: center; background: var(--pine-soft); color: var(--pine); }
@@ -194,8 +195,9 @@
       .dept-name { font-size: 17px; }
       .group-section { padding: 12px; }
       .group-heading { font-size: 18px; }
-      .tab-chart { grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 9px; }
-      .chart-stage { height: 170px; width: min(100%, 94px); }
+      .tab-chart { gap: 8px; }
+      .chart-column { flex-basis: 104px; min-width: 94px; padding: 7px 5px; }
+      .chart-stage { height: 125px; flex-basis: 125px; width: min(100%, 66px); }
       .tab-label { font-size: 12px; }
       .tab-percent { font-size: 17px; }
       .tab-count { font-size: 12px; }

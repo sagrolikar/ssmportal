@@ -4784,22 +4784,63 @@ _REVIEW_TAB_SOURCES = [
         ],
     },
     {
-        'key': 'hostel',
-        'label': 'वसतिगृह',
+        'key': 'hostel_management',
+        'label': 'वसतिगृह व्यवस्थापन',
         'departments': {'SANTHA'},
         'sources': [
             # SANTHA centrally administers the FeeDesk hostel roster and these
             # linked hostel modules; no student or hostel rows leave this view.
-            ('hostel_students', None, 'created_at'),
             ('hostel_rooms', None, 'created_at'),
             ('hostel_rectors', None, 'created_at'),
             ('hostel_complaints', None, 'created_at'),
             ('hostel_notices', None, 'created_at'),
+        ],
+    },
+    {
+        'key': 'hostel_stock',
+        'label': 'साठा व्यवस्थापन',
+        'departments': {'SANTHA'},
+        'sources': [
+            # The SANTHA hostel card includes the separate housing-department
+            # stock records; keep their department scope explicit.
+            ('stock_items', 'department', 'uploaded_at', 'housing', 'SANTHA'),
+            ('department_stock_status', 'department', 'last_upload_date', 'housing', 'SANTHA'),
+        ],
+    },
+    {
+        'key': 'hostel_hr',
+        'label': 'मानव संसाधन',
+        'departments': {'SANTHA'},
+        'sources': [
+            ('hr_employees', 'department', 'created_date', 'housing', 'SANTHA'),
+            ('hr_employee_attendance', 'department', 'created_date', 'housing', 'SANTHA'),
+            ('hr_vacancy_requirements', 'department', 'created_date', 'housing', 'SANTHA'),
+            ('hr_paybill_submissions', 'department', 'submitted_date', 'housing', 'SANTHA'),
+        ],
+    },
+    {
+        'key': 'hostel_students',
+        'label': 'विद्यार्थी व्यवस्थापन',
+        'departments': {'SANTHA'},
+        'sources': [
+            ('hostel_students', None, 'created_at'),
             ('hostel_attendance', None, 'date'),
             ('hostel_room_assign', None, 'created_at'),
             ('hostel_leaves', None, 'created_at'),
             ('hostel_health', None, 'date'),
         ],
+    },
+    {
+        'key': 'hostel_fees',
+        'label': 'Fee Details',
+        'departments': {'SANTHA'},
+        'sources': [],
+    },
+    {
+        'key': 'hostel_certificates',
+        'label': 'No Dues Certificate',
+        'departments': {'SANTHA'},
+        'sources': [],
     },
     {
         'key': 'library',
@@ -4970,7 +5011,10 @@ def _review_period_table_counts(inspector, year_start, year_end, departments):
 
     counts = {source: {} for source in source_specs}
     columns_by_table = {}
-    for table_name, department_column, date_column in source_specs:
+    for source_key in source_specs:
+        table_name, department_column, date_column = source_key[:3]
+        routed_department = source_key[3] if len(source_key) == 5 else None
+        routed_owner = source_key[4] if len(source_key) == 5 else None
         try:
             if table_name not in columns_by_table:
                 columns_by_table[table_name] = {
@@ -5013,13 +5057,17 @@ def _review_period_table_counts(inspector, year_start, year_end, departments):
                 ).fetchall()
                 for row in rows:
                     code = alias_to_code.get(str(row[0] or '').strip().lower())
+                    if routed_department:
+                        if code != routed_department:
+                            continue
+                        code = routed_owner
                     if code:
-                        counts[(table_name, department_column, date_column)][code] = (
-                            counts[(table_name, department_column, date_column)].get(code, 0)
+                        counts[source_key][code] = (
+                            counts[source_key].get(code, 0)
                             + int(row[1] or 0)
                         )
             else:
-                owner = fixed_owners.get((table_name, department_column, date_column))
+                owner = fixed_owners.get(source_key)
                 if not owner:
                     continue
                 total = db.session.execute(
@@ -5028,7 +5076,7 @@ def _review_period_table_counts(inspector, year_start, year_end, departments):
                     ),
                     params,
                 ).scalar()
-                counts[(table_name, department_column, date_column)][owner] = int(total or 0)
+                counts[source_key][owner] = int(total or 0)
         except Exception:
             db.session.rollback()
             app.logger.exception("Review metrics could not count optional table %s", table_name)
@@ -5112,7 +5160,11 @@ def _build_admin_review_dashboard(year_value=None, month_value='all'):
         # The page is an activity review. Keep the catalog-wide department
         # count in the summary, but omit department cards with no records for
         # this period so the report does not look like a wall of empty panels.
-        'departments': [department for department in groups if department['record_count'] > 0],
+        'departments': [
+            department for department in groups
+            if department['record_count'] > 0
+            or department['group'] == 'संस्था मध्यवर्ती कार्यालय'
+        ],
     }
 
 
