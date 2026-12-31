@@ -4672,20 +4672,60 @@ def api_login_report():
         return jsonify({'success': False, 'error': str(e)}), 500
 
 
-# Read-only, date-filtered data-entry summary for the SANTHA management review.
-# This intentionally counts only dated records already stored by the portal;
-# it does not claim that a record count is a tab-visit or staff-usage metric.
+# Read-only, department-scoped completeness summary for the SANTHA management
+# review. Shared modules must list their actual departments explicitly; a tab
+# with no matching records remains visible at 0%.
+_REVIEW_EDUCATION_CODES = frozenset({
+    'SCSHS', 'SCSSV', 'JBS', 'MES', 'IZEST', 'BBA', 'TCS',
+})
+_REVIEW_PROJECT_CODES = frozenset({
+    'CONSTRUCTION', 'HOUSING', 'KITCHEN', 'HR', 'TRACKING', 'VEHICLE',
+    'STORE', 'WAREHOUSE', 'GODOWN', 'SCRAP', 'HEALTH', 'PURCHASE', 'SOCIAL',
+    'ENV', 'GUESTHOUSE', 'KVK', 'NIDHI', 'UDYAMITA', 'UTKARSH', 'UAC', 'VEDA',
+})
+_REVIEW_CENTER_CODES = frozenset({'SANTHA'})
+_REVIEW_ALL_CODES = (
+    _REVIEW_EDUCATION_CODES | _REVIEW_PROJECT_CODES | _REVIEW_CENTER_CODES
+)
+_REVIEW_STOCK_CODES = _REVIEW_ALL_CODES - {'WAREHOUSE', 'KVK'}
+_REVIEW_DEMAND_CODES = _REVIEW_ALL_CODES - {'ENV'}
+_REVIEW_CODE_ALIASES = {
+    'GHM': 'GUESTHOUSE',
+    'VSC': 'VEDA',
+    'UVK': 'UDYAMITA',
+    'SANTHA_HOSTEL': 'HOUSING',
+    'VASTIGRUHA': 'HOUSING',
+}
+_REVIEW_GROUP_ORDER = [
+    'शिक्षण विभाग',
+    'संस्था प्रकल्प',
+    'संस्था मध्यवर्ती कार्यालय',
+]
+_REVIEW_COMPLETENESS_FIELDS = {
+    # Do not include Aadhaar, PAN, bank details, or uploaded identity documents
+    # in an aggregate completion score.
+    'hr_employees': (
+        'employee_name', 'department', 'designation', 'employment_type',
+        'contact_number', 'date_of_joining',
+    ),
+    'stock_items': ('item_name', 'department', 'quantity'),
+    'student_data': (
+        'teacher_username', 'class_name', 'standard', 'division',
+        'student_json_data',
+    ),
+}
+
 _REVIEW_TAB_SOURCES = [
     {
         'key': 'student_information',
         'label': 'विद्यार्थी माहिती',
-        'departments': {'SCSHS', 'SCSSV', 'JBS', 'MES', 'IZEST', 'BBA', 'TCS'},
-        'sources': [('student_data', 'department', 'upload_timestamp')],
+        'departments': _REVIEW_EDUCATION_CODES,
+        'sources': [('student_data', 'department', None)],
     },
     {
         'key': 'marks_reports',
         'label': 'गुण व शैक्षणिक अहवाल',
-        'departments': {'SCSHS', 'SCSSV', 'JBS', 'MES', 'IZEST', 'BBA', 'TCS'},
+        'departments': _REVIEW_EDUCATION_CODES,
         'sources': [
             ('ghatak_marks', 'department', 'saved_at'),
             ('first_term_marks', 'department', 'saved_at'),
@@ -4696,10 +4736,10 @@ _REVIEW_TAB_SOURCES = [
     {
         'key': 'subjects_profiles',
         'label': 'विषय व वर्ग माहिती',
-        'departments': {'SCSHS', 'SCSSV', 'JBS', 'MES', 'IZEST', 'BBA', 'TCS'},
+        'departments': _REVIEW_EDUCATION_CODES,
         'sources': [
-            ('subjects', 'department', 'created_at'),
-            ('class_profiles', 'department', 'updated_at'),
+            ('subjects', 'department', None),
+            ('class_profiles', 'department', None),
             ('descriptive_note_sets', 'department', 'updated_at'),
             ('descriptive_subject_note_sets', 'department', 'updated_at'),
             ('descriptive_student_notes', 'department', 'updated_at'),
@@ -4709,7 +4749,7 @@ _REVIEW_TAB_SOURCES = [
     {
         'key': 'timetable',
         'label': 'वेळापत्रक व बदली',
-        'departments': {'SCSHS', 'SCSSV', 'JBS', 'MES', 'IZEST', 'BBA', 'TCS'},
+        'departments': _REVIEW_EDUCATION_CODES,
         'sources': [
             ('teacher_schedule_uploads', 'department', 'created_at'),
             ('teacher_substitutions', 'department', 'created_at'),
@@ -4718,66 +4758,111 @@ _REVIEW_TAB_SOURCES = [
     {
         'key': 'announcements',
         'label': 'सूचना व परीक्षा नियोजन',
-        'departments': {'SCSHS', 'SCSSV', 'JBS', 'MES', 'IZEST', 'BBA', 'TCS'},
+        'departments': _REVIEW_EDUCATION_CODES,
         'sources': [
             ('announcements', 'department_code', 'created_at'),
             ('education_exam_schedules', 'department_code', 'created_at'),
         ],
     },
     {
-        'key': 'hr',
-        'label': 'कर्मचारी व HR',
-        'departments': None,
+        'key': 'accounts',
+        'label': 'लेखा विभाग',
+        'departments': _REVIEW_ALL_CODES,
+        # FeeDesk is a separate, read-only system and its payment rows do not
+        # carry a reliable department key in this application's database.
+        'sources': [],
+    },
+    {
+        'key': 'hr_profiles',
+        'label': 'कर्मचारी माहिती',
+        'departments': _REVIEW_ALL_CODES,
+        # Staff roster is a current department-size snapshot, not a count of
+        # employees created during the selected month/year.
+        'sources': [('hr_employees', 'department', None)],
+    },
+    {
+        'key': 'hr_attendance',
+        'label': 'कर्मचारी हजेरी',
+        'departments': _REVIEW_ALL_CODES,
+        'sources': [('hr_employee_attendance', 'department', 'date')],
+    },
+    {
+        'key': 'hr_recruitment',
+        'label': 'भरती व कर्मचारी गरज',
+        'departments': _REVIEW_ALL_CODES,
+        'sources': [('hr_vacancy_requirements', 'department', 'created_date')],
+    },
+    {
+        'key': 'hr_paybill',
+        'label': 'वेतनपत्रक',
+        'departments': _REVIEW_ALL_CODES,
+        'sources': [('hr_paybill_submissions', 'department', 'submitted_date')],
+    },
+    {
+        'key': 'hr_setup',
+        'label': 'HR विभाग व फॉर्म माहिती',
+        'departments': _REVIEW_ALL_CODES,
         'sources': [
-            ('hr_employees', 'department', 'created_date'),
-            ('hr_employee_attendance', 'department', 'created_date'),
-            ('hr_vacancy_requirements', 'department', 'created_date'),
-            ('hr_paybill_submissions', 'department', 'submitted_date'),
-            ('hr_sub_departments', 'department_code', 'created_at'),
-            ('hr_custom_fields', 'department', 'created_date'),
+            ('hr_sub_departments', 'department_code', None),
+            ('hr_custom_fields', 'department', None),
+            ('hr_designations', 'department_code', None),
         ],
     },
     {
-        'key': 'demand_purchase',
-        'label': 'मागणी व खरेदी',
-        'departments': None,
+        'key': 'department_demands',
+        'label': 'विभागीय मागण्या',
+        'departments': _REVIEW_DEMAND_CODES,
         'sources': [
             ('demand_requests', 'department', 'created_at'),
-            ('purchase_orders', 'department', 'order_date'),
         ],
     },
     {
         'key': 'stock',
-        'label': 'साठा व खरेदी नोंदी',
-        'departments': None,
+        'label': 'विभागीय साठा',
+        'departments': _REVIEW_STOCK_CODES,
         'sources': [
-            # Purchase dates can be old or blank in an imported warehouse
-            # sheet. The dashboard is measuring portal activity, so use the
-            # date the inventory was uploaded to the portal.
-            ('stock_items', 'department', 'uploaded_at'),
-            ('department_stock_status', 'department', 'last_upload_date'),
+            # Inventory is a current snapshot; old upload dates must not turn
+            # existing stock into a false zero for this period.
+            ('stock_items', 'department', None),
+            ('department_stock_status', 'department', None),
         ],
+    },
+    {
+        'key': 'warehouse_stock',
+        'label': 'वेअर हाऊस साठा',
+        'departments': {'WAREHOUSE'},
+        # Items transferred into the central godown remain tagged as such;
+        # they may still carry their originating department code.
+        'sources': [('stock_items', None, None, 'COALESCE(in_godown, 0) = 1')],
+    },
+    {
+        'key': 'purchase_committee',
+        'label': 'खरेदी समिती',
+        'departments': {'PURCHASE'},
+        # Purchase committee owns the workflow; orders are kept under each
+        # requesting department, so aggregate the dated orders to the committee.
+        'sources': [('purchase_orders', None, 'order_date')],
     },
     {
         'key': 'social_media',
         'label': 'सोशल मीडिया',
-        'departments': None,
+        'departments': _REVIEW_ALL_CODES,
         'sources': [('social_media_posts', 'department_code', 'submission_date')],
     },
     {
         'key': 'coordination',
         'label': 'समन्वय व बैठकीचे विषय',
-        'departments': None,
+        'departments': {'SANTHA', 'HR'},
         'sources': [('coordination_topics', 'department_code', 'created_at')],
     },
     {
         'key': 'skill_development',
         'label': 'कौशल्य विकास',
-        'departments': None,
+        'departments': {'SCSHS', 'JBS'},
         'sources': [
-            ('skill_courses', 'department', 'created_at'),
-            ('skill_students', 'department', 'created_at'),
-            ('skill_trainers', 'department', 'created_at'),
+            ('skill_courses', 'department', None),
+            ('skill_students', 'department', None),
+            ('skill_trainers', 'department', None),
             ('skill_attendance', 'department', 'att_date'),
             ('skill_class_records', 'department', 'record_date'),
             ('skill_trainer_attendance', 'department', 'att_date'),
@@ -4786,96 +4871,73 @@ _REVIEW_TAB_SOURCES = [
     {
         'key': 'hostel_management',
         'label': 'वसतिगृह व्यवस्थापन',
-        'departments': {'SANTHA'},
+        'departments': {'HOUSING'},
         'sources': [
-            # SANTHA centrally administers the FeeDesk hostel roster and these
-            # linked hostel modules; no student or hostel rows leave this view.
-            ('hostel_rooms', None, 'created_at'),
-            ('hostel_rectors', None, 'created_at'),
-            ('hostel_complaints', None, 'created_at'),
-            ('hostel_notices', None, 'created_at'),
-        ],
-    },
-    {
-        'key': 'hostel_stock',
-        'label': 'साठा व्यवस्थापन',
-        'departments': {'SANTHA'},
-        'sources': [
-            # The SANTHA hostel card includes the separate housing-department
-            # stock records; keep their department scope explicit.
-            ('stock_items', 'department', 'uploaded_at', 'housing', 'SANTHA'),
-            ('department_stock_status', 'department', 'last_upload_date', 'housing', 'SANTHA'),
-        ],
-    },
-    {
-        'key': 'hostel_hr',
-        'label': 'मानव संसाधन',
-        'departments': {'SANTHA'},
-        'sources': [
-            ('hr_employees', 'department', 'created_date', 'housing', 'SANTHA'),
-            ('hr_employee_attendance', 'department', 'created_date', 'housing', 'SANTHA'),
-            ('hr_vacancy_requirements', 'department', 'created_date', 'housing', 'SANTHA'),
-            ('hr_paybill_submissions', 'department', 'submitted_date', 'housing', 'SANTHA'),
+            ('hostel_rooms', None, None),
+            ('hostel_rectors', None, None),
+            ('hostel_complaints', None, None),
+            ('hostel_notices', None, None),
+            ('hostel_meals', None, None),
         ],
     },
     {
         'key': 'hostel_students',
-        'label': 'विद्यार्थी व्यवस्थापन',
-        'departments': {'SANTHA'},
+        'label': 'वसतिगृह विद्यार्थी व हजेरी',
+        'departments': {'HOUSING'},
         'sources': [
-            ('hostel_students', None, 'created_at'),
+            ('hostel_students', None, None),
             ('hostel_attendance', None, 'date'),
-            ('hostel_room_assign', None, 'created_at'),
-            ('hostel_leaves', None, 'created_at'),
+            ('hostel_room_assign', None, None),
+            ('hostel_leaves', None, None),
             ('hostel_health', None, 'date'),
         ],
     },
     {
         'key': 'hostel_fees',
         'label': 'Fee Details',
-        'departments': {'SANTHA'},
+        'departments': {'HOUSING'},
         'sources': [],
     },
     {
         'key': 'hostel_certificates',
         'label': 'No Dues Certificate',
-        'departments': {'SANTHA'},
+        'departments': {'HOUSING'},
         'sources': [],
     },
     {
         'key': 'library',
         'label': 'ग्रंथालय',
-        'departments': None,
+        'departments': _REVIEW_EDUCATION_CODES,
         'sources': [
-            ('library_books', 'department', 'created_at'),
-            ('library_staff', 'department', 'created_at'),
+            ('library_books', 'department', None),
+            ('library_staff', 'department', None),
             ('library_transactions', 'department', 'issue_date'),
         ],
     },
     {
         'key': 'health',
-        'label': 'आरोग्य सेवा',
-        'departments': {'health'},
+        'label': 'संजीवनी आरोग्य मंदिर',
+        'departments': {'HEALTH'},
         'sources': [
             ('prescriptions', 'department', 'created_at'),
-            ('health_billing_records', None, 'created_at'),
+            ('health_billing_records', None, 'bill_date'),
         ],
     },
     {
         'key': 'alumni',
         'label': 'माजी विद्यार्थी',
-        'departments': {'SCSHS', 'SCSSV', 'JBS', 'MES', 'IZEST', 'BBA', 'TCS'},
-        'sources': [('alumni', 'department', 'registration_date')],
+        'departments': _REVIEW_EDUCATION_CODES,
+        'sources': [('alumni', 'department', None)],
     },
     {
         'key': 'udyamita',
-        'label': 'उद्यमिता उपक्रम',
+        'label': 'उद्यमिता व्यवसाय व बॅच',
         'departments': {'UDYAMITA'},
-        'sources': [('udyamita_batches', 'department_code', 'created_at')],
+        'sources': [('udyamita_batches', 'department_code', None)],
     },
     {
-        'key': 'kvk',
-        'label': 'KVK उत्पादन व विक्री',
+        'key': 'kvk_programs',
+        'label': 'KVK कृषी कार्यक्रम',
         'departments': {'KVK'},
         'sources': [
             ('kvk_units', None, 'created_at'),
@@ -4883,11 +4945,44 @@ _REVIEW_TAB_SOURCES = [
             ('kvk_banks', None, 'created_at'),
             ('kvk_locations', None, 'created_at'),
             ('kvk_custom_fields', None, 'created_at'),
-            ('kvk_bills', None, 'created_at'),
+        ],
+    },
+    {
+        'key': 'kvk_sales',
+        'label': 'KVK Input Shop',
+        'departments': {'KVK'},
+        'sources': [('kvk_bills', None, 'created_at')],
+    },
+    {
+        'key': 'kvk_units',
+        'label': 'KVK UNITs उत्पादन',
+        'departments': {'KVK'},
+        'sources': [
             ('kvk_production_batches', None, 'created_at'),
             ('kvk_prod_dispatches', None, 'created_at'),
-            ('kvk_store_movements', None, 'created_at'),
         ],
+    },
+    {
+        'key': 'kvk_research',
+        'label': 'KVK संशोधन विकास',
+        'departments': {'KVK'},
+        'sources': [],
+    },
+    {
+        'key': 'kvk_storehouse',
+        'label': 'KVK स्टोअर हाऊस',
+        'departments': {'KVK'},
+        'sources': [
+            ('kvk_store_info', None, None),
+            ('kvk_store_items', None, None),
+            ('kvk_store_movements', None, 'move_date'),
+        ],
+    },
+    {
+        'key': 'kvk_stock',
+        'label': 'KVK विभागीय साठा',
+        'departments': {'KVK'},
+        'sources': [('stock_items', 'department', None)],
     },
     {
         'key': 'utkarsh',
@@ -4899,6 +4994,120 @@ _REVIEW_TAB_SOURCES = [
             ('utkarsh_customers', None, 'created_at'),
             ('utkarsh_sales', None, 'created_at'),
         ],
+    },
+    {
+        'key': 'env_swc',
+        'label': 'भूमी व जल संरक्षण (SWC)',
+        'departments': {'ENV'},
+        'sources': [],
+    },
+    {
+        'key': 'env_afforestation',
+        'label': 'वनीकरण कार्य',
+        'departments': {'ENV'},
+        'sources': [],
+    },
+    {
+        'key': 'env_agriculture',
+        'label': 'कृषी विकास NRM',
+        'departments': {'ENV'},
+        'sources': [],
+    },
+    {
+        'key': 'env_community',
+        'label': 'समुदाय संघटना',
+        'departments': {'ENV'},
+        'sources': [],
+    },
+    {
+        'key': 'env_demand',
+        'label': 'पर्यावरण विभाग मागणी',
+        'departments': {'ENV'},
+        'sources': [('demand_requests', 'department', 'created_at')],
+    },
+    {
+        'key': 'nidhi_donors',
+        'label': 'डोनर डिटेल्स',
+        'departments': {'NIDHI'},
+        'sources': [],
+    },
+    {
+        'key': 'nidhi_proposals',
+        'label': 'प्रपोजल्स',
+        'departments': {'NIDHI'},
+        'sources': [],
+    },
+    {
+        'key': 'nidhi_collection',
+        'label': 'निधी संकलन',
+        'departments': {'NIDHI'},
+        'sources': [],
+    },
+    {
+        'key': 'guesthouse_guests',
+        'label': 'पाहुणे नोंदणी',
+        'departments': {'GUESTHOUSE'},
+        'sources': [],
+    },
+    {
+        'key': 'guesthouse_rooms',
+        'label': 'खोली व्यवस्थापन',
+        'departments': {'GUESTHOUSE'},
+        'sources': [],
+    },
+    {
+        'key': 'guesthouse_booking',
+        'label': 'ऑनलाइन बुकिंग',
+        'departments': {'GUESTHOUSE'},
+        'sources': [],
+    },
+    {
+        'key': 'guesthouse_meals',
+        'label': 'भोजन व्यवस्था',
+        'departments': {'GUESTHOUSE'},
+        'sources': [],
+    },
+    {
+        'key': 'guesthouse_schedule',
+        'label': 'वेळापत्रक',
+        'departments': {'GUESTHOUSE'},
+        'sources': [],
+    },
+    {
+        'key': 'guesthouse_reports',
+        'label': 'गेस्ट हाऊस अहवाल',
+        'departments': {'GUESTHOUSE'},
+        'sources': [],
+    },
+    {
+        'key': 'veda_dashboard',
+        'label': 'वेदायन डॅशबोर्ड',
+        'departments': {'VEDA'},
+        'sources': [],
+    },
+    {
+        'key': 'veda_registration',
+        'label': 'विद्यार्थी नोंदणी',
+        'departments': {'VEDA'},
+        'sources': [],
+    },
+    {
+        'key': 'veda_equipment',
+        'label': 'उपकरण व्यवस्थापन',
+        'departments': {'VEDA'},
+        'sources': [],
+    },
+    {
+        'key': 'veda_visitors',
+        'label': 'पाहुणे व्यवस्थापन',
+        'departments': {'VEDA'},
+        'sources': [],
+    },
+    {
+        'key': 'veda_labs',
+        'label': 'प्रयोगशाळा',
+        'departments': {'VEDA'},
+        'sources': [],
     },
 ]
 
@@ -4923,31 +5132,66 @@ def _review_admin_is_authorized():
 
 
 def _review_department_catalog():
-    """Merge configured groups, project cards, and saved departments read-only."""
-    code_aliases = {
-        'GHM': 'GUESTHOUSE',
-        'VSC': 'VEDA',
-        'UVK': 'UDYAMITA',
+    """Build the review-only taxonomy without changing portal login groups."""
+    code_aliases = _REVIEW_CODE_ALIASES
+    definitions = {
+        'शिक्षण विभाग': [
+            ('SCSHS', 'श्री छत्रपति शिवाजी हायस्कूल (SCSHS)'),
+            ('SCSSV', 'राजश्री शाहू सैनिक विद्यालय (SCSSV)'),
+            ('JBS', 'जुनियर बेसिक स्कूल (JBS)'),
+            ('MES', 'मिलेनियम एज्युकेशन स्कूल (MES)'),
+            ('IZEST', 'iZest जुनिअर कॉलेज'),
+            ('BBA', 'बीबीए कॉलेज'),
+            ('TCS', 'कन्सेप्ट स्कूल (TCS)'),
+        ],
+        'संस्था प्रकल्प': [
+            ('CONSTRUCTION', 'बांधकाम विभाग'),
+            ('HOUSING', 'वसतीगृह विभाग'),
+            ('KITCHEN', 'भोजन विभाग'),
+            ('HR', 'मानव संसाधन विभाग'),
+            ('TRACKING', 'कार्य प्रगती विभाग'),
+            ('VEHICLE', 'वाहन विभाग'),
+            ('STORE', 'कुमार वस्तू विभाग'),
+            ('WAREHOUSE', 'वेअर हाऊस साठा'),
+            ('GODOWN', 'गोडाऊन'),
+            ('SCRAP', 'Scrap विभाग'),
+            ('HEALTH', 'संजीवनी आरोग्य मंदिर'),
+            ('PURCHASE', 'खरेदी समिती'),
+            ('SOCIAL', 'सोशल मीडिया विभाग'),
+            ('ENV', 'पर्यावरण व ग्रामीण विकास'),
+            ('GUESTHOUSE', 'गेस्ट हाऊस मॅनेजमेंट'),
+            ('KVK', 'कृषी विज्ञान केंद्र (KVK)'),
+            ('NIDHI', 'निधी संकलन विभाग'),
+            ('UDYAMITA', 'उद्यमिता लर्निंग सेंटर'),
+            ('UTKARSH', 'उत्कर्ष ऍग्रो कंपनी'),
+            ('UAC', 'उत्कर्ष ऍग्रो फूड (UAC)'),
+            ('VEDA', 'वेदायन सायन्स सेंटर'),
+        ],
+        'संस्था मध्यवर्ती कार्यालय': [
+            ('SANTHA', 'संस्कृति संवर्धन मंडळ - मुख्य'),
+        ],
     }
-    review_overrides = {
-        'ENV': ('संस्था प्रकल्प', 'पर्यावरण व ग्रामीण विकास'),
-        'GUESTHOUSE': ('संस्था प्रकल्प', 'गेस्ट हाऊस मॅनेजमेंट'),
-        'KVK': ('संस्था प्रकल्प', 'कृषी विज्ञान केंद्र (KVK)'),
-        'NIDHI': ('संस्था प्रकल्प', 'निधी संकलन विभाग'),
-        'UDYAMITA': ('संस्था प्रकल्प', 'उद्यमिता लर्निंग सेंटर'),
-        'UTKARSH': ('संस्था प्रकल्प', 'उत्कर्ष ऍग्रो कंपनी'),
-        'VEDA': ('संस्था प्रकल्प', 'वेदायन सायन्स सेंटर'),
+    hidden_codes = {'ADMIN', 'MASTER_ADMIN', 'ACCOUNTS', 'LIBRARY', 'STOCK', 'SKILLS'}
+    group_by_code = {
+        code: group_name
+        for group_name, items in definitions.items()
+        for code, _ in items
     }
+    def canonical_code(raw_code):
+        raw = str(raw_code or '').strip()
+        upper = raw.upper()
+        return code_aliases.get(upper, upper)
+
     catalog = {}
     ordered_codes = []
-    for group_name, departments in DEPT_GROUPS.items():
-        for code, display_name in departments.items():
+    for group_name in _REVIEW_GROUP_ORDER:
+        for code, display_name in definitions[group_name]:
             catalog[code] = {
                 'code': code,
                 'name': display_name,
                 'group': group_name,
                 'is_active': None,
-                'aliases': {str(code).strip().lower(), str(display_name).strip().lower()},
+                'aliases': {code.lower(), display_name.strip().lower()},
             }
             ordered_codes.append(code)
 
@@ -4956,10 +5200,12 @@ def _review_department_catalog():
             raw_code = str(department.code or '').strip()
             if not raw_code:
                 continue
-            code = code_aliases.get(raw_code.upper(), raw_code)
+            code = canonical_code(raw_code)
+            if code in hidden_codes:
+                continue
             entry = catalog.get(code)
             if not entry:
-                group_name, _ = _resolve_dept_meta(raw_code)
+                group_name = group_by_code.get(code, 'संस्था प्रकल्प')
                 entry = {
                     'code': code,
                     'name': department.marathi_name or department.name or code,
@@ -4978,25 +5224,9 @@ def _review_department_catalog():
         db.session.rollback()
         app.logger.exception("Could not load the saved department list for review")
 
-    # The homepage exposes these as संस्था प्रकल्प cards, including several
-    # direct-access dashboards that are not part of the login-report groups.
-    # Add them without changing the portal's existing department taxonomy.
-    for code, (group_name, display_name) in review_overrides.items():
-        if code not in catalog:
-            catalog[code] = {
-                'code': code,
-                'name': display_name,
-                'group': group_name,
-                'is_active': None,
-                'aliases': {code.lower()},
-            }
-            ordered_codes.append(code)
-        else:
-            catalog[code]['group'] = group_name
-            catalog[code]['name'] = display_name
-        for alias, canonical in code_aliases.items():
-            if canonical == code:
-                catalog[code]['aliases'].add(alias.lower())
+    for alias, canonical in code_aliases.items():
+        if canonical in catalog:
+            catalog[canonical]['aliases'].add(alias.lower())
 
     return [catalog[code] for code in ordered_codes if code in catalog]
 
@@ -5029,7 +5259,7 @@ def _review_period(year_value, month_value):
 
 
 def _review_period_table_counts(inspector, year_start, year_end, departments):
-    """Aggregate each dated source once, returning only grouped counts and department codes."""
+    """Return per-source record totals and complete-row totals, grouped by dept."""
     from sqlalchemy import text as _sql_text
 
     source_specs = {}
@@ -5043,54 +5273,95 @@ def _review_period_table_counts(inspector, year_start, year_end, departments):
     alias_to_code = {}
     for department in departments:
         for alias in department['aliases']:
-            alias_to_code[alias] = department['code']
+            alias_to_code[str(alias).strip().lower()] = department['code']
 
-    counts = {source: {} for source in source_specs}
+    metrics = {
+        source: {'count': {}, 'complete_count': {}, 'available': False}
+        for source in source_specs
+    }
     columns_by_table = {}
     for source_key in source_specs:
         table_name, department_column, date_column = source_key[:3]
-        routed_department = source_key[3] if len(source_key) == 5 else None
-        routed_owner = source_key[4] if len(source_key) == 5 else None
+        routed_department = (
+            _REVIEW_CODE_ALIASES.get(str(source_key[3]).upper(), str(source_key[3]).upper())
+            if len(source_key) >= 5 else None
+        )
+        routed_owner = (
+            _REVIEW_CODE_ALIASES.get(str(source_key[4]).upper(), str(source_key[4]).upper())
+            if len(source_key) >= 5 else None
+        )
+        source_filter = (
+            source_key[3] if len(source_key) == 4
+            else source_key[5] if len(source_key) >= 6
+            else None
+        )
         try:
             if table_name not in columns_by_table:
                 columns_by_table[table_name] = {
-                    column['name'] for column in inspector.get_columns(table_name)
+                    column['name']: column
+                    for column in inspector.get_columns(table_name)
                 }
-            columns = columns_by_table[table_name]
+            column_info = columns_by_table[table_name]
+            columns = set(column_info)
         except Exception:
-            columns_by_table[table_name] = set()
+            columns_by_table[table_name] = {}
             continue
-        if date_column not in columns or (
+        if (date_column and date_column not in columns) or (
             department_column and department_column not in columns
         ):
             continue
+        if source_filter:
+            if source_filter != 'COALESCE(in_godown, 0) = 1' or 'in_godown' not in columns:
+                continue
 
         table_sql = '"' + table_name.replace('"', '""') + '"'
-        date_sql = '"' + date_column.replace('"', '""') + '"'
-        # Several operational dates are stored as ISO date strings instead of
-        # SQL DATE columns. Compare their first 10 ISO characters uniformly so
-        # both those fields and native DATE/TIMESTAMP fields include the first
-        # day of the selected period.
-        where_sql = (
-            f'SUBSTR(CAST({date_sql} AS TEXT), 1, 10) >= :period_start '
-            f'AND SUBSTR(CAST({date_sql} AS TEXT), 1, 10) < :period_end'
-        )
+        where_sql = '1=1'
         params = {
             'period_start': year_start.strftime('%Y-%m-%d'),
             'period_end': year_end.strftime('%Y-%m-%d'),
         }
+        if date_column:
+            date_sql = '"' + date_column.replace('"', '""') + '"'
+            # Compare ISO date prefixes so date strings and native DATE/TIMESTAMP
+            # values use the same inclusive-start/exclusive-end period.
+            where_sql = (
+                f'SUBSTR(CAST({date_sql} AS TEXT), 1, 10) >= :period_start '
+                f'AND SUBSTR(CAST({date_sql} AS TEXT), 1, 10) < :period_end'
+            )
+        if source_filter:
+            where_sql += f' AND ({source_filter})'
+
+        explicit_fields = _REVIEW_COMPLETENESS_FIELDS.get(table_name)
+        if explicit_fields is not None:
+            required_fields = [field for field in explicit_fields if field in columns]
+        else:
+            required_fields = [
+                name for name, info in column_info.items()
+                if not info.get('nullable', True)
+                and name not in {'id'}
+                and info.get('default') is None
+                and info.get('server_default') is None
+            ]
+        missing_expr = ' OR '.join(
+            f'("{field}" IS NULL OR TRIM(CAST("{field}" AS TEXT)) = \'\')'
+            for field in required_fields
+        ) or '1=0'
+        complete_expr = f'SUM(CASE WHEN NOT ({missing_expr}) THEN 1 ELSE 0 END)'
+
         try:
             if department_column:
                 dept_sql = '"' + department_column.replace('"', '""') + '"'
                 normalized_dept = f'LOWER(TRIM(CAST({dept_sql} AS TEXT)))'
                 rows = db.session.execute(
                     _sql_text(
-                        f'SELECT {normalized_dept} AS dept_value, COUNT(*) '
+                        f'SELECT {normalized_dept} AS dept_value, COUNT(*), '
+                        f'{complete_expr} '
                         f'FROM {table_sql} WHERE {where_sql} '
                         f'GROUP BY {normalized_dept}'
                     ),
                     params,
                 ).fetchall()
+                metrics[source_key]['available'] = True
                 for row in rows:
                     code = alias_to_code.get(str(row[0] or '').strip().lower())
                     if routed_department:
@@ -5098,29 +5369,35 @@ def _review_period_table_counts(inspector, year_start, year_end, departments):
                             continue
                         code = routed_owner
                     if code:
-                        counts[source_key][code] = (
-                            counts[source_key].get(code, 0)
-                            + int(row[1] or 0)
+                        metrics[source_key]['count'][code] = (
+                            metrics[source_key]['count'].get(code, 0) + int(row[1] or 0)
+                        )
+                        metrics[source_key]['complete_count'][code] = (
+                            metrics[source_key]['complete_count'].get(code, 0)
+                            + int(row[2] or 0)
                         )
             else:
                 owner = fixed_owners.get(source_key)
                 if not owner:
                     continue
-                total = db.session.execute(
+                row = db.session.execute(
                     _sql_text(
-                        f'SELECT COUNT(*) FROM {table_sql} WHERE {where_sql}'
+                        f'SELECT COUNT(*), {complete_expr} '
+                        f'FROM {table_sql} WHERE {where_sql}'
                     ),
                     params,
-                ).scalar()
-                counts[source_key][owner] = int(total or 0)
+                ).first()
+                metrics[source_key]['available'] = True
+                metrics[source_key]['count'][owner] = int(row[0] or 0)
+                metrics[source_key]['complete_count'][owner] = int(row[1] or 0)
         except Exception:
             db.session.rollback()
             app.logger.exception("Review metrics could not count optional table %s", table_name)
-    return counts
+    return metrics
 
 
 def _build_admin_review_dashboard(year_value=None, month_value='all'):
-    """Build a department-safe, aggregate-only snapshot from dated records."""
+    """Build a department-safe snapshot with required-field completion rates."""
     from sqlalchemy import inspect as _sql_inspect
 
     year, month, start, end = _review_period(year_value, month_value)
@@ -5137,20 +5414,28 @@ def _build_admin_review_dashboard(year_value=None, month_value='all'):
             if allowed_departments is not None and code not in allowed_departments:
                 continue
             tab_count = 0
+            complete_count = 0
             for source in tab['sources']:
-                tab_count += source_counts.get(source, {}).get(code, 0)
+                source_metrics = source_counts.get(source, {})
+                tab_count += source_metrics.get('count', {}).get(code, 0)
+                complete_count += source_metrics.get('complete_count', {}).get(code, 0)
+            metric_available = bool(tab['sources']) and all(
+                source_counts.get(source, {}).get('available', False)
+                for source in tab['sources']
+            )
             tabs.append({
                 'key': tab['key'],
                 'label': tab['label'],
                 'count': tab_count,
+                'complete_count': complete_count,
+                'metric_available': metric_available,
+                'completion_percent': (
+                    round(complete_count * 100.0 / tab_count, 1)
+                    if tab_count and metric_available else 0.0
+                ),
             })
             record_count += tab_count
 
-        for tab_item in tabs:
-            tab_item['share_percent'] = (
-                round(tab_item['count'] * 100.0 / record_count, 1)
-                if record_count else 0.0
-            )
         groups.append({
             'code': code,
             'name': department['name'],
@@ -5187,7 +5472,7 @@ def _build_admin_review_dashboard(year_value=None, month_value='all'):
                 1 for dept in groups for tab in dept['tabs'] if tab['count']
             ),
         },
-        'department_group_order': list(DEPT_GROUPS.keys()),
+        'department_group_order': _REVIEW_GROUP_ORDER,
         # Keep every known department and applicable shared tab visible.
         # A zero count is useful in the management review and is rendered as 0%.
         'departments': groups,

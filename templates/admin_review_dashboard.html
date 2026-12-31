@@ -225,7 +225,7 @@
         <div>
           <p class="eyebrow">आढावा बैठक</p>
           <h1 id="page-title">विभागीय कामकाजाचा आढावा</h1>
-          <p class="lead-copy">व्यवस्थापन आढाव्यासाठी मुख्य टॅबमधील नोंदींचा स्पष्ट विभागनिहाय सारांश.</p>
+          <p class="lead-copy">प्रत्येक विभागाच्या स्वतःच्या टॅबमधील माहिती किती पूर्ण आहे याचा विभागनिहाय सारांश.</p>
         </div>
         <div class="period-stamp"><span>निवडलेला कालावधी</span><strong id="period-label">कालावधी लोड होत आहे…</strong></div>
       </section>
@@ -256,7 +256,7 @@
       <section class="kpi-grid" aria-label="कालावधीचा सारांश" id="summary-grid">
         <article class="kpi"><div class="kpi-label">नोंदी असलेले विभाग</div><div class="kpi-value" id="kpi-departments">—</div></article>
         <article class="kpi"><div class="kpi-label">सक्रिय मुख्य विभाग / स्थिती नोंद</div><div class="kpi-value" id="kpi-active">—</div></article>
-        <article class="kpi"><div class="kpi-label">निवडलेल्या काळातील नोंदी</div><div class="kpi-value" id="kpi-records">—</div></article>
+        <article class="kpi"><div class="kpi-label">जोडलेल्या विभागीय नोंदी</div><div class="kpi-value" id="kpi-records">—</div></article>
         <article class="kpi"><div class="kpi-label">नोंदी असलेले मुख्य टॅब</div><div class="kpi-value" id="kpi-tabs">—</div></article>
       </section>
 
@@ -270,7 +270,7 @@
         </div>
         <div class="notice">
           <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
-          <div><strong>हा तपशील कसा वाचावा:</strong> स्तंभाची उंची आणि खालील टक्केवारी निवडलेल्या काळातील त्या विभागाच्या नोंदींमध्ये संबंधित टॅबचा वाटा दाखवतात. टक्केवारीखालील संख्या त्या टॅबच्या नोंदी आहेत. ही टॅबला दिलेल्या भेटींची किंवा कर्मचारी वापराची मोजणी नाही; फक्त दिनांक असलेल्या व या अहवालात जोडलेल्या नोंदी मोजल्या आहेत.</div>
+          <div><strong>हा तपशील कसा वाचावा:</strong> टक्केवारी = आवश्यक माहिती पूर्ण असलेल्या नोंदी ÷ त्या टॅबच्या एकूण नोंदी. खाली पूर्ण नोंदी / एकूण नोंदी दिसतात. कर्मचारी यादी व साठा सद्यस्थितीनुसार; दिनांकित काम निवडलेल्या कालावधीनुसार मोजले आहे. Aadhaar, PAN व बँक माहिती या गुणांकनात घेतलेली नाही. स्रोत जोडलेला असेल आणि नोंदी नसतील तर 0%; स्रोतच जोडलेला नसेल तर “डेटा उपलब्ध नाही”.</div>
         </div>
         <div class="dept-list" id="department-list" aria-live="polite" aria-busy="false"></div>
         <div class="state-box" id="loading-state" role="status">
@@ -395,24 +395,33 @@
             label.className = "tab-label";
             label.textContent = tab.label || tab.key || "नाव नसलेला टॅब";
             label.title = label.textContent;
-            var shareValue = tab.share_percent === null || tab.share_percent === undefined || !Number.isFinite(Number(tab.share_percent))
+            var completionValue = tab.completion_percent === null || tab.completion_percent === undefined || !Number.isFinite(Number(tab.completion_percent))
               ? 0
-              : Math.max(0, Math.min(100, Number(tab.share_percent)));
+              : Math.max(0, Math.min(100, Number(tab.completion_percent)));
+            var metricAvailable = tab.metric_available !== false;
             var bar = document.createElement("div");
             bar.className = "chart-bar";
-            bar.style.height = shareValue + "%";
+            bar.style.height = (metricAvailable ? completionValue : 0) + "%";
             bar.style.backgroundColor = color;
-            stage.setAttribute("aria-label", label.textContent + ": " +
-              shareValue.toLocaleString("en-IN", { maximumFractionDigits: 1 }) + "%");
+            stage.setAttribute("aria-label", metricAvailable
+              ? label.textContent + ": " +
+                completionValue.toLocaleString("en-IN", { maximumFractionDigits: 1 }) + "%"
+              : label.textContent + ": डेटा स्रोत उपलब्ध नाही");
             stage.appendChild(bar);
 
             var percent = document.createElement("div");
             percent.className = "tab-percent";
             percent.style.color = color;
-            percent.textContent = shareValue.toLocaleString("en-IN", { maximumFractionDigits: 1 }) + "%";
+            percent.textContent = metricAvailable
+              ? completionValue.toLocaleString("en-IN", { maximumFractionDigits: 1 }) + "%"
+              : "—";
             var count = document.createElement("div");
             count.className = "tab-count";
-            count.textContent = safeCount(tab.count) + " नोंदी";
+            count.textContent = !metricAvailable
+              ? "डेटा उपलब्ध नाही"
+              : tab.count
+              ? "पूर्ण " + safeCount(tab.complete_count) + " / " + safeCount(tab.count)
+              : "0 नोंदी";
             column.append(stage, label, percent, count);
             chart.appendChild(column);
           });
