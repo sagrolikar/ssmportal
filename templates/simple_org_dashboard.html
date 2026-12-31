@@ -21416,7 +21416,7 @@
                 return `<tr>
                     <td>${photo}</td>
                     <td><strong>${esc(e.emp_id)}</strong></td>
-                    <td>${esc(e.employee_name)}</td>
+                    <td><a href="#" onclick="hrViewEmployee(${Number(e.id)}); return false;" style="color:#0d6efd;text-decoration:underline;cursor:pointer;" title="कर्मचारीची संपूर्ण माहिती पहा आणि प्रिंट करा">${esc(e.employee_name)}</a></td>
                     <td><span class="badge bg-info">${esc(deptLabel(e.department))}</span></td>
                     <td>${esc(e.designation)}</td>
                     <td>${esc(e.contact_number)}</td>
@@ -21426,6 +21426,104 @@
                 </tr>`;
             }).join('');
         }
+        let HR_DETAIL_EMPLOYEE = null;
+        function hrEmployeeDetailRow(label, value){
+            return `<tr><th>${esc(label)}</th><td>${esc(value === 0 ? '0' : (value || '-'))}</td></tr>`;
+        }
+        function hrEmployeeDetailSection(title, rows, extraClass){
+            return `<section class="hr-detail-section ${extraClass || ''}"><h6>${esc(title)}</h6><table>${rows.join('')}</table></section>`;
+        }
+        function hrEmployeeDetailsHtml(e){
+            const personal = [
+                hrEmployeeDetailRow('Emp ID', e.emp_id),
+                hrEmployeeDetailRow('नाव / Name', e.employee_name),
+                hrEmployeeDetailRow('विभाग / Department', deptLabel(e.department)),
+                hrEmployeeDetailRow('लिंग / Gender', e.gender),
+                hrEmployeeDetailRow('जन्मतारीख / DOB', e.dob),
+                hrEmployeeDetailRow('सेवानिवृत्ती / Retirement', e.date_of_leaving),
+                hrEmployeeDetailRow('संपर्क / Contact', e.contact_number),
+                hrEmployeeDetailRow('ई-मेल / Email', e.email),
+                hrEmployeeDetailRow('आधार क्रमांक / Aadhaar', e.aadhaar_number),
+                hrEmployeeDetailRow('पत्ता / Address', e.current_address)
+            ];
+            const employment = [
+                hrEmployeeDetailRow('युनिट / स्थान / Unit', e.unit_location),
+                hrEmployeeDetailRow('उपविभाग / Sub-Department', e.sub_department),
+                hrEmployeeDetailRow('पदनाम / Designation', e.designation),
+                hrEmployeeDetailRow('नोकरी प्रकार / Type', e.employment_type),
+                hrEmployeeDetailRow('सेवा स्थिती / Employment Status', e.employment_status),
+                hrEmployeeDetailRow('रुजू दिनांक / DOJ', e.date_of_joining),
+                hrEmployeeDetailRow('सेवा समाप्ती / Leaving Date', e.date_of_leaving),
+                hrEmployeeDetailRow('मंजुरी स्थिती / Approval', (e.approval_status || 'approved') === 'pending' ? 'प्रोसेसिंग / Pending' : 'मंजूर / Approved')
+            ];
+            const salary = [
+                hrEmployeeDetailRow('मासिक एकूण / Monthly Gross', fmtAmt(e.monthly_gross_salary)),
+                hrEmployeeDetailRow('मूळ पगार / Basic', fmtAmt(e.basic_salary)),
+                hrEmployeeDetailRow('HRA', fmtAmt(e.sal_hra)),
+                hrEmployeeDetailRow('CA', fmtAmt(e.sal_ca)),
+                hrEmployeeDetailRow('MA', fmtAmt(e.sal_ma)),
+                hrEmployeeDetailRow('EA', fmtAmt(e.sal_ea)),
+                hrEmployeeDetailRow('Employer EPF', fmtAmt(e.employer_epf)),
+                hrEmployeeDetailRow('Admin Charges', fmtAmt(e.admin_charges)),
+                hrEmployeeDetailRow('Incentives', fmtAmt(e.incentives))
+            ];
+            const bank = [
+                hrEmployeeDetailRow('बँक / Bank', e.bank_name),
+                hrEmployeeDetailRow('खाते क्रमांक / Account No.', e.account_number),
+                hrEmployeeDetailRow('IFSC', e.ifsc_code),
+                hrEmployeeDetailRow('PAN', e.pan)
+            ];
+            const extra = [];
+            if(e.extra && typeof e.extra === 'object'){
+                Object.keys(e.extra).sort().forEach(key=>extra.push(hrEmployeeDetailRow(key, e.extra[key])));
+            }
+            const photo = e.photo_path
+                ? `<img class="hr-detail-photo" src="${esc(e.photo_path)}" alt="कर्मचारी फोटो">`
+                : `<div class="hr-detail-photo hr-detail-no-photo">फोटो उपलब्ध नाही</div>`;
+            return `<div class="hr-employee-sheet">
+                <div class="hr-detail-heading">${photo}<div><h4>कर्मचारी संपूर्ण माहिती</h4><div>Employee Profile · ${esc(e.employee_name || '')}</div></div></div>
+                <div class="hr-employee-detail-grid">
+                    ${hrEmployeeDetailSection('वैयक्तिक माहिती / Personal Information', personal)}
+                    ${hrEmployeeDetailSection('नोकरी माहिती / Employment', employment)}
+                    ${hrEmployeeDetailSection('पगार माहिती / Salary', salary)}
+                    ${hrEmployeeDetailSection('बँक व ओळख / Bank & Identity', bank)}
+                    ${extra.length ? hrEmployeeDetailSection('अतिरिक्त माहिती / Additional Information', extra, 'hr-detail-extra') : ''}
+                </div>
+            </div>`;
+        }
+        window.hrViewEmployee = function(id){
+            const employee = HR_ROWS.find(row=>String(row.id)===String(id));
+            if(!employee){ alert('कर्मचारी माहिती सापडली नाही. यादी रिफ्रेश करून पुन्हा प्रयत्न करा.'); return; }
+            HR_DETAIL_EMPLOYEE = employee;
+            const body = document.getElementById('hrEmployeeDetailBody');
+            if(body) body.innerHTML = hrEmployeeDetailsHtml(employee);
+            const modal = document.getElementById('hrEmployeeDetailModal');
+            if(modal && window.bootstrap) bootstrap.Modal.getOrCreateInstance(modal).show();
+        };
+        window.hrPrintEmployeeDetail = function(){
+            if(!HR_DETAIL_EMPLOYEE){ alert('प्रथम कर्मचारी निवडा'); return; }
+            const printWindow = window.open('', '_blank');
+            if(!printWindow){ alert('Print Preview उघडली नाही. कृपया browser pop-up परवानगी द्या.'); return; }
+            printWindow.document.write(`<!doctype html><html lang="mr"><head><meta charset="utf-8"><title>कर्मचारी माहिती - ${esc(HR_DETAIL_EMPLOYEE.employee_name || '')}</title>
+                <style>
+                    @page{size:A4 portrait;margin:8mm}
+                    *{box-sizing:border-box}body{font-family:Arial,"Noto Sans Devanagari",sans-serif;color:#17212b;margin:0}
+                    .print-actions{text-align:right;margin:0 0 8px}.print-actions button{background:#198754;color:#fff;border:0;border-radius:4px;padding:7px 14px;font-size:13px;cursor:pointer}
+                    .hr-detail-heading{display:flex;align-items:center;gap:12px;border-bottom:2px solid #174a78;padding-bottom:7px;margin-bottom:8px}
+                    .hr-detail-heading h4{font-size:15px;margin:0 0 3px;color:#174a78}.hr-detail-heading div{font-size:9px}
+                    .hr-detail-photo{width:24mm;height:29mm;object-fit:cover;border:1px solid #777;border-radius:3px}
+                    .hr-detail-no-photo{display:flex;align-items:center;justify-content:center;font-size:8px;color:#666;background:#f3f4f6}
+                    .hr-employee-detail-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+                    .hr-detail-section{break-inside:avoid;min-width:0}.hr-detail-section h6{background:#eaf1f8;border-left:3px solid #26734d;padding:4px 6px;margin:0;font-size:9px;color:#174a78}
+                    .hr-detail-section table{width:100%;border-collapse:collapse;font-size:7.5px;line-height:1.15}
+                    .hr-detail-section th,.hr-detail-section td{border:1px solid #c7ced6;padding:2.5px 4px;vertical-align:top;overflow-wrap:anywhere}
+                    .hr-detail-section th{width:43%;background:#f7f9fb;font-weight:600}
+                    .hr-detail-extra{grid-column:1 / -1}
+                    @media print{.print-actions{display:none}.hr-employee-sheet{width:100%}}
+                </style></head><body><div class="print-actions"><button onclick="window.print()">प्रिंट करा</button></div>
+                ${hrEmployeeDetailsHtml(HR_DETAIL_EMPLOYEE)}</body></html>`);
+            printWindow.document.close();
+        };
         window.hrFilterTable = function(){
             const q=(document.getElementById('hrEmpSearch').value||'').toLowerCase();
             if(!q){ hrRenderEmpTable(HR_ROWS); return; }
@@ -21906,6 +22004,36 @@
             </div>
         </div>
     </div>
+
+    <div class="modal fade" id="hrEmployeeDetailModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-xl modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header" style="background:linear-gradient(135deg,#174a78,#26734d);color:#fff;">
+                    <h5 class="modal-title"><i class="fas fa-id-card me-2"></i>कर्मचारी संपूर्ण माहिती / Full Employee Details</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body" id="hrEmployeeDetailBody"></div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal"><i class="fas fa-times me-1"></i>बंद करा</button>
+                    <button type="button" class="btn btn-success" onclick="hrPrintEmployeeDetail()"><i class="fas fa-print me-1"></i>A4 प्रिंट</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    <style>
+        #hrEmployeeDetailModal .hr-detail-heading{display:flex;align-items:center;gap:14px;border-bottom:2px solid #174a78;padding-bottom:10px;margin-bottom:12px}
+        #hrEmployeeDetailModal .hr-detail-heading h4{margin:0 0 4px;color:#174a78}
+        #hrEmployeeDetailModal .hr-detail-photo{width:90px;height:110px;object-fit:cover;border:1px solid #aaa;border-radius:4px}
+        #hrEmployeeDetailModal .hr-detail-no-photo{display:flex;align-items:center;justify-content:center;background:#f3f4f6;color:#666;font-size:12px}
+        #hrEmployeeDetailModal .hr-employee-detail-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+        #hrEmployeeDetailModal .hr-detail-section{min-width:0}
+        #hrEmployeeDetailModal .hr-detail-section h6{background:#eaf1f8;border-left:4px solid #26734d;padding:7px 9px;margin:0;font-size:13px;color:#174a78}
+        #hrEmployeeDetailModal .hr-detail-section table{width:100%;border-collapse:collapse;font-size:12px}
+        #hrEmployeeDetailModal .hr-detail-section th,#hrEmployeeDetailModal .hr-detail-section td{border:1px solid #d5dce3;padding:5px 7px;vertical-align:top;overflow-wrap:anywhere}
+        #hrEmployeeDetailModal .hr-detail-section th{width:43%;background:#f7f9fb}
+        #hrEmployeeDetailModal .hr-detail-extra{grid-column:1 / -1}
+        @media(max-width:767px){#hrEmployeeDetailModal .hr-employee-detail-grid{grid-template-columns:1fr}}
+    </style>
 
     <div class="modal fade" id="newEmployeeModal" tabindex="-1" aria-labelledby="newEmployeeModalLabel" aria-hidden="true">
         <div class="modal-dialog modal-xl">
